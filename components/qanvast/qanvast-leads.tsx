@@ -1,16 +1,17 @@
 'use client'
 
-import { useCallback, useMemo, useState, type MouseEvent } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import pageStyles from '@/app/leads/leads.module.css'
+import { Button } from '@/components/ds'
 import { useMaisonAi } from '@/lib/maison-ai'
-import { useShortcut } from '@/lib/keys/store'
 import { useListingMaison } from '@/components/leads/use-listing-maison'
 import { copyText } from '@/lib/clipboard'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { buildTable, downloadBlob, exportFileName, type ExportFormat } from '@/lib/leads/export'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
+import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { ScopePill } from '@/components/om/scope-pill'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
@@ -52,9 +53,9 @@ import { QANVAST_LEADS_HREF, QANVAST_TAB_ITEMS, onQanvastTabsClick } from './qan
  * answer coming soon — search is real (REG-275). (one-home N-05) Add Lead, Insights and Filters are the house's own now: the
  * listing's lead form with the source set to Qanvast, Company › Reports › Leads (Owners and Admins, as the listing's Insights), and
  * the listing's Filters over these rows.
- * (the calm UI build 2026-10-27, 2-27 · 1-30 · 2-09 — the L1 header's one anatomy) Adding a lead and the reports belong to Leads: the header holds
- * the title and ⋮ — New Qanvast lead (C, the same form with the source set) · Request leads (coming soon) · Reports (Owners and Admins) · Export
- * all… — and the toolbar keeps the scope, search, Filters and Column settings.
+ * (the restore 2026-10-31, R-81 · R-82 · R-83 — the calm build had moved them into the header's ⋮) the mock's header is back (931:49232, REG-361):
+ * New lead (filled, C) then Reports (outlined, Owners and Admins), squares on a phone; Request leads is back in the toolbar. The ⋮ keeps
+ * Request leads (a second door, in another place) and Export all…; its New Qanvast lead and Reports rows went — the same presses beside them.
  */
 const TABS_HREF = QANVAST_LEADS_HREF
 /** (one-home N-05) Add Lead's new lead starts as a Qanvast one — the form's own prefill (UX audit L11), the source field set. */
@@ -80,9 +81,7 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
   const [leadForm, setLeadForm] = useState<LeadFormOpen | null>(null)
   const assignHintText = assignHint(viewer)
   const assignable = assignableIds(viewer, team)
-  const openCreate = useCallback(() => setLeadForm({ mode: 'create', prefill: QANVAST_PREFILL }), [])
-  /* (the calm UI build 2026-10-27, 2-27) C keeps opening the Qanvast lead form here, now that its button is a row in the ⋮ */
-  useShortcut('create', openCreate, true, 'New Qanvast lead')
+  const openCreate = () => setLeadForm({ mode: 'create', prefill: QANVAST_PREFILL })
   /* (one-home N-05) The house Filters (REG-464: they apply live) — sort, quick filters, property type, source, members, date. */
   const [filters, setFilters] = useState<LeadFilters>(EMPTY_FILTERS)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -158,10 +157,9 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
   }
   const kebabMenu = (
     <Dropdown open={kebabOpen} onClose={() => setKebabOpen(false)} align="right" sheetTitle="Qanvast Ops">
-      {/* (the calm UI build 2026-10-27, 2-27 · 2-09) the header's Add Lead and Insights and the toolbar's Request Leads, moved here — the same presses */}
-      <DropdownItem onSelect={() => { setKebabOpen(false); openCreate() }} shortcut="create" testId="qanvast-new-lead">New Qanvast lead</DropdownItem>
+      {/* (the calm UI build 2026-10-27, 2-27) Request leads — (the restore 2026-10-31, R-83) kept as a second door now that the toolbar has its
+          button back; New Qanvast lead and Reports left this menu, their buttons are beside it again (R-81 · R-82) */}
       <DropdownItem onSelect={() => { setKebabOpen(false); comingSoon() }} testId="qanvast-request-leads">Request leads</DropdownItem>
-      {canInsights ? <DropdownItem onSelect={() => { setKebabOpen(false); openInsights() }} testId="qanvast-reports">Reports</DropdownItem> : null}
       <DropdownDivider />
       <DropdownItem onSelect={() => { setKebabOpen(false); setExportOpen(true) }}>Export all as…</DropdownItem>
     </Dropdown>
@@ -175,16 +173,48 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
         <PageHeader
           title="Qanvast Ops"
           scrollShadow={false}   /* the sticky tab strip below carries the block's level-1 (REG-369) */
-          /* (the calm UI build 2026-10-27, 2-27 · 1-30) the title and ⋮ at every width — Add Lead and Insights are the ⋮'s rows now (the Leads page
-             is where a lead is added and the reports are Company's); REG-361's phone squares go with them */
-          actions={(
-            <span className={styles.kebabWrap}>
-              <Tooltip label="More options" disabled={kebabOpen}>
-                {/* (REG-728) the house trigger: aria-expanded lets a press on the open kebab close its menu (REG-153) instead of reopening it */}
-                <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} />
+          /* (the restore 2026-10-31, R-81 · R-82) the mock's header again — the calm build had left the title and ⋮ alone; today's words: "New lead"
+             (was Add Lead) and "Reports" (was Insights) */
+          actions={mobile ? (
+            /* (REG-361, user 2026-09-06: "Qanvast Ops should match the leads listing page header") The listing's
+               mobile header (REG-299, 1082:25131): New lead as the filled square, Reports and the kebab as
+               outlined squares, all three on the title's row — the same actions, icon-only. */
+            <>
+              <Tooltip label="New lead">
+                <IconButton icon="add" label="New lead" variant="filled" onClick={openCreate} data-testid="qanvast-new-lead" />
               </Tooltip>
-              {kebabMenu}
-            </span>
+              {canInsights ? (
+                <Tooltip label="Reports">
+                  <IconButton icon="bar_chart_4_bars" label="Reports" onClick={openInsights} data-testid="qanvast-reports" />
+                </Tooltip>
+              ) : null}
+              <span className={styles.kebabWrap}>
+                <Tooltip label="More options" disabled={kebabOpen}>
+                  {/* (REG-728) the house trigger: aria-expanded lets a press on the open kebab close its menu (REG-153) instead of reopening it */}
+                  <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} />
+                </Tooltip>
+                {kebabMenu}
+              </span>
+            </>
+          ) : (
+            /* (REG-361) New lead first, then Reports — the listing's own order (REG-305). */
+            <>
+              <Button iconStart={<Icon name="add" size={20} />} onPress={openCreate} data-kb="create" data-kb-label="New lead" data-testid="qanvast-new-lead">
+                New lead
+              </Button>
+              {canInsights ? (
+                <Button variant="secondary" appearance="outlined" iconStart={<Icon name="bar_chart_4_bars" size={20} />} onPress={openInsights} data-testid="qanvast-reports">
+                  Reports
+                </Button>
+              ) : null}
+              <span className={styles.kebabWrap}>
+                <Tooltip label="More options" disabled={kebabOpen}>
+                  {/* (REG-728) the house trigger: aria-expanded lets a press on the open kebab close its menu (REG-153) instead of reopening it */}
+                  <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} />
+                </Tooltip>
+                {kebabMenu}
+              </span>
+            </>
           )}
         />
         {/* Page Tabs: Leads (selected) · Studios · Lead credits · Reviews · Hangouts. */}
@@ -225,6 +255,8 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
                 now the DS Search Bar 280 every other list toolbar uses, wired live (REG-275, owner-directed — the mock draws the icon).
                 The wrapper is a <label> so the 2px band it grows on a touch pointer still focuses the field (REG-273). */}
             <div className={styles.right}>
+              {/* (the restore 2026-10-31, R-83) Request leads back in the toolbar, before the search — it answers coming soon, as before */}
+              <Button variant="secondary" appearance="outlined" onPress={comingSoon} data-testid="qanvast-request-leads-bar">Request leads</Button>
               <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search" label="Search leads" />
               <span className={toolbar.filterWrap}>
                 <Tooltip label={filterLabel} shortcut="filters">

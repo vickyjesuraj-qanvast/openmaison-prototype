@@ -14,7 +14,7 @@ import type { MoneyData, useInvoices } from './use-invoices'
 import type { usePayments } from './payments-section'
 import type { useCreditNotes } from '@/components/finance/books/credit-notes'
 import type { useProjectCosts } from '@/components/finance/project-costs'
-import { Row, RowMore } from '../overview/row'
+import { Row } from '../overview/row'
 import ov from '../project-overview.module.css'
 import styles from './money.module.css'
 
@@ -197,17 +197,20 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
   /* (the calm UI build 2026-10-27, 3-07) red is for the one row most past its day and ours */
   const redKey = rows.find((r) => r.tone === 'late')?.key ?? null
   /* (the calm UI build 2026-10-27, 3-05 · 3-22 · 5-13 · T-02 · T-03) the Overview's own Needs your attention row, filtered to money: the icon,
-     the title and its caption, the amount, ONE verb (the house Row's text button — never a filled one: the page's one filled button is the
-     header's), and every other step in the row's ⋮ with the mark it had. The row keeps its band's mark (`invoice-overdue`, `payment-to-confirm`…). */
+     the title and its caption, the amount, the verb (the house Row's text button — never a filled one: the page's one filled button is the
+     header's). The row keeps its band's mark (`invoice-overdue`, `payment-to-confirm`…). (the restore 2026-10-31, R-111 · R-112 · R-113) every
+     second step is a text button beside the verb again, where the banner had it (before it) — See the bank's confirmation · Not received,
+     Remind on WhatsApp / Call {client}, Send back, Open, Record a payment, Change the amount, Record the refund, Message {vendor} — each with its
+     own mark; the row's ⋮ that held them is gone (it would hold only what the row now shows). */
   const row = (r: NeedRow) => {
     const d = draw(r)
     /* an approval's verb reads "Approve" — the one that also sends opens its send, which says so */
     const verb = d.primary ? { label: r.tone === 'approve' && /^Approve/.test(d.primary.label) ? 'Approve' : d.primary.label, onPress: () => d.primary!.run(), busy: d.primary.busy, testId: d.primary.testId } : null
+    const second = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), busy: b.busy, testId: b.testId }))
     return (
       <Row key={r.key} two icon={d.icon} name={r.title} caption={r.meta} meta={r.amountMinor ? money2(r.amountMinor) : undefined}   /* a money page keeps the cents its tables print (T-12) */
            state={r.key === redKey ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined}
-           actions={verb ? [verb] : []} testId={d.testId} attrs={{ 'data-need': r.kind, ...(d.attrs ?? {}) }}
-           menu={d.secondary.length ? <RowMore items={d.secondary.map((b) => ({ label: b.label, onPress: b.run, disabled: b.busy, testId: b.testId }))} label={`More for ${r.title}`} title={r.title} testId={`${d.testId}-more`} /> : undefined} />
+           actions={[...second, ...(verb ? [verb] : [])]} testId={d.testId} attrs={{ 'data-need': r.kind, ...(d.attrs ?? {}) }} />
     )
   }
   return (

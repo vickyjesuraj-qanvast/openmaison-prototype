@@ -119,10 +119,11 @@ export function portalStages(snap: ScheduleSnapshot, live: Map<string, LiveStage
       mark: c && words ? { kind: c.was ? 'changed' : 'new', ...words, ...moveOf(c) } : null,
     }
   })
-  /* (gaps build D, item 4) "you are here" — (the calm UI build 2026-10-27, 3-52 · T-17) on the one milestone under way: never on a paused one
-     while another runs, none when two run at once (no single place to be); with none under way, the first paused, else the first still to come */
+  /* (gaps build D, item 4) "you are here" — (the calm UI build 2026-10-27, 3-52 · T-17) on a milestone under way: never on a paused one while
+     another runs; with none under way, the first paused, else the first still to come. (the restore 2026-10-31, R-162) while two run, the first
+     of them carries it again, as it did */
   const running = stages.flatMap((s, i) => (s.state === 'in_progress' && !s.paused ? [i] : []))
-  const here = running.length === 1 ? running[0]! : running.length > 1 ? -1
+  const here = running.length ? running[0]!
     : stages.findIndex((s) => s.paused) >= 0 ? stages.findIndex((s) => s.paused) : stages.findIndex((s) => s.state === 'coming_up')
   if (here >= 0) stages[here] = { ...stages[here]!, here: true }
   return { stages, removed: changes.filter((c) => !c.now).map((c) => ({ id: c.id, title: c.title })) }

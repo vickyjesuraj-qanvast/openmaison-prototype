@@ -98,11 +98,8 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
   const tools = split || chips ? <>{split}{chips}</> : undefined
   const source = m.source === 'quote' && data.quote ? `From ${data.quote.number}’s payment schedule` : 'The split agreed when the project began'
   const sub = `${source} — each payment bills its share of the contract value${m.stages.some((st) => st.fixedMinor != null) ? ' (a fixed fee first)' : ''}, GST included.`
-  /* (the calm UI build 2026-10-27, W-525 · W-638 · T-05) the regions' explanations are one hover away under a quiet "How … works" (the house
-     Tooltip), not a line on every visit */
-  const how = (label: string, words: string, testId: string) => (
-    <Tooltip label={words}><span className={textLink.link} tabIndex={0} data-testid={testId}>{label}</span></Tooltip>
-  )
+  /* (the restore 2026-10-31, R-122 · R-123) the regions' explanations are lines under their titles again, at every width — the calm build's
+     "How client payments work" / "How variation orders work" tooltips said the same words (and a finger never opened them), so they go */
 
   /* ── the cells ── */
   const step = (i: InvoiceView) => {
@@ -269,7 +266,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
           ) : (
             <div onClick={onRow} className={styles.billing}>
               <CreditsTable table="project-money-billing" title="Client payments" testId="money-stages" defs={BILL_DEFS} rows={rows} rowKey={(r) => r.key} cell={cell} actions={tools} rowAttrs={rowAttrs}
-                            help={how('How client payments work', sub, 'money-billing-how')} empty="No payments in the schedule." />
+                            help={sub} empty="No payments in the schedule." />
             </div>
           )}
       {view === 'all' && showVos ? (
@@ -277,7 +274,7 @@ export function BillingSection({ data, inv, payments, cn, view, onView, admin, f
           {/* (the calm UI build 2026-10-27, 3-02 · W-134) "Variation orders" — the head and the link already said it */}
           <CreditsTable table="project-money-variations" title="Variation orders" testId="money-variations" defs={VO_DEFS} rows={m.variations} rowKey={(v) => v.id} cell={voCell}
                         rowAttrs={(v) => ({ 'data-vo': v.number, 'data-vo-id': v.id, 'data-focus': focus === v.id ? '' : undefined })}
-                        help={how('How variation orders work', `${client.firstName} approves each on its link; once approved, the contract moves and the unsent invoices follow.`, 'money-variations-how')}
+                        help={`${client.firstName} approves each on its link; once approved, the contract moves and the unsent invoices follow.`}   /* (the restore 2026-10-31, R-123) the old line, less its "Variation orders —" lead-in: the title above now says those words */
                         empty={inv.locked ? 'No variation orders were made on this project.' : 'No variation orders now — New ▾ starts one.'}
                         actions={<button type="button" className={textLink.link} onClick={inv.openDeletedVos} data-testid="money-deleted-vos">Deleted variation orders</button>} />
         </div>

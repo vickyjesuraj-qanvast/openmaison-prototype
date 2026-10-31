@@ -159,7 +159,8 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     ok(await p.locator('[data-testid="check-vendors-defer"]').count() === 1, 'deferrable, as every row')
     ok(await p.locator('[data-testid="summary-costs"]').count() === 1 && await p.locator('[data-testid="summary-margin"]').count() === 1, 'the Closing summary: Costs and Margin (an Owner)')
     const alert = await p.locator('[data-testid="summary-margin"][data-open]').count()
-    ok((await p.locator('[data-testid="handover-margin-warning"]').count()) === alert, 'the strip shows exactly when the margin row is in the warning tone — more than 25 points under the quote’s plan')   // (the calm UI build 2026-10-27, a deliberate change — 3-16) below plan only
+    { const strip = p.locator('[data-testid="handover-margin-warning"]'), n = await strip.count()
+      ok(n >= alert && (n === 0 || /— the quote planned \d/.test(await strip.innerText())), 'the strip shows whenever the margin is more than 25 points off the quote’s plan — above it as well as below (the row turns red only below)') }   // (the restore 2026-10-31, a deliberate change — R-142) above plan too; (the calm UI build 2026-10-27, 3-16) the row's tone below plan only
     await shot('pm-e-handover-1440')
     await p.locator('[data-testid="check-vendors-go"]').click(); await p.waitForTimeout(1400)
     ok(/\/money/.test(p.url()) && /#costs/.test(p.url()), 'Open Costs lands on Money’s Costs')
@@ -221,6 +222,7 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     const needRow = p.locator('[data-testid="need-vo-days"]')
     if (await p.locator('[data-testid="needs-more"]').count() && !(await needRow.count())) { await p.locator('[data-testid="needs-more"]').click(); await p.waitForTimeout(300) }
     ok(await needRow.count() === 1 && /VO-1 adds 3 days — (move what follows|update the schedule)\?/.test(await needRow.innerText())   /* (the calm UI build 2026-10-27, a deliberate change) plain words (1-08 · W-398 · W-426 · W-278 · 3-37) */, 'Needs you: “VO-1 adds 3 days — move what follows?” (needs the Overview loader’s `voDays`)')
+    ok(/approved by Ryan/.test(await needRow.innerText()), 'its caption says which change adds the days — “{VO title} · approved by Ryan” (R-115)')   // (the restore 2026-10-31, a deliberate change)
     await go(`/projects/${ryan}/schedule`)
     const chip = p.locator('[data-testid="vo-days"]')
     ok(await chip.count() === 1 && /\+3 days from changes/i.test(await chip.innerText()), 'the Schedule’s toolbar: “+3 days from changes”')

@@ -50,7 +50,7 @@ export function ProjectsGhost() {
   const contractors = workload && (!insights || params.get('of') === 'contractors' || (params.get('of') !== 'members' && storedOf))
   return (
     <GhostSheet label="Loading projects" l1>
-      <GhostHead title={92} actions={first ? ['icon'] : [{ fold: 128 }, 'icon']}   /* New project · ⋮ — (the calm UI build 2026-10-27, 1-30) Reports is the ⋮'s row */ />
+      <GhostHead title={92} actions={first ? ['icon'] : views && insights ? [{ fold: 128 }, { fold: 110 }, 'icon'] : [{ fold: 128 }, 'icon']}   /* New project · Insights · ⋮ — (the restore 2026-10-31, R-102) */ />
       <div className={`${pageStyles.content} ${sk.cardsCanvas}`} aria-hidden>
         {first ? (
           <>
@@ -59,9 +59,9 @@ export function ProjectsGhost() {
           </>
         ) : (
           <>
-            {/* (the calm UI build 2026-10-27, 3-38 · 3-11) the page's: five boxed cards at a desk and a tablet, none on Workload; a phone's one line */}
-            {workload ? null : <p className={`${styles.phoneTiles} ${sk.mobileOnly}`}><Line w={248} lh={44} h={12} /></p>}
-            {workload ? null : <StatTiles className={`${styles.tiles} ${sk.notMobile}`}>   {/* (parity P-30) the house row, as the page */}
+            {/* (the calm UI build 2026-10-27, 3-38 · 3-11) the page's: five boxed cards at a desk and a tablet; a phone's one line under the toolbar —
+                (the restore 2026-10-31, R-103) on Workload too, as the page */}
+            <StatTiles className={`${styles.tiles} ${sk.notMobile}`}>   {/* (parity P-30) the house row, as the page */}
               {TILE_LABELS.map((l, i) => (
                 <div key={l} className={tile.tile} data-wrap="" data-look="card">
                   <Words className={tile.label}>{l}</Words>
@@ -70,11 +70,12 @@ export function ProjectsGhost() {
               ))}
               {/* the Owners' and Admins' fifth: the open projects' contract value, with its line */}
               <div className={styles.valueTile}><div className={tile.tile} data-look="card"><Words className={tile.label}>Contract value</Words><Line w={96} lh={36} h={24} /><Words className={tile.help}>Open projects</Words></div></div>
-            </StatTiles>}
+            </StatTiles>
             <div className={toolbar.bar}>
               <span className={toolbar.left}><Slot kind="pill" w={176} /></span>
               <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload ? null : <Slot kind="icon" desk />}{views ? <Slot kind="btn" w={82} /> : null}</span>
             </div>
+            <p className={`${styles.phoneTiles} ${sk.mobileOnly}`}><Line w={248} lh={44} h={12} /></p>   {/* (the restore 2026-10-31) under the pill, where the page draws it */}
             {contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <><Slot kind="btn" w={204} /><WorkloadGhost /></> : (
               <>
                 <GhostTable head={56} row={64} rows={6} className={sk.notMobile} cols={[

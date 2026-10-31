@@ -131,11 +131,11 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     ok(all.length > 0, `Needs you lists what waits (${all.length} rows)`)
     /* every project's rows: each project's row count = its own Overview's Needs you count */
     const projects = json(`select p.id, p.name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null and p.stage <> 'completed' order by p.number`)
-    /* (the calm UI build 2026-10-27, a deliberate change) a project's standing to-dos (its set-up, its start, a schedule to share, its compliance …) fold into ONE row for the project
-       (`project:<id>:to-do`, its ⋮ holding each): its rows are the ones of its own plus the ones its roll-up stands for */
-    const folded = await rows(p).evaluateAll((els) => els.flatMap((e) => (e.getAttribute('data-folded-keys') ?? '').split(' ').filter(Boolean)))
+    /* (the restore 2026-10-31, a deliberate change — R-05) a project's standing to-dos are rows of their own again (the calm UI build had folded them
+       into one "n things to do" row): each project's rows here are its own Overview's count, row for row, none folded */
+    ok(await card(p).locator('[data-inbox-row][data-folded]').count() === 0 && !all.some((k) => /:to-do$/.test(k)), 'no project’s to-dos are folded into one row — each is a row of its own')
     for (const pj of projects) {
-      const here = all.filter((k) => k.startsWith(`project:${pj.id}:`) && k !== `project:${pj.id}:to-do`).length + folded.filter((k) => k.startsWith(`project:${pj.id}:`)).length
+      const here = all.filter((k) => k.startsWith(`project:${pj.id}:`)).length
       const q = await ctx.newPage(); watch(q, 'overview')
       await go(q, `/projects/${pj.id}`, 1500)
       /* the Overview card's head count ("· 7") — its own meta, never the head's right-hand words */
@@ -237,12 +237,9 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
     const capRows = await rows(p).evaluateAll((els) => els.map((e) => { const c = e.querySelector('[class*="__caption"]'); if (!c) return { key: e.getAttribute('data-inbox-row'), cap: '' }; const x = c.cloneNode(true); x.querySelectorAll('[class*="__capAmount"]').forEach((n) => n.remove()); return { key: e.getAttribute('data-inbox-row'), cap: (x.textContent ?? '').trim() } }))
     const caps = capRows.map((r) => r.cap)
     ok(caps.every((c) => c.length <= 60), `every caption is one short line — ≤ 60 characters (longest ${Math.max(...caps.map((c) => c.length))})`, caps.filter((c) => c.length > 60).slice(0, 2).join(' | '))
-    /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-01) a project's standing to-dos fold into one row whose title IS the
-       project and whose caption says how many and the first ("3 things to do · Start the project") — still never the project's whole name in a
-       caption; the rule below reads every other project row */
-    const foldedRows = capRows.filter((r) => /^project:[^:]+:to-do$/.test(r.key))
-    ok(foldedRows.every((r) => /^\d+ things to do · /.test(r.cap) && !/ — /.test(r.cap)), `a folded project row: "n things to do · the first", never the project's name in its caption (${foldedRows.length})`, foldedRows.map((r) => r.cap).slice(0, 2).join(' | '))
-    const projCaps = capRows.filter((r) => r.key.startsWith('project:') && !/:to-do$/.test(r.key)).map((r) => r.cap)
+    /* (the restore 2026-10-31, a deliberate change — R-05) no project row is a fold: every project row reads by the rule below */
+    ok(!capRows.some((r) => /^project:[^:]+:to-do$/.test(r.key)), 'no folded "n things to do" row — a project’s to-dos are rows of their own')
+    const projCaps = capRows.filter((r) => r.key.startsWith('project:')).map((r) => r.cap)
     const names = new Set(json(`select l.name from projects p join leads l on l.id = p.lead_id where p.deleted_at is null`).map((r) => r.name))
     ok(projCaps.length > 0 && projCaps.every((c) => names.has(c.split(' · ')[0]) && !/ — /.test(c)), `a project row's caption starts with its client — never the project's whole name (${projCaps.length} rows)`, projCaps.filter((c) => !names.has(c.split(' · ')[0])).slice(0, 2).join(' | '))
     const tints = await rows(p).evaluateAll((els) => [...new Set(els.map((e) => getComputedStyle(e.querySelector('[class*="__glyph"]')).backgroundColor))])

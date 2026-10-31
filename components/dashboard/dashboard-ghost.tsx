@@ -30,8 +30,9 @@ export const SINCE_COUNT_KEY = 'om.count.dashboard.since'
 export const CARD_COUNT_KEYS = { day: 'om.count.dashboard.day', week: 'om.count.dashboard.week', projects: 'om.count.dashboard.projects', team: 'om.count.dashboard.team', crew: 'om.count.dashboard.crew', site: 'om.count.dashboard.site',
   /* (the close-out round 2026-10-31, dash-d1) Your day's rows' actions (`encodeDayActs`) and whether they kept a ⋮ column */
   dayActs: 'om.count.dashboard.day.acts', dayMenus: 'om.count.dashboard.day.menus',
-  /* …and the greeting's line on a phone: one line, or two where the day's and the news's words wrapped it */
-  helloLines: 'om.count.dashboard.hello.lines.phone' } as const
+  /* …and the greeting's line on a phone: which of its pieces started a line of their own — (the restore 2026-10-31, R-06) 1 + 1 the count,
+     + 2 the news */
+  helloBreaks: 'om.count.dashboard.hello.breaks.phone' } as const
 /** Each figure's words of the demo's lengths (never shown — the kit hides the letters), so a value and a caption wrap where the page's do. */
 const PULSE_VALUE: Record<PulseKey, string> = { leads: '4', sales: 'S$ 121.1K', response: '26 hours', owed: 'S$ 34.8K', coming: 'S$ 648', profit: 'S$ 47.5K', owe: 'S$ 9.1K', gst: 'S$ 362', projects: '3', commission: 'S$ 1.2K' }
 const PULSE_LINE: Record<PulseKey, string> = {
@@ -76,7 +77,7 @@ export function DashboardGhost() {
      words take the room and a phone's row is a line shorter; a browser that hasn't seen the page draws the demo morning's (`DAY_ACTS_SAMPLE`) */
   const dayActs = decodeDayActs(useCountPref(CARD_COUNT_KEYS.dayActs, DAY_ACTS_SAMPLE), DAY_SHOWN_GHOST)
   const dayMenus = useCountPref(CARD_COUNT_KEYS.dayMenus, 1) > 0
-  const helloWrap = useCountPref(CARD_COUNT_KEYS.helloLines, 1) > 1
+  const helloBreaks = useCountPref(CARD_COUNT_KEYS.helloBreaks, 3) - 1   // the demo morning's: the news on the second line
   const projectRows = useCountPref(CARD_COUNT_KEYS.projects, 4)
   const teamRows = useCountPref(CARD_COUNT_KEYS.team, 5)
   const crew = useCountPref(CARD_COUNT_KEYS.crew, 1) > 0
@@ -95,17 +96,19 @@ export function DashboardGhost() {
             <div className={styles.helloText}>
               {/* the title and its line in the greeting's own classes, words of the demo's length — so they wrap where the page's do */}
               <Words as="h2" className={styles.helloTitle}>Good evening, Dane</Words>
-              {/* the day and the link each kept whole, as the page keeps them (no-break spaces) — (the calm UI build 2026-10-27) the count is the card's.
-                  (the close-out round 2026-10-31, dash-d1) on a phone the news takes the next line where the page's did last time */}
+              {/* the day, the count and the link each kept whole, as the page keeps them (no-break spaces; a dot clings to the words before it) —
+                  (the restore 2026-10-31, R-06) the count back on the line. (the close-out round 2026-10-31, dash-d1) on a phone a piece takes the
+                  next line where the page's did last time */}
               <p className={styles.helloLine}>
-                <Words>{'Monday\u00a026\u00a0October'}</Words>
-                {noSince ? null : <Words className={helloWrap ? styles.helloSinceWrap : undefined}>{'\u00a0· 4\u00a0new\u00a0since\u00a0Friday'}</Words>}
+                <Words>{'Monday\u00a026\u00a0October\u00a0·'}</Words>{' '}
+                <Words className={helloBreaks & 1 ? `${styles.helloNeeds} ${styles.helloSinceWrap}` : styles.helloNeeds}>{noSince ? '51\u00a0need\u00a0your\u00a0attention' : '51\u00a0need\u00a0your\u00a0attention\u00a0·'}</Words>{' '}
+                {noSince ? null : <Words className={helloBreaks & 2 ? styles.helloSinceWrap : undefined}>{'4\u00a0new\u00a0since\u00a0Friday'}</Words>}
               </p>
             </div>
             <div className={styles.helloEnd}>
               {/* Studio / Mine: the track's own box (its height is the page's `--dash-track-h`: 40, 44 on touch) */}
-              {/* (the calm UI build 2026-10-27) "Whole studio · Just me" — a desk's and a tablet's; a phone holds it in the page's ⋮ */}
-              {runs ? <Bone w={TRACK_W} r={8} className={deskOnly} style={{ height: 'var(--dash-track-h)' }} /> : null}
+              {/* (the calm UI build 2026-10-27) "Whole studio · Just me" — (the restore 2026-10-31, R-03) at every width again, on a phone its own row */}
+              {runs ? <Bone w={TRACK_W} r={8} style={{ height: 'var(--dash-track-h)' }} /> : null}
               <Slot kind="icon" />
             </div>
           </div>
@@ -187,9 +190,9 @@ function NeedsGhost({ rows }: { rows: number }) {
           <div className={cc.head}>
             <span className={cc.headTitle}><Words className={cc.headName}>{CARD_LABEL.needs}</Words>{n ? <Words className={cc.headCount}>27</Words> : null}</span>
             {n ? <div className={`${cc.headRight} ${deskOnly}`}>{tabs}</div> : null}
-            {/* (the calm UI build 2026-10-27) the head's one ⋮ — invisible at rest at a desk, always on a touch tablet, none on a phone */}
+            {/* the ✦'s room at a desk (Needs your attention never hides: no ⋮ there), a finger's ⋮ — (the restore 2026-10-31, R-01 · R-02) */}
             <span className={`${cc.tools} ${cc.ghostDesk}`}><Bone w={24} h={24} r={4} /></span>
-            <span className={`${cc.tools} ${cc.ghostTouch} ${deskOnly}`} data-touch=""><Bone w={24} h={24} r={4} /></span>
+            <span className={`${cc.tools} ${cc.ghostTouch}`} data-touch=""><Bone w={24} h={24} r={4} /></span>
           </div>
           <div className={cc.body}>
             <div className={`${overview.body} ${inbox.body}`}>

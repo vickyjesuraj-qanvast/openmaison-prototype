@@ -2,12 +2,15 @@
 
 import { useSearchParams } from 'next/navigation'
 import { GhostSheet, Bone } from '@/components/shell/skeleton'
-import { GhostHead, Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostHead, Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
 import { useFirstRunShape, useSeedFlag } from '@/lib/ghost-shape'
-import { SAMPLES_NOTE } from '@/lib/market-insights/model'
+import { SAMPLES_NOTE, SOURCE_LINE } from '@/lib/market-insights/model'
 import gallery from '@/components/company/templates/quote-templates-gallery.module.css'
 import es from '@/components/om/empty-state.module.css'
 import styles from './market-insights.module.css'
+
+/** The categories' words as the chips draw them (their counts are the data the ghost can't know — a figure each). */
+const CATS = ['All · 6', 'Trends · 2', 'Reports · 2', 'Case studies · 1', 'Industry news · 1']
 
 /** A line whose box is the page's line height at every width (the class sets it). */
 const Ln = ({ w, h, className }: { w: number | string; h: number; className?: string }) => <Line w={w} h={h} className={className} style={{ height: undefined }} />
@@ -34,7 +37,7 @@ function CardGhost({ i }: { i: number }) {
  * chips · the search, folded at ≤1024), the sample note while the demo's articles are samples, the featured article's wide card on All with
  * no search (the shell's seed says one is featured), and the cards — or, the feed being empty, the empty card. It reads `?category=` and
  * `?q=` as the page does. Its loading.tsx and the page's PageReveal draw it.
- * (the calm UI build 2026-10-27, 6-12 · 6-27) the header's info glyph, the Category pill in place of the chips, no source line under the list.
+ * (the restore 2026-10-31, R-332 · R-334) the categories' chips on their rail and the source line under the list again, as the page draws them.
  */
 export function InsightsGhost() {
   const params = useSearchParams()
@@ -44,7 +47,7 @@ export function InsightsGhost() {
   const featured = useSeedFlag('market-insights.featured', true) && !filtered
   return (
     <GhostSheet label="Loading Market Insights" l1>
-      <GhostHead title={164} after={first ? [] : ['icon']} />   {/* (the calm UI build 2026-10-27, W-125) the info glyph beside the title, as the page's */}
+      <GhostHead title={164} />
       <div className={styles.content} aria-hidden>
         {first ? (
           <section className={es.empty} data-tone="plain">
@@ -55,7 +58,7 @@ export function InsightsGhost() {
         ) : (
           <>
             <div className={styles.bar}>
-              <div className={styles.views}><Slot kind="btn" w={150} className={styles.ghostCat} /></div>
+              <div className={styles.views}><div className={styles.rail}><GhostChips rail labels={CATS} /></div></div>
               <div className={styles.tools}><Slot kind="search" w={280} /></div>
             </div>
             {samples ? <p className={styles.note}><Bone w={20} h={20} r={4} /><Words>{SAMPLES_NOTE}</Words></p> : null}
@@ -72,8 +75,9 @@ export function InsightsGhost() {
                 </span>
               </div>
             ) : null}
-            {/* All draws the list's two rows; a category or a search lists what the ghost can't know — one row */}
+            {/* All draws the list's two rows; a category or a search lists what the ghost can't know — one row, and the list's foot below it */}
             <div className={styles.grid}>{Array.from({ length: filtered ? 4 : featured ? 5 : 6 }, (_, i) => <CardGhost key={i} i={i} />)}</div>
+            {filtered ? null : <p className={styles.source}><Words>{SOURCE_LINE}</Words></p>}
           </>
         )}
       </div>

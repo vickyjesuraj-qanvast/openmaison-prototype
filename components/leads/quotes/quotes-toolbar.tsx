@@ -31,8 +31,9 @@ export type QuotesToolbarProps = {
   /** (UX audit Q4 · Q5) The to-do chips — "Waiting for my approval · 2", "Waiting on client · 3", "Expiring this week · 1" — each shown only
       while something waits on it (REG-666's attention pill); a press narrows the list, a second press lets go. */
   todos?: { key: string; label: string; count: number; icon: string; selected: boolean; onClick: () => void }[]
-  /** (the calm UI build 2026-10-27, 1-11 · 1-30) Tools › Quotes: the page header carries "New quote" (its one filled button) and the list has no
-      second title — the toolbar keeps its create only on a phone, where the header has no room for it. The lead's tab keeps both (the mock's). */
+  /** (the calm UI build 2026-10-27, 1-11) Tools › Quotes: the page header carries "New quote" (its one filled button) — the toolbar keeps its create
+      only on a phone, where the header has no room for it. The lead's tab keeps it (the mock's). (The restore 2026-10-31, R-199) both lists keep
+      the toolbar's "All quotes" title. */
   createInHeader?: boolean
 }
 
@@ -80,9 +81,7 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
 
   return (
     <div className={styles.bar} ref={barRef}>
-      {/* (no title) the title's slot stays as an empty spacer, so the tools keep their place at the right — a phone's search folding back no
-          longer slides Filters out from under the finger */}
-      {createInHeader ? <span className={styles.title} aria-hidden="true" data-spacer /> : <h2 className={styles.title}>All quotes</h2>}   {/* (the calm UI build) sentence case; Tools › Quotes' page title already says Quotes (1-30) */}
+      <h2 className={styles.title}>All quotes</h2>   {/* (the restore 2026-10-31, R-199 — the calm UI build's 1-30 had left a spacer on Tools › Quotes) the list's title on both lists again, sentence case */}
       {/* (UX audit Q4 · Q5) What waits today, before the tools — REG-666's to-do pills, the libraries' way; on a phone their own line under the row. */}
       {!bare && todos.some((t) => t.count > 0) ? (
         <span className={styles.todos} data-testid="quote-todos" data-compact={compact || undefined}>

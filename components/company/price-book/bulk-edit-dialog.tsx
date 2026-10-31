@@ -49,7 +49,7 @@ export function BulkEditDialog({ open, kind, count, categories, vendors: inBook,
   return (
     <Dialog open={open} onClose={onClose} title={TITLE[kind]} subtitle={items} size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!ready} onPress={apply}>{kind === 'vendor' && clearVendor ? `Clear on ${items}` : `Apply to ${items}`}</Button></>}>
-      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper="No trade clears it."
+      {kind === 'category' ? <TextField label="Trade" mode="select" placeholder="Choose a trade" options={[NO_CATEGORY, ...trades]} value={value} onChange={setValue} helper="The studio’s trades — Settings › Quotes & pricing. No trade clears it."
                                         action={{ label: 'New trade…', onSelect: () => setNaming(true), testId: 'new-category-row' }} />
         : kind === 'vendor' ? (
           <>

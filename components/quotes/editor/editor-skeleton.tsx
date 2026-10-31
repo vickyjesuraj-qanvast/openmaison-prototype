@@ -23,7 +23,7 @@ export function EditorSkeleton() {
   return (
     <GhostSheet label="Loading quote">
       <div className={`${styles.page} ${styles.desk}`}>
-        <EditorHeadGhost crumb={180} title={196} chips={[96]} status={76} primary={54} spans={false} foldable={[76]} />   {/* (the calm UI build 2026-10-27, 4-03) the header as it is now: the number line, the pill, Send, Preview, ⋮ */}
+        <EditorHeadGhost crumb={180} title={196} chips={[96, 48]} status={76} primary={54} spans={false} foldable={[36, 76, 36]} />   {/* the number line and the status tag; the pill, Send, the Client view eye, Preview, Comments, ⋮ (the restore 2026-10-31, R-183 · R-184 · R-185) */}
         <div className={styles.tabs}>
           {[82, 62, 128, 34, 156, 118, 68, 54].map((w, i) => <Bone key={i} w={w} h={20} />)}
         </div>

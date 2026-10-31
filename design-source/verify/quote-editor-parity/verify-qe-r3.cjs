@@ -25,7 +25,7 @@ async function kebab(page, number) { const r = rowOf(page, number); await r.scro
 
   await step('the row kebab: Copy Link is the quote’s own address; Preview and Share opens the preview', async () => {
     await page.goto(`${BASE}/leads/${leadOf('OM-10004')}/quotes`); await ready(page)
-    ok('a signed quote reads Shared', await rowOf(page, 'OM-10004').getByTestId('quote-private').count() === 0)   // (the calm UI build 2026-10-27, a deliberate change) 4-15: no Shared / Private word — a private quote alone wears its lock
+    ok('a signed quote reads Shared', /OM-10004\s*·\s*Shared/.test(await rowOf(page, 'OM-10004').innerText()))   // (the restore 2026-10-31, a deliberate change) R-198: the Shared / Private word under the number again
     /* A one-quote lead's row menu opens under the tab strip (sweep backlog U-01) — the rows are exercised on Tools › Quotes. */
     await page.goto(`${BASE}/quotes`); await ready(page)
     await kebab(page, 'OM-10004'); await page.getByRole('menuitem', { name: 'Copy Link' }).click(); await snack(page, 'Link copied')

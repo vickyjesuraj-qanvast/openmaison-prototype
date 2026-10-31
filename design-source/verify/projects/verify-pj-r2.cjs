@@ -350,10 +350,11 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     ok(await q.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
     await q.screenshot({ path: path.join(dir, 'phone-390.png') })
     /* (simplify S-25 (4)) a phone row not done carries its Done — the Mark done sheet, two presses from the schedule. (the calm UI build 2026-10-27,
-       a deliberate change — 3-19) one Mark done look in every list: the outlined "Mark done", on a running row only (in progress or blocked) */
+       W-253) its words "Mark done" — (the restore 2026-10-31, a deliberate change — R-128) on every row not done again (a Done waiting says so) */
     { const n = await q.locator('[data-testid="phone-done"]').count()
-      const running = Number(sql(`select count(*) from project_milestones where project_id='${ryan}' and status in ('in_progress','blocked') and deleted_at is null`))
-      ok(n >= 1 && n <= running && /^Mark done$/.test((await q.locator('[data-testid="phone-done"]').first().innerText()).trim()), `a running phone row has its Mark done (${n} of ${running} running)`) }
+      const notDone = Number(sql(`select count(*) from project_milestones where project_id='${ryan}' and status <> 'done' and deleted_at is null`))
+      const asked = await q.locator('[data-testid="phone-done-asked"]').count()
+      ok(n >= 1 && n + asked === notDone && /^Mark done$/.test((await q.locator('[data-testid="phone-done"]').first().innerText()).trim()), `a phone row not done has its Mark done (${n} + ${asked} asked of ${notDone} not done)`) }
     await q.locator('[data-testid="phone-done"]').first().tap(); await q.waitForTimeout(1500)
     ok(await q.locator('[data-testid="done-sheet"]').isVisible(), '…which opens the Mark done sheet')
     await q.getByRole('button', { name: 'Cancel' }).last().tap(); await q.waitForTimeout(600)

@@ -10,7 +10,6 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { useRun } from '@/components/leads/tasks/use-run'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { withFrom } from '@/lib/nav'
-import { ago } from '@/lib/templates/ago'
 import { STUDIO_OWN } from '@/components/visualizer/home/kind-label'   // (the calm UI build, W-027) the one word for no client, the Visualizer's and the planner's
 import { areaText } from '@/lib/planner/model'
 import { EXAMPLES, examplePlan } from '@/lib/planner/examples'
@@ -45,9 +44,10 @@ const LEAD_FIXED = 'A lead’s layout stays with its lead — it goes to the pro
  * view (TD-098; Tools › Floorplan to 3D Isometric landed here until it had its own page again, REG-2800).
  * (the calm UI build 2026-10-27 — 6-30 · 6-21 · 6-32 · 6-06 · W-195 · W-027) New ▾ is three ways in and the photo: From a ready-made flat… (the
  * flats, the furnished examples and My templates — one picker, its tabs), Trace a floor-plan photo… (named apart from Tools › Floorplan to 3D
- * Isometric, which makes a picture; this starts a layout over the photo), For a project…, Blank. A card leads with the client's name
- * ("Benjamin Han · edited 17 Oct"), its line "5 rooms · 101 m²" — the project's number is the list's own column now; "Studio’s own" for
- * Personal (the stored kind and the pill's key stay `personal`).
+ * Isometric, which makes a picture; this starts a layout over the photo), For a project…, Blank; "Studio’s own" for Personal (the stored kind
+ * and the pill's key stay `personal`); the list view's Project no. column. (the restore 2026-10-31, R-368 · R-370 · R-371 · R-372) Back as before
+ * the calm UI build: New ▾ › From an example… (the picker's Furnished examples tab stays a second door), and a card's project number ahead of
+ * its rooms, its foot the project (or the lead, or its pieces / "No furniture yet") · edited … by {member}.
  */
 export function PlannerHome({ data }: { data: HomeData }) {
   const router = useRouter()
@@ -142,9 +142,10 @@ export function PlannerHome({ data }: { data: HomeData }) {
         deletedLabel="Deleted Layouts"
         newMenu={(close) => (
           <>
-            {/* (the calm UI build, 6-30 · W-195) one door to every ready-made start — the flats, the furnished examples (was New ▾ › From an
-                example…) and My templates are the picker's tabs */}
+            {/* (the calm UI build, 6-30 · W-195) the flats and My templates in one picker, its Furnished examples a tab of it too; (the restore
+                2026-10-31, R-368) From an example… back as its own row, opening the picker on its examples */}
             <DropdownItem onSelect={() => { close(); setNewFor({ projectId: null }) }}><span className={styles.menuRow}><Icon name="home" size={20} weight={300} />From a ready-made flat…</span></DropdownItem>
+            <DropdownItem onSelect={() => { close(); setNewFor({ projectId: null, mode: 'examples' }) }}><span className={styles.menuRow}><Icon name="style" size={20} weight={300} />From an example…</span></DropdownItem>
             <DropdownItem onSelect={() => { close(); setPhoto({ target: null }) }}><span className={styles.menuRow}><Icon name="add_photo_alternate" size={20} weight={300} />Trace a floor-plan photo…</span></DropdownItem>   {/* (pending modules S28; the calm UI build, 6-06) */}
             <DropdownItem onSelect={() => { close(); setProjectPick(true) }}><span className={styles.menuRow}><Icon name="business_center" size={20} weight={300} />For a project…</span></DropdownItem>
             <DropdownDivider />
@@ -161,12 +162,11 @@ export function PlannerHome({ data }: { data: HomeData }) {
         searchText={(t) => `${t.l.projectName ?? ''} ${t.l.projectNumber ?? ''} ${t.l.leadName ?? ''}${t.l.kind === 'personal' ? ' personal' : ''}`}
         thumb={(t) => <span className={styles.cover}>{t.l.rooms ? <PlanDrawing plan={t.l.cover} labels="none" unit={14} decorative /> : <span className={styles.coverEmpty}><Icon name="space_dashboard" size={32} weight={300} /><span>No rooms yet</span></span>}</span>}
         glyph={(t) => <span className={styles.glyph}>{t.l.rooms ? <PlanDrawing plan={t.l.cover} labels="none" unit={40} decorative /> : <Icon name="space_dashboard" size={20} weight={300} />}</span>}
-        /* (the calm UI build, 6-21 · 6-32) the card's line is the plan — "5 rooms · 101 m²" (never the project's number: the list's Project no. column
-           has it); its foot leads with the client (or Studio’s own · Template), "Benjamin Han · edited 17 Oct ’26" — nothing cut */
-        meta={(t) => [count(t.l.rooms, 'room', 'rooms'), t.l.levels > 1 ? count(t.l.levels, 'level', 'levels') : null, t.l.area ? cardArea(t.l.area) : null, t.l.shared ? 'Shared' : null].filter(Boolean).join(' · ')}
-        /* whose it is and when it was last touched, whole on its own line — who touched it is the list's Updated by, its pieces the list's Furniture */
-        foot={(t) => <span className={styles.footWrap}>{`${t.l.kind === 'project' || t.l.kind === 'lead' ? t.l.leadName ?? t.l.projectName ?? (t.l.kind === 'lead' ? 'Lead' : 'Project') : t.l.kind === 'template' ? 'Template' : STUDIO_OWN} · edited ${ago(t.updatedAt.getTime(), data.now)}`}</span>}
-        usage={(t) => ((t.l.kind === 'project' || t.l.kind === 'lead' ? t.l.leadName ?? t.l.projectName : null) ?? (t.l.pieces ? count(t.l.pieces, 'piece', 'pieces') : 'No furniture yet'))}
+        /* (the restore 2026-10-31, R-370 · R-371 · R-372) as before the calm UI build: the card's line leads with what the layout is — the project's
+           number, Lead, Template, Studio’s own (not under its own Kind) — then the plan; its foot the project (or the lead, or its pieces) · edited … by
+           {member} (the gallery's own foot) */
+        meta={(t, at) => [at.filter === t.l.kind ? null : t.l.kind === 'project' ? t.l.projectNumber : t.l.kind === 'lead' ? 'Lead' : t.l.kind === 'template' ? 'Template' : STUDIO_OWN, count(t.l.rooms, 'room', 'rooms'), t.l.levels > 1 ? count(t.l.levels, 'level', 'levels') : null, t.l.area ? cardArea(t.l.area) : null, t.l.shared ? 'Shared' : null].filter(Boolean).join(' · ')}
+        usage={(t) => (t.l.projectName ?? (t.l.kind === 'lead' ? t.l.leadName : null) ?? (t.l.pieces ? count(t.l.pieces, 'piece', 'pieces') : 'No furniture yet'))}
         columns={[
           { key: 'project', label: 'Project', track: '220px', cell: (t) => t.l.projectName ?? (t.l.kind === 'lead' ? `${t.l.leadName ?? 'A lead'} · Lead` : t.l.kind === 'template' ? 'Template' : STUDIO_OWN), sortable: (t) => t.l.projectName ?? t.l.leadName ?? '' },
           /* (the calm UI build, 6-32) the project's number, off the card, in its own column */

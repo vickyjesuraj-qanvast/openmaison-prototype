@@ -12,7 +12,6 @@ import type { BillView, ExpenseView, PoView } from '@/lib/finance/costs'
 import { BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, PO_STATE_LABEL, PO_STATE_TONE } from '@/lib/finance/model'
 import type { ProjectCostsData } from '@/lib/finance/queries'
 import { RowMenu, poStatusWords, recordLink, tagOf, type Next, type RowAction } from './cost-tables'
-import { Tooltip } from '@/components/om/tooltip'
 import fin from './finance.module.css'
 import { useCosts } from './use-costs'
 import { WhereCostsGo } from './where-costs-go'
@@ -137,9 +136,10 @@ export function CostsSection({ h, onOrder }: { h: ReturnType<typeof useProjectCo
     <section id="costs" className={money.list} aria-label="Costs" data-testid="project-costs" data-list="costs">
       {/* (parity map, MO-087 · FB-031) the Costs half opens with where the committed money goes — for whoever sees the figures; none with no costs */}
       {data.viewer.seesFigures ? <WhereCostsGo rows={s.byCategory} /> : null}
-      {/* (the calm UI build, W-644) one sentence of help; the PO rule behind How this works and on the row that waits */}
+      {/* (the restore 2026-10-31, R-124) the help says what the list holds and the PO rule in full, as before the calm build (W-644 had put the
+          rule behind a "How this works" tooltip, which would now only repeat it); the row that waits still says so */}
       <div className={fin.grows}><CreditsTable table="project-costs-list" title="Costs" testId="costs-list" defs={DEFS} rows={rows} rowKey={(r) => r.id} cell={cell}
-                    help={<>{`Purchase orders, bills and the team’s expenses.${data.viewer.seesFigures ? '' : ' The totals are for Owners and Admins.'}`}{data.rules.poApproval ? <> <Tooltip label={`Over ${money2(data.rules.poLimitMinor)}, or with an advance, a PO waits for an Owner or an Admin — its row says so while it waits.`}><button type="button" className={fin.how} data-testid="costs-how">How this works</button></Tooltip></> : null}</>}
+                    help={`What the project costs the studio — purchase orders, bills and the team’s expenses.${data.viewer.seesFigures ? '' : ' The totals are for Owners and Admins.'}${data.rules.poApproval ? ` Over ${money2(data.rules.poLimitMinor)}, or with an advance, a PO waits for an Owner or an Admin.` : ''}`}
                     actions={all.length ? <Chips label="Kind" options={KINDS} value={kind} onChange={(v) => setKind(v as Kind)} testId="costs-kind" /> : undefined}
                     rowAttrs={(r) => ({ [`data-${r.kind}`]: r.id, 'data-focus': c.focus === r.id ? '' : undefined })}
                     empty={empty} /></div>

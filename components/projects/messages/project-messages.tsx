@@ -20,7 +20,7 @@ import styles from './messages.module.css'
  * (the calm UI build 2026-10-27, 3-13 · W-138 · W-496 · T-01) The view is the client's conversation: the Client · Team chips went — "Client"
  * was the tab, the chip and a tag on every line. The team's conversation is one quiet press away, the head's **Team chat** link (its unread
  * count beside it), and from it **Back to {first}'s conversation** with the Team tag; the info column's Team chat and /chat open it too.
- * The client's lines carry no "Client" tag here (the conversation is theirs alone); /chat keeps it, where conversations mix.
+ * (the restore 2026-10-31, R-155) The client's lines say "Client" here too, as in /chat.
  */
 export function ProjectMessages({ data, views }: { data: ProjectChatData; /** (simplify S-03) the Client group's view switch, in the title's place */ views?: ReactNode }) {
   const router = useRouter()
@@ -66,7 +66,8 @@ export function ProjectMessages({ data, views }: { data: ProjectChatData; /** (s
           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={() => router.push(withFrom(`/chat?open=${encodeURIComponent(shown.key)}`, `/projects/${data.project.id}/messages${channel === 'team' ? '?channel=team' : ''}`))}>All conversations</Button>
         </div>
       </div>
-      <Conversation key={shown.key} data={shown} onRead={onRead} headStart={chips} clientChip={false} />
+      {/* (the restore 2026-10-31, R-155) the client's lines say "Client" here too, as they did */}
+      <Conversation key={shown.key} data={shown} onRead={onRead} headStart={chips} />
     </div>
   )
 }

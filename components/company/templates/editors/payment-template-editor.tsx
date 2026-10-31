@@ -18,7 +18,7 @@ import { MaisonAiSheet } from '@/components/shell/maison-ai'
 import type { MaisonSuggestion } from '@/lib/maison-ai'
 import { DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
 import { savedLabel } from '@/lib/contracts/model'
-import { DEFAULT_SPLIT_ID, sumPct, type SplitRow } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, splitWord, sumPct, type SplitRow } from '@/lib/quotes/payments'
 import type { PaymentTemplateEditorData } from '@/lib/company/payment-templates'
 import { deletePaymentTemplate, duplicatePaymentTemplate, savePaymentTemplate } from '@/app/company/payment-templates-actions'
 import { LibraryHeader } from '../library-header'
@@ -107,7 +107,9 @@ export function PaymentTemplateEditor({ data, from }: { data: PaymentTemplateEdi
                           Typing the seeded default's shown name back ("10/30/30/30") leaves its stored name as it was (W-509) */
                        titleEdit={{ value: name, label: 'Split name', placeholder: 'Split name', maxLength: 80, onDone: () => { void flushRef.current() },
                                     onChange: (v) => { named.current = v !== paymentScheduleName(template.id, template.name); setName(v); queue() } }}
-                       chips={isDefault ? <MetaChip kind="fact">Studio default</MetaChip> : null}   /* (the calm UI build 2026-10-27, the UI audit's 4-11 · 4-17) the one standing mark; the split is the name and the table, the usage the gallery card's (and Maison AI's "Where is it used?") */
+                       /* (the restore 2026-10-31, R-231 · R-232) the header's tags as before the calm build — the split, Studio default, where it is a default —
+                          and the old name row's count (its "n milestones · split" note; the close-out round took that row, REG-3438) as a tag before them */
+                       chips={<><MetaChip kind="fact">{rows.length} {rows.length === 1 ? 'payment' : 'payments'}</MetaChip><MetaChip kind="fact">{splitWord(rows)}</MetaChip>{isDefault ? <MetaChip kind="fact">Studio default</MetaChip> : null}{template.usedBy ? <MetaChip kind="fact">Default on {template.usedBy} quote {template.usedBy === 1 ? 'template' : 'templates'}</MetaChip> : null}</>}
                        savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => duplicatePaymentTemplate(template.id)).then((id) => { snackbar({ message: 'Template duplicated' }); router.push(`/templates/payments/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>

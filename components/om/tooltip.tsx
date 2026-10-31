@@ -21,7 +21,10 @@ import styles from './tooltip.module.css'
  * property so the motion transform can't knock it off-centre.
  */
 export type TooltipSide = 'top' | 'bottom' | 'left' | 'right'
-type TipState = { owner: string; label: string; keys?: string; side: TooltipSide; top: number; left: number } | null
+type TipState = { owner: string; label: string; keys?: string; side: TooltipSide; top: number; left: number
+  /** (the restore 2026-10-31) opened by a finger's tap: its words wrap inside the screen, and it keeps the trigger's box to turn over to the
+      other side when its lines would leave the screen */
+  tap?: { top: number; bottom: number; flipped?: boolean } } | null
 
 const SHOW_DELAY_MS = 150
 const WARM_WINDOW_MS = 400
@@ -32,23 +35,51 @@ const TIP_H = 32   // single-line bubble (body-s + 4px padding ×2) + 4px marker
 /* ---- tiny external store: one active tooltip per document ---- */
 let state: TipState = null
 let lastHiddenAt = 0
+/** whose bubble the last hide closed — a second tap on the trigger that opened it closes it, never opens it again (the restore 2026-10-31) */
+let lastHiddenOwner: string | null = null
 const listeners = new Set<() => void>()
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 const getSnapshot = () => state
 const getServerSnapshot = () => null
 function commit(next: TipState) {
-  if (state && !next) lastHiddenAt = Date.now()
+  if (state && !next) { lastHiddenAt = Date.now(); lastHiddenOwner = state.owner }
   state = next
   listeners.forEach((l) => l())
 }
 /** (S43E W1-01) The wrapped control is refused — natively disabled or `aria-disabled` — so its tooltip is the reason it can't be pressed. */
 export const REFUSED_KEY = 'refused-reason'
 const refused = (wrapper: HTMLElement, label: string): boolean => {
-  const el = wrapper.querySelector<HTMLElement>('[aria-disabled="true"], button:disabled, input:disabled, select:disabled, textarea:disabled, [data-disabled="true"]')
+  const el = wrapper.querySelector<HTMLElement>(DISABLED)
   if (!el) return false
   /* a tooltip that only names the control ("Undo" on a greyed Undo) is no reason — only a sentence the control doesn't already say is spoken */
   const name = (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().toLowerCase(), said = label.replace(/\s+/g, ' ').trim().toLowerCase()
   return !!said && said !== name && !name.startsWith(said)
+}
+/**
+ * (the restore 2026-10-31 — the removed list's touch note) What a finger's tap presses: a tooltip on one of these stays silent under a finger
+ * (the tap presses the control; a refused one says its reason in the snackbar, above). Anything else — a line of words, a chip, a glyph, a
+ * caption, the Demo chip, a tile's figure — opens its bubble on a tap, as InfoTip answers one.
+ */
+const CONTROL = 'button, a[href], input, select, textarea, label, summary, [contenteditable="true"], [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"], [role="combobox"]'
+const DISABLED = '[aria-disabled="true"], button:disabled, input:disabled, select:disabled, textarea:disabled, [data-disabled="true"]'
+/* (the restore 2026-10-31 — RS5b's ask) A control whose press does nothing but its tooltip — a "How this works" text button, a help glyph with no
+   action (Finance's `money-in-how`, a Hangout's help, Reviews' "How these are counted") — answers a tap like
+   words do. Read from the element React drew: a plain button that opens nothing, controls nothing, submits nothing, and that neither it nor any
+   box around it inside the tooltip presses (no click or pointer handler of its own). A design-system Button always carries its own press
+   handlers, so it says so with `tap`. */
+const PRESS_PROPS = ['onClick', 'onPointerDown', 'onPointerUp', 'onMouseDown', 'onMouseUp', 'onTouchStart', 'onTouchEnd', 'onPress']
+const pressesItself = (el: Element): boolean => {
+  const key = Object.keys(el).find((k) => k.startsWith('__reactProps$'))
+  const props = key ? (el as unknown as Record<string, Record<string, unknown> | undefined>)[key] : undefined
+  return !!props && PRESS_PROPS.some((k) => typeof props[k] === 'function')
+}
+const tipOnly = (control: Element, wrapper: Element): boolean => {
+  if (control.tagName !== 'BUTTON' || (control as HTMLButtonElement).type !== 'button' || !wrapper.contains(control)) return false
+  if (['aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-pressed'].some((a) => control.hasAttribute(a))) return false
+  try {
+    for (let n: Element | null = control; n && n !== wrapper; n = n.parentElement) if (pressesItself(n)) return false
+    return true
+  } catch { return false }
 }
 const SHIFT: Record<TooltipSide, { x?: number; y?: number }> = { right: { x: -4 }, left: { x: 4 }, bottom: { y: -4 }, top: { y: 4 } }
 
@@ -77,6 +108,7 @@ export function Tooltip({
   keys,
   shortcut,
   whenCut = false,
+  tap = false,
   children,
 }: {
   label: string
@@ -89,6 +121,9 @@ export function Tooltip({
   disabled?: boolean
   /** (REG-820) Only while the control's text is cut (its ellipsis shows) — a name in a narrow column says itself in full on hover. */
   whenCut?: boolean
+  /** (the restore 2026-10-31) The trigger is a control whose press does nothing but this tooltip (a "How this works" text button, a help glyph
+      with no action of its own): a finger's tap opens the bubble, as on a line of words. Without it a control's tap only presses it. */
+  tap?: boolean
   children: ReactNode
 }) {
   const owner = useId()
@@ -108,14 +143,32 @@ export function Tooltip({
   const touched = useRef(false)
 
   const hide = () => { clear(); if (state?.owner === owner) commit(null) }
-  const show = (wrapper: HTMLElement) => {
+  const show = (wrapper: HTMLElement, now = false) => {
     if (disabled) return
     clear()
     const el = (wrapper.firstElementChild as HTMLElement | null) ?? wrapper
     if (whenCut && el.scrollWidth <= el.clientWidth + 1) return
-    const next = { owner, label, keys: touched.current ? undefined : keys ?? (shortcut ? keysOf(shortcut) : undefined), ...place(el, side) }
-    if (state || Date.now() - lastHiddenAt < WARM_WINDOW_MS) commit(next)
+    /* a tap's bubble sits above or below its trigger (a sentence beside a trigger at a phone's edge would leave the screen) */
+    const wanted: TooltipSide = now && (side === 'left' || side === 'right') ? 'bottom' : side
+    const box = el.getBoundingClientRect()
+    const next = { owner, label, keys: touched.current ? undefined : keys ?? (shortcut ? keysOf(shortcut) : undefined), ...place(el, wanted), ...(now ? { tap: { top: box.top, bottom: box.bottom } } : {}) }
+    if (now || state || Date.now() - lastHiddenAt < WARM_WINDOW_MS) commit(next)
     else timer.current = setTimeout(() => commit(next), SHOW_DELAY_MS)
+  }
+  /* (the restore 2026-10-31 — the removed list's touch note: a tooltip never opened under a finger, so every word the calm build put in one
+     showed nowhere on a phone or a touch tablet) A finger's tap on a trigger that is not itself a control — words, a chip, a glyph, a caption,
+     the Demo chip — opens the bubble at once; it closes on the next tap anywhere (a second tap on it included) and on a scroll (TooltipLayer).
+     A control stays silent (the tap presses it; a refused one says its reason in the snackbar), unless `tap` says its press is this tooltip. */
+  const onTap = (wrapper: HTMLElement, target: EventTarget | null) => {
+    if (!touched.current || disabled || !label) return
+    if (wrapper.querySelector(DISABLED)) return   // a refused control's reason is the snackbar's (onPointerDown)
+    const t = target instanceof Element ? target : null
+    /* a control, or something the page made pressable without a role (a row or a card whose pointer is the hand) — the tap is its press; a
+       button whose only job is this tooltip is the exception (`tipOnly`) */
+    const control = t?.closest(CONTROL) ?? null
+    if (!tap && (!t || (control ? !tipOnly(control, wrapper) : getComputedStyle(t).cursor === 'pointer'))) return
+    if (lastHiddenOwner === owner && Date.now() - lastHiddenAt < WARM_WINDOW_MS) return   // this tap closed it
+    show(wrapper, true)
   }
 
   /* (pending modules S43E, F3-01 W1-01 — DESIGN-PRINCIPLES #5 · #8, REG-273's second channel) A refused control — greyed, its reason in this
@@ -133,6 +186,7 @@ export function Tooltip({
           onPointerEnter={(e) => { touched.current = e.pointerType === 'touch'; if (e.pointerType !== 'touch') show(e.currentTarget) }}   // no hover on touch — a tap must not leave a bubble behind
           onPointerLeave={hide}
           onPointerDown={(e) => { touched.current = e.pointerType === 'touch'; hide(); if (e.pointerType === 'touch' && label && !disabled && refused(e.currentTarget, label)) say({ message: label, key: REFUSED_KEY }) }}   // a press cancels a pending show, so nothing pops over what the press opened — (S43E W1-01) and a finger on a refused control hears its reason
+          onClick={(e) => onTap(e.currentTarget, e.target)}   // (the restore 2026-10-31) a finger's tap on words, a chip or a glyph opens it
           onKeyDown={(e) => { touched.current = false; if (e.key === 'Enter' || e.key === ' ') hide() }}
           onFocus={(e) => { if (!touched.current && (e.target as HTMLElement).matches?.(':focus-visible')) show(e.currentTarget) }}   // (C-06) the focus a tap leaves shows nothing
           onBlur={hide}>
@@ -185,15 +239,21 @@ function Bubble({ tip }: { tip: Tip }) {
     const over = tip.left + half - (window.innerWidth - EDGE)
     const under = EDGE - (tip.left - half)
     el.style.marginLeft = over > 0 ? `${-over}px` : under > 0 ? `${under}px` : '0px'
+    /* (the restore 2026-10-31) a tap's bubble of several lines that would leave the screen turns over to the trigger's other side, once */
+    if (tip.tap && !tip.tap.flipped) {
+      const r = el.getBoundingClientRect()
+      if (tip.side === 'bottom' && r.bottom > window.innerHeight - EDGE && tip.tap.top - GAP - r.height > EDGE) commit({ ...tip, side: 'top', top: tip.tap.top - GAP, tap: { ...tip.tap, flipped: true } })
+      else if (tip.side === 'top' && r.top < EDGE && tip.tap.bottom + GAP + r.height < window.innerHeight - EDGE) commit({ ...tip, side: 'bottom', top: tip.tap.bottom + GAP, tap: { ...tip.tap, flipped: true } })
+    }
   }, [tip])
   return (
-    <motion.div ref={ref} className={styles.tip} data-side={tip.side} role="tooltip"
+    <motion.div ref={ref} className={styles.tip} data-side={tip.side} data-tap={tip.tap ? '' : undefined} role="tooltip"
                 initial={{ opacity: 0, top: tip.top, left: tip.left, ...SHIFT[tip.side] }}
                 animate={{ opacity: 1, top: tip.top, left: tip.left, x: 0, y: 0 }}
                 exit={{ opacity: 0, transition: { duration: duration.menuExit } }}
                 transition={{ duration: duration.menu, ease: ease.standard }}>
       <Marker side={tip.side} />
-      <span className={styles.bubble} data-keys={tip.keys ? '' : undefined}>{tip.label}{tip.keys ? <Keys spec={tip.keys} tone="inverse" /> : null}</span>
+      <span className={styles.bubble} data-keys={tip.keys ? '' : undefined} data-tap={tip.tap ? '' : undefined}>{tip.label}{tip.keys ? <Keys spec={tip.keys} tone="inverse" /> : null}</span>
     </motion.div>
   )
 }

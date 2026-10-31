@@ -181,7 +181,8 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
   /* ── g-arrows · the column order buttons point across the page ── */
   await step('g-arrows', async () => {
     const card = right(page).getByTestId('column-card').nth(1)
-    await card.getByTestId('column-card-open').click(); await page.waitForTimeout(200)   // (the calm UI build 2026-10-27, a deliberate change) 4-23: a column's controls are one press in, under its chevron
+    // (the restore 2026-10-31, a deliberate change) R-222: a column's controls stand on its card at rest again — no chevron to press
+    ok('g-arrows the column card has no chevron', await card.getByTestId('column-card-open').count() === 0)
     const l = await card.getByRole('button', { name: /left$/ }).innerText(), r = await card.getByRole('button', { name: /right$/ }).innerText()
     ok('g-arrows left / right arrows on the column cards', l.includes('arrow_back') && r.includes('arrow_forward'), `${l} · ${r}`)
     await card.scrollIntoViewIfNeeded(); await shot(page, 'g-arrows-columns', { x: 1120, y: 56, width: 320, height: 968 })

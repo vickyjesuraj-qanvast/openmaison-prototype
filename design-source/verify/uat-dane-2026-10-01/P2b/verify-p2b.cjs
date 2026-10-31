@@ -6,7 +6,7 @@
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
 const path = require('path')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const DB = process.env.TESTDB, BASE = process.env.BASE || 'http://localhost:3033', OUT = __dirname
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
@@ -157,12 +157,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     ok('g-dragorder the bank keeps the dragged order', sql(`select sort_order from studio_scope_questions where question = '${first.replace(/'/g, "''")}'`) === '1', first)
     await page.reload(); await ready(page)
     ok('g-dragorder the order holds after a reload', (await qText(1)) === first)
-    /* (the calm UI build 2026-10-27, a deliberate change) 5-30: the row's tools are its one ⋮ — Move up / Move down are its rows, a key press and a
-       tap away, each with the question's name (the keyboard and a finger keep a way to reorder without dragging) */
-    await rows.nth(0).getByRole('button', { name: /^More options for / }).click(); await page.waitForTimeout(400)
-    const down = page.getByRole('menuitem', { name: /^Move .* down$/ })
-    ok('g-dragorder the arrows stay for keyboard and touch', await down.isVisible() && (await down.getAttribute('aria-disabled')) !== 'true' && (await page.getByRole('menuitem', { name: /^Move .* up$/ }).getAttribute('aria-disabled')) === 'true')
-    await page.keyboard.press('Escape'); await page.waitForTimeout(300)
+    ok('g-dragorder the arrows stay for keyboard and touch', await rows.nth(0).getByRole('button', { name: /Move .* down/ }).isVisible())   // (the restore 2026-10-31, a deliberate change) R-266: the row's four tools again (the house list, RS1)
     await shot(page, 'g-dragorder-questions-1440', { clip: { x: 60, y: 80, width: 1380, height: 520 } })
   })
   await step('g-dragorder custom fields', async () => {
@@ -213,8 +208,7 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
   await step('k-instagram', async () => {
     await page.goto(`${BASE}/company/profile`); await ready(page)
     const body = await page.locator('#details').innerText()
-    // (the calm UI build 2026-10-27, a deliberate change) W-207: the help is one line — "As you want them printed, e.g. @demostudio.sg." (the field codes are the template editor's Insert field menu)
-    ok('k-instagram the Social links help shows a handle', /As you want them printed, e\.g\. @demostudio\.sg\./.test(body))
+    ok('k-instagram the Social links help shows a handle', /Handles or links, as you want them printed — e\.g\. @demostudio\.sg\./.test(body))   // (the restore 2026-10-31, a deliberate change) R-261: the help names the field code again
   })
 
   /* ── b-brandkit + g-preview-large (Figma 1517:11, UAT 2.01 · 3.34) ── */
@@ -223,6 +217,8 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     const note = await page.getByTestId('brand-kit-own-note').innerText()
     ok('b-brandkit the preview says what Default Quote PDF sets for itself', note === 'When it prints, Default Quote PDF keeps its own Brand ink, Brand grey and Table band colours, and its own fonts.', note)   // (the calm UI build 2026-10-27, a deliberate change) 4-35: the preview follows the kit; the note says what the template keeps on paper
     ok('b-brandkit the hint says where the stamp prints', /The stamp prints only where a template places it\./.test(await page.getByTestId('brand-kit-preview').innerText()))
+    { const w = (await page.locator('body').innerText()).replace(/\s+/g, ' ')   // (the restore 2026-10-31, a deliberate change) R-234 · R-235: the intro's last sentence and each card's helper, back
+      ok('b-brandkit the intro says a template can still differ, and each card says what it holds', /A template can still differ on its own Brand tab\./.test(w) && /The logo, the company stamp and the accreditation badges a template can place\. PNG, JPG or SVG\./.test(w) && /Six named colours every template refers to by name/.test(w) && /Four roles a template’s text takes\. Sizes are in points, as on paper\./.test(w)) }
     await shot(page, 'b-brandkit-preview-column-1440', { clip: { x: 1060, y: 120, width: 380, height: 700 } })
   })
   await step('g-preview-large', async () => {

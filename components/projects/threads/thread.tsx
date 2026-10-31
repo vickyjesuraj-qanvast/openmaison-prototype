@@ -116,8 +116,7 @@ export function ThreadLines({ items, me, readAt = null, now, clientChip = false,
   /** the reader's read mark before this visit — the New rule sits before the first line after it written by the other side */
   readAt?: number | null
   now: number
-  /** the studio's side marks the client's lines "Client" — (the calm UI build 2026-10-27, 3-13) only where threads mix (/chat, a ticket); a
-      project's client-only conversation passes false */
+  /** the studio's side marks the client's lines "Client" (/chat, a ticket, a project's Client › Messages — the restore 2026-10-31, R-155) */
   clientChip?: boolean
   /** a state line's words (tickets) */
   eventText?: (item: ThreadItem) => { text: string; icon: string; tone?: 'green' } | null

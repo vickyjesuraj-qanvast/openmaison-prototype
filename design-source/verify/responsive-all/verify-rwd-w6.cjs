@@ -314,8 +314,7 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     }
     {
       const { c, p } = await page(320, '/settings?section=notifications')
-      await tap(p, p.getByTestId('wording-new_lead')); await p.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) B5 5-05: the event row's Edit wording first, then the message's Edit
-      await tap(p, p.getByTestId('message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }))
+      await tap(p, p.getByTestId('message-new_lead-whatsapp').getByRole('button', { name: 'Edit' }))   // (the restore 2026-10-31, a deliberate change) R-296: the Message wording card is on the page again — its message's Edit
       const m = await p.evaluate(() => { const f = document.querySelector('[role="dialog"] [data-surface-foot]'); if (!f) return null; const bs = [...f.querySelectorAll('button')].filter((x) => /^(Cancel|Save)/.test(x.innerText.trim())).map((x) => x.getBoundingClientRect().top); return bs })
       ok(!!m && m.length === 2 && Math.abs(m[0] - m[1]) < 2, '320 · a dialog foot with a start action keeps Cancel · Save on one line (W4)', JSON.stringify(m))
       await shot(p, '4-message-foot-320'); await c.close()

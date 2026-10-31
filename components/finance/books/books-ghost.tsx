@@ -68,16 +68,16 @@ export function BooksGhost({ tab, runs = true, asks: told }: { tab: string; runs
     <>
       <Tiles n={3} />
       {asks ? <Asks runs /> : null}
-      {/* (the calm UI build 2026-10-27, 5-39) the page's own words: one sentence of help, "Commission paid" with none */}
-      <Table title="By member" help="Each member’s commission, project by project, before GST. How this works · The rules are in Settings › Finance." heads={[96, 40, 36, 48, 32, 36, 60]} rows={6} first={250} />
-      <Table title="Commission paid" heads={[52, 52, 48, 52, 32]} rows={3} first={170} />
+      {/* (the restore 2026-10-31 — R-283 · R-284) the page's own words: By member's rate rule and the payments' help line, on the page again */}
+      <Table title="By member" help="Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in Settings › Finance." heads={[96, 40, 36, 48, 32, 36, 60]} rows={6} first={250} />
+      <Table title="Commission paid" help="A reversed payment stays on the record and counts for nothing." heads={[52, 52, 48, 52, 32]} rows={3} first={170} />
     </>
   ) : (
     <>
       <Tiles n={3} />
       {asks ? <Asks runs={false} /> : null}
       <Table title="Your projects" help="Your share of each project and the rate that applies to you." heads={[52, 40, 36, 48, 32, 36, 60]} rows={3} />
-      <Table title="Paid to you" heads={[52, 48, 52, 32]} rows={2} first={200} />
+      <Table title="Paid to you" help="A reversed payment stays on the record and counts for nothing." heads={[52, 48, 52, 32]} rows={2} first={200} />
     </>
   )
   if (tab === 'reports') return (

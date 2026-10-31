@@ -8,7 +8,7 @@ import card from '@/components/leads/detail/card.module.css'
 import overview from '@/components/projects/project-overview.module.css'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
 import { displayDate, displayDue, groupDigits, moneyCard, titleCaseName } from '@/lib/format'
-import { AIMS, LISTENING_STAND_IN, TIER_LABEL, TIER_LINES, consentLabel, firstOf, heldMinutes, tierOf, type Profile } from '@/lib/meetings/model'
+import { AIMS, DISCLOSURE, LISTENING_STAND_IN, TIER_LABEL, TIER_LINES, consentLabel, firstOf, heldMinutes, tierOf, type Profile } from '@/lib/meetings/model'
 import { meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G)
 import { CATEGORIES, checklistFor } from '@/lib/meetings/checklists'
 import { kindLabel } from '@/lib/meetings/objections'
@@ -83,7 +83,7 @@ function heardOf(p: Profile): { name: string; meta: string }[] {
     ...(p.keyCollection ? [{ name: 'Key collection', meta: p.keyCollection }] : []),
     ...(p.decisionMakers ? [{ name: 'Who decides', meta: p.decisionMakers }] : []),
     ...(p.household.length ? [{ name: 'At home', meta: p.household.join(', ') }] : []),
-    /* (the calm UI build 2026-10-27, 2-21) the concerns are the Concerns card's — as the page draws them */
+    ...(p.concerns.length ? [{ name: 'Concerns', meta: p.concerns.join(', ') }] : []),   // (the restore 2026-10-31, R-75)
     ...(p.competitors.length ? [{ name: 'Also talking to', meta: p.competitors.join(', ') }] : []),
   ]
 }
@@ -147,11 +147,12 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
               <GhostChips labels={AIMS.map((a) => a.label)} />
               <GhostField />
               <GhostField />
-              {/* (the calm UI build 2026-10-27, 2-48) what to tell the client folded behind its row, as the page draws it */}
-              <GRow name={first ? `What to tell ${first}` : null} />
+              {/* (the restore 2026-10-31, R-72) what to tell the client stands open, as the page draws it */}
+              {first ? <GLabel>{`Tell ${first} before you start`}</GLabel> : <span className={styles.groupLabel}><Line w={200} /></span>}
+              <Words as="p" className={styles.disclosure}>{`“${DISCLOSURE}”`}</Words>
               {first ? <GCheck label={consentLabel(first)} /> : <span className={styles.ghostCheck}><Bone w={20} h={20} r={4} /><Line w={240} lh={24} /></span>}
               <p className={styles.price}><Bone w={16} h={16} r={4} /><Words>{price}</Words></p>
-              <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words className={styles.standInText}>{LISTENING_STAND_IN}</Words><Slot kind="icon" /></p>
+              <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words>{LISTENING_STAND_IN}</Words></p>
             </div>
           </GCard>
         )}
@@ -170,7 +171,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
       <div className={`${styles.column} ${styles.act}`}>
         <GCard title="What’s being said">
           <div className={styles.cardBody}>
-            <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words className={styles.standInText}>{LISTENING_STAND_IN}</Words><Slot kind="icon" /></p>
+            <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words>{LISTENING_STAND_IN}</Words></p>
             <div className={styles.notesBar}><GhostTextButton label="Client:" /><GhostTextButton label="Me:" /></div>
             <span className={`${styles.notes} ${styles.ghostNotes}`} />
             <div className={styles.tools}>{[148, 164, 148, 132, 212].map((w, i) => <Slot key={i} kind="btn" w={w} />)}</div>
@@ -207,7 +208,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
           <div className={styles.cardBody}>
             <div className={styles.group}>
               {heard ? (heard.length ? heard.map((r) => <GRow key={r.name} name={r.name} meta={r.meta} wrap />) : <Words as="p" className={styles.line}>Nothing about the home or the budget was heard yet.</Words>) : [0, 1, 2, 3, 4].map((i) => <GRow key={i} meta={null} wrap />)}
-              {brief && brief.tags.length ? <GRow name="Show details" /> : null}
+              {brief && brief.tags.length ? <p className={styles.tags}>{brief.tags.map((t) => <Words key={t} className={styles.tag}>{t}</Words>)}</p> : null}
             </div>
           </div>
         </GCard>
@@ -243,7 +244,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
       <div className={`${styles.column} ${styles.glance}`}>
         <GCard title="On the lead">
           <div className={styles.cardBody}>
-            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption="Save to the lead adds the details heard and a follow-up task" two />}
+            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two />}
             {m?.sharedAt && !m.shareStoppedAt ? <GRow name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two /> : null}
           </div>
         </GCard>

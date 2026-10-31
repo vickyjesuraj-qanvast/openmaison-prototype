@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Checkbox, Link, Tag } from '@/components/ds'
+import { Button, Checkbox, Link, Tag } from '@/components/ds'
 import { DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { SelectTrigger } from '@/components/om/select-trigger'
@@ -105,16 +105,16 @@ export const TASK_COLUMN_DEFS: readonly TableColumnDef[] = [
      right (the Quotes / Contracts tables' way); Creator and Tags wait in Column settings, remembered per breakpoint */
   { key: 'creator', label: 'Creator', track: '160', tabletHidden: true },
   { key: 'due', label: 'Due date', track: '240' },   /* (Dane UAT 5.13 · 5.05) the mock's 137 held "17 Jul ’26"; the widest "Wed, 28 May ’26 · 10:00 PM" needs 234 — the table grows, never cuts (REG-430) */
-  /* (the calm UI build 2026-10-27, 1-07 · 2-19 · W-295) Status rests in Column settings: on an open list every row said "OPEN", the list's own
-     filter, and a done row's filled ring already says it. Shown again from Column settings (or sorted by), it reads as it did. */
-  { key: 'status', label: 'Status', track: '118', hidden: true },
+  /* (the restore 2026-10-31, R-90) Status on by default again, as the mock's table (902:26387) — the calm UI build (1-07 · 2-19 · W-295) had
+     rested it in Column settings; Column settings still hides it */
+  { key: 'status', label: 'Status', track: '118' },
   { key: 'tags', label: 'Tags', track: '191', tabletHidden: true },
 ]
 /** The rail's Tasks page (REG-466): the same columns with the task's Lead after Title — free, not pinned (owner's call).
     (parity P-27, Q-10) The head reads "For": the column holds leads, projects and the studio's own (the key stays `lead`, saved settings).
-    (the calm UI build 2026-10-27, 1-07) It opens on Title · For · Members · Due date, which fit a 1440 screen without cutting the last column
-    ("+ Ad"); Creator, Status and Tags wait in Column settings, as a tablet's already did (L4, C-07). */
-export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1).map((d) => (d.key === 'status' || d.key === 'creator' || d.key === 'tags' ? { ...d, hidden: true } : d))]
+    (the restore 2026-10-31, R-90 · R-91 · R-92) At a desk it opens with every column again — Creator, Status and Tags (the calm UI build, 1-07,
+    had rested them in Column settings); a tablet's rail page keeps Title · For · Members · Due date (L4, C-07) — the ring says done. */
+export const STUDIO_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'lead', label: 'For', track: '200' }, ...TASK_COLUMN_DEFS.slice(1).map((d) => (d.key === 'status' ? { ...d, tabletHidden: true } : d))]   /* (L4, C-07) a tablet's rail page: Title · For · Members · Due date — the ring says done */
 /** (Projects round 2) A project's tasks (a lead that has one): the milestone each sits in, after Title. */
 export const PROJECT_TASK_COLUMN_DEFS: readonly TableColumnDef[] = [TASK_COLUMN_DEFS[0]!, { key: 'milestone', label: 'Milestone', track: '200' }, ...TASK_COLUMN_DEFS.slice(1)]
 /** (Leads on the move, L4 — C-07) A touch tablet's floors: Title from 200, the due day in its short words ("Mon 26 Oct · 10:00 AM"), the names
@@ -403,11 +403,16 @@ function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false }: { init
   )
 }
 
-/** (the calm UI build 2026-10-27, 1-07 · W-071) A task with no tag says nothing at rest — the cell was a purple "+ Add Tags" on every row, cut to
-    "+ Ad" at the table's edge. On a mouse the empty cell offers a quiet "Add tags" while the row is pointed at or in focus; the row's ⋮ and the
-    task panel carry "Add tags" at every width. */
-function AddTagsHint() {
-  return <span className={styles.hint}>Add tags</span>
+/** "Link text Primary leading icon add" — the empty Tags cell's "+ Add tags" on every untagged row, at every width (902:26387, REG-170).
+    (the restore 2026-10-31, R-93 · R-98) Back at rest — the calm UI build (1-07 · W-071) had left the cell blank with a hover hint; the row's ⋮
+    keeps its Add tags too. `inert` — the add row's placeholder. Words in sentence case (the calm build's). */
+function AddTagsLink({ inert = false }: { inert?: boolean }) {
+  return (
+    <span className={styles.link} data-inert={inert || undefined}>
+      <Icon name="add" size={20} />
+      Add tags
+    </span>
+  )
 }
 
 /** Inline add row (frame 194 "Type=RW-New, State=Input"): band, disabled checkbox, the field, inert placeholders. */
@@ -496,11 +501,17 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
       <div className={`${styles.cell} ${styles.colCreator} ${L.pinned('creator') ? styles.pin : ''}`} role="cell" data-col="creator" data-pin-edge={L.edge('creator') || undefined} style={L.style('creator')}>
         <span className={styles.creatorName}>—</span>
       </div>
-      {/* (the calm UI build 2026-10-27, 1-07) the row a task is typed into says nothing it can't do yet: the due, the status and the tags come with
-          the saved task (its panel, its row) — the inert calendar, "OPEN" and "+ Add Tags" placeholders went */}
-      <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')} />
-      <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')} />
-      <div className={`${styles.cell} ${styles.colTags} ${L.pinned('tags') ? styles.pin : ''}`} role="cell" data-col="tags" data-pin-edge={L.edge('tags') || undefined} style={L.style('tags')} />
+      {/* (the restore 2026-10-31, R-98) the add row's inert placeholders back, as frame 194 draws them — the calendar, "OPEN" and "+ Add tags"
+          (the calm UI build 2026-10-27, 1-07, had left these cells empty); the calendar in the row's own grey */}
+      <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')}>
+        <IconButton icon="calendar_add_on" label="Set due date" size={24} className={styles.inert} tabIndex={-1} aria-disabled />
+      </div>
+      <div className={`${styles.cell} ${styles.colStatus} ${L.pinned('status') ? styles.pin : ''}`} role="cell" data-col="status" data-pin-edge={L.edge('status') || undefined} style={L.style('status')}>
+        <Tag appearance="outlined" color="blue">OPEN</Tag>
+      </div>
+      <div className={`${styles.cell} ${styles.colTags} ${L.pinned('tags') ? styles.pin : ''}`} role="cell" data-col="tags" data-pin-edge={L.edge('tags') || undefined} style={L.style('tags')}>
+        <AddTagsLink inert />
+      </div>
     </div>
   )
 }
@@ -583,8 +594,7 @@ function TaskRowView({
           {/* (UX audit 2026-09-30, T6 — supersedes REG-472's click-to-rename) A click on the title opens the task's panel, as the rest of the
               cell, the Edit pill and the comment chip do: a designer who wanted the details landed in a text field. A double-click opens the
               panel with its Task name selected — rename there; the row menu's Rename still edits in place. */}
-          {/* (the calm UI build 2026-10-27) `data-kb-open` — Enter on the row — rides on the title now that the Edit pill is in the ⋮ */}
-          <button type="button" className={styles.titleBtn} onClick={(e) => onOpen(task, e.currentTarget.parentElement as HTMLElement)} data-kb-open
+          <button type="button" className={styles.titleBtn} onClick={(e) => onOpen(task, e.currentTarget.parentElement as HTMLElement)}
                   onDoubleClick={touch || !onRenameInPanel ? undefined : () => onRenameInPanel(task)} aria-label={`Open ${task.title}`}>
             {/* (Dane UAT 8.16) A cut title says itself in full on hover — REG-820's `whenCut`, as the libraries' names do. */}
             <Tooltip label={task.title} whenCut><span className={styles.title} data-unseen={unseen ? '' : undefined}>{task.title}</span></Tooltip>
@@ -659,8 +669,8 @@ function TaskRowView({
         </div>
       ) : null}
       {/* (the calm UI build 2026-10-27, 1-07 · 2-19 · T-02) Nobody on it: the members' own grey person_add — one quiet glyph where a purple
-          "Assign" link stood on every unassigned row. Someone on it: their faces, and the person_add on a mouse only while the row is pointed
-          at or in focus (a finger keeps it); the Unassigned chip finds the rest. */}
+          "Assign" link stood on every unassigned row. Someone on it: their faces and the person_add beside them, at rest at every width (the
+          restore 2026-10-31, R-94 — the calm build had shown it on a mouse only while the row was pointed at). */}
       <div className={`${styles.cell} ${styles.colMember} ${L.pinned('assignees') ? styles.pin : ''}`} role="cell" data-col="assignees" data-pin-edge={L.edge('assignees') || undefined} style={L.style('assignees')} data-inert={inert}>
         {task.assignees.length === 0 && !outside ? (
           <Tooltip label="Assign members">
@@ -674,12 +684,10 @@ function TaskRowView({
               {outside ? <OutsideBadge o={outside} /> : null}
               {task.assignees.length > (outside ? 1 : 2) ? <span className={styles.plusBox}>+{task.assignees.length - (outside ? 1 : 2)}</span> : null}
             </span>
-            <span className={styles.onHover}>
-              <Tooltip label="Assign members">
-                <IconButton icon="person_add" label={`Assign members to ${task.title}`} size={24}
-                            onClick={(e) => onAssign(task, e.currentTarget)} />
-              </Tooltip>
-            </span>
+            <Tooltip label="Assign members">
+              <IconButton icon="person_add" label={`Assign members to ${task.title}`} size={24}
+                          onClick={(e) => onAssign(task, e.currentTarget)} />
+            </Tooltip>
           </>
         )}
       </div>
@@ -697,8 +705,8 @@ function TaskRowView({
       </div>
 
       {/* Due cell: the date (red when overdue) — (Dane UAT 5.13 · 5.05) with its day and, when the task has one, its time: "Sat, 3 Oct ’26 ·
-          10:00 AM". (the calm UI build 2026-10-27, 1-07 · 2-19) Plain text, no underline at rest; an undated task's calendar_add_on is the grey
-          glyph, on a mouse only while the row is pointed at or in focus — a finger keeps it. */}
+          10:00 AM". (the calm UI build 2026-10-27, 1-07 · 2-19) Plain text, no underline at rest. An undated task's calendar_add_on (902) at rest
+          at every width (the restore 2026-10-31, R-95 — the calm build had shown it on a mouse only while the row was pointed at). */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')} data-inert={inert}>
         {task.dueAt ? (
           <button type="button" className={styles.dueBtn} data-overdue={overdue || undefined}
@@ -709,12 +717,10 @@ function TaskRowView({
             <span className={styles.dueShort}>{dueChip(task.dueAt, task.done, now)?.text}</span>
           </button>
         ) : (
-          <span className={styles.onHover}>
-            <Tooltip label="Set due date">
-              <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24}
-                          onClick={(e) => onDue(task, e.currentTarget)} />
-            </Tooltip>
-          </span>
+          <Tooltip label="Set due date">
+            <IconButton icon="calendar_add_on" label={`Set due date for ${task.title}`} size={24}
+                        onClick={(e) => onDue(task, e.currentTarget)} />
+          </Tooltip>
         )}
       </div>
 
@@ -726,12 +732,13 @@ function TaskRowView({
       </div>
 
       {/* Tags cell: the whole cell opens the picker. (the calm UI build 2026-10-27, 1-07 · 2-19 · T-06) The tags in the words the studio typed —
-          secondary text, "Generic, Focus +2", not capital chips (capitals are for a status); none = nothing at rest (AddTagsHint). */}
+          secondary text, "Generic, Focus +2", not capital chips (capitals are for a status); none = "+ Add tags" (AddTagsLink — the restore
+          2026-10-31, R-93). */}
       <div className={`${styles.cell} ${styles.colTags} ${L.pinned('tags') ? styles.pin : ''}`} role="cell" data-col="tags" data-pin-edge={L.edge('tags') || undefined} style={L.style('tags')} data-inert={inert}>
         <button ref={tagsCell} type="button" className={styles.tagsBtn} aria-label={`Tags for ${task.title}`}
                 onClick={(e) => onAddTags(task, e.currentTarget)}>
           {task.tags.length === 0 ? (
-            <AddTagsHint />
+            <AddTagsLink />
           ) : (
             <span className={styles.tagWords}>
               <span className={styles.tagName}>{task.tags.slice(0, 2).map((g) => g.name).join(', ')}</span>
@@ -741,12 +748,16 @@ function TaskRowView({
         </button>
       </div>
 
-      {/* Row hover actions (frame 195 / 606:75167, REG-163): the kebab, level-1 shadow, right 24. (the calm UI build 2026-10-27, 1-07 · T-02) The
-          floating Edit pill went — it sat over the due date ("Thu, 10 Sep ’26 [Edit] ⋮" hid the time) and the row already opens on its title;
-          Edit is the ⋮'s first row, with Add tags beside it. The ⋮ is the grey house glyph, not a purple one on every row. */}
+      {/* Row hover actions (frame 195 / 606:75167, REG-163): Edit + kebab, level-1 shadow, right 24. (the restore 2026-10-31, R-96) The floating
+          Edit pill is back (the calm UI build 2026-10-27, 1-07 · T-02, had folded it into the ⋮, whose Edit row stays a second way in); the ⋮ is
+          the grey house glyph. */}
       {renaming ? null : (
         <span className={styles.actions} data-open={menuOpen || undefined}>
           <span className={styles.actionsInner}>
+          <span className={styles.float}>
+            {/* `data-kb-open` — Enter on the row — presses it, as before the calm build; a touch screen's row has no Edit (the title opens) */}
+            <Button variant="primary" appearance="outlined" onPress={() => onEdit(task)} data-kb-open>Edit</Button>
+          </span>
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={menuOpen}>

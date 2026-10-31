@@ -14,9 +14,9 @@ export function ScheduleTemplateGhost() {
   return (
     <GhostSheet label="Loading the template">
       <div className={page.page}>
-        {/* (the calm UI build 2026-10-27, the UI audit's 4-11) no tags in the header — (the close-out round 2026-10-31, C-123) the name and its
+        {/* (the restore 2026-10-31) the header's tags are back — (the close-out round 2026-10-31, C-123) the name and its
             pencil are the header's; no name row under it */}
-        <EditorHeadGhost crumb={170} title={204} chips={[]} />
+        <EditorHeadGhost crumb={170} title={204} chips={[88]} />   {/* (the restore 2026-10-31, R-232) the milestone count's tag again */}
         <div className={lib.body}>
           <div className={lib.card}>
             <div className={lib.cardHead}><Words className={lib.cardTitle}>Milestones</Words><Words className={lib.cardHelp}>Gap = days between one milestone and the next. Use a minus number to overlap.</Words></div>

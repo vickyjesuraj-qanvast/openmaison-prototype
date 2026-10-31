@@ -585,10 +585,13 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     // ── 8 · 1440, a mouse ───────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('8 · 1440 (a mouse): the desk as it was')
     const DK = await mouseCtx(1440, 1024); const d = await page(DK, '1440')
+    { const bare = sql(`select l.id from leads l where l.deleted_at is null and coalesce(l.direct, 0) = 0 and not exists (select 1 from contracts c where c.lead_id = l.id) limit 1`)   // (the restore 2026-10-31, a deliberate change) R-221
+      if (bare) { await go(d, `/leads/${bare}/contracts`); ok(/No contract yet\s*Create contracts and share it with your clients/.test(await d.locator('body').innerText()), 'a lead with no contract: the empty card says what to do under its title again') } }
     await go(d, '/contracts')
     ok(await d.getByTestId('contract-card-name').first().isVisible() === false && await d.locator('[aria-label="Contracts"] [role="columnheader"]').filter({ hasText: 'Created' }).count() === 1, 'the table as the mock: every column, no card lines')
     const row = card(d, ids.sent); await row.hover(); await settle(d, 400)
-    ok(await row.getByRole('button', { name: 'View' }).count() === 0 && await row.getByRole('button', { name: /^More actions for/ }).isVisible(), 'the row’s ⋮ on hover — the title opens')   // (the calm UI build 2026-10-27, a deliberate change) 4-46 as Quotes
+    ok(await row.getByRole('button', { name: 'View' }).isVisible(), 'the row’s View on hover')   // (the restore 2026-10-31, a deliberate change) R-220: the hover View is back at a desk
+    ok(await d.locator('[aria-label="Contracts"] [role="columnheader"]').filter({ hasText: /^Signed copy/i }).count() === 1, 'the Signed copy column is a default again at a desk')   // (the restore 2026-10-31, a deliberate change) R-219
     await row.getByRole('button', { name: /^More actions for/ }).click(); await settle(d, 600)
     const deskRows = await menuRows(d)
     ok(deskRows.some((r) => /^Preview and share$/i.test(r)) && deskRows.includes('Download as PDF') && deskRows.includes('Print') && !deskRows.includes('Open') && !deskRows.includes('Share PDF'), `the desk’s ⋮ unchanged (${deskRows.join(' · ')})`)

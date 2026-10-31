@@ -7,6 +7,7 @@ import { Dialog } from '@/components/om/dialog'
 import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
+import { MetaChip } from '@/components/om/meta-chip'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
@@ -124,6 +125,9 @@ export function ScheduleTemplateEditor({ data, from }: { data: ScheduleTemplateE
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header (read-only for a member who may not change
                           it) — the second row is gone: its count and length were the card's own rows and its "Handover about n weeks after works start" */
                        titleEdit={{ value: name, label: 'Schedule name', placeholder: 'Schedule name', maxLength: 80, disabled: !!readOnly, onChange: (v) => { if (readOnly) return; setName(v); queue() }, onDone: () => { void flushRef.current() } }}
+                       /* (the restore 2026-10-31, R-231 · R-232) the milestone count and how many schedules started from it, as before the calm build (the old
+                          name row's weeks are the card's foot, "Handover about n weeks after works start") */
+                       chips={<><MetaChip kind="fact">{plural(items.length, 'milestone')}</MetaChip>{template.usedBy ? <MetaChip kind="fact">{plural(template.usedBy, 'schedule')} started from it</MetaChip> : null}</>}
                        savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => duplicateScheduleTemplate(template.id)).then((r) => { if (typeof r !== 'string') { snackbar({ message: couldnt('duplicate the template', refusalOf(r.error)) }); return } snackbar({ message: 'Template duplicated' }); router.push(`/templates/schedules/${r}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>

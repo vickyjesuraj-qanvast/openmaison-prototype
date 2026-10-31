@@ -409,11 +409,8 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
                   <button type="button" className={styles.nameBtn} onClick={() => onOpen(m0)} data-kb-open data-testid="milestone-name">
                     {/* (B-34) a cut name or line says itself in full on hover (REG-820's whenCut) */}
                     <Tooltip label={m.title} whenCut><span className={styles.name}>{m.title}</span></Tooltip>
-                    {/* (the calm UI build 2026-10-27, 3-01) a row whose milestone waits on an answer (a Done to approve, more time asked) is where the ask
-                        is said — the band above the list is gone, its handle rides on this line */}
-                    {asked
-                      ? <span className={styles.askLine} data-testid="schedule-asks"><Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip></span>
-                      : <Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip>}
+                    {/* (the restore 2026-10-31, R-126) the band above the list says the asks again and keeps its handle; the row's line says its own */}
+                    <Tooltip label={line.text} whenCut><span className={styles.line} data-alert={line.alert || undefined} data-warn={line.warn || undefined}>{line.text}</span></Tooltip>
                   </button>
                   {/* (the calm UI build 2026-10-27, 3-23 · W-464) "30% · 21 Aug" and "+3 days" in sentence case — capitals are for a status */}
                   {shift ? <span className={styles.shiftWord} data-testid="milestone-shift">{shift > 0 ? '+' : '−'}{spanWord(shift)}</span> : pay ? <span className={styles.payWord} data-testid="milestone-pay">{payShareWord(pay)} · {dayMonth(paymentDay(m))}</span> : null}
@@ -458,8 +455,9 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
 function MilestoneMenuItems({ m, first, last, mayChange, asked, pick }: { m: Milestone; first: boolean; last: boolean; mayChange: boolean; asked?: boolean; pick: (a: RowAction) => () => void }) {
   return (
     <>
-      {/* (the calm UI build 2026-10-27, 3-01) the band's "Open it" — the milestone's panel, its ask and its answers on top */}
-      {asked ? <span className={styles.menuRow} data-testid="asks-open"><DropdownItem onSelect={pick({ kind: 'open' })} help="Its panel answers it">Open the ask</DropdownItem></span> : null}
+      {/* (the calm UI build 2026-10-27, 3-01) the milestone's panel, its ask and its answers on top — (the restore 2026-10-31, R-126) a second door: the
+          band's "Open it" above the list is back and has its handle again */}
+      {asked ? <DropdownItem onSelect={pick({ kind: 'open' })} help="Its panel answers it">Open the ask</DropdownItem> : null}
       <DropdownItem onSelect={pick({ kind: 'open' })}>Open</DropdownItem>
       {mayChange ? (
         <>

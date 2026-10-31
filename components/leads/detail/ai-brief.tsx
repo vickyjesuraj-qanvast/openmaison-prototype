@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
-import { Button } from '@/components/ds'
+import { Button, Tag } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Bone } from '@/components/shell/skeleton'
 import { GhostField, Line, Slot, Words } from '@/components/shell/ghost-kit'
@@ -47,7 +47,9 @@ function BriefCard({ brief, onAction, view, onBack, onRow, onDone, ask, single =
           <span className={styles.eyebrowText}>Maison AI</span>
         </div>
         {/* (T-06) a brief's tag is not a status: grey sentence-case words, never the CAPS yellow tag — and none on the lead's one card */}
-        {single || !brief.tag ? null : <span className={styles.tagText}>{brief.tag}</span>}   {/* (the calm UI build — B3's 3-30) an empty tag draws nothing */}
+        {/* (the restore 2026-10-31 — R-51 · R-117, RS3's request) the DS Tag filled yellow again, the mock's ("FRESH LEAD · RESPOND FAST", 858:24867), on
+            the lead's card and a project's alike; (the calm UI build — B3's 3-30) an empty tag draws nothing */}
+        {single || !brief.tag ? null : <Tag appearance="filled" color="yellow" className={styles.tag}>{brief.tag}</Tag>}
       </div>
       {view ? (
         <div className={styles.answer} data-testid="brief-answer">
@@ -173,8 +175,9 @@ export function AiBrief({
  * box, two lines of the brief, the two buttons — then the Show more row. The lead Overview's ghost draws it; a record with the brief (a project's
  * Overview, P-02) draws the same one.
  */
-export function AiBriefGhost({ more = false, ask = false, single = true }: { more?: boolean; /** (pending modules S22) the Dashboard's Ask box under the brief */ ask?: boolean
-  /** (the calm UI build 2026-10-27) the lead's one card — no tag, one button; a project's stack passes `single={false}` */ single?: boolean }) {
+export function AiBriefGhost({ more = true, ask = false, single = false }: { more?: boolean; /** (pending modules S22) the Dashboard's Ask box under the brief */ ask?: boolean
+  /** (the calm UI build 2026-10-27) one card — no tag, one button. (the restore 2026-10-31 — R-49 · R-50) the lead's Overview draws the stack
+   *  and its Show more again, the defaults */ single?: boolean }) {
   return (
     <div className={styles.block} aria-hidden>
       <div className={styles.card}>
@@ -183,7 +186,7 @@ export function AiBriefGhost({ more = false, ask = false, single = true }: { mor
             <Bone w={17} h={17} r="50%" />
             <Words className={styles.eyebrowText}>Maison AI</Words>
           </div>
-          {single ? null : <Line w={156} lh={16} h={10} className={styles.tagText} />}
+          {single ? null : <Slot kind="chip" w={156} className={styles.tag} />}
         </div>
         <div className={styles.body}>
           <div className={styles.ghostText}><Line w="94%" lh={20} h={12} /><Line w="62%" lh={20} h={12} /></div>

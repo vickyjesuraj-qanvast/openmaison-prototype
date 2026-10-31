@@ -79,14 +79,14 @@ export function QuestionCard({
       {open ? (
         <button type="button" className={`${styles.head} ${styles.headPress}`} onClick={onAnswer} aria-label={`Answer: ${question.text}`} data-testid="question-answer">
           <span className={styles.qStack}>
-            <span className={styles.q}>{question.text}</span>
+            <span className={styles.q}><span className={styles.qLabel}>Q: </span>{question.text}</span>
             <span className={styles.notAnswered}>Not answered</span>
           </span>
           {tags}
         </button>
       ) : (
         <div className={styles.head}>
-          <p className={styles.q}>{question.text}</p>
+          <p className={styles.q}><span className={styles.qLabel}>Q: </span>{question.text}</p>   {/* (the restore 2026-10-31 — R-62) "Q:" again */}
           {tags}
         </div>
       )}
@@ -102,7 +102,7 @@ export function QuestionCard({
         </div>
       ) : answered ? (
         <div className={styles.answer}>
-          <p className={styles.a}>{answerShown(question)}</p>
+          <p className={styles.a}><span className={styles.aLabel}>A: </span>{answerShown(question)}</p>   {/* (the restore 2026-10-31 — R-62) "A:" again */}
           {/* (Leads on the move, L4 — C-25) who answered is a line beside the when — (the calm UI build 2026-10-27 — 2-18) at every width now, the
               head's tag gone */}
           <span className={styles.when}><span className={styles.by} data-testid="question-by">{`${by} · `}</span>{question.answeredAt ? relativeTime(question.answeredAt, today) : ''}</span>

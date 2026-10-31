@@ -35,7 +35,7 @@ import { displayDate, displayDue, displayTime, formatInputDateTime, titleCaseNam
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
-  AIMS, BLOCK_MS, CHECK_IN_GRACE_MS, DEFAULT_LENGTH_MIN, DISCLOSURE, LISTENING_PROTOTYPE_NOTE, LISTENING_STAND_IN, TIER_LABEL, WHERE, aimLabel, clientMeetingPath, consentLabel, firstOf, heldMinutes, tierOf, type AimKey, type MeetingState, type WhereKind,
+  AIMS, BLOCK_MS, CHECK_IN_GRACE_MS, DEFAULT_LENGTH_MIN, DISCLOSURE, LISTENING_STAND_IN, TIER_LABEL, WHERE, aimLabel, clientMeetingPath, consentLabel, firstOf, heldMinutes, tierOf, type AimKey, type MeetingState, type WhereKind,
 } from '@/lib/meetings/model'
 import { readMeeting, type Tip } from '@/lib/meetings/engine'
 import { matchPortfolio } from '@/lib/meetings/portfolio'
@@ -173,7 +173,6 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   const [aimNote, setAimNote] = useState(m.aimNote ?? '')
   const [whereKind, setWhereKind] = useState<WhereKind>(m.whereKind as WhereKind)
   const [consent, setConsent] = useState(false)
-  const [sayOpen, setSayOpen] = useState(false)   // (the calm UI build 2026-10-27, 2-48) what to tell the client, folded
   const [consentError, setConsentError] = useState(false)
   const [starting, setStarting] = useState(false)
   const start = async () => {
@@ -447,9 +446,9 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                     <Chips label="What it’s for" value={aim} onChange={(a) => setAim(a as AimKey)} options={AIMS.map((a) => ({ value: a.key, label: a.label }))} disabled={!data.mayChange} testId="room-aim" />
                     <TextField label="What you want out of it (optional)" value={aimNote} onChange={setAimNote} maxLength={200} disabled={!data.mayChange} />
                     <TextField label="Where" value={whereKind} mode="select" options={[...WHERE]} onChange={(v) => setWhereKind(v as WhereKind)} disabled={!data.mayChange} />
-                    {/* (the calm UI build 2026-10-27, 2-48 · T-05) what to say folds behind one row — the consent stays the tick */}
-                    <Row icon={sayOpen ? 'keyboard_arrow_up' : 'expand_more'} name={`What to tell ${first}`} onPress={() => setSayOpen((o) => !o)} toggle testId="room-disclosure-toggle" />
-                    {sayOpen ? <p className={styles.disclosure} data-testid="room-disclosure">“{DISCLOSURE}”</p> : null}
+                    {/* (the restore 2026-10-31, R-72) the words to say stand open above the tick, every time — the calm build had folded them */}
+                    <span className={styles.groupLabel}>Tell {first} before you start</span>
+                    <p className={styles.disclosure} data-testid="room-disclosure">“{DISCLOSURE}”</p>
                     <Checkbox isSelected={consent} onChange={(on: boolean) => { setConsent(on); setConsentError(false) }} isDisabled={!data.mayChange} data-testid="room-consent">{consentLabel(first)}</Checkbox>
                     {consentError && !consent ? <p className={styles.note} role="alert" data-testid="room-consent-error">Tick it once {first} knows — Meeting Copilot starts after.</p> : null}
                     <p className={styles.price} data-testid="room-price"><Icon name="auto_awesome" size={16} />{price}</p>
@@ -526,8 +525,8 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
                   {data.mayChange ? <span className={styles.cardAct}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={() => { window.open(`https://wa.me/65${data.lead.phone}?text=${encodeURIComponent(brief.followUp)}`, '_blank', 'noopener') }} data-testid="brief-whatsapp">Send on WhatsApp</Button><Button appearance="text" onPress={() => { void copyText(brief.followUp).then(() => snackbar({ message: 'Message copied' }), () => fail('copy the message')) }}>Copy</Button></span> : null}
                 </div>
               </Card>
-              {/* (the calm UI build 2026-10-27, 2-21 · T-04) the concerns are said once — in their card below, with the answers; the tags fold */}
-              <Card title="What we heard" testId="brief-heard"><div className={styles.cardBody}><HeardRows p={brief.profile} tags={brief.tags} noConcerns foldTags /></div></Card>
+              {/* (the restore 2026-10-31, R-74 · R-75) the Concerns row and the tags are back in What we heard, as before the calm build */}
+              <Card title="What we heard" testId="brief-heard"><div className={styles.cardBody}><HeardRows p={brief.profile} tags={brief.tags} /></div></Card>
               <Card title="Concerns they raised" meta={brief.objections.length ? `· ${brief.objections.length}` : undefined} testId="brief-concerns"><div className={styles.cardBody}><ObjectionRows objections={brief.objections} studio={studio} /></div></Card>
               {state.boards.length || data.designs.length || data.readings.length || data.files.length ? (
                 <Card title="From this meeting" testId="brief-made">
@@ -544,7 +543,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
             <div className={`${styles.column} ${styles.glance}`}>
               <Card title="On the lead" testId="brief-on-lead">
                 <div className={styles.cardBody}>
-                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption="Save to the lead adds the details heard and a follow-up task" two />}
+                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two action={data.mayChange ? { label: 'Save', onPress: () => setSaveOpen(true) } : null} />}
                   {m.sharedAt && !m.shareStoppedAt ? <Row icon="link" name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two action={data.mayChange ? { label: 'Stop', onPress: stopShare } : null} /> : null}
                 </div>
               </Card>
@@ -607,12 +606,10 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   )
 }
 
-/** (the calm UI build 2026-10-27, 2-09 · T-05) What to do while listening isn't connected — one line; the prototype's note behind its "?". */
+/** What to do while listening isn't connected — (the restore 2026-10-31, R-73) the prototype's line in place again, no "?" (a tap showed nothing). */
 function StandIn() {
   return (
-    <p className={styles.standIn} data-testid="room-stand-in"><Icon name="info" size={16} /><span className={styles.standInText}>{LISTENING_STAND_IN}</span>
-      <Tooltip label={LISTENING_PROTOTYPE_NOTE}><IconButton icon="help" label="About listening on this prototype" /></Tooltip>
-    </p>
+    <p className={styles.standIn} data-testid="room-stand-in"><Icon name="info" size={16} />{LISTENING_STAND_IN}</p>
   )
 }
 

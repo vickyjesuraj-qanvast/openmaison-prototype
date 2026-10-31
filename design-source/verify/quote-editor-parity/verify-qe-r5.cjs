@@ -30,6 +30,8 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     await r.getByRole('button', { name: `More options for ${l1[1]}` }).click()
     await page.getByRole('menuitem', { name: 'Comment' }).click()
     const drawer = page.getByRole('dialog', { name: `Comments on ${l1[1]}` }).or(page.getByLabel(`Comments on ${l1[1]}`)).first(); await drawer.waitFor()
+    const empty0 = (await page.getByTestId('line-comments').innerText().catch(() => '')).replace(/\s+/g, ' ')
+    if (sql(`select count(*) from quote_item_comments where item_id='${l1[0]}'`) === '0') ok('R-194: an empty thread counts "0 comments" and says how to ask', /0 comments/.test(empty0) && /No comments on this item yet\. Ask your team about it below\./.test(empty0), empty0.slice(0, 120))   // (the restore 2026-10-31)
     await page.getByLabel('Write a comment').fill('Can we get the Hafary tiles instead?')   // (the calm UI build 2026-10-27, a deliberate change) W-135
     await page.getByRole('button', { name: 'Send', exact: true }).last().click(); await page.waitForTimeout(800)   // the drawer's Send — the quote header's Send ▾ shares the word
     ok('stored on the line', sql(`select count(*) from quote_item_comments where item_id='${l1[0]}' and body like 'Can we get the Hafary%'`) === '1')
@@ -43,13 +45,13 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     const r = row(l2[0]); await r.scrollIntoViewIfNeeded()
     const qty = r.getByLabel(`Quantity of ${l2[1]}`); const was = await qty.inputValue()
     await qty.click(); await qty.fill(String(Number(was) + 1)); await qty.press('Tab'); await page.waitForTimeout(1500)
-    await page.locator('#section-items').getByRole('button', { name: 'More options for Items' }).click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Undo' }).click(); await page.waitForTimeout(2500)   // (the calm UI build 2026-10-27, a deliberate change) 4-03: Undo is the Items ⋮'s row
+    await page.getByRole('button', { name: 'Undo', exact: true }).first().click(); await page.waitForTimeout(2500)   // (the restore 2026-10-31, a deliberate change) R-164: Undo is the Items toolbar's icon again
     ok('the comment is still there', sql(`select count(*) from quote_item_comments where item_id='${l1[0]}'`) === '1' && (await row(l1[0]).getByTestId('line-comment-count').count()) === 1)
   })
   await step('the header’s Comments: every thread, and a comment on another line', async () => {
     as('sarah')
     await openQuote(page, OM6)
-    await page.getByRole('button', { name: 'More options', exact: true }).first().click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Comments', exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change) Comments is the header ⋮'s row (4-03)
+    await page.getByRole('button', { name: 'Comments', exact: true }).first().click()   // (the restore 2026-10-31, a deliberate change) R-183: the header's Comments icon again
     const list = page.getByTestId('line-comments'); await list.waitFor()
     ok('one comment · one line', /1 comment · 1 item/.test(await list.innerText()))   // (the calm UI build 2026-10-27, a deliberate change) sentence case, items (4-28)
     await page.getByRole('combobox', { name: /^Comment on/ }).click(); await page.getByRole('option', { name: l2[1], exact: true }).click()
@@ -63,7 +65,7 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
   await step('edit one’s own, delete any', async () => {
     as('dane')
     await openQuote(page, OM6)
-    await page.getByRole('button', { name: 'More options', exact: true }).first().click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Comments', exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change) Comments is the header ⋮'s row (4-03)
+    await page.getByRole('button', { name: 'Comments', exact: true }).first().click()   // (the restore 2026-10-31, a deliberate change) R-183: the header's Comments icon again
     const mine = page.getByTestId('line-comment').filter({ hasText: 'Can we get the Hafary' })
     await mine.getByRole('button', { name: 'Comment actions' }).click(); await page.getByRole('menuitem', { name: 'Edit' }).click()
     const box = page.getByTestId('line-comments').locator('input').last()   // the text moved into the box: find the box, not the words

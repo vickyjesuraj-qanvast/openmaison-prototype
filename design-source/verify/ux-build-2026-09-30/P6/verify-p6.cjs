@@ -32,8 +32,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
   /* ── S2 · unsaved edits ask before a move inside the app ── */
   await step('S2 Profile', async () => {
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
-    /* (the calm UI build 2026-10-27, a deliberate change) Profile's tabs (5-36): the Brand kit's door is on Details, so the unsaved company detail is one of Details' own (the Tagline) */
-    const bank = page.getByLabel('Tagline')
+    const bank = page.getByTestId('entity').first().getByLabel('Bank')   // (the restore 2026-10-31, a deliberate change) R-259 · R-260: one page again — the Brand kit's door card at its foot
     await bank.fill('OCBC Probe Bank')
     await page.getByTestId('brand-kit-link').click()
     await leave().waitFor(); await page.waitForTimeout(400)
@@ -56,7 +55,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await page.waitForURL(/\/leads(\?|$)/)
     ok('S2 Discard goes on without saving', !sql(`select value from settings where key='brand'`).includes('OCBC Probe Bank'))
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
-    await page.getByLabel('Tagline').fill('UOB Probe Bank')   // (the calm UI build 2026-10-27, a deliberate change) 5-36
+    await page.getByTestId('entity').first().getByLabel('Bank').fill('UOB Probe Bank')   // (the restore 2026-10-31, a deliberate change) R-259
     await page.getByTestId('brand-kit-link').click(); await leave().waitFor()
     await leave().getByRole('button', { name: 'Save', exact: true }).click()
     await page.waitForURL(/\/company\/templates\/brand/); await snack(page, 'Company details saved')
@@ -176,15 +175,10 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     await row.waitFor(); await page.waitForTimeout(500)
     ok('S6 the new row is brought into view and pulses', (await inView(row)) && (await row.getAttribute('data-fresh')) !== null)
     await shot('s6-02-new-row-pulse')
-    await s.getByRole('button', { name: 'Set who they report to' }).click(); await page.waitForTimeout(900)   // (the calm UI build 2026-10-27, a deliberate change) Reports to is in the member's drawer (5-01): the step opens it, then the list
+    await s.getByRole('button', { name: 'Set who they report to' }).click(); await page.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) R-243: Reports to is on the member's row again
     await page.getByRole('option', { name: 'James', exact: true }).first().click()
     await snack(page, 'Priya Nair now reports to James')
     ok('S6 …and Reports to is one press away', sql(`select manager_id from members where id='${id}'`) === 'james')
-    /* (the calm UI build 2026-10-27, a deliberate change) the member's drawer closes before the header's Add member — Esc, else its Close (a loaded
-       run once kept it open after one Esc; on the lane's server one Esc closes it every time) */
-    await page.keyboard.press('Escape'); await page.waitForTimeout(500)
-    if (await page.getByTestId('member-drawer').isVisible().catch(() => false)) await page.locator('[role="dialog"]').filter({ has: page.getByTestId('member-drawer') }).getByRole('button', { name: 'Close' }).first().click()
-    await page.getByTestId('member-drawer').waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg2 = page.getByRole('dialog', { name: 'Add member' })
     await dlg2.getByLabel('Name').fill('Ravi Kumar'); await pick(page, dlg2.getByRole('combobox', { name: 'Reports to' }), 'James')
@@ -198,10 +192,8 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
     sql(`update members set signature_kind = null, signature_name = null where id = 'dane'`)
     await page.goto(`${BASE}/company/members`); await page.getByTestId('members').waitFor(); await ready(page)
     const rowOf = (name) => page.getByTestId('member-row').filter({ has: page.locator('span[class*="__name"]').filter({ hasText: new RegExp(`^${name}`) }) })
-    /* (the calm UI build 2026-10-27, a deliberate change) a member's signature state is in their drawer (5-01); your own row offers Add your signature (W-374) */
-    await rowOf('James').getByTestId('member-open').click(); await page.getByTestId('member-drawer').waitFor()
-    ok('S11 a member without a signature says so', /Signature not set/.test(await page.getByTestId('member-drawer-signature').innerText()))
-    await page.keyboard.press('Escape'); await page.getByTestId('member-drawer').waitFor({ state: 'hidden' })
+    ok('S11 a member without a signature says so', /Signature: not set/.test(await rowOf('James').innerText()))   // (the restore 2026-10-31, a deliberate change) R-248: on their row again
+    /* (the calm UI build 2026-10-27, a deliberate change) your own row offers Add your signature (W-374) */
     const mine = rowOf('Dane').getByTestId('member-signature')
     ok('S11 your own row offers the way to set it', await mine.getByRole('button', { name: 'Add your signature' }).count() === 1)
     await mine.scrollIntoViewIfNeeded(); await shot('s11-01-signature-not-set')
@@ -303,7 +295,7 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
   await step('S2 phone', async () => {
     const c3 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const p3 = await c3.newPage()
     await p3.goto(`${BASE}/company/profile`); await p3.getByTestId('profile').waitFor(); await ready(p3)
-    await p3.getByLabel('Tagline').fill('Phone Probe')   // (the calm UI build 2026-10-27, a deliberate change) 5-36
+    await p3.getByTestId('entity').first().getByLabel('Bank').fill('Phone Probe')   // (the restore 2026-10-31, a deliberate change) R-259
     await p3.getByTestId('brand-kit-link').click(); await leave(p3).waitFor(); await p3.waitForTimeout(400)
     const box = await leave(p3).boundingBox()
     const fits = await leave(p3).getByRole('button').evaluateAll((bs) => bs.every((b) => { const r = b.getBoundingClientRect(); return r.right <= window.innerWidth && r.left >= 0 }))

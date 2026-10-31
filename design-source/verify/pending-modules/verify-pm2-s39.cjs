@@ -100,10 +100,8 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
   const first = (s) => Number((String(s).match(/-?\d[\d,]*/) || ['NaN'])[0].replace(/,/g, ''))
   /** the tiles' comparison with the equal span before, in the page's words */
   const priorWords = (now, before) => (now > before ? `Up from ${before.toLocaleString('en-SG')}` : now < before ? `Down from ${before.toLocaleString('en-SG')}` : 'Same as before')
-  /* (the calm UI build 2026-10-27, a deliberate change) the period is the house pill (5-19); Studio health opens on four tiles, the rest under Show all figures (5-22) */
-  const showAll = async (p) => { const b = p.getByTestId('health-all'); if (await b.count() && await b.getAttribute('aria-expanded') === 'false') { await b.click(); await settle(p, 400) } }
-  const pickIn = async (p, id, label) => { await p.getByTestId(id).getByRole('button').first().click(); await settle(p, 450); await p.getByRole('menuitemradio', { name: new RegExp(`^${label}`) }).first().click(); await settle(p, 700) }
-  const pickRange = async (p, label) => { await pickIn(p, 'health-range', label); await showAll(p) }
+  /* (the restore 2026-10-31, a deliberate change) the range is the chips again (R-298) and every group's tiles stand on the page (R-308) */
+  const pickRange = async (p, label) => { await p.getByTestId('health-range').getByRole('radio', { name: label }).click(); await settle(p, 600) }
   const usageTablesBefore = sql(`select group_concat(name) from sqlite_master where type = 'table' and (name like '%usage%' or name like '%page_view%' or name like '%rollup%')`)
   const rowsBefore = num(`select (select count(*) from studio_sessions) + (select count(*) from portal_sessions) + (select count(*) from lead_events)`)
 
@@ -120,15 +118,14 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(tabs.join(' · ') === 'Leads · Projects · Meetings · Finance · Studio health', 'Reports: Leads · Projects · Meetings · Finance · Studio health', tabs.join(' · '))
       ok(await p.getByTestId('studio-health').isVisible(), 'an Owner reads Studio health')
       ok((await p.getByTestId('studio-health').getAttribute('data-range')) === '90', 'it opens on the house reports’ 90 days')
-      await showAll(p)
       const groups = await p.locator('[data-testid^="health-group-"] h2').allInnerTexts()
       ok(/^(Your team|Members) · New work · Work done · Your clients$/.test(groups.join(' · ')), 'four groups: Your team · New work · Work done · Your clients', groups.join(' · '))
       const labels = (await p.locator('[data-testid^="health-tile-"] [class*="__label"]').allInnerTexts()).map((t) => t.trim().toLowerCase())
       /* (the calm UI build 2026-10-27, a deliberate change) the model's new words (AI uses · Qanvast Hangout chats · Issues, 5-22 / §2) land with B1's lib/studio-health — either reads */
       ok([/^active members$/, /^sign-ins$/, /^ai (runs|uses)$/, /^leads added$/, /^projects started$/, /^quotes sent$/, /^invoices sent$/, /^tasks done$/, /^(tickets|issues) resolved$/, /^site updates$/, /^(qanvast )?hangout chats$/, /^portal sign-ins$/, /^(tickets|issues) raised$/, /^messages$/, /^choices made$/].every((l) => labels.some((x) => l.test(x))) || ['active members', 'sign-ins', 'ai runs', 'leads added', 'projects started', 'quotes sent', 'invoices sent', 'tasks done', 'tickets resolved', 'site updates', 'hangout chats', 'portal sign-ins', 'tickets raised', 'messages', 'choices made'].every((l) => labels.includes(l)), 'the tiles: 1.0’s, in 2.0’s words (no page views)', labels.join(', '))   // (Dashboard redesign 2026-10-26, a deliberate change) "Issues reported" → "Tickets raised": one name, the studio's
       ok(!labels.some((l) => /page view|top page|funnel/.test(l)), 'no page views, top pages or funnels — the telemetry she declined')
-      ok((await p.getByTestId('health-caption').getAttribute('data-tip')) === 'Counts what was done in this period, by the day it was done', 'the period pill’s tooltip says what the range filters on (5-19)', await p.getByTestId('health-caption').getAttribute('data-tip'))   // (the calm UI build 2026-10-27, a deliberate change)
-      await p.getByTestId('health-foot').getByRole('button').first().click(); await settle(p, 300)   // (the calm UI build 2026-10-27, a deliberate change) the foot is behind How these are counted (T-05)
+      ok((await p.getByTestId('health-caption').innerText()).trim() === 'Filtering on the day each thing was done', 'the caption says what the range filters on (the house reports’ grammar)', await p.getByTestId('health-caption').innerText())   // (the restore 2026-10-31, a deliberate change) R-309: the caption beside Export again
+      ok(await p.getByTestId('health-group-work').locator('[data-testid^="health-tile-"]').count() >= 3 && await p.getByTestId('health-all').count() === 0, 'every group’s tiles on the page, nothing folded under “Show all figures” (R-308)')   // (the restore 2026-10-31)
       ok(/Up from” and “Down from” compare with the same span just before/.test(await p.getByTestId('health-foot').innerText()), 'the foot says what “Up from” compares with')
       ok(/doesn’t track the pages people open/.test(await p.getByTestId('health-foot').innerText()), 'the foot says why page views aren’t there')
       await shot(p, 's39-health-1440', true)
@@ -185,9 +182,9 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const leads = n(await tileValue(p, 'leads'))
       await p.getByTestId('health-tile-leads').click(); await p.waitForURL(/\/company\/reports\/leads/); await settle(p, 1600)
       ok(new URL(p.url()).searchParams.get('range') === '30', 'Leads added opens Reports › Leads on the same range')
-      const cap = await p.getByTestId('insights-range').getAttribute('data-tip') ?? ''   // (the calm UI build 2026-10-27, a deliberate change) the count rides the period pill's tooltip (W-519)
+      const cap = await p.getByTestId('insights-range').innerText()   // (the restore 2026-10-31, a deliberate change) R-301: the count is the caption beside Export again
       ok(n(cap.split('·')[1]) === leads, `Reports › Leads says the same: “${cap}”`)
-      ok(/Period: Last 30 days/.test(await p.getByTestId('insights-range-chips').innerText()), '…its period pill on Last 30 days')
+      ok((await p.getByTestId('insights-range-chips').getByRole('radio', { checked: true }).innerText()).trim() === 'Last 30 days', '…its range chip on Last 30 days')   // (the restore 2026-10-31, a deliberate change) R-298
       /* (S42 audit C-21, call C·3 — a deliberate change of this rule) another Reports tab opens as the strip does: no L2 Back — the browser's Back */
       ok(await p.getByRole('link', { name: /^Back to/ }).count() === 0 && !/[?&]from=/.test(p.url()), 'Reports › Leads opens as a tab of the same page — no L2 Back, no ?from=')
       await p.goBack()
@@ -207,7 +204,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       await p.getByTestId('health-tile-active').click(); await p.waitForURL(/\/company\/members/); await settle(p, 1600)
       ok(String(await p.getByTestId('member-row').count()) === activeTotal, `Active members’ “of ${activeTotal}” = Company › Members’ active members`)
       /* AI runs: Plan › Usage's "Times used" — on all time against its last 6 months, when every charge falls inside them */
-      await go(p, '/company/reports/health?range=all', 1600); await showAll(p)
+      await go(p, '/company/reports/health?range=all', 1600)
       const runsAll = n(await tileValue(p, 'ai'))
       await go(p, '/company/plan?range=6m', 1800)
       const times = (await p.getByTestId('usage-tools').locator('[role="cell"][data-col="times"]').allInnerTexts()).reduce((s, t) => s + n(t), 0)
@@ -220,7 +217,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       await go(p, '/qanvast-ops/studios', 1800)
       const ops = {}
       for (const k of ['signins', 'issues', 'messages', 'choices']) ops[k] = n(await p.getByTestId(`qanvast-usage-${k}`).locator('[class*="__value"]').innerText().catch(() => 'NaN'))
-      await go(p, '/company/reports/health?range=30', 1600); await showAll(p)
+      await go(p, '/company/reports/health?range=30', 1600)
       const mine = { signins: n(await tileValue(p, 'portalSignIns')), issues: n(await tileValue(p, 'issues')), messages: n(await tileValue(p, 'messages')), choices: n(await tileValue(p, 'choices')) }
       ok(JSON.stringify(ops) === JSON.stringify(mine), `Your clients (30 days) = Qanvast Ops › Studios’ usage — one rule`, `${JSON.stringify(ops)} vs ${JSON.stringify(mine)}`)
       /* plain tiles stay plain; the doors open with the way back */
@@ -233,7 +230,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
     if (want(4)) {
       console.log('4 · Over time — the house chart')
       for (const [range, every, kind] of [['30', /^Each day/, 'day'], ['90', /^Each week, from Monday/, 'week'], ['365', /^Each month/, 'month']]) {
-        await go(p, `/company/reports/health?range=${range}`, 1600); await showAll(p)   // (the calm UI build 2026-10-27, a deliberate change) the AI tile is under Show all figures (5-22)
+        await go(p, `/company/reports/health?range=${range}`, 1600)   // (the restore 2026-10-31, a deliberate change) R-308: the AI tile is on the page again
         const t = p.getByTestId('health-trend')
         ok(await t.getByTestId('insight-chart').isVisible(), `${range} days: the chart (the house ArticleChart)`)
         ok(every.test(await t.locator('figcaption').innerText().then((s) => s.split('\n')[1] ?? '')), `…one point a ${kind}`)

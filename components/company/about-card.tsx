@@ -11,6 +11,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { RichEditor } from '@/components/quotes/editor/text/rich-editor'
 import { HelpLink } from './help-link'
+import { LeaveGuard } from './leave-guard'
 import { addAboutPhoto, makeAboutCover, removeAboutPhoto, restoreAboutPhoto, saveStudioAbout, setAboutOrder } from '@/app/company/about-actions'
 import { readFileAsDataUrl } from '@/lib/templates/files'
 import { newId } from '@/lib/uid'
@@ -26,10 +27,9 @@ export type AboutSetup = { about: StudioAbout; photos: { id: string; src: string
  * cover). The facts and socials above are read from here as they are — entered once (1.0 asked for them twice, M-156). Save lands it with
  * Undo; a photo is kept the moment it is picked and removed with Undo. Owners and Admins change it.
  */
-/** (the calm UI build 2026-10-27 — 5-18 · 5-36) The About page's form, held by Profile so its one Discard · Save sits in the page header on the
-    About page tab (the card's own pair went) and its leave guard stays up whichever tab is open. */
-export type AboutForm = ReturnType<typeof useAboutForm>
-export function useAboutForm(data: AboutSetup, canRun: boolean) {
+/* (the restore 2026-10-31, R-259) one Profile page again: the card keeps its own form, its own leave guard and its own Discard · Save, as before
+   the calm build moved the pair to the page header's About page tab */
+export function AboutCard({ data, canRun }: { data: AboutSetup; canRun: boolean }) {
   const router = useRouter()
   const snackbar = useSnackbar()
   const [saved, setSaved] = useState<StudioAbout>(data.about)
@@ -54,14 +54,7 @@ export function useAboutForm(data: AboutSetup, canRun: boolean) {
       router.refresh(); return true
     } catch { snackbar({ message: 'Couldn’t save the About page — please try again' }); return false } finally { setBusy(false) }
   }
-  return { year, setYear, story, setStory, awards, setAwards, busy, tried, yearError, dirty, reset, save }
-}
-
-export function AboutCard({ data, canRun, form }: { data: AboutSetup; canRun: boolean; form: AboutForm }) {
-  const router = useRouter()
-  const snackbar = useSnackbar()
   const input = useRef<HTMLInputElement>(null)
-  const { year, setYear, story, setStory, awards, setAwards, tried, yearError } = form
   const addPhotos = async (files: FileList | null) => {
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith('image/'))
     const room = ABOUT_PHOTOS_MAX - data.photos.length
@@ -89,6 +82,7 @@ export function AboutCard({ data, canRun, form }: { data: AboutSetup; canRun: bo
   }
   return (
     <section id="about" className={card.card} aria-labelledby="profile-about" data-testid="profile-about">
+      <LeaveGuard dirty={dirty} what="the About page" onSave={save} onDiscard={reset} />
       {/* (the calm UI build 2026-10-27 — T-05) one line; the two doors stay in it */}
       <div className={card.cardHead}>
         <h2 id="profile-about" className={card.cardTitle}>About the studio, for clients</h2>
@@ -128,6 +122,13 @@ export function AboutCard({ data, canRun, form }: { data: AboutSetup; canRun: bo
           </>
         ) : null}
       </div>
+      {canRun ? (
+        <div className={styles.actions}>
+          <Button variant="secondary" appearance="outlined" onPress={reset} isDisabled={!dirty || busy}>Discard</Button>
+          {/* (the restore 2026-10-31) its name says whose Save it is — the page header's Save (the company details) reads "Save" too since the calm build */}
+          <Button onPress={() => { void save() }} isDisabled={!dirty || busy} aria-label={busy ? 'Saving the About page' : 'Save the About page'} data-testid="about-save">{busy ? 'Saving…' : 'Save'}</Button>
+        </div>
+      ) : null}
     </section>
   )
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
 import { useRouter } from 'next/navigation'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -56,7 +55,6 @@ export function useQuoteSend(o: {
   const contract = useContractFromQuote(o.contractFrom)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [followUp, setFollowUp] = useState(DEFAULT_FOLLOW_UP)
-  const [markAsk, setMarkAsk] = useState(false)   // (the calm UI build 2026-10-27, 4-22) Mark as sent asks first
 
   const steps = quoteStatuses(o.approval)
   const nextStep: QuoteStatus | null = status === 'Draft' ? (steps[1] ?? null) : status === 'Approved' ? 'Sent to Client' : null
@@ -86,7 +84,7 @@ export function useQuoteSend(o: {
     if (block) { snackbar({ message: `Before you send: ${block.label}`, ...(o.onShowIssue ? { actionLabel: 'Show me', onAction: () => o.onShowIssue?.(block) } : {}) }); return }
     if (mode === 'signature') { openContract(); return }
     if (mode === 'confirmation') { void flush(); setFollowUp(DEFAULT_FOLLOW_UP); setConfirmOpen(true); return }
-    if (mode === 'other') { setMarkAsk(true); return }   /* (4-22) the page checklist: a status set by hand that the client never saw asks first */
+    if (mode === 'other') { markSent(); return }   /* (the restore 2026-10-31, R-192) one press again — the calm UI build's 4-22 had asked first */
     if (!nextStep) return
     void run(`send the ${noun}`, async () => {
       await flush()
@@ -96,16 +94,17 @@ export function useQuoteSend(o: {
     }, undefined, { guard: 'send' })
   }
   /* (Q2) "Mark as sent" — the old Mark as sent, then "Sent it another way": the client has it, the record says so; nothing goes out.
-     (The calm UI build 2026-10-27, 4-22) Asked first, and the snackbar always keeps Undo — the lead's next stage is the editor's sent banner's
-     "Move to Quote Sent" (and the lead's own stage pill), one press away; a slip no longer has only the status menu as its way back. */
+     (The restore 2026-10-31, R-192 · R-193 — the calm UI build's 4-22 had asked first and kept Undo in place of the move) one press, and the
+     snackbar offers the lead's next stage, "Move to Quote Sent", where the lead may move — as every other send's snackbar does; else Undo. */
   const markSent = () => {
-    setMarkAsk(false)
     const box: { r?: Extract<Awaited<ReturnType<typeof markQuoteStatus>>, { undo: unknown }> } = {}
     void run(`mark the ${noun} sent`, async () => { await flush(); const r = await markQuoteStatus(quote.id, 'Sent to Client'); if ('error' in r) return r; box.r = r; o.onChange({ status: r.status, updatedAt: Date.now(), clientSentAt: r.undo.clientSentAt ?? Date.now(), sentAt: r.undo.sentAt ?? Date.now() }) }, undefined, { guard: 'send' })
       .then((ok) => {
         const r = box.r
         if (!ok || !r) return
-        snackbar({ message: `${Noun} ${r.number} marked “${quoteStatusLabel('Sent to Client')}”`, actionLabel: 'Undo', onAction: () => { void run('undo the mark', async () => { const u = await undoQuoteStatus(quote.id, r.undo); if ('error' in u) return u; o.onChange({ status: u.status, updatedAt: Date.now(), clientSentAt: r.undo.clientSentAt, sentAt: r.undo.sentAt }) }, `${Noun} ${r.number} is “${quoteStatusLabel(r.undo.status)}” again`) } })
+        snackbar(r.moveTo
+          ? { message: `${Noun} ${r.number} marked “${quoteStatusLabel('Sent to Client')}”`, ...moveAction(r.moveTo) }
+          : { message: `${Noun} ${r.number} marked “${quoteStatusLabel('Sent to Client')}”`, actionLabel: 'Undo', onAction: () => { void run('undo the mark', async () => { const u = await undoQuoteStatus(quote.id, r.undo); if ('error' in u) return u; o.onChange({ status: u.status, updatedAt: Date.now(), clientSentAt: r.undo.clientSentAt, sentAt: r.undo.sentAt }) }, `${Noun} ${r.number} is “${quoteStatusLabel(r.undo.status)}” again`) } })
       })
   }
 
@@ -144,10 +143,6 @@ export function useQuoteSend(o: {
                           extra={<FollowUpChip days={followUp} onChange={setFollowUp} noun={noun} />}
                           onSend={sendForConfirmation} onCopy={onCopy} />
       {contract.dialog}
-      {/* (the calm UI build 2026-10-27, 4-22) Mark as sent: one question, then the mark with Undo */}
-      <ConfirmDialog open={markAsk} tone="primary" title={`Mark ${quote.number} as sent?`}
-                     message={`Nothing goes to ${firstName(o.lead.name) || 'the client'} — it records that they have the ${noun}.`}
-                     confirmLabel="Mark as sent" cancelLabel="Cancel" onCancel={() => setMarkAsk(false)} onConfirm={markSent} />
     </>
   )
   return { kind, canSend: kind !== 'done', hint: o.variation && status === 'Confirmed' ? 'Approved by the client — the contract value has moved' : `${Noun} is “${quoteStatusLabel(status)}”`, send, openContract, dialogs }

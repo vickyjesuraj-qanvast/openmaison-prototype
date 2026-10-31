@@ -180,8 +180,8 @@ const titleOf = (html) => { const m = /<title>([^<]*)<\/title>/.exec(html); retu
     console.log('4 · The client’s page')
     const C = await desk(); const c = await page(C, 'client')
     await go(c, `/quote/${token}`)
-    ok(await c.getByTestId('quote-view-page').count() === 1 && /private link/i.test(await c.locator('[data-testid="quote-view-page"] header').first().innerText()), 'the client’s page opens: the studio’s bar, “View only”')
-    ok(await c.locator('[data-testid="quote-view-card"] h2').innerText().then((t) => t.length > 0) && /It stays up to date on this page/.test(await c.getByTestId('quote-view-words').innerText()), 'its card says what this is — a page that stays up to date')   // (the calm UI build 2026-10-27, a deliberate change) 4-34 · W-209: the words by state
+    ok(await c.getByTestId('quote-view-page').count() === 1 && /view only/i.test(await c.locator('[data-testid="quote-view-page"] header').first().innerText()), 'the client’s page opens: the studio’s bar, “View only”')   // (the restore 2026-10-31, a deliberate change) R-203: the View only badge again
+    ok(await c.locator('[data-testid="quote-view-card"] h2').innerText().then((t) => t.length > 0) && /nothing to confirm or sign/.test(await c.getByTestId('quote-view-words').innerText()), 'its card says what this is — a look, nothing to confirm or sign')   // (the restore 2026-10-31, a deliberate change) R-203: a look, nothing to confirm or sign
     ok(await c.getByRole('button', { name: /Confirm/ }).count() === 0 && await c.getByRole('button', { name: /Sign/ }).count() === 0, 'no Confirm, no Sign')
     ok(await c.getByTestId('quote-view-message').count() === 1 && await c.getByTestId('quote-view-download').count() === 1, 'Message the designer · Download a copy')
     ok(/Quote OM-10007 · Demo Studio/.test(await c.title()), `the tab: “${await c.title()}”`)

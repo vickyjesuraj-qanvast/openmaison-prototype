@@ -156,6 +156,11 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(lines.some((l) => /^Tables 7 and 8 · 3 designers on the plan · 3 booked$/.test(l)), 'today’s says its tables, its plan and its bookings', lines.join(' | '))
       ok((await p.getByTestId('hangouts-list').innerText()).includes('S$ 15,000 · 2 tables at S$ 7,500'), 'what a place costs: the tables at Qanvast’s price per table')
       ok(await p.getByTestId('hangouts-sample').isVisible(), 'the sample events say they are samples')
+      /* (the restore 2026-10-31, a deliberate change — R-77) the sample line is words under the list again, and each sample card says "Sample" */
+      ok(/^Sample Hangouts written for the demo/.test((await p.getByTestId('hangouts-sample').innerText()).trim()), '…in a line under the list (not a “?”)')
+      const cardsN = await p.locator('[data-card="hangout-card"]').count()
+      let sampled = 0; for (let i = 0; i < cardsN; i++) if (/\bSample\b/.test(await p.locator('[data-card="hangout-card"]').nth(i).innerText())) sampled++
+      ok(cardsN > 0 && sampled === cardsN, '…and each sample card says “Sample”', `${sampled} of ${cardsN}`)
       await shot(p, '01-hangouts-1440')
       /* Apply → Undo → Apply → Take back */
       await p.getByTestId('hangout-apply').click()
@@ -244,14 +249,16 @@ async function measure(b, opts, url, blocks, max = 30) {
       console.log('3 · The day — Start, End (the lead’s meeting, its task), change the outcome, give, cancel with Undo, a walk-in, a break')
       await go(p, `/qanvast-ops/hangouts/${TODAY}?view=meetings`, 1600)
       ok(await p.locator('[data-card="hangout-chat"]').count() === 3, 'today’s chats, each a card')
+      ok(/SAMPLE|Sample/.test(await p.locator('header:has(a[data-kb="back"])').first().innerText()), 'the Hangout’s page wears its Sample chip by its status')   // (the restore 2026-10-31, a deliberate change) R-77
       await shot(p, '03-chats-1440')
       const lim = chat(p, 'Lim Wei Ling')
-      /* (the calm UI build 2026-10-27, a deliberate change — 2-26) a waiting chat's head is its shift ("BOOKED ON YOUR PAGE" went); the facts say who
-         and which table */
-      ok(/With Germaine · Table 7/.test(await lim.getByTestId('chat-facts').innerText()) && /Morning, 11:00 AM – 3:00 PM/.test(await lim.innerText()), 'a chat says who, when and which table', await lim.getByTestId('chat-facts').innerText())
+      /* (the restore 2026-10-31, a deliberate change — R-78 · R-79 · R-80) a waiting chat's head says how it was booked again ("Booked on your page"),
+         the facts say who, when and which table, the card wears its status, and the fit is the figure "Fits you n%" */
+      ok(/With Germaine · Morning, 11:00 AM – 3:00 PM · Table 7/.test(await lim.getByTestId('chat-facts').innerText()), 'a chat says who, when and which table', await lim.getByTestId('chat-facts').innerText())
+      ok(/^Booked on your page/.test((await lim.innerText()).trim()), '…its head says how it was booked', (await lim.innerText()).slice(0, 40))
+      ok(/WAITING|Waiting/.test(await lim.innerText()), '…and its status, whichever chip the list is on')
       const fit = one(`select match_score from hangout_meetings where lead_id = '${LIM}'`).match_score
-      const fitWords = fit >= 70 ? 'Good match' : fit >= 40 ? 'Fair match' : 'Weak match'   // (the calm UI build 2026-10-27, a deliberate change) — "Fits you 80%" in words (W-191)
-      ok((await lim.getByTestId('chat-prefs').innerText()).startsWith(`${fitWords} · BTO 4-Room`), '…how well they fit (1.0’s 0–100 score, in words) and what they told the studio', await lim.getByTestId('chat-prefs').innerText())
+      ok((await lim.getByTestId('chat-prefs').innerText()).startsWith(`Fits you ${fit}% · BTO 4-Room`), '…how well they fit (1.0’s 0–100 score) and what they told the studio', await lim.getByTestId('chat-prefs').innerText())
       await lim.getByTestId('chat-start').click(); await waitSnack(p, /Chat with Lim Wei Ling started/)
       ok(sql(`select status || '|' || started_by from hangout_meetings where lead_id = '${LIM}'`) === 'in-progress|dane', 'Start: on now, who started it')
       await settle(p, 800)
@@ -445,9 +452,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     if (want(6)) {
       console.log('6 · Public profile — the card, the work (upload, from a project), order, Undo; who may')
       await go(p, '/company/members', 1500)
-      /* (the calm UI build 2026-10-27, a deliberate change — audit 5-01) a member row's Public profile is a row of its ⋮ now (`member-about` rides on it) */
-      await p.locator('[data-member-id="germaine"] [data-testid="member-more"]').click(); await settle(p, 400)
-      await p.locator('[role="menu"] [data-testid="member-about"]').getByRole('menuitem').click(); await settle(p, 2000)
+      await p.locator('[data-member-id="germaine"] [data-testid="member-about"]').click(); await settle(p, 2000)   // (the restore 2026-10-31, a deliberate change) R-251: Public profile is on the row again
       ok(new URL(p.url()).pathname === '/company/members/germaine/profile' && /Germaine’s public profile/.test(await p.locator('h1').first().innerText()), 'Members › Public profile opens their page (the About page dialog’s place)')
       await p.getByLabel('Years in interior design').fill('11'); await p.getByLabel('Job title').fill('Lead designer')
       ok(/Lead designer · 11 years in interior design/.test(await p.getByTestId('card-preview').innerText()), 'How clients see it follows the draft')

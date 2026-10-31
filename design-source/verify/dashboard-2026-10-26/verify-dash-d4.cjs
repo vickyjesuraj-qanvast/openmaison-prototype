@@ -391,6 +391,10 @@ const DAY = 86_400_000
     /* every other page keeps its floating button; ⌘J opens its Ask box; its answers draw the cards */
     await go(d, '/tasks', 1500)
     ok(await fabCount(d) === 1, 'Q-02 · every other page keeps the floating button')
+    /* (the restore 2026-10-31 — R-16, a new check) at a desk it rests in sight in its corner, whatever sits under it — no fade (the calm UI build's) */
+    await d.mouse.move(2, 2); await settle(d, 1600)
+    const fabRest = await d.locator('[data-maison-fab]').first().evaluate((e) => ({ aside: e.getAttribute('data-aside'), op: getComputedStyle(e).opacity }))
+    ok(fabRest.aside === null && fabRest.op === '1', 'R-16 · at a desk the floating button is in sight at rest (never faded)', JSON.stringify(fabRest))
     await d.evaluate(() => document.activeElement && document.activeElement.blur())
     await d.keyboard.press(process.platform === 'darwin' ? 'Meta+j' : 'Control+j'); await settle(d, 900)
     ok(await d.evaluate(() => !!document.activeElement?.closest('[data-testid="maison-ask"]')), 'Q-09 · on another page ⌘J opens the sheet with the caret in its Ask box')

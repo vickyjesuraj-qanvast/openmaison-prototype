@@ -277,8 +277,12 @@ export function QanvastSkeleton() {
     <GhostSheet label="Loading Qanvast leads" l1>
       <div className={styles.header}>
         <Bone w={120} h={28} />
-        {/* (the calm UI build 2026-10-27, 2-27 — B2's request) the title and ⋮ only: Add Lead and Insights are the ⋮'s rows now */}
+        {/* (the restore 2026-10-31, R-81 · R-82) New lead · Reports · ⋮, as the page draws them again (squares on a phone) */}
         <div className={styles.headerActions}>
+          <span className={kit.desk}><Bone w={119} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.desk}><Bone w={109} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.phoneOnly}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
+          <span className={kit.phoneOnly}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>
           <Bone w={36} h={36} r="var(--om-radius-1)" />
         </div>
       </div>
@@ -288,8 +292,8 @@ export function QanvastSkeleton() {
       <div className={pageStyles.content}>
         <div className={styles.toolbar}>
           <Bone w={124} h={36} r="var(--om-radius-1)" />   {/* (the calm UI build 2026-10-27, 2-11) "All leads · n" */}
-          {/* (the calm UI build 2026-10-27, 2-27) Request Leads went into the header's ⋮ — the search, Filters and Column settings stay */}
           <div className={styles.toolbarRight}>
+            <Bone w={128} h={36} r="var(--om-radius-1)" />   {/* (the restore 2026-10-31, R-83) Request leads */}
             <span className={`${kit.slot} ${kit.search}`}><Bone w="100%" h={36} r="var(--om-radius-1)" /></span>
             <Bone w={36} h={36} r="var(--om-radius-1)" />
             <span className={kit.desk}><Bone w={36} h={36} r="var(--om-radius-1)" /></span>   {/* Column settings — a desk tool */}

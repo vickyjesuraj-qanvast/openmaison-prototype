@@ -1,7 +1,11 @@
-/* Tools › AI Visualizer (REG-673): the house gallery with covers; the sample picker's tiles are the quick-links tiles' grammar at photo
-   size. Every value is a token. */
-/* (the calm UI build 2026-10-27, 6-10) What the tool does, in one line under the page's title — the secondary sentence and the house text
-   link that opens the three steps in a Drawer (the four-line card it replaces, Quote X-Ray's intro, sat there on every visit). */
+/* Tools › AI Visualizer (REG-673): the house gallery with covers; the intro card is Quote X-Ray's; the sample picker's tiles are the
+   quick-links tiles' grammar at photo size. Every value is a token. */
+/* (the restore 2026-10-31, R-336) the intro card, back above the gallery until it is dismissed (its steps three across at a desk) */
+.intro { display: flex; align-items: flex-start; gap: var(--om-spacing-4); padding: var(--om-spacing-5) var(--om-spacing-6); margin-bottom: var(--om-spacing-6); border-radius: var(--om-radius-2); background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
+.introText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.introTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+/* (the calm UI build 2026-10-27, 6-10) Once the card is dismissed, what the tool does in one line under the page's title — the secondary
+   sentence and the house text link that opens the three steps in a Drawer. */
 .introLine { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--om-spacing-3); row-gap: var(--om-spacing-1); margin: 0 0 var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .howLink { composes: link from '../../om/text-link.module.css'; }
 /* a finger's 44 under the link that stands on its own (REG-273's rule for a lone link); the line keeps its height */
@@ -13,6 +17,12 @@
 .steps b { font-weight: 600; }
 /* (REG-729) The house number disc (X-Ray's Say this, the pin card): a 24 circle, the caption-s number in primary on the primary-variant. */
 .stepN { flex-shrink: 0; width: 24px; height: 24px; border-radius: var(--om-radius-full); display: inline-flex; align-items: center; justify-content: center; font: var(--om-type-caption-s); background: var(--om-color-primary-variant); color: var(--om-color-primary-default); }
+/* the card's steps: three across (one a line ≤1024), 8 between a disc and its words; the card is that variant itself, so its discs take the
+   surface's white, as a glyph well does on a picked row (the Company panel, the global search) */
+.intro .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--om-spacing-4); }
+.intro .steps li { gap: var(--om-spacing-2); }
+.intro .stepN { background: var(--om-color-surface-default); }
+@media (max-width: 1024px) { .intro .steps { grid-template-columns: 1fr; gap: var(--om-spacing-2); } }
 .menuRow { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }
 .menuRow > :first-child { color: var(--om-color-on-surface-secondary); }
 /* The cover fills the card's thumb band, whatever the band's own padding. */
@@ -33,16 +43,20 @@
 /* (F133) A design's own cover in the list's and the Deleted sheet's glyph (Price book › My Items' box); the wand only without a photo. */
 .glyph { width: 100%; height: 100%; display: inline-flex; align-items: center; justify-content: center; }   /* (REG-820) it fills the house square (templates-table .thumb) */
 .glyph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* (F155) A phone: the sample picker's tiles one to a row. */
+/* (F155) A phone: the intro closes up (the house type one step down), and once the studio has a design its three steps rest — the title and
+   Dismiss stay — so the first designs show above the fold at 390. */
 @media (max-width: 767px) {
+  .intro { padding: var(--om-spacing-4); margin-bottom: var(--om-spacing-4); gap: var(--om-spacing-3); }
+  .introTitle { font: var(--om-type-subtitle-m); }
+  .intro .steps { gap: var(--om-spacing-2); }
+  .intro .steps li { font: var(--om-type-body-s); }
+  .intro[data-has-designs] .steps { display: none; }
   .samples { grid-template-columns: 1fr; }
 }
-/* (verify round 1, F166) The ghost: the L1 header's plate, and the intro line with its words as text-shaped bones (the ink gone, the line
-   kept) — the same box as the page's at every width. */
+/* (verify round 1, F166) The ghost: the L1 header's plate, and the intro card (or line) with its words as text-shaped bones (the ink gone, the
+   lines kept) and its step numbers as bone dots — the same box as the page's at every width. */
 .gHead { display: flex; align-items: center; min-height: 68px; padding: 0 var(--om-spacing-6); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .gText { color: transparent; background: var(--om-color-surface-variant); border-radius: var(--om-radius-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.intro[data-ghost] .stepN { background: var(--om-color-surface-variant); color: transparent; }
+.gDismiss { width: 24px; height: 24px; flex-shrink: 0; }
 @media (max-width: 767px) { .gHead { min-height: 60px; padding: 0 var(--om-spacing-4); } }
-
-/* (the calm UI build 2026-10-27, 6-21 — T-12) the card's foot (whose · when) wraps to a second line on a narrow card instead of cutting — the
-   gallery's usage line is one cut line by default */
-.footWrap { display: block; white-space: normal; overflow-wrap: anywhere; }

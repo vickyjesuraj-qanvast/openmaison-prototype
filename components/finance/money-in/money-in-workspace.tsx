@@ -76,18 +76,17 @@ const DEFS: Record<MoneyInKind, readonly TableColumnDef[]> = {
     { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' }, { key: 'issued', label: 'Issued', track: 'minmax(120px, 130fr)' }, { key: 'status', label: 'Status', track: 'minmax(150px, 170fr)' },
   ],
 }
-/* (the calm UI build 2026-10-27 — W-518 · T-05) each list says what it is in one sentence; the longer rule waits behind *How this works* */
+/* (the restore 2026-10-31 — R-276) each list's help says its kind's rule again, as it was — the calm UI build (W-518 · T-05) had cut it to one
+   sentence with the rule behind *How this works*; that link stays only where it says more than the help (a client's payment: where it is
+   confirmed) */
 const HELP: Record<MoneyInKind, string> = {
-  invoices: 'Sent invoices and Drafts ready to send.',
-  payments: 'Every client payment — confirmed with its receipt, or sent from the portal and waiting to be confirmed.',
-  variations: 'Every variation order on the projects.',
-  credits: 'Every credit note and the refunds recorded on them.',
-}
-const HOW: Record<MoneyInKind, string> = {
   invoices: 'Every invoice sent, and the Drafts that are ready to send, waiting for approval or sent back — a stage’s Draft joins once its milestone is reached.',
+  payments: 'Every client payment — confirmed with its receipt, or sent from the portal and waiting to be confirmed.',
+  variations: 'Every variation order on the projects — the client approves each on its link; once approved, it is part of the contract.',
+  credits: 'Every credit note — money taken off a sent invoice, a client’s overpayment held as their credit, and the refunds recorded on them.',
+}
+const HOW: Partial<Record<MoneyInKind, string>> = {
   payments: 'A client’s payment is confirmed on its project’s Money tab; a confirmed one carries its receipt.',
-  variations: 'The client approves each variation order on its link; once approved, it is part of the contract.',
-  credits: 'A credit note takes money off a sent invoice, or holds a client’s overpayment as their credit; refunds are recorded on it.',
 }
 const EMPTY: Record<MoneyInKind, string> = {
   invoices: 'No invoices yet — each project’s are made on its Money tab, one per payment stage.',
@@ -157,30 +156,46 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
       {sub ? <span className={`${money.sub} ${fin.wrapLine}`}>{sub}</span> : null}
     </span>
   )
-  /* the row's one verb (only a real step) and its ⋮ — always there, with Open (and View receipt) in it */
-  const nextCell = (verb: Next, items: RowAction[], title: string) => <span className={money.rowActions}>{verb ? <Button appearance="text" onPress={verb.run} data-testid={verb.testId}>{verb.label}</Button> : null}<RowMenu label={`More for ${title}`} title={title} items={items} /></span>
+  /* the row's verb (a real step), then Open — or View receipt — as it was (the restore 2026-10-31 — R-273 · R-274: the calm UI build had moved them
+     into the row's ⋮), and the ⋮ for what the row's buttons don't already say (none when it would only repeat them) */
+  const nextCell = (verb: Next, open: Next, items: RowAction[], title: string) => (
+    <span className={money.rowActions}>
+      {verb ? <Button appearance="text" onPress={verb.run} data-testid={verb.testId}>{verb.label}</Button> : null}
+      {open ? <Button appearance="text" onPress={open.run} data-testid={open.testId}>{open.label}</Button> : null}
+      {items.length ? <RowMenu label={`More for ${title}`} title={title} items={items} /> : null}
+    </span>
+  )
   const amount = (minor: number, faint = false) => (minor ? <span className={`${money.num}${faint ? ` ${money.void}` : ''}`}>{money2(minor)}</span> : <span className={money.none}>—</span>)
   const openItem = (projectId: string, id: string): RowAction => ({ label: 'Open on the project’s Money', run: () => openOnMoney(projectId, id), testId: 'money-in-open' })
-  /* ── each kind's one verb (5-11): only a step that waits, for whoever runs the books — the Money tab says why when it can't be done ── */
+  const openNext = (projectId: string, id: string): Next => ({ label: 'Open', run: () => openOnMoney(projectId, id), testId: 'money-in-open' })
+  const receiptNext = (x: MoneyInPayment): Next => ({ label: 'View receipt', run: () => openReceipt(x.projectId, x.id), testId: 'money-in-view-receipt' })
+  /* ── each kind's verb (5-11): only a step that waits — a door to the project's Money on that step, which does what the viewer may and says why
+     when they can't. (the restore 2026-10-31 — R-275) every viewer of the list sees it again, not only whoever runs the books (C-93) ── */
   const invoiceVerb = (x: MoneyInInvoice): Next => {
-    if (!runs) return null
     if (x.status === 'ready') return { label: 'Send', run: () => onMoney(x.projectId, x.id, '&send=1'), testId: 'money-in-send' }
     if (x.status === 'to_confirm') return { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' }
     if (x.overdueMinor > 0) return { label: 'Remind', run: () => onMoney(x.projectId, x.id, '&do=remind'), testId: 'money-in-remind' }
     return null
   }
-  const paymentVerb = (x: MoneyInPayment): Next => (runs && x.status === 'to_confirm' ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null)
-  const paymentItems = (x: MoneyInPayment): RowAction[] => [...(x.receiptNumber ? [{ label: 'View receipt', run: () => openReceipt(x.projectId, x.id), testId: 'money-in-view-receipt' }] : []), openItem(x.projectId, x.id)]
+  const paymentVerb = (x: MoneyInPayment): Next => (x.status === 'to_confirm' ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null)
+  /* a confirmed payment shows View receipt on the row; its ⋮ keeps Open on the project's Money (a second door); one with no receipt shows Open */
+  const paymentOpen = (x: MoneyInPayment): Next => (x.receiptNumber ? receiptNext(x) : openNext(x.projectId, x.id))
+  const paymentItems = (x: MoneyInPayment): RowAction[] => (x.receiptNumber ? [openItem(x.projectId, x.id)] : [])
 
+  /* an invoice's status words under its chip — the sent-back reason, who approves it, what waits to be confirmed, what was credited, or how late */
+  const invoiceSub = (x: MoneyInInvoice) => {
+    const age = x.owedMinor - x.toConfirmMinor > 0 ? dueIn(x.dueAt, data.now) : null
+    const sub = x.status === 'sent_back' ? (x.reviewNote ? `“${x.reviewNote}”` : null) : x.status === 'awaiting' ? 'For an Owner or an Admin' : x.status === 'to_confirm' ? `${money2(x.toConfirmMinor)} to confirm`
+      : x.creditedMinor && x.status !== 'void' ? `${money2(x.creditedMinor)} credited` : age ? age.words : null
+    return { sub, age }
+  }
   const invoiceCell = (x: MoneyInInvoice, key: string): ReactNode => {
     const open = () => openOnMoney(x.projectId, x.id)
     if (key === 'invoice') return nameLink(x.label ?? 'Draft', open, 'money-in-open-invoice', x.kind === 'stage' ? x.stageName : `${x.stageName} · ${x.kindWords}`, x.status === 'void')
     if (key === 'project') return projectCell(x.projectId)
     if (key === 'status') {
       const s = INVOICE_STATUS[x.status]
-      const age = x.owedMinor - x.toConfirmMinor > 0 ? dueIn(x.dueAt, data.now) : null
-      const sub = x.status === 'sent_back' ? (x.reviewNote ? `“${x.reviewNote}”` : null) : x.status === 'awaiting' ? 'For an Owner or an Admin' : x.status === 'to_confirm' ? `${money2(x.toConfirmMinor)} to confirm`
-        : x.creditedMinor && x.status !== 'void' ? `${money2(x.creditedMinor)} credited` : age ? age.words : null
+      const { sub, age } = invoiceSub(x)
       return <span className={money.tagStack}>{tag(s.label, s.tone)}{sub ? <span className={`${money.sub} ${fin.wrapLine}`} data-tone={age?.late ? 'alert' : undefined}>{sub}</span> : null}</span>
     }
     if (key === 'total') return amount(x.amountMinor, x.status === 'void')
@@ -188,7 +203,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
     if (key === 'owed') return amount(x.owedMinor)
     if (key === 'due') return <span className={money.stack}><span className={money.num}>{x.status === 'void' ? '—' : x.dueAt ? day(x.dueAt) : '—'}</span>{x.sentAt ? <span className={money.sub}>sent {shortDay(x.sentAt)}</span> : null}</span>
     if (key === 'entity') return entityCell(x.entity)
-    if (key === 'next') return nextCell(invoiceVerb(x), [openItem(x.projectId, x.id)], x.label ?? 'Draft')
+    if (key === 'next') return nextCell(invoiceVerb(x), openNext(x.projectId, x.id), [], x.label ?? 'Draft')
     return null
   }
   const paymentCell = (x: MoneyInPayment, key: string): ReactNode => {
@@ -201,7 +216,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
     if (key === 'paid') { const how = `${methodLabel(x.method)}${x.reference ? ` · ${x.reference}` : ''}`; return <span className={money.stack}><span className={money.num}>{day(x.paidOn)}</span><span className={`${money.sub} ${fin.wrapLine}`}>{how}</span></span> }
     if (key === 'status') { const s = PAYMENT_STATUS[x.status]; return <span className={money.tagStack}>{tag(s.label, s.tone)}{x.status === 'to_confirm' && x.trusted ? <span className={money.sub}>Counts already · check it arrived</span> : null}</span> }
     if (key === 'entity') return entityCell(x.entity)
-    if (key === 'next') return nextCell(paymentVerb(x), paymentItems(x), x.receiptNumber ?? x.invoiceLabel ?? 'Payment')
+    if (key === 'next') return nextCell(paymentVerb(x), paymentOpen(x), paymentItems(x), x.receiptNumber ?? x.invoiceLabel ?? 'Payment')
     return null
   }
   const voCell = (x: MoneyInVariation, key: string): ReactNode => {
@@ -211,7 +226,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
     if (key === 'change') return <span className={`${money.num}${x.amountMinor < 0 ? ` ${money.neg}` : ''}`}>{signedMoney(x.amountMinor)}</span>
     if (key === 'status') return <span className={money.tagStack}>{tag(x.label, x.tone)}{x.billed ? <span className={money.sub}>Billed · {x.billed}</span> : null}</span>
     if (key === 'entity') return entityCell(x.entity)
-    if (key === 'next') return nextCell(null, [openItem(x.projectId, x.id)], x.number)
+    if (key === 'next') return nextCell(null, openNext(x.projectId, x.id), [], x.number)
     return null
   }
   const creditCell = (x: MoneyInCredit, key: string): ReactNode => {
@@ -227,31 +242,34 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
       const s = CREDIT_STATUS[x.status]; return <span className={money.tagStack}>{tag(s.label, s.tone)}{x.refundedMinor ? <span className={money.sub}>{money2(x.refundedMinor)} refunded</span> : null}</span>
     }
     if (key === 'entity') return entityCell(x.entity)
-    if (key === 'next') return nextCell(null, [openItem(x.projectId, x.id)], x.number)
+    if (key === 'next') return nextCell(null, openNext(x.projectId, x.id), [], x.number)
     return null
   }
   /* ── a phone's card for each kind (5-10): the name and its amount, the client · when, the status, the one verb and the ⋮ ── */
   const who = (id: string) => projectLines(projectOf(id) ?? null).first
   const cardOf = (r: AnyRow): FinanceCard => {
     if (kind === 'invoices') {
-      const x = r as MoneyInInvoice, st = INVOICE_STATUS[x.status], age = x.owedMinor - x.toConfirmMinor > 0 ? dueIn(x.dueAt, data.now) : null
+      /* (the restore 2026-10-31 — R-277) the card says what the row's cells say again: the status words under the chip, what was paid, the day it
+         was sent — and (R-273) Open after the verb */
+      const x = r as MoneyInInvoice, st = INVOICE_STATUS[x.status], { sub, age } = invoiceSub(x)
       return { title: x.label ?? 'Draft', open: () => openOnMoney(x.projectId, x.id), openTestId: 'money-in-open-invoice', sub: x.kind === 'stage' ? x.stageName : `${x.stageName} · ${x.kindWords}`, amount: money2(x.amountMinor), faint: x.status === 'void',
-        line: cardLine(who(x.projectId), entityChip(x.entity, options), x.owedMinor ? `${money2(x.owedMinor)} to collect` : null, x.dueAt && x.status !== 'void' ? `due ${shortDay(x.dueAt)}` : null, age ? <span key="a" className={age.late ? fin.late : undefined}>{age.words}</span> : null),
-        status: tag(st.label, st.tone), next: invoiceVerb(x), menu: <RowMenu label={`More for ${x.label ?? 'Draft'}`} title={x.label ?? 'Draft'} items={[openItem(x.projectId, x.id)]} /> }
+        line: cardLine(who(x.projectId), entityChip(x.entity, options), x.paidMinor ? `${money2(x.paidMinor)} paid` : null, x.owedMinor ? `${money2(x.owedMinor)} to collect` : null,
+          x.dueAt && x.status !== 'void' ? `due ${shortDay(x.dueAt)}` : null, x.sentAt ? `sent ${shortDay(x.sentAt)}` : null),
+        status: <>{tag(st.label, st.tone)}{sub ? <span className={age?.late && sub === age.words ? fin.late : undefined}>{sub}</span> : null}</>, next: invoiceVerb(x), also: openNext(x.projectId, x.id) }
     }
     if (kind === 'payments') {
       const x = r as MoneyInPayment, st = PAYMENT_STATUS[x.status]
       return { title: x.receiptNumber ?? x.invoiceLabel ?? x.stageName, open: x.receiptNumber ? () => openReceipt(x.projectId, x.id) : () => openOnMoney(x.projectId, x.id), openTestId: x.receiptNumber ? 'money-in-open-receipt' : undefined,
         sub: `${x.invoiceLabel ?? x.stageName} · ${x.source === 'client' ? 'Sent from their portal' : `Recorded by ${x.by}`}`, amount: money2(x.amountMinor), faint: x.status === 'reversed' || x.status === 'not_received',
         line: cardLine(who(x.projectId), entityChip(x.entity, options), `paid ${day(x.paidOn)}`, `${methodLabel(x.method)}${x.reference ? ` · ${x.reference}` : ''}`),
-        status: <>{tag(st.label, st.tone)}{x.status === 'to_confirm' && x.trusted ? <span>Counts already · check it arrived</span> : null}</>, next: paymentVerb(x),
-        menu: <RowMenu label={`More for ${x.receiptNumber ?? 'this payment'}`} title={x.receiptNumber ?? 'Payment'} items={paymentItems(x)} /> }
+        status: <>{tag(st.label, st.tone)}{x.status === 'to_confirm' && x.trusted ? <span>Counts already · check it arrived</span> : null}</>, next: paymentVerb(x), also: paymentOpen(x),
+        menu: paymentItems(x).length ? <RowMenu label={`More for ${x.receiptNumber ?? 'this payment'}`} title={x.receiptNumber ?? 'Payment'} items={paymentItems(x)} /> : undefined }
     }
     if (kind === 'variations') {
       const x = r as MoneyInVariation
       return { title: x.number, open: () => openOnMoney(x.projectId, x.id), openTestId: 'money-in-open-vo', sub: x.title, amount: <span className={x.amountMinor < 0 ? money.neg : undefined}>{signedMoney(x.amountMinor)}</span>,
         line: cardLine(who(x.projectId), entityChip(x.entity, options), x.billed ? `Billed · ${x.billed}` : null), status: tag(x.label, x.tone),
-        menu: <RowMenu label={`More for ${x.number}`} title={x.number} items={[openItem(x.projectId, x.id)]} /> }
+        also: openNext(x.projectId, x.id) }
     }
     const x = r as MoneyInCredit
     const held = x.kind === 'overpayment' && x.status !== 'void'
@@ -259,7 +277,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
       line: cardLine(who(x.projectId), x.invoiceLabel, entityChip(x.entity, options), `issued ${day(x.issuedAt)}`),
       status: held ? <>{x.heldMinor > 0 ? tag('Credit held', 'blue') : tag(x.refundedMinor ? 'Refunded' : 'Used', 'green')}<span>{x.heldMinor > 0 ? `${money2(x.heldMinor)} left` : x.refundedMinor ? `${money2(x.refundedMinor)} refunded` : 'Taken off a later invoice'}</span></>
         : <>{tag(CREDIT_STATUS[x.status].label, CREDIT_STATUS[x.status].tone)}{x.refundedMinor ? <span>{money2(x.refundedMinor)} refunded</span> : null}</>,
-      menu: <RowMenu label={`More for ${x.number}`} title={x.number} items={[openItem(x.projectId, x.id)]} /> }
+      also: openNext(x.projectId, x.id) }
   }
   const cell = (r: AnyRow, key: string): ReactNode => (kind === 'invoices' ? invoiceCell(r as MoneyInInvoice, key) : kind === 'payments' ? paymentCell(r as MoneyInPayment, key) : kind === 'variations' ? voCell(r as MoneyInVariation, key) : creditCell(r as MoneyInCredit, key))
   const defs = [...DEFS[kind], ...(withEntity ? [ENTITY_COL] : []), NEXT_COL]
@@ -271,7 +289,8 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
     return HELP[kind]
   })()
   /* (T-05) the rule behind a text link, its words in the house tooltip */
-  const helpLine = <>{help} <Tooltip label={HOW[kind]}><button type="button" className={fin.how} data-testid="money-in-how">How this works</button></Tooltip></>
+  const how = HOW[kind]
+  const helpLine = how ? <>{help} <Tooltip label={how}><button type="button" className={fin.how} data-testid="money-in-how">How this works</button></Tooltip></> : help
 
   const download = (format: ExportFormat, which: 'all' | 'shown') => {
     const sheet = exportSheet(kind, which === 'all' ? all : shown, projectOf, withEntity)

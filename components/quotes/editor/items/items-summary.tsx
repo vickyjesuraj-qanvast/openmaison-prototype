@@ -103,15 +103,12 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
         <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</span></span>
         <span className={styles.tvalue}>{money2(totals.subtotalMinor)}</span>
       </div>
-      {/* (the calm UI build 2026-10-27, the UI audit's 4-29 · W-107) no discount row until there is a discount: the lines' own discounts show
-          once one is set; the quote's additional discount once it holds a value; "+ Add a discount" is the one way in (a named discount, % or S$) */}
-      {totals.discountMinor ? (
-        <div className={styles.trow}>
-          <span className={styles.tlabel}>Discount</span>
-          <span className={styles.tvalue}>{money2(totals.discountMinor)}</span>
-        </div>
-      ) : null}
-      {pricing.additionalDiscountValue > 0 || draft !== null ? (
+      {/* (the restore 2026-10-31, R-173 · R-174 — the calm UI build's 4-29 had shown these two only once they held a value) the mock's rows
+          (1271:36761) at rest: the lines' Discount, and the quote's Additional discount with its % | S$ and amount */}
+      <div className={styles.trow}>
+        <span className={styles.tlabel}>Discount</span>
+        <span className={styles.tvalue}>{money2(totals.discountMinor)}</span>
+      </div>
       <div className={`${styles.trow} ${styles.trowStack}`}>   {/* (wave E, phone-4) on a phone the label takes its line, the % | S$ and the amount the next */}
         <span className={styles.tlabel}>Additional discount</span>
         <span className={styles.tcontrols}>
@@ -135,7 +132,6 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
           )}
         </span>
       </div>
-      ) : null}
       {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} subtotalMinor={totals.subtotalMinor} touch={touch} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
       {discounts.length < 10 ? (
         <button type="button" className={styles.addDisc} data-testid="add-discount" onClick={() => setDiscounts([...discounts, { id: `d-${Date.now().toString(36)}`, label: '', mode: 'pct', value: 0 }])}>
@@ -148,7 +144,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
       </div>
       <div className={styles.rule} />
       <div className={styles.trow}>
-        <span className={`${styles.tlabel} ${styles.totalLabel}`}><span className={styles.total}>{variation ? 'Change to the contract' : 'Total'}</span>{variation || !touch ? null : <button type="button" className={styles.roundLink} onClick={onRound}>Round prices</button>}</span>{/* (4-29 · W-344) on the desk Round prices… is the Items ⋮'s row; the touch sheet keeps it, its form has no ⋮ */}
+        <span className={`${styles.tlabel} ${styles.totalLabel}`}><span className={styles.total}>{variation ? 'Change to the contract' : 'Total'}</span>{variation ? null : <button type="button" className={styles.roundLink} onClick={onRound} data-testid="items-round">Round prices</button>}</span>{/* (the restore 2026-10-31, R-172) the mock's link beside the figure it rounds, at every width again (the calm UI build had moved the desk's into the Items ⋮) */}
         <span className={`${styles.tvalue} ${styles.total}`}>{money2(totals.totalMinor)}</span>
       </div>
       {owner ? (
@@ -233,7 +229,7 @@ export function ItemsBreakdown({ shares, onPick, owner }: { shares: CategoryShar
   return (
     <section className={styles.bycat} aria-label="By trade" data-testid="items-by-category">
       <div className={styles.bycatHead}>
-        <span>By trade{margin ? <span className={styles.bycatMeta}> · before the quote’s discounts</span> : null}</span>
+        <span>By trade <span className={styles.bycatMeta}>· {shares.length} · {margin ? 'margin before the quote’s discounts' : 'share of the subtotal'}</span></span>{/* (the restore 2026-10-31, R-181) what the bars are, said again */}
         {owner ? <Chips className={styles.bycatMode} label="Show" options={[{ value: 'share', label: 'Share' }, { value: 'margin', label: 'Margin' }]} value={mode} onChange={(v) => setMode(v === 'margin' ? 'margin' : 'share')} testId="bycat-mode" /> : null}
       </div>
       <div className={styles.shares} style={{ '--rows': rows } as CSSProperties}>

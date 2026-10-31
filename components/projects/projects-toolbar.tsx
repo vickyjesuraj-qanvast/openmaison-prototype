@@ -46,9 +46,10 @@ export function ProjectsToolbar({ scope, counts, shown, onScope, query, onQuery,
   const pick = (s: ProjectScope) => { setOpen(false); onScope(s) }
   const group = (g: ScopeGroup) => SCOPES.filter((s) => s.group === g)
   const inactive = group('inactive').filter((s) => s.key !== 'on_hold' || counts.on_hold > 0 || scope === 'on_hold')
-  /* (the calm UI build 2026-10-27, 3-24) one line of help; the full list of what counts in the row's tooltip */
-  const row = (s: (typeof SCOPES)[number]) => <DropdownItem key={s.key} role="menuitemradio" checked={scope === s.key} meta={String(counts[s.key])} help={s.help} onSelect={() => pick(s.key)}>{s.label}</DropdownItem>
-  const item = (s: (typeof SCOPES)[number]) => (s.full ? <Tooltip key={s.key} label={s.full}>{row(s)}</Tooltip> : row(s))
+  /* (the restore 2026-10-31, R-105) every reason a scope counts on the row's second line again — no tooltip (a finger never opened it) */
+  const item = (s: (typeof SCOPES)[number]) => (
+    <DropdownItem key={s.key} role="menuitemradio" checked={scope === s.key} meta={String(counts[s.key])} help={s.help} onSelect={() => pick(s.key)}>{s.label}</DropdownItem>
+  )
   return (
     <div className={styles.bar}>
       <div className={styles.left}>

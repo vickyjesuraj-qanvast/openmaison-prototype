@@ -150,8 +150,8 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       const title = await text(p.getByTestId('greeting-title')), line = await text(p.getByTestId('greeting-line'))
       ok(title === `${greetingNow()}, Dane`, `the title greets by the studio’s clock (${title})`)
       ok(line.startsWith(studioDate()), `its line opens with the studio’s date (${line})`)
-      /* (the calm UI build 2026-10-27, a deliberate change) the count is said once, in the card's head; the line keeps it for a screen reader — "n need your attention" */
-      ok(/(\d+ need your attention|1 needs your attention|You’re all caught up)/.test(await p.getByTestId('greeting-needs').textContent()), 'and says what needs your attention — to a screen reader (the card\'s head shows the count)')
+      /* (the restore 2026-10-31, a deliberate change — R-06) the count is back on the line in ink, in the calm UI build's words ("n need your attention") */
+      ok(/(\d+ need your attention|1 needs your attention|You’re all caught up)/.test(await text(p.getByTestId('greeting-needs'))) && await p.getByTestId('greeting-needs').isVisible(), 'and says what needs your attention, in ink')
       /* (the calm pass 2026-10-26, a deliberate change — his correction 4) no row of chips: the news is the line's ONE link */
       ok(await p.locator('[data-slot="since"]').count() === 0 && await p.getByTestId('since-link').count() <= 1, 'no row of chips — the news is the line’s one link')
       const words = sinceWordsFor(FRI)
@@ -198,9 +198,10 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
         await c2.close()
       } else note('no lead arrived after Friday 6 PM on this copy — the leads have nothing to say')
       if (newArticles.length === 1) {
-        /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-18) Since names the studio's own events only: a Market Insights article
-           is Tools' (Market Insights keeps it) and never fills the greeting, so it is not news here */
-        ok(!(await newsKinds(p)).includes('article'), 'a new Market Insights article is not the studio’s news (Tools › Market Insights keeps it)')
+        /* (the restore 2026-10-31, a deliberate change — R-07) a new Market Insights article is news again, as the calm pass had it */
+        ok((await newsKinds(p)).includes('article'), 'a new Market Insights article is news (P-15: the article left the page)')
+        await pressNews(p, 'article'); await p.waitForURL(/\/market-insights\//, { timeout: 10000 }).catch(() => {})
+        ok(/\/market-insights\/[^/?]+\?from=%2Fdashboard/.test(p.url()), 'it opens the article with the way back', p.url())
       }
       await c.close()
     }
@@ -439,13 +440,13 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       ok(await p.locator('[data-slot="pulse"]').count() === 0, 'a reload keeps it hidden (the record, not the browser)')
       /* each card's own ⋮ (the card frame's, one place for the five) › Hide this card — Needs you has none */
       const heads = await p.locator('[data-testid="dashboard"] [data-testid^="menu-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid').replace('menu-', '')))
-      /* (the calm UI build 2026-10-27, a deliberate change) every card carries ONE ⋮ in its head — Needs your attention's holds Ask Maison AI about this alone (it never hides) */
-      ok(heads.length >= 5 && heads.every((k) => ['needs', 'day', 'pipeline', 'projects', 'team', 'site'].includes(k)), `every card carries ⋮ in its head (${heads.join(' · ')})`)
+      /* (the restore 2026-10-31, a deliberate change — R-01) back to the calm pass's rule: at a desk every card but Needs your attention carries ⋮ (Hide this card) */
+      ok(heads.length >= 4 && !heads.includes('needs') && heads.every((k) => ['day', 'pipeline', 'projects', 'team', 'site'].includes(k)), `every card but Needs your attention carries ⋮ in its head (${heads.join(' · ')})`)
       /* (the calm pass 2026-10-26) the card's ✦ Ask and ⋮ show on hover or focus at a desk (his correction 4, lane C3's head): the mouse rests on it first */
       await p.locator('[data-card="team"]').first().hover(); await settle(p, 400)
-      /* (the calm UI build 2026-10-27, a deliberate change) the ✦ Ask button went into the ⋮ ("Ask Maison AI about this") — one door for Maison AI */
-      const dotsX = await p.getByTestId('menu-team').boundingBox()
-      ok(!!dotsX && await p.locator('[data-card="team"] button[data-testid="team-card-ask"]').count() === 0, '…its ⋮ alone on the head’s line — Ask is in it')
+      /* (the restore 2026-10-31, a deliberate change — R-01) the ✦ Ask is back in the head, before the ⋮ */
+      const askX = await p.locator('[data-card="team"] [data-testid="team-card-ask"]').boundingBox(), dotsX = await p.getByTestId('menu-team').boundingBox()
+      ok(askX && dotsX && dotsX.x > askX.x && Math.abs((dotsX.y + dotsX.height / 2) - (askX.y + askX.height / 2)) <= 2, '…after its ✦ Ask, on the head’s line')
       await p.getByTestId('menu-team').click(); await settle(p, 300)
       await p.getByTestId('hide-team').locator('[role="menuitem"]').click(); await settle(p, 900)
       /* (the calm pass 2026-10-26, a deliberate change) the card is "Team load", the option's own head */
@@ -531,6 +532,11 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       if (touch) {
         const fs14 = await p.evaluate(() => [...document.querySelectorAll('[data-testid="pulse"] [class*="__help"], [data-testid="greeting-line"]')].every((e) => parseFloat(getComputedStyle(e).fontSize) >= 14))
         ok(fs14, `${tag}: the greeting’s line and the figures’ captions at 14 or more`)
+        /* (the restore 2026-10-31 — R-03, a new check) a phone shows Whole studio · Just me too, on its own row under the greeting's words */
+        if (tag === '390t' || tag === '320t') {
+          const at = await p.evaluate(() => { const sw = document.querySelector('[data-testid="scope-switch"]')?.getBoundingClientRect(), ln = document.querySelector('[data-testid="greeting-line"]')?.getBoundingClientRect(); return sw && ln ? { sw: Math.round(sw.top), ln: Math.round(ln.bottom), h: Math.round(sw.height) } : null })
+          ok(!!at && at.h > 0 && at.sw >= at.ln - 1, `${tag}: Whole studio · Just me on its own row under the greeting`, JSON.stringify(at))
+        }
         const tgt = await p.evaluate(() => [...document.querySelectorAll('[data-testid="scope-switch"] [role="radio"]')].every((e) => e.getBoundingClientRect().height >= 44))
         ok(tgt, `${tag}: Studio / Mine at the house 44 on touch`)
       }
@@ -575,7 +581,9 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       const g = await busy('[data-slot="greeting"]'), pu = await busy('[data-slot="pulse"]')
       note(`greeting: ${JSON.stringify(g)}`); note(`pulse: ${JSON.stringify(pu)}`)
       const n = (await figures(p)).length
-      ok(g.words <= 20 && pu.words <= 18 * n, `few words: the greeting ${g.words}, Pulse ${pu.words} (≤ 18 a card)`)
+      /* (the restore 2026-10-31, a deliberate change — R-06) the calm pass's 20 for the greeting, plus the two words the calm UI build's switch says
+         ("Whole studio · Just me" for "Studio · Mine", kept) and a Since link of one piece ("Aisha opened VO-1 · 3 times") — the count is back in ink */
+      ok(g.words <= 24 && pu.words <= 18 * n, `few words: the greeting ${g.words} (≤ 24), Pulse ${pu.words} (≤ 18 a card)`)
       ok(g.bordered === 0 && pu.bordered === 0 && pu.shadows === 0, 'no border and no shadow on the greeting or a figure')
       ok(g.boxes <= 2 && pu.boxes <= n * 2, `few boxes: the greeting ${g.boxes} (the track and its chosen one), Pulse ${pu.boxes} (a card, and Owed’s bar)`)
       ok(g.controls <= 5 && pu.controls === n, `few controls: the greeting ${g.controls} (the link, the track’s two, ⋮), Pulse ${pu.controls} (one press a card)`)

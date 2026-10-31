@@ -1,12 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
-import { IconButton } from '@/components/om/icon-button'
-import { PortalMenu } from '@/components/om/portal-menu'
-import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
@@ -45,8 +42,9 @@ export function DeletedProjectsSheet({ open, onClose, onChanged }: { open: boole
   const [confirm, setConfirm] = useState<{ kind: 'forever'; ids: string[] } | { kind: 'empty' } | null>(null)
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bannerOpen, setBannerOpen] = useState(true)   // (parity P-36) the Deleted Leads sheet's dismissible banner — (the restore 2026-10-31, R-150)
   const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) { setWasOpen(open); if (open) { setRows(null); setFailed(false); setConfirm(null); setSelected(new Set()) } }
+  if (open !== wasOpen) { setWasOpen(open); if (open) { setRows(null); setFailed(false); setConfirm(null); setSelected(new Set()); setBannerOpen(true) } }
   useEffect(() => {
     if (!open) return
     let live = true
@@ -76,15 +74,24 @@ export function DeletedProjectsSheet({ open, onClose, onChanged }: { open: boole
   const toggle = (id: string) => setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n })
   return (
     <>
-      {/* (the calm UI build 2026-10-27, 3-47 · 3-40 · W-170 · W-511 · T-04 · T-05) one line under the title says what Restore does and who may —
-          the banner and the foot note said the same twice; "Delete all forever" names what Empty Trash did; the client rides with the name */}
+      {/* (the calm UI build 2026-10-27, 3-40 · W-170 · W-511) "Deleted projects", "Delete all forever" (was Empty Trash) — (the restore 2026-10-31,
+          R-149 · R-150) the retention banner, the Client column and the note under the table are back (the calm build's one subtitle is gone) */}
       <Dialog open={open} onClose={onClose} title="Deleted projects" eyebrow="Projects /" size="modal" width={1200} minHeight={480} phoneFull portal
-              subtitle={<span data-testid="deleted-projects-banner">Restore brings back its schedule, updates and money. Only Owners and Admins can restore or delete.</span>}
               actions={<Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })} isDisabled={!emptiable || busy}>Delete all forever</Button>}>
-        <div className={styles.table} role="table" aria-label="Deleted projects" data-testid="deleted-projects" data-by="" data-select="">
+        {/* (parity P-36 · Q-11) the mocked Deleted Leads sheet's banner, with the project's own retention: kept until deleted forever */}
+        {bannerOpen ? (
+          <div className={own.banner} role="status" data-testid="deleted-projects-banner">
+            <span>Deleted projects stay here until they are deleted forever.</span>
+            <Tooltip label="Dismiss">
+              <button type="button" className={own.bannerClose} aria-label="Dismiss" onClick={() => setBannerOpen(false)}><Icon name="close" size={20} /></button>
+            </Tooltip>
+          </div>
+        ) : null}
+        <div className={styles.table} role="table" aria-label="Deleted projects" data-testid="deleted-projects" data-lead="" data-by="" data-select="">
           <div className={styles.head} role="row">
             <span role="columnheader" className={`${styles.hCell} ${styles.sel}`}><Checkbox isSelected={allOn} isIndeterminate={!allOn && live.length > 0} isDisabled={!pickable.length} onChange={() => setSelected(allOn ? new Set() : new Set(pickable.map((r) => r.id)))} aria-label="Select all deleted projects" /></span>
             <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Project</span></span>
+            <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Client</span></span>
             <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Stage</span></span>
             <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Deleted</span></span>
             <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Deleted by</span></span>
@@ -96,21 +103,26 @@ export function DeletedProjectsSheet({ open, onClose, onChanged }: { open: boole
             <div key={p.id} className={`${styles.row} ${own.phoneRow}`} role="row" data-testid="deleted-project" data-id={p.id} data-selected={selected.has(p.id) || undefined}>
               <span role="cell" className={`${styles.cell} ${styles.sel}`}><Checkbox isSelected={selected.has(p.id)} isDisabled={!p.mine} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} /></span>
               {/* (fix-E, E-26) the number under the name — Make the project again and Activity name a deleted project by it */}
-              <span role="cell" className={`${styles.cell} ${styles.title}`}><Icon name="business_center" size={20} weight={300} /><span className={own.twoLine}><span className={own.name}>{p.name}</span><span className={own.number}><span data-testid="deleted-project-number">{p.number}</span>{p.name.includes(p.client) ? null : ` · ${p.client}`}</span></span></span>
+              <span role="cell" className={`${styles.cell} ${styles.title}`}><Icon name="business_center" size={20} weight={300} /><span className={own.twoLine}><span className={own.name}>{p.name}</span><span className={own.number} data-testid="deleted-project-number">{p.number}</span></span></span>
+              <span role="cell" className={`${styles.cell} ${own.labelled}`} data-label="Client">{p.client}</span>
               <span role="cell" className={`${styles.cell} ${own.labelled}`} data-label="Stage">{isProjectStage(p.stage) ? STAGE_LABEL[p.stage] : p.stage}</span>
               <span role="cell" className={`${styles.cell} ${own.labelled}`} data-label="Deleted">{p.deletedAt ? displayDate(new Date(p.deletedAt)) : '--'}</span>
               <span role="cell" className={`${styles.cell} ${own.labelled}`} data-label="Deleted by">{p.deletedByName ?? '--'}</span>
-              {/* (parity P-36) the Deleted Leads sheet's row action — (the calm UI build 2026-10-27, 3-47 · T-02) Restore is the row's one verb;
-                  Delete forever is its ⋮'s row (red, refused in the row with its rule) */}
+              {/* (parity P-36) the Deleted Leads sheet's row actions: Restore and Delete forever as its text links (red for the forever) — (the restore
+                  2026-10-31, R-148) Delete forever on the row again (the calm build's ⋮ that held it alone is gone) */}
               <span role="cell" className={`${styles.cell} ${styles.actions} ${own.actions}`}>
                 <Tooltip label={p.mine ? (p.direct ? `Put it back, with ${p.client}’s details` : `Put it back on ${p.client}’s lead`) : RESTORE_RULE}>
                   <span><button type="button" className={own.link} disabled={busy || !p.mine} onClick={() => { void restore([p.id]) }} data-testid="deleted-project-restore">Restore</button></span>
                 </Tooltip>
-                <RowMenu name={p.name} mine={p.mine} busy={busy} onForever={() => setConfirm({ kind: 'forever', ids: [p.id] })} />
+                <Tooltip label={p.mine ? 'Deletes the project for good' : DELETE_RULE}>
+                  <span><button type="button" className={own.link} data-danger disabled={busy || !p.mine} onClick={() => setConfirm({ kind: 'forever', ids: [p.id] })} data-testid="deleted-project-forever">Delete forever</button></span>
+                </Tooltip>
               </span>
             </div>
           ))}
         </div>
+        {/* (parity P-36) the note under the table, as the Deleted Leads sheet's — (the restore 2026-10-31, R-150) */}
+        <span className={own.note}>Note: Deleted projects are hidden from the list and reports. Restore puts one back with its schedule, updates and money — a project made by hand brings its client’s details back with it. Only Owners and Admins restore or delete a project.</span>
         <DetailBulkBar inset count={live.length}
                        actions={[
                          { label: `Restore${mine.length !== live.length ? ` ${mine.length}` : ''}`, onClick: () => { const ids = mine; setSelected(new Set()); if (ids.length) void restore(ids) } },
@@ -130,20 +142,3 @@ export function DeletedProjectsSheet({ open, onClose, onChanged }: { open: boole
   )
 }
 
-/** (the calm UI build 2026-10-27, 3-47 · T-02) A deleted project's ⋮ — Delete forever, the row's second action (it kept its test mark). */
-function RowMenu({ name, mine, busy, onForever }: { name: string; mine: boolean; busy: boolean; onForever: () => void }) {
-  const [open, setOpen] = useState(false)
-  const anchor = useRef<HTMLSpanElement>(null)
-  return (
-    <span ref={anchor} className={own.menuWrap}>
-      <Tooltip label="More actions" disabled={open}>
-        <IconButton icon="more_vert" label={`More actions for ${name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="deleted-project-more" />
-      </Tooltip>
-      <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={name}>
-        <span className={own.menuRow} data-testid="deleted-project-forever">
-          <DropdownItem tone="danger" disabled={busy || !mine} title={mine ? undefined : DELETE_RULE} onSelect={() => { setOpen(false); onForever() }}>Delete forever</DropdownItem>
-        </span>
-      </PortalMenu>
-    </span>
-  )
-}

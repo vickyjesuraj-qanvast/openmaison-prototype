@@ -369,11 +369,8 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
     as('priya')
     await go(p, '/profile', 2000)
     const prof = (await p.getByTestId('your-profile').innerText()).replace(/\s+/g, ' ')
-    /* (the calm UI build 2026-10-27, a deliberate change — its regression fix F; restated in the close-out round 2026-10-31, the probe runs directly
-       only) Your details' line is the card's info tip now: its press says it in the house snackbar */
-    await p.getByTestId('profile-details-help').click(); await settle(p, 700)
-    const tip = (await p.locator('body').innerText()).replace(/\s+/g, ' ')
-    ok(/on the invoices, orders and payments you handle/.test(tip) && !/the quotes you prepare/.test(tip), 'Your details: “… on the invoices, orders and payments you handle …”, no quotes')
+    /* (the restore 2026-10-31, a deliberate change — R-22) Your details' line is the card's help on the page again (the calm UI build's info tip went) */
+    ok(/on the invoices, orders and payments you handle/.test(prof) && !/the quotes you prepare/.test(prof), 'Your details: “… on the invoices, orders and payments you handle …”, no quotes')
     ok(/Shown on the papers you send/.test(prof), 'Email: “Shown on the papers you send”')
     ok(/A mobile signs you in and gets WhatsApp (notices|notifications)/.test(prof) /* (the calm UI build 2026-10-27, a deliberate change) 1-41: "notifications" */ && !/clients see it on their portal/.test(prof), 'Phone: “A mobile signs you in and gets WhatsApp notices”')
     await shot(p, 'a15-profile-accounting-1440')
@@ -402,7 +399,7 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
         await sp2.getByLabel(/^Mobile number or (work )?email/).fill('dane@demostudio.sg'); await sp2.getByTestId('sign-in-send').click(); await sp2.waitForTimeout(1500)
         /* (pending modules S43A, a deliberate change of this rule) A·1 is built: a code signs in this browser alone, so the fallback line is gone */
         /* (the calm UI build 2026-10-27, a deliberate change — 1-46; restated in the close-out round 2026-10-31) the demo line reads "Demo: any 6 digits work" */
-        ok(await sp2.getByTestId('sign-in-one-at-a-time').count() === 0 && /Demo: any 6 digits work/.test(await sp2.getByTestId('sign-in-demo').innerText().catch(() => '')), 'the sign-in code step no longer says “one signed-in member at a time” (S43A built A·1) — the demo line stays')
+        ok(await sp2.getByTestId('sign-in-one-at-a-time').count() === 0 && /Demo only/.test(await sp2.getByTestId('sign-in-demo').innerText().catch(() => '')), 'the sign-in code step no longer says “one signed-in member at a time” (S43A built A·1) — the demo line stays')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again
         await sp2.getByTestId('sign-in-digit').first().click(); await sp2.keyboard.type('123456'); await sp2.waitForTimeout(300)
         await sp2.getByTestId('sign-in-go').click()
         await sp2.waitForURL((u) => !/\/sign-in/.test(String(u)), { timeout: 15000 }).catch(() => {})

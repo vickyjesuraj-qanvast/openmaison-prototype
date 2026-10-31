@@ -14,7 +14,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { FileTile } from '@/components/leads/move-stage/fields'
-import { displayDate, formatInputDateTime, parseInputDateTime } from '@/lib/format'
+import { displayDate, displayDue, formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import type { Member, Tag } from '@/lib/db/schema'
 import type { TaskRow } from '@/lib/leads/tasks'
 import { TagPicker } from './tag-picker'
@@ -301,8 +301,10 @@ export function TaskPanel({
           local copy of that behaviour stood. Commits on blur: the panel has no Save button (902:27363). */}
       <div className={styles.fields}>
         {nameField}
-        {/* (the calm UI build 2026-10-27, 1-23 · 1-24) the due once — the field; its helper repeated the same moment in a second format */}
-        <DateTimeField label="Due date" today={today} value={dueValue} onChange={changeDue} weekday />
+        {/* (the restore 2026-10-31, R-99) the due's second format under the field again — "Wed, 7 Oct ’26 · 10:00 AM", the table's words (the
+            calm UI build, 1-23 · 1-24, had dropped the helper and put the weekday in the field; the field is back to its own words, so the day is
+            said once in each) */}
+        <DateTimeField label="Due date" today={today} value={dueValue} onChange={changeDue} helper={dueShown ? displayDue(dueShown) : undefined} />
         {milestoneField}
         {descriptionField}
         {taskLink}

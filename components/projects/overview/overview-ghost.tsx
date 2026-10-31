@@ -51,7 +51,7 @@ export function OverviewGhost({ shape: s }: { shape: OverviewGhostShape }) {
       <AiBriefGhost more={false} single={false} />   {/* (the calm UI build 2026-10-27 — B2's request) a project keeps its stack of briefs */}
       <div className={overview.grid}>
         <div className={`${overview.column} ${overview.act}`}>
-          <span data-card="needs"><CardGhost title={s.setup ? 'Before work starts' : 'Needs your attention'} rows={3} two /></span>
+          <span data-card="needs"><CardGhost title={s.setup ? 'Before work starts' : 'Needs your attention'} rows={s.setup ? 3 : 4} two /></span>   {/* (the restore 2026-10-31, R-109) as before the calm build */}
           <span data-card="my-work"><CardGhost title="MY TASKS" rows={3} /></span>
           <span data-card="with-client"><CardGhost title="With the client" rows={s.setup ? 1 : 3} two /></span>
           {s.schedule && !s.setup && !s.closing ? <span data-card="coming-up"><CardGhost title="Coming up" rows={3} /></span> : null}

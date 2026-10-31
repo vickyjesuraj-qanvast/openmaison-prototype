@@ -139,24 +139,34 @@ function slowNextAction(ctx, ms = 1600) {
       await page.keyboard.press('Escape'); await page.waitForTimeout(250)
       return rest
     }
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-17 · 4-18: a contract's and a contract template's name is said once, in the header —
-       renamed from ⋮ › Rename… (its dialog); no inline title field there. The other library editors keep their pencilled field. */
-    const renamedFromMenu = async (label, url, refused = false) => {
-      await page.goto(url); await ready(page)
-      ok(`g-pencil ${label}: no inline title field — the name is the header's`, await page.getByTestId('title-field').count() === 0)
+    /* (the restore 2026-10-31, a deliberate change) R-206: a contract's title is typed in place on its meta row again, the pencil after it (the
+       reference's check); its ⋮ › Rename… stays a second door — refused once signed. R-207 (C-123): a contract template's name is its header's,
+       as the library editors' */
+    const inline = async (label, url) => {
+      await page.goto(url); await page.getByTestId('title-field').waitFor(); await ready(page)
+      const field = page.getByTestId('title-field')
+      const rest = await field.evaluate((f) => { const i = f.querySelector('input'); const p = f.lastElementChild; const s = getComputedStyle(p); const ir = i.getBoundingClientRect(); const pr = p.getBoundingClientRect(); return { shown: s.visibility === 'visible' && s.display !== 'none' && Number(s.opacity) > 0.9, glyph: p.textContent.trim(), gap: Math.round(pr.left - ir.right), w: Math.round(pr.width), meta: !!f.closest('[data-testid="contract-meta"]') } })
+      await field.locator('input').focus(); await page.waitForTimeout(250)
+      const typing = await field.evaluate((f) => getComputedStyle(f.lastElementChild).visibility)
+      ok(`g-pencil ${label}: a pencil at rest after the title on the meta row, hidden while typing`, rest.meta && rest.shown && rest.glyph === 'edit' && rest.gap >= 0 && rest.gap <= 8 && typing === 'hidden', JSON.stringify({ ...rest, typing }))
+      await page.locator('body').click({ position: { x: 5, y: 1000 } }).catch(() => {})
+    }
+    const menuRename = async (label, refused = false) => {
       await page.getByRole('button', { name: 'More options', exact: true }).first().click(); await page.waitForTimeout(300)
       const row = page.getByRole('menuitem', { name: /^Rename/ })
       ok(`g-pencil ${label}: ⋮ › Rename…${refused ? ' refused (it can’t change)' : ''}`, await row.count() === 1 && ((await row.getAttribute('aria-disabled')) === 'true') === refused)
       await page.keyboard.press('Escape'); await page.waitForTimeout(200)
     }
-    await renamedFromMenu('contract', `${BASE}/contracts/${OLIVIA_C}`)
+    await inline('contract', `${BASE}/contracts/${OLIVIA_C}`); await menuRename('contract')
     await shot(page, 'g-pencil-contract', { x: 0, y: 60, width: 900, height: 140 })
-    await renamedFromMenu('contract template', `${BASE}/templates/contracts/${TPL.contracts}`)
+    await check('contract template', `${BASE}/templates/contracts/${TPL.contracts}`); await menuRename('contract template')
     await check('tasks template', `${BASE}/templates/tasks/${TPL.tasks}`)
     await shot(page, 'g-pencil-tasks-template', { x: 0, y: 60, width: 900, height: 140 })
     await check('T&Cs template', `${BASE}/templates/terms/${TPL.terms}`)
     await check('payments template', `${BASE}/templates/payments/${TPL.payments}`)
-    await renamedFromMenu('a signed contract', `${BASE}/contracts/${RYAN_C}`, true)   // (the calm UI build 2026-10-27, a deliberate change) its title can't change: Rename… refused
+    await page.goto(`${BASE}/contracts/${RYAN_C}`); await page.getByTestId('title-field').waitFor(); await ready(page)
+    ok('g-pencil a signed contract’s title shows no pencil (it can’t change)', await page.getByTestId('title-field').evaluate((f) => getComputedStyle(f.lastElementChild).display === 'none'))
+    await menuRename('a signed contract', true)
   })
 
   /* ── g-merge-fields: the template editor's help and placeholder ── */
@@ -192,8 +202,8 @@ function slowNextAction(ctx, ms = 1600) {
     const byWords = { 'only in yours': 'green', 'only in theirs': 'red', matched: 'default', 'paired by you': 'default' }
     ok('g-xray-rows every row’s Status chip wears its status colour', colours.length > 0 && colours.every(([s, c, t]) => (s === 'unpriced' ? c === (byWords[String(t).toLowerCase()] ?? 'default') : t === 'Paired by you' ? c === 'default' : c === want[s])), kinds.join(' · '))
     ok('g-xray-rows the reading has a coloured side to show', colours.some(([, c]) => c !== 'default'))
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-05: one signal per row — the Status chip in its colour; the left bar (UAT 7.04) and the legend went */
-    ok('g-xray-rows no left status bar: the chip alone says it', await page.evaluate(() => { const r = document.querySelector('[data-testid="xray-row"][data-status="yours-only"], [data-testid="xray-row"][data-status="theirs-only"]'); if (!r) return false; const b = getComputedStyle(r, '::before'); return b.content === 'none' || b.width === 'auto' || b.width === '0px' }))
+    /* (the restore 2026-10-31, a deliberate change) R-358 · R-359: the left status bar (UAT 7.04) and the legend are back */
+    ok('g-xray-rows the left status bar stays', await page.evaluate(() => { const r = document.querySelector('[data-testid="xray-row"][data-status="yours-only"], [data-testid="xray-row"][data-status="theirs-only"]'); return !!r && getComputedStyle(r, '::before').width === '3px' }))
     const box = await page.getByTestId('xray-items').evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: Math.min(r.height, 1500) } })
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300)
     await page.screenshot({ path: path.join(OUT, 'g-xray-status-chips.png'), fullPage: true, clip: box })

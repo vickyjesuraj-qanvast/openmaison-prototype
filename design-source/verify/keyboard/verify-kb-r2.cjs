@@ -142,14 +142,20 @@ const cls = (mod, name) => `[class*="${mod}-module__"][class*="__${name}"]`
   await note.first().click(); await settle(800)
   ok(await panel.isVisible(), 'the note opens the panel')
   await p.keyboard.press('Escape'); await settle(400)
-  /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-19) the Maison AI sheet is Maison AI's alone: the panel's doors are ?, the bell's note above and ⌘K's Go to ›
-     Keyboard shortcuts — checked here */
+  /* (the calm UI build 2026-10-27) ⌘K's Go to › Keyboard shortcuts is a door too — checked here; (the restore 2026-10-31) Maison AI's below */
   await p.keyboard.press('Meta+k'); await settle(500)
   await p.keyboard.type('keyboard shortcuts'); await settle(900)
   const door = p.getByRole('option', { name: /Keyboard shortcuts/ }).or(p.locator('[role="dialog"] button, [role="dialog"] a').filter({ hasText: 'Keyboard shortcuts' })).first()
   ok(await door.isVisible().catch(() => false), '⌘K offers Go to › Keyboard shortcuts')
   await door.click(); await settle(700)
   ok(await panel.isVisible(), 'and opens the panel')
+  await p.keyboard.press('Escape'); await settle(300)
+  /* (the restore 2026-10-31, a deliberate change — R-14) and Maison AI offers its door again (REG-715), as before the calm UI build */
+  await p.getByRole('button', { name: /Maison AI/ }).first().click(); await settle(700)
+  const door2 = p.getByText('Keyboard shortcuts for this page')
+  ok(await door2.first().isVisible().catch(() => false), 'Maison AI offers Keyboard shortcuts for this page')
+  await door2.first().click(); await settle(700)
+  ok(await panel.isVisible(), '…and it opens the panel')
   await p.keyboard.press('Escape'); await settle(300)
 
   /* I · a phone: no keys at all */

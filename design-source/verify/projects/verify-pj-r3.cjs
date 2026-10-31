@@ -336,8 +336,7 @@ const pub = (f) => ({ name: path.basename(f), mimeType: MIME[f.split('.').pop()]
     await go(`/projects/${benjamin}`)
     const reviewRow = p.locator('[data-testid="need-review-update"]').first()
     if (await reviewRow.count()) {
-      await reviewRow.locator('[data-testid="need-more"]').click(); await p.waitForTimeout(300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — Send back / Decline is the row's ⋮ (3-05 · 3-22) */
-      await p.locator('[data-testid="need-send-back"] [role="menuitem"]').click(); await p.waitForTimeout(500)
+      await reviewRow.locator('[data-testid="need-send-back"]').click(); await p.waitForTimeout(500)   /* (the restore 2026-10-31, a deliberate change) R-110: Send back is a text button beside Approve again */
       const sb = p.locator('[role="dialog"][aria-label="Send back"]')
       ok(await sb.isVisible() && /reads this on the update; Benjamin never sees it/.test(await sb.innerText()) && !p.url().includes('/updates'), 'the update’s Send back: the Updates tab’s note dialog, on the Overview')
       await sb.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)

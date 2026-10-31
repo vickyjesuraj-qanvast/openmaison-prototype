@@ -592,9 +592,13 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const nudgeM = nudge ? list.find((m) => m.id === nudge.id) ?? null : null
   const readyInvoice = nudgeM ? (data.invoices?.[nudgeM.id] ?? []).find((i) => i.state === 'ready') ?? null : null
   const updateHref = (m: Milestone) => withFrom(`/projects/${data.projectId}/updates?new=1&milestone=${encodeURIComponent(m.id)}`, here())
-  /* (gaps build, package C — 5 · 8 → the calm UI build 2026-10-27, 3-01 · T-04) what waits on an Owner or an Admin is said on its own row ("Done —
-     waiting for approval" · "More time asked, to …") and answered in its panel (Approve · Decline), and it is the Overview's Needs your attention row
-     and the header's button — the band that said it a fourth time above the list is gone */
+  /* (gaps build, package C — 5 · 8) what waits on an Owner or an Admin, said once above the list — (the restore 2026-10-31, R-126) the band and
+     its "Open it" are back above the list, with the count of the other asks; the row still says its own ask, and its ⋮ still opens it */
+  const doneAsks = list.filter((m) => m.doneAsked && m.status !== 'done')
+  const extAsks = data.extensions ?? []
+  const firstAsk = answers ? (doneAsks[0] ? { m: doneAsks[0], words: `${data.team.find((x) => x.id === doneAsks[0]!.doneAsked!.by)?.name.split(' ')[0] ?? 'A member'} marked ${doneAsks[0].title} done — it waits for your approval.` }
+    : extAsks[0] ? { m: list.find((x) => x.id === extAsks[0]!.milestoneId) ?? null, words: `${extAsks[0].byName.split(' ')[0]} asks for more time on ${list.find((x) => x.id === extAsks[0]!.milestoneId)?.title ?? 'a milestone'}.` } : null) : null
+  const asksMore = answers ? Math.max(0, doneAsks.length + extAsks.length - 1) : 0
 
   const toolbarStart = (
     <div className={styles.toolStart}>
@@ -606,11 +610,6 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {/* (gaps build, package C — 13) the list to the window's edges; Esc or the same button brings it back */}
       <Tooltip label={full ? 'Leave full screen' : 'Full screen'}>
         <IconButton icon={full ? 'close_fullscreen' : 'fullscreen'} label={full ? 'Leave full screen' : 'Full screen'} onClick={() => setFull((f) => !f)} data-testid="schedule-full" />
-      </Tooltip>
-      {/* (the calm UI build 2026-10-27, 3-23 · T-05) how to read the chart — today's line, weekends, the diamonds, the joining lines — behind a "?"
-          on the chart's head, no longer a paragraph under it on every visit */}
-      <Tooltip label={legend}>
-        <IconButton icon="help" label="How to read the schedule" onClick={() => {}} data-testid="schedule-legend" />
       </Tooltip>
     </div>
   )
@@ -659,7 +658,14 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
           </span>
         </div>
       ) : null}
-      {/* (gaps build, package C — 8) a share asked and who it waits on — (the calm UI build 2026-10-27, 3-01) a milestone's ask lives on its row */}
+      {/* (gaps build, package C — 5 · 8) what waits on an Owner or an Admin; a share asked and who it waits on — (the restore 2026-10-31, R-126) */}
+      {firstAsk?.m ? (
+        <div className={styles.nudge} role="status" data-testid="schedule-asks">
+          <Icon name="approval" size={20} weight={300} />
+          <span className={styles.nudgeText}>{firstAsk.words}{asksMore ? ` ${plural(asksMore, 'more ask')} ${asksMore === 1 ? 'waits' : 'wait'} too.` : ''}</span>
+          <span className={styles.askActions}><Button size="sm" variant="secondary" appearance="outlined" onPress={() => openRow(firstAsk.m!)} data-testid="asks-open">Open it</Button></span>
+        </div>
+      ) : null}
       {shareAsk && data.mayChange ? (
         <div className={styles.nudge} role="status" data-testid="share-ask-band">
           <Icon name="share" size={20} weight={300} />
@@ -704,7 +710,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
           </aside>
         ) : null}
       </div>
-      {/* (the calm UI build 2026-10-27, 3-23) the legend is the "?" on the chart head (toolbarStart) */}
+      {/* (the restore 2026-10-31, R-127) how to read the chart, under it again on a desk and a tablet's chart — the "?" that held it is gone */}
+      {asRows ? null : <p className={styles.legend} data-testid="schedule-legend">{legend}</p>}
 
       {/* (gaps build, package C — 13) full screen: the scale, Today and the list to the window's edges, above the page and under its menus and panel */}
       {full && !asRows ? (
@@ -714,6 +721,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
             {toolbarStart}
           </div>
           {timeline}
+          <p className={styles.legend}>{legend}</p>
         </div>
       ) : null}
 

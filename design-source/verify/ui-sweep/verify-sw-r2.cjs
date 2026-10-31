@@ -158,9 +158,11 @@ sql(`insert or replace into contracts (id, lead_id, title, status, created_at, u
     as('sarah')
     const { ctx, page } = await desk()
     await page.goto(`${BASE}/templates/contracts/${TPL}`); await ready(page)
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-17: the template's name is said once — renamed from ⋮ › Rename…, refused there */
+    /* (the restore 2026-10-31, a deliberate change) R-207 · C-123: the name is typed in place again — in the header — and a member who may not
+       change it reads the title alone (no press, no field); ⋮ › Rename… stays a second door, refused there too */
+    const noRename = await page.getByTestId('title-field').count() === 0 && await page.getByRole('textbox', { name: 'Template name' }).count() === 0
     await page.getByRole('button', { name: 'More options', exact: true }).first().click(); await page.waitForTimeout(300)
-    ok('a Designer cannot rename someone else’s template', await page.getByRole('menuitem', { name: /^Rename/ }).getAttribute('aria-disabled') === 'true')
+    ok('a Designer cannot rename someone else’s template', noRename && await page.getByRole('menuitem', { name: /^Rename/ }).getAttribute('aria-disabled') === 'true')
     ok('and Delete waits with its reason', await page.getByRole('menuitem', { name: /^Delete/ }).getAttribute('aria-disabled') === 'true' && /author, (an )?Owner or (an )?Admin/.test(await page.getByRole('menuitem', { name: /^Delete/ }).innerText()))
     await page.keyboard.press('Escape')
     as('dane')

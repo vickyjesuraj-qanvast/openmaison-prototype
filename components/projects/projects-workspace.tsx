@@ -78,8 +78,6 @@ const PHONE_WORDS: Partial<Record<ProjectScope, (n: number) => string>> = {
   month: (n) => `${n} finish${n === 1 ? 'es' : ''} this month`, in_progress: (n) => `${n} in progress`,
 }
 const PHONE_ORDER: ProjectScope[] = ['attention', 'waiting', 'month', 'in_progress']
-/** (the calm UI build 2026-10-27, 3-38) the tiles count open projects: they stand where the list shows open work, never on Completed */
-const TILES_IN: readonly ProjectScope[] = ['open', 'all', 'mine', 'attention', 'waiting', 'month', 'review', 'setting_up', 'in_progress', 'on_hold']
 const list = (v: string | null) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : [])
 
 /**
@@ -315,13 +313,18 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
             ) : (
               <span data-kb="create" data-kb-label="New project"><Button iconStart={<Icon name="add" size={20} />} onPress={openNew}>New project</Button></span>
             )}
-            {/* (the calm UI build 2026-10-27, 1-30 · W-217) the L1 header is title · New project · ⋮ — the reports' door (was the outlined
-                "Insights" after New project) is the ⋮'s first row, "Reports", behind the same gate (Company › Reports › Projects: Owners, Admins,
-                a Manager for their team — whoever sees the Workload view) */}
+            {/* (parity P-21, B-04) the Leads listing's Insights: outlined, `bar_chart_4_bars`, after the primary (on a phone its square) — behind the
+                reports' own gate (Company › Reports › Projects: Owners, Admins, a Manager for their team — whoever sees the Workload view) —
+                (the restore 2026-10-31, R-102) back in the header at every width, in today's word "Reports" (the calm build's vocabulary: the
+                reports button reads Reports); the ⋮'s "Reports" row that stood in for it goes — the same control, the same word, the same header */}
+            {first || !wl ? null : phone ? (
+              <Tooltip label="Reports"><IconButton icon="bar_chart_4_bars" label="Reports" onClick={openInsights} data-testid="open-insights" /></Tooltip>
+            ) : (
+              <Button variant="secondary" appearance="outlined" iconStart={<Icon name="bar_chart_4_bars" size={20} />} onPress={openInsights} data-testid="open-insights">Reports</Button>
+            )}
             <div style={{ position: 'relative' }}>
               <Tooltip label="More options" disabled={kebabOpen}><IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} data-testid="projects-kebab" /></Tooltip>
               <Dropdown open={kebabOpen} onClose={() => setKebabOpen(false)} align="right" sheetTitle="Projects">
-                {first || !wl ? null : <span className={styles.menuRow} data-testid="open-insights"><DropdownItem onSelect={() => { setKebabOpen(false); openInsights() }}>Reports</DropdownItem></span>}
                 <DropdownItem onSelect={() => { setKebabOpen(false); setExportSel([]) }}>Export all as…</DropdownItem>
                 <DropdownItem onSelect={() => { setKebabOpen(false); setTrashOpen(true) }}>Deleted projects</DropdownItem>   {/* (Projects round 7, Q-26) · (the calm UI build 2026-10-27, 3-40 · W-170) */}
                 {/* (S46 — REG-2524) Tickets left this menu for the rail, a place of its own as Tasks is (his ask 2026-10-19) */}
@@ -331,10 +334,10 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
           </>
         } />
         <div className={pageStyles.content}>
-          {first || workload || !TILES_IN.includes(scope) || phone ? null : (
+          {first || phone ? null : (
             /* (parity P-30) the house row of tiles: one row from 1025, 3 + 2 at a tablet's width — (the calm UI build 2026-10-27, 3-38 · T-06)
-               the Dashboard's look: five white cards, each boxed, one caption; they stand where they count (open work — not on Workload or
-               Completed, whose rows they don't describe) */
+               the Dashboard's look: five white cards, each boxed, one caption — (the restore 2026-10-31, R-103) on every view and scope again,
+               Workload, Contractors and Completed included, as before the calm build */
             <StatTiles className={styles.tiles} testId="project-tiles">
               {TILE_LABELS.map((l) => {
                 const s = TILE_SCOPE[l]
@@ -352,7 +355,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                            view={wl || cb ? { value: view, onChange: setView } : undefined} />
           {/* (the calm UI build 2026-10-27, 3-11 · T-15) a phone's tiles: one line under the pill, each fact a door to its scope (the same handles), the
               studio's open value after them — nothing in a tile is lost, nothing fills the first screen */}
-          {!first && !workload && TILES_IN.includes(scope) && phone ? (
+          {!first && phone ? (   /* (the restore 2026-10-31, R-103) on every view */
             <p className={styles.phoneTiles} data-testid="project-tiles">
               {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
                 <span key={s} className={styles.phoneTile}>

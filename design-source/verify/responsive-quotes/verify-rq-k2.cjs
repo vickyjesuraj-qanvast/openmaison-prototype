@@ -171,7 +171,7 @@ const sectionKids = (id) => Number(sql(`select count(*) from quote_items where p
     ok(rows.length === 6 && ['Edit…', 'Duplicate', 'Mark as optional', 'Move to section', 'Remove', 'More…'].every((r) => rows.includes(r)), `the row ⋮ is five rows and More… (${rows.join(' · ')})`)
     await p.getByRole('menuitem', { name: 'More…' }).tap(); await settle(p, 300)
     const all = words(await p.getByRole('menuitem').allInnerTexts())
-    ok(all.includes('More') && all.some((t) => /Print as/.test(t)) && all.some((t) => /^Price book/.test(t)),   /* (the calm UI build 2026-10-27, a deliberate change) 4-07: the whole menu, its rest one level in under More · Price book › */ 'More… holds the whole menu — nothing lost')
+    ok(all.some((t) => /^Add item/i.test(t)) && all.some((t) => /Print as/.test(t)) && all.some((t) => /Save to Price book|Propose to Price book|Save as a new item/.test(t)),   /* (the restore 2026-10-31, a deliberate change) R-178 · R-179: the whole menu at one level again; the saves in today's words (C-122) */ 'More… holds the whole menu — nothing lost')
     await shot(p, 'a-06-row-menu-390')
     await p.keyboard.press('Escape'); await settle(p, 300)
     // the bulk bar: Move to section · Delete · More… (C-07)
@@ -215,15 +215,12 @@ const sectionKids = (id) => Number(sql(`select count(*) from quote_items where p
     await p.getByTestId('touch-adjust').tap(); await settle(p, 700)
     const adj = p.getByRole('dialog', { name: 'Totals' })
     ok(await adj.isVisible() && (await adj.getByTestId('quote-totals').count()) === 1 && (await adj.getByLabel('Issued by').count()) === 1, 'Adjust opens the entity and the totals card as a form')
-    // (the calm UI build 2026-10-27, a deliberate change) no discount row until there is one (4-29): "+ Add a discount" makes the field the touch rule measures
-    await adj.getByTestId('add-discount').tap(); await settle(p, 500)
-    const discIn = adj.getByTestId('named-discount').getByLabel('Value', { exact: true })
+    const discIn = adj.getByLabel('Additional discount', { exact: true })   // (the restore 2026-10-31, a deliberate change) R-173: the Additional discount row at rest again
     const discF = await fontOf(discIn)
     ok(discF.size >= 14, `the additional discount types at ${discF.size} (was 12 — C-09)`)
     const dBox = await boxOf(discIn.locator('xpath=ancestor::*[contains(@class,"__box")][1]'))
     ok(!!dBox && dBox.h >= 44, `in a 44 box (${dBox?.h})`)
     ok(await adj.getByRole('switch', { name: 'Apply GST' }).count() === 1 && (await adj.getByRole('button', { name: 'Round prices' }).count()) === 1, 'GST and Round Prices are there')
-    await adj.getByTestId('named-discount').getByRole('button', { name: 'Remove this discount' }).tap(); await settle(p, 500)   // put the quote back as it was
     await shot(p, 'a-10-adjust-390')
     await adj.getByRole('button', { name: 'Done' }).tap(); await settle(p, 400)
     await p.getByTestId('touch-breakdown').tap(); await settle(p, 700)

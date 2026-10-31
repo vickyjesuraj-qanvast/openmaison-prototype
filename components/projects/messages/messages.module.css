@@ -66,8 +66,6 @@
 .channel { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
 .channelLink { composes: link from '../../om/text-link.module.css'; display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-subtitle-s); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (hover: none) and (max-width: 1024px) { .channelLink.channelLink { min-height: 44px; } }
-/* (the calm UI build 2026-10-27, 1-21 · W-314) the empty pane is "Pick a conversation" alone — the house EmptyState draws no help line when it has
-   none (its ghost draws no line either) */
 
 /* /chat's rows: a Team or a Lead chip, a pin, a mute */
 .rowName { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }

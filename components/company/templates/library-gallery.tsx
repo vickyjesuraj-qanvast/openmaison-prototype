@@ -572,7 +572,7 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
         <div className={styles.where}>
           {F && openFolderRow ? (
             <FolderCrumbs root={root} trail={trail} onGo={go} menuOpen={folderMenu === openFolderRow.id} onMenu={(el) => openFolderMenu(openFolderRow, el)} />
-          ) : <h2 className={styles.here}>{F ? root : `${noun.many.charAt(0).toUpperCase()}${noun.many.slice(1)}`}</h2>}   {/* (the calm UI build 2026-10-27, W-466 · 6-20) a library with no folders is named, not counted ("Layouts") — the scope pill's menu counts */}
+          ) : <h2 className={styles.here}>{F ? root : `${faceted.length} ${faceted.length === 1 ? noun.one : noun.many}`}</h2>}   {/* (the restore 2026-10-31, R-373 — RS6's row, in this file) a library with no folders counts what it shows in its title again ("5 layouts"), as before the calm build */}
         </div>
         <div className={`${gallery.toolbarEnd} ${styles.end}`}>
           {/* (wave E, gallery-9) Two groups — what narrows the list, and the tools. From 768 up both melt into the one cluster (display:
@@ -703,9 +703,9 @@ export function LibraryGallery<T extends LibraryItem>(p: LibraryGalleryProps<T>)
       ) : (
         <div className={styles.gridStack} data-kb-list={noun.one}>
           {shownFolders.length ? (
-            /* (the calm UI build 2026-10-27, 4-37 · 6-20) no "☐ Folders" head: the cards read as folders and each keeps its tick; selecting every
-               folder at once is the list view's Select all (every folder and entry shown) */
-            <FolderGroup head={false} ids={shownFolders.map((f) => f.id)} selected={liveSelected} onSelect={selectable ? (next) => setSelected(next) : undefined} min={248}>
+            /* (the restore 2026-10-31, R-233) the "☐ Folders" head with its select-all box is back over the folder cards, as before the calm build —
+               every grid of every library (Templates, the Price book, the Visualizer, the Planner); the list view's Select all stays */
+            <FolderGroup ids={shownFolders.map((f) => f.id)} selected={liveSelected} onSelect={selectable ? (next) => setSelected(next) : undefined} min={248}>
               {shownFolders.map((f) => (
                 <FolderCard key={f.id} name={f.name} count={folderCount(f)} selected={liveSelected.has(f.id)} onToggle={selectable ? () => toggleOne(f.id) : undefined}
                             onOpen={() => go(f.id)} menuOpen={folderMenu === f.id} onMenu={(el) => openFolderMenu(f, el)} />

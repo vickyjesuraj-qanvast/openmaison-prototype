@@ -177,8 +177,8 @@ const DAY = 86_400_000
       /* a moment's title alone — the row's innerText starts with its icon's ligature word */
       const railTitles = async () => (await p.locator('[data-testid="portal-rail-event"] [class*="momentName"]').allInnerTexts()).map((t) => t.trim())
       ok(stages > 5 ? await chips.count() === 5 : await chips.count() === 0, `chips only past five stages (${stages} stages, ${await chips.count()} chips)`)
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-39 · 3-52) counts read "Label · n" (none on an empty chip), and with the chips there an
-         invoice sent sits under Payments alone: All reads the milestones and Project started */
+      /* (the calm UI build 2026-10-27, a deliberate change — 3-39 · 3-52) counts read "Label · n" (none on an empty chip) — (the restore 2026-10-31, a
+         deliberate change — R-160) and an invoice sent sits among the milestones under All again, as under Payments */
       let payTitles = null
       if (await chips.count()) {
         ok((await chips.allInnerTexts()).map((t) => t.replace(/\s*·\s*\d+$/, '')).join(' · ') === 'All · Payments · Under way · Paused · Coming up', 'All · Payments · Under way · Paused · Coming up')
@@ -194,10 +194,8 @@ const DAY = 86_400_000
       const events = await railTitles()
       const sent = Number(sql(`select count(*) from project_invoices where project_id='${ben}' and status='sent' and sent_at is not null`))
       ok(events.some((t) => /Project started/.test(t)), 'the rail shows Project started')
-      if (payTitles) {
-        ok(payTitles.filter((t) => /^Invoice .* sent$/.test(t)).length === sent, `…each invoice sent under Payments (${sent})`)
-        ok(!events.some((t) => /^Invoice /.test(t)), '…and All reads the milestones without them')
-      } else ok(events.filter((t) => /^Invoice .* sent$/.test(t)).length === sent, `…and each invoice sent (${sent})`)
+      if (payTitles) ok(payTitles.filter((t) => /^Invoice .* sent$/.test(t)).length === sent, `…each invoice sent under Payments (${sent})`)
+      ok(events.filter((t) => /^Invoice .* sent$/.test(t)).length === sent, `…and each invoice sent, under All too (${sent})`)   // (the restore 2026-10-31, a deliberate change — R-160)
       const paused = await p.locator('[data-testid="portal-stage-paused"]').innerText()
       ok(/^Paused — Waiting for the cabinet doors from the factory · Resuming around \d{1,2} [A-Z][a-z]{2}/.test(paused), `a paused stage: the studio's words and the restart (${paused})`)
       await shot(p, '08-schedule-1440', true)

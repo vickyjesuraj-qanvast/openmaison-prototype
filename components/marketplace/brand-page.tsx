@@ -16,13 +16,13 @@ import { useHere } from '@/components/om/use-here'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { fromLabel, withFrom } from '@/lib/nav'
 import { phoneLocal } from '@/lib/format'
-import { brandMessage, dealWhen, DEMO_ADDRESS, isDemoAddress, productPrice, realLogo, reviewsWord, shortUrl, type BrandPageData, type DealView, type ProductView, type VendorLink } from '@/lib/marketplace/model'
+import { brandMessage, dealWhen, DEMO_ADDRESS, isDemoAddress, productPrice, reviewsWord, shortUrl, type BrandPageData, type DealView, type ProductView, type VendorLink } from '@/lib/marketplace/model'
 import { waLink } from '@/lib/portal/model'
 import { runsBook } from '@/lib/company/price-book-rules'
 import { DealCard } from './cards'
 import { DealDialog } from './deal-dialog'
 import { AddProductDialog } from './add-product-dialog'
-import { BrandGhost, StateSpace } from './brand-ghost'
+import { BrandGhost } from './brand-ghost'
 import { useMarket, vendorHref } from './use-market'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './brand-page.module.css'
@@ -34,9 +34,9 @@ import styles from './brand-page.module.css'
  * categories, its reviews, whether it is one of your vendors) · Contact (WhatsApp, email, its business addresses) · Web links (its sites and
  * socials) at the left; Services · Deals · Products · Questions at the right. A product goes to the Price book's My Items (the products 1.0's
  * API sent and its page never showed); from there it reaches a quote's Add Item and a client's Choices. *(invented copy: the cards' words)*
- * (the calm UI build 2026-10-27, 6-11 · 6-19) Each fact once: no counts after the cards' heads, no "Not in your vendors yet" under About (the
- * header's Add to my vendors says it), the demo's addresses said once under Web links, the brand's own name off its deals here; WhatsApp and
- * Email name the brand, as the gallery card's ⋮ does; a product's verb is a quiet "+ Add".
+ * (the calm UI build 2026-10-27, 6-11 · 6-19) The demo's addresses said once under Web links; WhatsApp and Email name the brand, as the gallery
+ * card's ⋮ does; a product's verb is a quiet "+ Add". (the restore 2026-10-31, R-326 · R-327 · R-328 · R-329) Back as they were: the count after
+ * the Deals · Products · Questions heads, "Not in your vendors yet" under About, the brand's name on its own deal cards, its drawn logo.
  */
 export function BrandPage({ data, from }: { data: BrandPageData; from?: string }) {
   const b = data.brand
@@ -88,8 +88,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
         <PageHeaderL2 backHref={back} crumbs={[{ label: 'Marketplace', href: '/marketplace' }]} title={b.name} backLabel={backName ? `Back to ${backName}` : undefined}
                       chips={b.featuredRank != null ? <span className={styles.chipHost} data-testid="brand-featured"><MetaChip icon="star">Featured</MetaChip></span> : undefined}
                       actions={<>
-                        {/* (6-11) not yet one of the studio's vendors: this button says it (the About card's line went) */}
-                        {vendor ? null : <span className={styles.chipHost} data-testid="brand-not-vendor"><Button variant="secondary" appearance="outlined" onPress={() => { void addVendor() }} isDisabled={market.adding === b.id} data-testid="brand-add-vendor">Add to my vendors</Button></span>}
+                        {vendor ? null : <Button variant="secondary" appearance="outlined" onPress={() => { void addVendor() }} isDisabled={market.adding === b.id} data-testid="brand-add-vendor">Add to my vendors</Button>}
                         {primary}
                       </>} />
         <div className={styles.content}>
@@ -100,7 +99,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
                 <div className={styles.cardBody}>
                   <div className={styles.identity}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <span className={styles.logo}>{realLogo(b.logo) ? <img src={realLogo(b.logo)!} alt={`${b.name} logo`} /> : <Icon name="storefront" size={24} weight={300} />}</span>
+                    <span className={styles.logo}>{b.logo ? <img src={b.logo} alt={`${b.name} logo`} /> : <Icon name="storefront" size={24} weight={300} />}</span>
                     <span className={styles.identityText}>
                       {b.tagline ? <span className={styles.tagline}>{b.tagline}</span> : null}
                       <span className={styles.small}>{[b.categories.join(' · '), b.reviews ? `${reviewsWord(b.reviews)} on Qanvast` : null].filter(Boolean).join(' · ')}</span>
@@ -112,7 +111,7 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
                       <span>{vendor.name === b.name ? 'In your vendors' : `In your vendors as ${vendor.name}`}</span>
                       <Link className={styles.textLink} href={vendorHref(vendor, here)} data-testid="brand-vendor-open">Open in Vendors</Link>
                     </div>
-                  ) : <StateSpace />}
+                  ) : <span className={styles.small} data-testid="brand-not-vendor">Not in your vendors yet</span>}
                 </div>
               </Card>
               {b.whatsapp || b.email || b.addresses.length ? (
@@ -148,21 +147,21 @@ export function BrandPage({ data, from }: { data: BrandPageData; from?: string }
             <div className={styles.mainCol}>
               {b.services ? <Card title="Services" testId="brand-services"><div className={styles.cardBody}><p className={styles.text}>{b.services}</p></div></Card> : null}
               {b.deals.length ? (
-                <Card title="Deals" testId="brand-deals">
+                <Card title="Deals" meta={`· ${b.deals.length}`} testId="brand-deals">
                   <div className={styles.deals} role="list" aria-label={`${b.name}’s deals`} data-kb-list="deal">
-                    {b.deals.map((d) => <DealCard key={d.id} d={d} now={data.now} viewerId={data.viewer.id} onOpen={setDeal} brand={false} />)}
+                    {b.deals.map((d) => <DealCard key={d.id} d={d} now={data.now} viewerId={data.viewer.id} onOpen={setDeal} />)}
                   </div>
                 </Card>
               ) : null}
               {b.products.length ? (
-                <Card title="Products" testId="brand-products">
+                <Card title="Products" meta={`· ${b.products.length}`} testId="brand-products">
                   <div className={styles.rows}>
                     {b.products.map((p) => <ProductRow key={p.id} p={p} brand={b.name} onAdd={() => setAdding(p)} onOpen={(id) => router.push(withFrom(`/company/price-book?open=${encodeURIComponent(id)}`, here))} />)}
                   </div>
                 </Card>
               ) : null}
               {b.faqs.length ? (
-                <Card title="Questions" testId="brand-faqs">
+                <Card title="Questions" meta={`· ${b.faqs.length}`} testId="brand-faqs">
                   <div className={styles.rows}>
                     {b.faqs.map((f) => <div key={f.question} className={styles.faq}><h3 className={styles.faqQ}>{f.question}</h3><p className={styles.faqA}>{f.answer}</p></div>)}
                   </div>

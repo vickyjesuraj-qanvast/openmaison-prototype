@@ -1041,8 +1041,6 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
     </div>
   ) : null
   const mv = menu?.kind === 'version' ? versionOf(menu.key) : null
-  /* (the calm UI build 2026-10-27, 6-18) the version whose ⋮ is open is the one on screen — its Share and Download are in view already */
-  const mvOnScreen = !!mv && !!view && mv.key === viewKey
   const mvLines = mv && room ? quoteLines(mv, ed.detectionOf(room.id)) : []
   /* (tablet-15) why a version has nothing to quote, in words that say what to do — a whole-room look names no finishes */
   const noQuoteReason = (v: VersionView) => (v.finishes.reshaped ? 'A whole-room look has no finishes to quote — pick finishes on the Original' : 'This version has no finishes to quote')
@@ -1179,8 +1177,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
 
   return (
     <div ref={rootRef} className={styles.editor} data-card={(!!notesFor || pinCardOpen) || undefined} data-narrow={narrow || undefined} data-tray={(narrow && tray) || undefined} data-tray-leaving={(narrow && trayLeaving && !tray) || undefined} data-rail={hasRail || undefined} data-short={short || undefined} data-testid="viz-editor">
-      {/* (the calm UI build 2026-10-27, 6-08) no "LEAD · MET" chip beside the name — the name and Back say whose it is; what it is
-          ("Project · P-2026-001") rides the name's tooltip */}
+      {/* (the restore 2026-10-31, R-340) the "LEAD · MET" chip beside the name again — what the design is */}
       <EditorTopbar backLabel={backLabel} onBack={() => { void leave(back) }} title={title} chip={designKindLabel(data.design.kind, data.lead?.stage, data.lead?.projectNumber)} rooms={rooms.map((r) => ({ id: r.id, name: r.name }))} roomId={roomId} onRoom={(id) => setRoomPick(id)}
                     onRoomMenu={openRoomMenu} roomMenuOpen={menu?.kind === 'room'} onAddRoom={() => setAddRoomOpen(true)}
                     saving={!conflict && !ed.save.error && (ed.save.saving || ed.dirty)} savedLabel={savedLabel} savedTone={conflict || ed.save.error ? 'warn' : 'ok'}
@@ -1267,26 +1264,24 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
       <PortalMenu open={menu?.kind === 'version' && !!mv} anchor={menuAnchor} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={mv ? `V${mv.n} · ${mv.descriptor}` : ''}>
         {mv ? (
           <>
-            {/* (the calm UI build 2026-10-27, 6-18 · W-367) one place each: for the version on screen, Share is the top bar's Share (it picks the
-                version on screen) and Download the canvas bar's download — both in view at every width wherever this ⋮ is — so its ⋮ leaves
-                them out; another version's ⋮ keeps both, so it is still shared or saved in one press */}
-            {/* (UX audit V4) a version made this visit: Share is its next step, first */}
-            {fresh.includes(mv.key) && !mvOnScreen ? <DropdownItem onSelect={() => { setMenu(null); setShare([mv.key]) }} disabled={readOnly || leadClosed} help={leadClosed && !readOnly ? (leadDeleted ? LEAD_DELETED_ROW : LEAD_CLOSED_SHARE) : undefined}>Share with the client…</DropdownItem> : null}
+            {/* (UX audit V4) a version made this visit: Share is its next step, first. (the restore 2026-10-31, R-345) every version's ⋮ — the one
+                on screen too — keeps Share with the client… and Download, as before the calm UI build */}
+            {fresh.includes(mv.key) ? <DropdownItem onSelect={() => { setMenu(null); setShare([mv.key]) }} disabled={readOnly || leadClosed} help={leadClosed && !readOnly ? (leadDeleted ? LEAD_DELETED_ROW : LEAD_CLOSED_SHARE) : undefined}>Share with the client…</DropdownItem> : null}
             {/* (UX audit V1) what the client said on it, readable here */}
             {badges[mv.key]?.notes ? <DropdownItem onSelect={() => { setMenu(null); openNotes(mv.key) }}>{`From the client · ${badges[mv.key]!.notes} ${badges[mv.key]!.notes === 1 ? 'note' : 'notes'}`}</DropdownItem> : null}
-            {(fresh.includes(mv.key) && !mvOnScreen) || badges[mv.key]?.notes ? <DropdownDivider /> : null}
+            {fresh.includes(mv.key) || badges[mv.key]?.notes ? <DropdownDivider /> : null}
             {/* (surfaces-27) with the Original on screen, a version's own ⋯ offers its before and after — never a dead Compare */}
             {!view ? <DropdownItem onSelect={() => { setMenu(null); setPinning(false); setDraftPin(null); setActivePin(null); setView(mv.key); setCompare({ on: true, key: null }) }}>Before and after</DropdownItem>
               : mv.key !== viewKey ? <DropdownItem onSelect={() => { setMenu(null); setPinning(false); setDraftPin(null); setActivePin(null); setCompare({ on: true, key: mv.key }) }}>{`Compare with V${view.n}`}</DropdownItem>
                 : <DropdownItem onSelect={() => { setMenu(null); setPinning(false); setDraftPin(null); setActivePin(null); setCompare({ on: true, key: null }) }}>Before and after</DropdownItem>}
             <DropdownItem onSelect={() => { setMenu(null); setPresent(mv.key) }}>Present</DropdownItem>
             <DropdownItem onSelect={() => { setMenu(null); setBoard(mv.key) }}>Moodboard</DropdownItem>
-            {mvOnScreen ? null : <DropdownItem onSelect={() => { setMenu(null); download(mv.key) }}>Download</DropdownItem>}
+            <DropdownItem onSelect={() => { setMenu(null); download(mv.key) }}>Download</DropdownItem>
             <DropdownDivider />
             {/* (files-9) a deleted lead takes nothing more from its design — the rows say why */}
             {data.lead ? <DropdownItem onSelect={() => { setMenu(null); void toFiles(mv) }} disabled={leadDeleted} help={leadDeleted ? LEAD_DELETED_ROW : undefined}>Save to Files</DropdownItem> : null}
             {data.lead ? <DropdownItem onSelect={() => { setMenu(null); setQuoteFor(mv) }} disabled={leadDeleted || !mvLines.length} help={leadDeleted ? LEAD_DELETED_ROW : !mvLines.length ? noQuoteReason(mv) : undefined}>Add to a quote…</DropdownItem> : null}
-            {fresh.includes(mv.key) || mvOnScreen ? null : <DropdownItem onSelect={() => { setMenu(null); setShare([mv.key]) }} disabled={readOnly || leadClosed} help={leadClosed && !readOnly ? (leadDeleted ? LEAD_DELETED_ROW : LEAD_CLOSED_SHARE) : undefined}>Share with the client…</DropdownItem>}
+            {fresh.includes(mv.key) ? null : <DropdownItem onSelect={() => { setMenu(null); setShare([mv.key]) }} disabled={readOnly || leadClosed} help={leadClosed && !readOnly ? (leadDeleted ? LEAD_DELETED_ROW : LEAD_CLOSED_SHARE) : undefined}>Share with the client…</DropdownItem>}
             <DropdownDivider />
             <DropdownItem tone="danger" onSelect={() => { setMenu(null); askRemoveVersion(mv) }} disabled={readOnly}>Delete</DropdownItem>
           </>

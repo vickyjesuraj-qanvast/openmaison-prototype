@@ -95,6 +95,9 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     /* (the calm UI build 2026-10-27, a deliberate change) the Client · Team chips went (3-13): the client's conversation is the view, the head's quiet "Team chat" opens the team's */
     ok(/Team chat/.test(await chips.innerText()) && await chips.getByTestId('conversation-channel-team').count() === 1, 'the conversation’s head offers Team chat')
     ok(await d.locator('[data-testid="project-conversation"]').getAttribute('data-conversation') === 'client', 'it opens on the client’s conversation')
+    /* (the restore 2026-10-31, a deliberate change — R-155) a client's line says "Client" here too, as in /chat */
+    const clientLines = Number(sql(`select count(*) from project_messages where project_id='${ben}' and channel='client' and author_kind='client' and deleted_at is null`))
+    if (clientLines) ok(/·\s*Client/.test(await d.getByTestId('conversation-lines').innerText().catch(() => '')), 'the client’s lines say “Client” in the project’s conversation')
     await chips.getByTestId('conversation-channel-team').click(); await settle(d, 900)
     ok(/channel=team/.test(d.url()) && await d.locator('[data-testid="project-conversation"]').getAttribute('data-conversation') === 'team', 'Team: its own conversation, the address says so')
     ok(/never sees/.test(await composer(d).innerText()), 'the composer says the client never sees it')
@@ -183,8 +186,10 @@ const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')
     ok(sql(`select muted_at is not null from conversation_prefs where member_id='dane' and conversation='project:${ben}'`) === '1', 'Mute is kept for this member, on the server')
     await go(d, '/chat')
     const first = d.locator('[data-testid="chat-row"]').first()
-    /* (the calm UI build 2026-10-27, a deliberate change) a client's conversation is titled by the client (1-21): "Benjamin Han · client" (was the project's name) */
-    ok(/Benjamin Han · client/.test(await first.innerText()) && await first.getByTestId('chat-row-marks').count() === 1, '/chat: the pinned conversation first, marked pinned and muted')
+    ok(/HDB 5-Room/.test(await first.innerText()) && await first.getByTestId('chat-row-marks').count() === 1, '/chat: the pinned conversation first, marked pinned and muted')   // (the restore 2026-10-31, a deliberate change) a client's row is titled by its project again (R-152)
+    /* (the restore 2026-10-31, a deliberate change — R-153) the open client conversation's head says who reads it, as the composer does */
+    await first.click(); await settle(d, 1500)
+    ok(/read(s)? this on their page|hasn’t been invited/.test(await d.getByTestId('conversation-who').innerText().catch(() => '')), '/chat: the client conversation’s head says who reads it')
     await shot(d, 'g05-chat-pinned-1440')
 
     // ── 6 · A lead's conversation ───────────────────────────────────────────────────────────────────────────────────────────────────

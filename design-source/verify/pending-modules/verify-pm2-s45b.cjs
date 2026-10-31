@@ -82,10 +82,10 @@ const restore = (d) => {
     await chip.click(); await settle(p, 500)
     const vrows = p.locator('[data-vendor]')
     ok(await vrows.count() === contractors, 'pressed, it lists the contractors alone')
-    /* (the calm UI build 2026-10-27, a deliberate change — 5-43 · W-316) the row says "{trades} · Contractor" (was "… · works on site"); the
-       studio's code and the on-site words are on the vendor's panel (below) */
+    /* (the restore 2026-10-31, a deliberate change — R-279) the row says its trades and "works on site" again, with the studio's code; the vendor's
+       panel says it too (below) */
     { const first = await vrows.first().innerText()
-      ok(/ · Contractor\b/.test(first) && activeTrades.some((t) => t && first.toLowerCase().includes(t)), 'a contractor’s row says its trades and “Contractor”') }
+      ok(/works on site/.test(first) && activeTrades.some((t) => t && first.toLowerCase().includes(t)), 'a contractor’s row says its trades and “works on site”') }
     await shot(p, '1-vendors-contractors-1440')
     await go(p, `/company/finance/vendors?open=${WOOD}`)
     const vp = p.getByTestId('vendor-panel')
@@ -133,6 +133,13 @@ const restore = (d) => {
     ok(states.some((s) => s.state === 'over') && states.some((s) => s.state === 'free'), 'the demo shows both — someone over capacity, someone free to send')
     const order = states.map((s) => s.state)
     ok(order.indexOf('free') === 0 || !order.includes('free'), 'free first (1.0’s idle rows pinned to the top)')
+    /* (the restore 2026-10-31, a deliberate change — R-145 · R-146 · R-147) every free row carries its verb (no row ⋮), a row says its contractor's
+       code after the trades, and the caption says every running site counts */
+    { const free = await rows.evaluateAll((els) => els.filter((e) => ['free', 'room'].includes(e.getAttribute('data-state') || '')).map((e) => !!e.querySelector('[data-testid="contractor-assign"]')))
+      ok(free.length > 0 && free.every(Boolean) && await view.getByTestId('contractor-menu').count() === 0, `every free row says Assign to a project (${free.length})`)
+      const code = sql(`select coalesce(code,'') from vendors where id = '${WOOD}'`)
+      ok(!code || (await view.locator(`[data-testid="contractor-row"][data-contractor="${WOOD}"]`).innerText()).includes(`· ${code}`), `Woodcraft's row says its code (${code || 'none'})`)
+      ok(/every running site counts/.test(await view.getByTestId('contractors-caption').innerText()), 'the caption: every running site counts') }
     const gapRows = view.getByTestId('contractor-gap')
     const nGaps = await gapRows.count()
     ok(nGaps === await tileValue(p, 'gaps') && nGaps >= 1, `No contractor yet = the gaps listed (${nGaps})`)

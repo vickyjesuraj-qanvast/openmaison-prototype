@@ -27,7 +27,6 @@ import { pickerTemplates, startsLine, type PickerData, type PickerExtras } from 
 import type { BrandKit } from '@/lib/templates/model'
 import type { DocData } from '@/lib/templates/data'
 import { UPLOAD_ACCEPT, unreadHelp, type UploadRead } from '@/lib/quotes/upload'
-import { presetLabel } from '@/lib/quotes/payments'
 import { readQuoteUpload } from '@/lib/quotes/read-upload'   // (S42 B·4 · E-05) the one reader
 import { UploadReadingView } from './upload-reading'
 import { Dropzone } from '@/components/leads/move-stage/fields'   // (S46A) the house drop box — the website's Upload a quote trial draws the same
@@ -62,14 +61,7 @@ type Mode = { kind: 'rail' } | { kind: 'all'; selectedId: string | null } | { ki
  * ≤767 it is the canvas' bottom sheet (REG-353). (pending modules S04) Draft with Maison AI is a rule-built first cut from the price book
  * (lib/quotes/draft.ts) — the brief, the lines it drafts as you type, Create the quote; Upload's chip names what it truly reads.
  */
-/** (the calm UI build 2026-10-27, the UI audit's 4-32) What tells two templates apart on a tile — its starter sections' count and its payment
-    split — where the first words of the same sections were cut on every tile; the list itself rides the tile's title tip. */
-function tileFacts(d: { starterGroups: unknown; paymentPreset: string | null }): string {
-  const n = Array.isArray(d.starterGroups) ? d.starterGroups.filter((g) => typeof g === 'string' && g.trim()).length : 0
-  return [n ? `${n} ${n === 1 ? 'section' : 'sections'}` : 'An empty list', presetLabel(d.paymentPreset ?? 'default')].join(' · ')
-}
-
-export function CreateQuoteModal({ open, leadName, leadId = null, templates, now, onClose, onStart, onSetDefault, defaultBlock = null, clients, recent = [], priceBookCount: _priceBookCount, render, preselect, opensOn = null, onUpload, onDraft }: {
+export function CreateQuoteModal({ open, leadName, leadId = null, templates, now, onClose, onStart, onSetDefault, defaultBlock = null, clients, recent = [], priceBookCount, render, preselect, opensOn = null, onUpload, onDraft }: {
   open: boolean
   /** The lead the quote is for; '' when the modal opens studio-wide and the Client field decides (REG-422). */
   leadName: string
@@ -273,9 +265,9 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                       </div>
                     ) : null}
                     <div className={styles.phoneRow} data-testid="create-row-blank">
-                      <button type="button" className={styles.phoneMain} onClick={() => start(null)} aria-label="Blank quote — start with an empty list">
+                      <button type="button" className={styles.phoneMain} onClick={() => start(null)} aria-label="Blank quote — the default template’s settings, an empty table">
                         <span className={styles.glyph}><Icon name="add" size={20} weight={300} /></span>
-                        <span className={styles.rowText}><span className={styles.rowTitle}>Blank quote</span><span className={styles.rowDesc}>Start with an empty list</span></span>
+                        <span className={styles.rowText}><span className={styles.rowTitle}>Blank quote</span><span className={styles.rowDesc}>The default template’s settings, an empty table</span></span>   {/* (REG-580 · the restore 2026-10-31, R-201) */}
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button>
                     </div>
@@ -291,7 +283,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <button type="button" className={styles.phoneMain} onClick={openDraft}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <span className={styles.glyph}><img src="/figma-assets/maison-ai-mark.svg" alt="" /></span>
-                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>Describe the work; Maison AI drafts it from your Price book.</span></span>
+                          <span className={styles.rowText}><span className={styles.rowTitle}>Draft with Maison AI</span><span className={styles.rowDesc}>Describe the scope — a first cut from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span></span>   {/* (the restore 2026-10-31, R-202) the book's count again */}
                           <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                         </button>
                       </div>
@@ -369,11 +361,11 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                     </div>
                     <div className={styles.rail}>
                       <div className={styles.tile}>
-                        <button type="button" className={styles.action} onClick={() => start(null)} aria-label="Blank quote — start with an empty list">
+                        <button type="button" className={styles.action} onClick={() => start(null)} aria-label="Blank quote — the default template’s settings, an empty table">
                           <span className={styles.well} data-blank><Icon name="add" size={40} weight={300} /></span>
                           <span className={styles.caption}>
                             <span className={styles.nameRow}><span className={styles.name}>Blank quote</span></span>
-                            <span className={styles.meta}>Start with an empty list</span>   {/* (REG-580) it takes the default template's settings, as it always has; (the calm UI build, W-009) said plainly */}
+                            <span className={styles.meta}>The default template’s settings, an empty table</span>   {/* (REG-580) · (the restore 2026-10-31, R-201) what Blank takes, said again */}
                           </span>
                         </button>
                       </div>
@@ -397,7 +389,8 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                                 {t.isDefault ? <MetaChip kind="fact">Default</MetaChip> : null}
                               </span>
                               {/* (UX audit Q8) what the new quote gets — its starter sections — not the sample quote's priced lines the page draws */}
-                              {'defaults' in t ? <span className={styles.meta} data-testid="template-starts" title={startsLine(t)}>{tileFacts(t.defaults)}</span> : null}
+                              {/* (the restore 2026-10-31, R-200 — the calm UI build's 4-32 had put the names in a native title) the starter sections on the tile again */}
+                              {'defaults' in t ? <span className={styles.meta} data-testid="template-starts">{startsLine(t)}</span> : null}
                               <span className={styles.meta}>{meta(t)}</span>
                             </span>
                           </button>
@@ -429,8 +422,9 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                         <span className={styles.glyph}><img src="/figma-assets/maison-ai-mark.svg" alt="" /></span>
                         <span className={styles.rowText}>
                           <span className={styles.rowTitle}>Draft with Maison AI</span>
-                          {/* (REG-403) The 1.0 row says "your 8-item price book" — the count is the studio's My Items (price_book_items). */}
-                          <span className={styles.rowDesc}>Describe the work; Maison AI drafts it from your Price book.</span>
+                          {/* (REG-403) The 1.0 row says "your 8-item price book" — the count is the studio's Price book items (price_book_items). (The restore
+                              2026-10-31, R-202) the count again; "a quote by trade" is the calm build's word for "a categorized quote" */}
+                          <span className={styles.rowDesc}>Describe the scope — we draft a quote by trade from your {priceBookCount ? `${priceBookCount}-item ` : ''}Price book</span>
                         </span>
                         <span className={styles.trail}><Icon name="chevron_right" size={24} /></span>
                       </button> : null}

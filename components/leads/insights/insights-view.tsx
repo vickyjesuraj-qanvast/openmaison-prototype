@@ -10,6 +10,8 @@ import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
 import { gridTemplateFor, useColumnLayout, useTableColumns, type TableColumn, type TableColumnDef } from '@/components/om/table-columns'
 import { useColumnDrag } from '@/components/om/column-drag'
+import { ChipRail } from '@/components/om/chip-rail'
+import { Chips } from '@/components/om/chips'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Button } from '@/components/ds'
@@ -24,9 +26,9 @@ import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { DEFAULT_RANGE, INSIGHTS_SHAPE, LEGS, MEDIANS_NOTE, RANGES, insightsReport, insightsSheet, rangeLabel, rangeParam, tatGrade, type MemberRow, type Range } from '@/lib/leads/tat'
 import { setCountPref, setFlagPref } from '@/lib/prefs'
 import type { InsightsData } from '@/lib/leads/insights'
-import { LEAD_REPORTS, QUIET_DAYS, SALES_HELP, defaultGranularity, pctWords, readLeadReport, salesReport, salesSheet, type Granularity, type LeadReportKey, type SalesData } from '@/lib/leads/sales'
+import { LEAD_REPORTS, QUIET_DAYS, defaultGranularity, pctWords, readLeadReport, salesReport, salesSheet, type Granularity, type LeadReportKey, type SalesData } from '@/lib/leads/sales'
 import { SalesReportBody } from '@/components/company/reports/sales-report'
-import { HowCounted, PickPill } from '@/components/company/reports/report-pill'
+import { RESPONSE_FOOT } from './insights-ghost'
 import styles from './insights-view.module.css'
 
 /*
@@ -48,8 +50,6 @@ const MEMBER_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'wonCount', label: 'Won', track: 'minmax(88px, 88fr)' },
   { key: 'awaiting', label: 'Not contacted yet', track: 'minmax(180px, 180fr)' },   /* (REG-723) each floor holds its label with the listing's 16 + 24 of padding */
 ]
-/** (the calm UI build 2026-10-27 — 5-20) each report's one line, as the Report pill's menu says it (Sales' is the report's own help) */
-const REPORT_HELP: Record<LeadReportKey, string> = { response: 'How fast leads get a member, a first contact and a win', sales: SALES_HELP.replace(/\.$/, '') }
 /** (the calm UI build 2026-10-27 — 5-09) a figure's average, said as a studio owner says it — the median is the figure ("usually") */
 const onAverage = (ms: number | null) => `${durationWords(ms)} on average`
 
@@ -153,17 +153,24 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
             </div>
           ) : (
             <>
-              {/* (the calm UI build 2026-10-27 — 5-19 · 5-20, T-10) one bar, one look: "Report: Response time ▾" (an Owner's and an Admin's — S45A;
-                  Marketing reads Response time alone, no pill) and "Period: Last 90 days ▾", the house scope pills, then Export. What the period
-                  counts by and how many leads it holds — the old caption — is the Period pill's tooltip. */}
-              <div className={styles.pickBar}>
-                <span className={styles.picks}>
-                  {sales ? <PickPill name="Report" testId="leads-report-chips" wide options={LEAD_REPORTS.map((r) => ({ value: r.key, label: r.label, help: REPORT_HELP[r.key] }))} value={kind} onChange={(v) => pickReport(v as LeadReportKey)} /> : null}
-                  <PickPill name="Period" testId="insights-range-chips" tip={{ testId: 'insights-range', text: `Counts the leads added in this period · ${plural(report.inRange, 'lead')}` }} scoped={range !== DEFAULT_RANGE}
-                            options={RANGES.map((r) => ({ value: rangeParam(r.key), label: r.label }))} value={rangeParam(range)} onChange={(v) => pickRange(v === 'all' ? null : (Number(v) as Range))} />
+              {/* (pending modules S45A — H-UHD-1) the tab's reports, picked as Reports › Finance picks its own — an Owner's and an Admin's (Marketing reads
+                  Response time alone: no chips). (the restore 2026-10-31 — R-300 · R-298 · R-301) the report chips, then the range chips, and what the
+                  range filters on with the count in it beside Export — as they were (the calm UI build had made them two pills, the line their tooltip) */}
+              {sales ? (
+                <div className={styles.reports}>
+                  <Chips label="Report" testId="leads-report-chips" options={LEAD_REPORTS.map((r) => ({ value: r.key, label: r.label }))} value={kind} onChange={(v) => pickReport(v as LeadReportKey)} />
+                </div>
+              ) : null}
+              <div className={styles.bar}>
+                <ChipRail label="Range">
+                  {/* (REG-614) The house chips (components/om/chips) — a radio group, as the Move stage window's ChoiceChips. */}
+                  <Chips label="Range" testId="insights-range-chips" options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => pickRange(v === 'all' ? null : (Number(v) as Range))} />
+                </ChipRail>
+                <span className={styles.barEnd}>
+                  <span className={styles.caption} data-testid="insights-range">Filtering on lead created date · {plural(report.inRange, 'lead')} in range</span>
+                  {/* (parity Q-20) the house Export — Finance's reports' button */}
+                  <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="insights-export">Export</Button>
                 </span>
-                {/* (parity Q-20) the house Export — Finance's reports' button */}
-                <span className={styles.pickEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="insights-export">Export</Button></span>
               </div>
 
               {sold ? <SalesReportBody report={sold} range={range} onGranularity={setGranularity} /> : <>
@@ -173,13 +180,11 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
                 {LEGS.map(({ key, label }) => {
                   const s = report.legs[key]
                   const grade = key === 'outreach' ? tatGrade(s.median) : null
-                  /* (the calm UI build 2026-10-27 — 5-09 · W-546) the figure is the usual time; its average is the figure's tooltip (the house tile's,
-                     components/finance/books/project-profit.tsx) */
-                  const figure = durationWords(s.median)
+                  /* (the calm UI build 2026-10-27 — 5-09 · W-546) the figure is the usual time — (the restore 2026-10-31 — R-302) its average on the
+                     tile's line again, as it was ("median · avg 52m"), in the calm build's words for it ("52 min on average") */
                   return (
-                    <StatTile key={key} testId={`tile-${key}`} label={label} figure={figure} grade={grade ?? undefined}
-                              value={s.mean !== null ? <Tooltip label={onAverage(s.mean)}><span tabIndex={0} className={styles.tileValue}>{figure}</span></Tooltip> : figure}
-                              help={s.count ? `Usually · ${plural(s.count, 'lead')}` : 'None in this period yet'}>
+                    <StatTile key={key} testId={`tile-${key}`} label={label} value={durationWords(s.median)} grade={grade ?? undefined}
+                              help={s.count ? `Usually · ${s.mean !== null ? `${onAverage(s.mean)} · ` : ''}${plural(s.count, 'lead')}` : 'None in this period yet'}>
                       {s.delta !== null ? (
                         <span className={styles.tileDelta}>
                           {/* A DECREASE is improving (1.0). */}
@@ -218,9 +223,9 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
                   <MembersTable rows={report.members} columns={columnPrefs.columns} onReorder={columnPrefs.reorder} />
                 )}
               </section>
-              {/* (parity P-35 · C-13) the reports' one first sentence, then this page's own — (the calm UI build 2026-10-27 — 5-09, T-05) folded
-                  behind "How these are counted" */}
-              <HowCounted testId="insights-foot">{`${MEDIANS_NOTE} Leads nobody has contacted yet are left out of the times and counted in Not contacted yet.`}</HowCounted>
+              {/* (parity P-35 · C-13) the reports' one first sentence, then this page's own — (the restore 2026-10-31 — R-299) on the page again, as
+                  it was (the calm UI build had folded it behind "How these are counted") */}
+              <p className={styles.foot} data-testid="insights-foot">{`${MEDIANS_NOTE} ${RESPONSE_FOOT}`}</p>
               </>}
             </>
           )}

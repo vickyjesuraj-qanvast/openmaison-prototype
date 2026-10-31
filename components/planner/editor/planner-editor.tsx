@@ -143,9 +143,8 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
 
   const back = () => { void flush(); router.push(from ?? (project ? `/projects/${project.id}` : onLead ? `/leads/${onLead.id}` : '/planner')) }
   const backLabel = from ? backWords(from, { fallback: 'Back to the 3D Space Planner' }) : project ? 'Back to the project' : onLead ? 'Back to the lead' : 'Back to the 3D Space Planner'
-  /* (the calm UI build 2026-10-27, 6-16 · 6-08) whose it is rides the title's tooltip — the chip cut the layout's name; a template keeps its chip (a state) */
-  const whose = project ? `${project.number} · ${project.leadName}` : onLead ? `${onLead.name} · Lead` : isTemplate ? null : STUDIO_OWN
-  const chip = isTemplate ? 'Template' : null
+  /* (the restore 2026-10-31, R-374) whose it is, a chip beside the title again ("P-2026-002 · Benjamin Han", a lead's, Template, Studio’s own) */
+  const chip = project ? `${project.number} · ${project.leadName}` : onLead ? `${onLead.name} · Lead` : isTemplate ? 'Template' : STUDIO_OWN
 
   /* what overlaps — shown, never refused (J-Q8) */
   const runs = useMemo(() => wallRuns(plan.rooms), [plan.rooms])
@@ -612,8 +611,8 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
   /* ── what renders ── */
   const flyTo = useCallback((id: string) => threeRef.current?.flyTo(id), [])
   const portal: 'on' | 'invite' | 'off' | null = !client ? null : !client.portal ? 'invite' : client.designsOn ? 'on' : 'off'
-  /* (the calm UI build 2026-10-27, 6-31) the rooms in one place: in 3D or Walk beside the stage, the stage's room strip picks the room the
-     Finishes panel paints (and flies to it); in Top, and in a sheet that covers the stage, the panel keeps its own room chips */
+  /* (the calm UI build 2026-10-27, 6-31) in 3D or Walk beside the stage, the stage's room strip also picks the room the Finishes panel paints
+     (and flies to it); (the restore 2026-10-31, R-376) the panel keeps its own room chips, with their swatches, there too */
   const finishesOnStage = !compact && view !== 'top' && tab === 'finishes' && !presentingNow
   const panelFor = (t: Tab) => t === 'rooms'
     ? <RoomsPanel plan={plan} sel={sel} library={data.library} readOnly={readOnly} drawing={drawing} onDraw={() => { setDrawing((d) => !d); setView('top'); setRuler(false); if (compact) setSheet(null) }}
@@ -622,7 +621,7 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
                   plans={data.plans} onTrace={trace} moveUnderlay={moveUnderlay} onMoveUnderlay={(on) => { setMoveUnderlay(on); if (on) setView('top') }} onUnderlay={onUnderlay}
                   toPlace={toPlace} onPlaceNext={placeNext} onSkipPlace={skipPlace} onResize={() => { setSizing(true); if (compact) setSheet(null) }} />
     : t === 'furniture' ? <FurniturePanel readOnly={readOnly} onPlace={(k) => addPiece(k)} onPlaceDescribed={placeDescribed} count={plan.pieces.length} />
-    : <FinishesPanel plan={plan} roomId={finishRoom} onRoom={setFinishRoom} library={data.library} readOnly={readOnly} onFinish={setFinish} onEveryRoom={everyRoom} roomsOnStage={finishesOnStage} />
+    : <FinishesPanel plan={plan} roomId={finishRoom} onRoom={setFinishRoom} library={data.library} readOnly={readOnly} onFinish={setFinish} onEveryRoom={everyRoom} />
   /* in a sheet the Panel's own collapse closes it (PanelClose); beside the stage the inspector lets go with its × */
   const close = compact ? undefined : () => setSel(null)
   const inspector = selPiece ? (
@@ -673,7 +672,7 @@ function Editor({ data, from, initialView = 'top', initialShare = false, initial
 
   return (
     <div ref={editorRef} className={styles.editor} data-insp={!compact && inspector && !presentingNow ? '' : undefined} data-has-sel={sel ? '' : undefined} data-present={presentingNow || undefined} data-testid="planner-editor">
-      <PlannerTopbar backLabel={backLabel} onBack={back} title={name} chip={chip} whose={whose} sharedOn={share ? displayDate(new Date(share.updatedAt)) : null} view={view} onView={setView} compact={phone} tight={compact}
+      <PlannerTopbar backLabel={backLabel} onBack={back} title={name} chip={chip} sharedOn={share ? displayDate(new Date(share.updatedAt)) : null} view={view} onView={setView} compact={phone} tight={compact}
                      saving={save.saving} savedLabel={save.label} savedTone={save.tone} canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo}
                      onShare={() => setShareOpen(true)} shareBlock={data.mayChange ?? (isTemplate ? TEMPLATE_SHARE : null)} shared={!!share} onMenu={(el) => { menuRef.current = el; setMenuEl((m) => (m ? null : el)) }} menuOpen={!!menuEl}
                      viewButton={<ViewMenuButton onOpen={openViewMenu} open={!!viewMenuEl} on={viewOff} compact={compact} />} />   {/* (pending modules S28, found) ≤1024 the View ▾ is its icon — at 768 its words ran over Undo */}

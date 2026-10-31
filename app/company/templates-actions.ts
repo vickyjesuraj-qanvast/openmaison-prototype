@@ -27,7 +27,7 @@ import { requirePlan } from '@/lib/credits/plan-gate'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
-import { SIGNED_TEMPLATE_RULE, keepsItsTemplate } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper
+import { SIGNED_TEMPLATE_RULE, SIGNED_VIEW_RULE, keepsItsClientView, keepsItsTemplate } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper · (the restore 2026-10-31) and what the client signed
 
 /* Company › Templates › Quote templates (REG-485 / REG-489): the template lifecycle — Draft → Published vN → Default —
    and the quote-side touchpoints (which template a quote prints through, at which version, with which client view). */
@@ -343,8 +343,9 @@ export async function updateQuoteTemplateVersion(quoteId: string): Promise<{ ver
     design the browser sent — so a later template change still reaches every switch the quote never touched. */
 export async function saveQuoteClientView(quoteId: string, view: ClientView | null): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
-  const [q] = await db.select({ id: quotes.id, templateId: quotes.templateId, templateVersion: quotes.templateVersion }).from(quotes).where(eq(quotes.id, quoteId))
+  const [q] = await db.select({ id: quotes.id, status: quotes.status, templateId: quotes.templateId, templateVersion: quotes.templateVersion }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
+  if (keepsItsClientView(q.status)) return refuse(SIGNED_VIEW_RULE)   // (the restore 2026-10-31, Vicky's call) a signed quote keeps what the client signed — the Template card's test; a page left open while the quote was signed can't change it either
   const base = clientViewFromDesign(await printedDesign(q.templateId, q.templateVersion))
   const own = view && typeof view === 'object' && view.columns && typeof view.columns === 'object' ? clientViewChoices(view, base) : null
   const json = own ? JSON.stringify(own) : null

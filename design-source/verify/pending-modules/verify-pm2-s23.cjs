@@ -176,11 +176,11 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(at > 0 && tabs[at - 1] === 'Notes & logs' && tabs[at + 1] === 'Questionnaire', 'the lead’s tabs: Meetings between Notes & logs and Questionnaire', tabs.join(' · '))   // (the calm UI build 2026-10-27, a deliberate change)
       const row = p.getByTestId('meeting-row').filter({ hasText: 'First consultation' }).first()
       ok(await row.isVisible(), 'Kevin’s Met log, written up, is one row — the meeting')
-      /* (the calm UI build 2026-10-27, a deliberate change — 2-20) the studio's words: "From notes", "Summary not saved"; the deal score rests in
-         Column settings (its card on the meeting page keeps it, in words — "Maybe · 53") */
+      /* (the calm UI build 2026-10-27, a deliberate change — 2-20) the studio's words: "From notes", "Summary not saved"; (the restore 2026-10-31,
+         a deliberate change — R-68) the deal score is on the row again, its tier in the calm build's words ("Maybe · 53") */
       ok(/From notes/.test(await row.innerText()) && /Held/.test(await row.getByTestId('meeting-status').innerText()), '…held, written up from notes')
       ok(/Summary not saved/.test(await row.getByTestId('meeting-waits').innerText().catch(() => '')), '…its summary waits to be saved, said in the row')
-      ok(!(await row.getByTestId('meeting-score').first().isVisible().catch(() => false)), '…the deal score off the row by default (Column settings keeps it)')   // a hidden column's cell is drawn with display: none
+      ok(/^(Very likely|Likely|Maybe|Unlikely) · \d+$/.test((await row.getByTestId('meeting-score').innerText().catch(() => '')).trim()), '…with its deal score and tier')   // (the restore 2026-10-31, a deliberate change) R-68
       const metRows = Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KEVIN}' and s.to_stage = 'Met' and json_extract(j.value, '$.meetingId') = '${KM}'`))
       ok(metRows === 1, 'the meeting IS the Met log — the Met step’s entry holds it, no second record')
       const waits = Number(sql(`select count(*) from meetings where lead_id = '${KEVIN}' and deleted_at is null and status = 'held' and brief_at is not null and brief_saved_at is null`))
@@ -191,12 +191,21 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
 
       await go(p, `/leads/${OLIVIA}/meetings`)
       ok(await p.getByTestId('meetings-empty').isVisible() && /No meetings yet/.test(await p.getByTestId('meetings-empty').innerText()), 'a lead with no meeting: the first-run card')   // (the calm UI build 2026-10-27, a deliberate change)
+      ok(/Meeting Copilot keeps the checklist, the tips and the rough estimate — then makes the summary/.test(await p.getByTestId('meetings-empty').innerText()), '…it says what Meeting Copilot does')   // (the restore 2026-10-31, a deliberate change) R-71
       ok(await p.getByTestId('meetings-empty').getByRole('button', { name: 'Plan a meeting' }).isVisible() && await p.getByTestId('meetings-empty').getByRole('button', { name: 'Start a meeting now' }).isVisible(), '…its buttons: Plan a meeting · Start a meeting now')
 
       await go(p, '/meetings', 1800)
       ok(await p.getByTestId('meetings-workspace').isVisible(), 'Tools › Meeting Copilot is /meetings')
       const heads = (await p.getByTestId('meetings-table').locator('[role="columnheader"]').allInnerTexts()).map((t) => t.trim().toUpperCase())
       ok(heads.includes('LEAD'), 'the studio list has a Lead column', heads.join(' · '))
+      ok(heads.includes('DEAL SCORE'), 'the studio list shows Deal score by default', heads.join(' · '))   // (the restore 2026-10-31, a deliberate change) R-68
+      /* (the restore 2026-10-31, a deliberate change — R-70 · R-69) a meeting that needs its notes says why under its status; the row's hover pair is
+         Open (Rejoin while live) and the ⋮ */
+      const needs = p.getByTestId('meeting-row').filter({ has: p.getByTestId('meeting-status').filter({ hasText: 'Needs notes' }) })
+      for (let i = 0; i < await needs.count(); i++) ok(/Its planned time has passed/.test(await needs.nth(i).getByTestId('meeting-waits').innerText().catch(() => '')), `a meeting that needs its notes says its planned time has passed (row ${i + 1})`)
+      const firstRow = p.getByTestId('meeting-row').first()
+      await firstRow.hover(); await settle(p, 300)
+      ok(await firstRow.getByRole('button', { name: /^(Open|Rejoin)$/ }).isVisible().catch(() => false), 'a row’s hover shows Open beside its ⋮')
       const all = Number(sql(`select count(*) from meetings m join leads l on l.id = m.lead_id where m.deleted_at is null and l.deleted_at is null`))
       ok(await p.getByTestId('meeting-row').filter({ hasText: 'Jonathan Teo' }).count() >= 1 && await p.getByTestId('meeting-row').count() >= all, 'every meeting the studio may see, and each Met log no meeting holds', `${await p.getByTestId('meeting-row').count()} rows · ${all} meetings`)
       await shot(p, '02-studio-1440')
@@ -262,6 +271,10 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(await p.getByTestId('meeting-room').getAttribute('data-status') === 'planned', 'Alex’s first consultation with Jonathan opens on its Before view')
       ok(await p.getByTestId('room-start').isVisible() && await p.getByTestId('room-invite').isVisible(), '…Start the meeting is the one filled button, Send the invitation beside it')
       ok(/25 AI credits per 10 minutes — it asks before going on/.test(await p.getByTestId('room-price').innerText()), 'Meeting Copilot’s price is said before Start (Q-45)')   // (the calm UI build 2026-10-27, a deliberate change)
+      /* (the restore 2026-10-31, a deliberate change — R-72 · R-73) the words to tell the client stand open above the tick, and the prototype's listening
+         line is said in place (no "?") */
+      ok(await p.getByTestId('room-disclosure').isVisible() && /Tell Jonathan before you start/.test(await p.locator('[data-card="room-ready"]').first().innerText()), 'the consent script stands open under “Tell Jonathan before you start”')
+      ok(/Listening isn’t connected in this prototype — type what’s said, or paste a transcript/.test(await p.getByTestId('room-stand-in').first().innerText()), 'the listening stand-in is said in place, in words')
       ok(/Before the meeting/i.test(await p.locator('[data-card="room-prep"]').innerText()) && /Still to find out/i.test(await p.locator('[data-card="room-prep"]').innerText()), 'the prep: what is known and what is still to find out')
       await shot(p, '04-room-before-1440')
       popups.length = 0
@@ -379,6 +392,13 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(Number(sql(`select count(*) from copilot_objection_log where meeting_id = '${LIVE}'`)) >= 2, 'the concerns raised are logged (1.0’s objection log)')
       ok(Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KEVIN}' and s.to_stage = 'Met' and json_extract(j.value, '$.meetingId') = '${LIVE}'`)) === 1 && Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KEVIN}' and s.to_stage = 'Met'`)) === metBefore + 1, 'Kevin is past Met: the meeting joins his Met step as its next log')
       ok(await p.getByTestId('brief-summary-text').isVisible() && await p.getByTestId('room-save').isVisible(), 'the page turns to the brief, Save to the lead the filled button')
+      /* (the restore 2026-10-31, a deliberate change — R-74 · R-75 · R-76) What we heard keeps its Concerns row and its tags in the open; On the lead's
+         row has its own Save */
+      const heard = p.locator('[data-card="brief-heard"]').first()
+      const hc = brief?.profile?.concerns ?? [], ht = brief?.tags ?? []
+      ok(!hc.length || /Concerns/.test(await heard.innerText()), 'What we heard names the concerns too', hc.join(', '))
+      ok(!ht.length || await heard.getByTestId('heard-tags').isVisible(), 'What we heard shows its tags, unfolded', ht.join(', '))
+      ok(await p.locator('[data-card="brief-on-lead"]').first().getByRole('button', { name: 'Save', exact: true }).isVisible().catch(() => false), 'On the lead: “Not saved to the lead yet” has its own Save')
       await shot(p, '08-room-brief-1440', true)
     }
 

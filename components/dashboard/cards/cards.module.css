@@ -218,8 +218,6 @@
   .ghostPhotos .photoRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (hover: none) and (max-width: 1024px) { .ghostTouch.ghostTouch { display: inline-flex; } .ghostDesk.ghostDesk { display: none; } }
-/* (the calm UI build 2026-10-27 — the audit's 1-28) a phone's cards carry no ⋮ — neither does their ghost */
-@media (max-width: 767px) { .ghostTouch.ghostTouch.ghostTouch { display: none; } }
 
 /* ── a narrow card (a phone, a card a third of a tablet): the week takes its own row, spread; a row's time leads its caption ── */
 @container dashcard (max-width: 519px) {

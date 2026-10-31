@@ -243,13 +243,11 @@ export function ReturnLeadWizard({
                   info 24 (coming soon) · close 24 */}
               <SurfaceHead title={appeal ? 'Appeal the return' : 'Return to Qanvast'} subtitle={appeal ? `${lead.name} · Rejected${appeal.repliedAt ? ` on ${displayDate(appeal.repliedAt)}` : ''}` : `${lead.name} · Received on ${displayDate(lead.createdAt)}`} className={styles.head} onClose={onClose}
                            actions={
-                             /* (pending modules S05) the control opens Qanvast's return policy — (the calm UI build 2026-10-27 — audit 2-38) only on the
-                                steps whose body has no link to it: the first two say "Qanvast’s return policy" / "Rules" in their own text */
-                             step === 'late' || step === 'reason' ? undefined : (
+                             /* (pending modules S05) the control opens Qanvast's return policy — (the restore 2026-10-31, R-88) on every step's head again,
+                                the late and reason steps too (the calm build had left it off where their text links the policy) */
                              <Tooltip label="Qanvast’s return policy">
                                <IconButton icon="info" label="Qanvast’s return policy" size={24} variant="bare" iconSize={24} className={styles.info} onClick={() => setPolicyOpen(true)} />
                              </Tooltip>
-                             )
                            } />
 
               <div className={styles.steps}>

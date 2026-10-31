@@ -105,28 +105,10 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     ok((await p.request.get(BASE + `/my/demo-studio/file/${planId}`, { maxRedirects: 0 })).headers()['location']?.includes('/my/demo-studio/login'), 'signed out, a file’s address asks to sign in (and comes back to the file, fix-F F-20)')
 
     // ── The desk (board 7) ─────────────────────────────────────────────────────────────────────────────────────────────
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-36) at a desk the bar is the phone's five: Home · Schedule · Updates · Payments and More ▾,
-     the rest in its menu — a section is "in the bar" when it is either */
-  const deskSections = async (pg) => {
-    const bar = await pg.locator('[data-testid="portal-nav"]').innerText()
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return bar
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const rows = await pg.locator('[data-testid="portal-nav-more-row"]').allInnerTexts()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return `${bar}\n${rows.join('\n')}`
-  }
-  const deskHas = async (pg, key) => {
-    if (await pg.locator(`[data-testid="portal-nav"] a[data-key="${key}"]`).isVisible()) return true
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return false
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const there = await pg.locator(`[data-testid="portal-nav-more-row"][data-key="${key}"] [role="menuitem"]`).isVisible()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return there
-  }
     console.log('The portal at a desk (1440)')
     const D = await desk(); const d = await D.newPage(); watch(d, 'desk')
     await signIn(d, PHONE.ben); await enterCode(d)
-    ok(await deskHas(d, 'files') && !(await d.locator('[data-testid="portal-dock"]').isVisible()), 'at a desk the sections sit in the studio’s bar (Files under its More ▾ — the calm UI build 2026-10-27, a deliberate change)')
+    ok(await d.locator('[data-testid="portal-nav"] a[data-key="files"]').isVisible() && !(await d.locator('[data-testid="portal-dock"]').isVisible()), 'at a desk the sections sit in the studio’s bar (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)')
     /* (fix-F, F-14) the file he opened above is no longer a need — any need's button proves the rule */
     ok(/Look and confirm|See how to pay|Choose|Open|Answer/.test(await d.locator('[data-testid="portal-need"]').first().innerText()) && await d.locator('[data-testid="portal-need"]').first().isVisible(), 'at a desk each need has its button (board 7)')
     await shot(d, 'home-1440', true)
@@ -140,6 +122,7 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     await s.getByRole('menuitem', { name: /^(Client portal|Invite to Portal)$/ }).click(); await settle(s, 1500) /* (the calm UI build 2026-10-27, a deliberate change) the menu row reads "Client portal" (3-25 · W-218) */
     const panel = s.locator('[data-testid="client-access"]')
     ok(await panel.getAttribute('data-state') === 'none' && /Not invited/i.test(await s.locator('[data-testid="access-chip"]').innerText()), 'Invite to Portal opens its panel — Not invited')
+    ok(/Not invited yet/.test(await panel.innerText()), 'the person’s line says “Not invited yet” beside the chip (the restore 2026-10-31, a deliberate change — R-163)')
     await shot(s, 'access-lead-1440')
     await s.locator('[data-testid="access-invite"]').click(); await settle(s, 1800)
     const wa = await s.evaluate(() => window.__wa)

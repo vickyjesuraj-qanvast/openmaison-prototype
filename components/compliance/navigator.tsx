@@ -19,7 +19,7 @@ import { ChipRail } from '@/components/om/chip-rail'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import { CompanyShell } from '@/components/company/company-shell'
-import { ItemRow } from '@/components/projects/compliance/item-row'
+import { ItemHead, ItemRow } from '@/components/projects/compliance/item-row'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { withFrom } from '@/lib/nav'
 import { displayDate } from '@/lib/format'
@@ -34,13 +34,6 @@ import styles from './navigator.module.css'
 export type NavigatorTab = 'studio' | 'rules'
 const KINDS: ComplianceKind[] = ['hdb', 'condo', 'landed']
 
-/** (the calm UI build 2026-10-27, 6-02) A step's about, split at its first sentence: the card says the first, the steps open the rest. */
-export function aboutParts(about: string): { first: string; rest: string } {
-  const at = about.search(/[.!?](\s|$)/)
-  if (at < 0) return { first: about, rest: '' }
-  return { first: about.slice(0, at + 1), rest: about.slice(at + 1).trim() }
-}
-
 /**
  * (gaps build I, I-Q12 — 1.0's Compliance Navigator, F-273, its ticks kept in the browser) Tools › Compliance Navigator, on Company's frame:
  * **Your studio** — the studio's own five steps (the HDB contractors' directory, CaseTrust, bizSAFE, BCA licensed contractors, ACRA
@@ -50,12 +43,11 @@ export function aboutParts(about: string): { first: string; rest: string } {
  * Company › Profile (Owners and Admins, with Undo) — the card's Record as done opens it there.
  * (parity map, TD-110 — 1.0's Internal notes on each action) Each step keeps a **Notes** line: where the application stands, in the studio's
  * words ("Applied on 12 Jan — waiting for HDB to respond."). Owners and Admins add and change it on the card, with Undo; everyone reads it.
- * (the calm UI build 2026-10-27, 6-02 · 6-13 — T-02 one verb on a card, T-05, T-06) Your studio: "2 of 5 done" under the tabs (the intro's
- * other words were the system talking about itself — the steps still carry the studio's name and UEN); each card = its sentence-case title
- * and line (the whole head opens the steps, its chevron at the end — no "Show the steps"), the status and who · when, the about's first
- * sentence (the rest opens with the steps), the note when there is one, and ONE verb, the official portal; Record as done · Add a note sit in
- * the card's ⋮ (Owners and Admins). The agency tag went: the title names the agency. Rules by home: the picked chip names the home (no
- * "Rules for an HDB flat" head), the count says how many you must follow, and a one-column list has no "Rule" head.
+ * (the calm UI build 2026-10-27, 6-02 · 6-13) Your studio: each card = its sentence-case title and line (the whole head opens the steps, its
+ * chevron at the end — no "Show the steps"), and a ⋮ that also holds Record as done · Add a note (Owners and Admins); Rules by home: the count
+ * says how many you must follow, and a one-column list has no "Rule" head. (the restore 2026-10-31, R-361…R-367) Back as before the calm UI
+ * build: the intro's whole sentence, each card's agency tag, its whole about, "+ Add a note" and Record in Company › Profile on the card; Rules
+ * by home's "Rules for an HDB flat" head with the search beside it, and the count line's "…on its Compliance tab".
  */
 export function Navigator({ data, tab, from, kind }: { data: NavigatorData; tab: NavigatorTab; from?: string; /** `?kind=` — the Rules' first kind of home */ kind?: ComplianceKind }) {
   const tabs = [{ label: 'Your studio', href: '/compliance' }, { label: 'Rules by home', href: '/compliance?tab=rules' }]
@@ -85,11 +77,12 @@ function YourStudio({ data }: { data: NavigatorData }) {
   const done = STUDIO_ACTIONS.filter((a) => states[a.id]?.done).length
   return (
     <div className={styles.page} data-testid="navigator-studio">
-      {/* (the calm UI build, 6-02 · W-404) the one fact the page answers, and where it is recorded (the door every member keeps) */}
+      {/* (the restore 2026-10-31, R-361) the intro as it was before the calm UI build: what the page is, how many are done, and that the steps
+          carry the studio's name and UEN from Company › Profile, where each is recorded */}
       <p className={styles.intro} data-testid="navigator-progress">
-        <span className={styles.progress}>{`${done} of ${STUDIO_ACTIONS.length} done`}</span>
-        <span aria-hidden>{' · '}</span>
-        <span>{'Recorded in '}<button type="button" className={styles.link} onClick={() => router.push(profile)}>Company › Profile</button></span>
+        {`The studio’s own registrations and accreditations — ${done} of ${STUDIO_ACTIONS.length} done. The steps carry ${data.legalName || 'your company’s name'}${data.uen ? ` and UEN ${data.uen}` : ''} from `}
+        <button type="button" className={styles.link} onClick={() => router.push(profile)}>Company › Profile</button>
+        {data.mayChange ? ', where each one is recorded as done.' : '. Owners and Admins record them there.'}
       </p>
       <div className={styles.actions}>
         {STUDIO_ACTIONS.map((a) => <StudioCard key={a.id} a={a} data={data} profile={profile} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)} />)}
@@ -98,7 +91,9 @@ function YourStudio({ data }: { data: NavigatorData }) {
   )
 }
 
-/** One of the studio's steps (6-02): the head opens its steps; one verb, the official portal; the ⋮ holds Record as done · Add a note. */
+/** One of the studio's steps (6-02): the head opens its steps; the ⋮ holds Record as done · Add a note. (the restore 2026-10-31, R-362…R-365)
+    Back as before the calm UI build: the agency tag in the head, the whole about, "+ Add a note" on the card, and Record in Company › Profile
+    beside the official portal — the ⋮'s rows stay, a second door to each. */
 function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAction; data: NavigatorData; profile: string; open: boolean; onToggle: () => void }) {
   const router = useRouter()
   const s = data.states[a.id]
@@ -106,7 +101,6 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
   const [menu, setMenu] = useState(false)
   const [noting, setNoting] = useState(false)
   const menuRef = useRef<HTMLButtonElement | null>(null)
-  const { first, rest } = aboutParts(a.about)
   const stepsId = `${a.id}-steps`
   return (
     <section id={a.id} className={styles.card} aria-label={a.title} data-testid="navigator-action" data-done={s?.done ? '' : undefined}>
@@ -117,6 +111,7 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
               <span className={styles.cardTitle}>{a.title}</span>
               <span className={styles.cardSub}>{a.subtitle}</span>
             </span>
+            <span className={styles.agency} data-testid="navigator-agency"><MetaChip>{a.short}</MetaChip></span>
             <Icon name="expand_more" size={24} weight={300} className={styles.chev} />
           </button>
         </h3>
@@ -127,8 +122,8 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
             </Tooltip>
             <PortalMenu open={menu} anchor={menuRef} onClose={() => setMenu(false)} role="menu" align="right" width={MENU_WIDTH.wide} sheetTitle={a.title}>
               {/* (one-home N-07 · the calm UI build, W-337) the door to the one record of it, on Company › Profile */}
-              <DropdownItem onSelect={() => { setMenu(false); router.push(profile) }} help="In Company › Profile"><span data-testid="navigator-record">{s?.done ? 'Open the record' : 'Record as done'}</span></DropdownItem>
-              {!note ? <DropdownItem onSelect={() => { setMenu(false); setNoting(true) }}><span data-testid="navigator-note-add">Add a note</span></DropdownItem> : null}
+              <DropdownItem onSelect={() => { setMenu(false); router.push(profile) }} help="In Company › Profile">{s?.done ? 'Open the record' : 'Record as done'}</DropdownItem>
+              {!note ? <DropdownItem onSelect={() => { setMenu(false); setNoting(true) }}>Add a note</DropdownItem> : null}
             </PortalMenu>
           </>
         ) : null}
@@ -137,28 +132,29 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
         {s?.done ? <MetaChip color="green" icon="check_circle">Done</MetaChip> : <MetaChip color="yellow">To do</MetaChip>}
         {s ? <span>{`${s.byName ? `${s.byName} · ` : ''}${displayDate(new Date(s.at))}`}</span> : null}
       </span>
-      <p className={styles.about}>{first}</p>
+      <p className={styles.about}>{a.about}</p>
+      {/* `key` — opened from the ⋮ or its own + Add a note it starts empty; its own Edit starts from the note (a fresh block each time it opens) */}
+      <RegistrationNoteBlock key={noting ? 'edit' : 'read'} actionId={a.id} title={a.short} note={note} mayChange={data.mayChange} editing={noting} onEditing={setNoting} />
       {isOpen ? (
         <div id={stepsId} className={styles.open}>
-          {rest ? <p className={styles.about}>{rest}</p> : null}
           <div className={styles.steps} data-testid="navigator-steps">
             <div className={styles.stepsCol}><span className={styles.stepsLabel}>What you’ll need</span><ul className={styles.list}>{a.need.map((x, i) => <li key={i}>{fillStudio(x, data.legalName, data.uen)}</li>)}</ul></div>
             <div className={styles.stepsCol}><span className={styles.stepsLabel}>Step by step</span><ol className={styles.list} data-ordered="">{a.steps.map((x, i) => <li key={i}>{fillStudio(x, data.legalName, data.uen)}</li>)}</ol></div>
           </div>
         </div>
       ) : null}
-      {/* `key` — opened from the ⋮ it starts empty; its own Edit starts from the note (a fresh block each time it opens) */}
-      <RegistrationNoteBlock key={noting ? 'edit' : 'read'} actionId={a.id} title={a.short} note={note} mayChange={data.mayChange} editing={noting} onEditing={setNoting} />
       <div className={styles.buttons}>
         <Button variant="secondary" appearance="outlined" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => window.open(a.primary.url, '_blank', 'noopener')}>{a.primary.label}</Button>
+        {/* (one-home N-07) Mark done / Back to to do were a second place to record it: the door to the one place instead */}
+        {data.mayChange ? <Button variant="primary" appearance="text" iconStart={<Icon name="edit" size={20} />} onPress={() => router.push(profile)} data-testid="navigator-record">Record in Company › Profile</Button> : null}
       </div>
     </section>
   )
 }
 
 /** (parity map, TD-110) A registration's note: read, or — for Owners and Admins — added and changed in place; a save answers with Undo, an emptied
-    note is removed (and says so). (invented copy) (the calm UI build, 6-02) Add a note is the card's ⋮ row now; the note's own Edit stays
-    beside it — `editing` is the card's, so either door opens the same field. */
+    note is removed (and says so). (invented copy) (the restore 2026-10-31, R-363) "+ Add a note" on the card again; the card's ⋮ row (the calm
+    UI build, 6-02) opens the same field — `editing` is the card's, so every door opens it. */
 function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEditing }: { actionId: string; title: string; note: (RegistrationNote & { byName: string | null }) | null; mayChange: boolean; editing: boolean; onEditing: (on: boolean) => void }) {
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -190,7 +186,7 @@ function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEd
       </div>
     )
   }
-  if (!note) return null
+  if (!note) return mayChange ? <button type="button" className={styles.toggle} onClick={() => onEditing(true)} data-testid="navigator-note-add"><Icon name="add" size={16} />Add a note</button> : null
   return (
     <div className={styles.note} data-testid="navigator-note">
       <span className={styles.stepsLabel}>Notes</span>
@@ -203,9 +199,10 @@ function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEd
   )
 }
 
-/** (the calm UI build, 6-13 · W-086) "38 rules — 34 you must follow. Each project ticks its own." — the count starts as it always did. */
+/** (the calm UI build, 6-13 · W-086) "38 rules — 34 you must follow. Each project ticks its own on its Compliance tab." — the count starts as it
+    always did; (the restore 2026-10-31, R-367) where each project ticks them is said again. */
 export const rulesCountLine = (n: number, mandatory: number) =>
-  `${n} ${n === 1 ? 'rule' : 'rules'}${n ? ` — ${mandatory === n ? (n === 1 ? 'you must follow it' : 'you must follow all of them') : `${mandatory} you must follow`}` : ''}. Each project ticks its own.`
+  `${n} ${n === 1 ? 'rule' : 'rules'}${n ? ` — ${mandatory === n ? (n === 1 ? 'you must follow it' : 'you must follow all of them') : `${mandatory} you must follow`}` : ''}. Each project ticks its own on its Compliance tab.`
 
 function RulesByHome({ first }: { first: ComplianceKind }) {
   const [kind, setKind] = useState<ComplianceKind>(first)
@@ -219,12 +216,13 @@ function RulesByHome({ first }: { first: ComplianceKind }) {
   const groups = groupByCategory(items)
   return (
     <div className={styles.page} data-testid="navigator-rules">
-      {/* (the calm UI build, 6-13) no "Rules for an HDB flat" head — the picked chip below says it; the search keeps the bar */}
+      {/* (the restore 2026-10-31, R-366) the head that names the kind of home, with the search beside it, as before the calm UI build */}
+      <div className={styles.bar}>
+        <h2 className={styles.title} data-testid="navigator-rules-title">{`Rules for ${KIND_LABEL[kind] === 'Condo' ? 'a condo' : KIND_LABEL[kind] === 'HDB flat' ? 'an HDB flat' : 'a landed home'}`}</h2>
+        <div className={styles.barActions}><ToolbarSearch query={query} onQuery={setQuery} placeholder="Search the rules…" label="Search the rules" /></div>
+      </div>
       <div className={styles.filters}>
-        <div className={styles.kindRow}>
-          <ChipRail label="Kind of home"><Chips label="Kind of home" testId="navigator-kind" value={kind} onChange={(v) => { setKind(v as ComplianceKind); setOpen(null) }} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></ChipRail>
-          <div className={styles.barActions}><ToolbarSearch query={query} onQuery={setQuery} placeholder="Search the rules…" label="Search the rules" /></div>
-        </div>
+        <ChipRail label="Kind of home"><Chips label="Kind of home" testId="navigator-kind" value={kind} onChange={(v) => { setKind(v as ComplianceKind); setOpen(null) }} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></ChipRail>
         <ChipRail label="Phase"><Chips label="Phase" testId="navigator-phase" value={phase} onChange={(v) => { setPhase(v as CompliancePhase | 'all'); setOpen(null) }} options={[{ value: 'all', label: 'Every phase' }, ...COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: p.label }))]} /></ChipRail>
         <p className={styles.count} data-testid="navigator-count">{rulesCountLine(items.length, items.filter((i) => i.level === 'mandatory').length)}</p>
       </div>
@@ -233,9 +231,10 @@ function RulesByHome({ first }: { first: ComplianceKind }) {
           {groups.map((g) => (
             <section key={g.key} className={compliance.group} aria-label={g.label}>
               <h3 className={compliance.groupHead}>{g.label}<span className={compliance.groupHelp}>{g.help}</span></h3>
-              {/* (simplify round 2) a card table (REG-727), as the project's Compliance view — (the calm UI build, 6-13 · W-345) its one column needs no
-                  "Rule" head */}
+              {/* (simplify round 2) a card table with its head (REG-727), as the project's Compliance view — the rule list reads as one. (the restore
+                  2026-10-31, R-134 — RS3's request) the "Rule" head is back, as the project's "Item" head */}
               <div className={compliance.table} role="table" aria-label={g.label} data-card-table="">
+                <ItemHead label="Rule" actions={false} />
                 {g.items.map((item) => <ItemRow key={item.id} item={item} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} />)}
               </div>
             </section>

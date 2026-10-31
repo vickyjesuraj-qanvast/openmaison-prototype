@@ -165,14 +165,12 @@ const viewAs = async (page, who) => {
        (pending modules S41b-5, a deliberate change of this rule) Lead credits is live now (1.0's Qanvast line's Credits) — the plain
        "Coming soon" comes from the same page's Request Leads, still a signpost (REG-193) */
     await page.goto(`${BASE}/qanvast-ops`); await ready(page); await page.mouse.move(1430, 100)
-    /* (the calm UI build 2026-10-27, a deliberate change) B2 2-27: Request leads is the header ⋮'s row (`qanvast-request-leads`) — it still says Coming soon */
-    await page.getByRole('button', { name: 'More options' }).first().click(); await page.waitForTimeout(300)
-    const soon = page.getByTestId('qanvast-request-leads').first()
+    /* (the restore 2026-10-31, a deliberate change — R-83) Request leads is the toolbar's button again, "Request leads" in sentence case */
+    const soon = page.getByRole('button', { name: 'Request leads' }).first()
     await soon.click(); await page.mouse.move(1430, 100)
     const plain = await lifetime(page, /Coming soon in OpenMaison 2\.0/)
     ok('g-snackbar a plain one-line message stays 4 s', plain > 3700 && plain < 4800, `${plain} ms`)
-    /* hovered: the clock stops; it runs on with what was left — (the calm UI build 2026-10-27) the row's press closed the ⋮: open it again */
-    await page.getByRole('button', { name: 'More options' }).first().click(); await page.waitForTimeout(300)
+    /* hovered: the clock stops; it runs on with what was left */
     await soon.click(); await page.mouse.move(1430, 100)
     let held = false
     const hovered = await lifetime(page, /Coming soon in OpenMaison 2\.0/, { during: async (seen) => {
@@ -256,14 +254,14 @@ const viewAs = async (page, who) => {
   /* ── g-newtab: Open existing lead → a new tab; the form stays as typed ── */
   await step('g-newtab', async () => {
     await page.goto(`${BASE}/leads`); await ready(page)
-    /* (the calm UI build 2026-10-27, a deliberate change) B2 2-33 · W-475: New lead ▾ › Type in a lead opens "New lead" (Name* · Mobile number*, Add lead); the duplicate's title "Already in your leads" */
+    /* (the calm UI build 2026-10-27, a deliberate change) B2 2-33 · W-475: New lead ▾ › Type in a lead opens "New lead" (Name* · Mobile number*, Add lead) — (the restore 2026-10-31, a deliberate change — R-39) the duplicate's title names the match again */
     await page.getByRole('button', { name: 'New lead' }).click()
     await page.getByRole('menuitem', { name: /^Type in a lead/ }).click()
     const form = page.getByRole('dialog', { name: 'New lead' }); await form.waitFor(); await page.waitForTimeout(400)
     await form.getByLabel('Name*', { exact: true }).fill('Probe Duplicate')
     await form.getByLabel('Mobile number*', { exact: true }).fill('91238803')
     await form.getByRole('button', { name: 'Add lead', exact: true }).click()
-    const dup = page.getByRole('dialog').filter({ hasText: /A lead with this phone already exists|Already in your leads/ }).last(); await dup.waitFor()
+    const dup = page.getByRole('dialog').filter({ hasText: 'A lead with this phone already exists' }).last(); await dup.waitFor()
     await shot(page, 'g-newtab-duplicate-warning')
     const [tab] = await Promise.all([ctx.waitForEvent('page'), dup.getByRole('button', { name: 'Open existing lead' }).click()])
     await tab.waitForLoadState('domcontentloaded')
@@ -368,8 +366,7 @@ const viewAs = async (page, who) => {
     // (pending modules S22, a deliberate change of this rule) the dock's Dashboard is live — Qanvast Ops' Lead credits tab says Coming soon
     // (pending modules S41b-5, a deliberate change of this rule) Lead credits is live — Request Leads says Coming soon
     await p.goto(`${BASE}/qanvast-ops`); await p.waitForTimeout(1500)
-    await p.getByRole('button', { name: 'More options' }).first().tap(); await p.waitForTimeout(400)   // (the calm UI build 2026-10-27, a deliberate change) B2 2-27: Request leads is the header ⋮'s row
-    await p.getByTestId('qanvast-request-leads').first().tap()
+    await p.getByRole('button', { name: 'Request leads' }).first().tap()   // (the restore 2026-10-31, a deliberate change) R-83: the toolbar's button again
     let pressHeld = false
     const touched = await lifetime(p, /Coming soon in OpenMaison 2\.0/, { max: 20000, during: async () => {
       await p.waitForTimeout(1000)

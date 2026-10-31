@@ -125,7 +125,7 @@ const PAGES = [
         const s = sheet(p)
         const words = await s.innerText().catch(() => '')
         const sug = await suggestions(p)
-        ok(await s.locator('[data-testid="maison-ask"]').count() === 1 && /Ask Maison AI/.test(words) && sug.length >= 2, `${name}: the one sheet — the Ask box and ${sug.length} suggestions`)   // (the calm UI build 2026-10-27, a deliberate change) the box's helper "Answers from your records" went (W-113); the box is "Ask Maison AI"
+        ok(await s.locator('[data-testid="maison-ask"]').count() === 1 && /Answers from your records/.test(words) && sug.length >= 2, `${name}: the one sheet — the Ask box and ${sug.length} suggestions`)   // (the restore 2026-10-31, a deliberate change — R-15) the box's helper "Answers from your records" is back
         let soon = false
         for (const label of sug) {
           if (!(await s.isVisible().catch(() => false))) await fab(p)

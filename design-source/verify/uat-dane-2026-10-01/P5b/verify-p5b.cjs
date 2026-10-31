@@ -94,10 +94,11 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.getByRole('button', { name: `Open ${FU}` }).click()
     const field = page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Due date', exact: true })
     await field.waitFor()
-    /* (the calm UI build 2026-10-27, a deliberate change) one date (1-24): the field itself says the day, the date and the time — its second line went */
-    const fieldDue = (d) => `${DAYS[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()} · ${time(d)}`
+    /* (the restore 2026-10-31, a deliberate change — R-99) the due's second format is back under the field ("Thu, 10 Sep ’26 · 10:00 AM"), as before
+       the calm UI build (whose 1-24 had put the day in the field instead); the field says the date and the time in the house field's words */
     ok('b-time the panel’s Due is a date and a time', / · 10:00 AM$/.test(await field.innerText()), await field.innerText())
-    ok('g-weekday the panel says the due with its day — in the field', (await field.innerText()).trim() === fieldDue(D1), await field.innerText())   // (the calm UI build 2026-10-27, a deliberate change)
+    const helper = await page.getByRole('dialog', { name: 'Task' }).getByText(due(D1), { exact: true }).count()
+    ok('g-weekday the panel says the due with its day under the field', helper === 1)   // (the restore 2026-10-31, a deliberate change)
     await shot(page, 'b-time-panel-before')
     await field.click()
     ok('b-time the panel’s picker has the time row', await page.locator('#om-date-picker').getByRole('group', { name: 'Time' }).count() === 1)
@@ -108,7 +109,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-time the panel changes the time', await until(() => dueOf(FU, CHERYL) === D2pm.getTime()), new Date(dueOf(FU, CHERYL)).toString())
     await page.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
     await page.waitForTimeout(600)
-    ok('b-time the panel shows the moved due', (await field.innerText()).trim() === fieldDue(D2pm), await field.innerText())   // (the calm UI build 2026-10-27, a deliberate change) the field says it
+    ok('b-time the panel shows the moved due', await page.getByRole('dialog', { name: 'Task' }).getByText(due(D2pm), { exact: true }).count() === 1)   // (the restore 2026-10-31, a deliberate change) R-99: the helper under the field says it
     await shot(page, 'b-time-panel-after')
     const ev = sql(`select detail from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited' order by at desc limit 1`)
     const lines = sql(`select count(*) from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited'`)
@@ -336,14 +337,9 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.locator('[data-notifications-tile]').first().click()
     await page.getByTestId('notifications-panel').waitFor(); await page.waitForTimeout(1200)
     const groups = await page.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
-    /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-20, B1's ledger) the bell is for what happened: the notices lead and what
-       is due folds under one line at the end, "Due · n · m late · Show" — late work is said on that line instead of leading the list. Same rule
-       on the new place: while a Due row is late, the bell says so at once (the fold's late count = the late rows), then the rows wear their day. */
-    const fold = page.getByTestId('notifications-due-fold')
-    const foldLate = Number(/· (\d+) late/.exec(await fold.innerText().catch(() => ''))?.[1] ?? 0)
-    if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await page.waitForTimeout(400) }
-    const lateRows = await page.locator('[data-testid="notifications-due"] [data-testid="notification-row"] [data-late]').count()
-    ok('g-bell with a late Due row, the Due line says how many are late (the notices lead, Due folds at the end)', lateRows > 0 && foldLate === lateRows && groups[0] === 'notifications-notices' && groups[groups.length - 1] === 'notifications-due', `${groups.join(' · ')} (late ${lateRows}, the line says ${foldLate})`)
+    /* (the restore 2026-10-31, a deliberate change — R-09) back to UAT 11.06's rule: Due comes first while anything in it is late, under its head (the calm UI build had folded it at the end) */
+    const lateRows = await page.locator('[data-testid="notifications-due"] [data-late]').count()
+    ok('g-bell with a late Due row, Due comes first', lateRows > 0 && groups[0] === 'notifications-due' && groups.includes('notifications-notices') && await page.getByTestId('notifications-due-fold').count() === 0, `${groups.join(' · ')} (late ${lateRows})`)
     const lines = await page.locator('[data-testid="notifications-due"] [data-testid="notification-row"] [data-late]').allInnerTexts()
     ok('g-weekday the bell’s late rows wear their day', lines.length > 0 && lines.every((l) => /^Due (today|(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} \w{3} ’\d\d)/.test(l)), lines.slice(0, 3).join(' | '))
     await shot(page, 'g-bell-due-first')
@@ -366,9 +362,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await p.locator('[data-notifications-tile]').first().click().catch(async () => { await p.getByRole('button', { name: /Notifications/ }).first().click() })
     await p.getByTestId('notifications-panel').waitFor(); await p.waitForTimeout(1200)
     const groups = await p.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
-    /* (the calm UI build 2026-10-27, a deliberate change — 1-20) the sheet as at a desk: the notices lead, the Due line at the end says the late count */
-    const phoneFold = await p.getByTestId('notifications-due-fold').innerText().catch(() => '')
-    ok('phone 390 the bell’s sheet says what is late on its Due line while late', groups[0] === 'notifications-notices' && groups[groups.length - 1] === 'notifications-due' && /· \d+ late/.test(phoneFold), `${groups.join(' · ')} — ${phoneFold.replace(/\s+/g, ' ')}`)
+    ok('phone 390 the bell’s sheet opens with Due first while late', groups[0] === 'notifications-due', groups.join(' · '))   // (the restore 2026-10-31, a deliberate change — R-09)
     await shot(p, 'phone-bell')
     await p.goto(`${BASE}/leads/${SERENA}`); await ready(p)
     const row = p.getByTestId('next-follow-up')
@@ -400,9 +394,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.locator('[data-notifications-tile]').first().click()
     await page.getByTestId('notifications-panel').waitFor(); await page.waitForTimeout(1200)
     const groups = await page.locator('[data-testid="notifications-panel"] section').evaluateAll((ss) => ss.map((s) => s.getAttribute('data-testid')))
-    /* (the calm UI build 2026-10-27, a deliberate change — 1-20) the Due rows rest under their fold: opened, so "nothing late" is read on the rows too */
-    const quietFold = page.getByTestId('notifications-due-fold')
-    if (await quietFold.count() && (await quietFold.getAttribute('aria-expanded')) !== 'true') { await quietFold.click(); await page.waitForTimeout(400) }
+    /* (the restore 2026-10-31, a deliberate change — R-09) the Due rows are in sight under their head — no fold to open */
     const lateRows = await page.locator('[data-testid="notifications-due"] [data-late]').count()
     ok('g-bell with nothing late, the Notices come first', lateRows === 0 && groups[0] === 'notifications-notices' && groups.includes('notifications-due'), `${groups.join(' · ')} (late ${lateRows})`)
     await shot(page, 'g-bell-updates-first')

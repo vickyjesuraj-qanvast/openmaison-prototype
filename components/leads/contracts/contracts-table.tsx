@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { Button } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -74,7 +75,7 @@ export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'lead', label: 'Client', track: '180px' },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` */
   { key: 'status', label: 'Status', track: 'minmax(128px, max-content)' },
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
-  { key: 'signedCopy', label: 'Signed copy', track: '142px', hidden: true, tabletHidden: true },   /* (4-26 · W-375) off by default — the same cut file name on every signed row; Column settings brings it back, the row's ⋮ › Signed copy opens it */
+  { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
   { key: 'sent', label: 'Sent', track: '140px' },
   { key: 'updated', label: 'Updated', track: '157px', tabletHidden: true },
 ]
@@ -108,7 +109,7 @@ export function ContractsTable({ contracts, onStatus, onView, onRowMenu, leadOf,
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   /* (P-08 · A-04) the tracks tighten on a touch tablet — the mock's 555 Title floor alone took most of a 768 frame; a dragged width still wins (REG-427) */
   const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
-  const tracks = gridTemplateFor(tabletColumns, colWidths, undefined, ACTIONS_TRAIL.kebab)   // (the calm UI build, 4-46) the ⋮ alone at every width
+  const tracks = gridTemplateFor(tabletColumns, colWidths, undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-220) View + ⋮ at a desk again; a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow)
   const D = useColumnDrag(columns, onReorder)   /* drag a head to reorder (REG-462) */
@@ -315,10 +316,14 @@ function ContractRowView({
       </div>
       <div className={`${styles.cell} ${styles.colUpdated} ${L.pinned('updated') ? styles.pin : ''}`} role="cell" data-col="updated" data-pin-edge={L.edge('updated') || undefined} style={L.style('updated')}><DateTip at={contract.updatedAt ?? contract.createdAt} /></div>
 
-      {/* Row hover actions — not mocked for Contracts; the Quotes "Hover button" (910:36644 / 910:36709) copied. (The calm UI build 2026-10-27,
-          4-46 · T-02, as Quotes) the ⋮ alone: the title opens, so the hover View — which parked over the Sent / Signed cells — left. */}
+      {/* Row hover actions — not mocked for Contracts; the Quotes "Hover button" (910:36644 / 910:36709) copied:
+          View + kebab, level-1 shadow, right 24, vertically centred in the 68 row. (The restore 2026-10-31, R-220) View is back, as before the
+          calm build; ≤1024 it steps out (the title opens, and so does the ⋮'s Open). */}
       <span className={styles.actions} data-open={menuOpen || undefined}>
         <span className={styles.actionsInner}>
+        <span className={styles.float}>
+          <Button variant="primary" appearance="outlined" onPress={() => onView(contract)}>View</Button>
+        </span>
         <span className={styles.menuWrap} ref={kebab}>
           <span className={styles.float}>
             <Tooltip label="More actions" disabled={menuOpen}>

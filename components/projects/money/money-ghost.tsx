@@ -67,7 +67,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
       </StatTiles>
       <div className={styles.listSwitch}><Slot kind="btn" w={220} /></div>   {/* (the calm UI build 2026-10-27, 3-08) the segmented switch */}
       <div className={styles.lists} data-show="billing">
-        <Section list="billing" title="Client payments" help="How client payments work" rows={4} tools={2} phone={{ card: 150, lines: 4 }} cols={[
+        <Section list="billing" title="Client payments" help="From the signed quote’s payment schedule — each payment bills its share of the contract value, GST included." rows={4} tools={2} phone={{ card: 150, lines: 4 }} cols={[
           { basis: 170, grow: 220, head: 40, cell: stack([72, 96, 104, 84]) },
           { basis: 124, grow: 150, head: 52, cell: stack([84, 84, 84, 84]) },
           { basis: 190, grow: 260, head: 48, cell: (r) => ({ slot: 'chip', w: cycle([44, 44, 64, 44], r) }) },

@@ -34,9 +34,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   const snack = () => p.locator('[role="status"][aria-live="polite"]').last()
   const wizard = () => p.locator('[role="dialog"][aria-label="Move stage"]')
   const primary = () => p.locator('[data-testid="header-primary"] button')
-  /* (the calm UI build 2026-10-27, a deliberate change — audit 2-05) the locked Convert to Project left the header: its handle and its refusal are
-     the Stage ▾ menu's Won row now */
-  const locked = () => p.locator('[role="menu"] [data-testid="convert-locked"]')
+  /* (the restore 2026-10-31, a deliberate change — R-41) the locked Convert to Project is the header's again, with its handle */
+  const locked = () => p.locator('[data-testid="convert-locked"] button')
   const openStages = async () => { await p.getByRole('button', { name: /^Stage: / }).click(); await p.waitForTimeout(400) }
   const pickStage = async (name) => {
     await p.getByRole('button', { name: /^Stage: / }).click()
@@ -48,11 +47,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   console.log('L6 · Q1 (Convert refusal)')
   await go(`/leads/${L.farah}`)
   ok((await primary().innerText()).trim() === 'Move to Met', 'L6: Contacted lead — the filled primary reads "Move to Met"')
-  ok(await p.locator('[data-testid="header-primary"]').count() === 1 && !(await p.getByRole('button', { name: 'Convert to Project' }).count()), 'L6: no locked Convert beside the primary (the calm UI build 2026-10-27, a deliberate change)')
-  await openStages()
-  ok(await locked().isVisible() && (await locked().getAttribute('aria-disabled')) === 'true', 'L6: Won is locked in Stage ▾ — the Won row carries Convert\'s handle (the calm UI build 2026-10-27, a deliberate change)')
+  ok(await locked().isVisible(), 'L6: Convert to Project stays, outlined and locked (the restore 2026-10-31, a deliberate change)')
   await shot('l6-header-contacted-1440')
-  await locked().click({ force: true })
+  await locked().click()
   await p.waitForTimeout(400)
   ok(/Complete Met and Quote Sent first/.test(await snack().innerText()), 'L6: Convert\'s refusal names the whole path — "Complete Met and Quote Sent first"')
   ok(await snack().getByRole('button', { name: 'Move to Met' }).isVisible(), 'Q1: the refusal carries "Move to Met"')
@@ -70,15 +67,15 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(await p.locator('header button[class*="primary"], [data-testid="header-primary"] button').count() >= 1, 'L6: one filled primary in the header')
 
   await go(`/leads/${L.gerald}`)
-  await openStages(); await locked().click({ force: true }); await p.waitForTimeout(400)
+  await locked().click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) the header's locked Convert again
   ok(/Complete Quote Sent first/.test(await snack().innerText()) && await snack().getByRole('button', { name: 'Move to Quote Sent' }).isVisible(), 'Q1: Met lead — "Complete Quote Sent first" with "Move to Quote Sent"')
 
   // ── L1 · a parked lead: Convert locked; a resume into Won / Quote Sent opens that step ───────────────────────────────
   console.log('L1')
   await go(`/leads/${L.meiling}`)
   ok((await primary().innerText()).trim() === 'Resume at Contacted', 'L1: On Hold lead — the primary is "Resume at Contacted"')
-  /* (the calm UI build 2026-10-27, a deliberate change — 2-05) a parked lead's header has no locked Convert: its primary is the resume itself */
-  ok(!(await p.getByRole('button', { name: 'Convert to Project' }).count()), 'L1: no locked Convert while parked — the primary "Resume at Contacted" is the way on')
+  await locked().click(); await p.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change — R-41)
+  ok(/Resume at Contacted first/.test(await snack().innerText()), 'L1: Convert stays locked while parked — "Resume at Contacted first"')
   await pickStage('Won')
   const confirm = p.locator('[role="alertdialog"], [role="dialog"]').filter({ hasText: 'Resume at Won?' })
   ok(await confirm.isVisible(), 'L1: picking Won asks "Resume at Won?"')
@@ -259,7 +256,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   console.log('L10 (reasons)')
   await go(`/leads/${L.jasmine}`)
   await pickStage('Lost')
-  const lostDlg = p.locator('[role="dialog"]').filter({ hasText: 'Mark as lost' })   // (the calm UI build 2026-10-27, a deliberate change) — 2-29: titled by its verb, no subtitle
+  const lostDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to Lost' })   // (the restore 2026-10-31, a deliberate change) — R-66: the subtitle again (its title and button keep the verb, 2-29)
   ok(await lostDlg.isVisible(), 'L10: Lost dialog opens')
   const reasonVal = (await lostDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim()
   ok(reasonVal === '', 'L10: no Lost reason chosen on arrival')
@@ -268,7 +265,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   await shot('l10-lost-no-reason')
   await lostDlg.getByRole('button', { name: 'Cancel' }).click(); await p.waitForTimeout(300)
   await pickStage('On Hold')
-  const holdDlg = p.locator('[role="dialog"]').filter({ hasText: 'Put on hold' })   // (the calm UI build 2026-10-27, a deliberate change)
+  const holdDlg = p.locator('[role="dialog"]').filter({ hasText: 'Moving to On Hold' })   // (the restore 2026-10-31, a deliberate change) — R-66
   ok((await holdDlg.getByRole('combobox', { name: /Reason/ }).innerText()).trim() === '', 'L10: no On Hold reason chosen on arrival')
   await holdDlg.getByRole('button', { name: 'Put on hold', exact: true }).click(); await p.waitForTimeout(300)
   ok(/Required|required/.test(await holdDlg.innerText()) && sql(`select stage from leads where id='${L.jasmine}'`) === 'Contacted', 'L10: On Hold also asks for a reason — nothing moved')
@@ -276,22 +273,20 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
 
   // ── L7 · Owner is the first assigned member ───────────────────────────────────────────────────────────────────────────
   console.log('L7 · L8')
-  /* (the calm UI build 2026-10-27, a deliberate change — 2-14 · W-582 · W-583) no Owner row: the Members list names its first member — the one
-     the New gate asks for — "in charge"; the rule (the first assigned member, never "You") is what L7 checks */
-  const firstMember = async () => (await p.locator('aside[aria-label="Lead info"] [data-testid="info-members"] > *').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
+  /* (the restore 2026-10-31, a deliberate change — R-44) the Owner row is back above the Members list: the first assigned member, never "You" */
+  const ownerOf = async () => (await p.locator('aside[aria-label="Lead info"] [data-testid="info-owner"]').first().innerText().catch(() => '')).trim()
   await go(`/leads/${L.grace}`)
-  ok(/^James\b.*in charge/.test(await firstMember()), `L7: a lead assigned to James and Sarah — James is in charge, not "You" (${await firstMember()})`)
+  ok((await ownerOf()) === 'James', `L7: a lead assigned to James and Sarah — Owner reads James, not "You" (${await ownerOf()})`)
   await shot('l7-owner-first-assignee')
   await go(`/leads/${L.olivia}`)
-  ok(await p.locator('aside[aria-label="Lead info"] [data-testid="info-members"]').count() === 0 && await p.locator('aside[aria-label="Lead info"]').getByRole('button', { name: 'Assign members' }).count() >= 1, 'L7: nobody assigned — the Members section offers "Assign members"')   // (the calm UI build 2026-10-27, a deliberate change)
+  ok(/^(--|—)$/.test(await ownerOf()) && await p.locator('aside[aria-label="Lead info"]').getByRole('button', { name: 'Assign members' }).count() >= 1, 'L7: nobody assigned — Owner reads the house blank, and the Members section offers "Assign members"')
   // ── L8 · an unknown budget ────────────────────────────────────────────────────────────────────────────────────────────
   await go(`/leads/${L.cheryl}`)
   const headerText = await p.locator('header').first().innerText()
   ok(!/S\$\s?0\b/.test(headerText), 'L8: the header chip never reads "S$ 0"')
   const info = await p.locator('aside[aria-label="Lead info"]').innerText()
-  /* (the calm UI build 2026-10-27, a deliberate change — 2-03) the column shows only rows with a value: an unknown budget is no row at all, and
-     the section's one "Add …" link offers it; never a number */
-  ok(!/Budget[^\n]*\n?\s*S\$\s?0\b/.test(info) && !/Budget \(S\$\)\s*\n?\s*--/.test(info) && await p.locator('[data-testid="info-add-lead"]').count() === 1, 'L8: an unknown budget is no row — the section\'s "Add …" link offers it, never "S$ 0" or "--"')
+  /* (the restore 2026-10-31, a deliberate change — R-46) every row at rest again: an unknown budget reads the house blank, never a number */
+  ok(/Budget\s*\n?\s*(--|—)/.test(info) && !/Budget[^\n]*\n?\s*S\$\s?0\b/.test(info), 'L8: the info column\'s Budget reads the house blank, never "S$ 0"')
   const brief = await p.locator('main, body').first().innerText()
   ok(!/S\$0\b/.test(brief), 'L8: the Maison AI brief never says "S$0"')
   await shot('l8-budget-unknown')
@@ -309,7 +304,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   }
   await p.goto(`${BASE}/leads/${L.farah}`, { waitUntil: 'commit' })
   const g1440 = await ghostBones(p)
-  ok(!g1440.locked, 'Ghost (1440): the Overview ghost draws no locked Convert bone — the header is the pill and the primary (the calm UI build 2026-10-27, a deliberate change)')
+  ok(g1440.locked, 'Ghost (1440): the Overview ghost draws the locked Convert bone between the pill and the primary (the restore 2026-10-31, a deliberate change — R-41)')
   await shot('ghost-overview-1440')
   await p.waitForTimeout(1500)
   const pageLocked = await locked().isVisible()

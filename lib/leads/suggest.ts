@@ -58,9 +58,8 @@ export function suggestMember(lead: SuggestLead, members: SuggestMember[], stats
     if (pref.matched.length) {
       const strong = pref.matched.filter((x) => x.priority === 'must'), soft = pref.matched.filter((x) => x.priority === 'nice')
       const words = (xs: typeof pref.matched) => xs.map((x) => (x.key === 'style' ? `${x.value} style` : x.key === 'area' ? `${x.value} area` : x.value)).join(' & ')
-      /* (the calm UI build 2026-10-27 — audit 2-41, W-393) the studio's words, not the scorer's: "Takes HDB 4-Room leads." — "(must match)" and
-         "(preferred)" were the engine's weights; the order still puts the must-haves first */
-      bits.push(`Takes ${words([...strong, ...soft])} leads.`)
+      /* (the restore 2026-10-31 — R-40) the must-haves and the preferred apart again, as the member set them on Members */
+      bits.push(`Prefers ${[strong.length ? `${words(strong)} (must match)` : '', soft.length ? `${words(soft)} (preferred)` : ''].filter(Boolean).join(', ')} leads.`)
     } else if (!m.leadPreferences) bits.push('No lead preferences set.')
     if (s && (s.projects12m > 0 || s.closeRate > 0)) bits.push(`${s.projects12m} project${s.projects12m === 1 ? '' : 's'} in the last 12 months, ${Math.round(s.closeRate)}% of leads won.`)
     if (s && s.active <= 3) bits.push(`Has room for more (${s.active} open lead${s.active === 1 ? '' : 's'}).`)

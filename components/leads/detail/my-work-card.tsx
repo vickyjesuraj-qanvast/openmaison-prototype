@@ -6,7 +6,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import type { LeadTask } from '@/lib/db/schema'
-import { displayDue, displayTime, hasTime, isDueToday, isOverdue, overdueWords } from '@/lib/format'
+import { displayDayMonth, displayDue, displayTime, hasTime, isDueToday, isOverdue, overdueWords } from '@/lib/format'
 import { Card, CardEmpty, CardRule } from './card'
 import styles from './my-work-card.module.css'
 
@@ -57,13 +57,20 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
     : undefined
 
   /* (the calm UI build 2026-10-27, 2-28 · W-269) "Open tasks": the card lists every open task on the record, not the viewer's (it read "MY TASKS"
-     over James's and nobody's). Today's date left the head — it was the day, not the tasks'. (The tasks carry no members here, so "1 is yours"
-     waits for the loader to hand them.) (2-04 · 2-23 · W-384 · W-507) Empty: one plain line and ONE outlined "Add a task" — the page's filled
-     button is its header's (T-03); the marketing line went. */
+     over James's and nobody's). (The tasks carry no members here, so "1 is yours" waits for the loader to hand them.) (2-04 · 2-23 · W-384 ·
+     W-507) Empty: ONE outlined "Add a task" — the page's filled button is its header's (T-03).
+     (the restore 2026-10-31, R-100 · R-101) Today's date in the head ("· 27 Oct", the mock's 858:24989) and the empty card's line under its title
+     ("Stay organised — …", 858:24171) are back. */
   return (
     <Card
       title="Open tasks"
       headGap={8}
+      meta={(
+        <span className={styles.headMeta} data-testid="my-work-date">
+          <span>·</span>
+          <span>{displayDayMonth(new Date(now))}</span>
+        </span>
+      )}
       metaRight={metaRight}
       onOpen={onOpenTab}
       openLabel="Open the tasks"
@@ -75,7 +82,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
           width={140}
           height={107}
           title="No tasks yet"
-          body=""
+          body="Stay organised — track, prioritise, and complete everything from one place."
           gap={20}
           actions={(
             <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={(e) => onCreate(e.target as HTMLElement)}>

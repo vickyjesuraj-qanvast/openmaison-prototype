@@ -37,16 +37,16 @@ export const dropFile = (l: { files: string[]; fileIds?: string[] }, id: string)
 }
 
 /** The shared frame of one log on the move: "Log n" (the desk's own words) · Auto Fill · delete (when there are several); the fields under it. */
-function MoveLogFrame({ index, count, onAutoFill, onDelete, note, children }: {
+function MoveLogFrame({ index, onAutoFill, onDelete, note, children }: {
   index: number
-  /** (the calm UI build 2026-10-27 — 2-30) "Log 1" only names a log among two or more */
+  /** (the calm UI build 2026-10-27 — 2-30) how many logs the step holds — (the restore 2026-10-31 — R-65) the head names "Log 1" whatever it is */
   count: number
   onAutoFill: () => void; onDelete?: () => void; note: string | null; children: ReactNode
 }) {
   return (
     <section className={styles.log} data-testid={`move-log-${index}`}>
       <div className={styles.logHead}>
-        <span className={styles.logTitle}>{count > 1 ? `Log ${index + 1}` : ''}</span>
+        <span className={styles.logTitle}>{`Log ${index + 1}`}</span>   {/* (the restore 2026-10-31 — R-65) "Log 1" on a step's only log again */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <LinkButton leading={<img src="/figma-assets/brief-sparkle.svg" alt="" />} onClick={onAutoFill} ariaLabel="Auto fill from a chat or an email">Auto fill</LinkButton>
         {onDelete ? (

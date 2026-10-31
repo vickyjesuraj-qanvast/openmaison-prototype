@@ -136,7 +136,7 @@ export function MeetingsView({ data }: { data: HangoutView }) {
           {today && !data.viewer.runs && !data.viewer.shiftsToday.length ? <p className={styles.help} data-testid="hangout-chats-why">Only the designers on today’s shifts, an Owner or an Admin start and end the chats — an Owner or an Admin adds you on the Plan.</p> : null}
           {list.length === 0 ? <p className={styles.help}>{scope === 'mine' ? 'No chats are yours here.' : 'Nothing here right now.'}</p> : (
             <div className={own.list} data-kb-list="hangout-chat" data-testid="hangout-chat-list">
-              {list.map((r) => <ChatCard key={r.id} r={r} data={data} here={here} busy={busy === r.id} next={r.id === nextId} scope={scope} onStart={() => start(r)} onEnd={() => setEnding({ row: r, edit: false })} onEdit={() => setEnding({ row: r, edit: true })}
+              {list.map((r) => <ChatCard key={r.id} r={r} data={data} here={here} busy={busy === r.id} next={r.id === nextId} onStart={() => start(r)} onEnd={() => setEnding({ row: r, edit: false })} onEdit={() => setEnding({ row: r, edit: true })}
                                          onTake={() => take(r)} onGive={(id, name) => give(r, id, name)} onCancel={() => { void cancel(r) }} />)}
             </div>
           )}
@@ -153,12 +153,10 @@ export function MeetingsView({ data }: { data: HangoutView }) {
   )
 }
 
-function ChatCard({ r, data, here, busy, next, scope, onStart, onEnd, onEdit, onTake, onGive, onCancel }: {
+function ChatCard({ r, data, here, busy, next, onStart, onEnd, onEdit, onTake, onGive, onCancel }: {
   r: HangoutMeetingRow; data: HangoutView; here: string; busy: boolean; onStart: () => void; onEnd: () => void; onEdit: () => void; onTake: () => void; onGive: (memberId: string, name: string) => void; onCancel: () => void
   /** (the calm UI build 2026-10-27, 2-26) the screen's one filled press */
   next: boolean
-  /** the chip the list is filtered by — a card doesn't repeat it as its tag */
-  scope: ChatScope
 }) {
   const router = useRouter()
   const [menu, setMenu] = useState(false)
@@ -190,8 +188,8 @@ function ChatCard({ r, data, here, busy, next, scope, onStart, onEnd, onEdit, on
             <span className={styles.whoText}>
               <span className={styles.nameRow}>
                 {r.canOpen ? <Link href={leadHref} className={`${styles.nameLink} ${own.name}`} data-kb-open data-testid="chat-name">{r.leadName}</Link> : <span className={own.name} data-testid="chat-name">{r.leadName}</span>}
-                {/* (the calm UI build 2026-10-27, 2-26 · T-04) the chip above already says Waiting / On now / Done — no tag that repeats it */}
-                {scope === 'waiting' || scope === 'on' || scope === 'done' ? null : <MetaChip color={tone}>{r.word}</MetaChip>}
+                {/* (the restore 2026-10-31, R-79) every card wears its status, whichever chip the list is on */}
+                <MetaChip color={tone}>{r.word}</MetaChip>
               </span>
               <span className={styles.whoLine} data-testid="chat-facts">{facts}</span>
             </span>

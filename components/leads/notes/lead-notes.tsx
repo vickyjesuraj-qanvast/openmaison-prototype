@@ -141,10 +141,8 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      the list, the selected row drops out, the fallback below picks another, and the caret was stolen out of the
      search box mid-word. So intent, not mounting, decides. */
   const [mayFocusEditor, setMayFocusEditor] = useState(true)
-  /* (the calm UI build 2026-10-27 — 2-46) On a phone and a tablet held upright the note composer opens from New › Note (the toolbar's +) and
-     closes once its note is saved — it no longer sits docked under the list on every visit, taking a quarter of the screen. A note being
-     typed keeps it open (nothing typed is ever hidden). The desk's pane is untouched. */
-  const [composerOpen, setComposerOpen] = useState(false)
+  /* (the restore 2026-10-31 — R-63) On a phone and a tablet held upright the note composer is docked at the tab's foot again, ready to type on
+     every visit (995:23383, REG-381 · 402) — the calm build had folded it behind New › Note. */
 
   /* ── overlays ── */
   const [deleting, setDeleting] = useState<{ id: string; kind: NoteKind } | null>(null)
@@ -225,7 +223,6 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const startDraft = useCallback((kind: NoteKind) => {
     const at = Date.now()
     setDraft((prev) => (prev && draftDirty(prev) ? prev : freshDraft(kind, at)))
-    if (kind === 'note') setComposerOpen(true)   // (2-46) a phone's composer opens from New › Note
     setSelectedId(DRAFT_ID)
     /* (REG-347) ≤767 the pane takes the screen, as select() does — without it New ▾ looked inert. (calm build triage 2026-10-28, a bug fix)
        Not for a phone's or an upright tablet's NOTE draft: that draft is the composer, never the pane (REG-402). Left on, `mobilePane` opened
@@ -265,8 +262,6 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
        (REG-402) Not on a phone: there the pristine draft is the empty composer, which stays where it is drawn —
        dropping it would only make the render-phase adjust above mint another one on the very next render. */
     if (id !== DRAFT_ID && notes.length && !sheetLayout) setDraft((prev) => (prev && !draftDirty(prev) ? null : prev))
-    /* (2-46) a phone: an untouched composer folds away once another item is opened — the + opens it again */
-    if (id !== DRAFT_ID && sheetLayout && draft && !draftDirty(draft)) setComposerOpen(false)
   }
   const change = (id: string, patch: Partial<NoteDraft>) => {
     if (id === DRAFT_ID) { setDraft((prev) => (prev ? { ...prev, ...patch } : prev)); return }
@@ -513,7 +508,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      already exists opens it in a sheet instead (below) — the composer used to take it, which put the note's text
      in a 190px strip while the row it came from sat above it, unchanged. That is the "opens the details in a
      weird way" the owner hit (2026-09-08). */
-  const composerDraft = sheetLayout && draft?.kind === 'note' && (composerOpen || draftDirty(draft)) ? draft : null
+  const composerDraft = sheetLayout && draft?.kind === 'note' ? draft : null   /* (the restore 2026-10-31 — R-63) docked at rest again */
   /* An EXISTING note, opened as a sheet — the contact log's treatment (REG-380), for the same reason. */
   const noteInSheet = sheetLayout && selectedId !== null && selectedId !== DRAFT_ID && selected?.kind === 'note' && mobilePane
   const noteSheetId = noteInSheet ? selectedId : null
@@ -707,7 +702,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
             </span>
             {/* The mock's hairline between the tools and Save (995:23429), drawn by the gap itself. */}
             <span className={styles.composerRule} aria-hidden />
-            <Button onPress={() => { void save(DRAFT_ID); setComposerOpen(false) }} isDisabled={savingId === DRAFT_ID || !draftDirty(composerDraft)}>Save</Button>
+            <Button onPress={() => { void save(DRAFT_ID) }} isDisabled={savingId === DRAFT_ID || !draftDirty(composerDraft)}>Save</Button>
           </div>
         </div>
       ) : null}

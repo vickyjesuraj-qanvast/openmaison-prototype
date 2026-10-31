@@ -443,7 +443,7 @@ export function LeadFormModal({
       </Dialog>
       {/* (Leads on the move, L3 — P-08 · A-20) The safe answer is the filled one: Open existing lead. "Create anyway" steps back to the outlined
           button — the one-thumb default used to make the duplicate. */}
-      <Dialog open={!!dup} onClose={() => setDup(null)} title="Already in your leads" width={400} size="form" alert nested portal
+      <Dialog open={!!dup} onClose={() => setDup(null)} title={dup?.matchedOn === 'email' ? 'A lead with this email already exists' : 'A lead with this phone already exists'} width={400} size="form" alert nested portal
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => { setDup(null); void persist() }} data-testid="duplicate-create-anyway">Create anyway</Button>
                        <Button onPress={() => { const id = dup?.id; setDup(null); if (id) openInNewTab(id) }} data-testid="duplicate-open-existing">Open existing lead</Button></>}>
         {dup ? <p className={styles.dupText} data-testid="duplicate-lead"><b>{dup.name}</b> · {phoneTyped(dup.phone)}{dup.email ? ` · ${dup.email}` : ''} · {dup.stage}</p> : null}
@@ -497,7 +497,8 @@ export function LeadFormModal({
   ) : null
   const addressField = (
     <div className={styles.fieldWrap} data-field="propertyAddress">
-      <TextField label="Property address" value={data.propertyAddress} onChange={set('propertyAddress')} trailingIcon={null} />   {/* (the calm UI build — W-592) the label says it; its helper named it a third way */}
+      <TextField label="Property address" value={data.propertyAddress} onChange={set('propertyAddress')} trailingIcon={null} />
+      <span className={styles.helper}>Client project address.</span>   {/* (the restore 2026-10-31 — R-38) the helper under the field again */}
     </div>
   )
   /* (REG-607, parity Q-12) 1.0's Area / District — Singapore's five regions; it also feeds the members' lead preferences. */

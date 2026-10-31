@@ -67,7 +67,7 @@ export function ScheduleTemplatesGallery({ data, from, folders = [] }: { data: S
          cards apart, so the weeks are never the words cut off */
       meta={(t) => `${plural(t.items.length, 'milestone')} · ${weeks(t.span)}${t.presetKey ? ' · ready-made' : ''}`}
       usage={(t) => (t.usedBy === 0 ? 'No schedule started from it yet' : `${plural(t.usedBy, 'schedule')} started from it`)}
-      foot={(t) => (t.usedBy ? `${plural(t.usedBy, 'schedule')} started from it` : ' ')}   /* (4-36 · W-049) nothing until it is used; edited and by whom are the list's Updated · Updated by */
+      /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage (none yet too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : plural(t.usedBy, 'schedule'))}
       columns={[
         { key: 'milestones', label: 'Milestones', track: '160px', sortable: (t) => t.items.length, cell: (t) => <span>{t.items.length}</span> },

@@ -112,13 +112,13 @@ export function TrialXray({ initial, open }: { initial: TrialWork; open: Partial
         {reading ? <TrialReading reading={reading} onAnother={() => setGate(XRAY_WORDS.gate)} /> : (
           <section className={x.block} aria-label="Compare two quotes" data-testid="trial-xray-setup">
             <div className={xw.grid}>
-              {/* (the calm UI build 2026-10-27, 6-14 · W-061 — the studio's X-Ray, mirrored) each field labelled once: the box's title carries it, no
-                  capitals caption over it; the caption stays over Your quote's two choices only, where it names the choice */}
+              {/* (the restore 2026-10-31, R-349 — the studio's X-Ray, mirrored) the caption over each field, as before the calm UI build */}
               <div className={xw.side}>
+                <span className={xw.eyebrow}>{XRAY_WORDS.theirs}</span>
                 {tile('other', XRAY_WORDS.theirs)}
               </div>
               <div className={xw.side}>
-                {work.read ? <span className={xw.eyebrow}>{XRAY_WORDS.yours}</span> : null}
+                <span className={xw.eyebrow}>{XRAY_WORDS.yours}</span>
                 {/* (the calm UI build, T-01) a quote's lines are items, in the read note below */}
                 {work.read ? <Chips label={XRAY_WORDS.yours} options={[{ value: READ, label: XRAY_WORDS.fromRead(work.read.count) }, { value: FILE, label: 'Upload a file' }]} value={useRead ? READ : FILE} onChange={(v: string) => setUseRead(v === READ)} testId="trial-xray-use-read" /> : null}
                 {useRead && work.read ? <p className={x.fine} data-testid="trial-xray-read-note">{work.read.file} · {work.read.count} {work.read.count === 1 ? 'item' : 'items'}</p> : tile('yours', 'Your quote')}

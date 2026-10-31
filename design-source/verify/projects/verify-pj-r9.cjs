@@ -281,28 +281,10 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     ok(await s.locator('[data-card="portal-sections"] input[type="checkbox"]').first().isDisabled() && await s.locator('[data-card="portal-welcome"] input').isDisabled() && await s.locator('[data-testid="portal-welcome-save"]').count() === 0, 'a Designer reads What clients can see and the welcome line — no switch, no Save')
     sql(`update members set is_you = case id when 'dane' then 1 else 0 end`)
 
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-36) at a desk the bar is the phone's five: Home · Schedule · Updates · Payments and More ▾,
-     the rest in its menu — a section is "in the bar" when it is either */
-  const deskSections = async (pg) => {
-    const bar = await pg.locator('[data-testid="portal-nav"]').innerText()
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return bar
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const rows = await pg.locator('[data-testid="portal-nav-more-row"]').allInnerTexts()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return `${bar}\n${rows.join('\n')}`
-  }
-  const deskHas = async (pg, key) => {
-    if (await pg.locator(`[data-testid="portal-nav"] a[data-key="${key}"]`).isVisible()) return true
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return false
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const there = await pg.locator(`[data-testid="portal-nav-more-row"][data-key="${key}"] [role="menuitem"]`).isVisible()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return there
-  }
     // ── Desk and phone looks ──────────────────────────────────────────────────────────────────────────────────────────
     const D = await desk(); const d = await D.newPage(); watch(d, 'ben-desk')
     await signIn(d, PHONE.ben)
-    ok(await deskHas(d, 'designs') && await d.locator('[data-testid="portal-bell"]').isVisible(), 'at a desk: Designs in the bar (under More ▾ — the calm UI build 2026-10-27, a deliberate change), the bell beside his name')
+    ok(await d.locator('[data-testid="portal-nav"] a[data-key="designs"]').isVisible() && await d.locator('[data-testid="portal-bell"]').isVisible(), 'at a desk: Designs in the bar, the bell beside his name (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)')
     await openBell(d)
     ok(await d.locator('[data-testid="portal-bell-panel"]').isVisible() && await noOverflow(d), 'the bell opens under itself')
     await shot(d, 'bell-1440')

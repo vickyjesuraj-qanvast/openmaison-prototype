@@ -112,8 +112,8 @@ const ROUTES = [
   { key: 'co-materials', path: '/company/materials', blocks: GALLERY, max: 2, screens: 1 },
   ...['todo', 'money-in', 'money-out', 'vendors', 'accounting'].map((k) => ({ key: `co-fin-${k}`, path: `/company/finance/${k}`, blocks: FIN, max: 1, screens: 1 })),
   { key: 'co-fin-commissions', path: '/company/finance/commissions', blocks: ['stat-tile.tile'], max: 2, screens: 1 },
-  /* (the calm UI build 2026-10-27, a deliberate change) Reports › Leads' bar is the one pick bar (report + period pills, 5-19 · 5-20): insights-view.pickBar */
-  ...['leads', 'projects'].map((k) => ({ key: `co-rep-${k}`, path: `/company/reports/${k}`, blocks: ['insights-view.pickBar' /* (the calm UI build 2026-10-27, a deliberate change) R-B3-1: Projects' bar is the same pick bar */, 'stat-tile.tile'], max: 2, screens: 1 })),
+  /* (the restore 2026-10-31, a deliberate change) Reports › Leads' and › Projects' bar is the range chips' bar again (R-298): insights-view.bar */
+  ...['leads', 'projects'].map((k) => ({ key: `co-rep-${k}`, path: `/company/reports/${k}`, blocks: ['insights-view.bar', 'stat-tile.tile'], max: 2, screens: 1 })),
   { key: 'co-rep-finance', path: '/company/reports/finance', blocks: ['books.block', 'books.head', 'stat-tile.tile'], max: 2, screens: 1 },
   { key: 'profile', path: '/profile', blocks: ['profile-view.card', 'profile-view.cardHead'] },
 ]
@@ -208,17 +208,14 @@ const ROUTES = [
       ok(!(await dlg.isVisible()), 'saved, the form closes')
       ok(await ft.getByTestId('custom-field').filter({ hasText: PROBE_FIELD }).count() === 1 && sql(`select count(*) from lead_custom_fields where label='${PROBE_FIELD}'`) === '1', 'and the new field is a row, on the record')
       ok(/definition-list-module__/.test(await ft.evaluate((e) => e.className).catch(() => '')), 'Settings › Custom fields is the definitions list')
-      await ft.getByRole('button', { name: `More options for ${PROBE_FIELD}` }).click(); await settle(p, 400)   // (the calm UI build 2026-10-27, a deliberate change) 5-30: Delete is the row's ⋮
-      await p.getByRole('menuitem', { name: `Delete ${PROBE_FIELD}` }).click(); await settle(p, 500)
+      await ft.getByRole('button', { name: `Delete ${PROBE_FIELD}` }).click(); await settle(p, 500)   // (the restore 2026-10-31, a deliberate change) R-266: the row's four tools again (the house list, RS1)
       await p.getByRole('dialog', { name: 'Delete this field?' }).getByRole('button', { name: 'Delete' }).click(); await settle(p, 1600)
       ok(sql(`select count(*) from lead_custom_fields where label='${PROBE_FIELD}'`) === '0', 'its remove asks first, then the row goes')
       await go(p, '/company/questionnaire', 1800)
       const bt = p.getByRole('table', { name: 'Questions' })
       ok(/definition-list-module__/.test(await bt.evaluate((e) => e.className).catch(() => '')), 'Company › Questionnaire’s bank is the same list')
-      /* (the calm UI build 2026-10-27, a deliberate change) 5-30: the tools are the row's ⋮ — its rows keep the quoted names */
-      await bt.getByRole('button', { name: /^More options for “/ }).first().click(); await settle(p, 400)
-      ok(await p.getByRole('menuitem', { name: /^Delete “/ }).count() > 0 && await bt.getByTestId('bank-question-handle').count() > 0, 'a question keeps its quoted names and its handle')
-      await p.keyboard.press('Escape'); await settle(p, 300)
+      ok(await bt.getByRole('button', { name: /^Delete “/ }).count() > 0 && await bt.getByTestId('bank-question-handle').count() > 0, 'a question keeps its quoted names and its handle')   // (the restore 2026-10-31, a deliberate change) R-266
+      ok(/Customise the questions clients answer about their project/.test(await p.locator('section[aria-labelledby="bank-title"]').innerText()) && await p.getByTestId('bank-how').count() === 0, 'the card says its whole help again, no fold')   // (the restore 2026-10-31, a deliberate change) R-265
       await p.getByRole('button', { name: 'New question' }).click(); await settle(p, 600)   // (the calm UI build 2026-10-27, a deliberate change) the page's create, in its header (5-29)
       const qd = p.getByRole('dialog', { name: /^(Add|New) question$/ })
       await qd.getByRole('button', { name: 'Add', exact: true }).click(); await settle(p, 400)

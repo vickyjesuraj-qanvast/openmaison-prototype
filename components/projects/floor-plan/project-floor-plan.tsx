@@ -2,20 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Button } from '@/components/ds'
+import { Button, Switch } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Dialog } from '@/components/om/dialog'
 import { EmptyState } from '@/components/om/empty-state'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
-import { ScopePill } from '@/components/om/scope-pill'
+import { MetaChip } from '@/components/om/meta-chip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { useSheetLayout } from '@/components/om/sheet'
-import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { uploadPicked } from '@/components/leads/files/upload-picture'
 import { PhotoViewer } from '@/components/portal/project/photo-viewer'
@@ -81,9 +81,6 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   const [pen, setPen] = useState<{ color: string | null; weight: 1 | 2 | 3; dashed: boolean }>({ color: null, weight: 2, dashed: false })
   const [layer, setLayer] = useState('general')
   const [filter, setFilter] = useState<MarkFilter>(ALL_MARKS)
-  /* (the calm UI build 2026-10-27, 3-28 · 3-08) whose marks, the trades shown and the fixed ones — one pill, "Show: Both · All trades ▾" */
-  const [showOpen, setShowOpen] = useState(false)
-  const showRef = useRef<HTMLSpanElement>(null)
   const [undo, setUndo] = useState<UndoStep[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [adding, setAdding] = useState<false | 'upload' | 'files'>(false)
@@ -313,21 +310,18 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
           : plans.length > 1 ? { tone: 'changes' as const, icon: 'pending', text: `Waiting on ${client.first} to confirm which layout to build`, sub: null, action: null }
             : { tone: 'changes' as const, icon: 'pending', text: `Waiting on ${client.first} to confirm the layout on their portal`, sub: null, action: null }
 
-  /* (the calm UI build 2026-10-27, 3-28) the trades the plan's marks are on, for the Show pill */
-  const allLayers = LAYERS.filter((l) => counts.has(l.key))
-  const shownLayers = allLayers.filter((l) => !filter.hidden.includes(l.key))
   const actions = { onOpen: setSelected, onStatus: status, onDelete: (m: MarkView) => { void remove(m) }, onComment: comment, onTask: toTask, onVariation: toVariation, onLayer: toLayer,
     onPhoto: (src: string, name: string) => setViewing({ photos: [{ id: src, src, name }], i: 0 }) }
   const canvasMarks = shown.map((m) => ({ id: m.id, tool: m.tool, shape: m.shape, side: m.side, status: m.status, mine: m.mine }))
 
   return (
     <div className={styles.tab} data-testid="project-floor-plan">
-      <div className={styles.bar} data-views={views ? '' : undefined}>   {/* (W3-13) ≤374 the views take the first line, the tools the second */}
+      <div className={styles.bar} data-views={views ? '' : undefined} data-main={!first && plan?.isMain ? '' : undefined}>   {/* (W3-13) ≤374 the views take the first line, the tools the second — (the restore 2026-10-31) on a phone too when the Main plan tag would squeeze them */}
         {views ?? <h2 className={styles.title}>{plan ? plan.name : 'Floor plan'}</h2>}
         {first ? null : (
           <div className={styles.actions}>
-            {/* (the calm UI build 2026-10-27, 3-28 · T-04) no "Main plan" tag: with one plan it says nothing, with several the plan's own chip says
-                "· Main" */}
+            {/* (the restore 2026-10-31, R-140) the "Main plan" tag beside the actions again */}
+            {plan?.isMain ? <MetaChip icon="star">Main plan</MetaChip> : null}
             {mayAct ? (phone
               /* (the calm UI build 2026-10-27, 3-12 · W-474) one create grammar on every tab: "New plan" */
               ? <Tooltip label="New plan" shortcut="create"><IconButton icon="add" label="New plan" variant="primary" onClick={() => setAdding('upload')} data-kb="create" data-testid="plan-add" /></Tooltip>
@@ -391,36 +385,18 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
               </div>
               <aside className={styles.rail} aria-label="Marks">
                 <div className={styles.filter} data-testid="plan-filter">
-                  <span ref={showRef} className={styles.anchor} data-testid="plan-show">
-                    <ScopePill label={`Show: ${filter.who === 'both' ? 'Both' : filter.who === 'studio' ? 'Studio' : client.first} · ${shownLayers.length === allLayers.length ? 'All trades' : shownLayers.length === 1 ? shownLayers[0]!.label : `${shownLayers.length} of ${allLayers.length} trades`}`}
-                               open={showOpen} scoped={filter.who !== 'both' || !filter.resolved || filter.hidden.length > 0} onClick={() => setShowOpen((o) => !o)} />
-                  </span>
-                  <PortalMenu open={showOpen} anchor={showRef} onClose={() => setShowOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle="Show">
-                    <DropdownLabel>Whose marks</DropdownLabel>
-                    <span className={styles.menuRow} data-testid="plan-who">
-                      {([['both', 'Both'], ['studio', 'Studio'], ['client', client.first]] as [Who, string][]).map(([v, l]) => (
-                        <DropdownItem key={v} role="menuitemradio" checked={filter.who === v} onSelect={() => setFilter({ ...filter, who: v })}>{l}</DropdownItem>
-                      ))}
-                    </span>
-                    {allLayers.length > 1 ? (
-                      <>
-                        <DropdownDivider />
-                        <DropdownLabel>Trades</DropdownLabel>
-                        <span className={styles.menuRow} data-testid="plan-layers">
-                          {allLayers.map((l) => {
-                            const on = !filter.hidden.includes(l.key)
-                            return <DropdownItem key={l.key} role="menuitemcheckbox" checked={on} meta={String(counts.get(l.key) ?? 0)}
-                                                 onSelect={() => setFilter({ ...filter, hidden: on ? [...filter.hidden, l.key] : filter.hidden.filter((x) => x !== l.key) })}>{l.label}</DropdownItem>
-                          })}
-                        </span>
-                      </>
-                    ) : null}
-                    <DropdownDivider />
-                    {/* (the calm UI build 2026-10-27, W-372) "fixed" — the word the client reads too */}
-                    <span className={styles.menuRow} data-testid="plan-resolved">
-                      <DropdownItem role="menuitemcheckbox" checked={filter.resolved} onSelect={() => setFilter({ ...filter, resolved: !filter.resolved })}>Show fixed marks</DropdownItem>
-                    </span>
-                  </PortalMenu>
+                  {/* (the restore 2026-10-31, R-139) whose marks, the fixed ones and the trades with their counts on the rail again (the calm build's
+                      "Show: … ▾" pill is gone); (the calm UI build 2026-10-27, W-372) "fixed" — the word the client reads too */}
+                  <Chips label="Whose marks" options={[{ value: 'both', label: 'Both' }, { value: 'studio', label: 'Studio' }, { value: 'client', label: client.first }]} value={filter.who} onChange={(v) => setFilter({ ...filter, who: v as Who })} testId="plan-who" />
+                  <label className={styles.switchRow}>
+                    <Switch size="sm" isSelected={filter.resolved} onChange={(v: boolean) => setFilter({ ...filter, resolved: v })} aria-label="Show fixed marks" />
+                    <span className={styles.switchText}><span>Show fixed marks</span></span>
+                  </label>
+                  {counts.size > 1 ? (
+                    <ChipRail label="Layers"><Chips multiple label="Layers shown" options={LAYERS.filter((l) => counts.has(l.key)).map((l) => ({ value: l.key, label: `${l.label} ${counts.get(l.key)}` }))}
+                                                     value={LAYERS.filter((l) => counts.has(l.key) && !filter.hidden.includes(l.key)).map((l) => l.key)}
+                                                     onChange={(v) => setFilter({ ...filter, hidden: LAYERS.filter((l) => !v.includes(l.key)).map((l) => l.key) })} testId="plan-layers" /></ChipRail>
+                  ) : null}
                   <span className={styles.markLine}>{shown.length === marks.length ? `${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}` : `${shown.length} of ${marks.length} marks`}</span>
                 </div>
                 <PointsCard groups={points.groups} total={points.total} narrowed={narrowed} />

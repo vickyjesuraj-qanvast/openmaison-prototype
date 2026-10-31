@@ -19,7 +19,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Dropzone, FieldError } from '@/components/leads/move-stage/fields'
-import { setCountPref, useFlagPref } from '@/lib/prefs'
+import { useFlagPref } from '@/lib/prefs'
 import { fromLabel, withFrom } from '@/lib/nav'
 import { useSearchTarget } from '@/components/shell/search-focus'
 import { SlashSlot } from '@/components/om/slash-slot'
@@ -35,7 +35,7 @@ import { answerLock, usePlanLock } from '@/components/credits/credits-client'
 import { ProLocked } from '@/components/credits/pro-tag'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './xray-workspace.module.css'
-import { DROP_HELP, RECENTS_HEAD, SETUP_WORDS, XRAY_COUNT_KEY, XRAY_INTRO } from './intro-copy'   // (pending modules S19 · S21) the intro's and the setup's words, shared with its ghost
+import { DROP_HELP, RECENTS_HEAD, SETUP_CAPTIONS, SETUP_WORDS, XRAY_INTRO } from './intro-copy'   // (pending modules S19 · S21) the intro's and the setup's words, shared with its ghost
 
 type Mode = 'lead' | 'upload'
 export type Side = { file: File; read: SideRead | null }
@@ -108,12 +108,10 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
   const xrayLock = usePlanLock('quote_xray')   // (pending modules S19) Quote X-Ray is Pro
   const snackbar = useSnackbar()
   const [introHidden, setIntroHidden] = useFlagPref('om.xray.introHidden', false)
-  /* (the calm UI build 2026-10-27, 6-10 — T-05) the how-it-works box shows on a first run only (no comparison yet), until it is closed; every
-     other visit says what X-Ray is in one line, its three points one press away in a drawer. The count rides to the ghost (REG-708). */
-  const firstRun = data.recents.length === 0
-  const showIntro = !introHidden && firstRun
+  /* (the restore 2026-10-31, R-348) the how-it-works box shows on every visit until it is dismissed, as before the calm UI build; once
+     dismissed, the calm build's one line says what X-Ray is, its three points one press away in a drawer (6-10) */
+  const showIntro = !introHidden
   const [howOpen, setHowOpen] = useState(false)
-  useEffect(() => { setCountPref(XRAY_COUNT_KEY, data.recents.length) }, [data.recents.length])
   const scoped = initialLead ? data.leads.find((l) => l.id === initialLead) ?? null : null
   const liveQuote = (id: string | null, lead: string | null) => (id ? data.quotes.find((q) => q.id === id && (!lead || q.leadId === lead) && q.lineCount > 0) ?? null : null)
   const onlyQuote = (lead: string | null) => { const qs = data.quotes.filter((q) => q.leadId === lead && q.lineCount > 0); return qs.length === 1 ? qs[0]!.id : null }
@@ -308,6 +306,8 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                   {mode === 'lead' ? (
                     <div className={styles.grid}>
                       <div className={styles.side}>
+                        {/* (the restore 2026-10-31, R-349) the captions over each field, as before the calm UI build */}
+                        <span className={styles.eyebrow}>{SETUP_CAPTIONS.lead}</span>
                         {scoped ? lockedLead(scoped) : data.leads.length === 0 ? (
                           /* (sweep S3) nobody to compare for — Who sees leads can leave a Designer with no leads; say so and offer the other way */
                           <div className={styles.noQuote} data-testid="xray-no-leads">
@@ -338,6 +338,7 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                         ) : null}
                       </div>
                       <div className={styles.side}>
+                        <span className={styles.eyebrow}>{SETUP_CAPTIONS.other}</span>
                         {dropzone('other', SETUP_WORDS.other)}
                       </div>
                     </div>
@@ -345,14 +346,17 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
                     <>
                       {linked ? (
                         <div className={styles.side}>
+                          <span className={styles.eyebrow}>{SETUP_CAPTIONS.lead}</span>
                           {lockedLead(linked, scoped ? undefined : () => setUploadLead(null))}
                         </div>
                       ) : null}
                       <div className={styles.grid}>
                         <div className={styles.side}>
+                          <span className={styles.eyebrow}>{SETUP_CAPTIONS.yours}</span>
                           {dropzone('yours', SETUP_WORDS.yours)}
                         </div>
                         <div className={styles.side}>
+                          <span className={styles.eyebrow}>{SETUP_CAPTIONS.other}</span>
                           {dropzone('other', SETUP_WORDS.other)}
                         </div>
                       </div>
@@ -383,12 +387,13 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
               ) : (
                 <ul className={styles.recentList}>
                   {shown.map((r) => {
-                    /* (the calm UI build 2026-10-27, 6-15 · 6-21) the row opens the comparison; Open the quote and Delete sit in its ⋮, as the record's.
-                       Its quote is the one Recent names — the lead's live quote with that number (a deleted or archived one offers no Open). */
+                    /* (the calm UI build 2026-10-27, 6-15) the row opens the comparison; Open the quote and Delete sit in its ⋮, as the record's — and
+                       (the restore 2026-10-31, R-350) the trash at rest again. Its quote is the one Recent names — the lead's live quote with that number
+                       (a deleted or archived one offers no Open). */
                     const number = r.leadName ? r.yourLabel.split(' · ')[0]! : null
                     const quote = number && r.leadId ? data.quotes.find((qq) => qq.leadId === r.leadId && qq.number === number) ?? null : null
                     return (
-                      <RecentRow key={r.id} recent={r} href={withFrom(`/quote-x-ray/${r.id}`, here)} number={number}
+                      <RecentRow key={r.id} recent={r} href={withFrom(`/quote-x-ray/${r.id}`, here)}
                                  onOpenQuote={quote ? () => router.push(withFrom(`/quotes/${quote.id}`, here)) : null}
                                  onDelete={() => { if (xrayLock.locked) { xrayLock.open(); return } setDel({ payload: r, open: true }) }} />
                     )
@@ -431,19 +436,20 @@ function IntroPoints() {
   )
 }
 
-/** (the calm UI build 2026-10-27, 6-15 · 6-21 — T-02) A Recent comparison: the row opens it, its ⋮ holds Open the quote · Delete (the record's
-    ⋮ rows); the meta line reads the quote's number and the day, not the job name. (REG-641, Q-20) Delete is its maker's, an Owner's or an
-    Admin's — refused in the row with the rule. */
-function RecentRow({ recent: r, href, number, onOpenQuote, onDelete }: { recent: XrayData['recents'][number]; href: string; number: string | null; onOpenQuote: (() => void) | null; onDelete: () => void }) {
+/** A Recent comparison: the row opens it; (the restore 2026-10-31, R-350 · R-351) its trash at rest and the meta line's day · sent · quote and
+    job, as before the calm UI build; (the calm UI build 2026-10-27, 6-15) its ⋮ holds Open the quote · Delete (the record's ⋮ rows). (REG-641,
+    Q-20) Delete is its maker's, an Owner's or an Admin's — out of reach for anyone else, and the tooltip (and the ⋮'s row) says who. */
+function RecentRow({ recent: r, href, onOpenQuote, onDelete }: { recent: XrayData['recents'][number]; href: string; onOpenQuote: (() => void) | null; onDelete: () => void }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const label = `${r.leadName ?? r.yourLabel} · vs ${r.otherStudio}`
-  const meta = [number, displayDate(new Date(r.createdAt)), r.sentAt ? `Sent ${displayDate(new Date(r.sentAt))}` : null].filter(Boolean).join(' · ')
+  const meta = `${displayDate(new Date(r.createdAt))}${r.sentAt ? ` · Sent ${displayDate(new Date(r.sentAt))}` : ''}${r.leadName ? ` · ${r.yourLabel}` : ''}`
   return (
     <li className={styles.recent} data-testid="xray-recent">
       <Link href={href} className={styles.recentLink}>
         <span className={styles.recentText}><span className={styles.recentTitle}>{label}</span><span className={styles.recentMeta}>{meta}</span></span>
       </Link>
+      <Tooltip label={r.canDelete ? 'Delete' : COMPARISON_DELETE_RULE}><IconButton icon="delete" label={`Delete ${label}`} size={36} variant="bare" iconSize={20} iconWeight={300} disabled={!r.canDelete} onClick={onDelete} data-testid="xray-recent-delete" /></Tooltip>
       <span ref={anchor} className={styles.recentMenu}>
         <Tooltip label="More options" disabled={open}><IconButton icon="more_vert" label={`More options for ${label}`} size={36} variant="bare" iconSize={20} iconWeight={300} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
       </span>

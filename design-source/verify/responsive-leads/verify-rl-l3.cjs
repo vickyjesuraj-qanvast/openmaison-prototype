@@ -119,8 +119,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const marked = await cards.evaluateAll((els) => els.filter((e) => e.hasAttribute('data-unseen')).map((e) => e.querySelector('[class$="__name"]').textContent.trim()))
     ok(unseenNames.length > 0 && marked.length === unseenNames.length && marked.every((n) => unseenNames.includes(n)), `the new mark sits on the unseen lead(s) only (${marked.join(', ')}) — A-01`)
     const u0 = card(m, unseenNames[0])
-    /* (the calm UI build 2026-10-27, a deliberate change — 2-15, W-272) the band alone says "not opened yet": the NEW tag beside the New stage is gone */
-    ok(await u0.locator('[class*="band"]').count() === 1 && await u0.locator('[class*="nameRow"] > :not([class*="name"])').count() === 0, `${unseenNames[0]} wears the band — no New tag beside the New stage`)
+    /* (the restore 2026-10-31, a deliberate change — R-33) the band and the tag beside the name again, in today's word "Not opened" */
+    ok(await u0.locator('[class*="band"]').count() === 1 && /^Not opened$/i.test((await u0.locator('[class*="nameRow"] > :not([class*="name"])').first().innerText()).trim()), `${unseenNames[0]} wears the band and a Not opened tag`)
     const c0 = card(m, OWNED_NEW)
     const infoItems = await c0.locator('[class*="info"] > span:not([class*="dot"])').count()
     const infoText = (await c0.locator('[class*="info"]').innerText()).replace(/\s+/g, ' ')
@@ -192,10 +192,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const next = m.getByTestId('stage-next-move')
     ok(await next.count() === 1 && (await next.innerText()).trim() === 'Move to Contacted', `the sheet leads with the next move: "${(await next.innerText().catch(() => '')).trim()}" (A-07)`)
     const metRow = m.locator('[role="menu"] button[role="menuitem"]').filter({ hasText: /^Met/ })
-    /* (the calm UI build 2026-10-27, a deliberate change — 2-05 · W-150) a finger still learns why without spending a tap, but the reason the locked
-       rows SHARE is said once, under them — it was printed under each of the three; the rows stay locked, and a reason of a row's own stays in it */
-    const sharedWhy = (await m.getByTestId('stage-shared-why').innerText().catch(() => '')).trim()
-    ok(sharedWhy === 'Complete Contacted first' && !/Complete Contacted first/.test(await metRow.innerText()) && (await metRow.getAttribute('aria-disabled')) === 'true', `the locked rows' shared reason is said once, under them ("${sharedWhy}") — A-06`)
+    /* (the restore 2026-10-31, a deliberate change — R-58) every locked row says why in the row again (the calm build said a shared reason once) */
+    ok(/Complete Contacted first/.test(await metRow.innerText()) && (await metRow.getAttribute('aria-disabled')) === 'true', 'a locked row says why in the row ("Complete Contacted first") — A-06')
     await shot(m, '04-m390-stage-next')
     await tapEl(m, next); await settle(m, 1500)
     const win = m.getByRole('dialog', { name: 'Move stage' })
@@ -313,9 +311,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const T = await touchCtx(768, 1024); const t = await page(T, '768')
     await go(t, '/leads?view=table')
     const row0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').filter({ hasText: OWNED_NEW }).first()
-    /* (the calm UI build 2026-10-27, a deliberate change — 2-06) the row's Edit is its ⋮'s first row (`lead-row-edit`), at every width */
-    await tapEl(t, row0.getByRole('button', { name: /^More actions for/ })); await settle(t, 600)
-    await tapEl(t, t.getByTestId('lead-row-edit')); await settle(t, 900)
+    /* (the restore 2026-10-31, a deliberate change — R-30) the row's own Edit, frozen in view on a touch tablet (it carries `lead-row-edit`) */
+    await tapEl(t, row0.getByRole('button', { name: 'Edit', exact: true })); await settle(t, 900)
     const list = t.getByTestId('edit-short-list')
     const secs = await list.locator('[data-section]').evaluateAll((els) => els.map((e) => e.getAttribute('data-section')))
     ok(JSON.stringify(secs.slice(0, 4)) === JSON.stringify(['contact', 'property', 'budget', 'people']), `the list: ${secs.join(' · ')}`)
@@ -340,9 +337,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const heads = await t.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-col')))
     ok(JSON.stringify(heads) === JSON.stringify(['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']), `the tablet's set: ${heads.join(' · ')} (A-12)`)
     const r0 = t.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
-    const kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
+    const eb = await box(r0.getByRole('button', { name: 'Edit', exact: true })), kb = await box(r0.getByRole('button', { name: /^More actions for/ }))
     const vw = await t.evaluate(() => document.documentElement.clientWidth)
-    ok(kb.r <= vw && await hitIn(t, kb.cx, kb.cy, 'button[aria-label^="More actions"]'), 'the ⋮ (Edit its first row) stands in view at the row\'s right, unscrolled (A-13)')   // (the calm UI build 2026-10-27, a deliberate change) — 2-06
+    ok(eb.r <= vw && kb.r <= vw && await hitIn(t, eb.cx, eb.cy, 'button') && await hitIn(t, kb.cx, kb.cy, 'button[aria-label^="More actions"]'), 'Edit and ⋮ stand in view at the row\'s right, unscrolled (A-13)')   // (the restore 2026-10-31, a deliberate change) — R-30
     await t.locator('[role="table"][aria-label="Leads"]').evaluate((tb) => { tb.parentElement.scrollLeft = 400 }); await settle(t, 400)
     const kb2 = await box(r0.getByRole('button', { name: /^More actions for/ }))
     ok(Math.abs(kb2.x - kb.x) < 1, '…and stay frozen while the table pans')
@@ -388,9 +385,9 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const heads2 = await l.locator('[role="table"][aria-label="Leads"] [role="columnheader"]').count()
     const lvw = await l.evaluate(() => document.documentElement.clientWidth)
     const lrow = l.locator('[role="table"][aria-label="Leads"] [role="row"][data-kb-row]').first()
-    const actionsLeft = (await box(lrow.getByRole('button', { name: /^More actions for/ }))).x   // (the calm UI build 2026-10-27, a deliberate change) — the band is the ⋮ alone (2-06)
+    const actionsLeft = (await box(lrow.getByRole('button', { name: 'Edit', exact: true }))).x   // (the restore 2026-10-31, a deliberate change) — R-30: Edit · ⋮ again
     const membersRight = (await box(lrow.locator('[data-kb="assign"] button').last())).r
-    ok(heads2 === 5 && membersRight <= actionsLeft - 8 && actionsLeft < lvw, `at 1024 all five columns (the Members' last control ends at ${Math.round(membersRight)}) and the ⋮ (from ${Math.round(actionsLeft)}) stand on the first screen`)
+    ok(heads2 === 5 && membersRight <= actionsLeft - 8 && actionsLeft < lvw, `at 1024 all five columns (the Members' last control ends at ${Math.round(membersRight)}) and Edit · ⋮ (from ${Math.round(actionsLeft)}) stand on the first screen`)
     await shot(l, '15-t1024-table')
     await L.close()
 
@@ -457,6 +454,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const metas = await rv.locator('[class*="cardMeta"]').evaluateAll((els) => els.map((e) => e.textContent))
     ok(metas.length > 0 && metas.every((x) => !/\b\d{8}\b/.test(x)), 'the queue\'s cards print every number grouped (A-16)')
     ok(await fontSize(rv.locator('[class*="cardMeta"]').first()) === 14, 'the queue card reads 14 (A-25)')
+    {   /* (the restore 2026-10-31 — R-34 · R-35) a clean card says Pending and carries its own Reject · Approve again */
+      const clean = rv.locator('[role="listitem"]').filter({ hasText: 'Pending' })
+      if (await clean.count()) ok(await clean.first().getByRole('button', { name: 'Approve', exact: true }).isVisible() && await clean.first().getByRole('button', { name: 'Reject', exact: true }).isVisible(), 'a clean card wears Pending and its own Reject · Approve (R-34 · R-35)')
+    }
     if (DUP_ROW) {
       await tapEl(m, rv.locator('[role="listitem"]').filter({ hasText: 'Compare to merge' }).first()); await settle(m, 900)   // (the calm UI build 2026-10-27, a deliberate change) — 2-16: the duplicate card's press opens the comparison (no View & Merge verb on the card)
       const rows = rv.locator('[aria-label="Merge fields"] [role="row"]')

@@ -9,9 +9,6 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { CompanyShell } from '@/components/company/company-shell'
 import { LeaveGuard } from '@/components/company/leave-guard'
 import { useHashLanding } from '@/components/company/use-hash-landing'
-import { MetaChip } from '@/components/om/meta-chip'
-import { Tooltip } from '@/components/om/tooltip'
-import { InfoTip } from '@/components/om/info-tip'   // (calm-build regression fix F) the details card's where-you-show line, off the page
 import { detailsHelp } from '@/lib/company/member-words'   // (S42 audit A-15) each role's own words
 import { setMyAccepting } from '@/app/company/members-actions'   // (the calm UI build 2026-10-27 — the audit's 1-39) Take new leads, here
 import { MemberDetailsFields, detailsErrors, draftChanged, draftOf, hasErrors, type DetailsDraft } from '@/components/company/member-details-fields'
@@ -183,27 +180,21 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
       <div className={profile.layout} data-testid="your-profile">
         <div className={profile.form}>
           <section id="details" className={profile.card} aria-labelledby="you-details">
-            {/* (the calm UI build 2026-10-27 — the audit's 1-29, T-05 · W-065) the title and your role as a chip beside it — the card's two-line
-                help and the role's sentence went; who sets roles is the chip's tooltip */}
+            {/* (the restore 2026-10-31 — R-22 · R-23) the card's help under its title and your role's sentence under the fields, as before — the calm
+                UI build's role chip (its tooltip the same sentence) and its ⓘ (the same help) went with them, so each is said once */}
             <div className={profile.cardHead}>
-              <span className={styles.titleRow}>
-                <h2 id="you-details" className={profile.cardTitle}>Your details</h2>
-                <Tooltip label={`You’re ${asRole(me.role)} at ${data.studio}. ${data.opensMembers ? 'An Owner or an Admin sets roles on Company › Members.' : 'An Owner or an Admin sets roles.'}`}>
-                  <span tabIndex={0} className={styles.roleChip} data-testid="profile-role" aria-label={`You’re ${asRole(me.role)} at ${data.studio}`}><MetaChip kind="fact">{me.role}</MetaChip></span>
-                </Tooltip>
-                {/* (calm-build regression fix F — T-05: an explanation goes off the page, never away) where your name and photo show — clients
-                    included — was the card's help line (1-29 dropped it); it is said nowhere else on the page, so it is the house info tip's */}
-                <InfoTip text={detailsHelp(data.signs, me.role === 'Marketing')} label="Where your name and photo show" testId="profile-details-help" />
-              </span>
+              <h2 id="you-details" className={profile.cardTitle}>Your details</h2>
+              <p className={profile.cardHelp}>{detailsHelp(data.signs, me.role === 'Marketing')}</p>   {/* (S42 audit A-15) Accounting's own words */}
             </div>
             <MemberDetailsFields member={me} draft={shown} onChange={edit} tried={tried} own onLeads={data.signs} marketing={me.role === 'Marketing'} layout="page" />
+            <p className={styles.role} data-testid="profile-role">You’re {asRole(me.role)} at {data.studio}. {data.opensMembers ? 'An Owner or an Admin sets roles on Company › Members.' : 'An Owner or an Admin sets roles.'}</p>
           </section>
           {/* (pending modules S01 — 1.0's My Signature card; contracts Q-30 "later") a new designer sets it up here, before any quote */}
           {data.signs ? (
             <section id="signature" className={profile.card} aria-labelledby="you-signature" data-testid="profile-signature">
               <div className={profile.cardHead}>
                 <h2 id="you-signature" className={profile.cardTitle}>Your signature</h2>
-                <p className={profile.cardHelp}>{SIGNATURE_HELP}</p>   {/* (1-29, W-032) */}
+                <p className={profile.cardHelp}>{SIGNATURE_HELP}</p>   {/* (the restore 2026-10-31 — R-24) the whole sentence again */}
               </div>
               <div className={styles.signature}><SignatureBox sig={sig} onChoose={openSigning} /></div>
               {sig ? (
@@ -249,7 +240,8 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
           {data.signs && acceptingIn !== undefined ? (
             <section id="new-leads" className={profile.card} aria-labelledby="you-new-leads" data-testid="profile-new-leads">
               <div className={profile.cardHead}><h2 id="you-new-leads" className={profile.cardTitle}>{TAKE_LEADS.title}</h2></div>
-              <label className={styles.consentRow} data-testid="you-accepting">
+              {/* (the restore 2026-10-31, R-12) `you-accepting` went back to the studio block's row it was made for; this door is `profile-accepting` */}
+              <label className={styles.consentRow} data-testid="profile-accepting">
                 <span className={styles.consentText}><span className={styles.consentLabel}>{TAKE_LEADS.label}</span><span className={profile.cardHelp} id="you-accepting-help">{TAKE_LEADS.help}</span></span>
                 <Switch size="sm" isSelected={accepting} onChange={(v: boolean) => applyAccepting(v, true)} aria-label={TAKE_LEADS.label} aria-describedby="you-accepting-help" />
               </label>

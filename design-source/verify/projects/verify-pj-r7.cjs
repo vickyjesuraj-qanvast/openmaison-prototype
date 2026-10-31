@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'r7')
@@ -106,11 +106,9 @@ const ENDING_COLS = ['stage', 'completed_at', 'completed_by', 'complete_note', '
     await p.locator('[data-testid="handover-checklist"]').waitFor({ timeout: 8000 })
     ok(await p.locator('[data-testid="check-milestones"]').getAttribute('data-met') === 'no' && /aren’t done yet|isn’t done yet/.test(await p.locator('[data-testid="check-milestones"]').innerText()), 'unmet: the milestones not done, by name')
     ok(await p.locator('[data-testid="check-money"]').getAttribute('data-met') === 'no' && /still to collect|isn’t invoiced yet|wait for approval/.test(await p.locator('[data-testid="check-money"]').innerText()), 'unmet: money outstanding, read from the money module')
-    /* (the calm UI build 2026-10-27, a deliberate change — 3-17) one verb on a row, the rest in its ⋮: Money's verb is its fix (Send the invoice), its
-       door (Open Money) one press away in the ⋮ */
-    const moneyGo = async () => { if (!(await p.locator('[data-testid="check-money-go"]').count())) { await p.locator('[data-testid="check-money-more"]').click(); await p.waitForTimeout(300) } return p.locator('[data-testid="check-money-go"]').first() }
-    ok(await p.locator('[data-testid="check-milestones-go"]').count() === 1 && await (await moneyGo()).count() === 1, 'each unmet item has its own button')
-    await p.keyboard.press('Escape'); await p.waitForTimeout(200)
+    /* (the restore 2026-10-31, a deliberate change — R-141) every fix and the tab's door on the row again — no row ⋮ */
+    const moneyGo = async () => p.locator('[data-testid="check-money-go"]').first()
+    ok(await p.locator('[data-testid="check-milestones-go"]').count() === 1 && await p.locator('[data-testid="check-money-go"]').count() === 1 && await p.locator('[data-testid="handover-checklist"] [data-testid$="-more"]').count() === 0, 'each unmet item has its own button, on the row')
     /* (simplify S-19) the Hand over sheet's new row — no ticket waits on the studio — deferrable as every row is */
     ok(await p.locator('[data-testid="check-tickets"]').count() === 1, 'S-19: the checklist carries "No ticket waits on the studio"')
     ok(/Hand over anyway/.test(await primary().innerText()), 'an Owner gets Hand over anyway')   // (the calm UI build 2026-10-27, a deliberate change) was Complete anyway
@@ -222,7 +220,7 @@ const ENDING_COLS = ['stage', 'completed_at', 'completed_by', 'complete_note', '
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
     await go(`/projects/${tPid}`)
     await kebab(); await menu(/^Delete\b/).click(); await p.waitForTimeout(1200)
-    ok(/Deleted projects/i.test(await p.locator('[data-testid="delete-project-dialog"]').innerText()), 'a project with no money: Delete says where it goes')   /* (the calm UI build 2026-10-27, a deliberate change) sentence case; Delete forever is the row's ⋮ (3-47 · 3-40) */
+    ok(/Deleted projects/i.test(await p.locator('[data-testid="delete-project-dialog"]').innerText()), 'a project with no money: Delete says where it goes')   /* (the calm UI build 2026-10-27, a deliberate change) sentence case (3-40) — (the restore 2026-10-31) Delete forever is the row's link again (R-148) */
     await p.locator('[role="dialog"]').last().getByRole('button', { name: 'Delete' }).click(); await p.waitForTimeout(2000)
     ok(/\/projects($|\?)/.test(p.url().replace(BASE, '')) && sql(`select deleted_at is not null from projects where id='${tPid}'`) === '1' && sql(`select deleted_at is not null from leads where id='${tLead}'`) === '1', 'soft: the project and its direct client record go to the trash; the page leaves for the listing')
     const undo = snack().getByRole('button', { name: 'Undo' })
@@ -235,9 +233,13 @@ const ENDING_COLS = ['stage', 'completed_at', 'completed_by', 'complete_note', '
     await go(`/projects/${tPid}`)
     ok(/\/projects$/.test(p.url().replace(BASE, '')), 'a deleted project’s address lands on the listing')
     await p.locator('[data-testid="projects-workspace"] button[aria-label="More options"]').first().click(); await p.waitForTimeout(300)
-    await p.getByText(/^Deleted projects$/i).click(); await p.waitForTimeout(1500)   /* (the calm UI build 2026-10-27, a deliberate change) sentence case; Delete forever is the row's ⋮ (3-47 · 3-40) */
+    await p.getByText(/^Deleted projects$/i).click(); await p.waitForTimeout(1500)   /* (the calm UI build 2026-10-27, a deliberate change) sentence case (3-40) — (the restore 2026-10-31) Delete forever is the row's link again (R-148) */
     const sheet = p.locator('[data-testid="deleted-projects"]')
     ok(await sheet.locator('[data-testid="deleted-project"]').filter({ hasText: tName }).count() === 1 && /Tan Wei Ling[\s\S]*Dane/.test(await sheet.innerText()), 'the Deleted projects sheet: this one, and the seeded one deleted by Dane')
+    /* (the restore 2026-10-31, a deliberate change — R-149 · R-150) the retention banner, the Client column and the note under the table are back */
+    { const dlg = p.locator('[role="dialog"]').filter({ has: sheet }).last()
+      ok(/stay here until they are deleted forever/.test(await dlg.locator('[data-testid="deleted-projects-banner"]').innerText()) && await sheet.getByRole('columnheader', { name: 'Client' }).count() === 1
+         && /Note: Deleted projects are hidden from the list and reports/.test(await dlg.innerText()), 'the banner, the Client column and the note are there') }
     await shot('deleted-sheet-1440')
     await sheet.locator('[data-testid="deleted-project"]').filter({ hasText: tName }).locator('[data-testid="deleted-project-restore"]').click(); await p.waitForTimeout(1500)
     ok(sql(`select deleted_at is null from projects where id='${tPid}'`) === '1' && sql(`select count(*) from lead_events where project_id='${tPid}' and kind='project_restored'`) === '1', 'Restore puts it back, with its line')
@@ -246,9 +248,8 @@ const ENDING_COLS = ['stage', 'completed_at', 'completed_by', 'complete_note', '
     await kebab(); await menu(/^Delete\b/).click(); await p.waitForTimeout(1000)
     await p.locator('[role="dialog"]').last().getByRole('button', { name: 'Delete' }).click(); await p.waitForTimeout(2000)
     await p.locator('[data-testid="projects-workspace"] button[aria-label="More options"]').first().click(); await p.waitForTimeout(300)
-    await p.getByText(/^Deleted projects$/i).click(); await p.waitForTimeout(1500)   /* (the calm UI build 2026-10-27, a deliberate change) sentence case; Delete forever is the row's ⋮ (3-47 · 3-40) */
-    await sheet.locator('[data-testid="deleted-project"]').filter({ hasText: tName }).locator('[data-testid="deleted-project-more"]').click(); await p.waitForTimeout(400)   /* (the calm UI build 2026-10-27, a deliberate change) sentence case; Delete forever is the row's ⋮ (3-47 · 3-40) */
-    await p.locator('[data-testid="deleted-project-forever"] [role="menuitem"]').click(); await p.waitForTimeout(400)
+    await p.getByText(/^Deleted projects$/i).click(); await p.waitForTimeout(1500)   /* (the calm UI build 2026-10-27, a deliberate change) sentence case (3-40) — (the restore 2026-10-31) Delete forever is the row's link again (R-148) */
+    await sheet.locator('[data-testid="deleted-project"]').filter({ hasText: tName }).getByRole('button', { name: 'Delete forever' }).click(); await p.waitForTimeout(400)   /* (the restore 2026-10-31, a deliberate change — R-148) Delete forever is the row's red link again; (the calm UI build 2026-10-27) sentence case */
     await p.locator('[role="dialog"]').last().getByRole('button', { name: /^Delete forever$/i }).click(); await p.waitForTimeout(1800)
     ok(sql(`select count(*) from projects where id='${tPid}'`) === '0' && sql(`select count(*) from leads where id='${tLead}'`) === '0', 'Delete Forever, after its confirm: the project and its direct client record are gone')
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)

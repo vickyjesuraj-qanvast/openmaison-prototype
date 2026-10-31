@@ -5,7 +5,7 @@ import { printPaper } from '@/lib/paper-print'   // (pending modules S34) every 
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { PrivateLinkBadge } from '@/components/quotes/confirm/private-link-badge'
+import { MetaChip } from '@/components/om/meta-chip'
 import { displayDate, displayDateLong } from '@/lib/format'
 import { docTotals } from '@/lib/templates/data'
 import { money2 } from '@/lib/quotes/math'
@@ -72,7 +72,7 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
           {data.brand.logo ? <img className={shell.logo} src={data.brand.logo} alt="" /> : null}
           <span className={shell.studio}>{data.studio}</span>
         </span>
-        <PrivateLinkBadge />   {/* (the calm UI build 2026-10-27, 4-09 · W-028) one badge on every client page — the card says it is a look */}
+        <MetaChip icon="visibility" kind="fact">View only</MetaChip>   {/* (the restore 2026-10-31, R-203 — the calm UI build's 4-09 had put "Private link" here) the page says it is a look, nothing to press */}
       </header>
       <div className={`${shell.body} ${confirm.pageBody}`}>
         {/* (K4 — P-12) the phone model's total card, before the reading — drawn there only */}

@@ -29,7 +29,7 @@ const noticeText = (r: SignInReason) => { const n = SIGN_IN_NOTICE[r]; return n.
 /* (REG-708) the demo's who-to-try line is the studio's data: the page tells this browser's ghosts its words, so the loader that paints before
    the page wraps it as the page will; before any visit, the base demo's own line */
 const HINT_KEY = 'om.ghost.sign-in.hint'
-const BASE_HINT = 'dane@demostudio.sg'   // (the calm UI build 2026-10-27, 1-46) what to type, in the demo box
+const BASE_HINT = 'Dane, the studio’s Owner, signs in with dane@demostudio.sg.'   // (the restore 2026-10-31, R-27) the demo's second line, whole
 const noStore = () => () => {}
 const readHint = () => { try { return localStorage.getItem(HINT_KEY) ?? BASE_HINT } catch { return BASE_HINT } }
 /** Only digits and spaces so far: a mobile number — it shows grouped ("9123 4567") after its +65. */
@@ -161,8 +161,10 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
             {step === 'code' ? <p className={portal.line}><button type="button" className={portal.link} onClick={back} data-testid="sign-in-back">Use another number or email</button></p>
               : noAccount ? <p className={portal.line} data-testid="sign-in-no-account">{SIGN_IN.noAccountHelp}</p> : null}
             {step === 'contact' ? door : null}
-            {/* (the calm UI build 2026-10-27 — the audit's 1-46, T-05) the demo's two lines as one quiet box: what any code is, and who to try */}
-            {demo ? <p className={styles.demoBox} data-testid="sign-in-demo">{SIGN_IN.demoBox}{hint && step === 'contact' ? <> — try <span data-testid="sign-in-hint">{hint}</span></> : null}</p> : null}
+            {/* (the restore 2026-10-31 — R-27) the demo's two lines under the form again: what any code is, then who to try (the calm UI build had
+                made them one grey box, 1-46) */}
+            {demo ? <p className={styles.fine} data-testid="sign-in-demo">{SIGN_IN.demo}</p> : null}
+            {demo && hint && step === 'contact' ? <p className={styles.fine} data-testid="sign-in-hint">{hint}</p> : null}
             <TermsLine testId="sign-in-terms" />
           </div>
         </div>
@@ -190,7 +192,7 @@ export function StudioSignInGhost({ demo = true, hint, signUps = 'open' }: { dem
           {/* (S31) the way to sign up, then the demo's two lines: the stand-in's own words, then who to try */}
           <div className={styles.foot}>
             {signUps === 'open' ? <Words as="p" className={portal.line}>{`${SIGN_UP.door} ${SIGN_UP.doorLink}`}</Words> : null}
-            {demo ? <Words as="p" className={styles.demoBox}>{line ? `${SIGN_IN.demoBox} — try ${line}` : SIGN_IN.demoBox}</Words> : null}
+            {demo ? <Words as="p" className={styles.fine}>{SIGN_IN.demo}</Words> : null}{demo && line ? <Words as="p" className={styles.fine}>{line}</Words> : null}
             <TermsLineGhost />
           </div>
         </div>

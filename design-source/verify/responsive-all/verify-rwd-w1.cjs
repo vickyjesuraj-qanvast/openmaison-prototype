@@ -74,6 +74,11 @@ const holdReveal = (c) => c.addInitScript(() => { const o = performance.getEntri
       const fit = await av.evaluate((btn) => { const s = btn.querySelector(':scope > span'); const r = btn.getBoundingClientRect(), q = s.getBoundingClientRect(); return { dl: q.left - r.left, dr: r.right - q.right, dt: q.top - r.top, db: r.bottom - q.bottom } })
       ok([fit.dl, fit.dr, fit.dt, fit.db].every((d) => Math.abs(d - 1) < 0.6), 'the avatar fills the frame inside its 1px stroke, centred (not a 36 cut in a 34)', JSON.stringify(fit))
       await p.screenshot({ path: path.join(dir, '01-avatar-390.png'), clip: { x: 250, y: 0, width: 140, height: 60 } })
+      /* (the restore 2026-10-31 — R-18 · R-19, new checks) the phone's search sheet names what it searches, and lists Keyboard shortcuts in Go to */
+      await p.locator('header button[aria-label="Search"]').first().tap(); await settle(p, 800)
+      const ph = await p.getByRole('combobox', { name: 'Search the studio' }).getAttribute('placeholder').catch(() => '')
+      ok(/^Search leads, projects, quotes/.test(ph ?? ''), `390: the search field says what it searches (“${ph}”)`)
+      ok(await p.getByRole('option', { name: /Keyboard shortcuts/ }).count() === 1, '390: Go to lists Keyboard shortcuts')
       await c.close()
     }
 
@@ -179,11 +184,11 @@ const holdReveal = (c) => c.addInitScript(() => { const o = performance.getEntri
       await p.evaluate(() => document.documentElement.setAttribute('data-hw-keyboard', ''))
       await settle(p, 100)
       ok(await p.evaluate(() => [...document.querySelectorAll('[class*="global-search-module__"][class*="__foot"]')].some((e) => e.getBoundingClientRect().height > 0)), '…and comes back once a real keyboard has pressed a key')
-      /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-37) a touch screen lists Keyboard shortcuts only once a real keyboard
-         has pressed a key (as the list's key foot) — it has here, so the row is tapped before the mark is taken away */
-      const row = p.getByRole('option', { name: /Keyboard shortcuts/ }).first()
-      await tapAt(p, row); await settle(p, 900)
+      /* (the restore 2026-10-31, a deliberate change — R-18) a touch screen lists Keyboard shortcuts with no keyboard, as before the calm UI build */
       await p.evaluate(() => document.documentElement.removeAttribute('data-hw-keyboard'))
+      const row = p.getByRole('option', { name: /Keyboard shortcuts/ }).first()
+      ok(await row.count() === 1, '768 touch: Go to lists Keyboard shortcuts with no keyboard pressed')
+      await tapAt(p, row); await settle(p, 900)
       const keys = await p.evaluate(() => [...document.querySelectorAll('[role="dialog"] kbd')].filter((e) => e.getBoundingClientRect().width > 0).length)
       ok(keys > 5, `the ? panel’s rows keep their keys on a touch screen (${keys} keys drawn)`)
       await p.screenshot({ path: path.join(dir, '06-shortcuts-768.png') })

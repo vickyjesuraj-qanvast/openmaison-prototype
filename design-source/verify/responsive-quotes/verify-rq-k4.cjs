@@ -430,8 +430,14 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       ok(await row.getByTestId('quote-card-name').isVisible() === false && await row.getByTestId('quote-card-status').isVisible() === false, 'no card pieces on the desk')
       ok(await row.getByRole('button', { name: /^Status .* — change status$/ }).isVisible(), 'the status button stays')
       await row.hover(); await settle(d, 300)
-      ok(await row.getByRole('button', { name: 'View' }).count() === 0 && await row.getByRole('button', { name: /^More actions for/ }).isVisible(), 'the ⋮ on hover — the title opens')   // (the calm UI build 2026-10-27, a deliberate change) 4-46: the hover View left
+      ok(await row.getByRole('button', { name: 'View' }).isVisible() && await row.getByRole('button', { name: /^More actions for/ }).isVisible(), 'View + ⋮ on hover')   // (the restore 2026-10-31, a deliberate change) R-196: the mock's hover View again (910:36644)
       ok(await d.locator('[role="columnheader"]').evaluateAll((hs) => hs.map((x) => x.getAttribute('data-col')).includes('creator')), 'the desk opens with every column')
+      /* (the restore 2026-10-31) R-197 · R-198 · R-199: the follow-up add at rest on every empty cell, the Shared / Private word under the number, the list's title */
+      await d.mouse.move(0, 0); await settle(d, 300)
+      const empty = d.locator('[data-kb-row] [data-col="due"]').filter({ hasNot: d.locator('[data-overdue], button:not([aria-label^="Set a follow-up date"])') })
+      ok(await d.getByRole('button', { name: /^Set a follow-up date for / }).count() > 0 && (await d.getByRole('button', { name: /^Set a follow-up date for / }).evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === '1' && e.getBoundingClientRect().width > 0))), `R-197: the follow-up add stands at rest on every empty cell (${await empty.count()} cells)`)
+      ok((await d.locator('[data-kb-row]').allInnerTexts()).every((t) => /·\s*(Shared|Private)/.test(t)), 'R-198: every row says Shared or Private under its number')
+      ok(/^All quotes$/.test((await d.locator('h2').filter({ hasText: 'All quotes' }).first().innerText().catch(() => '')).trim()), 'R-199: Tools › Quotes’ toolbar says “All quotes”')
       ok(await d.getByRole('button', { name: 'New quote', exact: true }).first().evaluate((el) => el.tagName === 'BUTTON' && /New quote/.test(el.textContent || '')), 'Create Quote is the labelled button')   // (the calm UI build 2026-10-27, a deliberate change) 1-11 · W-011: New quote, in the page header
       if (CONFIRM) {
         await go(d, `/confirm/${CONFIRM}`, 2200)

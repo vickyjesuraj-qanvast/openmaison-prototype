@@ -68,6 +68,16 @@ const menuPick = async (page, button, item) => {
   await tryFlow('Deleted Leads', async () => { await menuPick(page, page.getByRole('button', { name: 'More options' }).first(), 'Deleted Leads'); await check(page, 'Deleted Leads', { shot: 'o03-deleted-leads' }); await esc(page) })
   await tryFlow('Import from File', async () => { await menuPick(page, page.locator('[data-kb="create"] button').first(), /* (the calm UI build 2026-10-27, a deliberate change) B2 2-33: New lead ▾ › Import a file */ 'Import a file'); await check(page, 'Import Leads', { shot: 'o04-import' }); await esc(page) })
   await tryFlow('Assign popover', async () => { await vis(page, '[data-kb-row] [data-kb="assign"] button').click(); await check(page, 'Assign popover', { popover: true, shot: 'o05-assign' }); await esc(page) })
+  /* (the restore 2026-10-31 — R-20 · R-21, new checks) the house Column settings drawer: its help paragraph over the list, a pin on every row at rest */
+  await tryFlow('Column settings', async () => {
+    await page.mouse.move(2, 2); await page.getByRole('button', { name: /Column settings/ }).first().click(); await check(page, 'Column settings', { shot: 'o05b-column-settings' })
+    const d = page.getByRole('dialog', { name: 'Column settings' })
+    ok(/Toggle columns you want to see\. Drag columns up or down to reorder them\./.test(await d.innerText()), 'Column settings: its help paragraph over the list')
+    await page.mouse.move(2, 2); await page.waitForTimeout(300)
+    const pins = await d.locator('[class*="column-settings-module__"][class*="__pin"]').evaluateAll((els) => els.filter((e) => e.tagName === 'BUTTON' || e.querySelector('*')).map((e) => getComputedStyle(e).opacity))
+    ok(pins.length > 3 && pins.every((o) => o === '1'), `Column settings: every row’s pin shows at rest (${pins.length})`)
+    await esc(page)
+  })
 
   console.log('1440 — a lead')
   await page.goto(`${BASE}/leads/${LEAD}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(1000)

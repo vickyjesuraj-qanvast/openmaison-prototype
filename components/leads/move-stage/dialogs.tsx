@@ -239,10 +239,11 @@ export function OnHoldDialog({
     )
   }
   /* (parity P-10, the owner's pick 2026-10-08) The project's Put on hold dialog's twin: the same 400 `form` size — so on a phone both rise as a
-     bottom sheet (REG-353; this one was a centred card) — and the same title. (the calm UI build 2026-10-27 — 2-29) The subtitle that repeated
-     the title ("Moving to On Hold") is gone; the button says what happens, as Lost's twin does. */
+     bottom sheet (REG-353; this one was a centred card) — and the same title; the line under it still says it is a stage move. (the calm UI build
+     2026-10-27 — 2-29) the button says what happens, as Lost's twin does. */
   return (
     <Dialog open={open} onClose={close} title="Put on hold" width={400} size="form"
+            subtitle={<span className={styles.subtitle}>Moving to On Hold</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Put on hold</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"
@@ -359,9 +360,10 @@ export function LostDialog({
       </ParkSheet>
     )
   }
-  /* (the calm UI build 2026-10-27 — 2-29) On Hold's twin: titled for what it does, no subtitle repeating it, the button the same verb */
+  /* (the calm UI build 2026-10-27 — 2-29) On Hold's twin: titled for what it does, the button the same verb — (the restore — R-66) its subtitle again */
   return (
     <Dialog open={open} onClose={close} title="Mark as lost" width={400}
+            subtitle={<span className={styles.subtitle}>Moving to Lost</span>}   /* (the restore 2026-10-31 — R-66) */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Mark as lost</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"

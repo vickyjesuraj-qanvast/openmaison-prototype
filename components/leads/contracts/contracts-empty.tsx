@@ -23,8 +23,9 @@ export function ContractsEmpty({ onFromScratch, onFromTemplate, onImport, names 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/figma-assets/empty-quotes.svg" width={180} height={176} alt="" className={styles.art} />
         <div className={styles.texts}>
-          {/* (the calm UI build 2026-10-27, 2-23 · W-506) one plain line — "share it" read as a typo; the buttons below say how */}
+          {/* (the calm UI build 2026-10-27, 2-23 · W-506) the plain title — (the restore 2026-10-31, R-221) its line under it is back, as before the build */}
           <p className={styles.title}>No contract yet</p>
+          <p className={styles.body}>Create contracts and share it with your clients</p>
           {names ? <p className={styles.names} data-testid="contracts-empty-quote"><Icon name="request_quote" size={18} weight={300} />Names {names.number} · {moneySGD(names.amountMinor)}</p> : null}
         </div>
         <div className={styles.buttons}>

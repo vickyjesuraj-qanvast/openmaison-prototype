@@ -39,7 +39,8 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
   await step('a supplier’s CSV: Kind mapped, each row matched by name and vendor, repeats and new trades said', async () => {
     await page.goto(`${BASE}/company/price-book`); await ready(page)
     await openImport(page)
-    ok('the limit is said before anything is read', /up to 500 rows/.test(await page.getByRole('dialog').innerText()))   // (the calm UI build 2026-10-27, a deliberate change) W-470: “Excel or CSV, up to 500 rows.”
+    ok('the limit is said before anything is read', /up to 500 rows at a time/.test(await page.getByRole('dialog').innerText()))   // (the restore 2026-10-31, a deliberate change) R-238: the whole subtitle again
+    { const w = await page.getByRole('dialog').innerText(); ok('the import says it all at rest — the header row, the book’s own export, the vendor', /A header row \(Item · Unit · Cost…\) names the columns for you/.test(w) && /The book’s own export reads back in — the sheet carries no photos/.test(w) && /For rows without a vendor of their own — from Company › Finance › Vendors/.test(w) && await page.getByTestId('import-how').count() === 0) }   // (the restore 2026-10-31, a deliberate change) R-238
     await page.getByTestId('import-dialog').locator('input[type=file]').setInputFiles(XLS); await snack(page, 'Save the sheet as XLSX or CSV first')
     ok('an old .xls is refused with the way out', true)
     await page.getByTestId('import-dialog').locator('input[type=file]').setInputFiles(CSV)
@@ -128,6 +129,7 @@ const names = async (page) => (await page.getByTestId('library-row').evaluateAll
     await page.getByRole('checkbox', { name: 'Select Cement screeding and waterproofing' }).click({ force: true })
     await page.getByText('Set trade', { exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change) Set trade
     const c = page.getByRole('dialog', { name: 'Set trade' }); await c.waitFor()   // (the calm UI build 2026-10-27, a deliberate change)
+    ok('Set trade says where the trades come from', /The studio’s trades — Settings › Quotes & pricing\. No trade clears it\./.test(await c.innerText()))   // (the restore 2026-10-31, a deliberate change) R-239
     await c.getByRole('combobox', { name: 'Trade' }).click(); await page.getByRole('option', { name: 'Tiling', exact: true }).click(); await c.getByRole('button', { name: 'Apply to 1 item' }).click(); await snack(page, '1 item changed')   // (the calm UI build 2026-10-27, a deliberate change) Trade
     /* (S46 closing regression, 2026-10-19) Set vendor's "1 item changed" can still be on screen when this one's is awaited, so the read waits
        for the save to land instead of trusting the snackbar alone */

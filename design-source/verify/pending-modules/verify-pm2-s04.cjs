@@ -238,7 +238,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
 
     // ── 7 · the dead presses ──────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('7 · The dead presses, defined or removed')
-    await p.locator('#section-items').getByRole('button', { name: 'More options for Items' }).first().click(); await settle(p, 300); await p.getByRole('menuitem', { name: 'Column settings' }).click(); await settle(p, 700)   // (the calm UI build 2026-10-27, a deliberate change) 4-03
+    await p.locator('#section-items').getByRole('button', { name: 'Column settings' }).first().click(); await settle(p, 700)   // (the restore 2026-10-31, a deliberate change) R-165
     const drawer = p.getByRole('dialog').filter({ hasText: 'Item details' })
     const drawerText = await drawer.innerText()
     ok(!/\bSKU\b|MSRP|Dimensions|Materials|Shipping|Taxable|\bColor\b/.test(drawerText), 'Column settings lists only the columns the table draws (no SKU, MSRP, Color, Dimensions, Materials, Shipping, Taxable)')

@@ -71,14 +71,13 @@ export const FP3D_WORDS = {
   get: 'What you’ll get',
   samples: 'Or try a sample plan',
   pipeline: ['Read the plan', 'Confirm the rooms', '3D render'] as const,
-  /** (2026-10-27) the prototype's two lines about a studio's own plan — before the upload, and after it *(invented copy)*; (the calm UI build
-      2026-10-27, 6-22 · W-293 — T-05: no prototype talk on a studio's screen) the first sits behind the header's info glyph, the held line stays */
+  /** (2026-10-27, REG-3073) the prototype's two lines about a studio's own plan — before the upload (under the drop box), and after it
+      *(invented copy)* */
   prototypeHint: 'On the prototype, your own plan is straightened but not drawn in 3D — the sample plans go all the way.',
   held: 'On the prototype, your own plan stops here — reading its rooms and drawing it in 3D need the image model the live app has.',
-  /** (the calm UI build, 6-22 · W-349) under a sample's view — a sample, its views ready-made (was the image model's story) */
-  sampleNote: 'Sample plan — ready-made views',
+  /** under a sample's view — its name, and that its views were made ahead (the restore 2026-10-31, R-379: back from the calm UI build's
+      "Sample plan — ready-made views") */
+  sampleNote: (name: string) => `Sample · ${name} — its views were made ahead with the image model the live app uses.`,
   /** (the calm UI build, 6-22) the wait for a sample's view */
   sampleWait: 'A sample plan’s views are ready-made — a moment.',
-  /** the info glyph's name (the prototype's note about a studio's own plan) */
-  prototypeLabel: 'What happens to your own plan here',
 }

@@ -35,9 +35,6 @@ export type NeedInline = 'approve-update' | 'approve-po' | 'approve-expense' | '
   | 'approve-bill'   // (S44R — UAT row 361, call C8) a supplier bill's OK, in the row (no Send back: whoever recorded it changes or removes it)
 export type NeedRow = { key: string; kind: string; group: NeedGroup; tab: string /* the view slug where it is fixed */; tone: NeedTone
   title: string; meta?: string; amountMinor?: number; ref?: string /* the record's id */; action: NeedAction; secondary?: NeedAction; inline?: NeedInline
-  /** (the calm UI build 2026-10-27, 3-01 · 3-07 — additive) a row that says two facts about one milestone carries the other row's step here (the
-      row's ⋮) — `needsOf` merges them, so one milestone is one row */
-  also?: NeedAction[]
   /** (simplify round 2 — additive to contract B) an approval answered in place: who asked, what it is about, and (more time) the day it ends
       now — the Send back / Decline dialogs' own words, as the tab says them */
   ask?: NeedAsk }
@@ -100,11 +97,11 @@ export type NeedFacts = {
 
 /** (Q-09) How long after the last published update the weekly update is offered — before the 14-day attention reason (`UPDATE_GAP_DAYS`). */
 export const WEEK_UPDATE_DAYS = 6
-/** How many rows the card shows before "Show n more" — (the calm UI build 2026-10-27, 3-07 · T-14) three, at every width. */
-export const NEEDS_SHOWN = 3
+/** How many rows the card shows before "Show n more" — (the restore 2026-10-31, R-109) six at a desk again (the calm build had three at every width). */
+export const NEEDS_SHOWN = 6
 /** (simplify round 2, P1 §6.4) …and on a phone, where Needs you sits under the brief and the rest of the page follows it (the Money tab shows
     two of its own). */
-export const NEEDS_SHOWN_PHONE = 3
+export const NEEDS_SHOWN_PHONE = 4   // (the restore 2026-10-31, R-109)
 /** (simplify round 2, P1 §6.4) Coming up's rows on a phone before its own "Show n more" — the Schedule (↗) has every date. */
 export const COMING_UP_SHOWN_PHONE = 3
 
@@ -276,7 +273,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
      dialog picks the milestone (the running one first) and moves what follows, or Not now. Neutral: the client's change, our schedule to keep. */
   (f) => (f.stage === 'in_progress' && !f.hold && f.mayChange ? (f.voDays ?? []) : []).map((v): NeedRow => ({
     key: `vo-days:${v.id}`, kind: 'vo-days', group: 'late', tab: 'schedule', tone: 'neutral', ref: v.id,
-    title: `${v.number} adds ${dayWords(v.days)} — update the schedule?`,   // (the calm UI build 2026-10-27, W-426) meta: `${v.title} · approved by ${f.client}`,
+    title: `${v.number} adds ${dayWords(v.days)} — update the schedule?`, meta: `${v.title} · approved by ${f.client}`,   // (the calm UI build 2026-10-27, W-426) · (the restore 2026-10-31, R-115) the caption says which change adds the days
     action: { label: 'Update schedule', href: tab(f, 'schedule', `vo=${enc(v.id)}`) },   // (the calm UI build 2026-10-27, W-557)
   })),
   /* (S45B · H-UHD-2 — 1.0's "unstaffed workscopes starting ≤7 days", the number its spec says the studio will watch; invented copy) work starting
@@ -318,37 +315,9 @@ export function needsOf(f: NeedFacts, money: NeedRow[]): NeedRow[] {
   const seen = new Set<string>()
   const rows = all.filter((r) => { if (seen.has(r.key)) return false; seen.add(r.key); return true })
     .filter((r) => f.stage !== 'completed' || r.group === 'ok' || r.group === 'money' || AFTER_HANDOVER.has(r.kind))
-  return oneRowAMilestone(rows, f).map((r, i) => ({ r, i })).sort((a, b) => rankOf(a.r) - rankOf(b.r) || a.i - b.i).map(({ r }) => r)
-}
-
-/**
- * (the calm UI build 2026-10-27, 3-01 · 3-07 · T-04) One milestone, one row: an ask for more time on a milestone that is also late, or work with
- * no contractor booked on a milestone that should have started, are said as one row — the ask's (or the gap's) verb, the other row's step in
- * its ⋮ (`also`), its lateness in the caption. Nothing is dropped: the merged step is one press away, and the milestone's own panel has both.
- */
-function oneRowAMilestone(rows: NeedRow[], f: NeedFacts): NeedRow[] {
-  const late = new Map(rows.filter((r) => (r.kind === 'milestone-done' || r.kind === 'milestone-start') && r.ref).map((r) => [r.ref!, r]))
-  const taken = new Set<string>()
-  const out = rows.map((r) => {
-    if (r.kind === 'approve-more-time' && r.ask?.milestoneId) {
-      const l = late.get(r.ask.milestoneId)
-      if (!l) return r
-      taken.add(l.key)
-      const m = f.milestones.find((x) => x.id === r.ask!.milestoneId)
-      const lateWords = m && m.end < f.today ? `${dayWords(f.today - m.end)} late — ` : ''
-      return { ...r, meta: `${lateWords}${r.meta ?? ''}`.replace(/— To end/, '— to end'), also: [...(r.also ?? []), l.action] }
-    }
-    if (r.kind === 'crew-gap' && r.ref) {
-      const l = late.get(r.ref)
-      if (!l || l.kind !== 'milestone-start') return r
-      taken.add(l.key)
-      const m = f.milestones.find((x) => x.id === r.ref)
-      return { ...r, title: m ? `${m.title} should have started ${dayLabel(m.start)}` : r.title, meta: `No contractor booked yet${l.tone === 'late' && l.meta ? ` · ${l.meta}` : ''}`,
-        tone: l.tone === 'late' ? 'late' : r.tone, also: [...(r.also ?? []), l.action] }
-    }
-    return r
-  })
-  return out.filter((r) => !taken.has(r.key))
+  /* (the restore 2026-10-31, R-114) a late milestone's Mark done and a late start's Start are rows of their own again, beside the ask for more
+     time / the contractor gap on the same milestone (the calm build had merged them into one row, the other step in its ⋮) */
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rankOf(a.r) - rankOf(b.r) || a.i - b.i).map(({ r }) => r)
 }
 
 /**

@@ -35,7 +35,5 @@
 .phoneDoor[data-alert] { color: var(--om-color-tertiary-red-default); }
 .phoneDoor[aria-pressed='true'] { color: var(--om-color-primary-default); text-decoration-color: currentColor; }
 .phoneDoor:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
-/* a menu row's own test mark takes no box (the ⋮'s Reports) */
-.menuRow { display: contents; }
 .tiles.tiles > [data-look='card'] { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }   /* the ghost's tiles, boxed as the page's */
 .workloadOf.workloadOf { align-self: flex-start; }   /* the switch hugs its words, as the Leads listing's view switch */

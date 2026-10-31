@@ -287,6 +287,10 @@ export function DeletedLeadsSheet({
                 </div>
                 )}
 
+                {/* (the restore 2026-10-31 — R-36) the foot note under the list again */}
+                <span className={styles.note}>
+                  Note: Deleted leads are hidden from the board and reports. Use the Restore button to restore a lead to its original status.
+                </span>
               </div>
 
               <BulkBar

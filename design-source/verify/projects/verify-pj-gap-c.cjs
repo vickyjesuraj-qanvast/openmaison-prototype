@@ -103,10 +103,11 @@ const TODAY = dayNum(Date.now())
       await shot('library-ready-made-1440')
       await go(`/projects/${marcus}/schedule`)
       const st = () => p.locator('[data-testid="start-schedule"]').innerText()
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-34) the select names the ready-made template it picked (its helper went: the preview
-         shows what it makes); a way that can't be used is one grey line, not a disabled card */
-      ok(/Condo \(ready-made\)/.test(await st()), 'a direct condo project with no quote: the Start card picks the ready-made Condo schedule')
-      ok(/Make a quote first to build from it/.test(await st()) && await p.locator('[data-testid="start-schedule"] [role="radio"]').filter({ hasText: /^A quote/ }).count() === 0, 'A quote is not offered; one line says what opens it')
+      /* (the restore 2026-10-31, a deliberate change — R-130 · R-131) the select's helper says why it picked the ready-made template again, and a way
+         that can't be used is a disabled card that says why (the calm build's grey line is gone) */
+      ok(/Condo \(ready-made\)/.test(await st()) && /Picked for a Condo 3-bedder — the ready-made Condo schedule/.test(await st()), 'a direct condo project with no quote: the Start card picks the ready-made Condo schedule and says why')
+      { const q = p.locator('[data-testid="start-schedule"] [role="radio"]').filter({ hasText: /^A quote/ })
+        ok(await q.count() === 1 && (await q.getAttribute('aria-disabled') === 'true' || await q.isDisabled()) && /No quote on this project yet/.test(await st()) && !/Make a quote first to build from it/.test(await st()), 'A quote is a disabled card that says why (no grey line)') }
       await shot('start-preselect-1440', true)
       /* Settings › Projects: a Partial renovation starts from HDB BTO */
       await go('/settings?section=projects')
@@ -140,8 +141,8 @@ const TODAY = dayNum(Date.now())
       ok(/It starts once Carpentry fabrication and Electrical & plumbing allow it/.test(await also.innerText()), '…said in a sentence')
       /* (12) its words and a colour, saved with one sentence and one Undo */
       await panel().getByLabel('Description').fill('Two coats throughout; the feature wall in Sage Whisper.')
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-46) the bar's colour sits under the panel's More options */
-      if (await panel().locator('[data-testid="panel-more-options"]').count()) { await panel().locator('[data-testid="panel-more-options"]').click(); await p.waitForTimeout(300) }
+      /* (the restore 2026-10-31, a deliberate change — R-129) the bar's colour is open in the panel again — no More options in front of it */
+      ok(await panel().locator('[data-testid="panel-more-options"]').count() === 0 && await panel().locator('[data-testid="panel-color"]').isVisible(), 'the Bar colour chips show in the panel without a press')
       await panel().locator('[data-testid="panel-color"]').getByRole('radio', { name: 'Teal' }).click()
       await p.locator('[data-testid="panel-save"]').click(); await p.waitForTimeout(1600)
       ok(/changed its description and coloured its bar teal/.test(await snack().innerText()) && sql(`select color from project_milestones where id='${M(ryan, 'Painting')}'`) === 'teal', 'Save: "changed its description and coloured its bar teal"')
@@ -201,8 +202,8 @@ const TODAY = dayNum(Date.now())
     await section('More time asked and answered', async () => {
       const carp = M(ryan, 'Carpentry fabrication'), paint = M(ryan, 'Painting')
       await go(`/projects/${ryan}/schedule`)
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-01) the band above the list is gone: the asking row says it, and its ⋮ opens the ask */
-      ok(await p.locator('[data-testid="schedule-asks"]').count() === 1 && /More time asked, to /.test(await p.locator('[data-testid="schedule-asks"]').innerText()), 'the tab says what waits on an Owner: Michelle’s ask, on its row')
+      /* (the restore 2026-10-31, a deliberate change — R-126) the band above the list says what waits on an Owner again, with its Open it */
+      ok(/Michelle asks for more time on Carpentry fabrication/.test(await p.locator('[data-testid="schedule-asks"]').innerText()) && await p.locator('[data-testid="schedule-asks"] [data-testid="asks-open"]').count() === 1, 'the tab says what waits on an Owner: Michelle’s ask, with Open it')
       ok(/More time asked, to /.test(await row('Carpentry').innerText()), 'the row says it')
       await go('/projects')
       await go(`/projects/${ryan}`)
@@ -249,8 +250,7 @@ const TODAY = dayNum(Date.now())
          dialog opens on the Overview, with the tab's sentence and Undo */
       await go(`/projects/${ryan}`)
       { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
-      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-more"]').click(); await p.waitForTimeout(300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — Send back / Decline is the row's ⋮ (3-05 · 3-22) */
-      await p.locator('[data-testid="need-send-back"] [role="menuitem"]').click(); await p.waitForTimeout(500)
+      await p.locator('[data-testid="need-approve-more-time"] [data-testid="need-send-back"]').click(); await p.waitForTimeout(500)   /* (the restore 2026-10-31, a deliberate change) R-110: Decline is a text button beside Approve again */
       ok(await dialog().locator('[data-testid="decline-more-dialog"]').isVisible() && !p.url().includes('/schedule'), 'the row’s Decline opens the Schedule’s own dialog on the Overview')
       await dialog().getByLabel('A note (optional)').fill('Not this week')
       await dialog().locator('[data-testid="decline-more-dialog-go"]').click(); await p.waitForTimeout(1800)
@@ -499,9 +499,9 @@ const TODAY = dayNum(Date.now())
       sql(`delete from settings where key='project_schedule_rules'`)
       /* (16) the Tasks page */
       await go('/tasks')
-      /* (the calm UI build 2026-10-27, a deliberate change — 1-26) whose tasks is the scope pill's second group at every width (was a segment beside
-         the pill on a desk): open the pill, pick the row — the same `task-source` handle, "All" reads "Leads and projects" */
-      const pickSource = async (name) => { await p.locator('button').filter({ hasText: /^All tasks/ }).first().click(); await p.waitForTimeout(400); await p.locator('[data-testid="task-source"]').getByRole('menuitemradio', { name, exact: true }).click(); await p.waitForTimeout(800) }
+      /* (the restore 2026-10-31, a deliberate change — R-89) whose tasks is the segment beside the pill again at a desk (`task-source`, its radios
+         All · Leads · Projects), as before the calm UI build (which had folded it into the pill's menu) */
+      const pickSource = async (name) => { await p.locator('[data-testid="task-source"]').getByRole('radio', { name: name === 'Leads and projects' ? 'All' : name, exact: true }).click(); await p.waitForTimeout(800) }
       await pickSource('Projects')
       const groups = p.locator('[data-testid="task-group"]')
       ok(await groups.count() >= 2 && /P-2026-002 · HDB 5-Room — Benjamin Han/.test(await groups.allInnerTexts().then((a) => a.join('\n'))) && await p.locator('[data-testid="task-group-link"]').count() === await groups.count(), 'Projects: the tasks grouped by project, each with Go to project')
@@ -526,8 +526,8 @@ const TODAY = dayNum(Date.now())
       const m = await mc.newPage()
       m.on('pageerror', (e) => errors.push(`390: ${String(e).slice(0, 160)}`))
       await go(`/projects/${ryan}/schedule`, m)
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-01) the ask is said on Carpentry's row, no longer in a band above the rows */
-      ok(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().locator('[data-testid="schedule-asks"]').count() === 1 && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask on Carpentry’s row')
+      /* (the restore 2026-10-31, a deliberate change — R-126) the ask above the rows again, and on Carpentry's row */
+      ok(await m.locator('[data-testid="schedule-asks"]').isVisible() && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask above the rows and on Carpentry’s row')
       ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
       await shot('phone-schedule-390', true, m)
       await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().click(); await m.waitForTimeout(1000)

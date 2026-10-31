@@ -124,6 +124,7 @@ const STUB = `(() => { window.__wa = []; const o = window.open.bind(window); win
     const tiles = rp.locator(`[data-choice-id="${TILES}"]`)
     ok(/With your designer/.test(await rp.locator('[data-testid="portal-choices"]').innerText()) && await tiles.getAttribute('data-status') === 'declined', 'Ryan’s Bathroom tiles sits under With your designer')
     ok(/You asked for other options on/.test(await tiles.locator('[data-testid="portal-choice-declined"]').innerText()), 'its foot says what he answered, and when')
+    ok(/with your designer/i.test(await tiles.locator('h3').first().locator('xpath=..').innerText().catch(() => '')), 'its own head wears “With your designer” too (the restore 2026-10-31, a deliberate change — R-161)')
     await shot(rp, 'portal-choice-declined-1440', true)
     // the bell: the variation order he declined rings as a document (3)
     await rp.locator('[data-testid="portal-bell"]').click(); await settle(rp, 900)

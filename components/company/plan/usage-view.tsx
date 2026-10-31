@@ -31,7 +31,7 @@ import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { displayDateTimeDot } from '@/lib/format'
 import { ago } from '@/lib/templates/ago'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
-import { setCountPref, setFlagPref } from '@/lib/prefs'
+import { setCountPref } from '@/lib/prefs'
 import { USAGE_SHAPE } from './usage-shape'
 import { withFrom } from '@/lib/nav'
 import { PLAN_TABS } from '@/lib/company/sections'
@@ -179,9 +179,11 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
     return downloadBlob(buildTable('OpenMaison — AI credits', head, body, format), `openmaison-ai-credits-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.${format.toLowerCase()}`)
   }
 
-  /* (the calm UI build 2026-10-27 — 5-38, T-08 · T-14) By member shows the members who used AI in the period, have a limit or asked for more;
-     the others fold under the table, one text button away ("7 members haven’t used AI this month") — every row stays, and a member a link
-     points at (`?member=`) always shows. The Status column stands only while someone has one. */
+  /* (the restore 2026-10-31, R-314 · R-315) By member lists every active member again, with no fold, and its Status column stands always — the
+     calm build had folded the members with no AI and no limit under "n members haven’t used AI this month" and shown Status only while someone
+     had one */
+  /* (REG-708 · REG-817) the ghost draws By member with as many rows as the page drew on its opening period */
+  useEffect(() => { if (usage.range === 'this' && trusted) setCountPref(USAGE_SHAPE.members, usage.members.length) }, [usage.range, trusted, usage.members.length])
   const statusOf = (m: UsageMember): 'ask' | 'at' | 'near' | null => {
     const cap = amounts[m.id] ?? null
     if (asks.some((a) => a.memberId === m.id && a.kind === 'monthly')) return 'ask'
@@ -189,20 +191,6 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
     if (cap != null && m.used >= cap * 0.8) return 'near'
     return null
   }
-  const inUse = (m: UsageMember) => m.used > 0 || (amounts[m.id] ?? null) != null || statusOf(m) !== null || focus === m.id
-  const [everyone, setEveryone] = useState(false)
-  const quiet = usage.members.filter((m) => !inUse(m))
-  const memberRows = everyone ? usage.members : usage.members.filter(inUse)
-  const statusOn = usage.members.some((m) => statusOf(m) !== null)
-  const memberDefs = useMemo(() => (statusOn ? MEMBER_DEFS : MEMBER_DEFS.filter((d) => d.key !== 'state')), [statusOn])
-  const span = usage.range === 'this' ? 'this month' : usage.range === 'last' ? 'last month' : `in the ${rangeLabel.toLowerCase()}`
-  const quietWords = `${quiet.length} ${quiet.length === 1 ? 'member hasn’t' : 'members haven’t'} used AI ${span}`
-  /* (REG-708 · REG-817) the ghost draws By member as the page drew it on its opening period: its rows, the fold, the Status column */
-  const shownCount = usage.members.filter(inUse).length
-  useEffect(() => {
-    if (usage.range !== 'this' || !trusted) return
-    setCountPref(USAGE_SHAPE.members, shownCount); setCountPref(USAGE_SHAPE.quiet, quiet.length); setFlagPref(USAGE_SHAPE.status, statusOn)
-  }, [usage.range, trusted, shownCount, quiet.length, statusOn])
 
   const memberCell = (m: UsageMember, key: string) => {
     const cap = amounts[m.id] ?? null
@@ -334,19 +322,15 @@ export function UsageView({ summary, usage, asks, from, focus }: { summary: Cred
         ) : null}
 
         {trusted ? (
-          <>
-            <CreditsTable table="credits-members" title="By member" testId="usage-members" defs={memberDefs} rows={memberRows} rowKey={(m) => m.id} cell={memberCell}
+            <CreditsTable table="credits-members" title="By member" testId="usage-members" defs={MEMBER_DEFS} rows={usage.members} rowKey={(m) => m.id} cell={memberCell}
                           rowAttrs={(m) => ({ 'data-member': m.id, 'data-focus': focus === m.id ? '' : undefined })}
-                          help={owner ? 'Set a monthly limit so one person can’t use up the studio’s credits.' : `${s.owner.name} sets each member’s monthly limit.`}
+                          help={owner ? 'Set a monthly limit so one person can’t use up the studio’s credits. Every active member is listed.' : `${s.owner.name} sets each member’s monthly limit.`}   /* (the restore 2026-10-31, R-314) every member is again */
                           actions={owner ? (
                             /* (REG-729) the house compact select trigger, its toolbar size (36) — (W-273) "New members’ limit: None" */
                             <SelectTrigger className={styles.amount} data-none={defaultAmount == null || undefined} label={`New members’ limit: ${defaultWords(defaultAmount)}`} value={<>New members’ limit: {defaultWords(defaultAmount)}</>} open={menuTarget === 'default'}
                                            onClick={(e) => { menuRef.current = e.currentTarget; setMenu({ memberId: 'default', el: e.currentTarget }) }} data-testid="default-amount" />
                           ) : null}
-                          empty={quiet.length ? `No member has used AI ${span}, and none has a limit.` : 'No members yet.'} />
-            {quiet.length ? <span className={styles.more}><Button appearance="text" aria-expanded={everyone} onPress={() => setEveryone((o) => !o)} data-testid="usage-members-more"
-                                                                   iconEnd={<span className={styles.foldChev} data-open={everyone || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}>{everyone ? `Hide the ${quiet.length} who haven’t used AI` : quietWords}</Button></span> : null}
-          </>
+                          empty="No members yet." />
         ) : null}
 
         <CreditsTable table="credits-tools" title="By tool" testId="usage-tools" defs={TOOL_DEFS} rows={usage.tools} rowKey={(t) => t.key} cell={toolCell}

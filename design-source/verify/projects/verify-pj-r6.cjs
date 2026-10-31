@@ -15,7 +15,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'r6')
@@ -138,8 +138,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     await allNeeds(s)   // (simplify round 2) the overdue row may rest under Needs you's "Show n more" once the approvals lead it
     // Remind on WhatsApp — opened on the press, recorded
     await s.evaluate(() => { window.__opened = [] })
-    await over.locator('[data-testid="invoice-overdue-more"]').click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    await s.locator('[data-testid="invoice-remind"] [role="menuitem"]').click(); await settle(s, 1500)
+    await over.locator('[data-testid="invoice-remind"]').click(); await settle(s, 1500)   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again */
     const wa = await s.evaluate(() => window.__opened[0] ?? '')
     ok(/wa\.me\/6597731968/.test(wa) && /INV-2026-006/.test(decodeURIComponent(wa)) && /S\$20,784\.94/.test(decodeURIComponent(wa)) && /\/my\/demo-studio/.test(decodeURIComponent(wa)), 'Remind on WhatsApp opens on the press: his number, the invoice, the amount, his portal')
     ok(/[Rr]eminder drafted/.test(await snack(s).innerText())   /* (parity map, a deliberate change of this rule) MI-068: the third reads "Third reminder drafted…" */ && sql(`select count(*) from lead_events where kind='project_invoice_reminded' and at >= ${T0}`) === '1', 'the reminder is recorded (a line in Activity)')
@@ -152,7 +151,7 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     // Ryan: a proof waiting for Michelle; Aisha: the reversed cheque
     await go(s, `/projects/${ryan}/money`)
     const wait = s.locator('[data-testid="payment-to-confirm"]')
-    ok(await wait.count() === 1 && /Ryan says they paid( for)? /.test(await wait.innerText()) && /S\$ ?13,370/.test(await wait.innerText()) /* (fix-D, D-44) one form of the name: the story's */ && await wait.locator('[data-testid="payment-to-confirm-more"]').count() === 1   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */, 'Ryan: his proof waits — "says they paid S$13,370.04", the bank’s confirmation one press away')
+    ok(await wait.count() === 1 && /Ryan says they paid( for)? /.test(await wait.innerText()) && /S\$ ?13,370/.test(await wait.innerText()) /* (fix-D, D-44) one form of the name: the story's */ && await wait.locator('[data-testid="payment-proof-link"]').isVisible() && await wait.locator('[data-testid="payment-to-confirm-more"]').count() === 0   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again; amounts as on every row, "S$ 13,370" (T-11, the calm UI build 2026-10-27) */, 'Ryan: his proof waits — "says they paid S$13,370.04", the bank’s confirmation one press away')
     ok(/PAYMENT TO CONFIRM/i.test(await s.locator('[data-testid="money-stages"] [data-invoice]').nth(1).innerText()), 'his Commencement reads Payment to confirm (never Overdue while it waits)')
     await go(s, `/projects/${aisha}/money`); await billingView(s, 'Collected')   // (the calm UI build 2026-10-27, a deliberate change) T-01: Client payments' view of the money in reads "Collected"
     const rev = s.locator('[data-payment][data-status="reversed"]')
@@ -228,12 +227,10 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(!/overdue/i.test(await s.locator('[data-testid="money-stages"]').innerText()) && /PAYMENT TO CONFIRM/i.test(await s.locator('[data-testid="money-stages"]').innerText()), 'the invoice reads Payment to confirm, no longer Overdue')
     await shot(s, 'to-confirm-1440')
     /* (simplify S-07, a deliberate change of this rule) the proof is the Needs you row's own button — it opens the file in the project's Files */
-    await ask.locator('[data-testid="payment-to-confirm-more"]').click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    await s.locator('[data-testid="payment-proof-link"] [role="menuitem"]').click(); await s.waitForURL(/\/projects\/[^/]+\/files\//, { timeout: 15000 }).catch(() => {})
+    await ask.locator('[data-testid="payment-proof-link"]').click(); await s.waitForURL(/\/projects\/[^/]+\/files\//, { timeout: 15000 }).catch(() => {})
     ok(/\/projects\/[^/]+\/files\//.test(s.url()), 'the bank’s confirmation opens in the project’s Files')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
-    await ask.locator('[data-testid="payment-to-confirm-more"]').click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    await s.locator('[data-testid="payment-not-received"] [role="menuitem"]').click(); await settle(s, 600)
+    await ask.locator('[data-testid="payment-not-received"]').click(); await settle(s, 600)   /* (the restore 2026-10-31, a deliberate change) R-111 · R-112 · R-113: the row's second steps are text buttons beside its verb again */
     await dialog(s).getByLabel('Why — what didn’t match?').fill('Not in our account yet — please check the account number')
     await dialog(s).getByRole('button', { name: 'Mark not received' }).click(); await settle(s, 2000)
     ok(midState()[0].status === 'not_received' && /Marked not received/.test(await snack(s).innerText()), 'Not received, with the reason')
@@ -246,8 +243,8 @@ const receiptOf = (projectId, stage, status) => sql(`select x.receipt_number fro
     ok(midState()[0].status === 'to_confirm', 'sent again')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const rct2 = nextReceiptNo()   // the Undo gave its number back: the confirmation takes the next one by the rule
-    await s.locator('[data-testid="payment-confirm"]').click(); await settle(s, 600)   /* (the calm UI build 2026-10-27, a deliberate change) the approved confirm step: Confirm asks once more */
-    await s.getByRole('dialog').last().getByRole('button', { name: 'Confirm payment' }).click(); await settle(s, 2000)
+    await s.locator('[data-testid="payment-confirm"]').click(); await settle(s, 2000)   /* (the restore 2026-10-31, a deliberate change) R-125: Confirm counts the payment in one press again, with its Undo */
+    ok(await s.getByRole('dialog').filter({ hasText: /Confirm .*’s payment\?/ }).count() === 0, 'Confirm asks nothing more — one press (R-125)')
     const conf = json(`select status, receipt_number, confirmed_by from project_payments where invoice_id='${mid}' and status='confirmed'`)[0]
     ok(conf && conf.receipt_number === rct2 && conf.confirmed_by === 'germaine' && new RegExp(`Confirmed — S\\$20,784\\.94 from Benjamin, receipt ${esc(rct2)}`).test(await snack(s).innerText()), `Confirm: ${rct2}, by Germaine`)
     await settle(s, 800)

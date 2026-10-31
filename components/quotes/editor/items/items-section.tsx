@@ -235,9 +235,6 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const [view, setView] = useState<ItemsView>(ITEM_VIEWS.includes(seed.view as ItemsView) ? (seed.view as ItemsView) : 'none')
   const [density, setDensity] = useState<ItemsDensity>(DENSITIES.includes(seed.density as ItemsDensity) ? (seed.density as ItemsDensity) : DEFAULT_DENSITY)
   const [columns, setColumns] = useState<ColumnSettings>(() => parseColumns(seed.columnsJson))
-  /* (the calm UI build 2026-10-27, 4-02 · 4-12) whether anyone has set this quote's columns — until then a line that uses Discount or its own
-     GST rate brings that column back (below), so nothing about a line rests out of sight */
-  const [columnsChosen, setColumnsChosen] = useState(() => !!seed.columnsJson)
   const [labels, setLabels] = useState<ItemLabels>(() => parseLabels(seed.labelsJson))
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [collapsedBuckets, setCollapsedBuckets] = useState<Set<string>>(() => new Set())
@@ -312,6 +309,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     else if (known.length) setGoTo({ ids: known, n: command.n })
   }
   const [query, setQuery] = useState('')
+  const viewRef = useRef<HTMLSpanElement>(null)
+  const densityRef = useRef<HTMLSpanElement>(null)
   const createRef = useRef<HTMLSpanElement>(null)
   const moreRef = useRef<HTMLSpanElement>(null)
   const addInputRef = useRef<HTMLInputElement>(null)
@@ -1017,7 +1016,6 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const pendingColumns = useRef<ColumnSettings | null>(null)
   const saveColumns = (c: ColumnSettings) => {
     setColumns(c)
-    setColumnsChosen(true)
     pendingColumns.current = c
     if (persistColumns.current) window.clearTimeout(persistColumns.current)
     persistColumns.current = window.setTimeout(() => { persistColumns.current = null; pendingColumns.current = null; savePrefs({ itemsColumns: c }) }, 400)
@@ -1100,17 +1098,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /* (REG-596) The Rebate column exists for Owners alone: a designer never sees it, in the table or in Column settings.
      (pending modules S41b-1) Cost, Markup and Margin exist only for a member who sees costs — the member's own column choice is kept. */
   /* (P-07) the touch grid reads its own set; the cards read the quote's for the sheet's Cost · Markup boxes */
-  /* (the calm UI build 2026-10-27, 4-02 · 4-12) Discount and GST (%) start off on a quote nobody has set columns for; a line with a discount, or
-     at its own GST rate (NB-07 (b)'s “Own rate”), turns its column on — Column settings reads it on, and a save there makes the choice the quote's. */
-  const autoColumns = useMemo<ColumnSettings>(() => {
-    if (columnsChosen) return columns
-    const lines = items.filter((it) => it.kind === 'item')
-    const want = new Set<string>()
-    if (lines.some((it) => it.discountPct > 0)) want.add('discount')
-    if (lines.some((it) => it.gstPct !== seed.studio.gstPct)) want.add('gst')
-    return want.size ? { ...columns, columns: columns.columns.map((c) => (want.has(c.key) && !c.on ? { ...c, on: true } : c)) } : columns
-  }, [columnsChosen, columns, items, seed.studio.gstPct])
-  const colSet = grid ? tabletColumns : autoColumns
+  /* (the restore 2026-10-31, R-175) a quote with no stored set opens on the mock's defaults again — Discount and GST (%) on (DEFAULT_COLUMNS) */
+  const colSet = grid ? tabletColumns : columns
   const visibleColumns = colSet.columns.filter((c) => c.on && (c.key !== 'gst' || pricing.gstEnabled) && (c.key !== 'rebate' || isOwner) && (costs || !COST_COLUMNS.includes(c.key))).map((c) => c.key) as ColumnKey[]
   const costOn = costs && columns.columns.some((c) => c.key === 'cost' && c.on), markupOn = costs && columns.columns.some((c) => c.key === 'markup' && c.on)
   const selectedList = [...selected]
@@ -1247,10 +1236,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /* (Quotes on the move — P-03 · P-07, C-10 · C-11 · C-24) ≤1024 the row is the search glyph and a ⋮ — plus, on a tablet, Maison AI and Create ▾.
      On a phone the adds are the pinned foot's (Add section · + Add item); From Price book and Paste lines sit in the ⋮, and Column settings,
      Row density and Expand do not appear where there is no grid (Expand nowhere ≤1024). The key hints are not drawn on touch (REG-273). */
-  /* (the calm UI build 2026-10-27, the UI audit's 4-03 · 4-41) ONE ⋮ for the Items card at every width: Undo · Redo, Column settings, Row density ›,
-     View by ›, Expand all / Collapse all, the full-screen table (desk), Round prices… (desk — it was the link beside Total, 4-29). At rest the
-     desk row is search · New section · Create ▾ · ⋮, so it no longer runs past a card narrowed by the Client view pane and the title stays.
-     Maison AI's door on the desk is the page's FAB — the toolbar's own button left (4-03); the touch row keeps its glyph. */
+  /* (the restore 2026-10-31 — the calm UI build's 4-03 had put the desk's tools into one ⋮; Vicky: "bring back everything it had") the ⋮ is the
+     touch widths' again, where the grid's tools fold (P-03 · P-07); the desk row is the mock's (1260:31210) once more — search · New section ·
+     Undo · Redo · Column settings · Row density · Expand all · View by · Maison AI · Create ▾ · Expand (REG-458, the row's last control). */
   const moreMenu = (
       <span ref={moreRef} className={styles.anchor}>
         <Tooltip label="More options" disabled={menu === 'more'}>
@@ -1294,8 +1282,6 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                 {grid || !compact ? <DropdownItem submenu onSelect={() => setMoreSub('density')}><span className={styles.menuIcon}><Icon name="format_line_spacing" size={20} /></span>Row density: {DENSITY_LABEL[density]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem> : null}
                 <DropdownItem submenu onSelect={() => setMoreSub('view')}><span className={styles.menuIcon}><Icon name="view_list" size={20} /></span>View by: {ITEM_VIEW_LABEL[view]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
                 {foldShown ? <DropdownItem onSelect={toggleFold}><span className={styles.menuIcon}><Icon name={foldExpand ? 'expand_all' : 'collapse_all'} size={20} /></span><span data-testid="toolbar-fold">{foldExpand ? 'Expand all' : 'Collapse all'}</span></DropdownItem> : null}   {/* the handle rides the row's words (the house row takes no testid) */}
-                {compact ? null : <DropdownItem onSelect={() => { closeMenus(); setExpanded((x) => !x) }}><span className={styles.menuIcon}><Icon name={expanded ? 'collapse_content' : 'expand_content'} size={20} /></span><span data-testid="items-full-screen">{expanded ? 'Leave full screen' : 'Full screen'}</span></DropdownItem>}
-                {compact || variation ? null : <><DropdownDivider /><DropdownItem onSelect={() => { closeMenus(); setRoundOpen(true) }}><span data-testid="items-round">Round prices…</span></DropdownItem></>}
               </>
             )}
           </div>
@@ -1322,6 +1308,32 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       {view === 'category' ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'category' })}>Add trade</Button> : null}
       {view === 'section' ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'section' })}>Add print group</Button> : null}
       <Button variant="secondary" appearance="outlined" iconStart={<Icon name="create_new_folder" size={20} />} onPress={() => createGroup(selectedList)}>New section</Button>   {/* (REG-567) the mock's "Create Group" */}
+      {/* (the restore 2026-10-31) the mock's tools at rest again (R-164 … R-170) — the calm UI build's 4-03 had moved them into the Items ⋮ */}
+      <span className={styles.seg}>
+        <Tooltip label="Undo" keys="mod+z"><IconButton icon="undo" label="Undo" disabled={history.past.length === 0} onClick={undo} /></Tooltip>
+        <Tooltip label="Redo" keys="mod+shift+z"><IconButton icon="redo" label="Redo" disabled={history.future.length === 0} onClick={redo} /></Tooltip>
+      </span>
+      <Tooltip label="Column settings"><IconButton icon="tune" label="Column settings" onClick={() => setSettingsOpen(true)} /></Tooltip>
+      <span ref={densityRef} className={styles.anchor}>
+        <Tooltip label="Row density" disabled={menu === 'density'}>
+          <IconButton icon="format_line_spacing" label="Row density" aria-haspopup="menu" aria-expanded={menu === 'density'} onClick={() => setMenu((m) => (m === 'density' ? null : 'density'))} />
+        </Tooltip>
+        <PortalMenu open={menu === 'density'} anchor={densityRef} onClose={closeMenus} role="menu" width={MENU_WIDTH.standard} align="right">
+          {densityRows}
+        </PortalMenu>
+      </span>
+      {foldShown ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name={foldExpand ? 'expand_all' : 'collapse_all'} size={20} />} onPress={toggleFold} data-testid="toolbar-fold">{foldExpand ? 'Expand all' : 'Collapse all'}</Button> : null}
+      <span ref={viewRef} className={styles.anchor}>
+        <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'view'}
+                iconEnd={<span className={styles.chev} data-open={menu === 'view' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
+                onPress={() => setMenu((m) => (m === 'view' ? null : 'view'))}>
+          View by: {ITEM_VIEW_LABEL[view]}
+        </Button>
+        <PortalMenu open={menu === 'view'} anchor={viewRef} onClose={closeMenus} role="menu" width={MENU_WIDTH.standard} align="right">
+          {viewRows}
+        </PortalMenu>
+      </span>
+      <Button variant="primary" appearance="outlined" iconStart={<AiMark />} onPress={onOpenAi}>Maison AI</Button>
       <span ref={createRef} className={styles.anchor}>
         <Button variant="primary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'create'}
                 iconEnd={<span className={styles.chev} data-open={menu === 'create' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
@@ -1333,9 +1345,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       {/* (Dane UAT 6.15, g-expanded) The expanded card is a layer over the editor and its header's Preview: it carries its own (P too), and
           Back from Preview returns to it expanded. */}
       {expanded && onPreview ? <Tooltip label="Preview" shortcut="preview"><Button variant="secondary" appearance="outlined" onPress={previewNow} data-kb="preview">Preview</Button></Tooltip> : null}
-      {/* (the calm UI build) while the table is full screen its way back stays one press away beside the ⋮ (REG-458 — the row's last control) */}
-      {expanded ? <Tooltip label="Collapse"><IconButton icon="collapse_content" label="Collapse" onClick={() => setExpanded(false)} /></Tooltip> : null}
-      {moreMenu}
+      {/* (owner 2026-09-16, REG-458) Expand / Collapse is the row's last control, after Create — the mock (1271:41169) had it among the icon buttons. */}
+      <Tooltip label={expanded ? 'Collapse' : 'Expand'}><IconButton icon={expanded ? 'collapse_content' : 'expand_content'} label={expanded ? 'Collapse' : 'Expand'} onClick={() => setExpanded((x) => !x)} data-testid="items-full-screen" /></Tooltip>
     </div>
   )
 

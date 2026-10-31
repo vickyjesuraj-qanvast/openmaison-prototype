@@ -86,8 +86,6 @@ const ASK_STATUS: Record<CommissionAsk['status'], [string, 'default' | 'green' |
 }
 /** (the calm UI build, W-641) an open request says who it waits for — "Waiting for your answer" to whoever answers it */
 const askStatus = (a: CommissionAsk, answers: boolean): [string, 'default' | 'green' | 'yellow' | 'red'] => (a.status === 'open' && answers ? ['Waiting for your answer', 'yellow'] : ASK_STATUS[a.status])
-/** (the calm UI build, 5-39) the rate rule, behind *How this works* */
-const RATE_RULE = 'Each project’s line shows the member’s share and the rate that applies — a rate set for the member on that project first, then the project’s own, then the member’s, then the studio’s — earned before GST from the payments that count.'
 type Snack = { message: string; actionLabel?: string; onAction?: () => void }
 
 export function CommissionsView({ data, open }: { data: CommissionsData; open: string | null }) {
@@ -153,8 +151,9 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     if (key === 'next') {
       if (a.status !== 'open') return null
       if (runs && !sets) return <span className={b.sub} data-testid="commission-ask-waiting">{WAITING_WHY.ask}</span>
-      /* (the calm UI build, 5-12) ONE verb — Answer opens the approve dialog (change the rate first, or Approve); Decline is in the ⋮ */
-      if (runs) return <span className={b.rowActions}><Button appearance="text" onPress={() => setAnswering(a)} isDisabled={busy === a.id} data-testid="commission-approve">Answer</Button><RowMenu label={`More for ${person(a.memberId)}’s request`} title="Rate request" items={[{ label: 'Decline', tone: 'danger', run: () => setDeclining(a), testId: 'commission-decline' }]} /></span>
+      /* (the restore 2026-10-31 — R-282) Decline and Approve on the row again, as they were (the calm UI build had kept one verb, "Answer", with
+         Decline in the row's ⋮ — a ⋮ that would now only repeat Decline is gone) */
+      if (runs) return <span className={b.rowActions}><Button appearance="text" onPress={() => setDeclining(a)} isDisabled={busy === a.id} data-testid="commission-decline">Decline</Button><Button appearance="text" onPress={() => setAnswering(a)} isDisabled={busy === a.id} data-testid="commission-approve">Approve</Button></span>
       if (a.memberId === data.viewer.id) return <span className={b.rowActions}><Button appearance="text" onPress={() => { void act(a.id, 'take the ask back', () => withdrawCommissionAsk(a.id), () => 'Ask taken back') }} isDisabled={busy === a.id}>Take it back</Button></span>
     }
     return null
@@ -179,8 +178,10 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
     if (key === 'owed') return <span className={b.stack}><span className={b.num}>{money2(l.owedMinor)}</span>{l.aheadMinor ? <span className={b.sub}>{money2(l.aheadMinor)} paid ahead</span> : null}</span>
     if (key === 'next') {
       if (runs) {
-        /* (the calm UI build, 5-12) a project's row carries only its ⋮ — Pay this project first in it; the member's row carries the Pay */
-        const pay: RowAction[] = l.owedMinor > 0 ? [{ label: 'Pay this project', run: () => setPaying({ memberId: l.memberId, member: person(l.memberId), projectId: l.projectId, project: p?.name ?? '', owedMinor: l.owedMinor, payNow: payNowOf(l.memberId) }), testId: 'commission-pay' }] : []
+        /* (the restore 2026-10-31 — R-281) a project's row carries its Pay again, as it did; the ⋮ keeps "Pay this project" as a second door when it
+           has the rate's rows to hold too (the calm UI build had put Pay in the ⋮ alone) */
+        const payThis = () => setPaying({ memberId: l.memberId, member: person(l.memberId), projectId: l.projectId, project: p?.name ?? '', owedMinor: l.owedMinor, payNow: payNowOf(l.memberId) })
+        const pay: RowAction[] = l.owedMinor > 0 && sets ? [{ label: 'Pay this project', run: payThis }] : []
         const items: RowAction[] = [...pay, ...(!sets ? [] : [
           { label: 'Their rate on this project', run: () => setRating(l), help: 'Overrides the studio’s and their own, from today' },
           /* (parity map, FB-042 · FB-043) the project's own commission — the studio's rule, a rate for it (on chosen stages), or none */
@@ -188,7 +189,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
           ...(l.scope === 'member_project' && l.rule ? [{ label: 'Remove their rate on this project', run: () => { void act(`rm-${l.rule!.id}`, 'remove the rate', () => removeCommissionRule(l.rule!.id), (r) => ({ message: r.sentence, actionLabel: 'Undo', onAction: undo('put the rate back', () => undoCommissionRule(r.undo), 'The rate is back') })) }, tone: 'danger' as const }] : []),
           ...((p?.team.length ?? 0) > 1 ? [{ label: 'Change the shares', run: () => setSharing(l.projectId), help: 'How the team splits what the project earns' }] : []),
         ])]
-        return <span className={b.rowActions}>{items.length ? <RowMenu label={`More for ${person(l.memberId)} on ${p?.name ?? 'the project'}`} title={p?.name ?? 'Commission'} items={items} /> : null}</span>
+        return <span className={b.rowActions}>{l.owedMinor > 0 ? <Button appearance="text" onPress={payThis} data-testid="commission-pay">Pay</Button> : null}{items.length ? <RowMenu label={`More for ${person(l.memberId)} on ${p?.name ?? 'the project'}`} title={p?.name ?? 'Commission'} items={items} /> : null}</span>
       }
       if (l.memberId === data.viewer.id) return <span className={b.rowActions}>{myAsk ? <span className={b.sub}>Asked {displayDate(new Date(myAsk.createdAt))}</span> : <Button appearance="text" onPress={() => setAsking({ projectId: l.projectId, project: p?.name ?? '' })} data-testid="commission-ask">Ask for another rate</Button>}</span>
     }
@@ -257,7 +258,7 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
                       rowAttrs={(r) => (r.kind === 'member'
                         ? { 'data-member': r.memberId, 'data-testid': 'commission-member', 'data-focus': focus === r.memberId ? '' : undefined }
                         : { 'data-line': `${r.line.projectId}:${r.line.memberId}`, 'data-focus': focus === `${r.line.projectId}:${r.line.memberId}` ? '' : undefined })}
-                      help={<>Each member’s commission, project by project, before GST. <Tooltip label={RATE_RULE}><button type="button" className={fin.how} data-testid="commission-how">How this works</button></Tooltip> · The rules are in <Link href="/settings?section=finance#commission-settings" className={b.nameLink}>Settings › Finance</Link>.</>}
+                      help={<>Each member, then their projects — the share, the rate that applies (a member’s on the project, the project’s, the member’s, then the studio’s), earned before GST from the payments that count. The rules are in <Link href="/settings?section=finance#commission-settings" className={b.nameLink}>Settings › Finance</Link>.</>}
                       empty="No commission on any project yet." /></div>
       ) : (
         <CreditsTable table="books-commission-mine" title="Your projects" testId="commission-lines" defs={MY_LINE_DEFS} rows={lines} rowKey={(l) => `${l.projectId}:${l.memberId}`} cell={lineCell}
@@ -265,9 +266,9 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
                       help="Your share of each project and the rate that applies to you. A profit rate reads as a rate — the profit stays with the Owners."
                       empty="Nothing earned yet — commission comes in as your clients pay." />
       )}
-      {/* (the calm UI build, W-309 · W-099) "Commission paid" — "Payments" named three things in Finance; a reversed payment says so on its own row */}
+      {/* (the calm UI build, W-309) "Commission paid" — "Payments" named three things in Finance. (the restore 2026-10-31 — R-284) its help line again */}
       <CreditsTable table={runs ? 'books-commission-payouts' : 'books-commission-my-payouts'} title={runs ? 'Commission paid' : 'Paid to you'} testId="commission-payouts" defs={runs ? PAYOUT_DEFS : MY_PAYOUT_DEFS} rows={[...data.payouts].sort((x, y) => y.paidOn - x.paidOn)} rowKey={(x) => x.id} cell={payoutCell}
-                    empty="No commission paid yet." />
+                    help="A reversed payment stays on the record and counts for nothing." empty="No commission paid yet." />
 
       {runs ? <ProjectCommissionDialog /> : null}
       <PayMemberDialog open={!!payingMember} target={payingMember} busy={busy === 'pay-member'} onClose={() => setPayingMember(null)}

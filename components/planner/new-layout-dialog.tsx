@@ -23,10 +23,10 @@ export type NewLayoutPick = { templateKey: string | null; furnished: boolean; tr
  * made (the host's `onStart` resolves); a refusal stays in it.
  * (parity map, TD-076) The studio's own templates sit above the flats — My templates; (TD-073) `mode="examples"` offers the examples
  * instead: the six flats furnished and finished in a design style, each opening as the studio's own copy (1.0's "Made with Space Planner").
- * (the calm UI build 2026-10-27, 6-30 — T-14) One picker for every ready-made start, the planner's one New ▾ row "From a ready-made flat…": its
- * tabs are Flats (the project's floor plans to trace, the Singapore flats, Blank, Trace a floor-plan photo) · Furnished examples · My templates
- * (once the studio has one) — the DS segmented control, as the Price book's dialog switches its two lists. `mode` is the tab it opens on; a
- * tab's first entry is picked when the tab changes, so Start never starts something out of view.
+ * (the calm UI build 2026-10-27, 6-30 — T-14) One picker for every ready-made start: its tabs are Flats (the project's floor plans to trace,
+ * the Singapore flats, Blank, Trace a floor-plan photo) · Furnished examples — the DS segmented control, as the Price book's dialog switches its
+ * two lists. `mode` is the tab it opens on; a tab's first entry is picked when the tab changes, so Start never starts something out of view.
+ * (the restore 2026-10-31, R-369) My templates sit above the flats again, on the Flats tab (no tab of their own), as before the calm UI build.
  */
 export function NewLayoutDialog({ open, onClose, projectName = null, leadName = null, plans = [], onStart, templates = [], mode = 'flats', onPhoto }: {
   open: boolean; onClose: () => void
@@ -35,12 +35,12 @@ export function NewLayoutDialog({ open, onClose, projectName = null, leadName = 
   plans?: { id: string; name: string; scaled: boolean }[]
   onStart: (p: NewLayoutPick) => Promise<string | null>
   /** (TD-076) My templates */ templates?: TemplatePick[]
-  /** (TD-073) the tab it opens on — the flats, or the examples (the calm UI build: My templates is a tab of its own too) */ mode?: 'flats' | 'examples' | 'templates'
+  /** (TD-073) the tab it opens on — the flats (and My templates), or the examples */ mode?: 'flats' | 'examples'
   /** (pending modules S28) Trace a floor-plan photo — the host opens the photo's dialog for the same lead or project; absent, no card */ onPhoto?: () => void
 }) {
   const [group, setGroup] = useState<'all' | TemplateGroup>('all')
-  const [tab, setTab] = useState<'flats' | 'examples' | 'templates'>(mode)
-  const firstOf = (t: 'flats' | 'examples' | 'templates') => (t === 'examples' ? `ex:${EXAMPLES[0]!.key}` : t === 'templates' && templates[0] ? `tpl:${templates[0].id}` : 'hdb-4')
+  const [tab, setTab] = useState<'flats' | 'examples'>(mode)
+  const firstOf = (t: 'flats' | 'examples') => (t === 'examples' ? `ex:${EXAMPLES[0]!.key}` : 'hdb-4')
   const [pick, setPick] = useState<string>(firstOf(mode))
   const [furnished, setFurnished] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -49,7 +49,7 @@ export function NewLayoutDialog({ open, onClose, projectName = null, leadName = 
   const [wasMode, setWasMode] = useState(mode)
   if (open !== wasOpen) { setWasOpen(open); if (open) { setError(null); setBusy(false) } }
   if (mode !== wasMode) { setWasMode(mode); setTab(mode); setPick(firstOf(mode)); setGroup('all') }   // the other door: its own first pick (render-phase adjust)
-  const goTab = (t: 'flats' | 'examples' | 'templates') => { if (t === tab) return; setTab(t); setPick(firstOf(t)); setGroup('all') }
+  const goTab = (t: 'flats' | 'examples') => { if (t === tab) return; setTab(t); setPick(firstOf(t)); setGroup('all') }
   const covers = useMemo(() => new Map(TEMPLATES.map((t) => [t.key, planFromTemplate(t.key, false)])), [])
   const exampleCovers = useMemo(() => (tab === 'examples' ? new Map(EXAMPLES.map((e) => [e.key, examplePlan(e.key)!])) : new Map()), [tab])
   const shown = TEMPLATES.filter((t) => group === 'all' || t.group === group)
@@ -87,10 +87,9 @@ export function NewLayoutDialog({ open, onClose, projectName = null, leadName = 
         {error ? <p className={styles.error} role="alert"><Icon name="error" size={18} weight={300} />{error}</p> : null}
         {/* (the calm UI build, 6-30) one picker, its tabs */}
         <span className={styles.tabs} data-testid="planner-new-tabs">
-          <SegmentedButton aria-label="Start from" selectedKeys={[tab]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'flats' || k === 'examples' || k === 'templates') goTab(k) }}>
+          <SegmentedButton aria-label="Start from" selectedKeys={[tab]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'flats' || k === 'examples') goTab(k) }}>
             <SegmentedButtonItem id="flats">Flats</SegmentedButtonItem>
             <SegmentedButtonItem id="examples">Furnished examples</SegmentedButtonItem>
-            {templates.length ? <SegmentedButtonItem id="templates">My templates</SegmentedButtonItem> : null}
           </SegmentedButton>
         </span>
         {tab === 'examples' ? (
@@ -102,8 +101,9 @@ export function NewLayoutDialog({ open, onClose, projectName = null, leadName = 
           </section>
         ) : null}
         {/* (TD-076) the studio's own starting points, above the flats */}
-        {tab === 'templates' && templates.length ? (
+        {tab === 'flats' && templates.length ? (
           <section className={styles.section} aria-label="My templates" data-testid="planner-my-templates">
+            <h3 className={styles.h}>My templates</h3>
             <div className={styles.grid} role="radiogroup" aria-label="My templates">
               {templates.map((t) => card(`tpl:${t.id}`, t.name, [`${t.rooms} ${t.rooms === 1 ? 'room' : 'rooms'}`, t.area ? areaText(t.area) : null, t.levels > 1 ? `${t.levels} levels` : null, t.maker ? `by ${t.maker.split(/\s+/)[0]}` : null].filter(Boolean).join(' · '),
                 t.rooms ? <PlanDrawing plan={t.cover} labels="none" unit={12} decorative /> : <span className={styles.glyph}><Icon name="library_add" size={32} weight={300} /></span>))}

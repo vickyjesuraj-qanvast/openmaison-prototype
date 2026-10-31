@@ -101,46 +101,20 @@ const SIZE = {
   const onTop = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h) || h.contains(el)) })
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   const overlap = (a, c) => a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5
-  /* (the calm UI build 2026-10-27, a deliberate change — audit 2-25) the QUOTES card as it is now: its one state sentence (the lines its words
-     draw, its box against the track's), the track's step count from its own label ("… — step n of N"), the marks, the fill */
-  const quoteCard = (p) => p.evaluate(() => {
+  /* (the restore 2026-10-31, a deliberate change — R-54) the QUOTES card's steps, read off the page: each name's own box, the line its words draw, the marks, the bar */
+  const steps = (p) => p.evaluate(() => {
     const card = document.querySelector('[data-card="quotes"]'); if (!card) return null
-    const state = card.querySelector('[data-testid="quote-card-state"]'), track = card.querySelector('[class*="quote-card-module"][class*="__track"]')
-    if (!state || !track) return null
-    const tr = track.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(state)
-    const rects = [...range.getClientRects()].filter((q) => q.width > 0), words = range.getBoundingClientRect()
-    const m = /step (\d+) of (\d+)$/.exec(track.getAttribute('aria-label') || '')
-    const fill = track.querySelector('[class*="__bar"]')?.getBoundingClientRect()
-    /* a word broken across two lines: its own range draws on more than one line */
-    let broken = 0
-    for (const node of [...state.childNodes].filter((n) => n.nodeType === 3)) {
-      for (const w of node.textContent.matchAll(/\S+/g)) {
-        const r = document.createRange(); r.setStart(node, w.index); r.setEnd(node, w.index + w[0].length)
-        if (new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1) broken++
-      }
-    }
-    return {
-      broken,
-      text: (state.textContent || '').trim(), lines: new Set(rects.map((q) => Math.round(q.top))).size, clipped: state.scrollWidth > state.clientWidth + 0.5,
-      wl: words.left, wr: words.right, tl: tr.left, tr: tr.right, tw: tr.width,
-      step: m ? +m[1] : 0, of: m ? +m[2] : 0, fillR: fill ? fill.right : NaN,
-      marks: [...track.querySelectorAll('[class*="__mark"]')].map((x) => x.getBoundingClientRect().left + 1),
-      names: card.querySelectorAll('[class*="quote-card-module"][class*="__stepLabel"]').length,
-    }
+    const track = card.querySelector('[class*="quote-card-module"][class*="__track"]'), tr = track.getBoundingClientRect()
+    const labels = [...card.querySelectorAll('[class*="quote-card-module"][class*="__stepLabel"]')].map((el) => {
+      const r = el.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(el)
+      const tf = getComputedStyle(el).transform, tx = tf && tf !== 'none' ? new DOMMatrix(tf).m41 : 0   // a stepped-left name: its slot's own left
+      const lines = [...range.getClientRects()].filter((q) => q.width > 0)
+      const words = range.getBoundingClientRect()
+      return { text: el.textContent, current: el.hasAttribute('data-current'), l: r.left - tx, h: r.height, lines: lines.length, wl: words.left, wr: words.right, tw: words.width }
+    })
+    const marks = [...track.querySelectorAll('[class*="__mark"]')].map((m) => m.getBoundingClientRect().left + 1)
+    return { tl: tr.left, tr: tr.right, labels, marks }
   })
-  /** The card's rule at one width: the sentence whole on one line inside the card, the marks at k/N of the track, the fill at the current step's.
-   *  `wraps`: a card too narrow for the sentence (768 upright, two columns) wraps it between words — the house's T-12 ("never cut the fact
-   *  that matters — wrap to a second line instead"); never a word broken, nothing clipped. A phone's full-width card (390) and the cards
-   *  with room hold it on one line. */
-  const cardRule = (s, label, { wraps = false } = {}) => {
-    ok(!!s && s.text.length > 0 && s.names === 0, `${label}: the state is said once, as a sentence — no step names`, s ? `"${s.text}" · ${s.names} names` : 'no card')
-    if (!s) return
-    if (wraps) ok(s.broken === 0 && !s.clipped && s.lines <= 2, `${label} · "${s.text}" whole, wrapping only between words — no word broken (T-12)`, `${s.lines} lines · ${s.broken} broken${s.clipped ? ' · clipped' : ''}`)
-    else ok(s.lines === 1 && s.broken === 0 && !s.clipped, `${label} · "${s.text}" stands on one line, no word broken`, `${s.lines} lines${s.clipped ? ' · clipped' : ''}`)
-    ok(s.wl >= s.tl - 0.5 && s.wr <= s.tr + 0.5, `${label} · "${s.text}" whole inside the card's width`, `${Math.round(s.wl)}–${Math.round(s.wr)} in ${Math.round(s.tl)}–${Math.round(s.tr)}`)
-    ok(s.of >= 2 && s.marks.length === s.of - 1 && s.marks.every((x, k) => Math.abs(x - (s.tl + ((k + 1) / s.of) * s.tw)) <= 1.5), `${label} · the track's ${s.of - 1} marks cut its ${s.of} steps evenly`, s.marks.map((x) => Math.round(x)).join(' '))
-    ok(s.step >= 1 && Math.abs(s.fillR - (s.tl + (s.step / s.of) * s.tw)) <= 1.5, `${label} · the fill ends at the current step's mark (or the bar's end)`, `fill ${Math.round(s.fillR)} · step ${s.step} of ${s.of}`)
-  }
 
   try {
     /* ── A · B-06 the QUOTES card's steps ── */
@@ -151,11 +125,18 @@ const SIZE = {
         let n = 0
         for (const id of QUOTED.slice(0, 6)) {
           await go(p, `/leads/${id}`, 1400)
-          /* (the calm UI build 2026-10-27, a deliberate change — audit 2-25) the card's one sentence and its unlabelled track (`quoteCard`) */
-          const s = await quoteCard(p); if (!s) continue
+          const s = await steps(p); if (!s) continue
           n++
-          cardRule(s, size, { wraps: size === '768' })
-          if (n === 1 || /^Signed/.test(s.text)) await shot(p, `a-${size}-${s.text.replace(/[^\w]+/g, '').slice(0, 24)}`)
+          const drawn = s.labels.filter((x) => x.h > 0.5)
+          const cur = s.labels.find((x) => x.current)
+          ok(drawn.length === 1 && drawn[0].current, `${size} · ${cur?.text}: only the current step's name is drawn`, s.labels.map((x) => `${x.text}:${Math.round(x.h)}`).join(' · '))
+          ok(cur && cur.lines === 1, `${size} · "${cur?.text}" stands on one line, no word broken`, `${cur?.lines} lines`)
+          ok(cur && cur.wl >= s.tl - 0.5 && cur.wr <= s.tr + 0.5, `${size} · "${cur?.text}" whole inside the bar's width`, `${Math.round(cur?.wl)}–${Math.round(cur?.wr)} in ${Math.round(s.tl)}–${Math.round(s.tr)}`)
+          const i = s.labels.indexOf(cur)
+          const at = i === 0 ? s.tl : s.marks[i - 1]
+          ok(Math.abs(cur.wl - at) <= 1.5 || Math.abs(cur.wr - s.tr) <= 1.5, `${size} · "${cur?.text}" starts under its own mark (or ends at the bar's end)`, `words ${Math.round(cur.wl)} · mark ${Math.round(at)} · bar end ${Math.round(s.tr)}`)
+          ok(s.marks.length === s.labels.length - 1 && s.marks.every((m, k) => Math.abs(m - s.labels[k + 1].l) <= 1.5), `${size} · every mark still at its name's left edge`, s.marks.map((m, k) => `${Math.round(m)}/${Math.round(s.labels[k + 1].l)}`).join(' '))
+          if (n === 1 || cur.text === 'Signed') await shot(p, `a-${size}-${cur.text.replace(/ /g, '')}`)
         }
         ok(n >= 3, `${size}: the demo's quoted leads were read (${n})`)
         await c.close()
@@ -163,7 +144,8 @@ const SIZE = {
       for (const size of ['1024', '1440']) {
         const c = await ctx(size); const p = await page(c)
         await go(p, `/leads/${QUOTED[0]}`, 1400)
-        cardRule(await quoteCard(p), `${size} (a card with room)`)   // (the calm UI build 2026-10-27, a deliberate change — audit 2-25) the same card at every width
+        const s = await steps(p)
+        ok(s && s.labels.every((x) => x.h > 0.5 && x.lines === 1), `${size}: a card with room draws every step's name, each on one line`, s?.labels.map((x) => `${x.text}:${Math.round(x.h)}/${x.lines}`).join(' · '))
         await c.close()
       }
     })
@@ -336,9 +318,7 @@ const SIZE = {
       console.log('F · W2-13 the composer’s tools')
       for (const size of ['320', '359', '360', '390']) {
         const c = await ctx(size); const p = await page(c)
-        /* (the calm UI build 2026-10-27, a deliberate change — audit 2-46) a phone's note composer opens from New › Note (`?new=note`, the quick link's
-           landing) — it no longer sits docked under the list on every visit */
-        await go(p, `/leads/${OLIVIA}/notes?new=note`)
+        await go(p, `/leads/${OLIVIA}/notes`)   // (the restore 2026-10-31, a deliberate change — R-63) the composer docked at rest again
         const bar = p.locator('[class*="lead-notes-module"][class*="__composerBar"]')
         const tools = ['Bulleted list', 'Numbered list', 'Attach file'].map((n) => bar.getByRole('button', { name: n, exact: true }))
         const more = bar.getByTestId('composer-tools'), save = bar.getByRole('button', { name: 'Save', exact: true })
@@ -488,10 +468,9 @@ const SIZE = {
       {
         const c = await ctx('1280'); const p = await page(c)
         await go(p, `/leads/${QUOTED[0]}`)
-        /* (the calm UI build 2026-10-27, a deliberate change — audit 2-25) the desk's card is the calm build's too: the six steps are the track's
-           segments (no names at any width — this check read an empty list as a pass), the state one sentence on one line */
-        const s = await quoteCard(p)
-        ok(!!s && s.of === 6 && s.marks.length === 5 && s.lines === 1 && s.names === 0, '1280: the six step names drawn, each on one line (≥1025 unchanged)', s ? `"${s.text}" · ${s.lines} lines · ${s.of} steps · ${s.marks.length} marks` : 'no card')
+        /* (the restore 2026-10-31, a deliberate change — R-54) the step names are back: an empty list never passes */
+        const s = await steps(p)
+        ok(!!s && s.labels.length === 6 && s.labels.every((x) => x.h > 0.5 && x.lines === 1), '1280: the six step names drawn, each on one line (≥1025 unchanged)')
         await c.close()
       }
     })

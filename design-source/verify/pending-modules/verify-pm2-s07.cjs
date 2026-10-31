@@ -143,10 +143,8 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       sql(`update project_invoices set status = 'sent', number = 'INV-2026-090', sent_at = strftime('%s','now'), sent_by = 'dane', due_at = strftime('%s','now') + 14 * 86400 where id = '${COMP}'`)
       await go(p, `/projects/${ben}/money`); await allNeeds(p)
       const held2 = p.getByTestId('money-credit-held')
-      if (await held2.getByTestId('money-credit-held-more').count()) { await held2.getByTestId('money-credit-held-more').click(); await settle(p, 300) }   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    const refundRow = await p.getByTestId('money-credit-refund').count()
-    await p.keyboard.press('Escape'); await settle(p, 200)
-    ok(await held2.getByTestId('money-credit-use').count() === 1 && /Use on INV-2026-090/.test(await text(held2.getByTestId('money-credit-use'))) && refundRow === 1, 'once INV-2026-090 owes: the filled step is “Use on INV-2026-090”, Record the refund beside it')
+      /* (the restore 2026-10-31, a deliberate change) R-113: Record the refund is a text button beside Use on again — no row ⋮ */
+      ok(await held2.getByTestId('money-credit-use').count() === 1 && /Use on INV-2026-090/.test(await text(held2.getByTestId('money-credit-use'))) && await held2.getByTestId('money-credit-refund').count() === 1 && await held2.getByTestId('money-credit-held-more').count() === 0, 'once INV-2026-090 owes: the step is “Use on INV-2026-090”, Record the refund beside it')
       await held2.getByTestId('money-credit-use').click(); await settle(p, 2400)
       let use = json(`select id, amount_minor, method, credit_note_id, receipt_number, status from project_payments where invoice_id = '${COMP}' and credit_note_id = '${CN}'`)[0]
       ok(use && use.amount_minor === 11506 && use.method === 'credit' && use.status === 'confirmed' && !!use.receipt_number, 'Use on: a payment of S$115.06 FROM the credit note (method credit), confirmed with its receipt')
@@ -183,8 +181,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ben}/money`); await allNeeds(p)
       const held3 = p.getByTestId('money-credit-held')
       ok(await held3.count() === 1 && /S\$ ?115/.test(await text(held3)), 'the credit holds again')
-      if (await held3.getByTestId('money-credit-refund').count()) await held3.getByTestId('money-credit-refund').click()
-      else { await held3.getByTestId('money-credit-held-more').click(); await settle(p, 300); await p.locator('[data-testid="money-credit-refund"] [role="menuitem"]').click() }   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
+      await held3.getByTestId('money-credit-refund').click()   /* (the restore 2026-10-31, a deliberate change) R-113: the row's own button, beside its verb */
       await settle(p, 700)
       const rd = p.getByTestId('credit-refund-dialog')
       ok(/115\.06/.test(await rd.getByLabel('Amount refunded (S$)').inputValue()), 'Record the refund opens with what is held')
@@ -234,8 +231,7 @@ const VIVIEN = sql(`select id from leads where name = 'Vivien Lee' and deleted_a
       await go(p, `/projects/${ryan}/money`); await allNeeds(p)
       const banner = p.locator(`[data-payment-banner="${pid}"]`)
       ok(await banner.count() === 1, 'the proof waits to be confirmed')
-      await banner.getByTestId('payment-confirm').click(); await settle(p, 600)   /* (the calm UI build 2026-10-27, a deliberate change) the approved confirm step: Confirm asks once more */
-      await p.getByRole('dialog').last().getByRole('button', { name: 'Confirm payment' }).click(); await settle(p, 2400)
+      await banner.getByTestId('payment-confirm').click(); await settle(p, 2400)   /* (the restore 2026-10-31, a deliberate change) R-125: Confirm counts the payment in one press again */
       const r = json(`select amount_minor, status, receipt_number from project_payments where id = '${pid}'`)[0]
       const cn = json(`select * from credit_notes where payment_id = '${pid}'`)[0]
       ok(r?.status === 'confirmed' && r.amount_minor === 64800 && cn?.kind === 'overpayment' && cn.amount_minor === 5200, 'Confirm settles the S$648.00 owed and the extra S$52.00 becomes the client’s credit note')

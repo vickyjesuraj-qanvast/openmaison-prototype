@@ -13,12 +13,24 @@
 /* (parity P-36, D-10) The mocked Deleted Leads sheet's look (779:26316) — composed from its stylesheet, never copied: the retention banner on
    top (the project's own words, Q-11: they stay until deleted forever), Restore and Delete Forever as its two text links 24 apart at the row's
    start, the note under the table. */
-.banner { composes: banner from '../leads/deleted-sheet.module.css'; }
-.bannerClose { composes: bannerClose from '../leads/deleted-sheet.module.css'; }
+/* (the restore 2026-10-31, R-150) the banner's own rules — they were composed from the Deleted Leads sheet, whose banner the calm build took off
+   (it keeps one quiet line, and its ✕ stays off — his call of 2026-10-29), so they live here, as they were there */
+.banner {
+  display: flex; align-items: center; gap: var(--om-spacing-1);
+  width: 100%;
+  background: var(--om-color-tertiary-yellow-variant2);
+  border: var(--om-border-1) solid var(--om-color-tertiary-yellow-variant1);
+  border-radius: var(--om-radius-1);
+  padding: var(--om-spacing-2) var(--om-spacing-3);
+  color: var(--om-color-on-tertiary-yellow-variant);
+  font: var(--om-type-body-m);
+}
+.banner span { flex: 1; }
+.bannerClose { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: inline-flex; }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .bannerClose { position: relative; }
+  .bannerClose::after { content: ''; position: absolute; inset: -12px; }   /* the banner's 20px dismiss — 44×44 under a finger (REG-273) */
+}
 .link { composes: link from '../leads/deleted-sheet.module.css'; }
 .note { composes: note from '../leads/deleted-sheet.module.css'; }
 .actions.actions { justify-content: flex-start; gap: var(--om-spacing-6); }
-
-/* (the calm UI build 2026-10-27, 3-47) the row's ⋮ after Restore, centred in its 44; a menu row's own test mark takes no box */
-.menuWrap { display: inline-flex; align-items: center; margin-left: auto; }
-.menuRow { display: contents; }

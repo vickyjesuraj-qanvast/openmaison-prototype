@@ -15,7 +15,7 @@ import { Switch } from '@/components/ds'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dialog } from '@/components/om/dialog'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
-import { defaultNextNumber, formatQuoteNumber, initialsOf, isDefaultNumbering, nextSequence, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
+import { defaultNextNumber, DEFAULT_LEAD_REASONS, DEFAULT_LEAD_SOURCES, formatQuoteNumber, initialsOf, isDefaultNumbering, nextSequence, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
 import { CustomFieldsCard } from './custom-fields-card'
 import { LeadStagesCard } from './lead-stages-card'   // (pending modules S05)
 import { DEFAULT_LEAD_STAGE_RULES, type LeadStageRules } from '@/lib/settings/types'
@@ -23,7 +23,7 @@ import type { CustomFieldDef } from '@/lib/leads/custom-fields-model'
 import { setCostVisibility } from './actions'   // (pending modules S41b-1)
 import { editLeadReason, renameLeadSource, renameTrade, setLeadReasons, setLeadSources, setLeadVisibility, setNumbering, setQuoteApproval, setQuoteRules, setStageMovement, setStudioGst, setTemplateApproval, setTradeNote, setTrades } from './actions'
 import { GATE_HELP, GATE_LABEL, ListEntryDialog, type EntryEdit } from './list-entry-dialog'
-import { LOST_COMPETITOR, LOST_POSTPONED, LEAD_VISIBILITY_OPTIONS, VISIBILITY_HELP, VISIBILITY_HREF, type LeadSourceEntry, type LeadVisibility, type LeadReason, type LeadReasons } from '@/lib/settings/types'
+import { LOST_COMPETITOR, LOST_POSTPONED, LEAD_VISIBILITY_OPTIONS, VISIBILITY_HELP, VISIBILITY_HREF, VISIBILITY_POINTER, type LeadSourceEntry, type LeadVisibility, type LeadReason, type LeadReasons } from '@/lib/settings/types'
 import { NotificationsSettings } from './notifications-settings'
 import { UNTOUCHED_OPTIONS, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
 import { setNotificationRules } from '@/app/notifications/actions'
@@ -36,11 +36,11 @@ import { useHashLanding } from '@/components/company/use-hash-landing'
 import { useRouter } from 'next/navigation'
 import { decimalTyped } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
-import { SETTINGS_MODULES, settingsHref, type SettingsModule } from '@/lib/settings/modules'
-import { FINANCE_PROFILE_POINTER, LEAD_SOURCES_HELP, RELATED_DOORS, UNTOUCHED_HELP, UNTOUCHED_LABEL, WHO_SEES_LEADS_MORE, leadsModuleHelp, quotesModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { SETTINGS_MODULES, moduleLinks, settingsHref, type SettingsModule } from '@/lib/settings/modules'
+import { LEAD_SOURCES_HELP, UNTOUCHED_HELP, UNTOUCHED_LABEL, WHO_SEES_LEADS_MORE, leadsModuleHelp, quotesModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import type { ExpenseCategoriesData } from '@/components/finance/expense-categories-settings'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'   // (pending modules S06) Accounting's Settings is Finance alone
-import { ModuleHead, ModuleRelated } from './module-head'
+import { ModuleHead } from './module-head'
 import { UnitsCard } from './units-card'   // (S44I — M9)
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { TRADES_FULL, TRADES_MAX, listedAs, listedMatch, mergeMessage, mergeTitle, mergedLine, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'   // (S44P, M14)
@@ -69,7 +69,7 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourceCounts, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY }: {
   /** (REG-645, settings parity Q-01 · Q-02) The open module (`?section=`) and where the page was opened from (`?from=`, Back). */
   section?: SettingsModule; from?: string
   /** (pending modules S08) Settings › Studio's Set up your studio list for this member — null when it does not show for them */
@@ -352,7 +352,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   const guardQV = <T,>(fn: (v: T) => void) => (v: T) => { if (!canManage) { snackbar({ message: LOCKED_Q }); return } fn(v) }
   /* (REG-561) Trades: a managed list — add one, remove one — written at once. */
   const [list, setList] = useState<string[]>(trades)
-  const [, setManaged] = useState(tradesManaged)
+  const [managed, setManaged] = useState(tradesManaged)
   const [newTrade, setNewTrade] = useState('')
   /* (REG-617, parity Q-08) A trade's note: it prints under a section of that name when the quote writes none of its own. */
   const [notes, setNotes] = useState<Record<string, string>>(tradeNotes)
@@ -500,20 +500,19 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
             <FinanceSettings costs={projectCosts ?? null} books={booksSettings ?? null} studio={short} canManage={canManage} from={fromHere('finance')} linksOpen={onlyBooks ? (href) => !href.startsWith('/settings') && opensPath(ACCOUNTING, href) : undefined}
                              money={projectInvoices ? { invoices: projectInvoices.rules, paper: projectInvoices.paper ?? null, entities: projectInvoices.entities ?? [], payments: projectInvoices.payments ? { rules: projectInvoices.payments.rules, team: projectInvoices.payments.team } : null } : null}
                              numbers={documentNumbers} />
-          ) : null}
-          {/* (the calm UI build, 5-17) Finance's Related line — after its section (finance-settings.tsx draws the section; its Profile door carries
-              the pointer the head used to say, FINANCE_PROFILE_POINTER) */}
-          {section === 'finance' ? (
-            <ModuleRelated section="finance" open={onlyBooks ? (path) => opensPath(ACCOUNTING, path) : undefined} tips={{ '/company/profile': { tip: FINANCE_PROFILE_POINTER, testId: 'finance-profile-pointer' } }} />
-          ) : null}
-          {section === 'studio' || section === 'projects' || section === 'finance' ? null : section === 'meetings' && meetings ? (   /* (pending modules S23) the co-pilot's playbook — 1.0's Accounts › AI & Copilot */
+          ) : section === 'meetings' && meetings ? (   /* (pending modules S23) the co-pilot's playbook — 1.0's Accounts › AI & Copilot */
             <MeetingsSettings data={meetings} studio={short} canManage={canManage} from={fromHere('meetings')} />
           ) : section === 'notifications' ? (
             <NotificationsSettings rules={notificationRules} templates={messageTemplates} canManage={canManage} clientMessages={clientMessages} studio={short} />
           ) : section === 'leads' ? (
             <section className={styles.panel} aria-labelledby="settings-leads-title" data-testid="settings-leads">
-              {/* (the calm UI build, 5-17) one help line; who sees which leads — kept under Roles & access — is a door on the module's Related line */}
-              <ModuleHead id="settings-leads-title" title="Lead management" help={leadsModuleHelp(short)} readOnly={readOnly} />
+              {/* (pending modules S14) the head, then one line under it, as Projects' — who sees which leads is kept under Roles & access
+                  (the restore 2026-10-31, R-293 · R-294 · R-295) back under the title, as it was */}
+              <div className={styles.sectionHead}>
+                <ModuleHead id="settings-leads-title" title="Lead management" help={leadsModuleHelp(short)} readOnly={readOnly}
+                            links={moduleLinks('leads', fromHere('leads')).filter((l) => !onlyLeads || opensPath(MARKETING, l.href))} />   {/* (S44O — C6) Marketing's Kept in Company: Integrations */}
+                <span className={styles.settingHelp} data-testid="leads-visibility-pointer">{VISIBILITY_POINTER} {onlyLeads ? 'Roles & access › Who sees leads' : <HelpLink href={VISIBILITY_HREF} testId="leads-visibility-link">Roles &amp; access › Who sees leads</HelpLink>}.</span>   {/* (S44O — C6) Marketing's Settings is this module alone: the place is named, not linked */}
+              </div>
               <ReadOnlyScope readOnly={readOnly}>
               {/* (pending modules S05 — Manage Stages) The stages, what each step asks for, the leads in each, and how leads move — the card the
                   listing's stage menu › Manage Stages opens (#lead-stages). It absorbed the Stage movement card. */}
@@ -534,7 +533,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} id="lead-sources" data-testid="lead-sources">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Lead sources</span>
-                  <span className={styles.settingHelp}>{LEAD_SOURCES_HELP}</span>   {/* (the calm UI build, W-281 · W-406) “Not set yet — these are the defaults.” read as an error; the list says itself */}
+                  <span className={styles.settingHelp}>{LEAD_SOURCES_HELP} {!sourcesManaged ? 'Not set yet — these are the defaults.' : JSON.stringify(sources) === JSON.stringify(DEFAULT_LEAD_SOURCES) ? 'These are the defaults.' : ''}</span>   {/* (the restore 2026-10-31, R-289) whether the list is still the defaults, said again */}
                 </div>
                 <ul className={styles.trades} aria-label="Lead sources">
                   {sources.map((s, i) => {
@@ -564,7 +563,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} data-testid="lead-reasons">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Lost and On Hold reasons</span>   {/* (Dane UAT 2.21) the card names both lists */}
-                  <span className={styles.settingHelp}>What the Lost and On Hold dialogs offer. Stop offering a reason to keep the leads that carry it; a reason no lead carries can be removed. A Lost reason can expect logged contacts — the dialog then says how many there are.</span>
+                  <span className={styles.settingHelp}>What the Lost and On Hold dialogs offer. Stop offering a reason to keep the leads that carry it; a reason no lead carries can be removed. A Lost reason can expect logged contacts — the dialog then says how many there are. {!reasonsManaged ? 'Not set yet — these are the defaults.' : JSON.stringify(reasons) === JSON.stringify(DEFAULT_LEAD_REASONS) ? 'These are the defaults.' : ''}</span>   {/* (the restore 2026-10-31, R-289) */}
                 </div>
                 {(['lost', 'hold'] as const).map((kind) => {
                   const list = reasons[kind]
@@ -615,13 +614,11 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                                  : entryEdit?.entry.name === LOST_COMPETITOR ? 'Under this name the Lost dialog asks which firm the client went with; renamed, it no longer asks. A new name carries the leads that carry it.'
                                  : entryEdit?.entry.name === LOST_POSTPONED ? 'Under this name the Lost dialog asks when the project may restart; renamed, it no longer asks. A new name carries the leads that carry it.'
                                  : 'A new name carries the leads that carry it.'} />
-              {/* (the calm UI build, 5-17 · W-438) the module's doors at its end — Marketing's Integrations only, and Who sees leads named, not linked */}
-              <ModuleRelated section="leads" open={onlyLeads ? (path) => opensPath(MARKETING, path) : undefined}
-                             doors={[{ key: 'visibility', label: RELATED_DOORS.visibility.label, tip: RELATED_DOORS.visibility.tip, href: onlyLeads ? null : VISIBILITY_HREF, testId: 'leads-visibility-link', pointer: { testId: 'leads-visibility-pointer' } }]} />
             </section>
           ) : (
             <section className={styles.panel} aria-labelledby="settings-quotes-title" data-testid="settings-quotes">
-              <ModuleHead id="settings-quotes-title" title="Quotes & pricing" help={quotesModuleHelp(short)} readOnly={readOnly} />
+              <ModuleHead id="settings-quotes-title" title="Quotes & pricing" help={quotesModuleHelp(short)} readOnly={readOnly}
+                          links={moduleLinks('quotes', fromHere('quotes'))} />   {/* (the restore 2026-10-31, R-293) */}
               <ReadOnlyScope readOnly={readOnly}>
               {/* Quote approval (user 2026-08-30) and Template approval (REG-501) lived under Leads until this module was built (REG-561). */}
               <div className={styles.setting} id="quote-approval">   {/* (Dane UAT 2.23) Who may do what's rows land here */}
@@ -687,7 +684,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} id="trades" data-testid="trades">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Trades</span>
-                  <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own.</span>   {/* (the calm UI build, T-01 Trade · W-574) */}
+                  <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own. {managed ? '' : 'Not set yet — these are the trades your quotes and the Price book already use.'}</span>   {/* (the calm UI build, T-01 Trade) · (the restore 2026-10-31, R-289) the defaults' line back — "the Price book" for My Items (C-122) */}
                 </div>
                 <ul className={styles.trades} aria-label="Trades">
                   {list.map((t, i) => (
@@ -797,7 +794,6 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.clientPicksOptional} isDisabled={readOnly} onChange={guardQV((v: boolean) => { void writeRules({ clientPicksOptional: v }, v ? 'Clients can pick optional works as they confirm' : 'Clients see optional works and ask to add them') })} aria-label="Clients may pick optional items on the confirmation link" /><span>Clients may pick optional items on the confirmation link</span></label>
               </div>
               </ReadOnlyScope>
-              <ModuleRelated section="quotes" />   {/* (the calm UI build, 5-17) */}
             </section>
           )}
     </CompanyShell>

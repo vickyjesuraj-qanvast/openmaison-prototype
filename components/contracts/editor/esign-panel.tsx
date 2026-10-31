@@ -56,9 +56,9 @@ export function ESignPanel({ open, onClose, onInsert, hasStudioSignature, gates,
           <SignatureFieldsPanel html={docHtml} hasStudioSignature={hasStudioSignature} locked={locked} nested onPlace={place} />
         </>
       ) : <>
-      {/* (the calm UI build 2026-10-27, 4-19 · W-187 · W-588) "Signature boxes", and what to do with them in one line under it */}
+      {/* (the calm UI build 2026-10-27, 4-19 · W-187) "Signature boxes" — (the restore 2026-10-31, R-211) what to do with them is the foot note
+          again, as before the build; the shorter line under the name that stood in for it left */}
       <div className={styles.signEyebrow}>Signature boxes</div>
-      <p className={`${styles.signNote} ${styles.signLead}`}>Put a box where each person signs.</p>
       <div className={styles.signRows}>
         {SIGN_FIELDS.map((f) => (
           <div key={f.key} className={styles.signRow} data-testid="esign-field">
@@ -70,6 +70,7 @@ export function ESignPanel({ open, onClose, onInsert, hasStudioSignature, gates,
           </div>
         ))}
       </div>
+      <p className={styles.signNote}>Place the fields where the parties sign. The client’s field is where they sign online once you send the link.</p>
       </>}
       {gates && onGates ? <BeforeSigningPanel gates={gates} onGates={onGates} uploaded={uploaded} locked={locked} /> : null}
     </Drawer>

@@ -177,17 +177,15 @@ fs.writeFileSync(nm('gst-in-every-line.csv'), 'Item,Qty,Unit,Rate,Amount,Trade\n
     console.log('2 · 1.0’s arithmetic check — their numbers that don’t add up')
     await go(d, `/quote-x-ray/${cmp}`)
     const points = d.getByTestId('xray-points')
-    for (const w of await points.getByTestId('xray-why').all()) await w.click()   // (the calm UI build 2026-10-27, a deliberate change) — 6-23: a point's evidence is behind its Why
-    await settle(d, 300)
     const ptText = await text(points)
     ok(/Their numbers don’t add up/.test(ptText) && /S\$180\.00 × 10 ft run is S\$1,800\.00/.test(ptText), `a point says their wardrobe states S$18,000.00 but S$180.00 × 10 ft run is S$1,800.00`)
     const pointLi = points.locator('li').filter({ hasText: 'Their numbers don’t add up' }).first()
-    const said = await text(pointLi.locator('[class*="__say"]:not([class*="__sayRow"])'))   // (the calm UI build 2026-10-27, a deliberate change) — the sentence sits in a row with its Why
+    const said = await text(pointLi.locator('[class*="say"]'))   // (the restore 2026-10-31, a deliberate change) R-354 · R-355: the evidence in view, each point its own switch
     ok(/In the other quote, the full-height wardrobe/i.test(said) && !/Urban Nest/.test(said), `the sentence to the client never names the other studio — ${said.slice(0, 90)}…`)
     const slip = d.getByTestId('xray-slip')
     ok(await slip.count() === 1 && /S\$1,800\.00 at their rate/.test(await text(slip)), 'the row shows what their own rate makes — “S$1,800.00 at their rate”')
     await shot(d, '02-arithmetic-1440', true)
-    await points.getByRole('button', { name: 'Say it as a question' }).first().click(); await settle(d, 300)   // (the calm UI build 2026-10-27, a deliberate change) — 6-23: one toggle in the card head
+    await pointLi.getByRole('button', { name: 'Say it as a question' }).click(); await settle(d, 300)   // (the restore 2026-10-31, a deliberate change) R-355: the point's own switch
     await points.getByRole('button', { name: 'Send to client' }).click()
     const dlg = d.getByRole('dialog', { name: 'Send to client' }); await dlg.waitFor(); await settle(d, 500)
     const draft = await dlg.getByRole('textbox', { name: /Message/ }).inputValue()
@@ -228,8 +226,6 @@ fs.writeFileSync(nm('gst-in-every-line.csv'), 'Item,Qty,Unit,Rate,Amount,Trade\n
     await setup().getByRole('textbox', { name: /Their studio’s name/ }).fill('Rival Studio')
     await setup().getByRole('button', { name: 'Compare' }).click()
     await d.waitForURL(/\/quote-x-ray\/[0-9a-f-]{36}/, { timeout: 25000 }); await settle(d, 1500)
-    for (const w of await d.getByTestId('xray-points').getByTestId('xray-why').all()) await w.click()   // (the calm UI build 2026-10-27, a deliberate change) — 6-23: the evidence is behind Why
-    await settle(d, 300)
     ok(/Their numbers don’t add up/.test(await text(d.getByTestId('xray-points'))) && (await d.getByTestId('xray-slip').count()) === 1, 'a sheet’s Rate and Amount that disagree on one line: the same point and row')
 
     /* Create Quote › Upload a quote reads sheets through the same reader: an Amount column prices the lines (they were S$0) */

@@ -1,8 +1,8 @@
 'use client'
 
-import { GhostTable, HelpLines, Line, Slot, Words } from '@/components/shell/ghost-kit'
-import { GhostHowCounted, GhostPill } from '@/components/company/reports/report-pill'   // (the calm UI build 2026-10-27, R-B3-1) the page's bar
-import ins from '@/components/leads/insights/insights-view.module.css'
+import { GhostChips, GhostTable, HelpLines, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { MEDIANS_NOTE } from '@/lib/leads/tat'
+import { INSIGHT_RANGES } from '@/lib/projects/insights-model'
 import { StatTiles } from '@/components/om/stat-tile'
 import { MEMBER_GHOST_CELL } from '@/components/leads/insights/insights-ghost'
 import { useFlagPref } from '@/lib/prefs'
@@ -26,10 +26,10 @@ export function ProjectInsightsGhost({ money }: { money?: boolean }) {
   const tiles = withMoney ? TILES : TILES.slice(0, 4)
   return (
       <>
-        {/* (the calm UI build 2026-10-27, R-B3-1) Reports' one bar: "Period: Last 90 days ▾" and Export at its end */}
-        <div className={ins.pickBar}>
-          <span className={ins.picks}><GhostPill name="Period" value="Last 90 days" /></span>
-          <span className={ins.pickEnd}><Slot kind="btn" w={104} /></span>
+        {/* (the restore 2026-10-31 — R-298 · R-310) the range chips, the scope line and Export, as the page draws them again */}
+        <div className={styles.bar}>
+          <GhostChips labels={INSIGHT_RANGES.map((r) => r.label)} rail />   {/* (pending modules S17) the chips' own widths: they wrapped to two rows on a phone */}
+          <span className={styles.barEnd}><Line w={300} lh={16} h={10} /><Slot kind="btn" w={104} /></span>
         </div>
         <StatTiles className={styles.tiles}>
           {tiles.map((l, i) => (
@@ -55,7 +55,7 @@ export function ProjectInsightsGhost({ money }: { money?: boolean }) {
             { basis: 160, grow: 160, head: 100, cell: 16 },
           ]} />
         </section>
-        <GhostHowCounted />   {/* (the calm UI build 2026-10-27, R-B3-1) the method behind "How these are counted" */}
+        <Words as="p" className={styles.foot}>{`${MEDIANS_NOTE} A milestone finished late when it was done after its planned last day; one still open past it is overdue.`}</Words>   {/* (the restore 2026-10-31 — R-299) */}
       </>
   )
 }

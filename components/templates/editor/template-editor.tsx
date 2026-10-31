@@ -10,6 +10,7 @@ import { Drawer } from '@/components/om/drawer'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { carrySnackbar, useSnackbar } from '@/components/om/snackbar'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { useFlagPref } from '@/lib/prefs'   // (the restore 2026-10-31, R-223) the first-visit hint's "Got it"
 import { BLOCK_LABEL, defaultBlock, ELEMENT_LABEL, isCanvas, mm, PAPER_MM, type Block, type BlockKind, type TemplateDefaults, type TemplateDesign, type TemplateStatus, type TemplateVersion } from '@/lib/templates/model'
 import { docTotals, EMPTY_DATA, lineCount, withNewQuoteDefaults, type DocData, type NewQuoteLibrary } from '@/lib/templates/data'
 import { fieldValues } from '@/lib/templates/fields'
@@ -84,6 +85,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
      overlay, portal or transient layout can push the panes off the top of the window (owner 2026-09-23: the editor "completely broken"
      — the panes' bottoms 150px into the viewport and grey below). */
   useEffect(() => { const h = document.documentElement; const prev = h.style.overflow; h.style.overflow = 'hidden'; return () => { h.style.overflow = prev } }, [])
+  const [hintSeen, setHintSeen] = useFlagPref('om.tpl.hint', false)
 
   /* ── autosave: the draft, 900ms after the last change ── */
   const json = useMemo(() => JSON.stringify({ design, defaults, name }), [design, defaults, name])
@@ -406,8 +408,15 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
                     canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} onHistory={() => setHistoryOpen(true)} preview={preview || readOnly} readOnly={readOnly} onPreview={setPreview}
                     onMenu={(a) => { void onMenu(a) }} publishLabel={publishLabel} canPublish={canPublish} onPublish={onPublishPress} onBack={() => { void back() }} hasReference={!!sourceFile} compact={compact}
                     originLabel={origin?.quote ? `Editing for ${origin.quote.number} · ${origin.quote.leadName}` : origin?.lead ? `For ${origin.lead.name}` : null} backLabel={origin?.quote ? `Back to ${origin.quote.number}` : origin?.lead ? `Back to ${origin.lead.name}` : 'Back to Quote templates'} canStart={meta.status === 'published'} />
-      {/* (REG-542 · the calm UI build 2026-10-27, the UI audit's 4-23) the first visits' one-line orientation is gone: the inspector's empty
-          state says the same three steps (pick a part · change its words · Publish), every time it is empty */}
+      {/* (REG-542) A one-line orientation for the first visits, dismissed for good with Got it. (The restore 2026-10-31, R-223) back, as before
+          the calm build; the inspector's empty state still says its three steps */}
+      {!readOnly && !preview && !deleted && !hintSeen ? (
+        <div className={styles.hint} role="note" data-testid="editor-hint">
+          <Icon name="info" size={20} weight={300} />
+          <span className={styles.hintText}>Click any part of the page to change it on the right. Everything is saved as you go — press <b>Publish</b> when it looks right.</span>
+          <Button appearance="text" onPress={() => setHintSeen(true)}>Got it</Button>
+        </div>
+      ) : null}
       {readOnly ? <div className={styles.readOnlyNote}><Icon name="info" size={16} weight={300} /> {awaitingLock && !phone ? 'Waiting for approval — the design is locked until it is published or changes are requested.' : 'Templates are edited on a tablet or computer. This is a view.'}</div> : null}
       {deleted ? (
         <div className={styles.readOnlyNote} data-testid="deleted-bar"><Icon name="delete" size={16} weight={300} /> {/* (the calm UI build 2026-10-27, W-408) a never-published draft says so — it printed nothing, so no "v0" */}{meta.status === 'draft' || !meta.version ? 'This draft is deleted.' : <>This template is deleted — the {meta.usedBy ? `${meta.usedBy} quote${meta.usedBy === 1 ? '' : 's'} on it keep` : 'quotes on it would keep'} printing v{meta.version}.</>} <Button appearance="text" isDisabled={busy} onPress={() => { setBusy(true); void restoreTemplate(template.id).then((r) => { if (isRefusal(r)) { snackbar({ message: couldnt('restore', refusalOf(r.error)) }); return } setDeleted(false); snackbar({ message: `${name} restored` }); router.refresh() }).catch(() => snackbar({ message: 'Couldn’t restore — please try again' })).finally(() => setBusy(false)) }}>Restore</Button></div>

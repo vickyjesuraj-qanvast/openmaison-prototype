@@ -54,10 +54,12 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     await tile('attention').click(); await p.waitForTimeout(500)
     ok(await rows().count() === 4 && !p.url().includes('scope='), 'pressed again, it lets go')
     /* (Lead ↔ Project parity, package K-D2 — new rules) the Leads listing's header, scope menu and Members cell */
-    await p.locator('[data-testid="projects-kebab"]').click(); await p.waitForTimeout(300)   /* (the calm UI build 2026-10-27, a deliberate change) T-01 words; the reports' door is the ⋮'s "Reports" row (1-30); rows say money as cards do, "S$ 81,355" (T-11) */
-    ok(await p.locator('[data-testid="open-insights"] [role="menuitem"]').isVisible() && /^Reports$/.test((await p.locator('[data-testid="open-insights"]').innerText()).trim()) && await p.locator('[data-testid="open-tickets"]').count() === 0, 'the header: New project · ⋮ — the reports\' door is ⋮ › Reports (1-30); no Tickets row (P-21 · Q-06)')
+    /* (the restore 2026-10-31, a deliberate change) R-102: the outlined reports' button is back after New project — in today's word "Reports"
+       (the calm build's vocabulary); the ⋮'s stand-in row is gone */
+    ok(await p.locator('[data-testid="open-insights"]').isVisible() && /(^|\n)Reports$/.test((await p.locator('[data-testid="open-insights"]').innerText()).trim())   /* the glyph's ligature word comes first in innerText */ && await p.locator('[data-testid="open-insights"] [role="menuitem"]').count() === 0 && await p.locator('[data-testid="open-tickets"]').count() === 0, 'the header: the outlined Reports after New project — Tickets went into ⋮ (P-21 · Q-06 · R-102)')
+    await p.locator('[data-testid="projects-kebab"]').click(); await p.waitForTimeout(300)
     /* (S46 — REG-2524, a deliberate change of this rule: Tickets is a rail place of its own at /tickets, as Tasks is — his ask 2026-10-19) */
-    ok(await p.getByRole('menuitem', { name: /^Tickets/ }).count() === 0 && await p.getByRole('menuitem', { name: 'Insights', exact: true }).count() === 0, '⋮: no Tickets row (it is on the rail now), no Insights row (P-21)')
+    ok(await p.getByRole('menuitem', { name: /^Tickets/ }).count() === 0 && await p.getByRole('menuitem', { name: /^(Insights|Reports)$/ }).count() === 0, '⋮: no Tickets row (it is on the rail now), no Insights / Reports row — the header has it (P-21 · R-102)')
     await p.keyboard.press('Escape'); await p.waitForTimeout(300)
     ok(await p.locator('[role="columnheader"][data-col="team"]').innerText().then((t) => /MEMBERS/i.test(t)) && await p.locator('[data-testid="members-cell"], [data-testid="members-assign"]').count() >= 4, 'the Members column (REG-290), the lead\'s cell on every row (P-17)')
     { const first = rows().first().locator('[data-col="project"]')
@@ -72,8 +74,13 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     { const radios = (await p.getByRole('menuitemradio').allInnerTexts()).map((t) => t.split('\n')[0].trim())
       const at = (w) => radios.findIndex((t) => t.startsWith(w))
       ok(at('Open projects') === 0 && at('All projects') === 1 && at('Mine') === 2 && at('Needs your attention') === 3 && at('Setting up') > at('Approvals'), `the scope menu in the lead's order: the default · All · Mine · To do · the stages (${radios.slice(0, 4).join(' · ')}) (P-20)`)
-      ok(await p.getByText('To do', { exact: true }).count() >= 1 && await p.getByText('Active', { exact: true }).count() >= 1, 'the groups: To do, then the stages under Active (P-20 · Q-07)') }
+      ok(await p.getByText('To do', { exact: true }).count() >= 1 && await p.getByText('Active', { exact: true }).count() >= 1, 'the groups: To do, then the stages under Active (P-20 · Q-07)')
+      /* (the restore 2026-10-31, a deliberate change) R-105: every reason a scope counts is the row's second line again — no tooltip */
+      const attnRow = (await p.getByRole('menuitemradio', { name: /^Needs your attention/ }).innerText()).replace(/\s+/g, ' ')
+      const waitRow = (await p.getByRole('menuitemradio', { name: /^Waiting on client/ }).innerText()).replace(/\s+/g, ' ')
+      ok(/Overdue tasks, milestones, choices or payments/.test(attnRow) && /a set-up that stalled/.test(attnRow) && /A quote, contract, variation order, invoice, payment or choice/.test(waitRow) && !/Late, stuck or quiet/.test(attnRow), 'the scope rows say every reason they count, on the row (R-105)', attnRow.slice(0, 90)) }
     await p.getByRole('menuitemradio', { name: /Completed/ }).click(); await p.waitForTimeout(400)
+    ok(await p.locator('[data-testid="project-tiles"]').isVisible(), 'the tiles stand on Completed too (R-103, as before the calm build)')   // (the restore 2026-10-31, a deliberate change)
     { const doneN = Number(sql(`select count(*) from projects where stage='completed' and deleted_at is null`))   // (consistency walk) a rule, not round 1's count — round 7 seeds a completed project
       ok(doneN ? await rows().count() === doneN : await p.locator('[data-testid="search-empty"]').isVisible(), 'Completed — its projects, or "No results found" when none, never a first run') }
     await p.locator('[data-testid="view-open-projects"]').click(); await p.waitForTimeout(400)
@@ -196,6 +203,22 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     ok(/is in progress/.test(await snack().innerText()) && await snack().getByRole('button', { name: 'Undo' }).count() >= 1, 'S-17: one sentence, with Undo')
     /* (parity P-08, a deliberate change of this rule) the stage is the lead's Stage button, not a chip */
     ok(/Stage: In progress/.test(await p.locator('[data-testid="project-stage"] button').innerText()), 'started: the Stage button reads “Stage: In progress”')
+    /* (the restore 2026-10-31, a deliberate change) R-107: the number · project type · property type chips beside the title on every tab; R-108:
+       Stage ▾'s Active / Inactive heads */
+    { const head = await p.locator('[data-testid="project-page"] header').first().innerText()
+      ok(/P-\d{4}-\d{3}/.test(head), 'the header names the project\'s number beside its title (R-107)', head.split('\n').slice(0, 4).join(' | '))
+      await p.locator('[data-testid="project-stage"] button').click(); await p.waitForTimeout(400)
+      const labels = await p.locator('[role="menu"] [data-menu-label]').allInnerTexts()
+      ok(labels.map((t) => t.trim()).join(',') === 'Active,Inactive', 'Stage ▾: the Active and Inactive heads over their rows (R-108)', labels.join(','))
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300)
+      /* R-116 · R-117: the brief's "This week" tag, and its first button is the header's step at a desk too */
+      const brief = p.locator('[class*="ai-brief"][class*="card"]').first()
+      const primaryWords = (await p.locator('[data-testid="project-primary"] button').innerText().catch(() => '')).trim()
+      ok(/This week/i.test(await brief.innerText().catch(() => '')), 'the brief wears its "This week" tag (R-117)')   // (the restore 2026-10-31) the yellow filled Tag draws its words in capitals, as before the calm build
+      ok(!primaryWords || await brief.getByRole('button', { name: primaryWords, exact: true }).count() === 1, `the brief's first button is the header's step at a desk too — "${primaryWords}" (R-116)`)
+      /* R-119: a completed project's brief says how long it took, Won to handover */
+      const done = sql(`select id from projects where stage='completed' and deleted_at is null order by completed_at limit 1`)
+      if (done) { await go(`/projects/${done}`); ok(/Completed · took \d+ days?/i.test(await p.locator('[class*="ai-brief"][class*="card"]').first().innerText().catch(() => '')), 'a completed project\'s brief: "Completed · took n days" (R-119)') ; await go(`/projects/${marcus}`) } }
     /* (simplify S-02 · Q-03, a deliberate change of this rule) the header's action is Needs you's top row — the deposit (client money) before the
        set-up leftovers; Set up the schedule is a row of the list */
     /* (simplify round 2) Needs you shows six rows, the others under "Show n more" — unfold it before reading a row that may sit past the sixth */
@@ -204,6 +227,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     ok(sql(`select stage from projects where id='${marcus}'`) === 'in_progress', 'the record moved to In progress')
     await p.getByRole('tab', { name: 'Tasks' }).click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(900)
     ok(/Confirm the site measurements/.test(await p.locator('main, body').first().innerText()) && p.url().includes(`/projects/${marcus}/tasks`), 'Tasks: the lead\'s own tab, on the project\'s address')
+    ok(/P-\d{4}-\d{3}/.test(await p.locator('[data-testid="project-page"] header').first().innerText()), 'the number beside the title on another tab too (R-107)')   // (the restore 2026-10-31, a deliberate change)
     await shot('project-tasks-1440')
     /* (simplify S-03 · Q-02, a deliberate change of this rule) Activity is a view of Files & notes: its tab opens Files, the view switch reaches Activity */
     await p.getByRole('tab', { name: /^Files & notes/ }).click(); await p.waitForURL(/\/files/); await p.waitForTimeout(900)
@@ -307,6 +331,9 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
   try {
     await m.goto(BASE + '/projects', { waitUntil: 'networkidle' }); await m.waitForTimeout(900)
     ok(await m.locator('[data-kb-list="project"] article').count() >= 4, 'a phone gets the cards')
+    /* (the restore 2026-10-31, a deliberate change) R-104: a card says every reason it needs attention — no "+n more"; R-102: the reports' square */
+    ok(await m.locator('[data-testid="card-attention-more"]').count() === 0 && await m.locator('[data-testid="card-attention"]').count() >= 1, 'a card says every reason, no "+n more" (R-104)')
+    ok(await m.locator('[data-testid="open-insights"]').isVisible(), 'the header\'s reports square on a phone (R-102)')
     const dock = m.locator('nav[aria-label="Primary"] a[href^="/projects"]')
     ok(await dock.count() === 1 && await dock.getAttribute('data-active') !== null, 'the dock\'s Projects is live and lit')
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll at 390')

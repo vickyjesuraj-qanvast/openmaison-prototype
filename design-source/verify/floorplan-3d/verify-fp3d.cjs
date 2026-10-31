@@ -82,10 +82,8 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     /* (his "Ship HDB 4-Room only", 2026-10-23) a sample shows once it has views: the HDB 4-Room alone for now */
     ok(await samples.count() === 1 && /HDB 4-Room/.test(await samples.first().innerText()), 'the sample plan with its views: the HDB 4-Room')
     /* (2026-10-27) what the prototype does with a studio's own plan, said before the upload */
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-22 · T-05: the note sits behind the header's info glyph beside Beta, not as a line on the landing: its words are its tooltip */
-    { const tip = d.getByTestId('fp3d-prototype-hint'); await tip.hover().catch(() => {}); await settle(d, 900)
-      ok(await tip.count() === 1 && /What happens to your own plan here/.test(await tip.getAttribute('aria-label') ?? '') && /your own plan is straightened but not drawn in 3D — the sample plans go all the way/.test(await d.locator('[role="tooltip"]').first().innerText().catch(() => '')), 'the header says before the upload what a studio’s own plan gets here (its info glyph)')
-      await d.mouse.move(2, 2) }
+    /* (the restore 2026-10-31, a deliberate change) R-378: the line under the drop box again (REG-3073), not the calm UI build's header glyph */
+    ok(/your own plan is straightened but not drawn in 3D — the sample plans go all the way/.test(await d.getByTestId('fp3d-prototype-hint').innerText().catch(() => '')), 'the landing says before the upload what a studio’s own plan gets here')
     ok(await sideways(d) <= 0, 'nothing runs sideways')
     await shot(d, '02-landing-1440', true)
 
@@ -117,7 +115,7 @@ const toDone = async (p) => { await p.waitForSelector('[data-testid="fp3d-render
     await toDone(d)
     const render = d.getByTestId('fp3d-render')
     ok((await render.getAttribute('src')).endsWith('/hdb-4-room-dollhouse-1.jpg') && await loaded(render), 'the Dollhouse view')
-    ok(/^Sample plan — ready-made views$/.test(await d.getByTestId('fp3d-sample-note').innerText()), 'said under it: a sample plan, its views ready-made')   // (the calm UI build 2026-10-27, a deliberate change) — 6-22 · W-349
+    ok(/Sample · HDB 4-Room — its views were made ahead/.test(await d.getByTestId('fp3d-sample-note').innerText()), 'said under it: a sample, made ahead with the image model')   // (the restore 2026-10-31, a deliberate change) R-379
     /* (2026-10-27, a deliberate change) Switch style, always, as 1.0 — the look without a view says so */
     ok(/Switch style/i.test(await d.getByTestId('fp3d-done').innerText()) && await d.getByTestId('fp3d-switch-dollhouse').getAttribute('aria-checked') === 'true' && await d.getByTestId('fp3d-switch-top').isDisabled(), 'Switch style: both looks, the one shown picked, the one without a view not pressable')
     await shot(d, '05-done-1440', true)

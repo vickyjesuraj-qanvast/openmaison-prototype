@@ -40,15 +40,7 @@ async function drag(page, from, to) {
 const center = (loc) => loc.evaluate((el) => el.scrollIntoView({ block: 'center' })).then(() => new Promise((r) => setTimeout(r, 300)))
 async function openEditor(page) { await page.goto(EDITOR); await page.getByTestId('quote-editor').waitFor(); await ready(page) }
 async function viewBy(page, label) {
-  /* (the calm UI build 2026-10-27, a deliberate change) 4-03: View by is the Items ⋮'s row — an open Find / Jump to closes first, and the menu is
-     waited for before its row is pressed (the toolbar's own View by button needed neither) */
-  await page.keyboard.press('Escape'); await page.waitForTimeout(200)
-  /* (the calm UI build 2026-10-27, a deliberate change) the ⋮'s menu is a PortalMenu, which closes on any scroll 250 ms after it opens (REG-416):
-     a Jump to pick's smooth centring still running would shut it before its View by row is pressed — the page is let come to rest first */
-  for (let i = 0, last = -1; i < 40; i++) { const y = await page.evaluate(() => Math.round(document.querySelector('#section-items')?.getBoundingClientRect().top ?? window.scrollY)); if (y === last) break; last = y; await page.waitForTimeout(150) }
-  await page.locator('#section-items').getByRole('button', { name: 'More options for Items' }).click()
-  await page.getByRole('menuitem', { name: /^View by:/ }).waitFor({ state: 'visible' }); await page.waitForTimeout(400)
-  await page.getByRole('menuitem', { name: /^View by:/ }).click(); await page.waitForTimeout(200)
+  await page.locator('#section-items').getByRole('button', { name: /^View by:/ }).click()   // (the restore 2026-10-31, a deliberate change) R-167: the toolbar's own View by ▾ again
   await page.getByRole('menuitemradio', { name: label }).click(); await page.waitForTimeout(600)
 }
 
@@ -143,7 +135,7 @@ async function viewBy(page, label) {
     await shot(page, 'g-expanded-below-cost-red', { x: 0, y: Math.max(0, b.y - 80), width: 1440, height: 260 })
   })
   await step('g-expanded preview round trip', async () => {
-    await page.locator('#section-items').getByRole('button', { name: 'More options for Items' }).click(); await page.waitForTimeout(300); await page.getByTestId('items-full-screen').click(); await page.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) 4-03: full screen is the Items ⋮'s row
+    await page.locator('#section-items').getByRole('button', { name: 'Expand', exact: true }).click(); await page.waitForTimeout(500)   // (the restore 2026-10-31, a deliberate change) R-169: the toolbar's Expand icon again (REG-458)
     const layer = page.locator('[data-items-expanded]')
     const preview = layer.getByRole('button', { name: 'Preview', exact: true })
     ok('g-expanded the expanded view carries Preview', await preview.isVisible())
@@ -213,7 +205,7 @@ async function viewBy(page, label) {
     /* a bucket by its handle: Painting above Hacking */
     await page.waitForTimeout(800)
     const order0 = await page.evaluate(() => [...document.querySelectorAll('[data-bucket]')].map((b) => b.getAttribute('data-bucket')))
-    await page.locator('#section-items').getByRole('button', { name: 'More options for Items' }).click(); await page.waitForTimeout(300); await page.getByTestId('toolbar-fold').click(); await page.waitForTimeout(400)   // every bucket folded: the titles fit on one screen   // (the calm UI build 2026-10-27, a deliberate change) 4-03
+    await page.locator('#section-items').getByTestId('toolbar-fold').click(); await page.waitForTimeout(400)   // every bucket folded: the titles fit on one screen   // (the restore 2026-10-31, a deliberate change) R-168: the toolbar's own Collapse all again (by its handle — the table head's fold shares the words)
     const hacking = page.locator('[data-bucket="Hacking"]')
     await center(hacking)
     const painting = page.locator('[data-bucket="Painting"]')
@@ -262,7 +254,7 @@ async function viewBy(page, label) {
   await step('g-merge-fields', async () => {
     await page.getByRole('tab', { name: 'Terms and Conditions' }).click(); await page.waitForTimeout(800)
     await page.locator('#section-terms').getByRole('button', { name: 'Templates', exact: true }).first().click()   // (the calm UI build 2026-10-27, a deliberate change) W-270 · W-399
-    await page.getByRole('button', { name: 'New template' }).click(); await page.waitForTimeout(400)
+    await page.getByRole('button', { name: 'New template', exact: true }).click(); await page.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) exact: the Template card's "Save as new template" is back on the page (R-187)
     const trig = page.getByRole('button', { name: 'Insert a field' })
     ok('g-merge-fields the menu is “Insert a field”', await trig.isVisible())
     await trig.click(); await page.waitForTimeout(300)

@@ -83,8 +83,7 @@ const later = (q) => undo.push(q)
     // ── A PO from the quote: Draft → sent on WhatsApp → accepted on the vendor's link → paid in full (it closes itself) → Undo ─────────────────
     console.log('A PO from the quote')
     await s.getByTestId('money-new').click(); await settle(s, 400)   // (simplify S-07) the one New ▾ — its Costs group
-    await menuItem(s, /^Purchase order/).click(); await settle(s, 500)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-    if (await s.locator('[data-testid="money-new-level"]').count()) { await s.getByRole('menuitem', { name: /^New purchase order/ }).first().click(); await s.waitForTimeout(700) }
+    await menuItem(s, /^Purchase order/).click(); await settle(s, 900)   /* (the restore 2026-10-31, a deliberate change) R-120: Purchase order is a first-level row of New ▾ again and opens its dialog */
     const dlg = s.locator('[role="dialog"][aria-label="New purchase order"]')
     ok(await dlg.count() === 1, 'New cost › Purchase order opens its dialog')
     await pick(s, dlg, 'Vendor', /ColourPro/)

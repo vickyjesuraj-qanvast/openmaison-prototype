@@ -232,10 +232,7 @@ const TRUTH_MM = 10 / (1.25 * Math.min(1600 / 1585, 1260 / 1450))
       ok(Array.isArray(plan.toPlace) && plan.toPlace.length === 11 && plan.toPlace[0].name === 'Living / Dining' && plan.toPlace.some((t) => t.name === 'Study' && t.kind === 'study') && !plan.toPlace.some((t) => t.name === 'Corridor'), 'the rooms to place, as the list was left')
       const r = await p.evaluate(async (u) => { const res = await fetch(u); return { status: res.status, type: res.headers.get('content-type') } }, `/planner/plan-picture/${PH}`)
       ok(r.status === 200 && r.type === 'image/jpeg', 'its picture is served to the studio')
-      /* (the calm UI build 2026-10-27, a deliberate change) — 6-16 · 6-08: whose it is rides the layout name's tooltip, not a chip that cut the name */
-      await p.getByTestId('planner-topbar').locator('h1').hover(); await settle(p, 900)
-      ok(/Farah Ahmad · Lead/i.test(await text(p.locator('[role="tooltip"]'))) && /Back to Files|Back to the lead|Back to Farah/.test(await p.getByTestId('planner-back').getAttribute('aria-label')), 'the editor names the lead (its name’s tooltip); Back returns to Files')
-      await p.mouse.move(2, 2)
+      ok(/Farah Ahmad · Lead/i.test(await text(p.getByTestId('planner-topbar'))) && /Back to Files|Back to the lead|Back to Farah/.test(await p.getByTestId('planner-back').getAttribute('aria-label')), 'the editor names the lead; Back returns to Files')   // (the restore 2026-10-31, a deliberate change) R-374: the chip beside the title again
       ok(sql(`select count(*) from lead_events where lead_id = '${FARAH}' and kind = 'project_layout_created' and json_extract(detail, '$.photo') = 'Floor plan — Waterway Sunrise' and json_extract(detail, '$.id') = '${LAY}'`) === '1', 'its line on the lead names the photo')
     }
 

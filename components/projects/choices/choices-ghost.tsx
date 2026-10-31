@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Bone } from '@/components/shell/skeleton'
 import { Line, Para, Slot, Words, cycle } from '@/components/shell/ghost-kit'
+import chipRow from '@/components/om/chips.module.css'
+import rail from '@/components/om/chip-rail.module.css'
 import empty from '@/components/om/empty-state.module.css'
 import styles from './choices.module.css'
 
@@ -51,8 +53,8 @@ export function ChoicesGhost({ first = false, title }: { first?: boolean; /** (s
         {title ?? <Words as="h2" className={styles.title}>All Choices</Words>}
         <span className={styles.actions}><Slot kind="search" /><Slot kind="btnFold" w={140} /></span>
       </div>
-      {/* (the calm UI build 2026-10-27, 3-08) the one Group pill */}
-      <div><Slot kind="btn" w={164} /></div>
+      {/* (the restore 2026-10-31, R-135) the Group chips */}
+      <div><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[82, 112].map((w, k) => <Slot key={k} kind="pill" w={w} />)}</div></div></div></div></div>
       <div className={styles.groups}>
         <section className={styles.group}>
           <Line w={168} lh={24} h={14} />

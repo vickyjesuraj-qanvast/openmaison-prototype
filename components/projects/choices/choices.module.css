@@ -60,7 +60,6 @@
 /* (the calm UI build 2026-10-27, 3-27) the card's facts as words; the day it's needed by in the late tone when it has passed */
 .metaWords { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .neededWord[data-alert] { color: var(--om-color-tertiary-red-default); }
-.menuRow { display: contents; }
 .optionPrice { font: var(--om-type-body-s); color: var(--om-color-on-surface-default); }
 .optionPrice[data-none] { color: var(--om-color-on-surface-secondary); }
 .optionSource { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }

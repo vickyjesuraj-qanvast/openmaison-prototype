@@ -369,15 +369,14 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
       tiles: [
         { label: 'Projects', value: String(ps.length), help: 'With a contract value' },
         { label: 'Contract value', value: money2(contract) },
-        /* (the calm UI build 2026-10-27 — 5-07 · W-322 · W-252) the profit a signed contract is set to make, named apart from Profit and loss's —
-           its basis said on its line (contract value and committed costs, with GST — the project's Payments tab figure; the maths is unchanged),
-           how it counts on its value's hover */
+        /* (the calm UI build 2026-10-27 — 5-07 · W-322 · W-252) the profit a signed contract is set to make, named apart from Profit and loss's (the
+           maths is unchanged). (the restore 2026-10-31 — R-313) how each counts is the tile's own line again, as it was — the method said on the page,
+           not on the value's hover: contract value less committed costs (both with GST, the project's Payments tab figure) on the projects whose
+           costs passed a tenth of the contract; the margin weighted by contract value, early estimates left out. */
         { label: 'Expected profit', value: g.length ? money2(profit) : '--', grade: g.length && profit < 0 ? 'bad' : undefined,
-          help: g.length ? `On signed contracts, with GST · ${g.length} project${g.length === 1 ? '' : 's'}` : 'Shown once a project’s costs pass a tenth of its contract',
-          how: 'Contract value less committed costs, both with GST, as each project’s Payments tab shows it. A project counts once its costs pass a tenth of its contract — before that it shows “--”.' },
+          help: g.length ? `Contract value less committed costs, both with GST, on ${g.length} project${g.length === 1 ? '' : 's'} with costs past a tenth of the contract` : 'No project has costs past a tenth of its contract yet' },
         { label: 'Expected margin', value: gContract ? `${avg}%` : '--', grade: gContract ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(avg)] : undefined,
-          help: gContract ? `${TIER_LABEL[tierOf(avg)]} · on signed contracts` : 'Shown once a project’s costs pass a tenth of its contract',
-          how: 'Expected profit over contract value, weighted by contract value · early estimates left out' },
+          help: gContract ? `${TIER_LABEL[tierOf(avg)]} · weighted by contract value · early estimates left out` : 'Shown once a project’s costs pass a tenth of its contract' },
       ],
       tables: [
         { key: 'projects', title: 'By project', help: 'Profit = contract value − committed costs, both with GST (the Money tab’s figure) — “--” until its costs pass a tenth of the contract.', empty: 'No project has a contract value yet.', columns: [

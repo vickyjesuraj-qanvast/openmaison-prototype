@@ -119,7 +119,7 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
       ) : null}
       {list ? <span className={styles.gListOnly}><LibraryTableGhost {...list} folders={folders} /></span> : null}
       <div className={`${styles.gridStack}${list ? ` ${styles.gGridOnly}` : ''}${rows ? ` ${styles.gNoRows}` : ''}`} aria-hidden>
-        {folders > 0 ? <GhostFolderGroup count={folders} min={248} head={false} /> : null}   {/* (the calm UI build 2026-10-27, 4-37 · 6-20) the gallery's folders have no head */}
+        {folders > 0 ? <GhostFolderGroup count={folders} min={248} /> : null}   {/* (the restore 2026-10-31, R-233) the gallery's folders under their head again */}
         {cards > 0 ? (
           <div className={`${gallery.grid} ${styles.cards}`}>
             {Array.from({ length: cards }, (_, i) => (

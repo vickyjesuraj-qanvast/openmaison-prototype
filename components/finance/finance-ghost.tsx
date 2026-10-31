@@ -12,7 +12,6 @@ import books from './books/books.module.css'
 import plan from '@/components/company/plan/plan.module.css'
 import fin from './finance.module.css'
 import todo from './todo/todo.module.css'
-import ov from '@/components/projects/project-overview.module.css'
 
 /*
  * (gaps build F1 — REG-708's rule) Finance's ghost, one per tab, each the tab's own shape: the L1 header and the tab strip (Company's frame), the
@@ -74,9 +73,19 @@ const VENDOR_COLS: Col[] = [
   { basis: 130, grow: 130, head: 46, cell: { slot: 'chip', w: 60 } },
   { basis: 72, grow: 72, head: null, cell: { slot: 'icon' } },
 ]
-/* (the calm UI build 2026-10-27 — 5-08) To do's groups as the page names them now: Approvals · To pay · To collect · Waiting on others, each a list of
-   house rows (`TodoSection`); `shape` stays only to say how many rows a group draws */
-const RUNNER_TODO: { title: string; help: string; shape: 'approve' | 'pay' | 'collect' | 'quiet'; rows: number }[] = [
+/* To do's four column sets (todo-workspace.tsx DEFS): the first column two lines, the action a text button and ⋮ — (the restore 2026-10-31, R-271)
+   the groups are the house tables again; their titles and head lines in today's words (Approvals · Waiting on others, the calm UI build's §2) */
+const todoCols = (heads: number[], first: number, tracks: number[]): Col[] => heads.map((h, i) => (i === 0
+  ? { basis: first, grow: first, head: h, cell: (r: number) => [cycle(['74%', '58%', '66%'], r), cycle(['52%', '64%', '40%'], r)], stick: true }
+  : i === heads.length - 1 ? { basis: tracks[i - 1]!, grow: tracks[i - 1]!, head: h, cell: { slot: 'btn', w: cycle([110, 72, 96], i) } }
+  : { basis: tracks[i - 1]!, grow: tracks[i - 1]!, head: h, cell: (r: number) => cycle(['72%', '56%', '64%'], r + i) }))
+const TODO_SHAPES = {
+  approve: todoCols([32, 52, 60, 56, 88, 70], 260, [170, 140, 130, 240, 190]),
+  pay: todoCols([20, 24, 52, 30, 56, 70], 210, [200, 170, 170, 140, 170]),
+  collect: todoCols([40, 52, 52, 30, 56, 70], 190, [230, 170, 180, 140, 210]),
+  quiet: todoCols([32, 52, 36, 56, 88, 70], 280, [170, 150, 130, 220, 170]),
+}
+const RUNNER_TODO: { title: string; help: string; shape: keyof typeof TODO_SHAPES; rows: number }[] = [
   { title: 'Approvals', help: '4 waiting for your approval · S$ 11,672', shape: 'approve', rows: 4 },
   { title: 'To pay', help: 'S$ 19,002 to pay · S$ 9,030 overdue', shape: 'pay', rows: 8 },   // (pending modules S17) the demo's groups as the page shows them
   { title: 'To collect', help: 'S$ 57,826 to collect on 4 invoices', shape: 'collect', rows: 4 },
@@ -95,33 +104,6 @@ const MEMBER_TODO: typeof RUNNER_TODO = [
   { title: 'Vendors who answered', help: '1 to change', shape: 'quiet', rows: 1 },
   { title: 'Your claims', help: '2 · S$ 125', shape: 'quiet', rows: 2 },
 ]
-
-/* (the calm UI build 2026-10-27 — 5-08) a To do group: its head, then its rows on the house Row — the kind's icon, the title and the line under it,
-   the amount, the one verb and the ⋮ (todo-workspace.tsx · todo.module.css) */
-const TodoSection = ({ title, help, rows }: { title: string; help: string; rows: number }) => (
-  <section className={plan.section}>
-    <div className={plan.sectionHead}>
-      <div className={plan.sectionTitles}><Words as="h2" className={plan.sectionTitle}>{title}</Words><Words className={plan.sectionHelp}>{help}</Words></div>
-    </div>
-    {rows ? (
-      <ul className={todo.list}>
-        {Array.from({ length: rows }, (_, r) => (
-          <li key={r} className={todo.item}>
-            <div className={`${ov.row} ${todo.row}`} data-two="" data-static="">
-              <Line w={20} lh={20} h={20} />
-              <span className={ov.label}>
-                <span className={ov.two}><Line w={cycle(['46%', '34%', '52%'], r)} lh={20} h={12} /><Line w={cycle(['78%', '62%', '70%'], r)} lh={20} h={10} /></span>
-                <span className={ov.meta}><Line w={64} lh={20} h={12} /></span>
-              </span>
-              <span className={ov.rowActions} data-row-actions=""><Slot kind="btn" w={cycle([64, 40, 72], r)} /></span>
-              <span className={todo.more}><Slot kind="icon" /></span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    ) : null}
-  </section>
-)
 
 /* (parity map, MO-084) To do ends with Recently — its head, then five rows: what happened, its kind · project · when under it, the amount */
 const RecentGhost = ({ runs }: { runs: boolean }) => (
@@ -182,7 +164,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
   const todoChips = runs ? (keeper ? [64, 80, 96, 64, 168] : [64, 108, 82, 100, 74]) : [64, 104, 92, 136, 100]
   /* (pending modules S17) an Owner's or an Admin's groups as the demo has them — the chips' own words (with their counts), so a phone's wider
      chips are drawn as wide; the other viewers' chips keep their desk widths */
-  const todoLabels = runs && !keeper ? ['All', 'Approvals', 'To pay', 'To collect', 'Waiting on others'] : undefined   // (the calm UI build, 5-08) no counts on the chips
+  const todoLabels = runs && !keeper ? ['All · 18', 'Approvals · 4', 'To pay · 8', 'To collect · 4', 'Waiting on others · 2'] : undefined   // (the restore 2026-10-31, R-270) the chips' counts again
   if (tab === 'todo') return frame(
     <div className={todo.page}>
       <div className={`${fin.toolbar} ${fin.ghostDesk}`}>
@@ -191,7 +173,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
         <span className={fin.toolEnd}><Slot kind="btn" w={110} /></span>
       </div>
       {phoneTools(todoChips, false, todoLabels)}
-      {(runs ? (keeper ? BOOKS_TODO : RUNNER_TODO) : MEMBER_TODO).map((g) => <TodoSection key={g.title} title={g.title} help={g.help} rows={g.rows} />)}
+      {(runs ? (keeper ? BOOKS_TODO : RUNNER_TODO) : MEMBER_TODO).map((g) => <Section key={g.title} title={g.title} help={g.help} cols={TODO_SHAPES[g.shape]} rows={g.rows} />)}
       <RecentGhost runs={runs} />
     </div>,
   )

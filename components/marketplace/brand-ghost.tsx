@@ -9,13 +9,6 @@ import mk from './marketplace.module.css'
 import styles from './brand-page.module.css'
 
 /** A card of the brand's page as a ghost: the Overview card's head (its title in the page's own words) and its body's lines. */
-/** (the calm UI build 2026-10-27, 6-11) A brand not in the vendors keeps the place of the About card's vendor line ("Not in your vendors yet"
-    went — the header's Add to my vendors says it), so adding it fills the line instead of pushing every card below, and the ghost's About is
-    one height for both. Its ghost draws the same. */
-export function StateSpace() {
-  return <div className={`${styles.state} ${styles.stateSpace}`} aria-hidden><span className={styles.textLink}>{'\u00a0'}</span></div>
-}
-
 function CardGhost({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
     <section className={card.card} data-card={testId}>
@@ -47,7 +40,7 @@ export function BrandGhost() {
             <CardGhost title="About" testId="brand-about">
               <div className={styles.cardBody}>
                 <div className={styles.identity}><span className={styles.logo}><Bone w="100%" h={56} r={0} style={{ height: '100%' }} /></span><span className={styles.identityText}><span className={styles.tagline}><Line w={200} lh={20} h={14} /><Line w={140} lh={20} h={14} /></span><Line w={150} lh={16} h={10} /></span></div>
-                <StateSpace />   {/* the vendor line's place, as the page holds it */}
+                <Line w={150} lh={16} h={10} />   {/* (the restore 2026-10-31, R-328) "Not in your vendors yet", or the vendor line */}
               </div>
             </CardGhost>
             <CardGhost title="Contact" testId="brand-contact">
@@ -66,7 +59,7 @@ export function BrandGhost() {
                 {[0, 1].map((i) => (
                   <div key={i} className={gallery.card}>
                     <span className={`${gallery.thumb} ${mk.cover}`}><Bone w="100%" h={160} r={0} style={{ height: '100%' }} /></span>
-                    <span className={`${gallery.body} ${mk.dealBody}`}><span style={{ display: 'flex', flexDirection: 'column' }}><Line w="80%" lh={20} h={14} /><Line w="50%" lh={20} h={14} /><span className={styles.ghostPhone}><Line w="40%" lh={20} h={14} /></span></span><Line w="40%" lh={16} h={10} /></span>
+                    <span className={`${gallery.body} ${mk.dealBody}`}><Line w={72} lh={16} h={10} /><span style={{ display: 'flex', flexDirection: 'column' }}><Line w="80%" lh={20} h={14} /><Line w="50%" lh={20} h={14} /><span className={styles.ghostPhone}><Line w="40%" lh={20} h={14} /></span></span><Line w="40%" lh={16} h={10} /></span>
                     <span className={gallery.usage}><span style={{ display: 'flex', flexDirection: 'column' }}><Line w="60%" lh={16} h={10} /><span className={styles.ghostPhone}><Line w="30%" lh={16} h={10} /></span></span></span>
                   </div>
                 ))}

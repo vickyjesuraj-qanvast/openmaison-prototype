@@ -5,7 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { displayDate } from '@/lib/format'
 import { HOLD_ENDED, ON_HOLD_START } from '@/lib/projects/hold'
 import { STAGE_LABEL, type ProjectStage } from '@/lib/projects/model'
@@ -115,9 +115,11 @@ export function ProjectStageMenu({ open, anchor, onClose, facts, onPick }: {
   }
   return (
     <PortalMenu open={open} anchor={anchor} onClose={onClose} width={MENU_WIDTH.wide} role="menu" sheetTitle="Move stage">
-      {/* (the calm UI build 2026-10-27, 3-53 · W-101) four rows need no group heads — the rule keeps On hold apart */}
+      {/* (the restore 2026-10-31, R-108) the Active / Inactive heads are back over their rows, as the lead's stage menu */}
+      <DropdownLabel tone="green" dot>Active</DropdownLabel>
       {item('setting_up')}{item('in_progress')}{item('completed')}
       <DropdownDivider />
+      <DropdownLabel tone="orange" dot>Inactive</DropdownLabel>
       {item('on_hold')}
     </PortalMenu>
   )

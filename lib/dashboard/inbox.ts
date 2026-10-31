@@ -148,8 +148,6 @@ export const EMPTY_INBOX: InboxData = { rows: [], set: [], cleared: 0, groups: [
     on a phone. */
 export const INBOX_SHOWN = 5
 export const INBOX_SHOWN_PHONE = 4
-/** (the calm UI build 2026-10-27 — the audit's 1-01) The tabs show only on a list long enough to need them: eight rows or more. */
-export const INBOX_TABS_FROM = 8
 
 /** The tabs' words and order — (the calm pass 2026-10-26) the option's four, in the house words; (the calm UI build 2026-10-27 — the audit's
     T-01 · 1-01 · 1-02, one vocabulary) **Approvals** (was "To approve" — the group's one name everywhere), **Clients waiting** (was "Clients":

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { IconButton } from '@/components/om/icon-button'   // (the restore 2026-10-31, R-204 · R-205) the header's bell and link icons
 import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { DateField } from '@/components/om/date-field'
@@ -68,12 +69,13 @@ import { DocEditor, IDLE_STATE, type DocEditorHandle, type DocState } from './do
 import { DocToolbar } from './doc-toolbar'
 import { OutlinePane } from './outline-pane'
 import { ESignPanel } from './esign-panel'
-import { RenameContractDialog } from './rename-dialog'   // (the calm UI build 2026-10-27, 4-18) the title renames from the header's ⋮, as the quote's
+import { RenameContractDialog } from './rename-dialog'   // (the calm UI build 2026-10-27, 4-18) the title renames from the header's ⋮, as the quote's — (the restore 2026-10-31) a second door beside the meta row's field
+import { TitleInput } from './title-input'   // (the restore 2026-10-31, R-206) the title typed in place on the meta row, as before the calm build
 import { useWritingHelp } from '@/components/writing/writing-help'
 import { useSignCodeDemo } from '@/components/contracts/use-sign-code-demo'   // (S42 B-03)
 import { useRememberContractPdf } from './contract-route-ghost'   // (S42 B-17)
 import { docParts, proposeWriting, type WritingAction } from '@/lib/writing/propose'
-import { AutomationDialog, AutomationRows, MarkSignedDialog, RecipientDialog, SaveTemplateDialog, SendContractDialog } from './dialogs'
+import { AutomationDialog, AutomationPopover, AutomationRows, MarkSignedDialog, RecipientDialog, SaveTemplateDialog, SendContractDialog } from './dialogs'
 import quoteStyles from '@/components/quotes/editor/quote-editor.module.css'
 import styles from './contract-editor.module.css'
 
@@ -258,6 +260,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const [remindOpen, setRemindOpen] = useState(false)
   const [esign, setEsign] = useState(false)
   const [statusOpen, setStatusOpen] = useState(false)
+  const [autoOpen, setAutoOpen] = useState(false)   // (the restore 2026-10-31, R-204) the header bell's popover
   const [autoDialog, setAutoDialog] = useState(false)   /* (sweep S2 #9) from the folded kebab */
   const [sendOpen, setSendOpen] = useState(false)
   const [signedOpen, setSignedOpen] = useState(false)
@@ -269,7 +272,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const [aiOpen, setAiOpen] = useState(false)
   const fabRef = useRef<HTMLSpanElement>(null)
   const link = signingLink(token)
-  const { copy } = useCopy(contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status }), {   /* (REG-633, E-118) a bundled document copies the bundle's link */ done: 'Signing link copied' })
+  const { copied, copy } = useCopy(contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status }), {   /* (REG-633, E-118) a bundled document copies the bundle's link */ done: 'Signing link copied' })
   const [unsignTo, setUnsignTo] = useState<'Draft' | 'Sent to Client' | null>(null)
   const [recordOpen, setRecordOpen] = useState(false)
   const [sentAt, setSentAt] = useState<number | null>(contract.sentAt ? contract.sentAt.getTime() : null)
@@ -381,7 +384,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
     if (a === 'pdf' && pdf) { window.location.assign(`/files/raw/${pdf.fileId}?download=1`); return }
     if (a === 'pdf' || a === 'print') { go(withFrom(`/contracts/${contract.id}/preview?print=1`, from)); return }
     if (a === 'copy') { copyLink(); return }
-    if (a === 'auto') { setAutoDialog(true); return }   // (4-18) the header's bell left; Reminders… opens the same two switches
+    if (a === 'auto') { setAutoOpen((o) => !o); return }   // (the restore 2026-10-31, R-204) the header's bell again; the ⋮'s Reminders… opens the same two switches as a dialog
     if (a === 'duplicate') { void flushRef.current().then(() => orThrow(duplicateContract(contract.id))).then((id) => { snackbar({ message: 'Contract duplicated' }); router.push(withFrom(`/contracts/${id}`, from)) }, () => snackbar({ message: 'Couldn’t duplicate the contract — please try again' })); return }
     if (a === 'template') { if (uploaded) { comingSoon(); return } setTemplateOpen(true); return }
     if (a === 'archive') { void archiveContract(contract.id).then(() => { snackbar({ message: 'Contract archived', actionLabel: 'Undo', onAction: () => { void archiveContract(contract.id, true) } }); router.push(backHref) }, () => snackbar({ message: 'Couldn’t archive the contract — please try again' })); return }
@@ -539,26 +542,31 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
           <>
         <ContractHeader crumbs={[{ label: 'Leads', href: '/leads' }, { label: lead.name, href: `/leads/${lead.id}` }, { label: 'Contracts', href: `/leads/${lead.id}/contracts` }]} title={title.trim() || 'Untitled contract'} siblings={siblings} currentId={contract.id}
                         onSwitch={(id) => go(withFrom(`/contracts/${id}`, from))}
-                        /* (the calm UI build 2026-10-27, 4-11 · W-197 · T-04 · T-06) no tags beside the status pill: the signed day is the banner's, "From
-                           template" left (the template's gallery card says what it is used by); an upload's kind and a bundle are words, not tags */
-                        chips={uploaded || (contract.bundleId && status === 'Sent to Client') ? <span className={styles.headWords} data-testid="contract-head-words">{[uploaded ? (pdf?.picture ? 'Signed on paper' : 'Uploaded PDF') : null, contract.bundleId && status === 'Sent to Client' ? 'Sent together' : null].filter(Boolean).join(' · ')}</span> : null}
+                        /* (the restore 2026-10-31, R-208 · R-209) the header's tags beside the status pill, as before the calm build: the signed day, an
+                           upload's kind, "From template", a bundle out for signing */
+                        chips={<>{signedAt ? <MetaChip kind="fact">Signed {displayDate(signedAt)}</MetaChip> : null}{uploaded ? <MetaChip kind="fact">{pdf?.picture ? 'Signed on paper' : 'Uploaded PDF'}</MetaChip> : null}{contract.templateId ? <MetaChip kind="fact">From template</MetaChip> : null}{contract.bundleId && status === 'Sent to Client' ? <MetaChip kind="fact">Sent together</MetaChip> : null}</>}
                         savedLabel={savedLabel(updatedAt, clock)} statusSlot={statusPill}
                         primary={status === 'Signed'
                           /* (UX audit C1) a signed contract's main press is its signed copy — Send was a dead button */
                           ? { label: 'Download signed copy', onPress: () => { if (data.signedFile) window.location.assign(`/files/raw/${data.signedFile.fileId}?download=1`); else onMenu('pdf') } }   // (pending modules S03) the kept signed copy itself
                           : { label: 'Send', onPress: () => { if (blockIssue) { sayBlocked(); return } setSendOpen(true) }, disabled: !canSend, hint: sendHint }}
-                        /* (the calm UI build 2026-10-27, 4-18 · W-120 · W-156) Preview alone beside the ⋮: the bell (a notifications glyph that set two
-                           reminders) is the ⋮'s Reminders…, the link icon that sent a Draft is the ⋮'s Copy signing link (the Send dialog's foot keeps its
-                           Copy link) — each says what it does in words */
+                        /* (the restore 2026-10-31, R-204 · R-205) Preview, then the bell (lit while a reminder is on) and the link icon, as before the calm
+                           build; the ⋮'s Reminders… and Copy signing link stay as a second door (and the only one ≤1024, where these fold) */
                         actions={<>
                           <Tooltip label="Preview" shortcut="preview"><Button variant="secondary" appearance="outlined" onPress={() => onMenu('preview')} data-kb="preview">Preview</Button></Tooltip>
+                          <span className={quoteStyles.anchor}>
+                            <Tooltip label="Reminders" disabled={autoOpen}><IconButton icon="notifications" label="Reminders" selected={autoOpen || auto.reminders || auto.thankYou} aria-haspopup="menu" aria-expanded={autoOpen} onClick={() => onMenu('auto')} /></Tooltip>
+                            <AutomationPopover open={autoOpen} onClose={() => setAutoOpen(false)} reminders={auto.reminders} thankYou={auto.thankYou} onChange={changeAuto} />
+                          </span>
+                          {/* (UX audit C8) on a Draft the copy sends it — the tooltip says so before the press */}
+                          <Tooltip label={copied ? 'Copied' : status === 'Draft' ? 'Copy link — marks it Waiting for signature' : 'Copy signing link'}><IconButton icon="link" label={status === 'Draft' ? 'Copy link — marks it Waiting for signature' : 'Copy signing link'} onClick={() => onMenu('copy')} /></Tooltip>
                         </>}
                         foldedItems={<>
                           <DropdownItem onSelect={() => onMenu('preview')} shortcut="preview">Preview</DropdownItem>
                           <DropdownDivider />
                         </>}
                         menu={<>
-                          {/* (4-18) the title renames here — the meta row's second copy of it left (the header, the paper's heading and the Outline keep it) */}
+                          {/* (4-18) the title renames here too — (the restore 2026-10-31, R-206) a second door beside the meta row's field */}
                           <DropdownItem onSelect={() => setRenameOpen(true)} disabled={signedLock} title={signedLock ? 'Signed — the title stays as signed' : undefined}>Rename…</DropdownItem>
                           {/* (UX audit C8) on a Draft the copy sends it — said in the row, before the press */}
                           <DropdownItem onSelect={() => onMenu('copy')} help={status === 'Draft' ? 'Copying it sends the contract' : undefined}>Copy signing link</DropdownItem>
@@ -581,7 +589,10 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                         onClose={close} />
 
         <div className={styles.meta} data-testid="contract-meta">
-          <div className={`${styles.metaEnd} ${styles.metaStart}`}>
+          {/* (the restore 2026-10-31, R-206) the title typed in place, as before the calm build — read-only once signed */}
+          <TitleInput value={title} placeholder="Contract title" aria-label="Contract title" maxLength={120} readOnly={signedLock} aria-readonly={signedLock || undefined}
+                      onChange={(e) => { if (signedLock) return; setTitle(e.target.value); queue({ title: e.target.value }) }} onBlur={() => { void flushRef.current() }} />
+          <div className={styles.metaEnd}>
             <Tooltip label={signedLock ? 'Signed — the recipient stays as signed' : 'Edit recipient'}>
               <button type="button" className={styles.recipient} onClick={() => { if (!signedLock) setRecipientOpen(true) }} aria-disabled={signedLock || undefined} data-testid="contract-recipient">
                 <Icon name="person" size={20} weight={300} />
@@ -654,7 +665,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
 
         {!uploaded ? (
           <DocToolbar editor={editor} state={docState} values={values} onESign={() => setEsign((o) => !o)} eSignOpen={esign}
-                      onOutline={() => (narrow ? setOutlineDrawer((o) => !o) : setOutlinePref(!outlinePref))} outlineOpen={narrow ? outlineDrawer : outlinePref} disabled={status === 'Signed'} locked={status === 'Signed'} writing={status === 'Signed' ? undefined : writing.trigger /* (S42 B-19) no Write with AI on a signed copy — shown only when it applies */} />
+                      onOutline={() => (narrow ? setOutlineDrawer((o) => !o) : setOutlinePref(!outlinePref))} outlineOpen={narrow ? outlineDrawer : outlinePref} disabled={status === 'Signed'} writing={status === 'Signed' ? undefined : writing.trigger /* (S42 B-19) no Write with AI on a signed copy — shown only when it applies */} />
         ) : null}
 
         <div className={styles.body}>
@@ -696,7 +707,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
             <ContractScreen inert={editing}
                             title={title.trim() || 'Untitled contract'} recipient={{ name: recipientName || lead.name, phone: recipientPhone || lead.phone, first: clientFirst }}
                             status={status} statusSlot={statusPill}
-                            metaWords={[uploaded ? (pdf?.picture ? 'Signed on paper · a photo' : 'Uploaded PDF') : null, contract.bundleId && status === 'Sent to Client' ? 'Sent together' : null].filter((w): w is string => !!w)}
+                            metaWords={[contract.templateId ? 'From template' : null /* (the restore 2026-10-31, R-208) the phone hero's word again */, uploaded ? (pdf?.picture ? 'Signed on paper · a photo' : 'Uploaded PDF') : null, contract.bundleId && status === 'Sent to Client' ? 'Sent together' : null].filter((w): w is string => !!w)}
                             signedLine={status === 'Signed' ? `Signed${signedAt ? ` ${displayDate(signedAt)}` : ''} · ${contract.signedBy ? `by ${contract.signedBy} online` : 'marked by the studio'}` : null}
                             contractDate={contractDate}
                             quote={namedQuote ? { number: namedQuote.number, amountText: money2(namedQuote.amountMinor), status: namedQuote.status, gone: quoteGone } : null}

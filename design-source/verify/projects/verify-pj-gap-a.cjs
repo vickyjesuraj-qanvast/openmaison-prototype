@@ -99,7 +99,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     ok(reOf(`On hold since ${displayDateOf(HOLD_AT)} — Aisha is away until mid-November`).test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), `the glyph’s tooltip: since when (${displayDateOf(HOLD_AT)}), why, when it resumes`)
     await shot('listing-hold-1440')
     await go('/projects?scope=on_hold')
-    ok(await p.locator('[data-kb-list="project"] [data-kb-row]').count() === 1 && /On hold \(1\)/.test(await p.locator('main, body').first().innerText()), 'the scope “On hold (1)” lists her project alone')
+    ok(await p.locator('[data-kb-list="project"] [data-kb-row]').count() === 1 && /On hold( \(1\)| · 1)/.test(await p.locator('main, body').first().innerText()), 'the scope “On hold (1)” lists her project alone')   // (the calm UI build 2026-10-27, a deliberate change — 3-39) the pill reads "On hold · 1"; restated in the restore 2026-10-31 (the probe had not been run since)
     // (8) the Project type column in Column settings, off by default; (parity P-22, a deliberate change of this rule) Members and Project type are labels, no sort (REG-468)
     await go('/projects')
     ok(!(await p.locator('[role="columnheader"], [class*="hCell"]').allInnerTexts()).some((t) => /PROJECT TYPE/i.test(t)), 'Project type is not a column until it is turned on')
@@ -116,7 +116,9 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     await go(`/projects/${aisha}`)
     ok(/Resume/.test(await p.locator('[data-testid="project-primary"]').innerText()), 'the header’s one filled action is Resume')
     ok(/On hold/.test(await p.locator('[data-card="status"]').first().innerText()) && await p.locator('[data-testid="status-hold-row"]').count() === 1, 'the Status card says On hold, since when and when it resumes')
-    ok(/Aisha is away until mid-November/.test(await p.locator('[data-testid="need-hold"]').innerText()) && /reads the reason/.test(await p.locator('[data-testid="status-hold-reason"]').innerText()), 'the reason reads in full on its row, Progress says who reads it')   /* (the calm UI build 2026-10-27, a deliberate change) the hold's reason is said once — on its Needs your attention row (3-31); "Last update to …" (W-537) */
+    ok(/Aisha is away until mid-November/.test(await p.locator('[data-testid="status-hold-reason"]').innerText()) && /reads this on their schedule/.test(await p.locator('[data-testid="status-hold-reason"]').innerText()) && /Aisha is away until mid-November/.test(await p.locator('[data-testid="need-hold"]').innerText()), 'the reason reads in full under it, with who reads it — and on its Needs row')   /* (the restore 2026-10-31, a deliberate change) R-118: Progress says the hold's day, its reason and when it resumes again; the brief too */
+    { const brief = await p.locator('[class*="ai-brief"]').filter({ hasText: 'reads the reason on their schedule' }).first().innerText().catch(() => '')
+      ok(/On hold since/.test(brief) && /Aisha is away until mid-November/.test(brief), 'the brief says the hold\'s day and its reason (R-118)', brief.slice(0, 120)) }
     /* (simplify S-01 · Q-14, a deliberate change of this rule) Needs you leads with the hold row (Resume · Change); what the hold pauses rests
        under "Paused while on hold" */
     ok((await p.locator('section[data-card="needs"] [data-testid^="need-"]').first().getAttribute('data-testid')) === 'need-hold', 'Needs you leads with the hold row; what it pauses rests under “Paused while on hold”')
@@ -295,7 +297,7 @@ const reOf = (s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     await dlg.getByRole('button', { name: 'Kitchen', exact: true }).click()
     await dlg.getByRole('button', { name: 'Study', exact: true }).click()
     await dlg.getByLabel('A first note (optional)').fill('Client wants the study ready before school term.')
-    await dlg.getByLabel('Assign member').click(); await p.waitForTimeout(500)
+    await dlg.getByLabel(/^(Assign member|Members)$/).click(); await p.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change — B2 · T-01) the field reads "Members"; restated in the restore 2026-10-31
     const pick = p.locator('[role="option"]').filter({ hasText: 'Germaine' }).first()
     ok(/projects? running/.test(await pick.innerText()), 'the team picker says each member’s load')
     ok(await p.locator('[data-testid="assignee-suggestion"]').count() === 1, 'and the Assign popover’s suggestion heads the list')

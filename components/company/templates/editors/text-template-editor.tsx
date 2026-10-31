@@ -94,7 +94,7 @@ export function TextTemplateEditor({ data, from }: { data: TextTemplateEditorDat
         <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'T&Cs & Notes', href: '/company/templates/terms' }]} title={title.trim() || 'Untitled template'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: title, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setTitle(v); queue() }, onDone: () => { void flushRef.current() } }}
-                       chips={<MetaChip kind="fact">{label}</MetaChip>}   /* (the calm UI build 2026-10-27, the UI audit's 4-11) the kind stays; the usage is the gallery card's */
+                       chips={<><MetaChip kind="fact">{label}</MetaChip><MetaChip kind="fact">{template.usedBy === 0 ? 'Not a default yet' : `Default on ${template.usedBy} quote ${template.usedBy === 1 ? 'template' : 'templates'}`}</MetaChip></>}   /* (the restore 2026-10-31, R-231) the kind, and the usage tag after it again */
                        savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
                        menu={<>
                          <DropdownItem onSelect={() => { void flushRef.current().then(() => orThrow(duplicateTextTemplate(template.id))).then((id) => { snackbar({ message: 'Template duplicated' }); router.push(`/templates/terms/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>

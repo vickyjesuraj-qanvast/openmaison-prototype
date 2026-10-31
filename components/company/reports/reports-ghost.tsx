@@ -9,21 +9,19 @@ import { opensPath } from '@/lib/settings/roles'
 import { InsightsGhost, MEMBER_GHOST_CELL } from '@/components/leads/insights/insights-ghost'
 import { ProjectInsightsGhost } from '@/components/projects/insights/project-insights-ghost'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChips, GhostTable, GhostTextButton, HelpLines, Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostField, GhostTable, HelpLines, Line, Slot, Words, cycle, deskOnly } from '@/components/shell/ghost-kit'
 import { StatTiles } from '@/components/om/stat-tile'
 import { useFlagPref } from '@/lib/prefs'
 import { useSeedFlag } from '@/lib/ghost-shape'
 import { PERIODS, PERIOD_REPORTS, PROFIT_REPORTS, REPORTS } from '@/lib/finance/reports'
 import plan from '@/components/company/plan/plan.module.css'
-import ins from '@/components/leads/insights/insights-view.module.css'
 import {
-  COACHING_EMPTY, COACHING_TITLE, MEMBERS_EMPTY, MEMBERS_HELP, OBJECTIONS_EMPTY, OBJECTIONS_HELP, OBJECTIONS_TITLE,
+  COACHING_EMPTY, COACHING_TITLE, FOOT_NOTE, MEMBERS_EMPTY, MEMBERS_HELP, OBJECTIONS_EMPTY, OBJECTIONS_HELP, OBJECTIONS_TITLE,
   OBJECTION_TILE_LABELS, RANGES, SHAPE, TILE_LABELS, checkWaitLine,
 } from '@/lib/meetings/report-model'
 import { CHECK_HEAD } from './meetings-report'
-import { GhostHowCounted, GhostPill, GhostShowNumbers } from './report-pill'
-import { GROUPS as HEALTH_GROUPS, MEMBERS_HELP as HEALTH_MEMBERS_HELP, RANGES as HEALTH_RANGES, SHAPE as HEALTH_SHAPE, TREND_EMPTY, helpShown, rangeParam, readRange, trendSubtitle } from '@/lib/studio-health/model'
-import { HEADLINE_TILES } from './studio-health-report'
+import { GhostPill, GhostShowNumbers } from './report-pill'
+import { CAPTION as HEALTH_CAPTION, FOOT_NOTE as HEALTH_FOOT, GROUPS as HEALTH_GROUPS, MEMBERS_HELP as HEALTH_MEMBERS_HELP, RANGES as HEALTH_RANGES, SHAPE as HEALTH_SHAPE, TREND_EMPTY, helpShown, readRange, trendSubtitle } from '@/lib/studio-health/model'
 import books from '@/components/finance/books/books.module.css'
 import tile from '@/components/om/stat-tile.module.css'
 import card from '@/components/leads/detail/card.module.css'
@@ -54,9 +52,9 @@ export function ReportsGhost({ tab: given, money }: { tab?: ReportsTab['key']; m
   )
 }
 
-/* ── (the calm UI build 2026-10-27 — 5-19 · 5-20) Company › Reports › Finance's ghost, the tab's own now: the Report pill and the Period pill in
-   their words, Export; the report's head; its tiles; two tables — on the page's classes (books.module.css · plan.module.css). It was the books
-   ghost's Reports branch (components/finance/books/books-ghost.tsx), drawn with the ten chips the page no longer has. ── */
+/* ── (the calm UI build 2026-10-27 — 5-19 · 5-20) Company › Reports › Finance's ghost, the tab's own now: the report chips (a select on a phone —
+   the restore 2026-10-31, R-312), the Period pill in its words and Export; the report's head; its tiles; two tables — on the page's classes
+   (books.module.css · plan.module.css). It was the books ghost's Reports branch (components/finance/books/books-ghost.tsx). ── */
 function FinanceReportsGhost() {
   const profits = useSeedFlag('role.costs', true)   // (pending modules S41b-1) a role kept from profit and margin opens on To collect
   const params = useSearchParams()
@@ -72,13 +70,14 @@ function FinanceReportsGhost() {
   const tileLines = (i: number): 2 | 1 | 0 => (r.key === 'ar' ? (i === 2 ? 1 : 2) : r.key === 'ap' ? (i === 2 ? 0 : 1) : 2)
   return (
     <div className={books.page}>
+      {/* (the restore 2026-10-31 — R-312) as the page sets it: on a phone the Report select, at a desk and on a tablet the ten report chips in their
+          own words — then the Period pill and Export */}
       <div className={books.block}>
-        <div className={`${ins.pickBar} ${ins.flush}`}>
-          <span className={ins.picks}>
-            <GhostPill name="Report" value={r.label} />
-            {period ? <GhostPill name="Period" value={period} /> : null}
-          </span>
-          <span className={ins.pickEnd}><Slot kind="btn" w={100} /></span>
+        <span className={`${books.search} ${books.phoneOnly}`}><GhostField /></span>
+        <GhostChips labels={reports.map((x) => x.label)} className={deskOnly} />
+        <div className={books.toolbar}>
+          {period ? <GhostPill name="Period" value={period} /> : null}
+          <span className={books.toolEnd}><Slot kind="btn" w={100} /></span>
         </div>
       </div>
       <div className={books.head}><Words as="h2" className={books.headTitle}>{period ? `${r.label} · ${period}` : r.label}</Words><Words as="p" className={books.headHelp}>{`${r.help}.`}</Words></div>
@@ -109,11 +108,6 @@ function FinanceReportsGhost() {
     </div>
   )
 }
-
-/** (the calm UI build 2026-10-27 — 5-19) The Period pill's words for the range in the address (`?range=30|90|365|all`, the house reports' 90 when
-    none or another) — what the page opens on. */
-const rangeOf = (v: string | null, ranges: readonly { key: number | null; label: string }[]) =>
-  (ranges.find((r) => (r.key === null ? 'all' : String(r.key)) === v) ?? ranges.find((r) => r.key === 90) ?? ranges[0])?.label ?? 'Last 90 days'
 
 /* ── (pending modules S23) Company › Reports › Meetings' ghost ── */
 
@@ -158,17 +152,16 @@ function RowsCardGhost({ title, groups, line }: { title: string; groups: number[
  * the page's PageReveal (the Reports frame's `skeleton`) draw this same one.
  */
 export function MeetingsReportGhost() {
-  const period = rangeOf(useSearchParams().get('range'), RANGES)
   const [members] = useFlagPref(SHAPE.members, true)
   const [coaching] = useFlagPref(SHAPE.coaching, true)
   const [check] = useFlagPref(SHAPE.check, true)
   const [objections] = useFlagPref(SHAPE.objections, true)
   return (
     <div>
-      {/* (the calm UI build 2026-10-27 — 5-19) the Period pill in its words, then Export */}
-      <div className={m.pickBar}>
-        <span className={m.picks}><GhostPill name="Period" value={period} /></span>
-        <span className={m.pickEnd}><Slot kind="btn" w={100} /></span>   {/* Export, 100 wide */}
+      {/* (the restore 2026-10-31 — R-298 · R-306) the range chips, the caption and Export, as the page draws them again */}
+      <div className={m.bar}>
+        <GhostChips labels={RANGES.map((r) => r.label)} rail />
+        <span className={m.barEnd}><Line w={320} lh={16} h={10} /><Slot kind="btn" w={104} /></span>
       </div>
       <StatTiles className={m.tiles}>
         {TILE_LABELS.map((l, i) => (
@@ -238,7 +231,7 @@ export function MeetingsReportGhost() {
           </>
         ) : <Words as="p" className={m.empty}>{OBJECTIONS_EMPTY}</Words>}
       </section>
-      <GhostHowCounted />
+      <Words as="p" className={m.foot}>{FOOT_NOTE}</Words>   {/* (the restore 2026-10-31 — R-299) the foot note on the page again */}
     </div>
   )
 }
@@ -257,32 +250,38 @@ export function StudioHealthGhost() {
   const range = readRange(useSearchParams().get('range'))   // the page opens on the address's range — its words follow it
   const [trend] = useFlagPref(HEALTH_SHAPE.trend, true)
   const [clients] = useFlagPref(HEALTH_SHAPE.clients, true)
+  const [projects] = useFlagPref(HEALTH_SHAPE.projects, true)
+  const [hangouts] = useFlagPref(HEALTH_SHAPE.hangouts, true)
+  const shown = (k: string) => !(((k === 'tickets' || k === 'updates' || k === 'projects') && !projects) || (k === 'chats' && !hangouts))
   const groups = HEALTH_GROUPS.filter((g) => g.key !== 'clients' || clients)
-  /* (the calm UI build 2026-10-27 — 5-22) the four headline tiles the page opens on, then "Show all figures" (the groups stay folded) */
-  const headline = HEADLINE_TILES.map((k) => groups.flatMap((g) => g.tiles).find((t) => t.key === k)).filter((t): t is NonNullable<typeof t> => !!t)
+  /* (the restore 2026-10-31 — R-298 · R-308 · R-309) the range chips, the caption and Export; every group with its tiles, as the page draws them */
   return (
     <div>
-      <div className={h.pickBar}>
-        <span className={h.picks}><GhostPill name="Period" value={rangeOf(rangeParam(range), HEALTH_RANGES)} /></span>
-        <span className={h.pickEnd}><Slot kind="btn" w={100} /></span>   {/* Export: the outlined button with its icon, 100 wide */}
+      <div className={h.bar}>
+        <GhostChips labels={HEALTH_RANGES.map((r) => r.label)} rail />
+        <span className={h.barEnd}><Words className={h.caption}>{HEALTH_CAPTION}</Words><Slot kind="btn" w={100} /></span>   {/* Export: the outlined button with its icon, 100 wide */}
       </div>
-      <StatTiles>
-        {headline.map((t, j) => (
-          <div key={t.key} className={tile.tile}>
-            <Words className={tile.label}>{t.label}</Words>
-            <Line w={t.key === 'active' ? 56 : [24, 32, 20, 28][j % 4]!} lh={24} h={20} />
-            {/* every help is one short line (lib/studio-health/model.ts), the comparing ones gone on all time */}
-            {helpShown(t.key, range) ? <Line w={[104, 88, 112, 96][j % 4]!} lh={16} h={10} /> : null}
-          </div>
-        ))}
-      </StatTiles>
-      <div className={h.more} style={{ display: 'flex' }}><GhostTextButton label="Show all figures" iconEnd /></div>
+      {groups.map((g, i) => (
+        <section key={g.key} className={`${h.section} ${i ? h.block : ''}`}>
+          <div className={h.sectionHead}><div><Words as="h2" className={h.sectionTitle}>{g.title}</Words><Words className={h.sectionHelp}>{g.help}</Words></div></div>
+          <StatTiles>
+            {g.tiles.filter((t) => shown(t.key)).map((t, j) => (
+              <div key={t.key} className={tile.tile}>
+                <Words className={tile.label}>{t.label}</Words>
+                <Line w={t.key === 'active' ? 56 : [24, 32, 20, 28][j % 4]!} lh={24} h={20} />
+                {/* every help is one short line (lib/studio-health/model.ts), the comparing ones gone on all time */}
+                {helpShown(t.key, range) ? <Line w={[104, 88, 112, 96][j % 4]!} lh={16} h={10} /> : null}
+              </div>
+            ))}
+          </StatTiles>
+        </section>
+      ))}
       {trend ? (
         <div className={`${h.chart} ${h.block}`}>
           <figure className={chart.chart} aria-hidden>
             <figcaption className={chart.head}><Words className={chart.title}>Over time</Words><Words className={chart.subtitle}>{trendSubtitle(range)}</Words></figcaption>
             <ul className={chart.legend}>
-              {['Active members', 'AI runs'].map((l) => <li key={l} className={chart.key}><span className={chart.swatch} data-mark="line" /><Words>{l}</Words></li>)}
+              {['Active members', 'AI uses'].map((l) => <li key={l} className={chart.key}><span className={chart.swatch} data-mark="line" /><Words>{l}</Words></li>)}
             </ul>
             <Bone w="100%" r={4} className={h.plotGhost} />
             <div className={chart.foot}><span /><GhostShowNumbers /></div>
@@ -310,7 +309,7 @@ export function StudioHealthGhost() {
           { basis: 144, grow: 144, head: 84, cell: 12 },
         ]} />
       </section>
-      <GhostHowCounted />
+      <Words as="p" className={h.foot}>{HEALTH_FOOT}</Words>   {/* (the restore 2026-10-31 — R-299) */}
     </div>
   )
 }

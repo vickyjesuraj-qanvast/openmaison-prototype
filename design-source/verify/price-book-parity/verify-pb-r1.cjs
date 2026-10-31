@@ -30,6 +30,7 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
     await dlg.getByLabel('Cost (S$)').fill('2.80'); await dlg.getByLabel('Markup (S$)').fill('0.70')
     // (S44P, M8 — pending modules, a deliberate change of this rule: the unit price is its own box beside Cost and Markup, no longer the markup's helper line)
     ok('the unit price reads S$3.50', (await dlg.getByLabel('Unit price (S$)').inputValue()) === '3.50')
+    { const w = await dlg.innerText(); ok('each field says what it is under it again', ['What a quote line starts at', 'The studio’s units — Settings › Quotes & pricing', 'The studio’s trades — Settings › Quotes & pricing', 'Who supplies it — the same product from two vendors is two items', 'A product or spec page — the line keeps it; it never prints', 'A photo shows on the card and in the Add Item box'].every((h) => w.includes(h)), w.slice(0, 120)) }   // (the restore 2026-10-31, a deliberate change) R-237: the item dialog's helpers under their fields
     await dlg.getByRole('combobox', { name: 'Trade' }).click(); await page.waitForTimeout(250)   // (the calm UI build 2026-10-27, a deliberate change) the field is Trade
     const cats = await page.getByRole('option').allInnerTexts()
     ok('the category is one of the trades — Tiling from the book among them', cats.includes('Carpentry') && cats.includes('Tiling') && cats.includes('No trade'), cats.join(', '))
@@ -74,8 +75,9 @@ async function snack(page, text) { await page.getByText(text, { exact: false }).
 
   await step('the trades: one list, a rename carries the book and My Sections', async () => {
     await page.goto(`${BASE}/settings?section=quotes`); await page.getByTestId('trades').waitFor(); await ready(page)
-    // (the calm UI build 2026-10-27, a deliberate change) W-574 took the "Not set yet — these are the trades your quotes and My Items already use"
-    // line off the card; the rule stays on screen in what the card lists: unset, its trades are exactly the categories the quotes and the book use
+    // (the restore 2026-10-31, a deliberate change) R-289: the card's "Not set yet — these are the trades your quotes and the Price book already use"
+    // is back ("the Price book" for My Items, C-122) — said, and what the card lists is exactly the categories the quotes and the book use
+    ok('unset, the trades say they come from the quotes and the Price book', /your quotes and the Price book already use/.test(await page.getByTestId('trades').innerText()))
     const usedTrades = [...new Map(sql(`select category from quote_items where category is not null and trim(category) <> '' and kind='item' union all select category from price_book_items where category is not null and trim(category) <> '' and deleted_at is null`).split('\n').map((c) => c.trim()).filter(Boolean).map((c) => [c.toLowerCase(), c])).keys()].sort()
     const shownTrades = (await page.getByTestId('trade').evaluateAll((els) => els.map((li) => (li.querySelector('button > span:last-child, :scope > span:last-child')?.textContent ?? '').trim().toLowerCase()))).sort()
     ok('unset, the trades say they come from the quotes and My Items', sql(`select count(*) from settings where key='trades'`) === '0' && usedTrades.length > 0 && JSON.stringify(shownTrades) === JSON.stringify(usedTrades), `${shownTrades.length} shown · ${usedTrades.length} used`)

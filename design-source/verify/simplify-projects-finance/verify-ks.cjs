@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'ks')
@@ -67,7 +67,7 @@ const setting = (k) => { const v = sql(`select value from settings where key='${
     const moneyIn = p.getByTestId('finance-money-in')
     ok(inOrder(await tops(['invoice-settings', 'invoice-paper-settings', 'payment-settings', 'credit-settings'])) && await moneyIn.locator('[data-testid="invoice-settings"], [data-testid="invoice-paper-settings"], [data-testid="payment-settings"], [data-testid="credit-settings"]').count() === 4, 'Money in: Invoices · Invoice paper · Client payments · Credit notes')
     ok(await p.getByTestId('finance-money-out').locator('[data-testid="cost-settings"]').count() === 1 && await p.getByTestId('finance-commission').locator('[data-testid="commission-settings"]').count() === 1, 'Money out: Costs · Commission: Commission')
-    const links = await p.locator('[data-testid="module-related"] [data-testid="module-links"]').innerText()   // (the calm UI build 2026-10-27, a deliberate change) B5 5-17: the Related line
+    const links = await p.locator('[data-testid="settings-finance"] [data-testid="module-links"]').innerText()   // (the restore 2026-10-31, a deliberate change) R-293: Kept in Company under the Finance module's head again
     ok(/Profile/.test(links) && /Payment schedules/.test(links) && /Vendors/.test(links) && /\bCommission\b/.test(links), 'Kept in Company: Profile · Payment schedules · Vendors · Commission')   // (simplify S-11) the tab's one name
     const docs = p.getByTestId('document-numbers')
     ok((await Promise.all(['invoice-number-example', 'receipt-number-example', 'cn-number-example', 'po-number-example'].map((t) => docs.getByTestId(t).innerText()))).every((t, i) => new RegExp(`^${['INV', 'RCT', 'CN', 'PO'][i]}-`).test(t)), 'Document numbers: INV · RCT · CN · PO, each with its next number')

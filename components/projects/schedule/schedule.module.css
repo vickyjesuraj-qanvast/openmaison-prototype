@@ -20,8 +20,6 @@
 .headline .headlineMore.headlineMore { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .summaryMeta { margin: var(--om-spacing-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
 .summaryMeta .sees.sees { margin-left: calc(-1 * var(--om-spacing-2)); }
-.askLine, .menuRow { display: contents; }   /* (the calm UI build 2026-10-27, 3-01) a handle's box takes no box of its own */
-.sourceNotYet { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }   /* (the calm UI build 2026-10-27, 3-34) */
 .voWords { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .stats { display: flex; flex-wrap: wrap; gap: var(--om-spacing-8); margin: 0; }
 .stat { display: flex; flex-direction: column; gap: var(--om-spacing-0-5); }

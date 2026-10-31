@@ -57,7 +57,8 @@ export function MeetingsToolbar({ title, bare, query, onQuery, onNew, onColumns,
             <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => setMenu((m) => (m === 'more' ? null : 'more'))} />
           </Tooltip>
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} sheetTitle="Meetings">
-            {onReports ? <DropdownItem onSelect={pick(onReports)} testId="open-insights">Reports</DropdownItem> : null}
+            {/* (the restore 2026-10-31, R-67) a second door to the header's Reports — the handle went back to the header's button */}
+            {onReports ? <DropdownItem onSelect={pick(onReports)} testId="meetings-reports">Reports</DropdownItem> : null}
             <DropdownItem onSelect={pick(() => onMenu('settings'))}>Meeting settings</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('deleted'))}>Deleted meetings</DropdownItem>
           </Dropdown>

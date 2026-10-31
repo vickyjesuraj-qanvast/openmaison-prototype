@@ -128,7 +128,7 @@ export function NewPanel({
  *  The read-only scope is per log (user 2026-08-29: after Add Log only the new log is open; older logs stay read-only until their own Edit).
  *  Header controls sit outside the scope so they stay live while the body is disabled. */
 function LogShell({
-  index, count, collapsed, onToggle, readOnly, onAutoFill, onEdit, onDelete, note = null, children,
+  index, collapsed, onToggle, readOnly, onAutoFill, onEdit, onDelete, note = null, children,
 }: {
   index: number
   /** (the calm UI build 2026-10-27 — 2-30) how many logs the step holds: "Log 1" only names a log among two or more */
@@ -144,7 +144,7 @@ function LogShell({
   return (
     <div className={styles.logCard} data-collapsed={collapsed || undefined} data-readonly={readOnly || undefined}>
       <div className={styles.logHead}>
-        <span className={styles.logTitle}>{count > 1 ? `Log ${index + 1}` : ''}</span>
+        <span className={styles.logTitle}>{`Log ${index + 1}`}</span>   {/* (the restore 2026-10-31 — R-65) "Log 1" on a step's only log again */}
         {!collapsed && !readOnly ? (
           /* (REG-291) The Maison AI mark — the FAB's own sparkle, as the AI brief / sheet / Notes bar use.
              sparkle.svg, the mock's asset here, is a different four-pointed shape; Auto Fill is a Maison AI

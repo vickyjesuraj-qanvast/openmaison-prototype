@@ -119,7 +119,7 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
     ok((await barTitle.innerText()).trim() === DRAFT.recipient_name && new RegExp(`${DRAFT.title} · from ${DRAFT.number}`).test(await m.locator('[data-screen-bar]').first().innerText()), 'the bar: the client’s name over the title and the quote it names')
     ok(await m.locator('[data-screen-bar] h1').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) === 16, 'the bar’s title reads 16 (P-13)')
     const pill = m.getByTestId('contract-hero').getByRole('button', { name: /^Draft$/ })
-    ok(await pill.count() === 1 && !/From template/.test(await m.getByTestId('contract-hero').innerText()), 'the hero: the status pill, no "From template" (B-18; (the calm UI build 2026-10-27, a deliberate change) 4-11 · W-197 — the record\'s Activity says "Created from a template")')
+    ok(await pill.count() === 1 && /From template/.test(await m.getByTestId('contract-hero').innerText()), 'the hero: the status pill and "From template" as words, not a 10px chip (B-18)')   // (the restore 2026-10-31, a deliberate change) R-208: the hero's "From template" is back
     const dateRow = m.getByTestId('hero-date'), quoteRow = m.getByTestId('hero-quote')
     ok(/Contract date/.test(await dateRow.innerText()) && /\d{1,2} \w{3} ’\d{2}/.test(await dateRow.innerText()), `the date row: "${(await dateRow.innerText()).replace(/\s+/g, ' ').trim()}"`)
     ok(new RegExp(`${DRAFT.number} · S\\$`).test(await quoteRow.innerText()) && await quoteRow.locator('[class*="chip"], [class*="tag"]').count() >= 1, `the quote row: the number, the amount and its status chip ("${(await quoteRow.innerText()).replace(/\s+/g, ' ').trim()}")`)

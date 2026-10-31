@@ -191,14 +191,24 @@ export function ReviewSheet({
                         </span>
                       </div>
                       {isDup ? <span className={styles.matchBox}>Matches: {r.existing ? r.existing.name : r.twin ? `${r.twin.data['Lead Name'] || 'a row'} (${r.twin.sameFile ? 'in this file' : 'in the queue'})` : 'another lead in this file'}</span> : null}
-                      {/* (the calm UI build 2026-10-27 — audit 2-16, W-585 · W-639 · T-02) No tag for the default state (every card was PENDING) — only a
-                          duplicate says so; no verbs on the cards: a card press opens it, and its Approve / Reject / Merge live once, in the detail's foot */}
-                      {isDup ? (
-                        <div className={styles.cardFoot}>
-                          <Tag appearance="outlined" color="yellow">Duplicate</Tag>
-                          {canMerge ? <span className={styles.cardActions}><span className={styles.cardHint}>Compare to merge</span></span> : null}
-                        </div>
-                      ) : null}
+                      <div className={styles.cardFoot}>
+                        {/* (REG-729) the DS Tag, outlined: yellow for a duplicate, the default tone for one pending — (the restore 2026-10-31 — R-35) */}
+                        <Tag appearance="outlined" color={isDup ? 'yellow' : 'default'}>{isDup ? 'Duplicate' : 'Pending'}</Tag>
+                        <span className={styles.cardActions}>
+                          {canMerge ? (
+                            /* (the calm UI build 2026-10-27 — audit 2-16) a mergeable duplicate's press opens the comparison, and says so */
+                            <span className={styles.cardHint}>Compare to merge</span>
+                          ) : (
+                            /* (the restore 2026-10-31 — R-34) a card's own Reject · Approve, one press a card; the detail pane's foot keeps them too */
+                            <>
+                              <button type="button" className={styles.link} data-tone="red" disabled={busy}
+                                      onClick={(e) => { e.stopPropagation(); void run(() => onReject([r.row.id])) }}>Reject</button>
+                              <button type="button" className={styles.link} data-tone="green" disabled={busy}
+                                      onClick={(e) => { e.stopPropagation(); void run(() => onApprove([r.row.id])) }}>Approve</button>
+                            </>
+                          )}
+                        </span>
+                      </div>
                     </div>
                   )
                 })}

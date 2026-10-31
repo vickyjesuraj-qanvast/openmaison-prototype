@@ -40,8 +40,9 @@ export function PreferencesDialog({ open, member, onClose, onSave }: {
               <Button variant="secondary" appearance="outlined" onPress={() => { setPrefs({}); setSpecialty('') }}>Clear</Button>
               <Button onPress={() => { void onSave(prefs, specialty) }}>Save preferences</Button>
             </>}>
-      {/* (the calm UI build 2026-10-27 — 5-31 · W-357) one line about the member, not "you"; Any says what a row left alone means */}
-      <p className={styles.help}>{`What kind of leads suit ${member?.name.split(' ')[0] ?? 'them'}? Leave a row on Any if it doesn’t matter.`}</p>
+      {/* (the restore 2026-10-31, R-256) what Must match and Nice to have do, said again in the dialog's head — the calm build's one line ("What
+          kind of leads suit …? Leave a row on Any …") went with it; the priority's calm-build name, Any, where it said Don’t care */}
+      <p className={styles.help}>Select the types of leads you prefer for each category, then set how important each one is. <b>Must match</b> means you strongly prefer those leads. <b>Nice to have</b> gives a soft boost. Leave a category as <b>{DONT_CARE}</b> to skip it. This is optional — if not set, every factor counts equally.</p>
       <TextField label="Specialty" value={specialty} onChange={setSpecialty} maxLength={120} trailingIcon={null} helper="A few words the suggestion matches — “HDB & BTO homes”, “Condo & landed, luxury finishes”." />
       {DIMENSIONS.map((d) => {
         const p = prefs[d.key]
@@ -54,12 +55,12 @@ export function PreferencesDialog({ open, member, onClose, onSave }: {
             </div>
             {p ? (
               <Chips multiple label={d.label} options={d.options.map((o) => ({ value: o, label: d.labelOf(o) }))} value={p.values} onChange={(values) => setValues(d.key, values)} />
-            ) : null}   {/* (W-407) a row on Any says itself — the four repeated hints went */}
+            ) : <span className={styles.hint}>This category won’t affect lead matching. Select a priority to configure.</span>}   {/* (the restore 2026-10-31, R-257) */}
           </div>
         )
       })}
-      {/* (W-072) the visible count went; it stays for a screen reader, which hears it as the rows change */}
-      <span className={styles.srOnly} role="status" data-testid="pref-count">{`${configured} of ${DIMENSIONS.length} set`}</span>
+      {/* (the restore 2026-10-31, R-258) the count in sight again; a screen reader still hears it as the rows change (the calm build's role) */}
+      <span className={styles.count} role="status" data-testid="pref-count">{configured} of {DIMENSIONS.length} categories configured</span>
     </Dialog>
   )
 }

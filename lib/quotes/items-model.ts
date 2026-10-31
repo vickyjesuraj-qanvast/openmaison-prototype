@@ -65,9 +65,8 @@ export type ColumnSettings = { details: { description: boolean; images: boolean;
     too, REG-435): Qty · Unit · Cost · Markup · Unit Price · Discount · GST (%). A stored 'status' entry is dropped on read. */
 export const DEFAULT_COLUMNS: ColumnSettings = {
   details: { description: true, images: true, autonumber: true },
-  /* (the calm UI build 2026-10-27, the UI audit's 4-02 · 4-12) A new quote opens on Qty · Unit · Cost · Markup · Unit price (Cost and Markup only
-     for those who see costs — COST_COLUMNS); Discount and GST (%) — "0%" and "9" on every line — start off in Column settings. */
-  columns: COLUMN_KEYS.map((key) => ({ key, on: ['qty', 'unit', 'cost', 'markup', 'unitPrice'].includes(key) })),
+  /* (the restore 2026-10-31, R-175 — the calm UI build's 4-02 · 4-12 had started Discount and GST (%) off) the mock's default set again */
+  columns: COLUMN_KEYS.map((key) => ({ key, on: ['qty', 'unit', 'cost', 'markup', 'unitPrice', 'discount', 'gst'].includes(key) })),
 }
 /** (Quotes on the move — P-07, Q-03) The touch tablet's working grid: Item · Qty · Unit · Unit price · Total, no thumbnail, the number in the
     Item cell. Remembered per browser under `TABLET_COLUMNS_KEY` (Column settings on a tablet edits this set), apart from the quote's own

@@ -14,3 +14,6 @@
 .doorTitle { font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); }
 .doorHelp { font: var(--om-type-body-l); color: var(--om-color-on-surface-secondary); padding-bottom: var(--om-spacing-2); }
 .pane[data-touch] .foot { padding: var(--om-spacing-2) var(--om-spacing-4); min-height: 44px; }
+/* (the restore 2026-10-31 — Vicky's call) a signed quote: the house read-only line under the head (the door's last line on touch), the paper below */
+.signed { flex-shrink: 0; padding: var(--om-spacing-3) var(--om-spacing-4) 0; }
+.door .signed { padding: 0 0 var(--om-spacing-2); align-self: stretch; }

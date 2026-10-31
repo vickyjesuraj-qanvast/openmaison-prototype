@@ -17,7 +17,7 @@ import { assignTicket, escalateTicket, reopenTicket, replyTicket, resolveTicket,
 import { withFrom } from '@/lib/nav'
 import { NO_ASK, type AskLinks } from '@/lib/projects/client-asks-model'
 import { relativeTime } from '@/lib/format'
-import { PRIORITY_WORDS, STATUS_TONE, STATUS_WORDS, PHOTOS_MAX, eventLine, isLive, reportedLine, ticketDay } from '@/lib/projects/tickets-model'
+import { PRIORITY_WORDS, STATUS_TONE, STATUS_WORDS, PHOTOS_MAX, eventLine, isLive, raisedLine, reportedLine, ticketDay } from '@/lib/projects/tickets-model'
 import type { TicketLine, TicketRow, TicketTeamMember } from '@/lib/projects/tickets'
 import { ThreadComposer, ThreadLines, type ThreadItem } from '../threads/thread'
 import { AskMenu } from '../threads/ask-menu'
@@ -31,22 +31,22 @@ import styles from './tickets.module.css'
 export const turnWords = (t: Pick<TicketRow, 'turn' | 'client'>) => (t.turn === 'studio' ? 'Your turn' : t.turn === 'client' ? `${t.client.split(/\s+/)[0]}’s turn` : null)
 
 /** One ticket in a list: its subject first, the line under it, the newest word, whose turn it is and who it's assigned to.
-    (the calm UI build 2026-10-27, 1-22 · T-06 · T-09) The subject leads — the number moved to the end of the line under it; the project is named by
-    its name (its number is the drawer's Project row); the category and the day are that line's words, never caps tags. `scope` = the list's
-    scope: a status the scope already says (Open on the Open list) is not repeated on the card — "Being fixed" still is. Who it's assigned to is
-    the avatar's tooltip, "Assigned to Germaine" — (Dane's Tickets review, merged 2026-10-28, his change 9) his word over the calm build's
-    "Handled by" (W-244), "Unassigned" when nobody has it. */
-export function TicketCard({ t, now, showProject = false, scope, onOpen }: { t: TicketRow; now: number; showProject?: boolean; scope?: 'open' | 'done' | 'all'; onOpen: () => void }) {
+    (the calm UI build 2026-10-27, 1-22 · T-06 · T-09) The subject leads — the number moved to the end of the line under it; the category and the
+    day are that line's words, never caps tags. Who it's assigned to is the avatar's tooltip, "Assigned to Germaine" — (Dane's Tickets review, merged 2026-10-28, his change 9) his word over the calm build's
+    "Handled by" (W-244), "Unassigned" when nobody has it.
+    (the restore 2026-10-31, R-156 · R-157 · R-158) Back as they were: the status chip on every card (Open on the Open list too), the project's
+    number before its name, and who reported it ("Reported 18 Oct by Mei Ling Han", a member's "(studio)") — the number stays at the line's end. */
+export function TicketCard({ t, now, showProject = false, onOpen }: { t: TicketRow; now: number; showProject?: boolean; onOpen: () => void }) {
   const turn = turnWords(t)
-  const saysStatus = !(scope === 'open' && t.status === 'open')
   return (
     <button type="button" className={styles.card} onClick={onOpen} data-testid="ticket-card" data-ticket={t.id} data-status={t.status} data-turn={t.turn ?? undefined}>
       <span className={styles.head}>
         <span className={styles.subject}>{t.subject}</span>
-        {saysStatus ? <MetaChip color={STATUS_TONE[t.status]}>{STATUS_WORDS[t.status]}</MetaChip> : null}
+        <MetaChip color={STATUS_TONE[t.status]}>{STATUS_WORDS[t.status]}</MetaChip>
         {t.priority === 'urgent' && isLive(t.status) ? <MetaChip color="red" icon="flag">Urgent</MetaChip> : null}
       </span>
-      <p className={styles.sub}>{[showProject ? t.projectName : null, t.category, ticketDay(t.createdAt, now), t.number].filter(Boolean).join(' · ')}</p>
+      {/* the issue's number never breaks at its hyphens when the line wraps on a phone */}
+      <p className={styles.sub}>{[showProject ? `${t.projectNumber} · ${t.projectName}` : null, raisedLine({ category: t.category, day: ticketDay(t.createdAt, now), by: t.raisedKind === 'client' ? t.raisedByName : `${t.raisedByName} (studio)` })].filter(Boolean).join(' · ')}{' · '}<span className={styles.subNumber}>{t.number}</span></p>
       {t.last ? <p className={styles.last}>{`${t.last.by}: ${t.last.body || 'Photos'} · ${relativeTime(new Date(t.last.at), new Date(now))}`}</p> : <p className={styles.last}>{t.body || 'Photos only'}</p>}
       <span className={styles.side}>
         {turn ? <span className={styles.turn} data-turn={t.turn ?? undefined}>{turn}</span> : null}

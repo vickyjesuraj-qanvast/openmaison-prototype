@@ -27,7 +27,7 @@ export function ArticleGhost() {
   const samples = peek ? peek.sample : seeded
   return (
     <GhostSheet label="Loading the article">
-      <GhostHead2 crumb={112} />   {/* (the calm UI build 2026-10-27, 6-34) the page's crumb-only header */}
+      <GhostHead2 crumb={112} title={360} />   {/* (the restore 2026-10-31, R-335) the header with the article's title, as the page's */}
       <div className={styles.content} aria-hidden>
         <div className={styles.article}>
           <div className={styles.head}>

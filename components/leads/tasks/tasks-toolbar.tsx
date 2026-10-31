@@ -15,6 +15,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { TASK_SCOPE_LABEL, TASK_SCOPES_IN_PILL, TASK_SOURCE_IN, TASK_SOURCE_LABEL, type TaskScope, type TaskSource } from '@/lib/leads/task-filters'
 import { DropdownDivider } from '@/components/leads/dropdown'
+import { SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import styles from './tasks-toolbar.module.css'
 
 export type TasksMenuAction = 'saveAll' | 'manage' | 'export' | 'deleteAll'
@@ -41,8 +42,9 @@ export type TasksToolbarProps = {
   onMenu: (action: TasksMenuAction) => void
   /** (REG-466) On the rail's Tasks page Add Task and the kebab sit in the page header, as the Leads header carries Add Lead and its kebab. */
   inHeader?: boolean
-  /** (gaps build, package C — 16) The rail's Tasks page: whose tasks — All · Leads · Projects. (the calm UI build 2026-10-27, 1-06 · 1-26) It rides in
-      the scope pill's menu at every width, as it did on a phone — the segment beside the pill was a second look for the same "narrow the list". */
+  /** (gaps build, package C — 16) The rail's Tasks page: whose tasks — All · Leads · Projects, a segment beside the scope pill at a desk and a
+      tablet; on a phone it rides in the scope's sheet. (the restore 2026-10-31, R-89: the calm UI build, 1-06 · 1-26, had folded the segment into
+      the pill's menu at every width) */
   source?: { value: TaskSource; onChange: (s: TaskSource) => void }
   /** (simplify S-03 · S-06) On a project: the Tasks group's view switch (All tasks · Compliance) in the "All Tasks" title's place. */
   views?: ReactNode
@@ -100,9 +102,9 @@ export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' |
   )
 }
 
-/** The kebab (902:27154): Save as a template · Templates · Export all… · Delete all (the calm UI build 2026-10-27, W-636 · 1-42 — sentence
-    case, one ellipsis; was Save all as Template · Manage Templates · Export all as... · Delete all). `deleteAll={false}` — the rail's Tasks page
-    (1-42): Delete all left its menu, a one-press neighbour of Export over the studio's every task; select all + the bulk bar's Delete all does it. */
+/** The kebab (902:27154): Save as a template · Templates · Export all… · Delete all (the calm UI build 2026-10-27, W-636 — sentence case, one
+    ellipsis; was Save all as Template · Manage Templates · Export all as... · Delete all). (the restore 2026-10-31, R-97) Delete all on every
+    caller again — the rail's Tasks page too (the calm build's 1-42 had dropped it there); `deleteAll={false}` stays for a caller that wants it out. */
 export function TasksMoreButton({ onMenu, group, deleteAll = true }: { onMenu: (action: TasksMenuAction) => void; /** (gaps build, package C — 16) the Tasks page's Group by project */ group?: { on: boolean; onToggle: () => void }; deleteAll?: boolean }) {
   const [open, setOpen] = useState(false)
   const pick = (fn: () => void) => () => { setOpen(false); fn() }
@@ -135,8 +137,9 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
   const touchTablet = useMediaQuery(TOUCH_TABLET)
   const spelled = sheet || touchTablet
   const pick = (fn: () => void) => () => { setScopeOpen(false); fn() }
-  /* (pending modules S46C · H4) The to-do chips don't always fit beside the scope and the search — an expanded rail, a 1280 screen: then every
-     chip says only its glyph and count (its words stay its name and its tooltip), and the full words come back once the row has room for them.
+  /* (pending modules S46C · H4) The to-do chips don't always fit beside the scope, the Leads · Projects switch and the search — an expanded rail,
+     a 1280 screen: then every chip says only its glyph and count (its words stay its name and its tooltip), and the full words come back once
+     the row has room for them.
      Measured, never guessed. (the calm UI build 2026-10-27, 1-27 · T-15) Never on a phone: there the chips have a line of their own and keep
      their words — a clock and a number don't say "overdue". */
   const wrapRef = useRef<HTMLSpanElement>(null)
@@ -162,12 +165,15 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
   /* (Dane's Tasks review, 2026-10-27) the Leads listing's "View all" (Dane's UAT 1.05): while the pill holds a narrower scope, one press back to
      All tasks. Where the row has no room for it beside the pill and the tools (a long scope at 320) it folds away, as on Leads — the pill's sheet
      opens on All tasks, its first row. Measured, never guessed.
-     (Dane's Tasks review, merged 2026-10-28 — change 10 on the calm build's pill) the pill holds whose tasks too now (1-26: the Leads · Projects
-     switch is its menu's second group), so View all reads the pill as the Leads listing's does: it stands while the pill is off its default
-     (the applied dot) and one press puts the whole pill back — All tasks, Leads and projects. Search and Filters stay; a picked to-do chip is let
-     go, as picking a row of the pill's menu lets it go (lead-tasks.tsx `scope.onChange` · `source.onChange`). */
-  const pillScoped = !!scope && (scope.value !== 'all' || (!!source && source.value !== 'all'))
-  const viewAll = !!scope && !bare && pillScoped
+     (Dane's Tasks review, merged 2026-10-28 — C-135) View all stands while the list is narrowed — the scope, or whose tasks — and one press puts
+     both back: All tasks, Leads and projects. Search and Filters stay; a picked to-do chip is let go, as picking a row of the pill's menu lets it
+     go (lead-tasks.tsx `scope.onChange` · `source.onChange`).
+     (the restore 2026-10-31, R-89) Whose tasks is the segment beside the pill again at a desk and a tablet, so there the pill names the scope
+     alone and wears the applied dot for the scope alone (the segment shows its own choice); on a phone, where whose tasks rides in the pill's
+     sheet, the pill still names it ("All tasks in projects") and dots for it. */
+  const narrowed = !!scope && (scope.value !== 'all' || (!!source && source.value !== 'all'))
+  const pillScoped = !!scope && (scope.value !== 'all' || (sheet && !!source && source.value !== 'all'))
+  const viewAll = !bare && narrowed
   const viewAllPress = () => { if (scope && scope.value !== 'all') scope.onChange('all'); if (source && source.value !== 'all') source.onChange('all') }
   const barRef = useRef<HTMLDivElement>(null)
   const pillRef = useRef<HTMLButtonElement>(null)
@@ -198,15 +204,15 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
           {/* (Dane's Tasks review, 2026-10-27) the pill and its menu in their own box: where the chips take a line of their own the scope box
               steps aside (`display: contents`) and the menu lost its anchor — on a touch tablet it opened ~4,000px down the page */}
           <span className={styles.pillWrap}>
-          <ScopePill ref={pillRef} label={`${TASK_SCOPE_LABEL[scope.value]}${source ? TASK_SOURCE_IN[source.value] : ''} · ${scope.count}`} open={scopeOpen}
+          <ScopePill ref={pillRef} label={`${TASK_SCOPE_LABEL[scope.value]}${source && sheet ? TASK_SOURCE_IN[source.value] : ''} · ${scope.count}`} open={scopeOpen}
                      scoped={pillScoped} onClick={() => setScopeOpen((o) => !o)} />
           <Dropdown open={scopeOpen} onClose={() => setScopeOpen(false)} align="left" sheetTitle="Show">
             {[...TASK_SCOPES_IN_PILL, ...(TASK_SCOPES_IN_PILL.includes(scope.value) ? [] : [scope.value])].map((k) => (
               <DropdownItem key={k} role="menuitemradio" checked={scope.value === k} onSelect={pick(() => scope.onChange(k))}>{TASK_SCOPE_LABEL[k]}</DropdownItem>
             ))}
-            {/* (gaps build, package C — 16) whose tasks: Leads and projects · Leads · Projects — (the calm UI build 2026-10-27, 1-26) here at every
-                width, as a phone had it; the segment that stood beside the pill on a desk was the same choice in a second look */}
-            {source ? <><DropdownDivider /><div data-testid="task-source" role="group" aria-label="Whose tasks">{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
+            {/* (gaps build, package C — 16) on a phone the toolbar is one row: whose tasks rides in this sheet — Leads and projects · Leads ·
+                Projects (the restore 2026-10-31, R-89: at a desk and a tablet it is the segment beside the pill again, not this menu's group) */}
+            {sheet && source ? <><DropdownDivider /><div role="group" aria-label="Whose tasks">{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
               <DropdownItem key={`src-${k}`} role="menuitemradio" checked={source.value === k} onSelect={pick(() => source.onChange(k))}>{k === 'all' ? 'Leads and projects' : TASK_SOURCE_LABEL[k]}</DropdownItem>
             ))}</div></> : null}
           </Dropdown>
@@ -216,8 +222,18 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
               <Button appearance="text" onPress={viewAllPress} data-testid="view-all-tasks">View all</Button>
             </span>
           ) : null}
-          {/* (Dane's Tasks review, merged 2026-10-28) change 11's rule between View all and the Leads · Projects switch is not drawn: the switch is the
-              pill menu's second group now (the calm UI build 1-26) — nothing stands after View all to divide from */}
+          {/* (Dane's Tasks review, 2026-10-27 — change 11) a rule between View all and the switch — the bulk bar's 1×24 (the restore 2026-10-31,
+              R-89: back with the switch) */}
+          {viewAll && source && !sheet ? <span className={styles.viewAllRule} data-folded={folded || undefined} aria-hidden /> : null}
+          {/* (gaps build, package C — 16) whose tasks: All · Leads · Projects — (the restore 2026-10-31, R-89) beside the pill again at a desk and a
+              tablet, 8 after it (Dane's Tasks review, change 1) */}
+          {source && !sheet ? (
+            <span className={styles.source} data-testid="task-source">
+              <SegmentedButton aria-label="Whose tasks" selectedKeys={[source.value]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'all' || k === 'leads' || k === 'projects') source.onChange(k) }}>
+                {(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => <SegmentedButtonItem key={k} id={k}>{TASK_SOURCE_LABEL[k]}</SegmentedButtonItem>)}
+              </SegmentedButton>
+            </span>
+          ) : null}
           {todos?.length ? (
             <span className={styles.todos} data-testid="task-todos" data-spelled={spelled || undefined}>
               {/* (responsive audit W2-04) a phone's chips have a line of their own — (the calm UI build 2026-10-27, 1-27) and keep their words;

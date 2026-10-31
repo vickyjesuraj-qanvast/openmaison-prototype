@@ -11,9 +11,9 @@ import { rememberPeek } from './peek'
 import gallery from '@/components/company/templates/quote-templates-gallery.module.css'
 import styles from './market-insights.module.css'
 
-/** The line over a card's title: its category. (the calm UI build 2026-10-27, 6-12 · W-413) A sample says so once a page — the list's note
-    and the article's — no longer "· Sample" on every card. */
-export const eyebrowOf = (a: ArticleCard) => categoryLabel(a.category)
+/** The line over a card's title: its category, and — for the demo's own articles — that it is a sample. (the restore 2026-10-31, R-333) "· Sample"
+    on each sample's card again, as before the calm UI build. */
+export const eyebrowOf = (a: ArticleCard) => [categoryLabel(a.category), a.sample ? 'Sample' : null].filter(Boolean).join(' · ')
 /** When it came out and how long it takes — "9 Oct ’26 · 5 min read". */
 export const whenOf = (a: ArticleCard) => `${displayDate(new Date(a.publishedAt))} · ${readWords(a.readMinutes)}`
 /** The article's own byline line — (S42E, E-17) the house date as the list and ⌘K say it, "9 Oct ’26 · 5 min read". */

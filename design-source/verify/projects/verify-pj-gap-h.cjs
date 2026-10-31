@@ -96,8 +96,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok(/^Messages \(1 unread\)/.test(await chatLink.getAttribute('aria-label') ?? ''), 'the rail’s Messages is a link with its unread count')   // (one-home N-08, a deliberate change of this rule) the rail's word is "Messages" now
     await go(d, '/chat')
     const rows = d.locator('[data-testid="chat-row"]')
-    /* (the calm UI build 2026-10-27, a deliberate change) a client's conversation is titled by the client (1-21): "Benjamin Han · client"; the team's keeps the project's name */
-    ok(await rows.count() >= 2 && /HDB 5-Room|Benjamin Han · client/.test(await rows.first().innerText()) && await rows.first().getAttribute('data-unread') !== null, '/chat lists the conversations, the unread one first')
+    ok(await rows.count() >= 2 && /HDB 5-Room/.test(await rows.first().innerText()) && await rows.first().getAttribute('data-unread') !== null, '/chat lists the conversations, the unread one first')   // (the restore 2026-10-31, a deliberate change) a client's row is titled by its project again (R-152)
     await rows.first().click(); await settle(d, 1800)
     ok(await d.locator('[data-testid="conversation-lines"] [data-testid="thread-new"]').count() === 1, 'the open conversation marks where the unread start (New)')
     await shot(d, 'h01-chat-desk')
@@ -265,29 +264,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await d.locator('[data-testid="card-save"]').click(); await settle(d, 1500)
     ok(sql(`select portal_shown || '|' || portal_title from members where id='huimin'`) === '1|Studio manager', 'Members › Public profile: Hui Min shown, with a title')
 
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-36) at a desk the bar is the phone's five: Home · Schedule · Updates · Payments and More ▾,
-     the rest in its menu — a section is "in the bar" when it is either */
-  const deskSections = async (pg) => {
-    const bar = await pg.locator('[data-testid="portal-nav"]').innerText()
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return bar
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const rows = await pg.locator('[data-testid="portal-nav-more-row"]').allInnerTexts()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return `${bar}\n${rows.join('\n')}`
-  }
-  const deskHas = async (pg, key) => {
-    if (await pg.locator(`[data-testid="portal-nav"] a[data-key="${key}"]`).isVisible()) return true
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return false
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const there = await pg.locator(`[data-testid="portal-nav-more-row"][data-key="${key}"] [role="menuitem"]`).isVisible()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return there
-  }
     // ── 8 · The portal ─────────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('8 · The portal')
     const C = await desk(); const c = await C.newPage(); watch(c, 'portal')
     await signIn(c, PHONE.ben)
-    const nav = await deskSections(c)
+    const nav = await c.locator('[data-testid="portal-nav"]').innerText()   // (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)
     ok(/Messages/.test(nav) && /Issues/.test(nav) && /About/.test(nav), 'the portal lists Messages, Issues and About')
     await go(c, '/my/demo-studio/about')
     const about = await c.locator('body').innerText()
@@ -336,12 +317,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await go(c, '/my/demo-studio/issues')
     ok(!/\/issues/.test(c.url()), 'Issues switched off: its page leads home')
     await go(c, '/my/demo-studio/messages')
-    ok(!/\/messages/.test(c.url()) && !/Messages/.test(await deskSections(c)), 'Messages switched off: gone from the bar and its page leads home')
+    ok(!/\/messages/.test(c.url()) && !/Messages/.test(await c.locator('[data-testid="portal-nav"]').innerText()), 'Messages switched off: gone from the bar and its page leads home (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)')
     if (sectionsBefore) sql(`update settings set value='${sectionsBefore.replace(/'/g, "''")}' where key='portal_sections'`); else sql(`delete from settings where key='portal_sections'`)
     const aboutBefore = sql(`select value from settings where key='studio_about'`)
     sql(`update settings set value='{"year":null,"story":"","awards":[]}' where key='studio_about'`); sql(`update studio_pictures set deleted_at = 1 where kind='about'`); sql(`update members set portal_shown = 0`)
     await go(c, '/my/demo-studio/about')
-    ok(!/\/about/.test(c.url()) && !/About/.test(await deskSections(c)), 'an empty About page is withheld — no tab, the page leads home')
+    ok(!/\/about/.test(c.url()) && !/About/.test(await c.locator('[data-testid="portal-nav"]').innerText()), 'an empty About page is withheld — no tab, the page leads home (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)')
     sql(`update settings set value='${aboutBefore.replace(/'/g, "''")}' where key='studio_about'`); sql(`update studio_pictures set deleted_at = null where kind='about'`)
 
     // ── 10 · Who may answer ────────────────────────────────────────────────────────────────────────────────────────────────────

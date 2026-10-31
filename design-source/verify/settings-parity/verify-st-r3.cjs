@@ -78,7 +78,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
   })
 
   await step('issuing entities: a rename follows, one in use is retired and leaves the pickers', async () => {
-    await page.goto(`${BASE}/company/profile?tab=entities`); await page.getByTestId('entities').waitFor(); await ready(page)   // (the calm UI build 2026-10-27, a deliberate change) Profile's Bank & entities tab (5-36)
+    await page.goto(`${BASE}/company/profile`); await page.getByTestId('entities').waitFor(); await ready(page)   // (the restore 2026-10-31, a deliberate change) R-259: Profile is one page again
     await page.getByRole('button', { name: 'Add an entity' }).click()
     await page.getByTestId('entity').nth(1).getByLabel('Entity name').fill('Acme Build Pte Ltd')
     await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
@@ -109,7 +109,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     // (one-home N-06, a deliberate change of this rule) Settings › Studio keeps no copy of the entities — Company › Profile shows it retired.
     await page.goto(`${BASE}/settings?section=studio`); await ready(page)
     ok('Settings › Studio keeps no copy of the entities', (await page.getByTestId('studio-entities').count()) === 0)
-    await page.goto(`${BASE}/company/profile?tab=entities`); await page.getByTestId('profile').waitFor(); await ready(page)   // (the calm UI build 2026-10-27, a deliberate change) 5-36
+    await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)   // (the restore 2026-10-31, a deliberate change) R-259: one page
     ok('Company › Profile shows it retired', (await page.getByTestId('entity-retired').count()) >= 1)
   })
 
@@ -131,6 +131,13 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     const hooks = (await page.getByTestId('webhook-row').allInnerTexts()).join(' | ')
     ok('ways in: website, Meta, the webhooks, email', (await page.getByTestId('int-email').count()) === 1 && (await page.getByTestId('int-meta').count()) === 1 && /Google Ads/.test(hooks) && /Zapier leads/.test(hooks) && (await page.getByTestId('int-gmail').count()) === 1, hooks)
     const addr = await page.getByTestId('intake-address').innerText()
+    // (the restore 2026-10-31, a deliberate change) R-262…R-264: each stand-in's own line, the webhooks' three steps and fields, a link's Try it ·
+    // Regenerate · Revoke on its row
+    const wh = page.getByTestId('int-webhooks')
+    ok('the webhook steps and the accepted fields are on the card', /When someone submits the form, a POST request is sent to the link/.test(await wh.innerText()) && /Accepted JSON fields: name, phone, email/.test(await wh.innerText()))
+    const hr = page.getByTestId('webhook-row').first()
+    ok('a link’s row: Try it · Regenerate · Revoke, no ⋮', await hr.getByRole('button', { name: 'Try it' }).count() === 1 && await hr.getByRole('button', { name: 'Regenerate' }).count() === 1 && await hr.getByRole('button', { name: 'Revoke' }).count() === 1 && await page.getByTestId('webhook-more').count() === 0)
+    ok('a stand-in says so in its own line, no Demo chip', /^Simulated on this prototype/.test((await page.getByTestId('int-simulated-email').innerText()).trim()))
     await page.getByTestId('int-webhooks').scrollIntoViewIfNeeded(); await shot('06-ways-in')
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     await page.getByLabel('Company name').fill('Acme Interiors Pte Ltd')
@@ -159,8 +166,8 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     ok('the copied question is required', sql(`select required from questions where lead_id='${lead}' and text='Do you have pets?' order by created_at desc limit 1`) === '1')
     await page.reload(); await ready(page)
     ok('the tab marks it', (await page.getByTestId('question-required').count()) >= 1)
-    // (the calm UI build 2026-10-27, a deliberate change) T-07: a count reads "Label · n" — "Required still open · 1"
-    ok('and counts the required still open', /Required still open · \d/.test(await page.getByTestId('required-open').innerText()))
+    // (the restore 2026-10-31, a deliberate change — R-60) the legend reads "Required still open: n" again, as before the calm build
+    ok('and counts the required still open', /Required still open: \d/.test(await page.getByTestId('required-open').innerText()))
     await shot('07-required-question')
   })
 

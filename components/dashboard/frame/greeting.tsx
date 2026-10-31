@@ -6,7 +6,6 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
-import { useSheetLayout } from '@/components/om/sheet'
 import { CARD_LABEL, HIDEABLE, SCOPE_WORD, cardsFor, needWords, studioDate, type DashCardKey, type DashScope } from '@/lib/dashboard/frame'
 import type { DashboardData } from '@/lib/dashboard/model'
 import { SinceLink } from './since-chips'
@@ -35,28 +34,28 @@ export function Greeting({ data, hidden, onScope, onCards, busy }: {
 }) {
   const [menu, setMenu] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
-  const phone = useSheetLayout()
   const own = cardsFor(data.viewer.role).filter((k) => HIDEABLE.includes(k))
   const off = hidden ?? data.hidden
   const needs = data.needs.rows.length
-  /* (the calm UI build 2026-10-27 — the audit's 1-28) on a phone the scope switch leaves its own row: it is the page ⋮'s first group */
-  const scopeInMenu = phone && data.canSwitchScope && !!onScope
-  const hasMenu = (!!onCards && own.length > 0) || scopeInMenu
+  /* (the restore 2026-10-31 — R-03) the scope switch is the page's at every width again: on a phone it takes its own row under the greeting, so
+     the page says whose numbers you read (the calm UI build had put it in the page ⋮ there, 1-28) */
+  const hasMenu = !!onCards && own.length > 0
   return (
     <header className={styles.hello} data-om-l1-header data-testid="greeting">
       <div className={styles.helloText}>
         <h1 className={styles.helloTitle} data-testid="greeting-title">{data.greeting.title}</h1>
         <p className={styles.helloLine} data-testid="greeting-line">
-          {/* the day and the link each kept whole; a dot clings to the words before it, so a narrow line breaks after it. (the calm UI build
-              2026-10-27 — the audit's 1-18, T-04) the count of what needs you is said once, in the card's head; the line keeps it for a screen
-              reader only, so the page's first sentence still says it */}
-          <span className={styles.helloDate}>{studioDate(data.now)}</span>
-          <span className="visually-hidden" data-testid="greeting-needs">{` · ${needWords(needs)}`}</span>
+          {/* the day, the count and the link each kept whole; a dot clings to the words before it, so a narrow line breaks after it — (the restore
+              2026-10-31, R-06) the count of what needs your attention is back in ink on the line, as the calm pass had it (1-18 had left it to the
+              card's head and a screen reader) */}
+          <span className={styles.helloDate} data-hello="date">{studioDate(data.now)}</span>
+          <span aria-hidden>{'\u00a0· '}</span>
+          <span className={styles.helloNeeds} data-testid="greeting-needs">{needWords(needs)}</span>
           <SinceLink data={data.since} />
         </p>
       </div>
       <div className={styles.helloEnd}>
-        {data.canSwitchScope && onScope && !scopeInMenu ? (
+        {data.canSwitchScope && onScope ? (
           <SegmentedButton aria-label="Show the whole studio or just your own work" selectedKeys={[data.scope]} isDisabled={busy} className={styles.track}
                            onSelectionChange={(keys) => { const k = [...keys][0]; if ((k === 'studio' || k === 'mine') && k !== data.scope) onScope(k) }} data-testid="scope-switch">
             {/* (the calm UI build 2026-10-27 — the audit's 1-16) "Whole studio · Just me" (was "Studio · Mine": "Studio" also names the tasks on no
@@ -67,37 +66,26 @@ export function Greeting({ data, hidden, onScope, onCards, busy }: {
         ) : null}
         {hasMenu ? (
           <span ref={anchor} className={styles.dashMenu}>
-            <IconButton icon="more_vert" label={scopeInMenu ? 'Your page' : 'Cards on your page'} variant="bare" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} data-testid="page-menu" />
+            <IconButton icon="more_vert" label="Cards on your page" variant="bare" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} data-testid="page-menu" />
           </span>
         ) : null}
       </div>
       {hasMenu ? (
-        <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={scopeInMenu ? 'Your page' : 'Cards on your page'}>
-          {scopeInMenu ? (
-            <>
-              <DropdownLabel>Show</DropdownLabel>
-              {(['studio', 'mine'] as const).map((k) => (
-                <span key={k} data-testid={`page-scope-${k}`} className={styles.menuRow}>
-                  <DropdownItem role="menuitemradio" checked={data.scope === k} selected={data.scope === k} disabled={busy}
-                                onSelect={() => { setMenu(false); if (k !== data.scope) onScope?.(k) }}>{SCOPE_WORD[k]}</DropdownItem>
-                </span>
-              ))}
-              {onCards && own.length ? <DropdownDivider /> : null}
-            </>
-          ) : null}
-          {onCards && own.length ? <DropdownLabel>Cards on your page</DropdownLabel> : null}
-          {(onCards ? own : []).map((k) => {
+        <PortalMenu open={menu} anchor={anchor} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="Cards on your page">
+          {/* (the restore 2026-10-31, R-03) the phone's "Show" group (Whole studio · Just me) left the ⋮ — the switch is on the page again */}
+          <DropdownLabel>Cards on your page</DropdownLabel>
+          {own.map((k) => {
             const shown = !off.includes(k)
             return (
               <span key={k} data-testid={`page-card-${k}`} className={styles.menuRow}>
                 <DropdownItem role="menuitemcheckbox" checked={shown} selected={false} meta={shown ? undefined : 'Hidden'}
-                              onSelect={() => { setMenu(false); onCards?.(shown ? [...off, k] : off.filter((x) => x !== k)) }}>
+                              onSelect={() => { setMenu(false); onCards(shown ? [...off, k] : off.filter((x) => x !== k)) }}>
                   <span className={styles.menuCheck}><Icon name={shown ? 'check_box' : 'check_box_outline_blank'} size={20} fill={shown} />{CARD_LABEL[k]}</span>
                 </DropdownItem>
               </span>
             )
           })}
-          {onCards && off.some((k) => own.includes(k)) ? (
+          {off.some((k) => own.includes(k)) ? (
             <>
               <DropdownDivider />
               <span data-testid="page-show-all" className={styles.menuRow}>

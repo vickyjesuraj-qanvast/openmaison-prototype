@@ -37,12 +37,10 @@ export function WorkloadView({ rows, people, viewer, studioDefault, sets, onOpen
   const { lines, counted, completed } = workloadOf(rows, people, viewer, studioDefault)
   return (
     <div className={styles.view} data-testid="workload-view">
-      {/* (the calm UI build 2026-10-27, 3-15 · W-158 · T-09) one plain line — "Each person runs up to 4 projects · Set capacity"; what it counts (the
-          running projects the list shows, the completed ones left out) is the line's tooltip and its `data-counted` */}
+      {/* (the restore 2026-10-31, R-143) what the loads count, said on the line again — the running projects the list shows, the completed ones left out,
+          and the studio's number (the calm build's short line and its tooltip are gone) */}
       <p className={styles.caption} data-testid="workload-caption" data-counted={counted} data-completed={completed}>
-        <Tooltip label={`Counting ${plural(counted, 'running project')} the list shows${completed ? ` · ${plural(completed, 'completed one')} left out` : ''}`}>
-          <span tabIndex={0}>{`Each person runs up to ${plural(studioDefault, 'project')}`}</span>
-        </Tooltip>
+        <span>{`Counting ${plural(counted, 'running project')} the list shows${completed ? ` · ${plural(completed, 'completed one')} left out` : ''} · a person can run ${studioDefault} unless set otherwise`}</span>
         <span className={styles.captionActions}>
           {sets ? <Button variant="primary" appearance="text" iconStart={<Icon name="tune" size={20} />} onPress={onSetCapacity} data-testid="workload-set">Set capacity</Button> : null}
           {/* (the calm UI build 2026-10-27, T-01) "Reports" — the place it opens (was Insights) */}
@@ -85,9 +83,10 @@ function Line({ line: l, onOpen }: { line: WorkloadLine<ProjectRow>; onOpen: (r:
         })}
       </span>
       <span className={styles.state}>
-        {/* (the calm UI build 2026-10-27, 3-15 · W-459 · W-526) the load in words, then "1 of 4" — the caption says the studio's number */}
+        {/* (the calm UI build 2026-10-27, 3-15 · W-459 · W-526) the load in words, then "1 of 4" — (the restore 2026-10-31, R-144) "· studio default"
+            again when the person has no number of their own */}
         {l.person ? <span className={styles.loadWord} data-tone={l.state} data-testid="workload-load">{loadWords(l)}</span> : <span className={styles.loadWord} data-tone="full">Assign someone</span>}
-        {l.person ? <span className={styles.count}>{`${l.count} of ${l.capacity}`}</span> : null}
+        {l.person ? <span className={styles.count}>{`${l.count} of ${l.capacity}${l.own ? '' : ' · studio default'}`}</span> : null}
       </span>
     </div>
   )

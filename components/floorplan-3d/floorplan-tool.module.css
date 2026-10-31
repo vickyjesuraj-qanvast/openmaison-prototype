@@ -6,7 +6,7 @@
 .card { composes: card from '../xray/xray-workspace.module.css'; }
 /* (the calm UI build 2026-10-27, 6-22 — T-06) the stages' heads in the house card head, bold sentence case — were X-Ray's capitals caption */
 .eyebrow { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
-/* (the calm UI build, 6-22) Beta and the prototype's info glyph, side by side in the header */
+/* (the calm UI build, 6-22) Beta beside the title, in the header */
 .headActions { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
 /* (the calm UI build, 6-08) We found, as one sentence with its Not quite right? */
 .found { display: flex; flex-direction: column; align-items: flex-start; gap: var(--om-spacing-2); }
@@ -30,6 +30,10 @@
 .chips { composes: chips from '../planner/photo/photo-dialog.module.css'; align-items: center; }
 .prototype { composes: demo from '../credits/credit-dialogs.module.css'; }
 .prototype > :first-child { flex-shrink: 0; margin-top: 1px; }
+/* (2026-10-27, REG-3073 — the restore 2026-10-31, R-378) the landing's one line about a studio's own plan on the prototype: quiet, under the
+   upload box */
+.hint { display: flex; align-items: flex-start; gap: var(--om-spacing-2); margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.hint > :first-child { flex-shrink: 0; margin-top: 1px; }
 
 /* the two looks: the house ChoiceCard with its picture (REG-2802) */
 .looks { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: var(--om-spacing-3); }   /* a look is a choice, not the view: no wider than 240 when the card is (a tablet's one column) */

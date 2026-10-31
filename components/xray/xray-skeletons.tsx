@@ -1,6 +1,6 @@
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostField, GhostHead2, GhostTextButton, Line, phoneOnly, Slot, Words } from '@/components/shell/ghost-kit'
-import { DROP_HELP, RECENTS_HEAD, SETUP_WORDS, XRAY_INTRO } from './intro-copy'
+import { DROP_HELP, RECENTS_HEAD, SETUP_CAPTIONS, SETUP_WORDS, XRAY_INTRO } from './intro-copy'
 import cc from '@/components/om/choice-card.module.css'
 import fields from '@/components/leads/move-stage/fields.module.css'
 import k from '@/components/shell/ghost-kit.module.css'
@@ -50,6 +50,7 @@ export function XraySetupSkeleton({ scoped = false, intro = true, locked = false
             <Bone w={256} h={36} r={4} />
             <div className={ws.grid}>
               <div className={ws.side}>
+                <Words className={ws.eyebrow}>{SETUP_CAPTIONS.lead}</Words>   {/* (the restore 2026-10-31, R-349) the captions, as the page's */}
                 {scoped ? (
                   <>
                     <span className={ws.lockedLead}><Line w={92} lh={20} /><Line w={84} lh={16} h={10} /></span>
@@ -61,6 +62,7 @@ export function XraySetupSkeleton({ scoped = false, intro = true, locked = false
                 ) : <GhostField />}
               </div>
               <div className={ws.side}>
+                <Words className={ws.eyebrow}>{SETUP_CAPTIONS.other}</Words>
                 <div className={fields.dropzone}><Words className={fields.dropTitle}>{SETUP_WORDS.other}</Words><Words className={fields.dropHelper}>{DROP_HELP}</Words></div>
               </div>
             </div>
@@ -95,18 +97,21 @@ export function XrayRecordSkeleton() {
         <Bone w={24} h={24} r={4} />
         <div className={detail.titleCol}>
           <Bone w={96} h={12} />
-          <div className={detail.titleRow}><Bone w={220} h={24} /><Line w={72} lh={20} h={10} /></div>
+          <div className={detail.titleRow}><Bone w={220} h={24} /><Line w={200} lh={20} h={10} /></div>   {/* (the restore 2026-10-31, R-360) the day · n items compared */}
         </div>
         <div className={detail.actions}><Bone w={176} h={40} r={4} /></div>
       </div>
       <div className={styles.column}>
         <div className={styles.card}>
-          <Bone w="86%" h={24} />
+          {/* (the restore 2026-10-31, R-352 · R-353) the eyebrow over the headline and the footnote under the tiles, as the page's */}
+          <Bone w="58%" h={14} /><Bone w="86%" h={24} />
           <div className={styles.tiles}>{[0, 1, 2].map((i) => <Bone key={i} w="100%" h={88} r={8} />)}</div>
+          <Bone w="92%" h={14} />
         </div>
         <div className={styles.card}>
           <div className={styles.cardHead}><Bone w={96} h={20} /><Bone w={152} h={40} r={4} /></div>
-          {[0, 1, 2].map((i) => <div key={i} className={styles.point}><Bone w={24} h={24} r="var(--om-radius-full)" /><div className={styles.pointBody}><Bone w="94%" h={16} /><Bone w="72%" h={16} /></div><Bone w={24} h={24} r={4} /></div>)}
+          {/* (the restore 2026-10-31, R-354) each point's sentence and its evidence line */}
+          {[0, 1, 2].map((i) => <div key={i} className={styles.point}><Bone w={24} h={24} r="var(--om-radius-full)" /><div className={styles.pointBody}><Bone w="94%" h={16} /><Bone w="72%" h={16} /><Bone w="84%" h={12} /></div></div>)}
         </div>
         <div className={styles.card}><Bone w={200} h={20} /><Bone w="100%" h={96} r={8} /><Bone w="100%" h={96} r={8} /></div>
         <div className={styles.card}><Bone w={160} h={20} />{[0, 1, 2, 3, 4, 5].map((i) => <Bone key={i} w="100%" h={44} r={4} />)}</div>

@@ -87,7 +87,7 @@ const inRoom = (q, r) => q.x >= r.x && q.x <= r.x + r.w && q.z >= r.z && q.z <= 
     await d.waitForURL(/\/planner\/[^/?]+\?view=iso/, { timeout: 15000 }).catch(() => {}); await settle(d, 3000)
     ok(/view=iso/.test(d.url()) && await d.locator('[data-testid="planner-3d"] canvas').count() === 1, 'a layout opened from there opens on the 3D view, isometric')
     await d.getByTestId('planner-view-menu').first().click(); await settle(d, 300)
-    ok(await d.getByRole('menuitemcheckbox', { name: /^Isometric/ }).getAttribute('aria-checked') === 'true', 'View ▾ marks Isometric')
+    ok(await d.getByRole('menuitemcheckbox', { name: /^(Isometric|3D at an angle)/ }).getAttribute('aria-checked') === 'true', 'View ▾ marks Isometric')   // (the calm UI build 2026-10-27, a deliberate change) W-532: "3D at an angle" (this unregistered probe read the old word; restated in the restore so it reaches its later checks)
     await shot(d, '02-isometric')
     await d.keyboard.press('Escape'); await settle(d, 300)
 
@@ -103,7 +103,7 @@ const inRoom = (q, r) => q.x >= r.x && q.x <= r.x + r.w && q.z >= r.z && q.z <= 
     await shot(d, '03-present')
     await d.getByTestId('planner-present-exit').click(); await settle(d, 600)
     ok(await d.getByTestId('planner-present').count() === 0 && await d.getByTestId('planner-topbar').isVisible(), 'Exit ends it and the editor comes back')
-    await viewMenu(d, /^Isometric/); await d.keyboard.press('1'); await settle(d, 1200)
+    await viewMenu(d, /^(Isometric|3D at an angle)/); await d.keyboard.press('1'); await settle(d, 1200)   // (the calm UI build 2026-10-27, a deliberate change) W-532
 
     // ── TD-081 · Furniture · Dimensions · Ruler ──────────────────────────────────────────────────────────────────────────────────
     console.log('TD-081 · The View ▾: Furniture, Dimensions, the Ruler')
@@ -224,8 +224,7 @@ const inRoom = (q, r) => q.x >= r.x && q.x <= r.x + r.w && q.z >= r.z && q.z <= 
     ok(await d.getByRole('menuitemradio', { name: /^Templates/ }).count() === 1, 'the gallery’s Kind has Templates')
     await d.keyboard.press('Escape'); await settle(d, 300)
     await d.getByRole('button', { name: /^New/ }).first().click(); await settle(d, 300)
-    await d.getByRole('menuitem', { name: /From a ready-made flat/ }).click(); await settle(d, 700)   // (the calm UI build 2026-10-27, a deliberate change) — 6-30: one door, the picker's tabs
-    await d.getByTestId('planner-new-tabs').getByRole('radio', { name: 'My templates' }).click().catch(async () => d.getByTestId('planner-new-tabs').getByText('My templates').click()); await settle(d, 400)
+    await d.getByRole('menuitem', { name: /From a (template or a flat|ready-made flat)/ }).click(); await settle(d, 700)   // (the restore 2026-10-31, a deliberate change) R-369: My templates above the flats again (the row's name is the calm UI build's)
     ok(await d.getByTestId('planner-my-templates').locator(`[data-key="tpl:${TPL}"]`).count() === 1, 'New layout lists it under My templates, above the flats')
     await shot(d, '08-my-templates')
     await d.locator(`[data-key="tpl:${TPL}"]`).click(); await d.getByTestId('planner-start').click()
@@ -239,8 +238,7 @@ const inRoom = (q, r) => q.x >= r.x && q.x <= r.x + r.w && q.z >= r.z && q.z <= 
     console.log('TD-073 · Start from an example')
     await go(d, '/planner', 1800)
     await d.getByRole('button', { name: /^New/ }).first().click(); await settle(d, 300)
-    await d.getByRole('menuitem', { name: /From a ready-made flat/ }).click(); await settle(d, 700)   // (the calm UI build 2026-10-27, a deliberate change) — 6-30: the examples are the picker's tab
-    await d.getByTestId('planner-new-tabs').getByRole('radio', { name: 'Furnished examples' }).click().catch(async () => d.getByTestId('planner-new-tabs').getByText('Furnished examples').click()); await settle(d, 600)
+    await d.getByRole('menuitem', { name: /From an example/ }).click(); await settle(d, 900)   // (the restore 2026-10-31, a deliberate change) R-368: New ▾ › From an example… again
     const exDlg = d.getByTestId('planner-new-dialog')
     ok(await d.getByRole('dialog', { name: /Start from an example/ }).count() === 1 && await exDlg.locator('[data-testid="planner-template"][data-key^="ex:"]').count() === 6, 'the six flats as furnished examples')
     await shot(d, '09-examples')

@@ -354,9 +354,9 @@ const fileOf = (f) => path.join(HOME, f)
       const C = await desk(); const c = await page(C, 'find')
       await go(c, '/leads', 900); await closeWelcome(c)
       await signOutDesk(c)
-      /* (the calm UI build 2026-10-27, a deliberate change) B1 1-46: the demo's two lines are one quiet box, "Demo: any 6 digits work — try {what to type}" —
-         the who-to-try is still the open studio's own Owner (Lim Wei Ming's mobile, never the demo's Dane), now as the number to type */
-      ok(/^9111\s2233$/.test(await text(c.getByTestId('sign-in-hint'))) && /^Demo: any 6 digits work — try 9111\s2233$/.test(await text(c.getByTestId('sign-in-demo'))), 'signed out of the new studio: the demo’s line names its Owner')
+      /* (the restore 2026-10-31, a deliberate change — R-27) the demo's two lines are back: the second names the open studio's own Owner (Lim Wei
+         Ming's mobile, never the demo's Dane) — the reference rule */
+      ok(/Lim Wei Ming, the studio’s Owner, signs in with 9111\s2233\./.test(await text(c.getByTestId('sign-in-hint'))), 'signed out of the new studio: the demo’s line names its Owner')
       await signIn(c, 'dane@demostudio.sg')
       ok(pathOf(c) === '/dashboard' && await text(c.getByTestId('studio-name')) === 'Demo Studio', `signing in as Dane opens the demo studio (${pathOf(c)})`)   // (S42 audit A-04, a deliberate change of this rule) the front door
       ok(json(`select member_id, ended_at from studio_sessions where member_id = 'dane' and ended_at is null`).length === 1, '…with a session of its own there')

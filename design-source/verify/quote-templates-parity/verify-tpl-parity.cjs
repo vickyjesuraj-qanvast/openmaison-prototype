@@ -101,7 +101,18 @@ async function sw(scope, name) { const input = scope.getByRole('switch', { name 
   const insp = page.getByTestId('inspector')
   const outlineRow = (label) => page.locator('[role=list][aria-label="On the page"]').getByText(label, { exact: true }).first()
   const moreOptions = async () => { const b = insp.getByRole('button', { name: /More options/ }).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click() }
-  await step('editor: open', async () => { await page.goto(`${BASE}/templates/${TPL}`); await page.locator('[data-page]').first().waitFor(); await ready(page); const hint = page.getByRole('button', { name: 'Got it' }); if (await hint.count()) await hint.click() })
+  let firstHint = 0
+  await step('editor: open', async () => { await page.goto(`${BASE}/templates/${TPL}`); await page.locator('[data-page]').first().waitFor(); await ready(page); const hint = page.getByRole('button', { name: 'Got it' }); firstHint = await page.getByTestId('editor-hint').count(); if (await hint.count()) await hint.click() })
+  /* (the restore 2026-10-31, a deliberate change) R-223 · R-224: the first-visit hint was under the top bar (its Got it, pressed above, keeps it
+     away on the next visit), and the Quote settings tab says its whole sentence at rest */
+  await step('editor: the first-visit hint and the Quote settings sentence', async () => {
+    await page.reload(); await page.locator('[data-page]').first().waitFor(); await ready(page)
+    ok('the first visit shows the hint under the top bar; once Got it is pressed it stays away', firstHint === 1 && await page.getByTestId('editor-hint').count() === 0)
+    await page.getByRole('tab', { name: 'Quote settings' }).click(); await page.waitForTimeout(300)
+    const pane = await page.getByTestId('left-pane').innerText()
+    ok('Quote settings says it all at rest — once you publish, quotes you have keep theirs, Apply defaults', /once you publish\. Quotes you already have keep their own settings; a Draft quote can take these from its template card \(Apply defaults\)/.test(pane.replace(/\s+/g, ' ')) && await page.getByTestId('defaults-how').count() === 0)
+    await page.getByRole('tab', { name: 'Page' }).click(); await page.waitForTimeout(300)
+  })
   await step('editor Q-10: A1 · A2 · B1', async () => {
     await outlineRow('Items table').click(); await insp.waitFor()
     await pickSelect(page, insp, 'Item numbers', 'A1 · A2 · B1'); await page.waitForTimeout(900)

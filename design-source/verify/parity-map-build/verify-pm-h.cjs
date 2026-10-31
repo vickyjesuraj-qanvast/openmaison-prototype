@@ -205,8 +205,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     console.log('6 · The Compliance Navigator: a note on a registration')
     await go(d, '/compliance')
     const first = d.locator('[data-testid="navigator-action"]').first()
-    await first.locator('[data-testid="navigator-menu"]').click(); await settle(d, 300)   // (the calm UI build 2026-10-27, a deliberate change) — 6-02: Add a note is the card's ⋮ row
-    await d.locator('[data-testid="navigator-note-add"]').click(); await settle(d, 300)
+    await first.locator('[data-testid="navigator-note-add"]').click(); await settle(d, 300)   // (the restore 2026-10-31, a deliberate change) R-363: "+ Add a note" on the card again
     await first.locator('[data-testid="navigator-note-edit"] textarea').fill('Applied on 12 Jan — waiting for HDB to respond.')
     await first.locator('[data-testid="navigator-note-save"]').click(); await settle(d, 1400)
     ok(/waiting for HDB to respond/.test(await first.locator('[data-testid="navigator-note"]').innerText()) && /Dane/.test(await first.locator('[data-testid="navigator-note"]').innerText()), 'the note shows on its card, with who and when')
@@ -216,7 +215,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     ok(!/waiting for HDB/.test(sql(`select coalesce(value,'') from settings where key='compliance_studio_notes'`)), 'Undo takes it back')
     as('germaine')
     await go(d, '/compliance')
-    ok(await d.locator('[data-testid="navigator-note-add"]').count() === 0 && await d.locator('[data-testid="navigator-menu"]').count() === 0, 'a Designer reads notes and writes none')   // (the calm UI build 2026-10-27, a deliberate change) — no ⋮ at all for a Designer
+    ok(await d.locator('[data-testid="navigator-note-add"]').count() === 0 && await d.locator('[data-testid="navigator-menu"]').count() === 0, 'a Designer reads notes and writes none')   // (the calm UI build 2026-10-27, a deliberate change) — no ⋮ at all for a Designer; (the restore 2026-10-31) nor "+ Add a note"
     as('dane')
 
     // ── 7 · Maison AI's Ask box (TD-107 · SC-060 · FB-118 · PR-059) ─────────────────────────────────────────────────────────────────
@@ -268,9 +267,9 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     console.log('8 · The phone (390)')
     const M = await phone(); const m = await M.newPage(); watch(m, 'phone')
     await go(m, `/projects/${ben}`)
-    /* (the calm UI build 2026-10-27, a deliberate change — 3-09 · 1-43) a project's page on a phone starts with the button tucked (its first screen
-       is the project); it comes back once the page stops at its end — scroll there, then press it */
-    await m.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(m, 900)
+    /* (the restore 2026-10-31, a deliberate change — R-17) a project's page on a phone shows the button at rest from its first screen again (the
+       calm UI build had started it tucked there) */
+    ok(await m.locator('[data-maison-fab][data-tucked]').count() === 0 && await m.getByRole('button', { name: 'Maison AI', exact: true }).first().isVisible(), 'the button rests in sight on the project’s first screen')
     await fab(m)
     ok(await sheet(m).locator('[data-testid="maison-ask"]').isVisible() && await noOverflow(m), 'the Ask box fits the phone’s sheet, no sideways scroll')
     await ask(m, 'What starts this week?')

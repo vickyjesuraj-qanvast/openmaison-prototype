@@ -9,7 +9,6 @@ import { AiMark } from '@/components/writing/writing-help'
 import { askAbout } from '@/components/maison-ai/dock/maison-dock'
 import { useDashFrame } from '@/components/dashboard/frame/frame-context'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
-import { useSheetLayout } from '@/components/om/sheet'
 import styles from './cards.module.css'
 
 /**
@@ -46,22 +45,28 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
   testId: string
   children: ReactNode
 }) {
+  const label = `Ask Maison AI about ${title.toLowerCase()}`
   const frame = useDashFrame()
   const hideable = !!frame?.canHide(card)
-  /* under a finger the tools are always on — hover never comes (REG-307 · REG-310: hover-revealed controls are always on there) */
+  /* under a finger the tools are one ⋮ — hover never comes (REG-307 · REG-310: hover-revealed controls are always on there) */
   const touch = useMediaQuery(TOUCH_TABLET)
-  /* (the calm UI build 2026-10-27 — the audit's 1-28) a phone's cards carry no ⋮ of their own: a card hides from the page's ⋮ beside the
-     greeting, and Maison AI is the dock at the page's foot */
-  const phone = useSheetLayout()
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
   const headId = useId()
   const count = typeof meta === 'string' ? meta.replace(/^\s*·\s*/, '') : meta
-  const menu = !phone
-  /* (the calm UI build 2026-10-27 — the audit's 1-19: one door for Maison AI) at the head's end, after the slot: ONE ⋮ — Ask Maison AI about
-     this, Hide this card — shown on hover / focus at a desk, always under a finger (the ✦ Ask button beside it went into the ⋮) */
+  /* (the restore 2026-10-31 — R-01 · R-02, back as the calm pass had them) a phone's and a touch tablet's card has its own ⋮ again (Ask Maison
+     AI about this · Hide this card); a desk's card its ✦ Ask in the head and, on a card that may hide, the ⋮ with Hide this card. The calm UI
+     build had put Ask inside the ⋮ at a desk and taken a phone's ⋮ away (1-19 · 1-28); a desk's ⋮ no longer repeats the ✦ beside it. */
+  const menu = touch || hideable
+  /* at the head's end, after the slot: at a desk the ✦ Ask (the Maison AI mark, its words in the tooltip) and the ⋮, shown on hover / focus;
+     under a finger the ⋮ alone */
   const tools = (
     <span className={styles.tools} data-touch={touch || undefined}>
+      {!touch ? (
+        <Tooltip label={label}>
+          <IconButton icon="auto_awesome" glyph={<AiMark />} label={label} variant="bare" size={24} onClick={() => askAbout(card)} data-testid={`${testId}-ask`} />
+        </Tooltip>
+      ) : null}
       {menu ? (
         <span ref={anchor} className={styles.cardMenu}>
           <Tooltip label="More" disabled={open}>
@@ -81,17 +86,17 @@ export function CardFrame({ card, title, meta, legend, wide = false, inset = car
             {count !== undefined && count !== null && count !== '' ? <span className={styles.headCount} data-testid={`${testId}-count`}>{count}</span> : null}
           </h2>
           {legend ? <div className={styles.headRight}>{legend}</div> : null}
-          {menu ? tools : null}
+          {!touch || menu ? tools : null}
         </div>
         <div className={styles.body} data-inset={inset || undefined}>{children}</div>
       </section>
       {menu ? (
         <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={title}>
-          <span data-testid={`ask-${card}`} className={styles.menuRow}>
-            <span data-testid={`${testId}-ask`} className={styles.menuRow}>
+          {touch ? (
+            <span data-testid={`ask-${card}`} className={styles.menuRow}>
               <DropdownItem onSelect={() => { setOpen(false); askAbout(card) }}><span className={styles.menuGlyph}><AiMark />Ask Maison AI about this</span></DropdownItem>
             </span>
-          </span>
+          ) : null}
           {hideable ? (
             <span data-testid={`hide-${card}`} className={styles.menuRow}>
               <DropdownItem help="Only for you — show it again from ⋮ beside the greeting" onSelect={() => { setOpen(false); frame?.hide(card) }}>Hide this card</DropdownItem>

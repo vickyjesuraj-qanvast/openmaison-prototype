@@ -8,17 +8,19 @@ import { DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
 import { PickOneDialog, type PickOption } from '@/components/company/templates/pick-one-dialog'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
+import { IconButton } from '@/components/om/icon-button'
+import { Tooltip } from '@/components/om/tooltip'
 import { carrySnackbar, useSnackbar } from '@/components/om/snackbar'
 import { useRun } from '@/components/leads/tasks/use-run'
+import { useFlagPref } from '@/lib/prefs'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { withFrom } from '@/lib/nav'
-import { ago } from '@/lib/templates/ago'
 import { SAMPLE_ROOMS } from '@/lib/visualizer/samples'
 import type { DesignCard, VisualizerHome as HomeData } from '@/lib/visualizer/queries'
 import { createDesign, deleteDesigns, deleteDesignsForever, duplicateDesign, emptyDesignTrash, leadsToLink, linkDesignToLead, openLeadDesign, renameDesign, restoreDesigns, unlinkDesign } from '@/app/visualizer/actions'
-import { designCardKind, designKindLabel, STUDIO_OWN } from './kind-label'
+import { designKindLabel, STUDIO_OWN } from './kind-label'
 import { VisualizerHomeGhost } from './home-skeleton'
-import { VisualizerIntro } from './intro'
+import { INTRO_PREF, VisualizerIntro, VisualizerIntroCard } from './intro'
 import { DesignCover } from './design-cover'
 import { VisualizerWelcome } from './welcome'
 import { photoProblem } from '@/components/visualizer/editor/dialogs/add-room'
@@ -38,12 +40,11 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * Tools › AI Visualizer (REG-673; 1.0's gallery landing, A B-01…B-26, on the house library gallery — REG-614's rule): every design the
  * member may see — a lead's (one each, named after the lead) or a personal one — as covers, with the Kind pill, search, folders for
  * personal designs, the list view, rename · move · duplicate · delete with Undo and the Deleted sheet. New ▾ starts a blank design, a
- * lead's design or one from a sample room; one line says what the tool does, its three steps a press away (the calm UI build 2026-10-27,
- * 6-10 — the intro card it replaces sat above a gallery in use until dismissed).
- * (the calm UI build 2026-10-27, 6-07 · 6-21 · 6-32) Every picture Generate makes is a *version* here as in the editor (the cards, the list,
- * the delete line, the Deleted sheet); a card is the client's name, then "3 rooms · 5 versions" (Studio’s own / Project ahead of them when
- * that is what it is — never the lead's stage, which the list's Kind column keeps), then "Edited 12 Sep ’26 by Michelle" on a line of its
- * own; the room list leaves the card (the design's page and the search keep it).
+ * lead's design or one from a sample room; the intro card says what the tool does until it is dismissed — then one line with How it works
+ * (the calm UI build's, 6-10), its three steps a press away.
+ * (the calm UI build 2026-10-27, 6-07) Every picture Generate makes is a *version* here as in the editor (the cards, the list, the delete line,
+ * the Deleted sheet). (the restore 2026-10-31, R-336 · R-337 · R-338) Back as before the calm UI build: the intro card above the gallery, a
+ * card's kind ("Lead · Met", "Project · P-2026-001", "Studio’s own") ahead of its counts, and its rooms in the foot with who edited it.
  * (pending modules S46B — his "fix everything" 2026-10-19 after the findability audit, M8; 1.0's start strip had From a project and its
  * landing grouped Projects · Leads; audit 16's VL-03 "projects Later" closed) New ▾ › **For a project…** — pick a project, its lead's design
  * opens, as the project's Design › Designs opens it — and the Kind pill's **Projects**: a lead's design whose lead is won into a live project
@@ -53,6 +54,7 @@ export function VisualizerHome({ data }: { data: HomeData }) {
   const router = useRouter()
   const snackbar = useSnackbar()
   const { run } = useRun()
+  const [introHidden, setIntroHidden] = useFlagPref(INTRO_PREF, false)
   /* (F118 · F214) the pickers keep where New ▾ was pressed — the open folder a new design lands in */
   const [leadPick, setLeadPick] = useState<LibraryPlace | null>(null)
   const [projectPick, setProjectPick] = useState<LibraryPlace | null>(null)   // (S46B, M8)
@@ -183,7 +185,9 @@ export function VisualizerHome({ data }: { data: HomeData }) {
         /* (F166) the ghost the reveal crossfades from is drawn with what the page knows: the intro if it shows, the folders at the level
            the page opens on, as many cards as it has (up to two rows) */
         page={{ title: 'AI Visualizer', skeleton: <VisualizerHomeGhost /> }}   /* (REG-708) the ghost its loading.tsx drew — the usual page, the member's own intro */
-        intro={<VisualizerIntro />}
+        intro={introHidden ? <VisualizerIntro /> : (
+          <VisualizerIntroCard hasDesigns={items.length > 0} dismiss={<Tooltip label="Dismiss"><IconButton icon="close" label="Dismiss" size={24} variant="bare" iconSize={20} onClick={() => setIntroHidden(true)} /></Tooltip>} />
+        )}
         items={items}
         deleted={deleted}
         now={data.now}
@@ -213,16 +217,14 @@ export function VisualizerHome({ data }: { data: HomeData }) {
           // eslint-disable-next-line @next/next/no-img-element
           <span className={styles.glyph}>{t.d.covers[0] ? <img src={t.d.covers[0]} alt="" loading="lazy" decoding="async" /> : <Icon name="wand_shine" size={20} weight={300} />}</span>
         )}
-        /* (F117 · F134) what the design is leads its own line, so no chip takes the name's width, at any card size. (the calm UI build
-           2026-10-27, 6-21 · 6-32) The name is the client's; the line is the counts, "Studio’s own" or "Project" ahead of them where that is
-           the fact (never the lead's stage — the list's Kind column says "Lead · Met"); (wave E, phone-5) under a Kind the pill says it, so
-           the line is the counts alone */
-        meta={(t, at) => [at.filter === 'all' ? designCardKind(t.d.kind, t.d.projectNumber) : null,
+        /* (F117 · F134) what the design is leads its own line — "Lead · Met" as the editor says it, or "Studio’s own" — so no chip takes the
+           name's width, at any card size. (the restore 2026-10-31, R-337 · R-338) back as before the calm UI build: the kind (a lead's stage, a
+           project's number) ahead of the counts, and the rooms in the foot with who edited it — at every width, a phone's card included */
+        meta={(t, at) => [
+          /* (wave E, phone-5) under Kind: Studio’s own the pill already says it — the line keeps its room for the counts; under Leads the stage stays */
+          at.filter === 'all' ? kindOf(t.d) : at.filter === 'lead' ? t.d.leadStage : at.filter === 'project' ? t.d.projectNumber : null,   // (S46B) under Projects, its number
           count(t.d.rooms, 'room', 'rooms'), count(t.d.renders, 'version', 'versions')].filter(Boolean).join(' · ')}
         usage={(t) => (t.d.roomNames.length ? t.d.roomNames.slice(0, 3).join(', ') + (t.d.roomNames.length > 3 ? ` +${t.d.roomNames.length - 3}` : '') : 'No rooms yet')}
-        /* (the calm UI build 2026-10-27, 6-21) who touched it last and when, on its own line, whole — the room list it shared the line with cut
-           exactly this ("Living room, Master bedroom, Kitch…"); the rooms are the design's page's and the search's */
-        foot={(t) => <span className={styles.footWrap}>{`Edited ${ago(t.updatedAt.getTime(), data.now)}${t.author ? ` by ${t.author}` : ''}`}</span>}   /* (T-12) it wraps on a phone's narrow card, never cut */
         /* (the calm UI build 2026-10-27, 6-20 · 6-07) the heads read whole ("ROO…" and "REND…" at 100 · 110); the column's key stays `renders`
            (each browser's column layout is kept under it) */
         columns={[

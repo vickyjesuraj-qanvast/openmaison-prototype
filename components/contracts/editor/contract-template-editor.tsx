@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
+import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { Dialog } from '@/components/om/dialog'
@@ -256,13 +257,17 @@ export function ContractTemplateEditor({ data, from, defaultBlock = null }: { da
         {mode === 'desk' ? (
           <>
         <ContractHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Contracts', href: '/company/templates/contracts' }]} title={title.trim() || 'Untitled template'}
-                        /* (S44R, C9) the completion letter the Hand over sheet sends. (The calm UI build 2026-10-27, 4-11 · 4-17 · T-06) no tags: "Template"
-                           on a template and the usage count live on the gallery's card; a standard PDF and the handover letter are words */
-                        chips={pdf || template.useAtHandover ? <span className={styles.headWords} data-testid="template-head-words">{[pdf ? 'Standard PDF' : null, template.useAtHandover ? 'Sent at handover' : null].filter(Boolean).join(' · ')}</span> : null}
+                        /* (the restore 2026-10-31, R-207 · C-123) the name typed in place again — in the header, as the library editors' since the close-out
+                           round (the template editor took C-123's titleEdit with R-207); ⋮ › Rename… stays a second door */
+                        titleEdit={{ value: title, label: 'Template name', placeholder: 'Template name', maxLength: 120, disabled: !!changeBlock,
+                                     onChange: (v) => { if (changeBlock) return; setTitle(v); queue({ title: v }) }, onDone: () => { void flushRef.current() } }}
+                        /* (S44R, C9) the completion letter the Hand over sheet sends. (The restore 2026-10-31, R-231 · R-232) the header's tags are back as
+                           before the calm build: what it is (Template · Standard PDF), At handover, and how many contracts started from it */
+                        chips={<><MetaChip kind="fact">{pdf ? 'Standard PDF' : 'Template'}</MetaChip>{template.useAtHandover ? <MetaChip kind="fact">At handover</MetaChip> : null}<MetaChip kind="fact">{usedBy === 0 ? 'Not used yet' : `Used by ${usedBy} ${usedBy === 1 ? 'contract' : 'contracts'}`}</MetaChip></>}
                         savedLabel={savedLabel(updatedAt, clock)}
                         primary={{ label: 'Done', onPress: close }}
                         menu={<>
-                          {/* (4-17) the name renames here — the meta row's second copy of it left */}
+                          {/* (4-17) the name renames here too — (the restore 2026-10-31) a second door beside the header's own field */}
                           <DropdownItem onSelect={() => setRenaming(title)} disabled={!!changeBlock} title={changeBlock ?? undefined}>Rename…</DropdownItem>
                           <DropdownItem onSelect={() => { void flushRef.current().then(() => duplicateContractTemplate(template.id)).then((id) => { snackbar({ message: 'Template duplicated' }); router.push(`/templates/contracts/${id}${from ? `?from=${encodeURIComponent(from)}` : ''}`) }, () => snackbar({ message: 'Couldn’t duplicate the template — please try again' })) }}>Duplicate</DropdownItem>
                           {pdf ? <DropdownItem onSelect={() => pdfInput.current?.click()} disabled={!!changeBlock} title={changeBlock ?? undefined}>Replace the PDF…</DropdownItem> : null}

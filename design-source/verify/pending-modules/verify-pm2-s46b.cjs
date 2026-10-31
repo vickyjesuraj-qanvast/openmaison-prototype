@@ -160,8 +160,11 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     ok(!(await compose.isVisible().catch(() => false)), 'the compose closed once the save landed')
     await shot(p, 'm1-made-1440')
     await p.keyboard.press('Escape'); await settle(p, 500)
-    /* (the calm UI build 2026-10-27, a deliberate change) the card names its project by its name (1-22) — its number is the drawer's Project row */
-    ok(await p.locator(`[data-testid="ticket-card"][data-ticket="${made[0]}"]`).count() === 1 && (await text(p.locator(`[data-testid="ticket-card"][data-ticket="${made[0]}"]`))).includes(BEN_NAME), 'its card on the list names its project')
+    /* (the restore 2026-10-31, a deliberate change — R-157 · R-158 · R-156) the card names its project by its number again, says who reported it (a
+       member's "(studio)"), and wears its status — Open on the Open list too */
+    const madeCard = p.locator(`[data-testid="ticket-card"][data-ticket="${made[0]}"]`)
+    ok(await madeCard.count() === 1 && new RegExp(`P-2026-002`).test(await text(madeCard)), 'its card on the list names its project')
+    ok(/Reported .+ by .+ \(studio\)/.test(await text(madeCard.locator('p[class*="__sub"]').first())) && /\bopen\b/i.test(await text(madeCard.locator('span[class*="__head"]').first())), 'its card says who reported it — “(studio)” — and its Open chip')
     await go(p, `/projects/${BEN}/tickets`)
     ok(await p.locator(`[data-testid="ticket-card"][data-ticket="${made[0]}"]`).count() === 1, '…and it is on the project’s own Tickets tab')
 
@@ -343,13 +346,15 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     // ── M5 · Meeting Copilot's Insights ───────────────────────────────────────────────────────────────────────────────────────────
     console.log('M5 · Tools › Meeting Copilot › Insights')
     await go(p, '/meetings', 1500)
-    /* (the calm UI build 2026-10-27, a deliberate change) B2 1-30 · 2-47: the header's outlined "Insights" door is the toolbar ⋮'s first row,
-       "Reports" (`open-insights`) — the Leads and Projects listings' own door (their ⋮'s Reports) — still into Reports › Meetings with Back */
+    /* (the restore 2026-10-31, a deliberate change — R-67) the header's outlined door is back after New meeting (`open-insights`), named for the place
+       it opens, "Reports" (the calm build's word); the toolbar ⋮'s Reports row stays a second door (`meetings-reports`) */
     const moreMeetings = async (pg) => { await pg.getByRole('button', { name: 'More options' }).last().click(); await settle(pg, 500) }
-    await moreMeetings(p)
     const ins = p.getByTestId('open-insights')
-    ok(await ins.count() === 1 && /^\s*Reports\s*$/.test(await text(ins)), 'the Leads and Projects listings’ Insights door, after New Meeting — the ⋮’s Reports row')
+    ok(await ins.count() === 1 && /Reports/.test(await text(ins)), 'the Leads and Projects listings’ Insights door, after New Meeting — the header’s Reports')   // the reference's substring match: the button's text carries its glyph's name
     await shot(p, 'm5-meetings-1440')
+    await moreMeetings(p)
+    ok(await p.getByTestId('meetings-reports').count() === 1, '…and the toolbar ⋮ keeps a Reports row')
+    await p.keyboard.press('Escape'); await settle(p, 300)
     await ins.click(); await p.waitForURL(/\/company\/reports\/meetings/, { timeout: 10000 }).catch(() => {}); await settle(p, 1500)
     ok(new URL(p.url()).searchParams.get('from') === '/meetings', 'it opens Company › Reports › Meetings with the way back', p.url())
     const back = p.locator('header').getByRole('link', { name: 'Back to Meetings' })
@@ -358,12 +363,13 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await back.click(); await p.waitForURL(/\/meetings$/, { timeout: 10000 }).catch(() => {}); await settle(p, 900)
     ok(new URL(p.url()).pathname === '/meetings', 'Back returns to Meeting Copilot')
     const mctx = await desk({ reducedMotion: 'reduce' }); const ml = await loader(mctx, '/meetings')
-    ok(await ml.locator('[aria-label="Loading meetings"]').first().locator('[class*="headActions"] > *').count() === 1, 'its loader draws New Meeting — as the page’s header, Reports in its ⋮')   // (the calm UI build 2026-10-27, a deliberate change) 1-30
+    ok(await ml.locator('[aria-label="Loading meetings"]').first().locator('[class*="headActions"] > *').count() === 2, 'its loader draws New Meeting and Reports')   // (the restore 2026-10-31, a deliberate change) R-67
     await mctx.close()
     as('germaine')
     await go(p, '/meetings', 1300)
-    await moreMeetings(p)   // (the calm UI build 2026-10-27, a deliberate change) read in the ⋮, where the door lives now
-    ok(await p.getByRole('menuitem', { name: 'Meeting settings' }).count() === 1 && await p.getByTestId('open-insights').count() === 0, 'germaine: no Insights — Reports › Meetings is Owners’ and Admins’')
+    ok(await p.getByTestId('open-insights').count() === 0, 'germaine: no Insights — Reports › Meetings is Owners’ and Admins’')   // (the restore 2026-10-31, a deliberate change) R-67
+    await moreMeetings(p)   // the ⋮'s second door is gone for her too
+    ok(await p.getByRole('menuitem', { name: 'Meeting settings' }).count() === 1 && await p.getByTestId('meetings-reports').count() === 0, 'germaine: no Reports row in the ⋮ either')
     await p.keyboard.press('Escape'); await settle(p, 300)
     as('dane')
 
@@ -386,10 +392,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await p.waitForURL(/\/visualizer\/[0-9a-f-]{36}/, { timeout: 15000 }).catch(() => {}); await settle(p, 2000)
     const D = (p.url().split('/visualizer/')[1] ?? '').split(/[?#/]/)[0]
     ok(sql(`select kind || '|' || lead_id from visualizer_designs where id = '${D}'`) === `lead|${RYAN_LEAD}` && Number(sql(`select count(*) from visualizer_designs`)) === designs0 + 1, 'For a project… opens the project’s lead’s design (made on first open)')
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-08 · 6-16: the kind rides the name's tooltip in the editor's bar, not a chip */
-    await p.locator('h1').first().hover(); await settle(p, 900)
-    ok(/Project · P-2026-001/i.test(await text(p.locator('[role="tooltip"]').first())), 'the editor names it the project’s: “Project · P-2026-001” (its name’s tooltip)')
-    await p.mouse.move(2, 2)
+    ok(/Project · P-2026-001/i.test(await text(p.locator('[data-testid="viz-kind-chip"]'))), 'the editor names it the project’s: “Project · P-2026-001”')   // (the restore 2026-10-31, a deliberate change) R-340: the chip beside the name again
     await shot(p, 'm8-editor-1440')
     /* a room on it, so the landing shows it (a lead's design shows once it has a room) */
     const R0 = sql(`select id from project_rooms where deleted_at is null and design_id = (select id from visualizer_designs where name = 'Kevin Ng' or lead_id = (select id from leads where name = 'Kevin Ng') limit 1) limit 1`)
@@ -399,17 +402,15 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     const kinds = (await p.getByRole('menuitemradio').allInnerTexts()).map((x) => x.split(/\s·\s|\n/)[0].trim())
     ok(kinds.slice(0, 4).join(' · ') === 'All · Projects · Leads · Studio’s own', `the Kind pill: Projects · Leads · Studio’s own, the planner’s order (${kinds.join(' · ')})`)   // (the calm UI build 2026-10-27, a deliberate change) — W-027
     await p.getByRole('menuitemradio', { name: /^Projects/ }).click(); await settle(p, 600)
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-21 · 6-32: the card leads with the client; the project's number is the list view's Kind column */
-    await p.getByRole('button', { name: 'List view' }).first().click(); await settle(p, 500)
+    /* (the restore 2026-10-31, a deliberate change) R-337: under Kind: Projects a card's line carries the project's number again */
     const vmain = await text(p.locator('main'))
     ok(/Ryan D’Souza/.test(vmain) && /P-2026-001/.test(vmain) && !/Kevin Ng/.test(vmain), 'Kind: Projects — Ryan’s design with its number; Kevin Ng (a lead still) under Leads', vmain.slice(0, 200))
-    await p.getByRole('button', { name: 'Grid view' }).first().click(); await settle(p, 400)
     await shot(p, 'm8-projects-1440')
     await p.getByRole('button', { name: /^Kind: / }).click(); await settle(p, 250); await p.getByRole('menuitemradio', { name: /^Leads/ }).click(); await settle(p, 500)
     const lmain = await text(p.locator('main'))
     ok(/Kevin Ng/.test(lmain) && !/Ryan D’Souza/.test(lmain), 'Kind: Leads keeps the designs whose lead is still a lead')
     await p.getByRole('button', { name: /^Kind: / }).click(); await settle(p, 250); await p.getByRole('menuitemradio', { name: /^All/ }).click(); await settle(p, 500)
-    ok(/Project · \d+ rooms?/.test(await text(p.locator('main'))), 'under All its line says it is a project’s: “Project · 1 room …” (its number is the list’s Kind column)')   // (the calm UI build 2026-10-27, a deliberate change) — 6-32
+    ok(/Project · P-2026-001/.test(await text(p.locator('main'))), 'under All its line says “Project · P-2026-001”')   // (the restore 2026-10-31, a deliberate change) — R-337
     as('germaine')
     await go(p, '/visualizer', 1500)
     await p.getByRole('button', { name: 'New', exact: true }).click(); await settle(p, 400)
@@ -471,10 +472,8 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     await q.getByTestId('details-call').click(); await settle(q, 600)
     ok(!/is copied — call from your phone/.test(await snackText(q)), 'on a touch screen Call dials — it never says “copied”')
     await go(q, '/meetings', 1500)
-    /* (the calm UI build 2026-10-27, a deliberate change) B2 2-13: Meeting Copilot's Insights is the toolbar ⋮'s "Reports" row (`open-insights`) */
-    await q.getByRole('button', { name: 'More options' }).last().click(); await settle(q, 500)
-    ok(await q.getByTestId('open-insights').count() === 1 && await sideways(q) <= 0, '390: Insights as the header’s square')
-    await q.keyboard.press('Escape'); await settle(q, 300)
+    /* (the restore 2026-10-31, a deliberate change — R-67) the header's square is back, "Reports" (`open-insights`) */
+    ok(await q.getByRole('button', { name: 'Reports' }).count() === 1 && await q.getByTestId('open-insights').count() === 1 && await sideways(q) <= 0, '390: Insights as the header’s square')
     await shot(q, 'm5-meetings-390')
     await go(q, '/visualizer', 1500)
     await q.getByRole('button', { name: 'New', exact: true }).click().catch(async () => { await q.getByRole('button', { name: /^New/ }).first().click() }); await settle(q, 700)

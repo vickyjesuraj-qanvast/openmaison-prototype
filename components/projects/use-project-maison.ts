@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useSnackbar } from '@/components/om/snackbar'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { withFrom } from '@/lib/nav'
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { dayLabel, plural } from '@/lib/projects/schedule-model'
 import { suggestionLabel, type MaisonAnswer, type MaisonProposal, type MaisonSuggestion } from '@/lib/maison-ai'
 import { addNextStepTask, complianceToDo, draftWeekUpdate, lateMilestones, nextStepTask, teamNames } from '@/app/projects/maison-actions'
@@ -77,8 +76,6 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
   const snackbar = useSnackbar()
   const { run } = useRun()
   const { projectId, client, tab, stage, mayChange, hasSchedule, d, doors } = o
-  /* (the calm UI build 2026-10-27, 3-01 · 3-09) a phone's header draws no filled button on the Overview — the brief leads with its step there */
-  const phone = useMediaQuery(MOBILE)
   return useMemo(() => {
     const base = `/projects/${projectId}`
     /* (parity P-34) a milestone past its day now is overdue — the Project stages card's word */
@@ -193,7 +190,7 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
     /* (pending modules S14) Ask for a review — a completed project's client, with the studio's review link (lib/maison-ai/review-ask.ts) */
     const review: MaisonSuggestion | null = d && stage === 'completed' ? { label: BRIEF_ACTIONS.review, propose: () => reviewAsk({
       lead: { name: d.lead.name, propertyType: d.lead.propertyType, stage: 'Won', onProject: true }, phone: d.lead.phone, first: client, done: true, here: here() }) } : null
-    const briefs = d ? projectBriefs({ ...briefFactsOf(d), topHere: phone }) : []
+    const briefs = d ? projectBriefs(briefFactsOf(d)) : []   // (the restore 2026-10-31, R-116) the brief leads with the top step at every width
     const pool: MaisonSuggestion[] = [...(top ? [top] : []), late, task, update, compliance, setup, attention, summary, ...(review ? [review] : [])]
     const resolve = (label: string) => pool.find((s) => suggestionLabel(s) === label)
     let suggestions: MaisonSuggestion[]
@@ -210,5 +207,5 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
       suggestions = [...first, ...rest.filter((s) => !first.includes(s))]
     }
     return { suggestions, resolve: (label: string) => suggestions.find((s) => suggestionLabel(s) === label) ?? resolve(label), briefs, draftWeek }
-  }, [projectId, client, tab, stage, mayChange, hasSchedule, d, doors, router, snackbar, run, phone])
+  }, [projectId, client, tab, stage, mayChange, hasSchedule, d, doors, router, snackbar, run])
 }

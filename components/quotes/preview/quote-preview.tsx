@@ -25,7 +25,7 @@ import { fallbackDesignClient } from '@/lib/templates/presets'
 import type { QuotePreviewData } from '@/lib/templates/queries'
 import { saveQuoteClientView, setQuoteTemplate } from '@/app/company/templates-actions'
 import { isRefusal } from '@/lib/company/template-rules'
-import { keepsItsTemplate } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper
+import { keepsItsClientView, keepsItsTemplate, SIGNED_VIEW_RULE } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper · (the restore 2026-10-31) and what the client signed
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { Dialog } from '@/components/om/dialog'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
@@ -108,6 +108,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
      its paper: never on a signed quote (the editor's Template card offers no Change there, 4-10 · the server refuses it), never on a kept or
      compared version (nothing here changes the quote), never for a read-only viewer */
   const picks = !fixed && !readOnly && !keepsItsTemplate(status)
+  /* (the restore 2026-10-31 — Vicky's call) a signed quote keeps what the client signed: What your client sees opens read-only and says why (and
+     that Revise is the way to show something else); the server refuses a change too (saveQuoteClientView). The same signed test as the paper. */
+  const viewKept = keepsItsClientView(status)
   const [busy, setBusy] = useState(false)
   const ready =useMemo(() => readiness(data.data, design, view), [data.data, design, view])
   const totals = useMemo(() => docTotals(data.data), [data.data])
@@ -144,8 +147,12 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     if (!v) return
     pendingView.current = null
     const json = JSON.stringify(v)
-    void saveQuoteClientView(quote.id, v).then(() => { saved.current = json }, () => snackbar({ message: 'Couldn’t save the client view — please try again' }))
-  }, [quote.id, snackbar])
+    void saveQuoteClientView(quote.id, v).then((r) => {
+      /* (the restore 2026-10-31) a refusal says its rule — a quote signed while this page was open — and the page puts back what the server holds */
+      if (isRefusal(r)) { snackbar({ message: couldnt('change what your client sees', refusalOf(r.error)) }); try { setView(JSON.parse(saved.current) as ClientView) } catch { /* the page's own read follows */ } router.refresh(); return }
+      saved.current = json
+    }, () => snackbar({ message: 'Couldn’t save the client view — please try again' }))
+  }, [quote.id, snackbar, router])
   useEffect(() => {
     const json = JSON.stringify(view)
     if (json === saved.current) { pendingView.current = null; return }
@@ -219,10 +226,10 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const counts = all ? data.chain ?? null : data.changes
   const changesRows = quote.version > 1 ? (
     <>
-      <label className={styles.row}><span className={styles.rowText}><span>Show changes from version {all ? 1 : quote.version - 1}</span><span className={styles.rowHelp}>{counts ? `${counts.added} added · ${counts.removed} removed · ${counts.changed} changed` : 'Removed lines struck through, new lines marked'}</span></span><Switch size="sm" isSelected={view.changes} onChange={(v: boolean) => setView((x) => ({ ...x, changes: v }))} aria-label="Show changes from the last version" /></label>
+      <label className={styles.row}><span className={styles.rowText}><span>Show changes from version {all ? 1 : quote.version - 1}</span><span className={styles.rowHelp}>{counts ? `${counts.added} added · ${counts.removed} removed · ${counts.changed} changed` : 'Removed lines struck through, new lines marked'}</span></span><Switch size="sm" isDisabled={viewKept} isSelected={view.changes} onChange={(v: boolean) => { if (!viewKept) setView((x) => ({ ...x, changes: v })) }} aria-label="Show changes from the last version" /></label>
       {quote.version > 2 && view.changes ? (
         <div className={styles.hidden}>
-          <TextField label="Changes" mode="select" value={CHANGES_SINCE[view.changesSince === 'all' ? 'all' : 'last']} options={Object.values(CHANGES_SINCE)} helper="Every version: each version’s marks in its own colour, with a key"
+          <TextField label="Changes" mode="select" disabled={viewKept} value={CHANGES_SINCE[view.changesSince === 'all' ? 'all' : 'last']} options={Object.values(CHANGES_SINCE)} helper="Every version: each version’s marks in its own colour, with a key"
                      onChange={(v) => setView((x) => ({ ...x, changesSince: v === CHANGES_SINCE.all ? 'all' : 'last' }))} />
         </div>
       ) : null}
@@ -263,7 +270,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <DropdownItem onSelect={() => { setMenuOpen(false); void sharePdf() }} help="Through WhatsApp, mail or AirDrop">Share PDF</DropdownItem>
         {(costs || (!fixed && !readOnly)) ? <DropdownDivider /> : null}
         {costs ? <DropdownItem role="menuitemcheckbox" checked={internal} onSelect={() => { setMenuOpen(false); setInternal((v) => !v) }} help="Cost and margin on the page — never printed for the client">Internal copy</DropdownItem> : null}
-        {!fixed && !readOnly ? <DropdownItem onSelect={() => { setMenuOpen(false); setPanel(true) }} help={changed ? `${changed} setting${changed === 1 ? '' : 's'} differ from the template` : 'Columns, descriptions, the schedule, the terms'}>What your client sees</DropdownItem> : null}
+        {!fixed && !readOnly ? <DropdownItem onSelect={() => { setMenuOpen(false); setPanel(true) }} help={viewKept ? SIGNED_VIEW_RULE : changed ? `${changed} setting${changed === 1 ? '' : 's'} differ from the template` : 'Columns, descriptions, the schedule, the terms'}>What your client sees</DropdownItem> : null}
         {picks ? <DropdownItem onSelect={() => { setMenuOpen(false); openPicker() }} help={template ? `${template.name} · v${template.version}` : 'Studio default'}>Change template</DropdownItem> : null}
         {fixed && !readOnly && !(compare && !kept) ? <DropdownItem onSelect={() => { setMenuOpen(false); router.push(withFrom(`/quotes/${quote.id}/preview`, from)) }} help={kept ? `This is version ${kept.version} of ${kept.current}` : undefined}>Open the current version</DropdownItem> : null}
       </Dropdown>
@@ -366,7 +373,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         /* (REG-525) ≤1024 the panel is the house Drawer (scrim, Esc, focus), as the template editor's panes are — not a hand-rolled fixed column. */
         <Drawer open={panel} onClose={() => setPanel(false)} title="What your client sees" label="What your client sees">
           <div className={styles.drawerBody}>
-            <ClientViewPanel quoteId={quote.id} view={view} setView={setView} baseView={baseView} changed={changed} changesRows={changesRows} chips />   {/* (K3 — C-19) the Columns as chips, the rows at 48 */}
+            <ClientViewPanel quoteId={quote.id} view={view} setView={setView} baseView={baseView} changed={changed} changesRows={changesRows} chips locked={viewKept} />   {/* (K3 — C-19) the Columns as chips, the rows at 48 */}
           </div>
         </Drawer>
       ) : null}
@@ -454,7 +461,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
               <span className={styles.panelTitle}>What your client sees</span>
               <Tooltip label="Close"><IconButton icon="close" label="Close" size={24} variant="bare" iconSize={24} iconFamily="outlined" onClick={() => setPanel(false)} /></Tooltip>   {/* (REG-729) the house close: the 24 outlined glyph (the Drawer's) */}
             </div>
-            <ClientViewPanel quoteId={quote.id} view={view} setView={setView} baseView={baseView} changed={changed} changesRows={changesRows} />
+            <ClientViewPanel quoteId={quote.id} view={view} setView={setView} baseView={baseView} changed={changed} changesRows={changesRows} locked={viewKept} />
           </aside>
         ) : null}
       </div>

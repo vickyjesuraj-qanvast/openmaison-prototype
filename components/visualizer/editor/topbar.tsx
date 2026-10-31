@@ -6,6 +6,7 @@ import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
+import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { useMediaQuery } from '@/lib/breakpoint'
 import styles from './topbar.module.css'
@@ -20,13 +21,12 @@ const SNUG = '(max-width: 1280px)'
  * full on its tooltip (F013); ≤1280 Add room is its icon (F004) and Share a filled "Share" (UX audit V4); compact, the title takes the free
  * width (F148).
  * (the calm UI build 2026-10-27, 6-04 · 6-08 · 6-19) Generate is the screen's one filled button, so Share is the house's outlined secondary at
- * every width (a link to send is the next step, never a state); the "LEAD · MET" chip beside the name goes — a chip is for a status, and
- * whose design it is the name (a lead's design is named after the lead) and Back ("Back to Kevin Ng") already say.
+ * every width (a link to send is the next step, never a state). (the restore 2026-10-31, R-340) The "LEAD · MET" / "PROJECT · P-…" chip is back
+ * beside the name (≥768), as before the calm UI build.
  */
 export function EditorTopbar({ backLabel, onBack, title, chip = null, rooms, roomId, onRoom, onRoomMenu, roomMenuOpen, onAddRoom, saving, savedLabel, savedTone = 'ok', canUndo, canRedo, onUndo, onRedo, onShare, shareDisabled, onMenu, menuOpen, compact, short = false, credits = null }: {
   backLabel: string; onBack: () => void
-  /** What the design is ("Lead · Met", "Project · P-2026-001", "Studio’s own"). (6-08) No longer a chip beside the name — it rides the name's
-      tooltip, so the project's number is still one hover away in the editor. */
+  /** What the design is ("Lead · Met", "Project · P-2026-001", "Studio’s own") — the chip beside the name */
   title: string; chip?: string | null
   rooms: { id: string; name: string }[]; roomId: string | null; onRoom: (id: string) => void
   /** (REG-719) a room's ⋯, inside its chip — the menu is that room's */
@@ -54,7 +54,8 @@ export function EditorTopbar({ backLabel, onBack, title, chip = null, rooms, roo
       <Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={onBack} data-testid="viz-back" /></Tooltip>
       <div className={styles.titles}>
         {/* (phone-5) a name made unique by its number ("Design · 26 Sep (2)") keeps the number when the bar cuts it — the stem gives way */}
-        <Tooltip label={chip ? `${title} · ${chip}` : title}><h1 className={styles.title} data-split={suffix ? '' : undefined}>{suffix ? <><span className={styles.titleStem}>{title.slice(0, -suffix.length)}</span><span className={styles.titleTail}>{suffix}</span></> : title}</h1></Tooltip>
+        <Tooltip label={title}><h1 className={styles.title} data-split={suffix ? '' : undefined}>{suffix ? <><span className={styles.titleStem}>{title.slice(0, -suffix.length)}</span><span className={styles.titleTail}>{suffix}</span></> : title}</h1></Tooltip>
+        {chip ? <span className={styles.whose} data-testid="viz-kind-chip"><MetaChip>{chip}</MetaChip></span> : null}
       </div>
       {!compact ? (
         <div className={styles.rooms}>

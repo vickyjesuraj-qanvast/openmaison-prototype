@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChipRail } from '@/components/om/chip-rail'
 import { Chips } from '@/components/om/chips'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
-import { HowCounted, PickPill } from './report-pill'
 import { MetaChip } from '@/components/om/meta-chip'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -143,14 +142,17 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
   const columns = columnsFor === 'objections' ? objectionCols : memberCols
   return (
     <div data-testid="meeting-report">
-      {/* (the calm UI build 2026-10-27 — 5-19, T-10) the reports' one bar: the house Period pill — what it counts by and how many meetings it
-          holds is its tooltip (the old caption, invented copy) — then Export */}
-      <div className={styles.pickBar}>
-        <span className={styles.picks}>
-          <PickPill name="Period" testId="meeting-report-range" tip={{ testId: 'meeting-report-caption', text: `Counts meetings by the day they were held · ${plural(report.held, 'meeting')} held` }} scoped={range !== DEFAULT_RANGE}
-                    options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as MeetingsRange))} />
+      {/* (the restore 2026-10-31 — R-298 · R-306) the range chips, then what the range filters on and how many meetings it holds beside Export,
+          as they were (the calm UI build had made them one Period pill with the line in its tooltip) */}
+      <div className={styles.bar}>
+        <ChipRail label="Range">
+          <Chips label="Range" testId="meeting-report-range" options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as MeetingsRange))} />
+        </ChipRail>
+        <span className={styles.barEnd}>
+          {/* the house reports' grammar — what the range filters on, then the count in range (invented copy) */}
+          <span className={styles.caption} data-testid="meeting-report-caption">{`Filtering on meeting date · ${plural(report.held, 'meeting')} held in range`}</span>
+          <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="meeting-report-export">Export</Button>
         </span>
-        <span className={styles.pickEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="meeting-report-export">Export</Button></span>
       </div>
 
       <StatTiles className={styles.tiles} testId="meeting-report-tiles">
@@ -187,8 +189,8 @@ export function MeetingsReport({ data, initialRange = DEFAULT_RANGE }: { data: M
       <ObjectionsSection report={report} nameOf={nameOf} team={team} columns={objectionCols.columns} onReorder={objectionCols.reorder}
                          onColumns={mobile ? undefined : () => setColumnsFor('objections')} />
 
-      {/* (the calm UI build 2026-10-27 — T-05) the method, one press away */}
-      <HowCounted testId="meeting-report-foot">{FOOT_NOTE}</HowCounted>
+      {/* (the restore 2026-10-31 — R-299) the method on the page again, as it was */}
+      <p className={styles.foot} data-testid="meeting-report-foot">{FOOT_NOTE}</p>
 
       <ColumnSettingsDrawer open={columnsFor !== null} onClose={() => setColumnsFor(null)} pinning={{ max: 3 }} columns={columns.all} onSave={columns.save} onReset={columns.reset} />
       <ExportDialog open={exporting} title="Export Meetings report" onClose={() => setExporting(false)} download={(format) => download(format)}

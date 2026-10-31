@@ -190,8 +190,7 @@ async function held(b, opts, url, fn, arg) {
       const heldRows = await d.locator('[data-testid="meeting-row"][data-status="held"]').count()
       const logRows = await d.locator('[data-testid="meeting-row"][data-status="held"]').filter({ hasText: 'Logged at Met' }).count()
       await go(d, '/company/reports/meetings', 2000)
-      await d.getByTestId('meeting-report-range').getByRole('button').first().click().catch(() => {}); await settle(d, 400)   // (the calm UI build 2026-10-27, a deliberate change) B5 5-19: the period is the house pill
-      await d.getByRole('menuitemradio', { name: /^All/ }).first().click().catch(() => {}); await settle(d, 900)
+      await d.getByTestId('meeting-report-range').getByRole('radio', { name: 'All' }).click().catch(() => {}); await settle(d, 900)   // (the restore 2026-10-31, a deliberate change) R-298: the range is chips again
       const v = Number((await text(d.getByTestId('meeting-tile-held').locator('[class*="__value"]'))).replace(/\D/g, ''))
       ok(heldRows > 0 && v === heldRows, `C-02: Meetings held (All) = the held rows Tools › Meeting Copilot lists (${v} · ${heldRows})`)
       ok(logRows > 0, `…the Met logs no meeting holds among them (${logRows})`)
@@ -322,7 +321,7 @@ async function held(b, opts, url, fn, arg) {
       const C = await context(opts()); const d = await page(C, 'chat')
       await go(d, '/chat', 2000)
       /* (the calm UI build 2026-10-27, a deliberate change) the empty pane is its title alone (1-21 · W-314) — the rows and the composer say who reads a conversation */
-      ok((await text(d.getByTestId('chat-pick'))).trim() === 'Pick a conversation', 'C-25: the empty pane in plain words')
+      ok(/Its messages open here\. A client reads theirs on their page; Team, Direct, Group and Studio ones stay in the studio\./.test(await text(d.getByTestId('chat-pick'))), 'C-25: the empty pane in plain words')   // (the restore 2026-10-31, a deliberate change) its help line back (R-154)
       ok(!d.url().includes('c='), 'nothing open: the address names none')
       /* C-13 · C-14: a member by the name the studio stored; an empty start leaves no row */
       sql(`delete from conversation_messages where conversation_id in (select id from conversations where kind = 'direct' and pair_key like '%huimin%')`)

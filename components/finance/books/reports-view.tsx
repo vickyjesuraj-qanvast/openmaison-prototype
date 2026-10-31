@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { Chips } from '@/components/om/chips'
 import { StatTile } from '@/components/om/stat-tile'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
@@ -16,6 +17,7 @@ import { ScopePill } from '@/components/om/scope-pill'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ENTITY_PARAM, ENTITY_SCOPE_WORD, entityMenu, entityOf, entityOptions, entityPillLabel } from '@/lib/finance/entity-scope'
+import { useSheetLayout } from '@/components/om/sheet'
 import { FINANCE_REPORT_COOKIE, rememberReport } from '@/lib/finance/report-memory'
 import { ExportDialog } from '@/components/leads/export-dialog'
 import type { TableColumnDef } from '@/components/om/table-columns'
@@ -30,7 +32,6 @@ import { money2 } from '@/lib/quotes/math'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import b from './books.module.css'
 import rp from '@/components/company/reports/report-pill.module.css'
-import ins from '@/components/leads/insights/insights-view.module.css'   // (the calm UI build 2026-10-27) the Reports tabs' one bar
 
 /**
  * (gaps build F2 — F2-Q12, Q-35; 1.0 G-491) Finance › Reports, for Owners and Admins: a report and a period — Profit and loss · Owed to you · You
@@ -61,6 +62,7 @@ function ReportTableView({ t, reportKey }: { t: ReportTable; reportKey: string }
 export function ReportsView({ books, report, period, project, entity }: { books: BooksData; report: string | null; period: string | null; project: string | null
   /** (parity map, FB-105) `?entity=` — the Issued by scope the address asks for */ entity?: string | null }) {
   const snackbar = useSnackbar()
+  const phone = useSheetLayout()
   /* (pending modules S41b-1 — 1.0: "project-pl, studio-pl, margin-alerts, project-profitability → COST_HIDDEN") a role the Owner keeps from
      profit and margin reads every report but Profit and loss and Profitability — the server sent no profit to draw them from */
   const profits = books.profits !== false
@@ -142,12 +144,13 @@ export function ReportsView({ books, report, period, project, entity }: { books:
   return (
     <>
       <div className={b.block}>
-        {/* (the calm UI build 2026-10-27 — 5-20 · 5-19, T-10) the phone's one control at every width: "Report: Profit and loss ▾" (each report's
-            line under its name in the menu — ten equal chips gave no starting point and looked like filters), then "Period: This year ▾" —
-            the house scope pill the other Reports tabs and Plan › Usage wear; the project's select and Issued by after them, Export at the end */}
-        <div className={`${ins.pickBar} ${ins.flush}`}>
-          <span className={ins.picks}>
-          <PickPill name="Report" testId="report-chips" wide options={reports.map((x) => ({ value: x.key, label: x.label, help: x.help }))} value={key} onChange={pickReport} />
+        {/* (the restore 2026-10-31 — R-312) the ten reports are chips again at a desk and on a tablet, a labelled select on a phone, as they were —
+            each report's line is its head's (report-head). (the calm UI build 2026-10-27 — 5-19, T-10) the period is the house "Period: … ▾" pill
+            the other Reports tabs' bar wore; the project's select and Issued by after it, Export at the end */}
+        {phone
+          ? <span className={b.search} data-testid="report-chips"><TextField label="Report" mode="select" options={reports.map((x) => x.label)} value={reports.find((x) => x.key === key)?.label ?? ''} onChange={(label) => pickReport(reports.find((x) => x.label === label)?.key ?? key)} /></span>
+          : <Chips label="Report" options={reports.map((x) => ({ value: x.key, label: x.label }))} value={key} onChange={pickReport} testId="report-chips" />}
+        <div className={b.toolbar}>
           {usesPeriod ? <PickPill name="Period" testId="report-period" options={PERIODS.map((x) => ({ value: x.value, label: x.label }))} value={per} onChange={pickPeriod}
                                   scoped={per !== (key === 'gst' ? 'this_quarter' : 'this_year')} /> : null}
           {key === 'statement' ? (
@@ -163,8 +166,7 @@ export function ReportsView({ books, report, period, project, entity }: { books:
               </PortalMenu>
             </span>
           ) : null}
-          </span>
-          <span className={ins.pickEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => { if (key === 'expenses' && expLocked) { openPlanLock('expense_management'); return } setExporting(true) }} data-testid="report-export">Export</Button></span>
+          <span className={b.toolEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => { if (key === 'expenses' && expLocked) { openPlanLock('expense_management'); return } setExporting(true) }} data-testid="report-export">Export</Button></span>
         </div>
       </div>
       <div className={b.head} data-testid="report-head">

@@ -18,10 +18,11 @@ import answerStyles from './maison-answer.module.css'
 import { MaisonFab } from './maison-fab'
 import { usePlanRunner } from './maison-plans'
 import { openShortcuts } from '@/lib/keys/store'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { leaveThen } from '@/components/company/leave-guard'   // (pending modules S16) unsaved Company / Settings edits ask before the move (REG-791)
 
-/** (REG-715, Q-03) The door to the ? panel Maison AI offered — (the calm UI build 2026-10-27, 1-19) no longer listed in the sheet; still
-    understood when it is pressed or asked for. */
+/** (REG-715, Q-03) The door to the ? panel every page's Maison AI offers — where there is a keyboard to use it. (the restore 2026-10-31 — R-14)
+    listed in the sheet again (the calm UI build had dropped it, 1-19). */
 const KEYS_SUGGESTION = 'Keyboard shortcuts for this page'
 type Asked = Awaited<ReturnType<typeof fetchAskHistory>>[number]
 const NO_SUGGESTIONS: readonly MaisonSuggestion[] = []
@@ -154,9 +155,8 @@ export function MaisonAiSheet({ open, onClose, anchorRef, suggestions, labels: l
     if (!r.run && !r.href) return
     close(); if (r.run) r.run(); else if (r.href) { const href = r.href; leaveThen(() => router.push(href)) }
   }
-  /* (the calm UI build 2026-10-27 — the audit's 1-19) the sheet is Maison AI's alone: "Keyboard shortcuts for this page" left it — the ? key,
-     ⌘K's Go to › Keyboard shortcuts and the bell's arrival note open the panel; a question that names it is still answered (`pick` below) */
-  const offered = labels
+  const touch = useMediaQuery('(hover: none)')
+  const offered = touch ? labels : [...labels, KEYS_SUGGESTION]
   const clear = async () => {
     const before = history ?? []
     setHistory([])
@@ -167,7 +167,8 @@ export function MaisonAiSheet({ open, onClose, anchorRef, suggestions, labels: l
   }
   const askBox = (
     <form className={answerStyles.ask} onSubmit={(e) => { e.preventDefault(); askNow(question) }} noValidate data-testid="maison-ask">
-      <TextField label="Ask Maison AI" value={question} onChange={setQuestion} maxLength={MAX_QUESTION} autoComplete="off"
+      {/* (the restore 2026-10-31 — R-15) the box's helper is back, "Answers from your records" */}
+      <TextField label="Ask Maison AI" value={question} onChange={setQuestion} maxLength={MAX_QUESTION} autoComplete="off" helper="Answers from your records"
                  trailing={<IconButton icon="send" label="Ask" variant="bare" onClick={() => askNow(question)} disabled={!question.trim()} data-testid="maison-ask-send" />} />
     </form>
   )
@@ -217,9 +218,9 @@ export function MaisonAi() {
       <MaisonAiSheet open={open} onClose={() => setOpen(false)} anchorRef={fabRef} labels={suggestions} resolve={resolve}
                      incoming={incoming} />
       <div ref={fabRef} style={{ display: 'contents' }}>
-        {/* (the calm UI build 2026-10-27 — the audit's 3-09 · 1-43, B3's ask) a project's page on a phone starts with the button tucked, as its
-            first screen is the project itself */}
-        <MaisonFab onPress={() => setOpen((o) => !o)} raised={raised} quietTop={pathname.startsWith('/projects/')} />
+        {/* (the restore 2026-10-31 — R-17) a project's page on a phone shows the button at rest from its first screen again (the calm UI build
+            had started it tucked there, 3-09 · 1-43) */}
+        <MaisonFab onPress={() => setOpen((o) => !o)} raised={raised} />
       </div>
     </>
   )

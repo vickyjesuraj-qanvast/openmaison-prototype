@@ -40,8 +40,9 @@ const fmt = (n) => n.toLocaleString('en-SG')
   const used = await page.getByTestId('tile-used').innerText()
   ok(/at the top-up price/.test(used), 'the Owner sees what was used at the top-up price (S$)')
   ok(/Runs out|Lasts past/.test(await page.getByTestId('tile-pace').innerText()), 'At this pace: a date')
-  /* (the calm UI build 2026-10-27, a deliberate change) the members who used no AI and have no limit fold under one line (5-38): open it to count every member */
-  if (await page.getByTestId('usage-members-more').count()) { await page.getByTestId('usage-members-more').click(); await page.waitForTimeout(500) }
+  /* (the restore 2026-10-31, a deliberate change) R-314 · R-315: By member lists every active member again, with no fold, and its Status column always stands */
+  ok((await page.getByTestId('usage-members-more').count()) === 0, 'By member: no fold — every member is a row')
+  ok(/status/i.test(await page.getByTestId('usage-members').locator('[role="row"]').first().innerText()), 'By member: the Status column stands')   /* the head is set in capitals — innerText reads them */
   const members = page.getByTestId('usage-members').locator('[role="row"]')
   const active = Number(q(`SELECT count(*) FROM members WHERE is_active = 1`))
   ok((await members.count()) - 1 >= active, `By member lists every active member (${(await members.count()) - 1})`)
@@ -148,8 +149,7 @@ const fmt = (n) => n.toLocaleString('en-SG')
   const notif = await page.locator('main').innerText()
   ok(['AI credits are running low', 'A member asks for more AI credits', 'This month’s AI credits are in', 'A payment for the plan doesn’t go through', 'A receipt for a purchase'].every((t) => notif.includes(t)), 'Settings › Notifications lists the credit events')
   await page.goto(`${BASE}/settings`, { waitUntil: 'networkidle' }); await page.waitForTimeout(600)
-  await page.getByTestId('studio-roles-open').click(); await page.waitForTimeout(500); await page.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) Who may do what is Roles & access' drawer (5-04)
-  const studio = await page.getByTestId('studio-roles-list').innerText()
+  const studio = await page.locator('main').innerText()   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again
   ok(['Buy AI credits', 'Set members’ monthly AI credit limits', 'Change the plan, seats and billing', 'See the studio’s AI usage'].every((t) => studio.includes(t)), 'Who may do what has the AI credits rows')
 
   console.log('Sarah (Designer): their own')

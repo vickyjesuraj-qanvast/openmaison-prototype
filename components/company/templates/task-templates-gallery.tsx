@@ -60,7 +60,7 @@ export function TaskTemplatesGallery({ data, from, folders = [] }: { data: TaskT
       glyph={(t) => <span className={styles.glyphChecks}>{Array.from({ length: Math.min(4, Math.max(1, t.tasks.length)) }).map((_, i) => <span key={i} className={styles.glyphCheck} />)}</span>}
       meta={(t) => `${t.tasks.length} ${t.tasks.length === 1 ? 'step' : 'steps'}${keeps(t) ? ` · keeps ${keeps(t)}` : ''}`}
       usage={(t) => (t.usedBy === 0 ? 'Not used yet' : usedLine(t))}
-      foot={(t) => (t.usedBy ? usedLine(t) : '\u00a0')}   /* (4-36 · W-049) nothing until it is used; edited and by whom are the list's Updated · Updated by */
+      /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage ("Not used yet" too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : `${t.usedBy} lead${t.usedBy === 1 ? '' : 's'}`)}
       columns={[
         { key: 'steps', label: 'Steps', track: '110px', sortable: (t) => t.tasks.length, cell: (t) => <span>{t.tasks.length}</span> },

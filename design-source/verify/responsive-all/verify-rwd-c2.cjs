@@ -173,7 +173,10 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       const c = await ctxOf(PHONE_375); const p = await c.newPage(); watch(p, 'fp-375')
       await go(p, `/projects/${BEN}/floor-plan`, 1600)
       const s = await barShape(p)
-      ok(s && !s.split, '375: one row, as REG-353 keeps it', JSON.stringify(s))
+      /* (the restore 2026-10-31, a deliberate change — R-140) the Main plan tag is back beside the tools; with the calm build's wider view switch the
+         row no longer holds both at 375, so the views stay whole and the tools take a second line at its end (as at 374 and below) — the
+         one-row rule (REG-353) holds again wherever both fit (fork S ▲ 1). The rule kept: Floor plan is never cut. */
+      ok(s && s.chipWhole && (!s.split || s.atEnd), '375: Floor plan whole — one row where both fit, else the tools on a second line at its end', JSON.stringify(s))
       await c.close()
     }
 
@@ -190,19 +193,15 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       const c = await ctxOf(UPRIGHT); await signIn(c); const p = await c.newPage(); watch(p, 'portal-768')
       await go(p, '/my/demo-studio/messages')
       const f = await fades(p)
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-36) the bar is the phone's five now (Home · Schedule · Updates · Payments · More ▾), so
-         at 768 the row has room: no fade at either end. Where it still overflows (a long studio name), the fades are checked as before. */
-      if (f && !f.overflow) ok(!f.left && !f.right, '768 upright: the five sections fit the row — nothing fades', JSON.stringify(f))
-      else {
-        ok(f && f.overflow && (f.left || f.right), '768 upright: the row scrolls and an edge fades where more waits', JSON.stringify(f))
-        await p.locator('[data-testid="portal-nav"]').evaluate((n) => { n.style.scrollBehavior = 'auto'; n.scrollLeft = 0 }); await settle(p, 500)
-        const s = await fades(p)
-        ok(s && !s.left && s.right, '768 upright: at the row’s start only the far end fades', JSON.stringify(s))
-        await p.locator('[data-testid="portal-nav"]').evaluate((n) => { n.scrollLeft = n.scrollWidth }); await settle(p, 500)
-        const e = await fades(p)
-        ok(e && e.left && !e.right, '768 upright: at its end only the near end fades', JSON.stringify(e))
-      }
+      /* (the restore 2026-10-31, a deliberate change — R-159) every section is back in the bar, so at 768 the row scrolls again and its edges fade */
+      ok(f && f.overflow && (f.left || f.right), '768 upright: the row scrolls and an edge fades where more waits', JSON.stringify(f))
       await shot(p, '04-portal-768-messages')
+      await p.locator('[data-testid="portal-nav"]').evaluate((n) => { n.style.scrollBehavior = 'auto'; n.scrollLeft = 0 }); await settle(p, 500)
+      const s = await fades(p)
+      ok(s && !s.left && s.right, '768 upright: at the row’s start only the far end fades', JSON.stringify(s))
+      await p.locator('[data-testid="portal-nav"]').evaluate((n) => { n.scrollLeft = n.scrollWidth }); await settle(p, 500)
+      const e = await fades(p)
+      ok(e && e.left && !e.right, '768 upright: at its end only the near end fades', JSON.stringify(e))
       /* the fade never takes a section's press: a tap on the last section still goes there */
       const last = p.locator('[data-testid="portal-nav"] a').last()
       const href = await last.getAttribute('href')

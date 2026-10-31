@@ -5,8 +5,8 @@
  */
 import { opensPath } from '@/lib/settings/roles'   // (parity map, PR-022)
 
-/** `help` is the section's one line — ⌘K's sub line and the panel row's tooltip (the calm UI build 2026-10-27, 1-15 · 5-40: the panel no longer
-    prints it under the label, where it was always cut). */
+/** `help` is the section's one line — ⌘K's sub line and, under its name, the Company panel's row (the restore 2026-10-31, R-240: the calm build
+    had made it the row's tooltip, which a finger never opened). */
 export type CompanySection = { key: string; icon: string; label: string; help: string; href?: string }
 export type CompanyGroup = { title: string; items: CompanySection[] }
 
@@ -91,19 +91,8 @@ export const REPORTS_TABS: ReportsTab[] = [
 export const reportsHome = (runsStudio: boolean, isManager: boolean, /** (parity map, FB-114) Accounting reads Finance's tab only */ books = false) =>
   books && !runsStudio ? REPORTS_TABS.find((t) => t.key === 'finance')!.href : (REPORTS_TABS.find((t) => runsStudio || (t.managers && isManager)) ?? REPORTS_TABS[0]!).href
 
-/** (the calm UI build 2026-10-27 — 5-36) Company › Profile's four tabs, one page (`?tab=`): the details · the companies you quote under and their
-    banks · the studio's registrations and its Qanvast listing · the portal's About page. A card's old address (`#entities`, `#registrations`,
-    `#qanvast`, `#reviews`, `#about`) still lands on it — the page opens the card's tab first (`profileTabOfHash`). */
-export type ProfileTab = 'details' | 'entities' | 'registrations' | 'about'
-export const PROFILE_TABS: { key: ProfileTab; label: string; href: string }[] = [
-  { key: 'details', label: 'Details', href: '/company/profile?tab=details' },
-  { key: 'entities', label: 'Bank & entities', href: '/company/profile?tab=entities' },
-  { key: 'registrations', label: 'Registrations', href: '/company/profile?tab=registrations' },
-  { key: 'about', label: 'About page', href: '/company/profile?tab=about' },
-]
-export const profileTabOf = (v: string | null | undefined): ProfileTab => (PROFILE_TABS.find((t) => t.key === v)?.key ?? 'details')
-const CARD_TAB: Record<string, ProfileTab> = { details: 'details', reviews: 'details', 'social-links': 'details', entities: 'entities', registrations: 'registrations', qanvast: 'registrations', about: 'about' }
-export const profileTabOfHash = (hash: string): ProfileTab | null => CARD_TAB[decodeURIComponent(hash.replace(/^#/, ''))] ?? null
+/* (the restore 2026-10-31, R-259) Company › Profile is one page again — the calm build's four tabs (Details · Bank & entities · Registrations ·
+   About page) went; their `?tab=` addresses land on their card (profile-view.tsx `TAB_CARD`). */
 
 /** (Projects r4a, board 9) Company › Client portal: Set-up · Clients. */
 /* (the calm UI build 2026-10-27 — 5-37 · W-366) "Set up", not the hyphenated noun */

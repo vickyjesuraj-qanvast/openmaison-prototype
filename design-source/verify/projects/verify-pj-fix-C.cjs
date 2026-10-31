@@ -41,8 +41,8 @@ const FLOOR = sql(`select id from project_updates where project_id='${BEN_P}' an
   const dialog = (p) => p.locator('[role="dialog"]').last()
   const post = (p, title) => p.locator('[data-testid="update-post"]').filter({ has: p.locator('h3', { hasText: title }) }).first()
   const card = (p, title) => p.locator('[data-testid="choice-card"]', { has: p.locator('h3', { hasText: title }) })
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-27) Choose with {client} left the card's band for its ⋮ */
-  const chooseWith = async (p, title) => { await card(p, title).locator('[data-testid="choice-kebab"]').click(); await p.waitForTimeout(250); await p.locator('[data-testid="choice-choose"] [role="menuitem"]').click() }
+  /* (the restore 2026-10-31, a deliberate change — R-136) Choose with {client} is in the card's band again (its ⋮ keeps a second door) */
+  const chooseWith = async (p, title) => { await card(p, title).locator('[data-testid="choice-choose"]').click() }
   const menu = async (p, scope, kebab, item) => { await scope.locator(kebab).first().click(); await settle(p, 300); await p.getByRole('menuitem', { name: new RegExp(`^${item}`) }).click(); await settle(p, 700) }
   const signIn = async (p) => {
     await go(p, '/my/demo-studio/login')

@@ -204,7 +204,9 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
                          card={(b) => ({
                            title: vendor(b.vendorId), open: () => open(b), openTestId: 'bill-open', sub: `${b.reference}${poNumber(b) ? ` · ${poNumber(b)}` : ' · on its own'}${b.docId ? ' · with its file' : ''}`,
                            amount: money2(b.totalMinor),
+                           /* (the restore 2026-10-31 — R-278) the day the bill was issued, as the row's Issued column says it */
                            line: cardLine(studio ? projectLines(projectOf?.(b.projectId) ?? (b.projectId ? { number: '', name: projectName?.(b.projectId) ?? '', client: null } : null)).first : null, entityOf?.(b),
+                             b.issuedOn ? `issued ${day(b.issuedOn)}` : null,
                              b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} overdue` : ''}`}</span> : null,
                              b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
                            status: tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]),
@@ -337,8 +339,9 @@ export function VendorTable({ vendors, counts, figures, open, menu, focus, empty
     ...(status ? [{ key: 'status', label: 'Status', track: 'minmax(130px, 130fr)' }] : []),
     { key: 'next', label: '', track: 'minmax(72px, 72fr)' },
   ]
-  /* (the calm UI build 2026-10-27, 5-43 · W-316) "Plumbing · Contractor" — the studio's code and the on-site words are on the vendor's panel */
-  const what = (v: VendorRecord) => (v.contractor ? `${v.contractor.trades.join(' · ') || 'No trade set'} · Contractor` : v.trade ?? 'No trade set')
+  /* (the restore 2026-10-31 — R-279) a contractor's row says it works on site, and the studio's code for it, as it did — the calm UI build (5-43 ·
+     W-316) had left only "… · Contractor" and moved the rest to the vendor's panel, which keeps it too */
+  const what = (v: VendorRecord) => (v.contractor ? `${v.contractor.trades.join(' · ') || 'No trade set'} · works on site${v.contractor.code ? ` · ${v.contractor.code}` : ''}` : v.trade ?? 'No trade set')
   const stateTag = (v: VendorRecord) => (v.mergedInto ? tagOf('Merged', 'default') : v.isActive ? tagOf('Active', 'green') : tagOf('Inactive', 'default'))
   const cell = (v: VendorRecord, key: string): ReactNode => {
     const c = counts(v.id)

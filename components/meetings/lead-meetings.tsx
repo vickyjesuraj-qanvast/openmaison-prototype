@@ -231,12 +231,12 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
         todos={{ save: counts.save, write: counts.write, on: todo, onToggle: (k) => setTodo((t) => (t === k ? null : k)) }} mayChange={mayChange}
         onMenu={(m) => { if (m === 'settings') router.push(withFrom('/settings?section=meetings', here())); else { setDeletedOpen(true); void loadDeleted() } }} />
       {empty ? (
-        /* (the calm UI build 2026-10-27, 2-23 · W-547) one line, not the tool's feature list — Meeting Copilot explains itself on the meeting's page */
+        /* (the restore 2026-10-31, R-71) what Meeting Copilot does is said again under the title — the calm build had cut it to one line */
         /* (the calm UI build 2026-10-27 — 2-04 · T-03, the orchestrator's ask) on a record page (a lead's or a project's Meetings) the first run's
            primary is outlined, as every record page's empty state (the house EmptyState's `primaryLook`); Tools › Meeting Copilot keeps it filled */
         <EmptyState icon="event" testId="meetings-empty" primaryLook={studio ? 'filled' : 'outlined'}
           title="No meetings yet"
-          help="Plan one and Meeting Copilot keeps the notes."
+          help="Plan the meeting, and in it Meeting Copilot keeps the checklist, the tips and the rough estimate — then makes the summary: what they want, the next steps and the message to send."
           primary={mayChange ? { label: 'Plan a meeting', icon: 'event', onPress: () => onNew('plan') } : null}
           secondary={mayChange ? { label: 'Start a meeting now', icon: 'mic', onPress: () => onNew('now') } : null}
           link={mayChange ? { label: 'Write one up from notes', onPress: () => onNew('write') } : null} />

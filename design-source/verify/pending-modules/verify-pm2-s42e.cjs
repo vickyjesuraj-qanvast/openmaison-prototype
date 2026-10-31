@@ -276,9 +276,8 @@ async function hop(url) {
       /* E-11: the met-already brief */
       const brief = p.locator('section[aria-label="Maison AI brief"]')
       const bt = await text(brief)
-      /* (the calm UI build 2026-10-27, a deliberate change — 2-01) the brief's CAPS tag went: the record's own fact leads ("Met in person on …"),
-         and its one action is the move */
-      ok(/Met in person on/.test(bt) && /Log the meeting/.test(bt) && !/Call or WhatsApp within 24h|same day/.test(bt), 'the lead’s brief: met already, not "respond fast" (E-11)', bt.slice(0, 200))
+      /* (the restore 2026-10-31, a deliberate change — R-51) the brief's tag again */
+      ok(/Met already · log the meeting/i.test(bt) && /Met in person on/.test(bt) && !/Call or WhatsApp within 24h/.test(bt), 'the lead’s brief: met already, not "respond fast" (E-11)', bt.slice(0, 200))
       await shot(p, '09-met-brief-1440')
       await brief.getByRole('button', { name: 'Log the meeting' }).first().click(); await settle(p, 1500)
       ok(await p.getByRole('dialog', { name: 'Move stage' }).isVisible() && (await pickedIn(p.getByRole('dialog', { name: 'Move stage' }), 'How')) === 'Visit', '…Log the meeting opens the window with the meeting as its log')   // (the calm UI build 2026-10-27, a deliberate change)
@@ -397,15 +396,15 @@ async function hop(url) {
     {
       as('germaine')
       const ctx = await desk(); const p = await page(ctx, 'designer')
-      await go(p, '/company/profile?tab=registrations', 1500)   // (the calm UI build 2026-10-27, a deliberate change) B5: Profile is tabbed — the listing card is on Registrations; the chip's sentence is its name
+      await go(p, '/company/profile', 1500)   // (the restore 2026-10-31, a deliberate change) R-259 · R-262: Profile is one page, the stand-in a line again
       const sim = p.getByTestId('qanvast-simulated')
-      ok(!(await sim.count()) || !/play/i.test((await sim.getAttribute('aria-label')) ?? ''), 'a Designer’s Listed on Qanvast line has no play they can’t make (E-21)', await text(sim))
+      ok(!(await sim.count()) || !/play/i.test(await text(sim)), 'a Designer’s Listed on Qanvast line has no play they can’t make (E-21)', await text(sim))
       await ctx.close()
       as('dane')
       const c2 = await desk(); const o = await page(c2, 'owner')
-      await go(o, '/company/profile?tab=registrations', 1500)   // (the calm UI build 2026-10-27, a deliberate change) B5: the Registrations tab; the sentence is the chip's name
+      await go(o, '/company/profile', 1500)   // (the restore 2026-10-31, a deliberate change) R-259 · R-262
       const sim2 = o.getByTestId('qanvast-simulated')
-      ok(!(await sim2.count()) || /play Qanvast’s answer/.test((await sim2.getAttribute('aria-label')) ?? ''), '…an Owner’s still offers it')
+      ok(!(await sim2.count()) || /play Qanvast’s answer/.test(await text(sim2)), '…an Owner’s still offers it')
       const kit = JSON.parse(sql(`select value from settings where key = 'brand'`)).kit
       ok(kit.logo === '/demo-studio/logo.svg', 'the brand kit’s logo is Demo Studio’s own (R170, call E·5)', kit.logo)
       const svg = await fetch(BASE + '/demo-studio/logo.svg')

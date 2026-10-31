@@ -54,8 +54,8 @@ const setBalance = (n) => {
   const go = page.getByTestId('viz-generate')
   ok((await go.getByTestId('viz-cost').innerText()).trim() === '10', 'Generate carries its cost: 10')
   ok(/Generate · .*10 AI credits/.test((await go.getAttribute('aria-label')) ?? ''), 'the button’s name says the price')
-  await page.getByTestId('viz-options-toggle').click()   // (the calm UI build 2026-10-27, a deliberate change) — 6-04 · W-248: the line heads the switches behind the tune button
-  ok((await page.getByTestId('viz-options').innerText()).includes(`Makes 1 version · Fast · 10 AI credits · ${fmt(b0 - 10)} left after`), '“Makes 1 version · Fast · 10 AI credits · N left after”')
+  ok((await page.getByTestId('viz-options').innerText()).includes(`Makes 1 version · Fast · 10 AI credits · ${fmt(b0 - 10)} left after`), '“Makes 1 version · Fast · 10 AI credits · N left after”')   // (the restore 2026-10-31, a deliberate change) R-339: the line under Generate, at rest
+  await page.getByTestId('viz-options-toggle').click()
   ok(await page.getByRole('radio', { name: 'Fast · 10' }).isVisible() && await page.getByRole('radio', { name: 'High · 20' }).isVisible(), 'Quality says the price per version: Fast · 10 · High · 20')
   await page.getByRole('radio', { name: '2', exact: true }).click(); await page.waitForTimeout(200)
   ok((await go.getByTestId('viz-cost').innerText()).trim() === '20', 'two versions: 20')

@@ -48,6 +48,10 @@ import {
   type InboxBack, type InboxData, type InboxGroup, type InboxReview, type InboxRow, type InboxVerb,
 } from './inbox'
 
+/** (the restore 2026-10-31 — R-05) whether a project's standing to-dos fold into one "n things to do" row (the calm UI build's 1-01) — no: each is
+    a row of its own with its verb, as before. The fold stays written, so the developers' switch is one word. */
+const FOLD_STANDING = false
+
 /*
  * (the Dashboard redesigned, 2026-10-26 — his marks P-04 · P-05 · Q-05 · lane D2) **Needs you, read through each module's own rules.** One
  * list, every row the record's own: every project's Needs you rows (lib/projects/needs-you.ts — all of them now, not only each project's
@@ -756,13 +760,13 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
     }
   }
 
-  /* each row once (a key two producers could share), then (the calm UI build 2026-10-27 — the audit's 1-01) a project's standing to-dos folded
-     into one row for the project (its set-up, its start, a schedule to share, an update to write, a contractor to book, its compliance) — the
-     decisions and the people waiting stay rows of their own; then Not today: set aside until tomorrow */
+  /* each row once (a key two producers could share), then Not today: set aside until tomorrow. (the restore 2026-10-31 — R-05) a project's
+     standing to-dos are rows of their own again, each with its own verb, as the calm pass had them — the calm UI build's fold into one
+     "n things to do" row per project (1-01) waits behind `FOLD_STANDING` */
   const seen = new Set<string>()
   const once = all.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)))
   const projectOf = new Map(details.map((d) => [d.project.id, { name: d.project.name, href: dash(projectHref(d.project.id)), leadId: d.lead.id }]))
-  const unique = foldStanding(once, (r) => (r.kind.startsWith('need:') && r.group === 'work') || r.kind === 'compliance', (pid) => projectOf.get(pid) ?? null)
+  const unique = FOLD_STANDING ? foldStanding(once, (r) => (r.kind.startsWith('need:') && r.group === 'work') || r.kind === 'compliance', (pid) => projectOf.get(pid) ?? null) : once
   const set = unique.filter((r) => r.snoozeKey && snoozes.set.has(r.snoozeKey))
   const rows = unique.filter((r) => !(r.snoozeKey && snoozes.set.has(r.snoozeKey)))
   const ordered = orderInbox(rows)

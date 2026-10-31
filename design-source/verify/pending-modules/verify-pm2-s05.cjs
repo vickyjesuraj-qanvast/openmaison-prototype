@@ -379,7 +379,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       ok((await aw.getByLabel('Select a reason').innerText()).includes('Lead not contactable') && await aw.locator('[data-testid="return-attachment"]').count() >= 1, 'the return as it was sent: its reason (an older one read as Lead not contactable), its files')
       await aw.getByText('View all', { exact: true }).click(); await settle(p, 300)
       ok(await aw.locator('[data-testid="return-tips"] li').count() === 10 && /Need help\?/.test(await aw.innerText()), 'Tips › View all shows 1.0’s other conversion tips, and the help line')
-      await aw.getByText('Rules', { exact: true }).first().click(); await settle(p, 600)   // (the calm UI build 2026-10-27, a deliberate change) — 2-38: on this step the body's "Rules" link opens the policy; the head's (i) waits for the steps without one
+      await aw.getByRole('button', { name: 'Qanvast’s return policy' }).first().click(); await settle(p, 600)   // (the restore 2026-10-31, a deliberate change) — R-88: the head's (i) is on every step again
       const pol = p.locator('[data-testid="return-policy"]')
       ok(await pol.isVisible() && /7 days after the lead arrived, until 30 days after/.test(await pol.innerText()) && /up to 2 times/.test(await pol.innerText()), 'the info control opens Qanvast’s return policy, from the rules the wizard reads')
       await shot(p, '08-return-policy-1440')

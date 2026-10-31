@@ -129,7 +129,8 @@ export function QuoteTemplatesGallery({ data, from, folders = [] }: { data: Temp
       glyph={(r) => <span className={styles.listPage}><TemplateThumb design={r.t.design} brand={brand} data={sample} width={36} /></span>}   /* (REG-820) the page fills the square, top first */
       meta={(r) => statusLine(r.t)}
       usage={(r) => usage(r.t)}
-      foot={(r) => (r.t.usedBy > 0 || r.t.sourceFile ? <>{r.t.usedBy > 0 ? <Link href={`/quotes?template=${r.t.id}`} className={styles.usedLink} aria-label={`Quotes on ${r.t.name}`}>{usage(r.t)}</Link> : null}{r.t.usedBy > 0 && r.t.sourceFile ? ' · ' : ''}{r.t.sourceFile ? 'rebuilt from your quote' : ''}</> : '\u00a0')}   /* (the calm UI build 2026-10-27, the UI audit's 4-36 · W-049) the line only once used — the paper size is the list's Paper column */
+      /* (the restore 2026-10-31, R-228 · R-229) the foot as before the calm build: its usage ("Not used yet" too) · the paper · rebuilt from your quote */
+      foot={(r) => <>{r.t.usedBy > 0 ? <Link href={`/quotes?template=${r.t.id}`} className={styles.usedLink} aria-label={`Quotes on ${r.t.name}`}>{usage(r.t)}</Link> : usage(r.t)} · {r.t.paper}{r.t.sourceFile ? ' · rebuilt from your quote' : ''}</>}
       chips={(r) => (r.t.isDefault ? <MetaChip kind="fact">Default</MetaChip> : null)}
       columns={columns}
       onOpen={(r) => open(r.id)}

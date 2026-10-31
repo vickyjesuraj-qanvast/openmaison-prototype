@@ -121,10 +121,10 @@ async function measure(b, opts, url, blocks) {
         const ctx = await b.newContext(opts()); const p = await page(ctx, `m2-${who}`)
         await go(p, '/settings')
         const line = p.getByTestId('module-yours').first()
-        ok(await line.isVisible() && /Your profile/.test(await line.innerText()) /* (the calm UI build 2026-10-27, a deliberate change) B5 5-17: the Related line's link; its sentence is the link's tooltip */, `${role}: the head says “Your own details, signature and notifications:”`)
+        ok(await line.isVisible() && /Your own details, signature and notifications:/.test(await line.innerText()), `${role}: the head says “Your own details, signature and notifications:”`)   // (the restore 2026-10-31, a deliberate change) R-292: the line under the module's title again
         const from = new URL(p.url()).pathname + new URL(p.url()).search
         if (who === 'dane') await shot(p, '01-settings-your-profile-1440')
-        await line.getByRole('link', { name: 'Your profile' }).click()   // (the calm UI build 2026-10-27, a deliberate change) a link on the Related line
+        await line.getByRole('button', { name: 'Your profile' }).click()   // (the restore 2026-10-31, a deliberate change) R-292: its house text button again
         await p.waitForURL(/\/profile/, { timeout: 15000 }).catch(() => {}); await settle(p, 1400)
         const u = new URL(p.url())
         ok(u.pathname === '/profile' && decodeURIComponent(u.searchParams.get('from') ?? '') === from, `${role}: Your profile opens with the way back (${from})`, p.url())
@@ -138,12 +138,13 @@ async function measure(b, opts, url, blocks) {
       for (const section of ['leads', 'notifications']) {
         const ctx = await b.newContext(opts()); const p = await page(ctx, `m2-${section}`)
         await go(p, `/settings?section=${section}`)
-        ok(await p.getByTestId('module-yours').count() === 1, `Settings › ${section}: the line is in its head too`)   // (the calm UI build 2026-10-27, a deliberate change) the module's last line (the Related line)
+        ok(await p.getByTestId('module-yours').count() === 1, `Settings › ${section}: the line is in its head too`)   // (the restore 2026-10-31, a deliberate change) R-292
         await ctx.close()
       }
-      /* (the calm UI build 2026-10-27, a deliberate change) B5 5-17: the doors are the module's Related line at its end (below the ghost's first cards) — the head draws no door rows now */
-      { const cs = await b.newContext(opts()); const ps = await page(cs, 'm2-related'); await go(ps, '/settings?section=leads'); ok(await ps.getByTestId('module-related').count() === 1, 'the page draws its one Related line'); await cs.close() }
+      /* (the restore 2026-10-31, a deliberate change) R-292 · R-293: the head's two door rows are back (the calm build's Related line went) — the ghost draws them where the page does */
       const m = await measure(b, opts(), '/settings?section=leads', ['settings.moduleLinks'])
+      const r = m.rows?.find((x) => x.k === 'settings.moduleLinks')
+      ok(!m.none && r && r.ghost === r.page && r.ghost >= 2 && r.first && Math.abs(r.first.dy) <= 2 && Math.abs(r.first.dx) <= 2, 'the ghost draws the module head’s two door rows where the page draws them', r)
       ok(!m.none && !(m.words ?? []).some((w) => /Your own details/.test(w)), 'the ghost’s line is the page’s own words', m.words)
       const ph = await b.newContext(phoneOpts()); const q = await page(ph, 'm2-390')
       await go(q, '/settings?section=leads', 1800)
@@ -308,14 +309,11 @@ async function measure(b, opts, url, blocks) {
       await go(q, '/tasks', 1800)
       const fits = await q.evaluate(() => { const bar = document.querySelector('[data-testid="task-todos"]')?.parentElement; return bar ? bar.scrollWidth - bar.clientWidth : -1 })
       const compact = await q.getByTestId('task-todos').locator('button[data-compact]').count()
-      /* (the calm UI build 2026-10-27, a deliberate change — 1-06 · 1-26) the Leads · Projects switch left the row for the scope's menu, so beside
-         an open rail the three chips fit WITH their words; they still fold to glyph-and-count only when they don't (the rule is measured, never
-         guessed) — the row never runs under the search either way */
-      ok(fits <= 1, `an open rail at 1440: the chips never run under the search (${compact} compact, ${fits}px over)`)
-      if (compact >= 1) {
-        await q.getByTestId('task-todos').locator('button').first().hover(); await settle(q, 700)
-        ok(/Overdue · \d+/.test(await q.locator('[role="tooltip"]').first().innerText().catch(() => '')), '…each folded chip keeps its words in its tooltip')
-      } else ok(/Overdue · \d+/.test(await q.getByTestId('task-todos').locator('button').first().innerText()), '…each chip says its words in the row')
+      /* (the restore 2026-10-31, a deliberate change — R-89) the Leads · Projects switch stands beside the pill again (the calm UI build had moved it
+         into the scope's menu), so beside an open rail the chips fold to glyph-and-count again — the reference rule */
+      ok(fits <= 1 && compact >= 1, `an open rail at 1440: the chips go glyph-and-count instead of running under the search (${compact} compact, ${fits}px over)`)
+      await q.getByTestId('task-todos').locator('button').first().hover(); await settle(q, 700)
+      ok(/Overdue · \d+/.test(await q.locator('[role="tooltip"]').first().innerText().catch(() => '')), '…each keeps its words in its tooltip')
       await c2.close()
       const ph = await b.newContext(phoneOpts()); const m = await page(ph, 'h4-390')
       await go(m, `/leads/${KELVIN}`, 2200)

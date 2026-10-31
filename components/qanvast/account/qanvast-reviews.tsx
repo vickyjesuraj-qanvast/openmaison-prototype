@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Button, TextArea } from '@/components/ds'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -85,8 +85,8 @@ export function Stars({ rating, size = 16 }: { rating: number; size?: number }) 
 }
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const when = (iso: string | null) => (iso && !Number.isNaN(new Date(iso).getTime()) ? displayDate(new Date(iso)) : null)
-function SectionHead({ id, title, help, extra }: { id: string; title: string; help?: string; /** (the calm UI build 2026-10-27, 2-42) a "?" beside the title */ extra?: ReactNode }) {
-  return <div className={styles.sectionHead}><div className={styles.sectionTitles}><h2 id={id} className={styles.sectionTitle}>{title}{extra}</h2>{help ? <p className={styles.sectionHelp}>{help}</p> : null}</div></div>
+function SectionHead({ id, title, help }: { id: string; title: string; help?: string }) {
+  return <div className={styles.sectionHead}><div className={styles.sectionTitles}><h2 id={id} className={styles.sectionTitle}>{title}</h2>{help ? <p className={styles.sectionHelp}>{help}</p> : null}</div></div>
 }
 function Ext({ href, children, testId }: { href: string; children: string; testId?: string }) {
   return <a className={`${styles.link} ${styles.ext}`} href={href} target="_blank" rel="noopener noreferrer" data-testid={testId}>{children}<Icon name="open_in_new" size={16} /></a>
@@ -326,20 +326,23 @@ function Ranking({ d }: { d: RankingPage }) {
       </section>
 
       <section className={styles.section} aria-labelledby="ranking-factors">
-        {/* (the calm UI build 2026-10-27, 2-42 · T-05) the two footnotes' marks (* ^) leave the tiles; what they said is one "?" by the title, and
-            SuperTrust's page is a link among the tips */}
-        <SectionHead id="ranking-factors" title={W.factors} help={W.factorsHelp}
-          extra={<Tooltip label={`SuperTrust ${yr + 1} will be based on these numbers. This year’s reviews are counted by when the project was finished in ${yr}, not when the review was written.`}><IconButton icon="help" label="How these are counted" data-testid="ranking-how" /></Tooltip>} />
+        {/* (the restore 2026-10-31, R-86) SuperTrust's two footnotes are back under the tiles, with their marks (* ^) on the tiles — the calm build
+            had put them behind a "?" by the title (a tap showed nothing) and SuperTrust's page among the tips; "Find out more" is that link again */}
+        <SectionHead id="ranking-factors" title={W.factors} help={W.factorsHelp} />
         <StatTiles testId="ranking-factors">
-          <StatTile label="Reviews" value={r.reviews.count} help={`Written by clients · in ${yr}: ${r.reviews.year}`} testId="factor-reviews" />
-          <StatTile label="Rating" value={<span className={styles.ratingValue}>{r.rating.average.toFixed(1)}<span data-on=""><Icon name="star" size={20} fill /></span></span>} help={`The average of those reviews · in ${yr}: ${r.rating.year.toFixed(1)}`} testId="factor-rating" />
-          <StatTile label="Projects" value={r.projects.count} help={`Published on Qanvast · in ${yr}: ${r.projects.year}`} testId="factor-projects" />
-          <StatTile label="Board pins" value={r.pins.count.toLocaleString('en-SG')} help={`Project photos clients saved · in ${yr}: ${r.pins.year.toLocaleString('en-SG')}`} testId="factor-pins" />
+          <StatTile label="Reviews" value={r.reviews.count} help={`Written by clients · in ${yr}: ${r.reviews.year}*^`} testId="factor-reviews" />
+          <StatTile label="Rating" value={<span className={styles.ratingValue}>{r.rating.average.toFixed(1)}<span data-on=""><Icon name="star" size={20} fill /></span></span>} help={`The average of those reviews · in ${yr}: ${r.rating.year.toFixed(1)}*^`} testId="factor-rating" />
+          <StatTile label="Projects" value={r.projects.count} help={`Published on Qanvast · in ${yr}: ${r.projects.year}*`} testId="factor-projects" />
+          <StatTile label="Board pins" value={r.pins.count.toLocaleString('en-SG')} help={`Project photos clients saved · in ${yr}: ${r.pins.year.toLocaleString('en-SG')}*`} testId="factor-pins" />
         </StatTiles>
+        <p className={styles.foot} data-testid="ranking-how">
+          {`* SuperTrust ${yr + 1} will be based on these numbers. `}
+          {d.links.supertrust ? <a className={styles.footLink} href={d.links.supertrust} target="_blank" rel="noopener noreferrer">Find out more</a> : null}
+        </p>
+        <p className={styles.foot}>{`^ This year’s reviews are counted by when the project was finished in ${yr}, not when the review was written.`}</p>
         <div className={styles.tips}>
           <button type="button" className={styles.textButton} onClick={() => router.push(`${QANVAST_REVIEWS_HREF}?request=1`)} data-testid="ranking-ask">{W.askHomeowners}</button>
           <span className={styles.foot}>{'Publishing more of your work helps your rank — '}<Link className={styles.footLink} href={withFrom('/profile#public', `${QANVAST_REVIEWS_HREF}/ranking`)} data-testid="ranking-work">add it on Your public profile</Link></span>
-          {d.links.supertrust ? <a className={styles.footLink} href={d.links.supertrust} target="_blank" rel="noopener noreferrer">About SuperTrust</a> : null}
         </div>
       </section>
 

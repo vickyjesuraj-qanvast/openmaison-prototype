@@ -401,8 +401,9 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   return (
     <>
     {/* (REG-735) with no task yet the header's Add Task steps back too — the empty card carries both ways in */}
-    {/* (the calm UI build 2026-10-27, 1-42) the rail page's ⋮ drops Delete all — select all, then the bulk bar's Delete all */}
-    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} deleteAll={!studio} group={studio ? { on: grouped, onToggle: () => setGrouped(!grouped) } : undefined} /> }) : null}
+    {/* (the restore 2026-10-31, R-97) the rail page's ⋮ keeps Delete all again, as the lead tab's (the calm UI build, 1-42, had dropped it there) —
+        select all + the bulk bar's Delete all stays the second way */}
+    {header ? header({ add: tasks.length === 0 && !adding ? null : <AddTaskButton header onAdd={(kind) => (kind === 'new' ? startAdd() : setChooseTemplate(true))} />, more: <TasksMoreButton onMenu={menuAction} group={studio ? { on: grouped, onToggle: () => setGrouped(!grouped) } : undefined} /> }) : null}
     <div className={styles.tab} data-open={openId ? '' : undefined} data-studio={studio || undefined}>
       {notice}
       <TasksToolbar onColumns={phone ? undefined : () => setColumnsOpen(true)}

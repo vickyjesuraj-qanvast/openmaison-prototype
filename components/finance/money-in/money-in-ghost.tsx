@@ -15,7 +15,7 @@ import fin from '../finance.module.css'
  * to Finance's own ghost.
  */
 const COLS: Record<MoneyInKind, { help: string; cols: Col[] }> = {
-  invoices: { help: 'S$34,802.98 to collect on 3 invoices · S$20,784.94 overdue. Sent invoices and Drafts ready to send. How this works', cols: [
+  invoices: { help: 'S$34,802.98 to collect on 3 invoices · S$20,784.94 overdue. Every invoice sent, and the Drafts that are ready to send, waiting for approval or sent back — a stage’s Draft joins once its milestone is reached.', cols: [   /* (the restore 2026-10-31 — R-276) the page's help, its rule again */
     { basis: 200, grow: 200, head: 52, cell: (r) => [cycle([104, 96, 112], r), cycle(['62%', '74%', '54%'], r)], stick: true },
     { basis: 240, grow: 240, head: 52, cell: (r) => [cycle(['80%', '66%', '72%'], r), cycle([96, 84, 110], r)] },
     { basis: 210, grow: 210, head: 46, cell: (r) => ({ slot: 'chip', w: cycle([64, 96, 52], r) }) },
@@ -34,14 +34,14 @@ const COLS: Record<MoneyInKind, { help: string; cols: Col[] }> = {
     { basis: 200, grow: 200, head: 46, cell: { slot: 'chip', w: 80 } },
     { basis: 130, grow: 130, head: 70, cell: { slot: 'btn', w: 88 } },
   ] },
-  variations: { help: 'Every variation order on the projects. How this works', cols: [
+  variations: { help: 'Every variation order on the projects — the client approves each on its link; once approved, it is part of the contract.', cols: [
     { basis: 260, grow: 260, head: 104, cell: (r) => [40, cycle(['72%', '58%', '66%'], r)], stick: true },
     { basis: 240, grow: 240, head: 52, cell: (r) => [cycle(['80%', '66%', '72%'], r), 96] },
     { basis: 140, grow: 140, head: 52, cell: 84 },
     { basis: 240, grow: 240, head: 46, cell: { slot: 'chip', w: 120 } },
     { basis: 130, grow: 130, head: 70, cell: { slot: 'btn', w: 48 } },
   ] },
-  credits: { help: 'Every credit note and the refunds recorded on them. How this works', cols: [
+  credits: { help: 'Every credit note — money taken off a sent invoice, a client’s overpayment held as their credit, and the refunds recorded on them.', cols: [
     { basis: 240, grow: 240, head: 80, cell: (r) => [96, cycle(['70%', '56%', '64%'], r)], stick: true },
     { basis: 160, grow: 160, head: 52, cell: 96 },
     { basis: 240, grow: 240, head: 52, cell: (r) => [cycle(['80%', '66%', '72%'], r), 96] },

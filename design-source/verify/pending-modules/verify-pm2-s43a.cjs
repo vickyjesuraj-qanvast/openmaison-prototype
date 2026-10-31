@@ -347,7 +347,7 @@ function sourceGuard() {
         const X = w === 1440 ? await desk() : await phoneCtx(w, h); await X.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); const x = await page(X, `code-${w}`)
         await go(x, '/sign-in', 400); await askCode(x, 'sarah@demostudio.sg')
         const fine = await x.getByTestId('sign-in-demo').innerText().catch(() => '')
-        ok(await x.getByTestId('sign-in').getAttribute('data-step') === 'code' && await x.getByTestId('sign-in-one-at-a-time').count() === 0 && /^Demo: any 6 digits work/.test(fine), `${w}: the code step says only the demo’s line about the code`)
+        ok(await x.getByTestId('sign-in').getAttribute('data-step') === 'code' && await x.getByTestId('sign-in-one-at-a-time').count() === 0 && /Demo only — no text or email is sent: any six digits sign you in\./.test(fine), `${w}: the code step says only the demo’s line about the code`)   // (the restore 2026-10-31, a deliberate change — R-27) the demo's own line again
         if (w !== 1440) ok(await sideways(x) <= 0, `${w}: no sideways scroll (${await sideways(x)})`)
         await shot(x, `05-sign-in-code-${w}`)
         await X.close()

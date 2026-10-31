@@ -71,17 +71,17 @@ export const studioDate = (now: number, tz = STUDIO_TZ) =>
     "Nothing waits on you" (the project card's words). */
 export const needWords = (n: number): string => (n ? `${n} ${n === 1 ? 'needs' : 'need'} your attention` : 'You’re all caught up')
 /* (the calm UI build 2026-10-27 — the audit's T-01 · 1-02) one vocabulary: "n need your attention" in a sentence, "You’re all caught up" when
-   nothing waits (was "51 things need you" · "Nothing waits on you"). The greeting no longer says it (1-18) — the card's head carries the count. */
+   nothing waits (was "51 things need you" · "Nothing waits on you"). (the restore 2026-10-31, R-06) the greeting says it again, in ink. */
 
 /**
  * (P-02; the calm pass 2026-10-26 — his "too busy … simplify" and the Claude Design option he took) The greeting's line as one sentence
- * (invented copy): the day and what is new since the mark — "Monday 26 October · 4 new since Friday". (the calm UI build 2026-10-27 — the
- * audit's 1-18, T-04 say each thing once) The count of what needs you left the line: it was said three times (the line, the card's head, its
- * Show all) — it lives once, in the card's head. The page draws it in parts (components/dashboard/frame/greeting.tsx: the news as the line's
- * one link, which this browser's pressed news leaves out); this is its plain form for whatever reads the page's words without it.
+ * (invented copy): the day, what needs your attention, and what is new since the mark — "Monday 26 October · 51 need your attention · 4 new
+ * since Friday". The page draws it in parts (components/dashboard/frame/greeting.tsx: the count in ink, the news as the line's one link, which
+ * this browser's pressed news leaves out); this is its plain form for whatever reads the page's words without it. (the restore 2026-10-31, R-06)
+ * the count is back on the line, in the calm UI build's words ("n need your attention").
  */
 export function greetingLine(o: { now: number; needs: number; fresh: number; sinceWords: string | null; tz?: string; tied?: number }): string {
   const when = o.sinceWords ?? ''
   const tail = o.fresh > 0 && when ? ` · ${o.fresh} new ${when}` : ''
-  return `${studioDate(o.now, o.tz)}${tail}`
+  return `${studioDate(o.now, o.tz)} · ${needWords(o.needs)}${tail}`
 }

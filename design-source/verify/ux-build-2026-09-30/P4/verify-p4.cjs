@@ -63,13 +63,14 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     const rows = await page.getByRole('menuitem').allInnerTexts()
     ok('Q2 Preview’s Send ▾ is the editor’s menu, ending with "Sent it another way"', /Ask to confirm/.test(rows.join('|')) && /Send to sign/.test(rows.join('|')) && /Mark as sent/.test(rows.join('|')), rows.map((r) => r.split('\n')[0]).join(' · '))
     await shot(page, 'q2-preview-send-menu')
-    await page.getByRole('menuitem', { name: /^Mark as sent/ }).click(); await page.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) W-362 · 4-22: Mark as sent asks first, then the mark keeps Undo; the lead's next stage is the sent banner's
-    ok('Q2 "Mark as sent" asks first and nothing moves before the answer', await page.getByRole('dialog', { name: /as sent\?$/ }).isVisible() && sql(`select status from quotes where id='${Q1}'`) === 'Draft')
-    await page.getByRole('dialog', { name: /as sent\?$/ }).getByRole('button', { name: 'Mark as sent' }).click(); await page.waitForTimeout(1500)
+    await page.getByRole('menuitem', { name: /^Mark as sent/ }).click(); await page.waitForTimeout(1500)   // (the restore 2026-10-31, a deliberate change) R-192: one press again, no confirm (W-362's "Mark as sent" keeps its name)
+    ok('Q2 "Mark as sent" marks it at once — no question first', await page.getByRole('dialog', { name: /as sent\?$/ }).count() === 0)
     const s = await snack(page)
     ok('Q2 "Sent it another way" marks it Sent to Client', sql(`select status from quotes where id='${Q1}'`) === 'Sent to Client' && /marked “With client”/.test(s), s.split('\n')[0])
-    ok('Q1 the snackbar keeps Undo — the move to Quote Sent is the sent banner\'s', await snackAction(page, 'Undo').count() === 1)
-    await shot(page, 'q1-snackbar-undo')
+    ok('Q1 the snackbar offers "Move to Quote Sent" (the lead is before Quote Sent)', await snackAction(page, 'Move to Quote Sent').count() === 1)   // (the restore 2026-10-31, a deliberate change) R-193: the reference's check
+    await shot(page, 'q1-snackbar-move')
+    await snackAction(page, 'Move to Quote Sent').click(); await page.waitForURL(/move=quote-sent/)
+    ok('Q1 it opens the lead at the Move stage window with this quote', page.url().includes(`/leads/${LEAD1}?move=quote-sent&quote=${Q1}`), page.url().replace(BASE, ''))
     await page.goto(`${BASE}/quotes/${Q1}`); await ready(page, 1200)
     const move = page.getByTestId('move-to-quote-sent')
     ok('Q1 the sent banner carries "Move to Quote Sent"', await move.isVisible())
@@ -257,7 +258,8 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     await page.goto(`${BASE}/leads/${LEAD1}/quotes`); await ready(page, 1200)
     await page.getByRole('button', { name: 'New quote' }).first().click(); await page.waitForTimeout(800)   // (the calm UI build 2026-10-27, a deliberate change) W-011
     const starts = await page.getByTestId('template-starts').allInnerTexts()
-    ok('Q8 each template tile says what the new quote starts with', starts.length >= 1 && starts.every((t) => /^(\d+ sections?|An empty list) · /.test(t)), starts.join(' | ').slice(0, 120))   // (the calm UI build 2026-10-27, a deliberate change) 4-32: what tells the tiles apart — the sections' count and the split
+    ok('Q8 each template tile says what the new quote starts with', starts.length >= 1 && starts.every((t) => /^Starts with /.test(t)), starts.join(' | ').slice(0, 120))   // (the restore 2026-10-31, a deliberate change) R-200: the starter sections' names on the tile again
+    ok('R-201: Blank quote says what it takes — the default template’s settings, an empty table', /The default template’s settings, an empty table/.test(await page.getByRole('dialog').last().innerText()))   // (the restore 2026-10-31)
     const tile = page.locator('[data-starts]').first()
     const kb = await tile.getByRole('button', { name: /^More options for/ }).boundingBox(), nm = await tile.locator('[class*="nameRow"]').boundingBox()
     ok('Q8 the tile’s kebab stays on the name row', !!kb && !!nm && Math.abs((kb.y + kb.height / 2) - (nm.y + nm.height / 2)) <= 6)
@@ -323,7 +325,7 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     await r.getByRole('button', { name: /^More actions for/ }).click(); await page.waitForTimeout(300)
     await page.getByRole('menuitem', { name: 'Create contract' }).click(); await page.waitForTimeout(1200)
     await shot(page, 'c6-row-create-contract')
-    await page.getByTestId('contract-starter-row').click(); await page.getByTestId('contract-template-use').click()   // (the calm UI build 2026-10-27, a deliberate change) W-616: the studio agreement is a choice, Continue makes it
+    await page.getByRole('button', { name: 'Start from the studio agreement' }).click()   // (the restore 2026-10-31, a deliberate change) R-217: the desk's foot starts from the studio agreement in one press again
     await page.waitForURL(/\/contracts\/[0-9a-f-]{36}/, { timeout: 15000 })
     const cid = page.url().match(/contracts\/([0-9a-f-]{36})/)[1]
     ok('C6 the Quotes row makes a contract from its quote', sql(`select from_quote_id from contracts where id='${cid}'`) === Q5)

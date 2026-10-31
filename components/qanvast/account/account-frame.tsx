@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import pageStyles from '@/app/leads/leads.module.css'
 import leadsStyles from '@/components/qanvast/qanvast-leads.module.css'
-import { DemoNote } from '@/components/om/demo-note'
 import { EmptyState } from '@/components/om/empty-state'
 import { Tabs } from '@/components/om/tabs'
 import { PageHeader } from '@/components/shell/page-header'
@@ -22,8 +21,9 @@ import styles from './account.module.css'
  * place — each view its own address (1.0's: …/credits/transactions · …/credits/contracts · …/reviews/feedback; Ranking was a tab inside
  * Reviews) — and the view's tools at the right. Who may not see the studio's Qanvast account (1.0: the Owner only) meets the tab's gate in the
  * body, the strip still there; a Qanvast that doesn't answer is said, with Try again; the stand-in says it is one under the view.
- * (the calm UI build 2026-10-27, 2-10 · T-10) the views are the house Tabs at the second level (a Hangout's page's), chips only filter; (2-09 ·
- * T-05) the stand-in's line sits behind the bar's "?", never on the studio's page.
+ * (the calm UI build 2026-10-27, 2-10 · T-10) the views are the house Tabs at the second level (a Hangout's page's), chips only filter.
+ * (the restore 2026-10-31, R-87) the stand-in's line is back under the view, in words — the calm build had made it a Demo chip's tooltip, which
+ * a finger never opened.
  */
 export function AccountFrame({ tab, views, view, tools, actions, ghost, state, children, testId }: {
   tab: 'credits' | 'reviews'
@@ -70,16 +70,14 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
               <div className={styles.viewTabsWrap} data-testid="qanvast-account-views">
                 <Tabs items={views.map((v) => ({ label: v.label, href: v.href }))} activeHref={viewHref} aria-label={`${tab === 'credits' ? 'Lead credits' : 'Reviews'} views`} className={styles.viewTabs} />
               </div>
-              {tools || standIn ? (
+              {tools ? (
                 <div className={styles.bar} data-testid="qanvast-account-bar">
                   <div className={styles.views} />
-                  <div className={styles.tools}>
-                    {tools}
-                    {standIn ? <DemoNote text={SIMULATED_WORDS.qanvastAccount} testId="qanvast-account-sample" /> : null}   {/* (the calm UI build 2026-10-27 — B1's request, 2-09 · T-05) the house Demo chip, its sentence the tooltip, as Integrations' */}
-                  </div>
+                  <div className={styles.tools}>{tools}</div>
                 </div>
               ) : null}
               {children}
+              {standIn ? <p className={styles.source} data-testid="qanvast-account-sample">{SIMULATED_WORDS.qanvastAccount}</p> : null}
             </>
           )}
         </div>

@@ -188,10 +188,8 @@ async function measure(b, opts, url, blocks, max = 6) {
     if (latestActive) ok(aug.includes(fmt(byMonth(latestActive).reduce((s, l) => s + l.budget_minor / 100, 0))) && aug.includes(fmt(200 * byMonth(latestActive).length)), `${latestActive}: the leads’ budgets and the credits they took`, aug)
     const won = qleads.filter((l) => l.stage === 'Won').length
     ok(num(await tileValue(d, 'closures-contracts')) === won && (await tileValue(d, 'closures-rate')).endsWith('%'), `Closures: the Qanvast leads won (${won})`)
-    /* (the calm UI build 2026-10-27, a deliberate change — 2-09 · T-05) the prototype note sits behind a "?" — its words are the tooltip's */
-    await d.getByTestId('qanvast-account-sample').hover(); await settle(d, 600)
-    ok(/Simulated on this prototype/.test(await text(d.getByRole('tooltip').last())), 'the stand-in says it is one — behind its "?"')
-    await d.mouse.move(2, 2); await settle(d, 300)
+    /* (the restore 2026-10-31, a deliberate change — R-87) the prototype note is a line under the view again, in words */
+    ok(/Simulated on this prototype/.test(await text(d.getByTestId('qanvast-account-sample'))), 'the stand-in says it is one')
     await shot(d, '01-credits-overview-1440', true)
     /* Maison AI answers from the page */
     await fab(d)
@@ -256,6 +254,18 @@ async function measure(b, opts, url, blocks, max = 6) {
     const cells = await d.locator('[data-testid="qanvast-row"] [data-col="credits"]').allInnerTexts()
     ok(cells.filter((c) => c === '200').length === qleads.filter((l) => !l.deleted_at).length - 1 && cells.includes('—'), 'each Qanvast lead shows the credits Qanvast took for it; one Qanvast didn’t send (no Qanvast id) shows “—”', cells)
     sql(`update leads set qanvast_lead_id = '${probeLead.ref}' where id = '${probeLead.id}'`)
+    /* (the restore 2026-10-31, a deliberate change — R-81 · R-82 · R-83 · R-84 · R-85) the mock's header and toolbar are back: New lead (filled, C) ·
+       Reports (Owners and Admins) · ⋮; Request leads in the toolbar; the sortable heads' inert arrows; every row's return window in words */
+    const qhead = d.locator('header').filter({ hasText: 'Qanvast Ops' }).first()
+    ok(await d.getByTestId('qanvast-new-lead').isVisible() && await d.getByTestId('qanvast-new-lead').getAttribute('data-kb') === 'create' && await d.getByTestId('qanvast-reports').isVisible() && /New lead/.test(await text(qhead)) && /Reports/.test(await text(qhead)), 'the header: New lead (C) and Reports beside the ⋮')
+    ok(await d.getByTestId('qanvast-request-leads-bar').isVisible(), 'the toolbar: Request leads')
+    ok(await d.locator('[role="columnheader"][data-col="name"] button').filter({ hasText: 'unfold_more' }).count() === 1 && await d.locator('[role="columnheader"][data-col="status"] button').count() === 0, 'the sortable heads carry their arrows (Name …), Status none')
+    const windows = (await d.locator('[data-testid="qanvast-row"] [data-col="window"]').allInnerTexts()).map((t) => t.trim())
+    ok(windows.length > 0 && windows.every((t) => t && t !== '—'), 'every row says where its return window stands — an expired one too', windows.slice(0, 3))
+    await d.getByTestId('qanvast-new-lead').click(); await settle(d, 900)
+    ok(await d.getByRole('dialog').filter({ hasText: /New lead/ }).first().isVisible(), 'New lead opens the lead form')
+    await d.keyboard.press('Escape'); await settle(d, 500)
+    if (await d.getByRole('dialog').count()) { await d.keyboard.press('Escape'); await settle(d, 400) }
 
     // ── 6 · Reviews ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('6 · Reviews')
@@ -389,6 +399,9 @@ async function measure(b, opts, url, blocks, max = 6) {
     ok(num(await tileValue(d, 'factor-projects')) === Number(sql(`select count(*) from member_portfolio_projects where deleted_at is null`)), 'Projects = the designers’ published work')
     const told30 = qleads.filter((l) => !l.deleted_at && l.at >= now - 30 * DAY).length
     if (!told30) ok((await tileValue(d, 'told-contact')) === '–' && /No client answered/.test(await text(d.getByTestId('ranking-told-note'))), 'no Qanvast lead in 30 days: dashes, and why')
+    /* (the restore 2026-10-31, a deliberate change — R-86) SuperTrust's two footnotes are under the tiles again, their marks on the tiles */
+    ok(/^\* SuperTrust \d{4} will be based on these numbers\./.test((await text(d.getByTestId('ranking-how'))).trim()) && /\^ This year’s reviews are counted by when the project was finished/.test(await text(d.locator('section[aria-labelledby="ranking-factors"]'))), 'the footnotes say how the year counts, in words under the tiles')
+    ok(/\*\^$/.test((await text(d.getByTestId('factor-reviews'))).trim()), '…and the tiles carry their marks')
     await shot(d, '09-ranking-1440', true)
     await d.getByTestId('ranking-ask').click(); await settle(d, 1600)
     ok(new URL(d.url()).pathname === '/qanvast-ops/reviews' && await d.getByRole('dialog', { name: 'Ask for reviews' }).count() === 1, 'Ask homeowners for a review opens Request reviews')

@@ -126,9 +126,10 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
         {/* (Dane UAT 2.01) The scope holds the kit's fields only: the preview and its Preview stay pressable for a member who may only read. */}
         <ReadOnlyScope readOnly={!canRun}>
         <div className={styles.form}>
-          <p className={styles.lead}>Your logo, colours and fonts — every template uses them.</p>   {/* (the calm UI build 2026-10-27, W-184) one line */}
+          <p className={styles.lead}>Your logo, colours and fonts — every template uses them. A template can still differ on its own Brand tab.</p>   {/* (the calm UI build 2026-10-27, W-184) — (the restore 2026-10-31, R-235) its last sentence back */}
+          {/* (the restore 2026-10-31, R-234) each card's helper under its head again, as before the calm build */}
           <section id="marks" className={styles.card} aria-labelledby="brand-marks">
-            <div className={styles.cardHead}><h2 id="brand-marks" className={styles.cardTitle}>Logo and marks</h2><p className={styles.cardHelp}>PNG, JPG or SVG.</p></div>
+            <div className={styles.cardHead}><h2 id="brand-marks" className={styles.cardTitle}>Logo and marks</h2><p className={styles.cardHelp}>The logo, the company stamp and the accreditation badges a template can place. PNG, JPG or SVG.</p></div>
             <div className={styles.marks}>
               <div className={styles.mark}>
                 <span className={styles.markLabel}>Logo</span>
@@ -176,7 +177,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           </section>
 
           <section id="colours" className={styles.card} aria-labelledby="brand-colours">
-            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2></div>
+            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2><p className={styles.cardHelp}>Six named colours every template refers to by name — change one here and every template that uses it follows.</p></div>
             <div className={styles.colours}>
               {COLOR_KEYS.map((key: ColorKey) => (
                 <div key={key} className={styles.colour}>
@@ -204,7 +205,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           </section>
 
           <section id="type" className={styles.card} aria-labelledby="brand-type">
-            <div className={styles.cardHead}><h2 id="brand-type" className={styles.cardTitle}>Fonts</h2><p className={styles.cardHelp}>Sizes are in points, as on paper.</p></div>
+            <div className={styles.cardHead}><h2 id="brand-type" className={styles.cardTitle}>Fonts</h2><p className={styles.cardHelp}>Four roles a template’s text takes. Sizes are in points, as on paper.</p></div>
             <div className={styles.roles}>
               {FONT_ROLES.map((role: FontRole) => {
                 const f = kit.fonts[role]

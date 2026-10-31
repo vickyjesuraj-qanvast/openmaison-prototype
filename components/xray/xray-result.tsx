@@ -79,7 +79,6 @@ export function XrayResult({ record, from }: { record: XrayRecord; from: string 
   const { title, name, scopedSetup, crumbs } = recordFrame(record, from)
   const here = withFrom(`/quote-x-ray/${record.id}`, from)
   const quoteHref = record.quote?.live ? withFrom(`/quotes/${record.quote.id}`, here) : null
-  const quoteNumber = record.quote?.number ?? r.yourLabel.split(' · ')[0]!
   const questions = new Set(Object.entries(asQuestion).filter(([, on]) => on).map(([n]) => Number(n)))
   /* (Q-08) the draft follows the screen: a point switched to its question goes out as the question */
   /* (UX audit C12) …and its greeting follows the recipient's name in the Send dialog */
@@ -154,9 +153,9 @@ export function XrayResult({ record, from }: { record: XrayRecord; from: string 
     <PageReveal skeleton={<XrayRecordSkeleton />}>
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         <PageHeaderL2 backHref={from ?? scopedSetup} crumbs={crumbs} title={title}
-                      /* (the calm UI build 2026-10-27, 6-08 · W-085 — T-06) the day and the send as one plain meta line, not capitals chips; the
-                         count lives once, in Item by item's head (6-05) */
-                      chips={<span className={styles.headMeta} data-testid="xray-head-meta">{displayDate(new Date(record.createdAt))}{record.sent ? <> · <span>Sent {displayDate(new Date(record.sent.at))}</span></> : null}</span>}
+                      /* (the calm UI build 2026-10-27, 6-08 · W-085 — T-06) the day and the send as one plain meta line, not capitals chips;
+                         (the restore 2026-10-31, R-360) the count of items compared back in it, between them, as before the calm UI build */
+                      chips={<span className={styles.headMeta} data-testid="xray-head-meta">{displayDate(new Date(record.createdAt))} · <span data-testid="xray-head-count">{r.compared} {r.compared === 1 ? 'item' : 'items'} compared</span>{record.sent ? <> · <span>Sent {displayDate(new Date(record.sent.at))}</span></> : null}</span>}
                       actions={<Button appearance="outlined" variant="secondary" iconStart={<Icon name="add" size={20} />} onPress={() => router.push(scopedSetup)}>New comparison</Button>}
                       titleActions={<>
                         <span className={styles.anchor}>
@@ -178,8 +177,8 @@ export function XrayResult({ record, from }: { record: XrayRecord; from: string 
         <div className={styles.column}>
           {/* (pending modules S41b-3) the reading's four cards, shared with the website's free trial (./xray-reading.tsx) */}
           <XrayReadingCards r={r} phone={phone}
-                            /* (the calm UI build, 6-03) the quote's number, in the Yours tile's help — still the way to open it */
-                            yourLabel={<>{quoteHref ? <Tooltip label={r.yourLabel}><Link href={quoteHref} className={styles.link} data-testid="xray-quote-link">{quoteNumber}</Link></Tooltip> : quoteNumber}{record.quote?.gone ? ` — the quote was ${record.quote.gone}` : ''}</>}
+                            /* (the restore 2026-10-31, R-352) the quote's number and job, in the eyebrow over the headline — the way to open it */
+                            yourLabel={<>{quoteHref ? <Link href={quoteHref} className={styles.link} data-testid="xray-quote-link">{r.yourLabel}</Link> : r.yourLabel}{record.quote?.gone ? ` — the quote was ${record.quote.gone}` : ''}</>}
                             sayAction={<Button iconStart={<Icon name="chat" size={20} />} onPress={() => setSendOpen(true)}>Send to client</Button>}
                             asQuestion={asQuestion} onToggleQuestion={(n) => setAsQuestion((a) => ({ ...a, [n]: !a[n] }))}
                             columns={columnPrefs.columns} onReorder={columnPrefs.reorder} rowActions={record.correctable ? rowActions : undefined} onColumns={() => setColumnsOpen(true)} />

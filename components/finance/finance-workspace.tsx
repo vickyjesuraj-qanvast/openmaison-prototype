@@ -152,8 +152,8 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
     const onSite = active.filter((v) => !!v.contractor)   // (S45B · H-UHD-2 — 1.0's Contractors filter) the vendors who work on site
     const shown = chip === 'inactive' ? inactive : chip === 'all' ? active : chip === 'contractors' ? onSite : vendors
     /* (the calm UI build 2026-10-27 — 5-27 · 5-43 · W-216) Inactive (and All, which is then Active again) only while a vendor is inactive — a choice
-       that would show nothing is not offered; the Status column only where the list can hold more than one state. (Vicky 2026-10-29: brought back)
-       each chip says how many it lists, in the house count form "Contractors · 4" — none on an empty one (T-07) */
+       that would show nothing is not offered (REG-3418 keeps it). (Vicky 2026-10-29: brought back) each chip says how many it lists, in the house
+       count form "Contractors · 4" — none on an empty one (T-07). (the restore 2026-10-31 — R-280) the Status column stands on every list again */
     const count = (label: string, n: number) => (n > 0 ? `${label} · ${n}` : label)
     const offerInactive = inactive.length > 0 || chip === 'inactive' || chip === 'everyone'
     const chipOptions = [{ value: 'all', label: count('Active', active.length) }, ...(onSite.length || chip === 'contractors' ? [{ value: 'contractors', label: count('Contractors', onSite.length) }] : []),
@@ -167,7 +167,7 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
             <Chips label="Show" options={chipOptions} value={chip} onChange={setChip} testId="finance-chips" />
             <span className={fin.toolEnd}>{newBtn('New vendor', () => setAdding(true), 'finance-new-vendor')}</span>
           </div>
-          <div className={fin.grows}><VendorTable table="finance-vendors" vendors={shown} counts={counts} figures={data.viewer.seesFigures} open={vp.open} menu={vp.menu} focus={c.focus} status={chip === 'inactive' || chip === 'everyone'}
+          <div className={fin.grows}><VendorTable table="finance-vendors" vendors={shown} counts={counts} figures={data.viewer.seesFigures} open={vp.open} menu={vp.menu} focus={c.focus}
                        help={data.viewer.changesVendor ? 'The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use.' : 'The studio’s sub-contractors and suppliers — add one when you need it.'}
                        empty={q ? 'No vendor matches.' : 'No vendors yet — add the studio’s first.'} /></div>
           <VendorDialog open={adding} initial={null} trades={data.trades} bank={data.viewer.seesBank} busy={busy} onClose={() => setAdding(false)} onSave={(i) => { void addVendor(i) }} />

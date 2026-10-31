@@ -30,6 +30,9 @@
 .nameRow { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-heading-h4); }
 .nameRow > :not(.name) { flex-shrink: 0; }
+/* (the restore 2026-10-31 — R-33) the tag reads "Not opened" now (the calm build's word for it, five letters longer than the mock's "New"): when the
+   name and the tag don't fit side by side the tag steps under the name, so the name is never cut for it (T-12) */
+.nameRow.nameRow { flex-wrap: wrap; row-gap: var(--om-spacing-1); }
 /* (leads on the move, P-13) the lead's age is a value: 14, never the canvas's 12 */
 .meta { display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 

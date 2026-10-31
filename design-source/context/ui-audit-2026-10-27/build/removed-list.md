@@ -1,5 +1,9 @@
 # What the calm UI build removed: the full list (for Vicky, 2026-10-30)
 
+> **Brought back, 2026-10-31 (REG-3444…3597).** His answer to this list: "bring back everything it had." Every row came back in today's words.
+> Two rows are held for his later decisions: R-190 (REG-3425) and R-226 (C-07). One row is back in part: R-280 (REG-3418's chip rule).
+> The touch note below is fixed: the house tooltip answers a tap. Record: `restore-2026-10-31/README.md`.
+
 Vicky, you asked for everything the calm UI build removed, apart from what you have already restored. This is that list.
 
 **What counts as removed:** you can no longer see it or press it anywhere, or you now reach it deeper than before. Deeper means

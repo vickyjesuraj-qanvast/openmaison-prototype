@@ -1,16 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Switch, Tag as TagChip } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { DemoNote } from '@/components/om/demo-note'
 import { MetaChip } from '@/components/om/meta-chip'
-import { Tooltip } from '@/components/om/tooltip'
-import { IconButton } from '@/components/om/icon-button'
-import { PortalMenu } from '@/components/om/portal-menu'
-import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { HowItWorks } from '@/app/settings/how-it-works'   // (the calm UI build 2026-10-27, T-05) the house fold for a card's own rules
 import { Chips } from '@/components/om/chips'
 import { StatTile } from '@/components/om/stat-tile'
 import { TextField } from '@/components/om/text-field'
@@ -38,30 +32,14 @@ type Arrival = { fileName: string; at: number; rows: number }
 /* (pending modules S37) the listing's own line is Company › Profile's, not a connection here */
 export type Simulated = Record<Exclude<SimulatedKey, 'listing' | 'qanvastAccount'>, boolean> & { calendar: boolean }   /* (pending modules S41b-5) Qanvast Ops › Lead credits · Reviews say their own line */
 const ALL_SIMULATED: Simulated = { qanvast: true, email: true, meta: true, gmail: true, xero: true, calendar: true }
-/* (the calm UI build 2026-10-27 — 5-16, T-05: no prototype talk on a studio's screen) a stand-in says so as one quiet "Demo" chip in its card's
-   title row; its sentence (lib/services/registry.ts) is the chip's tooltip and accessible name — a press or a key shows it too */
+/* (the restore 2026-10-31, R-262) a stand-in says so in its own line under the card's help again, at every width — the calm build's Demo chip
+   (the sentence its tooltip, which a finger never opened) went with it */
 function SimulatedLine({ k, on }: { k: Exclude<SimulatedKey, 'listing'>; on: boolean }) {
-  return on ? <DemoNote text={SIMULATED_WORDS[k]} testId={`int-simulated-${k}`} /> : null   // (the calm UI build 2026-10-27 — B1's request, 5-16) the house DemoNote, not a copy of it
+  return on ? <span className={styles.hint} data-testid={`int-simulated-${k}`}>{SIMULATED_WORDS[k]}</span> : null
 }
 /* (5-14 · W-336) one status word for "is it on": Connected (green) or Not connected */
 const Status = ({ on, n }: { on: boolean; n?: number }) => (on ? <MetaChip color="green">{n ? `Connected · ${n}` : 'Connected'}</MetaChip> : <MetaChip>Not connected</MetaChip>)
 
-/** (5-15) What a developer needs to wire another form tool to the link — the steps and the fields, in one place behind "For your developer". */
-const DEVELOPER_NOTE = 'Paste the link into your form or integration tool. Each submission is sent to it as a POST request with a JSON body, and the lead appears in Leads — unread, or in Review imported leads when its phone is already known. Accepted JSON fields: name, phone, email, budget, property_type, notes, source. Common aliases like full_name, mobile and message work too.'
-
-/** (5-15 · T-02) A link's ⋮ — Try it · Regenerate · Revoke; its one verb (Copy link) stays on the row. */
-function HookMenu({ label, items }: { label: string; items: { label: string; run: () => void; disabled?: boolean; tone?: 'danger' }[] }) {
-  const anchor = useRef<HTMLSpanElement>(null)
-  const [open, setOpen] = useState(false)
-  return (
-    <span ref={anchor}>
-      <Tooltip label="More" disabled={open}><IconButton icon="more_vert" label={label} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="webhook-more" /></Tooltip>
-      <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={label}>
-        {items.map((a) => <DropdownItem key={a.label} onSelect={() => { setOpen(false); a.run() }} disabled={a.disabled} tone={a.tone}>{a.label}</DropdownItem>)}
-      </PortalMenu>
-    </span>
-  )
-}
 
 /** (sweep S4 #25) A secret copied through the house hook: the button reads "Copied", and a failed copy says so — never the secret in a snackbar. */
 function CopyButton({ text, label, done, what, variant = 'text' }: { text: string; label: string; done: string; what: string; variant?: 'text' | 'outlined' }) {
@@ -189,17 +167,19 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
         <section className={styles.card} aria-labelledby="int-qanvast">
           <div className={styles.cardHead}>
             {/* (pending modules S37) the card follows the studio's listing on Qanvast — its one home is Company › Profile */}
-            <div className={styles.titleRow}><h2 id="int-qanvast" className={styles.cardTitle}>Qanvast</h2><Status on={qanvastListed} /><SimulatedLine k="qanvast" on={simulated.qanvast} /></div>
+            <div className={styles.titleRow}><h2 id="int-qanvast" className={styles.cardTitle}>Qanvast</h2><Status on={qanvastListed} /></div>
             {qanvastListed
               ? <p className={styles.cardHelp} data-testid="int-qanvast-help">{QANVAST_CONNECTION.listed.lead}<HelpLink href="/qanvast-ops">{QANVAST_CONNECTION.listed.returns}</HelpLink>{QANVAST_CONNECTION.listed.mid}<HelpLink href="/company/profile#qanvast" testId="int-qanvast-listing">{QANVAST_CONNECTION.listed.link}</HelpLink>{QANVAST_CONNECTION.listed.end}</p>
               : <p className={styles.cardHelp} data-testid="int-qanvast-help">{QANVAST_CONNECTION.notListed.lead}<HelpLink href="/company/profile#qanvast" testId="int-qanvast-listing">{QANVAST_CONNECTION.notListed.link}</HelpLink>{QANVAST_CONNECTION.notListed.end}</p>}
+            <SimulatedLine k="qanvast" on={simulated.qanvast} />
           </div>
         </section>
 
         <section id="email" className={styles.card} aria-labelledby="int-email" data-testid="int-email">
           <div className={styles.cardHead}>
-            <div className={styles.titleRow}><h2 id="int-email" className={styles.cardTitle}>Website form by email</h2><Status on /><SimulatedLine k="email" on={simulated.email} /></div>
+            <div className={styles.titleRow}><h2 id="int-email" className={styles.cardTitle}>Website form by email</h2><Status on /></div>
             <p className={styles.cardHelp}>Set your website form to email this address. Each enquiry becomes a lead with the source Website, unread until someone opens it. A phone number already on a lead goes to Review imported leads instead of a second lead.</p>
+            <SimulatedLine k="email" on={simulated.email} />
           </div>
           <div className={styles.row}>
             <code className={styles.address} data-testid="intake-address">{address}</code>
@@ -213,8 +193,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
 
         <section id="meta" className={styles.card} aria-labelledby="int-meta" data-testid="int-meta">
           <div className={styles.cardHead}>
-            <div className={styles.titleRow}><h2 id="int-meta" className={styles.cardTitle}>Meta Lead Ads</h2><Status on={capture.meta.connected} /><SimulatedLine k="meta" on={simulated.meta} /></div>
+            <div className={styles.titleRow}><h2 id="int-meta" className={styles.cardTitle}>Meta Lead Ads</h2><Status on={capture.meta.connected} /></div>
             <p className={styles.cardHelp}>Connect the Facebook page your ads run on, pick the lead forms, and every submission becomes a lead with the source Meta Ads. The form’s questions land in the lead’s fields as mapped below.</p>
+            <SimulatedLine k="meta" on={simulated.meta} />
           </div>
           {capture.meta.connected ? (
             <>
@@ -244,8 +225,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
             </>
           ) : (
             <div className={styles.row}>
-              {/* (5-14 · 5-16) the words first, Connect outlined at the card's right — the same place on every card; the stand-in is the Demo chip's */}
-              <span className={styles.rowWords}>{canManage ? 'Meta’s login opens to pick the page.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</span>
+              {/* (5-14) the words first, Connect outlined at the card's right — the same place on every card */}
+              {/* (the restore 2026-10-31, R-262) the stand-in said here again, as before the calm build */}
+              <span className={styles.rowWords}>{canManage ? 'The platform opens Meta’s login; the prototype connects a stand-in page.' : 'An Owner or an Admin connects the studio’s Facebook page.'}</span>
               {canManage ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="link" size={20} />} onPress={() => { void save({ meta: { ...capture.meta, connected: true, page: `${studioName.replace(/ Pte\.? Ltd\.?$/i, '')} · Facebook page` } }, 'Meta Lead Ads connected') }}>Connect a Facebook page</Button> : null}
             </div>
           )}
@@ -259,8 +241,15 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
                 the field keys) behind "For your developer" */}
             <div className={styles.titleRow}><h2 id="int-webhooks" className={styles.cardTitle}>Other forms (Zapier, Typeform…)</h2><Status on={activeHooks.length > 0} n={activeHooks.length} /></div>
             <p className={styles.cardHelp}>Connect any form tool: make a link, paste it into the tool, and each answer arrives as a lead.</p>
-            <HowItWorks label="For your developer" testId="webhooks-developer">{DEVELOPER_NOTE}</HowItWorks>
           </div>
+          {/* (the restore 2026-10-31, R-263) the three steps and the accepted fields on the card again (the calm build had folded them behind "For
+              your developer") — the first step names the button by its calm-build name, Make a link, and a URL is "the link" as the card says it */}
+          <ol className={styles.steps}>
+            <li>Make a link below and paste it into your form / integration tool.</li>
+            <li>When someone submits the form, a POST request is sent to the link.</li>
+            <li>The lead appears in your Leads page — unread, or in Review imported leads when the phone is already known.</li>
+          </ol>
+          <span className={styles.hint}>Accepted JSON fields: name, phone, email, budget, property_type, notes, source. Also accepts common aliases like full_name, mobile, message.</span>
           {canManage ? (
             <div className={styles.newHook} data-testid="new-webhook">
               <span className={styles.eyebrow}>New link</span>
@@ -298,12 +287,15 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
                   <div className={styles.row}>
                     {/* (sweep S4 #17) the URL carries the endpoint's secret token — only Owners and Admins are sent it, and only they copy it */}
                     {canManage && w.token ? <CopyButton text={webhookUrl(w.token)} label="Copy link" done="Link copied" what="link" /> : null}
-                    {/* (5-15 · T-02 · W-377) one verb on the row; Try it, Regenerate and Revoke in its ⋮ */}
-                    {canManage ? <HookMenu label={`More for ${w.label}`} items={[
-                      { label: busy === w.id ? 'Arriving…' : 'Try it', run: () => { void post(w) }, disabled: busy !== null },
-                      { label: 'Regenerate', run: () => setConfirm({ kind: 'regen', w }) },
-                      { label: 'Revoke', run: () => setConfirm({ kind: 'revoke', w }), tone: 'danger' },
-                    ]} /> : null}
+                    {/* (the restore 2026-10-31, R-264) Try it · Regenerate · Revoke on the row again (the calm build had put them in the link's ⋮) —
+                        (W-377) "Try it", the calm build's word for "Simulate a POST (demo)" */}
+                    {canManage ? (
+                      <>
+                        <Button appearance="text" iconStart={<Icon name="send" size={18} />} isDisabled={busy !== null} onPress={() => { void post(w) }}>{busy === w.id ? 'Arriving…' : 'Try it'}</Button>
+                        <Button appearance="text" iconStart={<Icon name="refresh" size={18} />} onPress={() => setConfirm({ kind: 'regen', w })}>Regenerate</Button>
+                        <Button appearance="text" iconStart={<Icon name="delete" size={18} />} onPress={() => setConfirm({ kind: 'revoke', w })}>Revoke</Button>
+                      </>
+                    ) : null}
                   </div>
                 </li>
               ))}
@@ -324,8 +316,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
         {/* (REG-612, parity Q-36 · I-10) Email lead sources — 1.0's Gmail ingestion as a stand-in: an inbox, the platforms to monitor, Sync now. */}
         <section id="gmail" className={styles.card} aria-labelledby="int-gmail" data-testid="int-gmail">
           <div className={styles.cardHead}>
-            <div className={styles.titleRow}><h2 id="int-gmail" className={styles.cardTitle}>Leads by email (Gmail)</h2><Status on={email.connected} /><SimulatedLine k="gmail" on={simulated.gmail} /></div>   {/* (W-180) */}
+            <div className={styles.titleRow}><h2 id="int-gmail" className={styles.cardTitle}>Leads by email (Gmail)</h2><Status on={email.connected} /></div>   {/* (W-180) */}
             <p className={styles.cardHelp}>Leads that arrive by email from the portals — Homereno, Houzz, Renopedia and more — are read and added to the listing with the portal as their source; a known phone waits in Review imported leads.</p>
+            <SimulatedLine k="gmail" on={simulated.gmail} />
           </div>
           {email.connected ? (
             <>
@@ -373,8 +366,9 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
         {xero ? (   /* (S44O — call C6) the books' card — not Marketing's */
         <section id="xero" className={styles.card} aria-labelledby="int-xero" data-testid="int-xero">
           <div className={styles.cardHead}>
-            <div className={styles.titleRow}><h2 id="int-xero" className={styles.cardTitle}>Xero</h2><Status on={xero.connected} /><SimulatedLine k="xero" on={simulated.xero} /></div>
+            <div className={styles.titleRow}><h2 id="int-xero" className={styles.cardTitle}>Xero</h2><Status on={xero.connected} /></div>
             <p className={styles.cardHelp}>The studio’s books pushed to Xero — clients and vendors as contacts, invoices sent, credit notes, the payments that count, supplier bills, approved expenses and payments out. Unapproved money is never pushed.{canManage ? <> The organisations, the accounts and tax codes and the sync log are in <HelpLink href="/company/finance/accounting" testId="int-xero-open">Finance › Xero</HelpLink>.</> : null}</p>
+            <SimulatedLine k="xero" on={simulated.xero} />
           </div>
           {xero.connected ? (
             <div className={styles.row}>

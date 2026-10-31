@@ -83,7 +83,8 @@
 .helloNeeds { font: var(--om-type-subtitle-l); color: var(--om-color-on-surface-default); white-space: nowrap; }   /* kept whole on a narrow line */
 .helloDate { white-space: nowrap; }
 /* (the close-out round 2026-10-31, dash-d1) the ghost's news on a line of its own where the page's line wrapped last time on a phone ("Saturday
-   31 October" over "· 4 new since Wednesday" — the day's name and the news's are as long as the day makes them) */
+   31 October" over "· 4 new since Wednesday" — the day's name and the news's are as long as the day makes them); (the restore 2026-10-31, R-06)
+   the count too, now that it is back on the line */
 @media (max-width: 767px) { .helloSinceWrap.helloSinceWrap { display: block; } }
 .helloEnd { display: flex; align-items: center; gap: var(--om-spacing-2); flex-shrink: 0; }
 @media (max-width: 1024px) { .helloTitle { font: var(--om-type-heading-h2); } }
@@ -94,10 +95,8 @@
   .helloNeeds { font: var(--om-type-subtitle-m); }
   .hello { align-items: flex-start; }
   .helloEnd { margin-left: auto; }
-  /* (the calm UI build 2026-10-27 — the audit's 1-28) the scope is the page ⋮'s now, so the ⋮ sits at the greeting's end, on its title's line —
-     never a row of its own */
-  .hello { flex-wrap: nowrap; }
-  .helloText.helloText { flex: 1 1 0; }
+  /* (the restore 2026-10-31 — R-03) Whole studio · Just me and the page's ⋮ take their own row under the greeting again, at its end (the calm
+     UI build had moved the scope into the ⋮ and kept the ⋮ on the title's line) */
 }
 /* Since you were last here — the line's one link (the design system's Link, in the line's own type), kept whole on its line where it fits (a
    narrow screen takes it to the next line as one); on touch its press reaches the house 44 above and below the words without moving them */

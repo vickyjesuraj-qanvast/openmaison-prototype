@@ -79,7 +79,8 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
       ) : (
         <>
           <div className={styles.toolbar} data-rows={asRows || undefined}>
-            {asRows ? null : <div className={styles.toolStart}><Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="icon" /><Slot kind="icon" /></div>}
+            {/* (the restore 2026-10-31, R-127) Weeks · Months, Today, full screen — no "?" (the legend is under the chart again) */}
+            {asRows ? null : <div className={styles.toolStart}><Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="icon" /></div>}
             <div className={styles.toolEnd}>{share ? <Slot kind="btn" w={140} /> : null}<span className={styles.toolActs}><Slot kind="btn" w={140} /><Slot kind="icon" /></span></div>
           </div>
           {asRows ? phoneRows : (
@@ -100,6 +101,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
             </div>
           </section>
           )}
+          {asRows ? null : <div className={styles.legend}><Line w="72%" lh={20} h={10} /></div>}   {/* (the restore 2026-10-31, R-127) the legend under the chart */}
         </>
       )}
     </div>

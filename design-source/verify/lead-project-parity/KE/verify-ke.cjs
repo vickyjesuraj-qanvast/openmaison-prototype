@@ -9,7 +9,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const [DB, dirArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'shots')
@@ -122,8 +122,8 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFull
     ok(/stay here until they are deleted forever|Restore brings back/.test(await p.locator('[data-testid="deleted-projects-banner"]').innerText()) /* (the calm UI build 2026-10-27, a deliberate change) B3 3-47: the banner is one line under the title */, 'the retention banner on top, with the project’s own rule')
     const restore = p.locator('[data-testid="deleted-project"]').first().locator('[data-testid="deleted-project-restore"]')
     ok(/link/.test((await restore.getAttribute('class')) ?? ''), 'Restore is the Deleted Leads sheet’s text link')
-    /* (the calm UI build 2026-10-27, a deliberate change) B3 3-47: "Deleted projects" says what it is in its one line — the note under the table went (T-04) */
-    ok(await p.locator('[role="dialog"][aria-label="Deleted projects"]').count() === 1 && await p.locator('[role="dialog"][aria-label="Deleted projects"]').getByText(/^Note:/).count() === 0, 'the note under the table')
+    /* (the restore 2026-10-31, a deliberate change) the note under the table is back (the calm build's 3-47 had taken it off) — the reference rule, in the sheet's today's title */
+    ok(/^Note: Deleted projects are hidden/.test(await p.locator('[role="dialog"][aria-label="Deleted projects"]').getByText(/^Note:/).first().innerText().catch(() => '')), 'the note under the table')
     await p.screenshot({ path: path.join(dir, 'ke-deleted-projects-1440.png') })
     await p.keyboard.press('Escape'); await p.waitForTimeout(400)
     await go('/leads')
@@ -148,7 +148,7 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFull
     await p.screenshot({ path: path.join(dir, 'ke-settings-projects-1440.png') })
     await go('/settings?section=studio')
     await openRoles(p)   // (the calm UI build 2026-10-27, a deliberate change) — its rowgroups are the drawer's list
-    const groups = await p.locator('[data-testid="studio-roles-list"] [role="rowgroup"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    const groups = await p.locator('[data-testid="studio-roles"] [role="rowgroup"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))   // (the restore 2026-10-31, a deliberate change) R-290: the table is the card's on the page again
     ok(groups[0] === 'Studio' && groups[1] === 'Leads' && groups[2] === 'Projects', `grouped by area in Settings’ order (${groups.join(' · ')})`)
     const inGroup = async (g, k) => (await p.locator(`[data-testid="may-group-${g}"] [data-testid="may-${k}"]`).count()) === 1
     ok(await inGroup('leads', 'see') && await inGroup('projects', 'project-see'), '“See a lead” under Leads, “See a project” under Projects')

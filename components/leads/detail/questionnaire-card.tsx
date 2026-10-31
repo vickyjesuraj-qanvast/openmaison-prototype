@@ -5,7 +5,7 @@
 // `lead_questionnaires` table it used to borrow. Type-only import, as every other client reader of that module.
 import type { QuestionnaireSummary } from '@/lib/leads/detail'
 import { displayDate } from '@/lib/format'
-import { answeredLine, clientFirst } from '@/lib/leads/question-model'
+import { clientFirst } from '@/lib/leads/question-model'
 import { HelpLink } from '@/components/company/help-link'
 import { Card, CardEmpty } from './card'
 import styles from './questionnaire-card.module.css'
@@ -14,9 +14,9 @@ import styles from './questionnaire-card.module.css'
  * QUESTIONNAIRE card (858:25077 · empty 858:24219): answered / total progress with client · studio counts.
  * Spec: design-source/context/lead-overview/05-*.txt. The empty state's Add Question went with REG-246 —
  * questions are studio-level setup, not added from a lead.
- * (the calm UI build 2026-10-27 — 2-18 · W-065 · W-008 · W-330, a deliberate change of the mock's three lines) One line, the tab's summary's
- * own — "7 of 11 answered · none by Olivia yet" — under the track; the head's link asks the client by name ("Ask Olivia"); the title in the
- * house head's sentence case. `client` = the lead's name (its first word is used); `setUpHref` = Company › Questionnaire for whoever may set
+ * (the calm UI build 2026-10-27 — W-008 · W-330) the head's link asks the client by name ("Ask Olivia"); the title in the house head's sentence
+ * case. (the restore 2026-10-31 — R-60) the mock's three lines are back — "Total questions answered n / N", the track, "Client answered · Studio
+ * answered" — and the calm build's one line in their place went. `client` = the lead's name (its first word is used); `setUpHref` = Company › Questionnaire for whoever may set
  * the questions up — the empty card then links there.
  */
 export function QuestionnaireCard({ q, onAsk, onOpenTab, client = '', setUpHref = null }: {
@@ -44,9 +44,16 @@ export function QuestionnaireCard({ q, onAsk, onOpenTab, client = '', setUpHref 
       {q ? (
         <div className={styles.body}>
           <div className={styles.group}>
-            <p className={styles.line} data-testid="questionnaire-line">{answeredLine(q, first)}</p>
-            <div className={styles.track} aria-hidden>
+            <div className={styles.row}>
+              <span className={styles.label}>Total questions answered</span>
+              <span className={styles.count}>{`${answered} / ${q.total}`}</span>
+            </div>
+            <div className={styles.track}>
               <div className={styles.bar} style={{ width: `${pct}%` }} />
+            </div>
+            <div className={styles.legend}>
+              <span>{`Client answered: ${q.clientAnswered}`}</span>
+              <span>{`Studio answered: ${q.studioAnswered}`}</span>
             </div>
             {/* (REG-609, parity Q-22) The ask is a record now — the portal link's stamp. */}
             {q.askedAt ? <span className={styles.asked} data-testid="asked-on">{`${first || 'The client'} was asked on ${displayDate(q.askedAt)}`}</span> : null}

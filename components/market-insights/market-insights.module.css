@@ -9,11 +9,10 @@
 
 /* the page under the L1 header: 24 in, the bar · the note · the featured article · the cards 24 apart */
 .content { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); padding-bottom: var(--fab-clearance); min-width: 0; }
-/* (the calm UI build 2026-10-27, 6-27) the bar: the Category scope pill at the left (one choice — a pill, as the Marketplace's), the search at
-   the right */
+/* (the restore 2026-10-31, R-332) the bar: the categories' chips with their counts on a rail at the left, the search at the right */
 .bar { composes: bar from '../om/tab-toolbar.module.css'; }
 .views { flex: 1; min-width: 0; display: flex; align-items: center; }
-.pillAnchor { position: relative; display: inline-flex; }
+.rail { min-width: 0; max-width: 100%; }
 .tools { composes: actions from '../om/tab-toolbar.module.css'; }
 .note { composes: note from '../company/read-only-note.module.css'; }
 
@@ -66,10 +65,11 @@
 /* ── Show more, the source line ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .more { display: flex; flex-direction: column; align-items: center; gap: var(--om-spacing-3); }
 .moreCount { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (the restore 2026-10-31, R-334) where the articles come from, a line under the list */
+.source { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); text-align: center; }
 
 /* (REG-375) the open search takes the row's room on a narrow bar; the categories step aside for it, as a section title does */
 @media (max-width: 1024px) {
-  .ghostCat.ghostCat { width: 72px; }   /* the ghost's Category pill at its short "All ▾" */
   .bar:has([data-om-search-open]) .views { display: none; }
   .bar { flex-wrap: nowrap; }
   .featuredText { padding: var(--om-spacing-6); }

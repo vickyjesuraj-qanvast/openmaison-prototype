@@ -114,10 +114,9 @@ export function parseCopilotSettings(v: unknown): CopilotSettings {
 export const DISCLOSURE = 'I’m using an assistant in our meeting to help me give you the best ideas. It follows what we discuss and suggests things to me. What we say stays with our studio — it’s only used for this meeting and never shared with anyone else.'
 export const consentLabel = (client: string) => `I’ve told ${client} about Meeting Copilot`
 export const RECORDING_CONSENT = 'Everyone in the meeting agreed to it being recorded and read'
-/** The prototype's honest line where 1.0 listened (Deepgram) — (the calm UI build 2026-10-27, 2-09 · W-542) the meeting says what to do in one line,
-    and the prototype's note sits behind its "?" (LISTENING_PROTOTYPE_NOTE), never on the studio's page. */
-export const LISTENING_STAND_IN = 'Type or paste what’s said — Meeting Copilot reads it as you go.'
-export const LISTENING_PROTOTYPE_NOTE = 'Listening isn’t connected in this prototype — type what’s said, or paste a transcript.'
+/** The prototype's honest line where 1.0 listened (Deepgram) — shown in the meeting, never hidden. (the restore 2026-10-31, R-73) the line is back
+    in place as it was — the calm build had shortened it and put the prototype's note behind a "?" (touch showed nothing); today's name for the tool. */
+export const LISTENING_STAND_IN = 'Listening isn’t connected in this prototype — type what’s said, or paste a transcript. Meeting Copilot reads it as you go.'
 export const TRANSCRIBE_STAND_IN = 'Turning a recording into words isn’t connected in this prototype. The recording is kept in Files — paste its transcript or your notes to make the summary.'
 /** (pending modules S34) A build whose server has a transcriber plugged in (lib/meetings/transcribe.ts) — the write-up dialog then takes a
     recording without notes and drops the stand-in's line. Inlined at build time; off on the prototype. */

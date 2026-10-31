@@ -139,13 +139,14 @@ const openEditor = async (page, id) => { await page.goto(`${BASE}/contracts/${id
     // (REG-780, UX audit C2) the quote it names must not be a Draft under required approval — approved (idempotent with the step above)
     sql(`update quotes set status='Approved' where id=(select from_quote_id from contracts where id='${OLIVIA}')`)
     await openEditor(page, OLIVIA)
-    await page.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await page.getByRole('menuitem', { name: 'Reminders…' }).click(); await page.waitForTimeout(400)   // (the calm UI build 2026-10-27, a deliberate change) 4-18 · W-120: the bell is the ⋮'s Reminders…
+    await page.getByTestId('contract-header').getByRole('button', { name: 'Reminders', exact: true }).click(); await page.waitForTimeout(400)   // (the restore 2026-10-31, a deliberate change) R-204: the header's bell is back (W-120's name "Reminders")
     await page.getByRole('switch', { name: 'Remind me to follow up' }).or(page.getByLabel('Remind me to follow up')).first().click({ force: true })
     await page.getByRole('switch', { name: 'Remind me to thank the client' }).or(page.getByLabel('Remind me to thank the client')).first().click({ force: true })
     await page.waitForTimeout(800); await page.keyboard.press('Escape')
     ok('both switches are on', sql(`select reminders || thank_you from contracts where id='${OLIVIA}'`) === '11')
+    ok('the header bell is lit while a reminder is on', (await page.getByTestId('contract-header').getByRole('button', { name: 'Reminders', exact: true }).getAttribute('data-selected')) !== null)   // (the restore 2026-10-31, a deliberate change) R-204: lit while on
     // (REG-786, UX audit C8) a Draft's copy icon says it sends: "Copy link — marks it Sent"
-    await page.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await page.getByRole('menuitem', { name: 'Copy signing link' }).click(); await snack(page, 'waiting for signature now')   // (the calm UI build 2026-10-27, a deliberate change) 4-18 · W-156 · W-363; await page.waitForTimeout(1200)
+    await page.getByRole('button', { name: 'Copy link — marks it Waiting for signature' }).click(); await snack(page, 'waiting for signature now')   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back (W-363's words); await page.waitForTimeout(1200)
     ok('a follow-up task, three days out, on the contract', sql(`select count(*) from lead_tasks where contract_id='${OLIVIA}' and kind='Follow-up' and done=0 and due_at between strftime('%s','now','+2 days') and strftime('%s','now','+4 days')`) === '1')
     ok('the studio heard it went out', Number(sql(`select count(*) from notifications where kind='contract_sent'`)) > before)
     await openEditor(page, OLIVIA)

@@ -109,11 +109,11 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
     /* (the calm pass 2026-10-26, a deliberate change — lane C3) the count sits beside the card's title in the frame's own head (`<card>-count`),
        no longer the house card's meta */
     const headMeta = Number((await needsCard(p).getByTestId('needs-count').first().innerText().catch(() => '0')).replace(/[^0-9]/g, '') || 0)
-    /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-18 · T-01) the count is said once, in the card's head — the line keeps it for a screen reader ("n need your attention" ·
-       "You’re all caught up") */
-    const hidden = await p.getByTestId('greeting-needs').textContent().catch(() => '')
-    const said = /(\d+) needs? your attention/.exec(hidden ?? '')?.[1]
-    ok(said ? Number(said) === headMeta : headMeta === 0 && /You’re all caught up/.test(hidden ?? ''), `the line says Needs your attention’s own count, to a screen reader (${said ?? 'nothing'} = ${headMeta})`)
+    /* (the restore 2026-10-31, a deliberate change — R-06) the line says the count again, in ink — in the calm UI build's words ("n need your
+       attention" · "You’re all caught up") */
+    const inLine = await p.getByTestId('greeting-needs').innerText().catch(() => '')
+    const said = /(\d+) needs? your attention/.exec(inLine ?? '')?.[1]
+    ok(await p.getByTestId('greeting-needs').isVisible() && (said ? Number(said) === headMeta : headMeta === 0 && /You’re all caught up/.test(inLine ?? '')), `the line says Needs your attention’s own count, in ink (${said ?? 'nothing'} = ${headMeta})`)
     await shot(p, '01-dane-1440')
     /* (Dashboard redesign 2026-10-26, a deliberate change — his P-01 · Q-02) the brief's Ask box became Maison AI docked at the page's foot: the
        question asked there is answered above the field and kept in Recent; "What did I miss?" is asked in it (the Since chips say what is new) */

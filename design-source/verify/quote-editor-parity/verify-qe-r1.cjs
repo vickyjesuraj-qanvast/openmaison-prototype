@@ -14,7 +14,7 @@ async function ready(page) { await page.waitForLoadState('networkidle').catch(()
 async function snack(page, text, timeout = 6000) { await page.getByText(text, { exact: false }).first().waitFor({ timeout }) }
 const row = (page, id) => page.locator(`[data-item-id="${id}"]`).first()
 async function drawerSwitch(page, label, on) {
-  await page.getByRole('button', { name: 'More options for Items' }).first().click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Column settings' }).click()   // (the calm UI build 2026-10-27, a deliberate change) 4-03: Column settings is the Items ⋮'s row
+  await page.getByRole('button', { name: 'Column settings' }).first().click()   // (the restore 2026-10-31, a deliberate change) R-165: Column settings is the toolbar's tune again
   const sw = page.getByRole('switch', { name: `Show ${label} column` }).first()
   await sw.waitFor()
   if ((await sw.isChecked()) !== on) await sw.locator('xpath=ancestor::label[1]').click().catch(async () => { await sw.click({ force: true }) })
@@ -35,6 +35,33 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
   const shot = (n) => page.screenshot({ path: `${S}/shots-qe/${n}.png` })
 
   await page.goto(`${BASE}/quotes/${OM1}`); await page.locator('#section-items').waitFor(); await ready(page)
+
+  /* (the restore 2026-10-31) what the calm UI build had taken off the editor's desk, back where it was (R-164 … R-191 — removed-list.md) */
+  await step('the restore 2026-10-31: the editor at rest, as before the calm UI build', async () => {
+    const head = page.locator('header').first()
+    ok('R-183 · R-184: the header carries the Client view eye and the Comments icon at rest', await head.getByRole('button', { name: 'Client view', exact: true }).isVisible() && await head.getByRole('button', { name: 'Comments', exact: true }).isVisible())
+    ok('R-185: the state is a tag in the title row', /\bdraft\b/i.test(await head.locator('[class*="chips"]').first().innerText()))
+    await head.getByRole('button', { name: 'More options', exact: true }).click(); await page.waitForTimeout(300)
+    const rows = (await page.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0])
+    ok('…and the header ⋮ no longer repeats them on the desk', !rows.includes('Comments') && !rows.some((r) => /^Client view/.test(r)) && rows.includes('Edit template'), rows.join(' · '))
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300)
+    const card = page.getByTestId('template-card'), cardText = await card.innerText()
+    ok('R-188: the Template card says what the template started the quote with', /By trade|Your own sections/.test(cardText) && /Valid for \d+ days/.test(cardText) && /Starts with /.test(cardText), cardText.replace(/\s+/g, ' ').slice(0, 160))
+    ok('R-186 · R-187: …with Change · Edit template · Save as new template', await card.getByRole('button', { name: 'Change', exact: true }).count() === 1 && await card.getByRole('button', { name: /^Edit template/ }).count() === 1 && await card.getByRole('button', { name: 'Save as new template' }).count() === 1)
+    const items = page.locator('#section-items')
+    await items.scrollIntoViewIfNeeded()
+    const tools = ['Undo', 'Redo', 'Column settings', 'Row density', 'Maison AI', 'Expand']
+    const seen = await Promise.all(tools.map((n) => items.getByRole('button', { name: n, exact: true }).first().isVisible().catch(() => false)))
+    ok('R-164 … R-170: the Items toolbar at rest — Undo · Redo · Column settings · Row density · View by · Maison AI · Expand', seen.every(Boolean) && await items.getByRole('button', { name: /^View by: / }).isVisible() && await items.getByTestId('toolbar-fold').evaluate((el) => el.tagName === 'BUTTON'), tools.filter((_, i) => !seen[i]).join(' · ') || 'all there')
+    ok('…and no Items ⋮ on the desk (every row it held is at rest)', await items.getByRole('button', { name: 'More options for Items' }).count() === 0)
+    ok('R-177: every section row wears its Section tag', await items.locator('[role="row"][data-group]').count() > 0 && await items.locator('[role="row"][data-group]').filter({ hasText: /SECTION|Section/ }).count() === await items.locator('[role="row"][data-group]').count())
+    ok('R-171: the "Price book" link under the table', await items.getByRole('button', { name: 'Price book', exact: true }).isVisible())
+    const totals = await page.getByTestId('quote-totals').innerText()
+    ok('R-172 · R-173 · R-174: the totals card — Discount, Additional discount, Round prices beside Total', /Discount\s*S\$/.test(totals) && /Additional discount/.test(totals) && await page.getByTestId('quote-totals').getByRole('button', { name: 'Round prices' }).count() === 1, totals.replace(/\s+/g, ' ').slice(0, 140))
+    ok('R-181: By trade says what the bars are', /By trade\s*·\s*\d+\s*·\s*share of the subtotal/i.test(await page.getByTestId('items-by-category').innerText()))
+    const sumCells = await page.getByRole('row', { name: 'Sum' }).locator('[role="cell"]').allInnerTexts()
+    ok('R-182: the sum row adds the quantities whatever their units', sumCells.some((t) => /^\d[\d,.]*$/.test(t.trim())), sumCells.filter((t) => t.trim()).join(' | '))
+  })
 
   await step('columns: Vendor/Sub and Website Link switch on (no coming soon)', async () => {
     await drawerSwitch(page, 'Vendor', true)   // (the calm UI build 2026-10-27, a deliberate change) W-422
@@ -150,7 +177,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     ok('the owner has the Share · Margin chips', await chips.isVisible())
     await chips.getByRole('radio', { name: 'Margin' }).click(); await page.waitForTimeout(300)
     const meta = await box.innerText()
-    ok('the head says what the margin is', /before the quote’s discounts/.test(meta))   // (the calm UI build 2026-10-27, a deliberate change) W-129: “By trade · before the quote’s discounts”
+    ok('the head says what the margin is', /margin before the quote’s discounts/.test(meta))   // (the restore 2026-10-31, a deliberate change) R-181: the head says what the bars are
     // Carpentry by the lines as stored now (own category on every line): the maths' rule.
     const rows = sql(`select qty, cost_minor, markup_minor, discount_pct, rebate_minor, ifnull(print_as,''), optional, status from quote_items where quote_id='${OM1}' and kind='item' and category='Carpentry'`).split('\n').filter(Boolean).map((l) => l.split('|'))
     let rev = 0, cost = 0
@@ -174,7 +201,7 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     await qty.click(); await qty.fill('47'); await qty.press('Tab')
     await waitSave(page)
     ok('the edit landed', sql(`select qty from quote_items where id='${L.elec}'`) === '47.0')
-    await page.locator('#section-items').getByRole('button', { name: 'More options for Items' }).click(); await page.waitForTimeout(300); await page.getByRole('menuitem', { name: 'Undo' }).click()   // (the calm UI build 2026-10-27, a deliberate change) 4-03: Undo is the Items ⋮'s row (⌘Z unchanged)
+    await page.getByRole('button', { name: 'Undo', exact: true }).first().click()   // (the restore 2026-10-31, a deliberate change) R-164
     await page.waitForTimeout(2500)
     const q = sql(`select qty from quote_items where id='${L.elec}'`)
     const one = sql(`select print_one_line from quote_items where id='${L.bath}'`)

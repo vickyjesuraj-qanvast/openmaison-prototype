@@ -41,7 +41,8 @@ function Bar({ bar, title, words, head, children }: { bar: string | undefined; t
 
 const TASK_W = [180, 140, 210, 160, 190, 120]
 /** (T5 · T4) The /tasks to-do chips as the demo studio's All Tasks draws them: "Overdue · n" · "Due today · n" · "Unassigned · n" — after
-    (REG-1359, the gaps build's C-16) the "Whose tasks" switch All · Leads · Projects, 211 at a desk, in the scope's sheet on a phone. */
+    (REG-1359, the gaps build's C-16) the "Whose tasks" switch All · Leads · Projects, 208 at a desk and a tablet (measured 2026-10-31), in the
+    scope's sheet on a phone. */
 const TODO_W = [138, 122, 167]   // (the calm UI build 2026-10-27) "Overdue · n" · "Today · nn" · "Unassigned · nn", as the demo's /tasks draws them 
 
 /** The lead's Tasks tab — or (`studio`) the rail's Tasks page body: the scope chip in the title's place, no Add Task (it is the header's), and
@@ -52,21 +53,23 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
   return (
     <>
       {studio ? (
-        /* (the calm UI build) the Leads · Projects switch rides in the scope's menu now — no slot of its own (`sources` kept for the callers).
+        /* (the restore 2026-10-31, R-89) the Leads · Projects switch beside the pill again at a desk and a tablet — 8 after it (Dane's Tasks review,
+           change 1: `.sourceGhost`), in the scope's sheet on a phone (no slot there).
            (Dane's Tasks review, merged 2026-10-28 — change 4) the chips' row is `data-spelled` as the page's is on a phone and a touch tablet: one
            row that swipes, at the chips' word widths (tasks-toolbar.module.css `.todoGhost`) */
-        <div className={tasksBar.bar} data-sources={sources || undefined}><span className={tasksBar.scopeWrap}><Slot kind="btn" w={145} /><span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={tasksBar.todoGhost} />)}</span></span><span style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /></span></div>
+        <div className={tasksBar.bar} data-sources={sources || undefined}><span className={tasksBar.scopeWrap}><Slot kind="btn" w={145} />{sources ? <Slot kind="btn" w={208} desk className={tasksBar.sourceGhost} /> : null}<span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={tasksBar.todoGhost} />)}</span></span><span style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /></span></div>
       ) : <Bar bar={tasksBar.bar} title={tasksBar.title} words="All tasks" head={title}><Slot kind="btnFold" w={119} /><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>}
-      {/* (the calm UI build 2026-10-27 — 1-07 · 2-19; the foot "+ New task" row back, Vicky 2026-10-29) Status rests in Column settings; /tasks opens on Title · For ·
-          Members · Due (Creator and Tags in Column settings) */}
+      {/* (the restore 2026-10-31 — R-90 · R-91 · R-92; the foot "+ New task" row back, Vicky 2026-10-29) every column at a desk again: Creator,
+          Status and Tags on the lead's tab, a project's and /tasks */}
       <GhostTable className={tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} cols={[
         { basis: 56, head: null, cell: { slot: 'check' } },
         { basis: 450, grow: 1, head: 32, cell: (r) => ({ node: <><Bone w={18} h={18} r="50%" /><Line w={cycle(TASK_W, r)} lh={20} h={12} /></> }) },
         ...(studio ? [{ basis: 200, head: 36, cell: (r: number) => cycle([88, 72, 96, 80, 104], r) }] : []),
         { basis: 160, head: 56, cell: { slot: 'avatar' } },
-        ...(studio ? [] : [{ basis: 160, head: 52, cell: { node: <><Slot kind="avatar" /><Line w={40} lh={20} h={12} /></> } }]),
+        { basis: 160, head: 52, cell: { node: <><Slot kind="avatar" /><Line w={40} lh={20} h={12} /></> } },
         { basis: 240, head: 60, cell: 64 },   /* (Dane UAT 5.13) the Due column's day and time (tasks-table TASK_COLUMN_DEFS) */
-        ...(studio ? [] : [{ basis: 191, head: 36, cell: 72 }]),
+        { basis: 118, head: 48, cell: { slot: 'chip', w: 44 } },
+        { basis: 191, head: 36, cell: 72 },
       ]} />
       {/* (Leads on the move, L4 — C-07) a touch tablet: Title · (For) · Members · Due date · (Status) and the frozen ⋮, the quick add at the foot */}
       <GhostTable className={tasksTable.ghostTablet} head={56} row={48} rows={rows} cols={[
@@ -75,6 +78,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
         ...(studio ? [{ basis: 160, head: 24, cell: (r: number) => cycle([88, 72, 96, 80, 104], r) }] : []),
         { basis: 104, head: 56, cell: { slot: 'avatar' } },
         { basis: 176, head: 60, cell: 112 },
+        ...(studio ? [] : [{ basis: 116, head: 48, cell: { slot: 'chip' as const, w: 44 } }]),   /* (the restore 2026-10-31, R-90) Status on a lead's / project's tablet */
         { basis: 48, head: null, cell: null },
       ]} />
       {/* (L4 — P-10) a phone: the cards — the 44 ring, the name, the due line — then the quick add */}
@@ -105,10 +109,10 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
   return (
     <>
       {/* (the calm UI build 2026-10-27 — B4's request) the lead's tab: "All quotes" and "New quote" (105, was Create Quote's 122). Tools › Quotes
-          (`studio`): the page header carries New quote at a desk and a tablet (list-ghosts' QuotesListGhost) — the toolbar keeps an empty title slot
-          and only a phone's glyph, as quotes-toolbar.tsx `createInHeader` draws it */}
+          (`studio`): the page header carries New quote at a desk and a tablet (list-ghosts' QuotesListGhost) — the toolbar keeps only a phone's glyph,
+          as quotes-toolbar.tsx `createInHeader` draws it. (the restore 2026-10-31 — RS4a's R-199) its "All quotes" title is back, on both */}
       <div className={quotesBar.bar}>
-        {studio ? <span className={quotesBar.title} /> : <Words as="h2" className={quotesBar.title}>All quotes</Words>}
+        <Words as="h2" className={quotesBar.title}>All quotes</Words>
         {todos.length ? <span className={quotesBar.todos}>{todos.map((w, i) => <Slot key={i} kind="btn" w={w} />)}</span> : null}
         <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{studio ? <Slot kind="icon" className={phoneOnly} /> : <Slot kind="btnFold" w={105} />}<Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></span>
       </div>
@@ -181,7 +185,7 @@ export function NotesTabGhost({ title }: { title?: ReactNode } = {}) {
         {title ?? <Words as="h2" className={notesBar.title}>All notes &amp; logs</Words>}
         <span className={notesBar.right}><Slot kind="btnFold" w={122} /><Slot kind="search" /></span>   {/* (the calm UI build) "New note ▾" */}
       </div>
-      <div className={notes.card}>   {/* (the calm UI build — 2-46) the phone's composer is closed at rest: no composer in the ghost */}
+      <div className={notes.card} data-composer="">   {/* (the restore 2026-10-31 — R-63) the phone's composer docked at rest again, as the page draws it */}
         <div className={notes.list}>
           <div className={notesList.column}>
             <div className={notesList.head}><span className={notesList.chips}>{[39, 74, 111].map((w, i) => <Slot key={i} kind="pill" w={w} style={{ height: 36 }} />)}</span></div>
@@ -201,6 +205,7 @@ export function NotesTabGhost({ title }: { title?: ReactNode } = {}) {
             </div>
           </div>
         </div>
+        <div className={notes.composer}><div className={notes.ghostComposerBody}><Line w={120} lh={20} h={12} /><Line w="70%" lh={20} h={10} /></div><div className={notes.ghostComposerFoot}><Line w={96} lh={24} h={16} /><Slot kind="btn" w={64} /></div></div>
       </div>
     </>
   )
@@ -306,7 +311,8 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
         { basis: 180, head: 44, cell: 72 },
         { basis: 120, head: 48, cell: { slot: 'avatar' } },
         { basis: 168, head: 46, cell: (r) => (cycle([1, 0, 1, 0], r) ? [cycle([32, 60], r), 128] : cycle([60, 32, 64], r)) },
-        { basis: ACTIONS_TRAIL.kebab, head: null, cell: null },   // (S42 audit C-19) the row's parked ⋮ — (the calm UI build — 2-20) Deal score rests in Column settings, no Open beside the ⋮
+        { basis: 128, head: 76, cell: (r) => (cycle([1, 0, 1, 0], r) ? cycle([72, 64], r) : null) },   // (the restore 2026-10-31, R-68) Deal score on again — "Maybe · 57", none a quiet cell
+        { basis: ACTIONS_TRAIL.pair, head: null, cell: null },   // (S42 audit C-19) the row's parked actions (meetings-table.tsx's trail) — (the restore 2026-10-31, R-69) Open beside the ⋮ again
       ]} />
     </>
   )
@@ -321,7 +327,7 @@ function MeetingsFirstGhost() {
     <div className={emptyStyles.empty} data-tone="first" aria-hidden>
       <span className={emptyStyles.glyph}><Bone w={40} h={40} r="50%" /></span>
       <Words as="h3" className={emptyStyles.title}>No meetings yet</Words>
-      <Words as="p" className={emptyStyles.help}>Plan one and Meeting Copilot keeps the notes.</Words>
+      <Words as="p" className={emptyStyles.help}>Plan the meeting, and in it Meeting Copilot keeps the checklist, the tips and the rough estimate — then makes the summary: what they want, the next steps and the message to send.</Words>
       <span className={emptyStyles.actions}><Bone w={158} h={36} r={4} /><Bone w={190} h={36} r={4} /><Bone w={178} h={36} r={4} /></span>
     </div>
   )

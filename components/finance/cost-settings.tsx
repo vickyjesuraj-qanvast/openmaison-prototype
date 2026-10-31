@@ -86,7 +86,7 @@ export function CostSettings({ rules, canManage }: { rules: CostRules; canManage
       <div className={s.setting} id="cost-settings" data-testid="cost-settings">
         <div className={s.settingHead}>
           <span className={s.settingTitle}>Costs</span>
-          <span className={s.settingHelp}>When POs, expenses and bills need an Owner’s or an Admin’s approval, and when vendors are paid.</span>   {/* (the calm UI build, 5-34 · T-05) one sentence — POs' numbers are the Document numbers card's own row, above */}
+          <span className={s.settingHelp}>When POs, expenses and bills need an Owner’s or an Admin’s approval, and when vendors are paid. POs are numbered under Document numbers, above.</span>   {/* (the calm UI build, 5-34 · T-05) · (the restore 2026-10-31, R-287) where POs are numbered, said again */}
         </div>
         <div className={`${s.eventTable} ${u.table}`} role="table" aria-label="Cost approvals" data-card-table="">
           <div className={s.eventHead} role="row"><span role="columnheader">Rule</span><span role="columnheader">Who approves</span><span role="columnheader" className={s.eventCol}>On</span></div>

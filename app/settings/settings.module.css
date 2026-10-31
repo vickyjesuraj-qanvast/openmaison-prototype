@@ -116,11 +116,10 @@
 
 /* (REG-645, settings parity Q-01 · Q-03 · Q-04 · Q-08) A module's head: the read-only line, the Company pages that hold its records; the
    Studio module's cards — the team by role, the issuing entities and Who may do what on the event table. */
-/* (the calm UI build 2026-10-27, 5-17) A module's last line — *Related:* and its doors (ModuleRelated): the house text links in one wrapping
-   line, each group inline so a door's wrapper keeps its box (the probes' and the key layer's handles), 44 under a finger (HelpLink standalone) */
-.related { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-4); padding-top: var(--om-spacing-2); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
-.relatedWords { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
-.relatedGroup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-4); min-width: 0; }
+.moduleLinks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--om-spacing-1); margin-top: var(--om-spacing-1); }
+.moduleLinks > span:first-child { margin-right: var(--om-spacing-1); }
+.moduleLinks + .moduleLinks { margin-top: 0; }   /* (pending modules S46C · M2) Your profile's line right under the Kept in Company links */
+/* (the restore 2026-10-31, R-292 · R-293) the head's doors are back under the title; the calm build's *Related:* line at the module's end is gone */
 .settingHeadRow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--om-spacing-4); }
 .settingHeadRow > .settingHead { flex: 1 1 320px; min-width: 0; }
 /* (responsive audit 2026-10-23, W4-01) A phone: the head's button keeps to the card — "Change in Default Quote PDF › New quotes" ran 60px

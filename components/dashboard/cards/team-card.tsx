@@ -24,10 +24,10 @@ export function TeamCard({ data }: { data: TeamData | null }) {
   const shown = more ? data.lines : data.lines.slice(0, TEAM_SHOWN)
   const hidden = data.lines.length - shown.length
   return (
-    /* (the calm UI build 2026-10-27 — the audit's 1-33) "Team workload" (was "Team load"); the head's "projects / capacity" key went — each row's
-       figure says it in words ("2 of 3 projects"). `team-legend` stays on the card's key for a screen reader. */
+    /* (the calm UI build 2026-10-27 — the audit's 1-33) "Team workload" (was "Team load"); (the restore 2026-10-31 — R-08) the head's
+       "projects / capacity" key is back, as the calm pass had it (the build had left it to a screen reader) */
     <CardFrame card="team" title={CARD_LABEL.team} testId="team-card"
-               legend={data.lines.length ? <span className="visually-hidden" data-testid="team-legend">Projects each member carries, against how many they can</span> : null}>
+               legend={data.lines.length ? <span className={styles.headFact} data-testid="team-legend">projects / capacity</span> : null}>
       <div className={styles.teamList}>
         {shown.map((l) => {
           const load = loadOf(l.count, l.capacity)

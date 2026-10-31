@@ -79,9 +79,11 @@ export function AddProductDialog({ product, brand, vendor, trades, units = UNITS
     } finally { setBusy(false) }
   }
   const price = shown ? productPrice(shown) : null
-  /* (the calm UI build 2026-10-27, 6-25 · W-220) what the press does, in the studio's words: the vendor it gets (and joins, when it isn't one) */
+  /* (the restore 2026-10-31, R-331) what it carries and the vendor it gets, as the subtitle said before the calm UI build — "My Items" read
+     "the Price book" since the close-out round (C-122); the calm build's "{brand} becomes its vendor…" said the same, and went with it */
   const subtitle = [
-    vendor ? `${vendor.name} becomes its vendor.` : `${brand.name} becomes its vendor and joins your vendors.`,
+    `It joins the Price book with its words, picture and page, ${vendor ? `with ${vendor.name}` : `with ${brand.name}`} as its vendor.`,
+    vendor ? null : `${brand.name} joins your vendors too.`,
     proposes ? 'An Owner or an Admin approves it before the studio uses it.' : null,
   ].filter(Boolean).join(' ')
   return (

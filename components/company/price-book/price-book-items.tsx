@@ -171,7 +171,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       focusFilter={focus} defaultView="list"   /* (UX audit S8) a member who never picked a view gets the list — the listing's table model */
       filterLabel="Type"   /* (the calm UI build 2026-10-27, W-536) the quote’s Items table calls the field Type. (REG-666) a proposal counts once — under Proposed, the to-do — so the kinds add up to All */
       chips={(t) => (t.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : null)}
-      listChips={(t) => (t.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : null)}   /* (the calm UI build 2026-10-27, the UI audit's 4-12) the one item that waits says so in its name cell — every other row read "Approved"; the Status column rests in Column settings (REG-820's column, kept there) */
+      listChips={() => null}   /* (REG-820) the list says it in its Status column — the chip in the name cell cut "Skirting, PVC 80 mm" to "Skirting, PVC 8…" (the restore 2026-10-31, R-236: the column is a default again, so the name cell's chip left) */
       byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={() => (runsBook ? null : BOOK_RULE)}
       restoreBlock={block} purgeBlock={runsBook ? null : BOOK_RULE}
       kebab={(t) => (runsBook && t.status === 'proposed' ? [{ label: 'Approve', onSelect: () => { void approve(t) } }, { label: 'Send back…', onSelect: () => askSendBack(t) }] : [])}
@@ -191,7 +191,8 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       usageWord={(t) => (t.usedBy === 0 ? 'Not on a quote yet' : `${t.usedBy} quote${t.usedBy === 1 ? '' : 's'}`)}   /* (REG-653, Q-18) zero use, said one way */
       columns={[
         /* (REG-820) Status, as Templates › Quotes lists it (the status word and its note): 1.0's words — an item is Approved unless it waits */
-        { key: 'status', label: 'Status', track: '150px', hidden: true, sortable: (t) => (t.status === 'proposed' ? 0 : 1),
+        /* (the restore 2026-10-31, R-236) a default column again, with the proposer's name, as before the calm build */
+        { key: 'status', label: 'Status', track: '150px', sortable: (t) => (t.status === 'proposed' ? 0 : 1),
           cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : null}</span> },
         { key: 'kind', label: 'Type', track: '110px', cell: (t) => <span>{ITEM_KIND_LABEL[kindOf(t)]}</span> },
         { key: 'unit', label: 'Unit', track: '96px', cell: (t) => <span className={styles.oneLine}>{t.unit}</span> },

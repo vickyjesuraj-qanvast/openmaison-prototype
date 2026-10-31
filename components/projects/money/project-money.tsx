@@ -84,10 +84,6 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
   const [focus, setFocus] = useState<string | null>(null)
   const [panel, setPanel] = useState<InvoiceFocus | null>(null)
   const [newOpen, setNewOpen] = useState(false)
-  /* (the calm UI build 2026-10-27, 3-26 · T-14) New ▾'s five kinds; a kind made more than one way opens its ways in place (`level`) */
-  const [level, setLevel] = useState<null | 'vo' | 'invoice' | 'po'>(null)
-  const closeNew = () => { setNewOpen(false); setLevel(null) }
-  const openLevel = (l: 'vo' | 'invoice' | 'po') => { setLevel(l); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="money-new-level"] [role="menuitem"]')?.focus()) }
   const [ordering, setOrdering] = useState(false)
   const [view, setView] = useState<BillingView>('all')
   /* (Q-06) the phone's Billing · Costs switch, remembered per browser like the listing's view */
@@ -194,65 +190,36 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
   /* ── Region 1: the head — one New ▾, two groups (P3 §6.2) ── */
   const locked = viewer.locked
   const keeper = isAccounting(viewer.role)   // (parity map, MI-007) a variation order changes what was agreed — never Accounting's
-  /* (the calm UI build 2026-10-27, 3-26 · T-05 · T-14) five kinds, no helper lines: Variation order · Invoice · Purchase order · Supplier bill ·
-     Expense. A kind made more than one way (a VO from a contractor's quote, an invoice or a PO made elsewhere, an order from the quote's lines)
-     opens its ways in place — the first row is the usual one — so every way the menu had is still here, one press further. Each row keeps its
-     own rule (who prepares, the plan's lock). */
-  const canBill = viewer.prepares && !locked && !first
+  /* (the restore 2026-10-31, R-120 · R-121) New ▾ as it was before the calm build: every way at the first level, each with its helper line — the
+     calm build's five kinds with their ways one level in (3-26) are gone (the same rows, a press deeper). Each row keeps its own rule (who
+     prepares, the plan's lock). */
+  const billItems = viewer.prepares && !locked && !first ? [
+    ...(keeper ? [] : [<DropdownItem key="vo" onSelect={() => { setNewOpen(false); inv.newVariation() }} help="A change to the works, approved by the client on its link">Variation order</DropdownItem>,
+    <DropdownItem key="vo-up" onSelect={() => { setNewOpen(false); inv.openVoUpload() }} help="Read from a contractor’s quote — a spreadsheet or a PDF"   /* (S42 D-08) what the dialog reads, said alike */>Variation order from a contractor’s quote</DropdownItem>]),
+    <DropdownItem key="one-off" onSelect={() => { setNewOpen(false); inv.openOneOff('new') }} help="A reimbursement, an upgrade, out-of-scope work — outside the contract value">One-off invoice</DropdownItem>,
+    <DropdownItem key="record" onSelect={() => { setNewOpen(false); inv.openRecordExternal() }} help="An invoice raised in your accounting system or on paper">Record an invoice made elsewhere</DropdownItem>,
+  ] : []
   const can = costs?.can ?? { po: false, bill: false, expense: false, external: false }
   const expLocked = usePlanLock('expense_management').locked   // (pending modules S19) expenses are Pro
-  const vo = canBill && !keeper
-  const pick = (run: () => void) => () => { closeNew(); run() }
-  type Way = { key: string; label: string; run: () => void }
-  const voWays: Way[] = vo ? [
-    { key: 'vo', label: 'New variation order', run: inv.newVariation },
-    { key: 'vo-up', label: 'From a contractor’s quote', run: inv.openVoUpload },
-  ] : []
-  const invoiceWays: Way[] = canBill ? [
-    { key: 'one-off', label: 'One-off invoice', run: () => inv.openOneOff('new') },
-    { key: 'record', label: 'Record one made elsewhere', run: inv.openRecordExternal },
-  ] : []
-  const poWays: Way[] = costs ? [
-    ...(can.po ? [{ key: 'po', label: 'New purchase order', run: costs.c.newPo }] : []),
-    ...(costs.fromQuote ? [{ key: 'order', label: 'Order from the quote', run: () => setOrdering(true) }] : []),
-    /* (parity map, MO-038) a PO raised elsewhere, recorded on the project — it counts in the costs */
-    ...(can.external ? [{ key: 'external', label: 'Record one made elsewhere', run: costs.c.newExternalPo }] : []),
-  ] : []
-  const wayRows = (ways: Way[]) => ways.map((w) => <DropdownItem key={w.key} onSelect={pick(w.run)}>{w.label}</DropdownItem>)
-  /** A kind's row: its ways in place when it has more than one, else the kind itself runs its one way. */
-  const kind = (key: 'vo' | 'invoice' | 'po', label: string, ways: Way[]) => (ways.length > 1
-    ? <DropdownItem key={key} submenu onSelect={() => openLevel(key)}>{label}</DropdownItem>
-    : ways[0] ? <DropdownItem key={key} onSelect={pick(ways[0].run)}>{label}</DropdownItem> : null)
-  const billItems = canBill ? [kind('vo', 'Variation order', voWays), kind('invoice', 'Invoice', invoiceWays)].filter(Boolean) : []
   const costItems = costs ? [
-    kind('po', 'Purchase order', poWays),
-    ...(can.bill ? [<DropdownItem key="bill" onSelect={pick(() => costs.c.newBill())}>Supplier bill</DropdownItem>] : []),
-    ...(can.expense ? [<DropdownItem key="expense" onSelect={pick(costs.c.newExpense)} meta={expLocked ? <ProTag /> : undefined}>Expense</DropdownItem>] : []),   /* (pending modules S19) Pro on Free */
-  ].filter(Boolean) : []
-  const levelOf = { vo: { label: 'Variation order', ways: voWays }, invoice: { label: 'Invoice', ways: invoiceWays }, po: { label: 'Purchase order', ways: poWays } }
+    ...(can.po ? [<DropdownItem key="po" onSelect={() => { setNewOpen(false); costs.c.newPo() }} help={costs.data.viewer.costs === false ? 'To a sub-contractor or a supplier — the quote’s lines, with the vendor’s prices' : 'To a sub-contractor or a supplier — the quote’s lines at their cost'}>Purchase order</DropdownItem>] : []),
+    ...(costs.fromQuote ? [<DropdownItem key="order" onSelect={() => { setNewOpen(false); setOrdering(true) }} help="One Draft PO for each vendor, from the signed quote’s lines">Order from the quote</DropdownItem>] : []),
+    /* (parity map, MO-038) a PO raised elsewhere, recorded on the project — it counts in the costs */
+    ...(can.external ? [<DropdownItem key="external" onSelect={() => { setNewOpen(false); costs.c.newExternalPo() }} help="One raised in your accounting system or on paper — it counts in the costs">Record a PO made elsewhere</DropdownItem>] : []),
+    ...(can.bill ? [<DropdownItem key="bill" onSelect={() => { setNewOpen(false); costs.c.newBill() }} help="A vendor’s invoice — drop its PDF and it is read for you">Supplier bill</DropdownItem>] : []),
+    ...(can.expense ? [<DropdownItem key="expense" onSelect={() => { setNewOpen(false); costs.c.newExpense() }} help="Something bought for the project — or a claim to be paid back" meta={expLocked ? <ProTag /> : undefined}>Expense</DropdownItem>] : []),   /* (pending modules S19) Pro on Free */
+  ] : []
   /* C presses New — unless the empty Billing's own first button answers it (REG-735: one filled button, one C) */
   const kb = first ? {} : { 'data-kb': 'create', 'data-kb-label': 'New' }
   const newMenu = billItems.length || costItems.length ? (
     <span ref={newAnchor}>
       {phone
-        ? <Tooltip label="New" shortcut={first ? undefined : 'create'} disabled={newOpen}><IconButton icon="add" label="New" variant="primary" onClick={() => (newOpen ? closeNew() : setNewOpen(true))} aria-haspopup="menu" aria-expanded={newOpen} disabled={inv.busy === 'new-vo'} {...kb} data-testid="money-new" /></Tooltip>
-        : <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="arrow_drop_down" size={20} />} onPress={() => (newOpen ? closeNew() : setNewOpen(true))} aria-haspopup="menu" aria-expanded={newOpen} isDisabled={inv.busy === 'new-vo'} {...kb} data-testid="money-new">New</Button>}
-      <PortalMenu open={newOpen} anchor={newAnchor} onClose={closeNew} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={level ? levelOf[level].label : 'New on Payments'}>
-        {level ? (
-          <span className={styles.menuRow} data-testid="money-new-level">
-            <DropdownItem onSelect={() => { setLevel(null); requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="menu"] [role="menuitem"]')?.focus()) }}>
-              <span className={styles.menuBack}><Icon name="chevron_left" size={20} />{levelOf[level].label}</span>
-            </DropdownItem>
-            <DropdownDivider />
-            {wayRows(levelOf[level].ways)}
-          </span>
-        ) : (
-          <>
-            {billItems.length ? <><DropdownLabel>Bill {client.firstName}</DropdownLabel>{billItems}</> : null}
-            {billItems.length && costItems.length ? <DropdownDivider /> : null}
-            {costItems.length ? <><DropdownLabel>Costs</DropdownLabel>{costItems}</> : null}
-          </>
-        )}
+        ? <Tooltip label="New" shortcut={first ? undefined : 'create'} disabled={newOpen}><IconButton icon="add" label="New" variant="primary" onClick={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} disabled={inv.busy === 'new-vo'} {...kb} data-testid="money-new" /></Tooltip>
+        : <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} iconEnd={<Icon name="arrow_drop_down" size={20} />} onPress={() => setNewOpen((o) => !o)} aria-haspopup="menu" aria-expanded={newOpen} isDisabled={inv.busy === 'new-vo'} {...kb} data-testid="money-new">New</Button>}
+      <PortalMenu open={newOpen} anchor={newAnchor} onClose={() => setNewOpen(false)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle="New on Payments">
+        {billItems.length ? <><DropdownLabel>Bill {client.firstName}</DropdownLabel>{billItems}</> : null}
+        {billItems.length && costItems.length ? <DropdownDivider /> : null}
+        {costItems.length ? <><DropdownLabel>Costs</DropdownLabel>{costItems}</> : null}
       </PortalMenu>
     </span>
   ) : null

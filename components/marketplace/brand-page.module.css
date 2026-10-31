@@ -122,5 +122,3 @@ a.row:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-d
    and its asked line — the words wrap now, never cut; a product's description) */
 .ghostPhone { display: none; }
 @media (max-width: 767px) { .ghostPhone.ghostPhone { display: flex; flex-direction: column; } }
-/* (the calm UI build 2026-10-27, 6-11) the About card's vendor line, held empty for a brand not in the vendors (StateSpace) */
-.stateSpace { visibility: hidden; }

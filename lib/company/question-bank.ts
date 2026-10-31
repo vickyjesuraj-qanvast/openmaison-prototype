@@ -2,9 +2,9 @@ import type { QuestionType } from '@/lib/leads/question-model'
 
 /* (REG-612, parity Q-21) The studio's question bank — 1.0's six question types, and how each lands on a lead's questionnaire card. Pure. */
 /** (pending modules S17) The bank card's help — the page and its ghost read this one sentence, so they can't drift apart. */
-/* (the calm UI build 2026-10-27 — 5-30 · W-163 · W-210) one line, "client" as everywhere in the studio app; the rest one press away (BANK_HOW) */
-export const BANK_HELP = 'The questions every new lead starts with. Ask the client sends them to the client’s portal.'
-export const BANK_HOW = 'New leads start with the active questions; an older lead adds them from its Questionnaire tab. Ask the client sends the lead’s questionnaire to the client’s portal, where they answer it.'
+/* (the restore 2026-10-31, R-265) the card's whole help again, not one line and a "How this works" fold — "clients", the studio app's word
+   (§2), for homeowners */
+export const BANK_HELP = 'Customise the questions clients answer about their project. New leads start with the active questions; an older lead adds them from its Questionnaire tab. Ask the client sends the lead’s questionnaire to the portal.'
 export const BANK_TYPES = ['text', 'yes_no', 'number', 'single_select', 'multi_select', 'date'] as const
 export type BankType = (typeof BANK_TYPES)[number]
 /** (the calm UI build 2026-10-27 — W-400) how a studio says them — display words only; the stored types are the keys */

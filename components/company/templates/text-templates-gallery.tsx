@@ -13,13 +13,11 @@ import styles from './library-gallery.module.css'
 import { templateChangeBlock, templatePurgeBlock, templateRestoreBlock } from '@/lib/company/template-rules'
 import { folderBlock, type Folder } from '@/lib/company/folder-libraries'
 import { useHere } from '@/components/om/use-here'
+import { MetaChip } from '@/components/om/meta-chip'
 
 type Row = TextTemplateRow & LibraryItem
 const toRow = (t: TextTemplateRow): Row => ({ ...t, updatedAt: t.updatedAt ?? t.createdAt })
 const kindWord = (k: string) => (k === 'terms' ? 'Terms' : 'Notes')
-/** (the calm UI build 2026-10-27, the UI audit's 4-36 · W-484) the card's one fact: its kind in sentence case — it was a capitals tag beside the
-    name over the text's raw first words (the thumb above already shows the text) */
-const kindLine = (k: string) => (k === 'terms' ? 'Terms and conditions' : 'Additional notes')
 const usedLine = (t: TextTemplateRow) => `Default on ${t.usedBy} quote ${t.usedBy === 1 ? 'template' : 'templates'}`
 
 /**
@@ -48,11 +46,11 @@ export function TextTemplatesGallery({ data, from, folders = [] }: { data: TextT
       searchText={(t) => textPreview(t.body, 600)}
       thumb={(t) => <span className={styles.sheet}><span className={styles.sheetKind}>{TEXT_LABEL[t.kind as TextKind] ?? t.kind}</span><span className={styles.sheetTitle}>{t.title}</span><span className={styles.sheetText}>{textPreview(t.body, 420)}</span></span>}
       glyph={() => <span className={styles.glyph}><span className={styles.glyphTitle} /><span className={styles.glyphLines} /></span>}
-      meta={(t) => `${kindLine(t.kind)}${textPreview(t.body, 1) ? '' : ' · empty'}`}
+      meta={(t) => textPreview(t.body, 70) || 'Empty'}   /* (the restore 2026-10-31, R-230) the text's first words again, as before the calm build */
       usage={(t) => (t.usedBy === 0 ? 'Not a default anywhere' : usedLine(t))}
-      foot={(t) => (t.usedBy ? usedLine(t) : '\u00a0')}   /* (4-36 · W-049) nothing until it is used; edited and by whom are the list's Updated · Updated by */
+      /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage ("Not a default anywhere" too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : `${t.usedBy} quote template${t.usedBy === 1 ? '' : 's'}`)}
-      chips={() => null}   /* (the calm UI build 2026-10-27, the UI audit's 4-36 · T-06) the kind is the card's meta line now, in sentence case — capitals are for a status */
+      chips={(t) => <MetaChip kind="fact">{kindWord(t.kind)}</MetaChip>}   /* (REG-729) the house tag, as the sibling galleries' Default — (the restore 2026-10-31, R-230) back beside the name, the meta line being the text's first words again */
       listChips={() => null}   /* (REG-820) the list's Kind column says it — the tag beside the name said it twice */
       columns={[
         { key: 'kind', label: 'Kind', track: '120px', cell: (t) => <span>{kindWord(t.kind)}</span> },

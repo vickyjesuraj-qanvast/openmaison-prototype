@@ -42,11 +42,14 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     const sub = Number(sql(`select sum(round(qty * (cost_minor + markup_minor) * (1 - discount_pct / 100.0))) from quote_items where quote_id='${Q8[0]}' and kind='item' and status <> 'Declined' and optional = 0 and (print_as is null or print_as = 'behalf')`))
     const yours = Number(sql(`select json_extract(result_json, '$.yoursMinor') from quote_comparisons where id='${id}'`))
     ok('Yours is the quote’s own subtotal', Math.abs(sub - yours) <= 1, `${yours} vs ${sub}`)
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-03: the footnote is the difference tile's How we counted, its money in the card's whole dollars */
-    await page.getByTestId('xray-counted').click(); await page.waitForTimeout(300)
-    const foot = await page.getByTestId('xray-counted-words').innerText()
+    /* (the restore 2026-10-31, a deliberate change) R-353: the footnote is under the tiles again, in view (its money the card's whole dollars,
+       the calm UI build's T-11) */
+    const foot = await page.getByTestId('xray-summary').innerText()
     ok('the summary says the basis and the quote’s own total', /before discounts and GST/.test(foot) && /OM-10008 comes to S\$\s?68,176\b/.test(foot))
-    await page.getByTestId('xray-counted').click(); await page.waitForTimeout(200)
+    /* (the restore 2026-10-31) R-352 · R-360: the eyebrow over the headline, "Yours (Demo Studio)", and the header's "n items compared" */
+    ok('the eyebrow says what is compared with what', /^Comparing your quote \(.+ · OM-10008 · .+\) with the quote from Flo Design$/.test((await page.getByTestId('xray-eyebrow').innerText()).trim()) && await page.getByTestId('xray-eyebrow').getByTestId('xray-quote-link').count() === 1, await page.getByTestId('xray-eyebrow').innerText())
+    ok('the Yours tile names the studio', /^Yours \(.+\)/i.test((await page.getByTestId('xray-tile-yours').innerText()).trim()))
+    ok('the header says how many items were compared', /\b\d+ items? compared\b/.test(await page.getByTestId('xray-head-meta').innerText()))
     await shot('01-summary')
   })
 
@@ -65,23 +68,23 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     const r = JSON.parse(sql(`select result_json from quote_comparisons where id='${id}'`))
     ok('three points of 1.0’s kinds', r.points.length === 3 && r.points.every((p) => ['missing', 'cheaper', 'below', 'unpriced', 'material', 'brand'].includes(p.kind)), r.points.map((p) => p.kind).join(','))
     ok('the heaviest first: the vinyl flooring they leave out', /vinyl flooring/i.test(r.points[0].say))
-    const says = await page.locator('[data-testid="xray-points"] li [class*="__say"]:not([class*="__sayRow"])').allInnerTexts()   // (the calm UI build 2026-10-27, a deliberate change) — 6-23: the sentence sits in a row with its Why
+    const says = await page.locator('[data-testid="xray-points"] li [class*="__say"]').allInnerTexts()   // (the restore 2026-10-31, a deliberate change) R-354: the sentence on its own line again
     ok('Say this never names Flo Design', says.length === 3 && says.every((t) => !/Flo Design/.test(t)), says.join(' / ').slice(0, 160))
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-23: a point's evidence is behind its Why */
-    for (const w of await page.getByTestId('xray-points').getByTestId('xray-why').all()) await w.click()
-    await page.waitForTimeout(300)
-    ok('the evidence, for the studio, does', /Flo Design/.test(await page.getByTestId('xray-points').innerText()))
+    ok('the evidence, for the studio, does', /Flo Design/.test(await page.getByTestId('xray-points').innerText()) && await page.getByTestId('xray-evidence').count() === 3)   // (the restore 2026-10-31, a deliberate change) R-354: each point's evidence in view
     ok('“Priced well below ours”, not “below market”', !/below market/i.test(await page.getByTestId('xray-points').innerText()))
     await shot('02-points')
   })
 
   await step('the draft follows the screen', async () => {
     const pts = page.getByTestId('xray-points')
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-23: one "Say it as a question" in the card head turns every point that has a question form */
-    await pts.getByRole('button', { name: 'Say it as a question' }).first().click(); await page.waitForTimeout(300)
-    ok('the head’s toggle now reads Say it as a point', await pts.getByRole('button', { name: 'Say it as a point' }).count() === 1)
-    const q = (await pts.locator('li [class*="__say"]:not([class*="__sayRow"])').allInnerTexts()).find((t) => /\?\s*”?$/.test(t.trim())) ?? ''
-    ok('a point now reads as its question', !!q, q.slice(0, 60))
+    /* (the restore 2026-10-31, a deliberate change) R-355: each point's own "Say it as a question" — one point switched alone (the card head's
+       one toggle, the calm UI build's 6-23, stays for every point at once) */
+    const askable = await pts.locator('li').getByRole('button', { name: 'Say it as a question' }).count()
+    await pts.locator('li').getByRole('button', { name: 'Say it as a question' }).first().click(); await page.waitForTimeout(300)
+    const turned = pts.locator('li').filter({ has: page.getByRole('button', { name: 'Say it as a point' }) })
+    ok('one point switched alone', askable > 0 && await turned.count() === 1 && await pts.locator('li').getByRole('button', { name: 'Say it as a question' }).count() === askable - 1, `${askable} askable`)
+    const q = await turned.first().locator('[class*="__say"]').innerText()
+    ok('that point now reads as its question', /\?\s*”?$/.test(q.trim()), q.slice(0, 60))
     await pts.getByRole('button', { name: 'Send to client' }).click()
     const dlg = page.getByRole('dialog', { name: 'Send to client' }); await dlg.waitFor(); await page.waitForTimeout(400)
     // REG-790 (UX audit C12): Send to client is the contract Send dialog — recipient fields + "Message to the client", Send via WhatsApp, Reset message
@@ -97,11 +100,12 @@ async function runForLead(page, leadLabel, quoteNumber, otherPath) {
     const card = await page.getByTestId('xray-brands').innerText()
     ok('no “both quotes name it” for a brand only theirs names', !/both quotes name/i.test(card))
     ok('Hafary: checked, nothing to flag', /We also checked Hafary in their quote — nothing to flag\./.test(card))
-    /* (the calm UI build 2026-10-27, a deliberate change) — 6-23: a brand's sources are behind its Sources button */
-    for (const b of await page.getByTestId('xray-brands').getByTestId('xray-sources').all()) await b.click()
-    await page.waitForTimeout(300)
-    const withSources = await page.getByTestId('xray-brands').innerText()
-    ok('sources read as sources, no open-in-new glyph', /Sources · renotalk\.com/.test(withSources) && (await page.getByTestId('xray-brands').locator('text=open_in_new').count()) === 0)
+    ok('sources read as sources, no open-in-new glyph', /Sources · renotalk\.com/.test(card) && (await page.getByTestId('xray-brands').locator('text=open_in_new').count()) === 0)   // (the restore 2026-10-31, a deliberate change) R-357: in view again
+    /* (the restore 2026-10-31) R-356: a risk brand with an impact wears its Impact chip again */
+    const risks = JSON.parse(sql(`select result_json from quote_comparisons where id='${id}'`)).brands.filter((b) => b.tone === 'risk' && b.impact)
+    ok('every risk brand with an impact says it', risks.every((b) => card.toLowerCase().includes(`impact: ${b.impact}`)),   /* the chip draws in capitals */ risks.map((b) => `${b.brand} ${b.impact}`).join(' · ') || 'none in this reading')
+    /* (the restore 2026-10-31) R-358: the table's legend beside Column settings */
+    ok('Item by item carries its legend', /only in yours\s+only in theirs\s+no price/.test(await page.getByTestId('xray-legend').innerText()) && await page.getByTestId('xray-legend').isVisible())
     await shot('04-brands')
   })
 

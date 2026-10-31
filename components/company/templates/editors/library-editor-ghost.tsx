@@ -22,9 +22,9 @@ export function LibraryEditorGhost({ kind }: { kind: keyof typeof CARD }) {
   return (
     <GhostSheet label="Loading the template">
       <div className={page.page}>
-        {/* (the calm UI build 2026-10-27, the UI audit's 4-11) the headers keep their standing mark only — the kind of a text. (the close-out round
+        {/* (the restore 2026-10-31) the headers' tags are back, as before the calm build. (the close-out round
             2026-10-31, C-123 · 4-17) the name is the header's, its pencil after it (+24); no name row under the header */}
-        <EditorHeadGhost crumb={170} title={kind === 'terms' ? 324 : 134} chips={kind === 'terms' ? [110] : []} />
+        <EditorHeadGhost crumb={170} title={kind === 'terms' ? 324 : 134} chips={kind === 'tasks' ? [49, 89] : kind === 'terms' ? [140, 111] : [84, 88]} />   {/* (the restore 2026-10-31, R-231 · R-232) the tags again */}
         <div className={styles.body}>
           <div className={styles.card}>
             <div className={styles.cardHead}><Words className={styles.cardTitle}>{c.title}</Words><Words className={styles.cardHelp}>{c.help}</Words></div>

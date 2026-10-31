@@ -25,7 +25,7 @@ export function HangoutGhost() {
   const view: View | null = isView(asked) ? asked : null
   return (
     <GhostSheet label="Loading the Hangout">
-      <GhostHead2 crumb={150} title={300} chips={[52, 36]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none */}
+      <GhostHead2 crumb={150} title={300} chips={[52, 64]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none */}
       {view ? <GhostTabs labels={LABELS} active={(['plan', 'meetings', 'results'] as const).indexOf(view)} /> : null}   {/* (S43E, F3-03 W3-04) the open view’s place */}
       <div className={styles.content}>
         <div className={styles.stack}>
@@ -133,8 +133,8 @@ function Chats() {
                   <Slot kind="avatar40" style={{ width: 36, height: 36 }} />
                   <span className={styles.whoText}>
                     <span className={styles.nameRow}><Line w={[100, 84, 108][i]!} lh={24} h={14} className={own.name} /><Line w={60} lh={20} h={14} /></span>
-                    {/* (the calm UI build 2026-10-27, 2-26) a waiting chat's facts leave its shift to the head — "With Germaine · Table 7", one line */}
-                    <GhostLines className={`${styles.whoLine} ${styles.ghostLines}`} lh={16} h={10} lines={[[150, 150, 140][i] as number]} />
+                    {/* (the restore 2026-10-31, R-78) a waiting chat's facts carry its shift again — "With Germaine · Sat 1 Nov, 11 AM–1 PM · Table 7" */}
+                    <GhostLines className={`${styles.whoLine} ${styles.ghostLines}`} lh={16} h={10} lines={[[300, 300, 280][i] as number, [48, 'phone']]} />
                   </span>
                 </span>
                 <span className={styles.press}><Slot kind="btn" w={66} /><Slot kind="icon" /></span>

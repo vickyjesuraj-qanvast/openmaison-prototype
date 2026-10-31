@@ -118,12 +118,13 @@ export function ProjectGhost({ tab, shape, siteBar }: { tab?: string; shape?: Pr
           <span className={hdr.crumb}><Line w={56} lh={16} h={10} /></span>
           <div className={hdr.titleRow}>
             <span className={hdr.title}><Line w={220} lh={24} h={20} /></span>
+            <span className={hdr.chips}>{(s.typeChip ? [72, 132] : [72]).map((w, i) => <Slot key={i} kind="chip" w={w} />)}</span>   {/* (the restore 2026-10-31, R-107) the header's chips, as the page */}
           </div>
         </div>
         {books ? null : <>
         <div className={hdr.actions}>
           <span className={frame.anchor}><Slot kind="btn" w={176} /></span>
-          <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={slug === '' || undefined}><Slot kind="btn" w={132} fill /></span>   {/* (the calm UI build 2026-10-27, 3-09 · 3-31) as the header: no chips, no button on a phone's Overview */}
+          <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={slug === '' || undefined}><Slot kind="btn" w={132} fill /></span>   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview */}
         </div>
         <div className={hdr.titleActions}><Slot kind="icon" /></div>
         </>}

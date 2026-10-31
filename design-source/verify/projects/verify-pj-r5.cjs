@@ -14,7 +14,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'r5')
@@ -115,18 +115,16 @@ const nextInvoiceNo = () => {
     await go(`/projects/${ben}/money`)
     /* (gaps build B, REG-b.18) New ▾ on Money: the variation order is its first row */
     await p.locator('[data-testid="money-new"]').click(); await p.waitForTimeout(300)
-    await p.getByRole('menuitem', { name: /^Variation order/ }).first().click(); await p.waitForTimeout(300)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-    await Promise.all([p.waitForURL(/\/quotes\//, { timeout: 15000 }), p.getByRole('menuitem', { name: /^New variation order/ }).first().click()])
+    /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: New ▾'s every way at the first level again, each with its helper line */
+    ok(await p.getByRole('menuitem', { name: /^Variation order from a contractor’s quote/ }).count() === 1 && /approved by the client on its link/.test(await p.getByRole('menuitem', { name: /^Variation order/ }).first().innerText()), 'New ▾: every way at the first level, each with its helper line (R-120 · R-121)')
+    await Promise.all([p.waitForURL(/\/quotes\//, { timeout: 15000 }), p.getByRole('menuitem', { name: /^Variation order/ }).first().click()])
     await p.waitForLoadState('networkidle'); await p.waitForTimeout(1200)
     const vo = sql(`select id from quotes where kind='variation' and project_id='${ben}' order by created_at desc limit 1`)
     ok(!!vo && sql(`select number from quotes where id='${vo}'`) === 'VO-1', 'VO-1 made on Benjamin’s project, numbered per project')
     ok(/Projects/.test(await p.locator('header').first().innerText()) && /Payments|Money/.test(await p.locator('header').first().innerText()) /* (the calm UI build 2026-10-27, a deliberate change) the tab reads "Payments" — its slug stays money (3-02) */, 'the crumb is the project’s Money tab')
     ok(/Variation order/i.test(await p.locator('header').first().innerText()), 'the header says it is a variation order')
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-52: the bar is one line — the change and the contract once approved; the contract today
-       rides its info tooltip (variation-how) */
-    await p.getByTestId('variation-how').hover(); await p.waitForTimeout(500)
-    ok(await p.locator('[data-testid="variation-bar"]').isVisible() && /once approved/.test(await p.locator('[data-testid="variation-bar"]').innerText()) && /S\$69,283\.13 today/.test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), 'the bar: the contract with this change, and (its tooltip) the contract today')
-    await p.mouse.move(0, 0); await p.waitForTimeout(200)
+    ok(await p.locator('[data-testid="variation-bar"]').isVisible() && /S\$69,283\.13 today/.test(await p.locator('[data-testid="variation-bar"]').innerText()), 'the bar: the contract today and with this change')   // (the restore 2026-10-31, a deliberate change) R-191: the bar's own words again (no tooltip)
+    ok(/An omission is a line with a minus quantity/.test(await p.locator('[data-testid="variation-bar"]').innerText()) && await p.getByTestId('template-card').count() === 1, 'R-191 · R-189: the bar says how an omission is written, and the variation order carries its Template card')   // (the restore 2026-10-31)
     ok(await p.getByRole('tab', { name: 'Payment Schedule' }).count() === 0 && await p.locator('#section-payment').count() === 0, 'no payment schedule of its own')
     /* two lines (the probe's setup), then the omission typed as a minus quantity through the grid */
     const now = Math.floor(Date.now() / 1000)
@@ -259,8 +257,8 @@ const nextInvoiceNo = () => {
     const aishaPortal = holdsPortal(aisha)
     ok(/Send the Commencement invoice/.test(await dialog().innerText()) && /\/my\/demo-studio/.test(await dialog().locator('textarea').inputValue()) === aishaPortal,
        aishaPortal ? 'the send dialog: the client’s message points at her portal' : 'the send dialog: she was never invited, so the message leaves the portal out (REG-1056)')
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-20: the address shows once — in the message, or on the link row when the message lacks it */
-    ok((await dialog().getByRole('button', { name: /Copy link|Copied/ }).count() === 1) === aishaPortal && (await dialog().locator('code').count() === 1) === (aishaPortal && !/\/my\/demo-studio/.test(await dialog().locator('textarea').inputValue())),
+    /* (the restore 2026-10-31, a deliberate change) R-215: the address is written out on the link row whenever there is one, as before the calm build */
+    ok((await dialog().getByRole('button', { name: /Copy link|Copied/ }).count() === 1) === aishaPortal && (await dialog().locator('code').count() === 1) === aishaPortal,
        aishaPortal ? 'Copy link gives her portal address' : 'no Copy link and no portal address for a client without the portal (REG-1076)')
     await shot('send-invoice-1440')
     const expectNo = nextInvoiceNo()   // read before the send: the number it must take

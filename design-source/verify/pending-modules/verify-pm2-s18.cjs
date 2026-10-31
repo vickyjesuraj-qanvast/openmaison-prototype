@@ -52,8 +52,8 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   const text = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ') : '')
   const card = (p) => p.getByTestId('profile-notifications')
-  /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-20) the bell leads with what happened; what is due folds under one line at its end — opened here to read it */
-  const openBell = async (p) => { await p.locator('[data-notifications-tile]').first().click(); await p.getByTestId('notifications-panel').waitFor(); await settle(p, 1400); const f = p.getByTestId('notifications-due-fold'); if (await f.count() && (await f.getAttribute('aria-expanded')) !== 'true') { await f.click(); await settle(p, 300) } }
+  /* (the restore 2026-10-31, a deliberate change — R-09) what is due is its own group again, no fold to open */
+  const openBell = async (p) => { await p.locator('[data-notifications-tile]').first().click(); await p.getByTestId('notifications-panel').waitFor(); await settle(p, 1400) }
   const closeBell = async (p) => { await p.keyboard.press('Escape'); await settle(p, 300) }
   const openChooser = async (p) => { await p.getByTestId('notices-choose').click(); await p.getByTestId('notices-list').waitFor(); await settle(p, 400) }
   const flip = async (p, key) => { await p.getByTestId(`notice-${key}`).click(); await settle(p, 1100) }
@@ -106,9 +106,9 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
     console.log('2 · the bell: Notices · Due, and Notification settings opens Your notifications')
     await go(d, '/leads')
     await openBell(d)
-    /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-20 · 1-41) no group heads: the notifications first, then "Due · n" folded at the end — never “Updates” */
-    const fold = await d.getByTestId('notifications-due-fold').innerText().catch(() => '')
-    ok(await d.getByTestId('notifications-notices').count() === 1 && /^Due · \d+/.test(fold.trim()) && !/updates/i.test(await d.getByTestId('notifications-panel').locator('h3').allInnerTexts().then((x) => x.join(' '))), `the bell: its notifications, then what is due under one fold (${fold.replace(/\s+/g, ' ')})`)
+    /* (the restore 2026-10-31, a deliberate change — R-11) the group heads are back, the notices' in the calm UI build's word ("Notifications", 1-41) */
+    const heads = (await d.getByTestId('notifications-panel').locator('h3').allInnerTexts()).map((s) => s.toLowerCase())
+    ok(heads.some((h) => h.startsWith('notifications')) && heads.some((h) => h.startsWith('due')) && !heads.some((h) => h.startsWith('updates')) && await d.getByTestId('notifications-due-fold').count() === 0, `the bell’s groups are Notifications and Due, each under its head — no “Updates” beside a project’s Updates tab, no fold (${heads.join(' · ')})`)
     const soonRows = await d.locator('[data-testid="notification-row"]:has([data-kind="task_due_soon"])').allInnerTexts()
     ok(soonRows.every((r) => !/Due (tomorrow|in \d+ days):/.test(r) || !/Due in \d+ min/.test(r)), 'a project task due in days reads its day — never “Due in 29 min”')
     await shot(d, '02-bell-1440')
@@ -210,6 +210,9 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
     const rowOf = async (w) => text(s.locator('[data-testid="notification-row"]', { hasText: w }))
     const four = await rowOf('Probe S18 four'), one = await rowOf('Probe S18 one')
     ok(/in your daily summary/.test(four) && !/also by email/.test(four) && /also by email/.test(one), 'her bell says which email waited for the summary (“in your daily summary”) and which went as it happened (“also by email”)')
+    /* (the restore 2026-10-31, a deliberate change — R-10) said in the row's own meta line, on the page — never only in a tooltip a finger can't open */
+    const metaOf = async (w) => (await s.locator('[data-testid="notification-row"]', { hasText: w }).locator('[class*="__meta"]').first().evaluate((e) => [...e.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('visually-hidden'))).map((n) => n.textContent).join('')).catch(() => ''))
+    ok(/ · in your daily summary/.test(await metaOf('Probe S18 four')) && / · also by email/.test(await metaOf('Probe S18 one')), 'the words sit on the row’s meta line, in sight')
     await closeBell(s)
     ok(bullets.length > 0 && bullets.every((l) => bellTitles.some((t) => t && l.startsWith(t))), `every line of the summary is a row of her bell (${bullets.length} lines)`)
     await go(s, '/profile#notifications')

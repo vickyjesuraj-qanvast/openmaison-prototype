@@ -23,22 +23,10 @@ let pass = 0, fail = 0; const ok = (c, n) => { if (c) { pass++; console.log('  �
   ok(xs.size === 1, `every table's thumbnail starts at the same place in its row (${[...xs].join(', ')}px)`)
   /* the Price book's Status column, and the name keeps its width */
   await p.goto(BASE + '/company/price-book', { waitUntil: 'networkidle' }); await p.waitForTimeout(700); await list()
-  /* (the calm UI build 2026-10-27, a deliberate change) 4-12 · REG-B4.212: only the exception shows — the Status column rests in Column settings
-     (off by default, still second when turned on, its words Approved / Waiting for approval), and the one item that waits wears a
-     "Waiting for approval" chip in its name cell; an approved row carries none */
-  const heads = () => p.evaluate(() => [...document.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent.trim()))
-  const restHead = await heads()
-  await p.getByRole('button', { name: 'Column settings' }).first().click(); await p.waitForTimeout(600)
-  const drawer = p.getByRole('dialog', { name: 'Column settings' })
-  const stSw = drawer.getByRole('switch', { name: 'Show Status column' }).first()
-  const offAtRest = (await stSw.count()) === 1 && !(await stSw.isChecked())
-  const flip = async () => { await stSw.locator('xpath=ancestor::label[1]').click().catch(async () => { await stSw.click({ force: true }) }); await p.waitForTimeout(500) }
-  await flip(); await p.keyboard.press('Escape'); await p.waitForTimeout(500)
-  const st = await p.evaluate(() => ({ head: [...document.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent.trim()), rows: [...document.querySelectorAll('[data-kb-row]')].filter((r) => r.querySelector('[data-col="status"]')).map((r) => ({ status: r.querySelector('[data-col="status"]').textContent.trim(), chip: r.querySelector('[data-col="name"] [class*="chip"]')?.textContent.trim() ?? null })) }))
-  const waiting = st.rows.filter((r) => r.status.startsWith('Waiting for approval')), approved = st.rows.filter((r) => r.status === 'Approved')
-  ok(!restHead.some((h) => h.startsWith('Status')) && offAtRest && st.head[1]?.startsWith('Status') && approved.length > 0 && waiting.length > 0 && waiting.every((r) => r.chip === 'Waiting for approval') && approved.every((r) => !r.chip),
-    `Price book: Status column in Column settings, second when on (${[...new Set(st.rows.map((r) => r.status))].join(' · ')}); a chip in the name cell only on the item that waits`)
-  await p.getByRole('button', { name: 'Column settings' }).first().click(); await p.waitForTimeout(600); await flip(); await p.keyboard.press('Escape'); await p.waitForTimeout(500)   // back to the list as it rests
+  /* (the restore 2026-10-31, a deliberate change) R-236: the Status column is a default again — second, its words Approved / Waiting for approval
+     (the calm build's state words) with the proposer's name — and no chip cuts the name (REG-820) */
+  const st = await p.evaluate(() => ({ head: [...document.querySelectorAll('[role="columnheader"]')].map((h) => h.textContent.trim()), cells: [...document.querySelectorAll('[data-kb-row] [data-col="status"]')].map((c) => c.textContent.trim()), nameChip: !!document.querySelector('[data-kb-row] [data-col="name"] [class*="chip"]') }))
+  ok(st.head[1]?.startsWith('Status') && st.cells.includes('Approved') && st.cells.some((c) => c.startsWith('Waiting for approval')) && !st.nameChip, `Price book: Status column second (${[...new Set(st.cells)].join(' · ')}), no chip in the name cell`)
   /* a cut name's tooltip — and none for a name that fits */
   const bubble = () => p.evaluate(() => [...document.querySelectorAll('[role="tooltip"]')].map((t) => t.textContent).join('|'))
   await p.locator('[data-kb-row] [data-col="name"] button', { hasText: 'Design consultation' }).hover(); await p.waitForTimeout(900)
@@ -75,6 +63,33 @@ let pass = 0, fail = 0; const ok = (c, n) => { if (c) { pass++; console.log('  �
       return [Math.round(pad(cell)), h ? Math.round(pad(h)) : null]
     })
     ok(x[0] === 52 && (x[1] === null || x[1] === 52), `${u}: the first column after the box starts at ${x[0]}, its head at ${x[1]}`)
+  }
+  /* (the restore 2026-10-31, a deliberate change) R-227 … R-233: the galleries' cards say again what the calm build took off them — the usage
+     ("Not used yet" too) · edited … by … in every card's foot, "· A4" on a quote template, the text's first words and its kind tag on T&Cs, a
+     contract template's clauses and first words — and every grid's folders sit under the "☐ Folders" head with its select-all box */
+  const grid = async () => { const g = p.getByRole('radio', { name: 'Grid view' }).or(p.getByRole('button', { name: 'Grid view' })).first(); if (await g.count()) { await g.click().catch(() => {}); await p.waitForTimeout(600) } }
+  const read = () => p.evaluate(() => [...document.querySelectorAll('[data-testid="library-card"]')].map((c) => c.innerText.replace(/\s+/g, ' ').trim()))
+  /* a library whose every entry is filed (the demo's Tasks) shows its folders alone: the cards are read inside the first one */
+  const cardsOf = async (url) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await p.waitForTimeout(700); await grid(); let cs = await read(); if (!cs.length) { const head = await folderHead(); await p.locator('[data-testid="folder-card"]').first().getByRole('button', { name: /^Open / }).click(); await p.waitForTimeout(700); cs = await read(); cs.head = head } return cs }
+  const folderHead = () => p.evaluate(() => { const g = document.querySelector('[role="group"][aria-label="Folders"]'); return g ? { head: !!g.querySelector('[class*="groupHead"]'), box: !!g.querySelector('[aria-label="Select all folders"]') } : null })
+  for (const [url, name] of [['/company/templates/contracts', 'Contracts'], ['/company/templates/payments', 'Payment schedules'], ['/company/templates/tasks', 'Tasks'], ['/company/templates/terms', 'T&Cs & Notes'], ['/company/templates/schedules', 'Project schedules']]) {
+    const cs = await cardsOf(url)
+    ok(cs.length > 0 && cs.every((t) => / · edited .+/.test(t)), `${name}: every card's foot says its usage · edited … (${cs.length} cards)`)
+    if (name === 'Contracts') ok(cs.some((t) => /\d+ clauses? · \S/.test(t)), 'Contracts: a card reads its clauses and its first words')
+    if (name === 'T&Cs & Notes') { const k = await p.evaluate(() => [...document.querySelectorAll('[data-testid="library-card"]')].map((c) => ({ chip: [...c.querySelectorAll('[class*="meta-chip"]')].map((e) => e.textContent.trim()).join('|'), kindLine: /^(Terms and conditions|Additional notes)( · empty)?$/m.test(c.innerText) })))
+      ok(k.length > 0 && k.every((x) => /^(Terms|Notes)(\||$)/.test(x.chip) && !x.kindLine), 'T&Cs & Notes: each card carries its kind tag again, its meta line the text’s first words') }
+    if (name === 'Payment schedules' || name === 'T&Cs & Notes') ok(cs.some((t) => /Not a default anywhere|Default on \d+/.test(t)), `${name}: the usage line reads at rest (unused too)`)
+    const head = cs.head ?? await folderHead()
+    if (head) ok(head.head && head.box, `${name}: the folders sit under the "☐ Folders" head with its select-all box`)
+  }
+  { const cs = await cardsOf('/company/templates/quotes'); ok(cs.length > 0 && cs.every((t) => /· A4\b|· Letter\b|· A3\b/.test(t)), `Quote templates: each card's foot names its paper ("· A4") (${cs.length} cards)`) }
+  /* R-231 · R-232: the library editors' headers carry their tags again */
+  for (const [url, re, name] of [['/templates/payments/default', /\d+ payments?[\s\S]*\d+(\/\d+)+/, 'the payment schedule: the count and the split'], ['/templates/tasks/53a859ef-9545-4228-8cc3-11f2183ddff9', /\d+ steps?[\s\S]*(Not used yet|Added to \d+ leads?)/i, 'the task template: its steps and its usage'],
+    ['/templates/terms/e7340d91-f043-4b96-aafd-6444a4a37183', /(Not a default yet|Default on \d+ quote templates?)/i, 'the T&Cs template: its usage after its kind'], ['/templates/schedules/14597654-9d59-4134-adc7-126e814b5794', /\d+ milestones?/i, 'the project schedule: its milestones'],
+    ['/templates/contracts/9d229e29-f161-4066-adae-57c6b90c25f5', /Template[\s\S]*(Not used yet|Used by \d+ contracts?)/i, 'the contract template: "Template" and its usage']]) {
+    await p.goto(BASE + url, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500)
+    const h = await p.locator('header').first().innerText().catch(() => '')
+    ok(re.test(h), `editor header — ${name}`)
   }
   console.log(`\n${pass} passed, ${fail} failed`); await b.close(); process.exit(fail ? 1 : 0)
 })().catch((e) => { console.error(e); process.exit(1) })

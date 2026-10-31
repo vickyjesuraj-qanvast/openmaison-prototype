@@ -73,14 +73,9 @@ const later = (q) => undo.push(q)
     // New ▾ › One-off invoice: made as a Draft, its lines and totals, then gone again
     await s.locator('[data-testid="money-new"]').click()
     await settle(s, 300)
-    /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds — Variation order and Invoice open their ways in place (3-26) */
+    /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: New ▾'s every way at the first level again, each with its helper line */
     const rows = await s.getByRole('menuitem').allInnerTexts()
-    await menuItem(s, /^Variation order/).click(); await settle(s, 300)
-    const voWays = await s.getByRole('menuitem').allInnerTexts()
-    await s.locator('[data-testid="money-new-level"] [role="menuitem"]').first().click(); await settle(s, 300)
-    await menuItem(s, /^Invoice$/).click(); await settle(s, 300)
-    const invWays = await s.getByRole('menuitem').allInnerTexts()
-    ok(['Variation order', 'Invoice'].every((w) => rows.some((r) => r.trim().startsWith(w))) && voWays.some((r) => /contractor/.test(r)) && ['One-off invoice', 'Record one made elsewhere'].every((w) => invWays.some((r) => r.includes(w))), '2 · 9 · 16 New ▾ offers a variation order, one from a contractor’s quote, a one-off and a recorded invoice')
+    ok(['Variation order', 'contractor', 'One-off invoice', 'Record an invoice made elsewhere'].every((w) => rows.some((r) => r.includes(w))) && rows.some((r) => /An invoice raised in your accounting system or on paper/.test(r)) && await s.locator('[data-testid="money-new-level"]').count() === 0, '2 · 9 · 16 New ▾ offers a variation order, one from a contractor’s quote, a one-off and a recorded invoice — at once, with their helpers')
     await menuItem(s, /^One-off invoice/).click()
     await settle(s, 500)
     const od = dialog(s)
@@ -179,8 +174,7 @@ const later = (q) => undo.push(q)
     { const out = (await s.locator('[data-testid="money-stages"] [data-kind="extra"]').allInnerTexts()).join(' ')
       ok(/XR-1042/.test(out) && /Recorded/.test(out), '9 the recorded invoice shows with its own number, marked Recorded (Billing › Outside the stages)') }
     await s.locator('[data-testid="money-new"]').click(); await settle(s, 300)
-    await menuItem(s, /^Invoice$/).click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-    await menuItem(s, /Record one made elsewhere/).click(); await settle(s, 500)
+    await menuItem(s, /Record an invoice made elsewhere/).click(); await settle(s, 500)   /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: New ▾'s every way at the first level again, each with its helper line */
     const ed = dialog(s)
     await ed.getByLabel('Its invoice number').fill('XR-2001')
     await ed.getByLabel('Amount, GST included (S$)').fill('500')
@@ -369,8 +363,7 @@ const later = (q) => undo.push(q)
     fs.writeFileSync(csv, 'Item,Qty,Unit,Rate\nAdditional power point,4,pcs,85\nCove light along the ceiling,12,m,45\n')
     await go(s, `/projects/${ben}/money`)
     await s.locator('[data-testid="money-new"]').click(); await settle(s, 300)
-    await menuItem(s, /^Variation order/).click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-    await menuItem(s, /contractor/).click(); await settle(s, 500)
+    await menuItem(s, /contractor/).click(); await settle(s, 500)   /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: New ▾'s every way at the first level again, each with its helper line */
     await s.locator('[data-testid="vo-upload-dialog"] input[type="file"]').setInputFiles(csv)
     await settle(s, 1500)
     ok(/* (the calm UI build 2026-10-27, a deliberate change) T-01: a quote's lines read as "items" */ /2 items/.test(await s.locator('[data-testid="vo-upload-read"]').innerText().catch(() => '')), '16 the contractor’s sheet is read, its lines shown')
@@ -389,9 +382,8 @@ const later = (q) => undo.push(q)
     await go(ph, `/projects/${ben}/money`)
     ok(await overflow(ph) <= 0, '390 Money has no sideways scroll')
     await ph.locator('[data-testid="money-new"]').click(); await settle(ph, 600)
-    ok(await ph.getByRole('menuitem', { name: /^Invoice$/ }).count() === 1, '390 New ▾ opens as a sheet with its rows')   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
+    ok(await ph.getByRole('menuitem', { name: /One-off invoice/ }).count() === 1, '390 New ▾ opens as a sheet with its rows')   /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: New ▾'s every way at the first level again, each with its helper line */
     await shot(ph, 'b13-phone-new-sheet', false)
-    await ph.getByRole('menuitem', { name: /^Invoice$/ }).click(); await settle(ph, 400)
     await ph.getByRole('menuitem', { name: /One-off invoice/ }).click(); await settle(ph, 700)
     ok(await overflow(ph) <= 0 && await ph.locator('[data-testid="oneoff-dialog"]').count() === 1, '390 the one-off dialog fits the phone')
     await shot(ph, 'b14-phone-one-off', false)

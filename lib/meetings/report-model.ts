@@ -23,7 +23,7 @@
  *   - By team member — a meeting is its starter's (`started_by`, else `created_by`, else its first member): meetings · went ahead · average
  *     score · checklist covered (the mean of done ÷ total over the meetings with a checklist) · tips acted on; sorted by meetings.
  *   - Coaching — 1.0's rule kept: a member with 2 or more meetings whose went-ahead share is under 0.8 × the studio's → "Confirm the next step
- *     before you end the meeting" ("Dane 0% · studio 25%" since the calm UI build 2026-10-27 — 1.0's "best" share is the By member table's, on the same page). New by
+ *     before you end the meeting" ("Dane 0% · studio 25% · best 50%" — the restore 2026-10-31 put "best" back, R-307). New by
  *     rule: the must-ask item a member most often leaves out (`brief.checklist.missed`), left out at least twice → "Ask about {item}".
  *   - Deal score check — 1.0's calibration: the meetings held that carry a score, each tier expected to turn out its way
  *     (Hot ≥ 80 → went ahead · Warm ≥ 60 → still open, the follow-up · Cool / Cold → not going ahead); the share that did, overall and per tier,
@@ -159,12 +159,13 @@ export function meetingsReport(facts: readonly MeetingFact[], objections: readon
 
   /* Coaching — 1.0's rule (0.8 × the studio's), then the item left out most */
   const eligible = members.filter((m) => m.meetings >= 2)
+  const best = eligible.length ? Math.max(...eligible.map((m) => m.aheadShare ?? 0)) : null   // (the restore 2026-10-31 — R-307) 1.0's "best" share, back on the line
   const coaching: CoachRow[] = []
   if (studioShare !== null && studioShare > 0) {
     for (const m of eligible.filter((x) => x.aheadShare !== null && x.aheadShare < 0.8 * studioShare).sort((a, b) => (a.aheadShare ?? 0) - (b.aheadShare ?? 0))) {
       /* (pending modules S23) (invented copy) 1.0's suggestion, plain: "Focus on confirming next steps before ending meetings" */
       coaching.push({ key: `next:${m.id}`, memberId: m.id, name: m.name, color: m.color, kind: 'next-step', text: 'Confirm the next step before you end the meeting',
-        evidence: `${m.name.trim().split(/\s+/)[0] ?? m.name} ${pctText(m.aheadShare)} · studio ${pctText(studioShare)}` })   // (the calm UI build 2026-10-27, 5-09 · W-649 — B5's request) the member by name against the studio; every member's own share is the By member table's Won after, on the same page (T-04)
+        evidence: `${m.name.trim().split(/\s+/)[0] ?? m.name} ${pctText(m.aheadShare)} · studio ${pctText(studioShare)} · best ${pctText(best)}` })   // (the calm UI build 2026-10-27, 5-09 · W-649) the member by name against the studio — (the restore 2026-10-31, R-307) and the best member's share, as 1.0's line said it
     }
   }
   const asks: (CoachRow & { n: number })[] = []

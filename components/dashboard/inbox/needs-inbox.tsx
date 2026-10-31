@@ -15,7 +15,7 @@ import { useAfterCall } from '@/components/dashboard/after-call'
 import { duration, ease } from '@/lib/motion'
 import { CARD_LABEL } from '@/lib/dashboard/frame'
 import {
-  EMPTY_INBOX, INBOX_SHOWN, INBOX_SHOWN_PHONE, INBOX_TABS_FROM, chipsOf, findInboxRow, inChip, nextWords,
+  EMPTY_INBOX, INBOX_SHOWN, INBOX_SHOWN_PHONE, chipsOf, findInboxRow, inChip, nextWords,
   type InboxBack, type InboxChip, type InboxData, type InboxNext, type InboxRow, type InboxVerb,
 } from '@/lib/dashboard/inbox'
 import { InboxRowView } from './inbox-row'
@@ -80,8 +80,9 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   const limit = phone ? INBOX_SHOWN_PHONE : INBOX_SHOWN
   const shown = listed.slice(0, limit)
   const hidden = listed.length - shown.length
-  /* (the calm UI build 2026-10-27 — the audit's 1-01) the tabs show only on a list long enough to need them — eight rows or more */
-  const showTabs = live.length >= INBOX_TABS_FROM && groups.length > 1 && groups.some((g) => g.key !== 'all' && g.count < live.length)
+  /* (the restore 2026-10-31 — R-04) the tabs and their counts show whenever they narrow the list, as the calm pass had them (the calm UI build
+     had kept them for lists of eight rows or more, 1-01) */
+  const showTabs = groups.length > 1 && groups.some((g) => g.key !== 'all' && g.count < live.length)
 
   /* (the calm UI build 2026-10-27 — the audit's 1-03 · 1-20, one home for approvals) the bell's approval rows open here, on the row about their
      record (`?review=<id>`): its Review pane opens; a row with no pane is brought into view and pulsed. Read once per address, then the

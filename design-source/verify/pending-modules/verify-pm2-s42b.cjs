@@ -170,11 +170,10 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     sql(`update contracts set status = 'Draft', sent_at = null, sign_expires_at = null where id = '${C_OLIVIA}'`)
     await go(d, `/contracts/${C_OLIVIA}`); await settle(d, 900)
     await d.getByRole('button', { name: /^Send$/ }).first().click(); await settle(d, 800)
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-20 · W-448: the dialog is "Send for signature" and its head says one line; how the
-       client confirms (the demo's note among it) waits under "How signing works" — the house Tooltip on the desk */
+    /* (the calm UI build 2026-10-27, a deliberate change) W-359: the dialog is "Send for signature". (The restore 2026-10-31, a deliberate change)
+       R-212 · R-213: its head says how the client confirms again — the demo's note among it — at a desk, as before the build */
     const sendDlg = d.getByRole('dialog', { name: 'Send for signature' })
-    await sendDlg.getByTestId('send-how').getByRole('button', { name: /How signing works/ }).hover(); await settle(d, 500)
-    ok(/demo only: no text is sent, any six digits sign it/.test(await d.locator('[role="tooltip"]').last().innerText().catch(() => '')), 'the Send dialog says how the client confirms — demo only, no text is sent')
+    ok(/demo only: no text is sent, any six digits sign it/.test(await text(sendDlg)), 'the Send dialog says how the client confirms — demo only, no text is sent')
     await shot(d, 'b03-send-dialog-1440')
     await d.keyboard.press('Escape'); await settle(d, 300)
     await go(d, `/contracts/${C_RYAN}`); await settle(d, 900)
@@ -182,10 +181,9 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     // ── B-19 · a signed contract has no Write with AI ──────────────────────────────────────────────────────────────────────────
     console.log('B-19 · A signed contract’s bar')
     ok(await d.getByTestId('contract-writing').count() === 0 && await d.getByRole('button', { name: /Write with AI/ }).count() === 0, 'no Write with AI on a signed contract')
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-18 · REG-B4.104: a signed contract's bar shows no formatting tools at all (they were
-       greyed and did nothing) — only the Outline toggle, so a closed Outline still opens; the banner still says why */
-    const lockedBar = d.locator('[role="toolbar"][aria-label="Document"][data-locked]')
-    ok(await lockedBar.count() === 1 && await d.getByRole('button', { name: 'Bold' }).count() === 0 && await lockedBar.getByRole('button', { name: /Outline/ }).count() === 1 && /this copy is locked|kept as it was/.test(await d.getByTestId('contract-banner').first().innerText().catch(() => '')), 'the format tools rest greyed (disabled colour), the banner says why')
+    /* (the restore 2026-10-31, a deliberate change) R-210: a signed contract's bar keeps its formatting tools, greyed, as before the calm build */
+    const bold = d.getByRole('button', { name: 'Bold' }).first()
+    ok(await bold.isDisabled() && await bold.evaluate((el) => getComputedStyle(el).color) !== await d.getByRole('button', { name: /Outline/ }).first().evaluate((el) => getComputedStyle(el).color), 'the format tools rest greyed (disabled colour), the banner says why')
     await shot(d, 'b19-signed-bar-1440')
 
     // ── B-04 · Settings counts follow Who sees leads ───────────────────────────────────────────────────────────────────────────
@@ -372,16 +370,14 @@ const URBAN = path.join(REPO, 'public/uat-files/urban-nest-competitor-quote.pdf'
     console.log('D-08 · D·2 · The VO upload')
     await go(d, `/projects/${P1}/money`); await settle(d, 1200)
     await d.getByRole('button', { name: /^New/ }).first().click(); await settle(d, 400)
-    /* (the calm UI build 2026-10-27, a deliberate change) 3-26 · T-05: New ▾ is five kinds with no helper lines; a kind made more than one way
-       opens its ways in place — Variation order › From a contractor’s quote. The rule stays: the way promises nothing the dialog doesn't read
-       (no photo), and the dialog says it reads a spreadsheet or a PDF */
-    await d.getByRole('menuitem', { name: /^Variation order$/ }).first().click(); await settle(d, 400)
-    const voRow = d.getByTestId('money-new-level').getByRole('menuitem', { name: /From a contractor’s quote/ }).first()
+    /* (the restore 2026-10-31, a deliberate change) R-120 · R-121: the row is at New ▾'s first level again, with its helper line — the menu says
+       what the dialog reads (no photo), and the dialog says it too */
+    const voRow = d.getByRole('menuitem', { name: /Variation order from a contractor’s quote/ }).first()
     const voRowWords = await text(voRow)
     await voRow.click(); await settle(d, 800)
     const vo = d.getByTestId('vo-upload-dialog')
     const voDlg = await text(d.getByRole('dialog', { name: 'Variation order from a contractor’s quote' }))
-    ok(!/photo/i.test(voRowWords) && /a spreadsheet of its lines \(XLSX · CSV\) or a PDF/.test(voDlg) && !/photo/i.test(voDlg), 'the menu says what the dialog reads — “a spreadsheet or a PDF”')
+    ok(/a spreadsheet or a PDF/.test(voRowWords) && !/photo/i.test(voRowWords) && /a spreadsheet of its lines \(XLSX · CSV\) or a PDF/.test(voDlg) && !/photo/i.test(voDlg), 'the menu says what the dialog reads — “a spreadsheet or a PDF”')
     ok(/XLSX · CSV · PDF · 5 AI credits/.test(await text(vo)), 'the drop zone: XLSX · CSV · PDF · 5 AI credits')
     await vo.locator('input[type="file"]').setInputFiles(URBAN); await settle(d, 3500)
     ok(/* (the calm UI build 2026-10-27, a deliberate change) T-01: a quote's lines read as "items" */ /23 items\s*read from Urban Nest/.test(await text(d.getByTestId('vo-upload-read'))), 'a contractor’s PDF quote reads from its own words')

@@ -41,7 +41,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
   const body = wide ? (tabGhost(tab) ? <TabGhostFor tab={tab} /> : null) : null
   return (
     <GhostSheet label="Loading lead">
-      <LeadHeadGhost shape={s} overview={!tab || tab === 'overview'} />
+      <LeadHeadGhost shape={s} />
       {/* (REG-708) one bone per tab the strip shows (DETAIL_TABS — Meetings is hidden, REG-552), as wide as its label reads; (one-home N-10)
           three once the lead's other tabs live on its project */}
       {/* (S43E, F3-03 W3-04) the open tab’s place, so the strip never jumps sideways at the hand-over (S42 A-10’s rule, here too) */}
@@ -70,7 +70,7 @@ export function DetailSkeleton({ wide = false, tab, tabs, shape }: { wide?: bool
 
 /** The L2 header on its own classes: back · the crumb over the name and its four chips · Stage ▾, the locked Convert (≥1025, while Won is out of
     reach) and the one filled primary · ⋮ — on a phone the name and ⋮ share the first line and the pill and the primary fill the second (REG-359). */
-function LeadHeadGhost({ shape, overview = true }: { shape: LeadGhostShape; /** (the calm UI build 2026-10-27, 2-02 · 2-38 — B2's request) the Overview's header has no chips; another tab's carries the facts as one plain line */ overview?: boolean }) {
+function LeadHeadGhost({ shape }: { shape: LeadGhostShape }) {   // (the restore 2026-10-31, R-41…R-43) the header's chips on every tab and the locked Convert, as the page draws them again
   return (
     <div className={`${hdr.header} ${styles.head}`}>
       <span className={hdr.back}><Bone w={24} h={24} r={4} /></span>
@@ -78,13 +78,13 @@ function LeadHeadGhost({ shape, overview = true }: { shape: LeadGhostShape; /** 
         <span className={hdr.crumb}><Line w={44} lh={16} h={10} /></span>
         <div className={hdr.titleRow}>
           <span className={hdr.title}><Line w={148} lh={24} h={20} /></span>
-          {overview ? null : <span className={hdr.chips}><span className={ov.headFacts}><Line w={240} lh={20} h={12} /></span></span>}
+          <span className={hdr.chips}>{[80, 71, 94, 80].map((w, i) => <Slot key={i} kind="chip" w={w} />)}</span>
         </div>
       </div>
       <div className={hdr.actions}>
         <span className={`${ov.anchor} ${ov.stageAction}`}><Slot kind="btn" w={134} /></span>
         {/* (UX audit 2026-09-30, L6) Convert to Project outlined with its lock — up to 1024 the row is the pill and the primary (overview.module.css) */}
-        {/* (the calm UI build 2026-10-27, 2-05) the locked Convert left the header — Stage ▾'s Won row carries it — so the ghost draws no bone for it */}
+        {shape.locked && !shape.onProject ? <span className={`${ov.anchor} ${ov.convertLocked}`}><Slot kind="btn" w={178} /></span> : null}
         {/* the one filled primary — "Move to Met" … Convert to Project, or a Won lead's Open project; it fills the phone's second line */}
         {shape.noPrimary ? null : <span className={`${ov.anchor} ${ov.convertAction}`}><Slot kind="btn" w={shape.onProject ? 124 : 140} fill /></span>}   {/* (S44O — C6) Marketing's lead past Met has none */}
       </div>

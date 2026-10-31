@@ -324,6 +324,8 @@ const AMBER = 'rgb(241, 158, 43)'
     const segs = await g.locator('[data-testid="team-segments"] i').evaluateAll((els) => els.map((e) => [e.getAttribute('data-s'), getComputedStyle(e).backgroundColor]))
     const fill = segs.find(([k]) => k === 'over')?.[1]
     ok(segs.length === gProjects && segs.filter(([k]) => k === 'over').length === gProjects - 1 && fill === AMBER && fill !== RED, `…the segments past capacity in amber, never red — a load, not a lateness (${segs.map(([k]) => k).join(' ')})`)
+    /* (the restore 2026-10-31 — R-08, a new check) the head's key is back, as the calm pass had it */
+    ok((await tc.getByTestId('team-legend').innerText().catch(() => '')).trim() === 'projects / capacity' && await tc.getByTestId('team-legend').isVisible(), 'the head says what the figures are: “projects / capacity”')
     const figures = await tc.getByTestId('team-load').allInnerTexts()
     ok(figures.every((f) => /^(Full \(\d+ of \d+\)|\d+ of \d+ projects?|\d+ over)$/.test(f.trim())), `each member's figure in words: "Full (2 of 2)" · "2 of 3 projects" · "1 over" (${figures.join(' · ')})`)   // (the calm UI build 2026-10-27, a deliberate change) (was "Full" · "2/3")
     ok(/closed to new leads/.test(await tc.getByTestId('team-row').filter({ hasText: 'Alex' }).innerText()), 'a member closed to new leads says so')
@@ -408,10 +410,9 @@ const AMBER = 'rgb(241, 158, 43)'
     ok(loud.length === 0, `no filled primary background in the five cards at rest — a mark is a tone, never a button's fill (${loud.slice(0, 4).join(', ')})`)
     const filled = await p8.locator('[data-card="day"] [data-appearance="filled"], [data-card="pipeline"] [data-appearance="filled"], [data-card="projects"] [data-appearance="filled"], [data-card="team"] [data-appearance="filled"], [data-card="site"] [data-appearance="filled"]').count()
     ok(filled === 0, 'no filled button on a card — a row\'s verb is the house text button')
-    /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-19: one door for Maison AI) each card head carries ONE ⋮, whose first row
-       is Ask Maison AI about this (the ✦ Ask button went into it) */
-    const asks = await p8.locator('[data-card] [data-testid^="menu-"][aria-haspopup="menu"]').count()
-    ok(asks >= 4, `each card head carries its ⋮ — Ask Maison AI about this inside it (${asks})`)
+    /* (the restore 2026-10-31, a deliberate change — R-01 · R-02) each card head carries the ✦ Ask again at a desk */
+    const asks = await p8.locator('[data-testid$="-ask"]').count()
+    ok(asks >= 4, `each card head carries the ✦ Ask (${asks})`)
     await shot(p8, '8-desk-1440', true)
     await C8.close()
     for (const [w, h, t] of [[1280, 800, false], [1024, 768, true], [768, 1024, true], [390, 844, true], [320, 700, true], [844, 390, true]]) {
@@ -479,15 +480,16 @@ const AMBER = 'rgb(241, 158, 43)'
     ok((await toolsOp()).every((o) => o === '0'), 'at rest, no card shows its ✦ Ask or its ⋮ (his “out of sight until wanted”)')
     await card(d10, 'pipeline').hover(); await settle(d10, 250)
     const pOp = await card(d10, 'pipeline').locator('[class*="__tools"]').evaluate((e) => getComputedStyle(e).opacity)
-    ok(pOp === '1', 'the pointer on a card shows its ⋮')   // (the calm UI build 2026-10-27, a deliberate change) one ⋮ — the ✦ Ask is its first row
+    ok(pOp === '1', 'the pointer on a card shows its ✦ Ask and its ⋮')   // (the restore 2026-10-31, a deliberate change — R-01 · R-02)
     await d10.mouse.move(2, 2); await settle(d10, 250)
-    await card(d10, 'projects').getByTestId('menu-projects').focus(); await settle(d10, 250)
+    await card(d10, 'projects').getByTestId('projects-ask').focus(); await settle(d10, 250)   // (the restore 2026-10-31, a deliberate change — R-01 · R-02)
     ok(await card(d10, 'projects').locator('[class*="__tools"]').evaluate((e) => getComputedStyle(e).opacity) === '1', '…and so does the keyboard in its head')
     await card(d10, 'pipeline').hover(); await d10.getByTestId('menu-pipeline').click(); await settle(d10, 300)
     const deskMenu = await d10.locator('[role="menu"] [role="menuitem"]').allInnerTexts()
-    ok(deskMenu.some((t) => /Hide this card/.test(t)) && deskMenu.some((t) => /Ask Maison AI about this/.test(t)), `a desk's ⋮ holds Ask Maison AI about this and Hide this card (${deskMenu.join(' · ')})`)   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-19: one door)
-    await d10.locator('[role="menuitem"]', { hasText: 'Ask Maison AI about this' }).first().click(); await settle(d10, 500)
-    ok(await d10.locator('[data-testid="dock-about"]').count() === 1, 'its Ask puts the card in Maison AI’s question (the dock’s chip)')
+    ok(deskMenu.some((t) => /Hide this card/.test(t)) && !deskMenu.some((t) => /Ask Maison AI/.test(t)), `a desk's ⋮ holds Hide this card (the Ask is beside it) (${deskMenu.join(' · ')})`)   // (the restore 2026-10-31, a deliberate change — R-01 · R-02)
+    await d10.keyboard.press('Escape'); await settle(d10, 200)
+    await card(d10, 'pipeline').getByTestId('pipeline-ask').click(); await settle(d10, 500)
+    ok(await d10.locator('[data-testid="dock-about"]').count() === 1, '✦ Ask puts the card in Maison AI’s question (the dock’s chip)')
     await d10.locator('[data-testid="dock-about-clear"]').click().catch(() => {}); await settle(d10, 200)
     /* the busy measure of the five cards (brief-calm.md's measure, read over this lane's region at rest) */
     await d10.mouse.move(2, 2); await settle(d10, 300)
@@ -513,14 +515,14 @@ const AMBER = 'rgb(241, 158, 43)'
     ok(measure.textSizes <= 5, `five type sizes and weights at most (${measure.sizeList.join(' · ')})`)
     ok(measure.tints <= 2, `no tinted surface but the day shown (and a hover) (${measure.tintList.join(' · ')})`)
     await C10.close()
-    /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-28) a phone's cards carry no ⋮ — a card hides from the page's ⋮, Maison AI is the dock */
-    { const P10 = await touch(390, 844); const ph = await page(P10, 'calm-phone'); await go(ph, '/dashboard', 1600)
-      ok(await ph.locator('[data-card] [data-testid^="menu-"]').count() === 0 && await ph.locator('[data-card] button[data-testid$="-ask"]').count() === 0 && await ph.getByTestId('page-menu').isVisible(), 'a phone: no card ⋮ and no Ask button — the page’s ⋮ hides cards')
-      await P10.close() }
-    /* a finger on a tablet: one ⋮ in each head, holding Ask Maison AI and Hide this card */
-    const T10 = await touch(1024, 768); const t10 = await page(T10, 'calm-touch')
+    /* a finger: one ⋮ in each head, holding Ask Maison AI and Hide this card — (the restore 2026-10-31, a deliberate change — R-01 · R-02) a phone's cards carry their ⋮ again (the calm UI build had taken
+       them away there); the tablet's own check stays */
+    { const T11 = await touch(1024, 768); const t11 = await page(T11, 'calm-touch-tablet'); await go(t11, '/dashboard', 1600)
+      ok(await t11.locator('[data-card] button[data-testid$="-ask"]').count() === 0 && await t11.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'a touch tablet: no card shows an Ask button — one ⋮ in its head')
+      await T11.close() }
+    const T10 = await touch(390, 844); const t10 = await page(T10, 'calm-touch')
     await go(t10, '/dashboard', 1600)
-    ok(await t10.locator('[data-card] button[data-testid$="-ask"]').count() === 0 && await t10.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'under a finger no card shows an Ask button — one ⋮ in its head')
+    ok(await t10.locator('[data-card] [data-testid$="-ask"]').count() === 0 && await t10.locator('[data-card="pipeline"] [data-testid="menu-pipeline"]').isVisible(), 'under a finger no card shows an Ask button — one ⋮ in its head')
     const pm = t10.getByTestId('menu-pipeline')
     await pm.scrollIntoViewIfNeeded(); await settle(t10, 200)
     /* the head's content edge (the head carries the card's side padding) */
@@ -533,7 +535,7 @@ const AMBER = 'rgb(241, 158, 43)'
     const r0 = await slotAt(), tb = await e10.locator('[data-card="pipeline"] [class*="__tools"]').first().boundingBox()
     await card(e10, 'pipeline').hover(); await settle(e10, 300)
     const r1 = await slotAt()
-    ok(tb.x >= r0.x + r0.width - 1 && Math.abs(r1.x - r0.x) < 0.5, `the ⋮ sits after the slot and the slot never moves when it shows (${Math.round(r0.x)} → ${Math.round(r1.x)})`)
+    ok(tb.x >= r0.x + r0.width - 1 && Math.abs(r1.x - r0.x) < 0.5, `the ✦ and ⋮ sit after the slot and the slot never moves when they show (${Math.round(r0.x)} → ${Math.round(r1.x)})`)   // (the restore 2026-10-31, a deliberate change — R-01 · R-02)
     await D10.close()
     await pm.tap(); await settle(t10, 600)
     const touchMenu = await t10.locator('[role="menu"] [role="menuitem"], [role="dialog"] [role="menuitem"]').allInnerTexts()

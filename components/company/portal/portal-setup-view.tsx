@@ -19,7 +19,7 @@ import { setPortalAddress, setPortalPaused, undoPortalAddress } from '@/app/port
 import { CLIENT_PORTAL_TABS } from '@/lib/company/sections'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { withFrom } from '@/lib/nav'
-import { accessChip, agoText, firstName, portalPath, shortDay } from '@/lib/portal/model'
+import { accessChip, accessWhen, agoText, firstName, portalPath, shortDay } from '@/lib/portal/model'
 import type { PortalSetup } from '@/lib/portal/queries'
 import { AddressDialog } from './address-dialog'
 import { PORTAL_RUNS_KEY, PortalSetupGhost } from './portal-ghosts'
@@ -136,8 +136,8 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
        privacy notice; done once it does */
     {
       key: 'privacy', title: 'Privacy notice', done: !!data.links.privacy,
-      /* (the calm UI build 2026-10-27 — 5-37) the why (PDPA) is said once, on the Privacy and terms card the press brings into view */
-      line: data.links.privacy ? privacyStepLine(data.links) : 'Not linked yet.',
+      /* (the restore 2026-10-31, R-267) the step says why again (PDPA) while it isn't linked — the calm build had said "Not linked yet." */
+      line: privacyStepLine(data.links),
       action: mayRun ? { label: data.links.privacy ? 'Change' : 'Add the link', run: toLinks } : null,
     },
     {
@@ -224,11 +224,14 @@ export function PortalSetupView({ data, from }: { data: PortalSetup; from?: stri
                 <div className={styles.group}>
                   {data.clients.slice(0, 4).map((c) => {
                     const chip = accessChip(c.stamps, data.now)
+                    /* (the restore 2026-10-31, R-268) when each client last opened it, or was withdrawn, in the chip again ("Opened 2 hours ago" ·
+                       "Withdrawn 3 Oct") — the calm build's chip said the state alone, and the card nowhere else */
+                    const when = accessWhen(c.stamps, data.now)
                     return (
                       <button key={c.leadId} type="button" className={styles.row} onClick={() => setAccessFor(c.leadId)} data-testid="portal-client-row">
                         <Icon name="person" size={20} weight={300} className={styles.icon} />
                         <span className={styles.label}><span className={styles.nameGroup}><span className={styles.name}>{c.client}</span><span className={styles.till}>{c.home}</span></span></span>
-                        <span className={styles.rowEnd}><MetaChip color={chip.tone}>{chip.label}</MetaChip></span>
+                        <span className={styles.rowEnd}><MetaChip color={chip.tone}>{when ? `${when.charAt(0).toUpperCase()}${when.slice(1)}` : chip.label}</MetaChip></span>
                       </button>
                     )
                   })}

@@ -21,7 +21,7 @@
 .eyebrow.eyebrow { padding-inline: var(--om-spacing-2); }
 .row {
   display: flex; align-items: center; gap: var(--om-spacing-3);
-  width: 100%; min-height: 44px; padding: var(--om-spacing-2);
+  width: 100%; min-height: 48px; padding: var(--om-spacing-2);   /* (the restore 2026-10-31, R-240) two lines again — the name over its help */
   border: 0; background: none; cursor: pointer; text-align: left;
   border-radius: var(--om-radius-1); color: var(--om-color-on-surface-default);
   transition: background-color var(--motion-hover);
@@ -34,6 +34,7 @@
 .row[data-on] .glyph { background: var(--om-color-surface-default); }
 .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .label { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (REG-535) the label truncates like the help line — it used to run under the "n awaiting" badge */
+.help { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* (the restore 2026-10-31, R-240) */
 .soon { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); padding: 1px 6px; flex-shrink: 0; }   /* (REG-729) a tag is r4, as the DS Tag */
 .sheetBody { padding: var(--om-spacing-2) var(--om-spacing-4) var(--om-spacing-4); }
 /* (the calm UI build 2026-10-27 — 1-03 · T-07) what waits there: a quiet grey count, not a tinted chip — red is for what is late and yours */

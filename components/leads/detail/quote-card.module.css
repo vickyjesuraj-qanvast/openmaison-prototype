@@ -24,9 +24,29 @@
 .bar { height: 100%; background: var(--om-color-primary-default); border-radius: var(--om-radius-full); }
 .mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--om-color-surface-default); }
 
-/* ── Responsive (REG-269) — the step names that wrapped and compacted here (REG-394, B-06) left with the calm UI build: the track is unlabelled. ── */
+/* Step names: each is its own text's width and starts where its stage starts on the track; the row spreads to the
+   card's full width, so the first is flush left and the last flush right. Never wrapped, never broken. (the restore 2026-10-31 — R-54) */
+.labels { display: flex; justify-content: space-between; align-items: baseline; width: 100%; gap: var(--om-spacing-2); min-height: 16px; font: var(--om-type-subtitle-s); color: var(--om-color-on-surface-secondary); }
+.stepLabel { flex: 0 0 auto; white-space: nowrap; }
+.stepLabel[data-current] { color: var(--om-color-primary-default); }
+
+/* ── Responsive (REG-269) ──────────────────────────────────────────────────────────────────────────────────
+   The lifecycle's names are `nowrap` text that could not shrink — past the desktop widths they ran out of the card (audit:
+   quote-card.module.css:30). It COMPRESSES rather than scrolls: the track is the width of the card and the marks are cut where each name
+   begins, so a scroller would slide the names off their own marks. Each name keeps its place and wraps inside itself, which leaves every
+   label's LEFT edge where it was — what quote-card.tsx measures for the marks and the fill. */
 @media (max-width: 1024px) {
   /* (held calls 2026-10-24, found beside B-06 — a bug fix) The number · visibility unit never shrinks under its words: it takes the next line. */
   .amountRow { flex-wrap: wrap; row-gap: var(--om-spacing-2); }
   .amountText { min-width: min-content; }
+  /* (the restore 2026-10-31 — found on the way, a bug fix) the visibility's words ("Only your studio can see it", the calm build's) ran 15px past a
+     768 card's edge: they wrap inside themselves, after the number and its "·" — the separator never ends a line */
+  .meta .sub:last-child { white-space: normal; min-width: 0; }
+  .labels { gap: var(--om-spacing-1); }
+  /* (REG-394) `break-word`, not `anywhere`: five names break at their spaces and single words stay whole — with the same left edges. */
+  .stepLabel { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+  /* (held calls 2026-10-24, B-06) A card too narrow for the names whole (quote-card.tsx `compact`): only the current step's name is drawn —
+     whole, on one line, from its own mark (stepped left by `--shift`). The others keep their slots, 0 tall, never `display: none`. */
+  .labels[data-compact] .stepLabel:not([data-current]) { height: 0; overflow: hidden; }
+  .labels[data-compact] .stepLabel[data-current] { white-space: nowrap; overflow-wrap: normal; transform: translateX(calc(-1 * var(--shift, 0px))); }
 }

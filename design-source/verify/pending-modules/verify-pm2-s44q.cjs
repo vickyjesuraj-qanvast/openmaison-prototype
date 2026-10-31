@@ -17,6 +17,9 @@
 //  7 · row 311: a T&Cs template's [Studio Name] lands on a quote as {studio_name} and prints the quote's issuing entity.
 //  8 · row 352: a client-view switch changed just before leaving Preview is kept; re-picking the template keeps it where it applies; only the
 //      quote's own choices are stored.
+//  8b · (the restore 2026-10-31 — Vicky's call) a signed quote keeps what the client signed: the Preview's What your client sees reads only and
+//      says why (and that Revise shows something else) at 1440 and 390; saveQuoteClientView refuses a quote signed while the page was open; the
+//      editor's Client view pane says it too.
 //  9 · the editor's client view pane names a second client as it is typed (§12.8); the Settings card and its ⌘K entry; no page errors; no
 //      sideways scroll at 390 / 320.
 // Run against `next start` on a scratch copy of the repaired demo DB — never local.db. Everything it writes is put back in `finally`.
@@ -137,7 +140,7 @@ const NOTE_ID = 'probe-s44q-note'
     sql(`update leads set name = ${serena0} where id = '${SERENA}'`)
     /* the editor: the description dialog and the T&Cs editor draw the stored body through the allowlist */
     await go(p, `/quotes/${Q1}`); await settle(p, 1500)
-    await p.getByRole('button', { name: 'More options', exact: true }).first().click(); await settle(p, 300); await p.getByRole('menuitem', { name: /^Client view/ }).click(); await settle(p, 1200)   // (the calm UI build 2026-10-27, a deliberate change) 4-03: the Client view pane is the header ⋮'s row   // the editor's live client view pane draws the stored words too
+    await p.getByRole('button', { name: 'Client view', exact: true }).first().click(); await settle(p, 1200)   // the editor's live client view pane draws the stored words too   // (the restore 2026-10-31, a deliberate change) R-184: the header's Client view eye again
     await openTerms()
     let c = await clean(p)
     ok(allClean(c) && /Probe safe words/.test(await p.getByRole('textbox', { name: 'Terms and conditions', exact: true }).innerText()) && /Probe safe words/.test(await p.getByTestId('client-view-pane').innerText().catch(() => '')), `the quote editor — its client view pane and its T&Cs editor load the words, nothing runs (${show(c)})`)
@@ -321,10 +324,53 @@ const NOTE_ID = 'probe-s44q-note'
     ok(await p.locator('aside[aria-label="What your client sees"] label').filter({ hasText: /^#$/ }).first().locator('input').isChecked().catch(() => true) === false, 'the panel shows the carried choice after the change (# off)')
     putBack(Q1, kept[Q1])
 
+    // ── 8b · (the restore 2026-10-31 — Vicky's call) a signed quote keeps what the client signed ───────────────────────────────────
+    console.log('8b · A signed quote keeps what the client signed (the restore 2026-10-31)')
+    ok(sql(`select status from quotes where id = '${Q4}'`) === 'Signed', 'OM-10004 is Signed (the demo record)')
+    const v4 = sql(`select quote(client_view_json) from quotes where id = '${Q4}'`)
+    await go(p, `/quotes/${Q4}/preview`)
+    await p.getByRole('button', { name: /What your client sees/ }).first().click(); await settle(p, 500)
+    const sp = p.locator('aside[aria-label="What your client sees"]')
+    const why = await sp.getByTestId('client-view-signed').innerText().catch(() => '')
+    ok(/A signed quote keeps what the client signed/.test(why) && /revise it/.test(why) && /Version history/.test(why), `the panel says why, and that Revise shows the client something else (${why.replace(/\s+/g, ' ').slice(0, 120)})`)
+    const inputs = sp.locator('label input')
+    ok(await inputs.count() >= 5 && (await inputs.evaluateAll((els) => els.every((e) => e.disabled))), `every switch reads only (${await inputs.count()})`)
+    ok(await sp.getByRole('button', { name: 'Reset to template' }).isDisabled(), 'Reset to template reads only too')
+    await sp.locator('label').filter({ hasText: /^#$/ }).first().click({ force: true }).catch(() => {}); await settle(p, 1500)
+    ok(sql(`select quote(client_view_json) from quotes where id = '${Q4}'`) === v4, 'a press changes nothing — nothing is stored')
+    await shot(p, '8b-signed-preview-panel-1440')
+    /* a page left open while the quote was signed: the server refuses with the rule, said through the house refusal */
+    await go(p, `/quotes/${Q1}/preview`)
+    await p.getByRole('button', { name: /What your client sees/ }).first().click(); await settle(p, 500)
+    const v1 = sql(`select quote(client_view_json) from quotes where id = '${Q1}'`)
+    sql(`update quotes set status = 'Signed' where id = '${Q1}'`)
+    await p.locator('aside[aria-label="What your client sees"] label').filter({ hasText: /^#$/ }).first().click(); await settle(p, 2000)
+    const refusal = await snackText(p)
+    ok(/Couldn’t change what your client sees — a signed quote keeps what the client signed/.test(refusal), `saveQuoteClientView refuses a signed quote with its rule (${refusal.slice(0, 120)})`)
+    ok(sql(`select quote(client_view_json) from quotes where id = '${Q1}'`) === v1, '…and stores nothing')
+    putBack(Q1, kept[Q1])
+    /* the editor's Client view pane says it before the Preview is opened */
+    await go(p, `/quotes/${Q4}`); await settle(p, 1200)
+    await p.getByRole('button', { name: 'Client view', exact: true }).first().click(); await settle(p, 1000)
+    ok(/A signed quote keeps what the client signed/.test(await p.getByTestId('client-view-pane').getByTestId('client-view-signed').innerText().catch(() => '')), 'the editor’s Client view pane says a signed quote keeps what the client signed')
+    await shot(p, '8b-signed-editor-pane-1440')
+    /* a phone: the Preview's ⋮ › What your client sees opens the same panel read-only */
+    { const ph = await phoneCtx(); const m = await page(ph, '390')
+      await go(m, `/quotes/${Q4}/preview`)
+      await m.getByTestId('preview-more').tap(); await settle(m, 700)
+      const row = await m.getByRole('menuitem', { name: /What your client sees/ }).innerText().catch(() => '')
+      ok(/A signed quote keeps what the client signed/.test(row), 'the ⋮’s row says why under its name')
+      await m.getByRole('menuitem', { name: /What your client sees/ }).tap(); await settle(m, 1000)
+      const sheet = m.getByRole('dialog', { name: 'What your client sees' })
+      ok(/A signed quote keeps what the client signed/.test(await sheet.getByTestId('client-view-signed').innerText().catch(() => '')), '390: the sheet says why')
+      ok(await sheet.getByTestId('client-view-columns').locator('button').evaluateAll((els) => els.length > 0 && els.every((e) => e.disabled)), '390: the Columns chips read only')
+      await shot(m, '8b-signed-preview-sheet-390')
+      await ph.close() }
+
     // ── 9a · the client view pane follows General Info's second client as it is typed (triage §12.8) ─────────────────────────────────
     console.log('9a · The client view pane names a second client as typed (§12.8)')
     await go(p, `/quotes/${Q1}`); await settle(p, 1500)
-    await p.getByRole('button', { name: 'More options', exact: true }).first().click(); await settle(p, 300); await p.getByRole('menuitem', { name: /^Client view/ }).click(); await settle(p, 1000)   // (the calm UI build 2026-10-27, a deliberate change) 4-03
+    await p.getByRole('button', { name: 'Client view', exact: true }).first().click(); await settle(p, 1000)   // (the restore 2026-10-31, a deliberate change) R-184: the header's Client view eye again
     await p.getByRole('button', { name: 'Add a second client' }).click(); await settle(p, 300)
     await p.getByRole('textbox', { name: 'Second client', exact: true }).fill('Probe Second'); await settle(p, 1200)
     ok(/Olivia Martinez & Probe Second/.test(await p.getByTestId('client-view-pane').innerText()), 'the pane prints “Olivia Martinez & Probe Second” at once — no save and reload')

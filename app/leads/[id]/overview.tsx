@@ -57,6 +57,7 @@ import { responseLine } from '@/lib/leads/tat'
 import { suggestMember } from '@/lib/leads/suggest'
 import { ReturnDetailsModal } from '@/components/leads/return/return-details-modal'
 import { ReturnLeadWizard } from '@/components/leads/return/return-lead-wizard'
+import { createQuote } from '@/app/leads/quotes-actions'
 import { assignMembers, addTask, completeTask, countLiveSigningLinks, deleteLead, markLeadSeen, moveStage, quickMoveStage, resolveMoveHandoff, restoreLeads, setFollowUp, setTaskDue, undoStageMove, updateLead, updateStageDetails } from '@/app/leads/actions'
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { fetchAppealDraft, returnLead, undoReturn, type AppealDraft, type ReturnInput } from '@/app/leads/return-actions'
@@ -67,7 +68,7 @@ import { clientFirst } from '@/lib/leads/question-model'
 import { returnTags } from '@/lib/leads/return-tags'
 import { type Stage } from '@/lib/leads/enums'
 import { OPEN_PROJECT, briefsFor } from '@/lib/leads/briefs'
-import { displayDue, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
+import { EMPTY, displayDue, isOverdue, moneyCard, phoneDigits, phoneDisplay, phoneLocal } from '@/lib/format'
 import { DETAIL_TABS, blockedReason, canReturnLead, convertBlock, detailHref, headHasPrimary, heldMeetingStep, isActiveStage, journeyIdx, leadTabItems, nextStageOf, projectHoldsDelete, resumeStageOf, roleStageBlock, stageIntent, type DetailTabSlug } from '@/lib/leads/stage-policy'
 import { carriesLeadTab, projectTabHref } from '@/lib/projects/tabs'   // (one-home N-10)
 import { useRememberLeadShape } from '@/components/leads/detail/tab-ghost-for'
@@ -330,7 +331,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const deskPrimary = headHasPrimary(lead, stageMovement, role)   // (S44Z) the one rule the loaders' seed reads too (lib/ghost-shapes.server.ts)
   /* (REG-708 · parity P-07) the loaders' ghost draws this page's shape next time: the strip (the short one once the lead is on its project) and the
      header's actions (the locked Convert between the pill and the primary, or the pair a Won lead shows) */
-  useRememberLeadShape(lead.id, { onProject: !!project, locked: false, noPrimary: !deskPrimary })   // (S44O — C6) · (the calm UI build) no locked Convert any more
+  useRememberLeadShape(lead.id, { onProject: !!project, locked: !desk && !convertPrimary && !!wonBlock, noPrimary: !deskPrimary })   // (S44O — C6) · (the restore 2026-10-31 — R-41) the locked Convert again
   const projectRun = useRun()
   const openProject = (projectId?: string | null) => {
     const here = `${window.location.pathname}${window.location.search}`
@@ -513,8 +514,9 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
      keeps the Create Quote modal. */
   /* (Dane's UAT, b-doublequote) A double press made two quotes: the Quotes tab's own re-entrancy guard (`guard: 'create'`, RACE-05) — a
      press while the first is in flight is dropped. The failure line is the same "Couldn’t create the quote — please try again". */
-  /* (the calm UI build 2026-10-27 — audit 2-04) The QUOTES card's From Scratch (a blank quote at once) left with its two-button empty state: its
-     one outlined way in opens the Create Quote window, whose Blank Quote makes the same blank quote. */
+  /* (the restore 2026-10-31 — R-55) the QUOTES card's From scratch makes the blank quote at once again; From template opens the window */
+  const createRun = useRun()
+  const onBlankQuote = () => { void createRun.run('create the quote', async () => { const id = await createQuote(lead.id, null); if (typeof id !== 'string') return id; router.push(withFrom(`/quotes/${id}`, `${window.location.pathname}${window.location.search}`)) }, undefined, { guard: 'create' }) }
   const onNewQuote = () => { if (tab === 'quotes') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.quotes)); else router.push(href('quotes', 'new=1')) }
   /** New note (Create quick links › Note, 931-44865): the Notes tab starts the draft in place, elsewhere it opens with `?new=note`. */
   const onNewNote = () => { if (tab === 'notes') window.dispatchEvent(new CustomEvent(CREATE_EVENTS.notes, { detail: { kind: 'note' } })); else router.push(href('notes', 'new=note')) }
@@ -590,7 +592,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   ]
 
   return (
-    <PageReveal skeleton={<DetailSkeleton wide={wide} tab={tab} tabs={tabItems.map((t) => t.label)} shape={{ onProject: !!project, locked: false, noPrimary: !deskPrimary }} />}>   {/* (REG-708) the tab's own body — the ghost its [tab]/loading.tsx drew; (one-home N-10) the strip it shows */}
+    <PageReveal skeleton={<DetailSkeleton wide={wide} tab={tab} tabs={tabItems.map((t) => t.label)} shape={{ onProject: !!project, locked: !desk && !convertPrimary && !!wonBlock, noPrimary: !deskPrimary }} />}>   {/* (REG-708) the tab's own body — the ghost its [tab]/loading.tsx drew; (one-home N-10) the strip it shows */}
       <div className={`${styles.body} ${styles.leadPage}`}>   {/* (held calls 2026-10-24, K-10) the lead's own page: its header steps out of the sticky pair on a phone held sideways */}
         <PageHeaderL2
           scrollShadow={false}   /* the sticky tab strip below carries the block's level-1 (REG-331 · REG-369) */
@@ -598,15 +600,16 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
           backLabel={backText}   /* (parity P-16) */
           crumbs={crumbs}
           title={lead.name}
-          chips={tab === '' ? undefined : (
-            /* (the calm UI build 2026-10-27 — audit 2-02 · 2-38 · T-04 · T-06) The Overview's info column is the one home of the contact and
-               property facts, and its LEAD RETURNED card says the return's state — so the Overview's header carries no chips. The other tabs have
-               no column: there the facts are one line of plain secondary text (a phone, a sum, a type are not statuses), the Qanvast mark and
-               the return state stay chips. */
+          chips={
+            /* (the restore 2026-10-31 — R-42 · R-43) the header's chips on every tab again, the Overview's too (the calm build left them to the
+               info column and the LEAD RETURNED card there, and one grey line on the other tabs — that line went with the chips back). Facts read
+               in sentence case (`kind="fact"`, the calm build's house rule); the return's state is a status. */
             <>
-              <span className={styles.headFacts} data-testid="lead-head-facts">
-                {[phoneLocal(lead.phone), lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : null, lead.propertyType, lead.source === 'Qanvast' ? null : lead.source].filter(Boolean).join(' · ')}
-              </span>
+              <MetaChip kind="fact" icon="call">{phoneLocal(lead.phone)}</MetaChip>
+              {/* (UX audit 2026-09-30, L8) An unknown budget is stored as 0; it reads the house's blank ("—", T-08), never "S$ 0". (the calm UI
+                  build — T-11) the record's money as cards print it */}
+              <MetaChip kind="fact" icon="money_bag">{lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : EMPTY}</MetaChip>
+              <MetaChip kind="fact" icon="home">{lead.propertyType}</MetaChip>
               {/* Green marks a Qanvast lead — the source that behaves differently (Return Lead, Qanvast Ops).
                   Every other source is a plain chip, so the colour means something (user 2026-08-30).
                   The leading glyph is a deviation: the mock draws this one chip WITHOUT an icon while its three
@@ -614,11 +617,11 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                   Material Symbols ships no brand marks, so per-source icons would be honest for Referral and
                   Walk-in and invented for Instagram, Facebook and the rest (user 2026-08-31). `database` was the
                   owner's pick; it is not in the mocks' icon set, so the font subset was regenerated for it. */}
-              {lead.source === 'Qanvast' ? <MetaChip kind="fact" color="green" icon="database">{lead.source}</MetaChip> : null}   {/* (the calm UI build 2026-10-27 — B1's request, 1-44 · T-06) a source is a fact: the green mark kept, in sentence case */}
+              <MetaChip kind="fact" color={lead.source === 'Qanvast' ? 'green' : 'default'} icon="database">{lead.source}</MetaChip>
               {/* return + refund state chips (931:48553 · 931:49138): Return Processing yellow · Return Rejected red · Return Approved green + Refund Processing / Credited */}
               {returnTags(ret).map((t) => <MetaChip key={t.label} color={t.color}>{t.label}</MetaChip>)}
             </>
-          )}
+          }
           actions={
             <>
               <span className={`${styles.anchor} ${styles.stageAction}`} ref={stagePillRef} data-kb="move-stage">
@@ -636,8 +639,17 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                   says why (blockedReason — "Complete Quote Sent first", "Assign a member first"). A Won lead's button converts (REG-204). */}
               {/* (UX audit 2026-09-30, L6 · Q1) While Won is out of reach Convert stays, outlined with its lock (≥1025; up to 1024 the row
                   keeps the pill and the primary), and its press names the whole path left with the way on as the snackbar's action. */}
-              {/* (the calm UI build 2026-10-27 — 2-05) the locked Convert to Project is no longer here: Won is the Stage ▾ menu's row, which
-                  says why it is out of reach (its `data-testid="convert-locked"` rides on that row) */}
+              {/* (the restore 2026-10-31 — R-41) the locked Convert is back in the header (REG-469), carrying its handle again; Stage ▾'s Won row
+                  keeps saying the same refusal (the calm build's second door, in the menu) */}
+              {!desk && !convertPrimary && wonBlock ? (
+                <Tooltip label={wonBlock}>
+                  <span className={`${styles.anchor} ${styles.convertLocked}`} data-testid="convert-locked">
+                    <Button variant="secondary" appearance="outlined" iconStart={<Icon name="lock" size={20} />} onPress={() => refuse(wonBlock)}>
+                      Convert to Project
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : null}
 {deskPrimary ? (
                             <Tooltip label={lead.stage === 'Won' ? (detail.project ? `Open ${detail.project.number}` : remakeLocked ? remakeLocked : detail.deletedProject ? `${detail.deletedProject.number} is in Deleted projects` : 'Open the project') : convertPrimary ? 'Opens the Won step — it creates the project' : needsOwner ? `Then it moves to ${nextStage}` : ''} disabled={(!convertPrimary && !needsOwner) || !!assign}>
                 <span className={`${styles.anchor} ${styles.convertAction}`} data-testid="header-primary" ref={primaryRef}>
@@ -710,7 +722,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             {tab === '' ? (
               <>
                 {/* (fix-A, A-26) · (parity P-33) the buttons act — `maison` answers each one's words */}
-                <AiBrief single stage={lead.stage} lead={briefLead} actions={maison} onAction={() => comingSoon()} />
+                <AiBrief stage={lead.stage} lead={briefLead} actions={maison} onAction={() => comingSoon()} />   {/* (the restore 2026-10-31 — R-49 · R-50 · R-51) the stack again: the tag, two actions, Show more */}
                 <div className={styles.grid}>
                   {/* Right column first: the two stacks were swapped as-is (user 2026-08-31). */}
                   {/* (parity P-04, the owner's pick 2026-10-08 — "after Won it's all under projects", REG-1378) A lead with a live project keeps its
@@ -728,7 +740,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       />
                     </div>
                     )}
-                    {desk ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} onOpenTab={() => goTab('quotes')} onCreate={onNewQuote} />   {/* (the calm UI build — 2-04) one outlined way in: the Create Quote window (Blank Quote · a template · Upload) */}</div>}   {/* (S44O — C6) never Marketing's */}
+                    {desk ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
                     {project ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
                   </div>
                   <div className={styles.column}>
@@ -741,7 +753,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     <LeadStagesCard
                       lastContact={lead.lastContact} onOpenContact={() => router.push(href('notes'))}
                       nextFollowUp={nextFollowUp} onOpenFollowUp={() => { if (nextFollowUp) openTaskPanel(nextFollowUp.id) }} onSetFollowUp={() => setFollowUpOpen(true)}
-                      responseTime={responseLine(responseTime, lead.stage)} now={now} leadName={clientFirst(lead.name)} onOpenInsights={canDelete ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
+                      responseTime={responseLine(responseTime)} onOpenInsights={canDelete ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
                       timeline={timeline} parked={parked} daysInPipeline={daysInPipeline}
                       blocked={(stage) => blockedReason(lead, stage as Stage, stageMovement, role)}
                       onOpenStage={openStageStep}
@@ -794,8 +806,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
         current={lead.stage as Stage}
         subject={`${lead.name} · ${phoneLocal(lead.phone)}`}
         doneThrough={journeyIdx(lead)}
-        wonTestId="convert-locked"   /* (the calm UI build — 2-05) the locked Convert's handle, now on the Won row */
-        onLocked={(stage, why) => { setStageMenu(null); refuse(stage === 'Won' && wonBlock ? wonBlock : why) }}   /* …and its refusal: the path to Won, the way on as the action */
+        onLocked={(stage, why) => { setStageMenu(null); refuse(stage === 'Won' && wonBlock ? wonBlock : why) }}   /* (the calm UI build — 2-05) a locked row's refusal: the path to Won, the way on as the action — (the restore — R-41) its handle `convert-locked` is the header's again */
         onSelect={(stage) => { setStageMenu(null); requestStageChange(stage) }}
       />
       <ConfirmDialog

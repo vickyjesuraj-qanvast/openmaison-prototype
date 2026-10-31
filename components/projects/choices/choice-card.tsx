@@ -42,10 +42,8 @@ export function OptionSquare({ o, className }: { o: Pick<OptionView, 'src' | 'he
  * house square, each with its own ⋮ (Edit · Move earlier · Move later · Remove), the pick ringed and ticked. A pick's price shows as
  * "+S$1,308.00 on the contract (S$1,200.00 + GST)" — what the variation order round 6 drafts from it carries (REG-1068; one format, fix-C C-21).
  */
-export function ChoiceCard({ c, groupedBy, clientFirst, invited, section = true, stage, today, now, gstPct, mayChange, busy, onAction, onOption, onAdd }: {
+export function ChoiceCard({ c, clientFirst, invited, section = true, stage, today, now, gstPct, mayChange, busy, onAction, onOption, onAdd }: {
   c: ChoiceView
-  /** (the calm UI build 2026-10-27, 3-27 · T-04) the group the card sits under says its room (or its milestone) — the card doesn't say it again */
-  groupedBy?: 'room' | 'milestone'
   clientFirst: string
   /** The client can open their portal — a shared choice reaches them there. */
   invited: boolean
@@ -103,8 +101,9 @@ export function ChoiceCard({ c, groupedBy, clientFirst, invited, section = true,
       </span>
       {mayChange ? (
         <span className={styles.bandActions}>
-          {/* (the calm UI build 2026-10-27, 3-27 · T-02 · T-03) one verb, outlined: Share again — Choose with {client} is in the card's ⋮ */}
+          {/* (the calm UI build 2026-10-27, 3-27 · T-03) Share again outlined — (the restore 2026-10-31, R-136) Choose with {client} beside it again */}
           <Button variant="primary" appearance="outlined" onPress={() => onAction('share', c)} isDisabled={busy || !!shareWhy} data-testid="choice-share-again">Share again</Button>
+          <Button variant="secondary" appearance="outlined" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
         </span>
       ) : null}
     </div>
@@ -124,8 +123,9 @@ export function ChoiceCard({ c, groupedBy, clientFirst, invited, section = true,
       </span>
       {mayChange ? (
         <span className={styles.bandActions}>
-          {/* (the calm UI build 2026-10-27, 3-27 · T-02) one verb: Invite {client} while they can't see it — Choose with {client} is in the card's ⋮ */}
+          {/* (the restore 2026-10-31, R-136) Choose with {client} in the band again, after Invite {client} while they can't see it */}
           {!invited ? <Button appearance="text" onPress={() => onAction('invite', c)} isDisabled={busy} data-testid="choice-invite">{`Invite ${clientFirst}`}</Button> : null}
+          <Button variant="secondary" appearance="outlined" onPress={() => onAction('choose', c)} isDisabled={busy || !!pickWhy} data-testid="choice-choose">{`Choose with ${clientFirst}`}</Button>
         </span>
       ) : null}
     </div>
@@ -155,11 +155,11 @@ export function ChoiceCard({ c, groupedBy, clientFirst, invited, section = true,
         <div className={styles.head}>
           <div className={styles.headText}>
             <h3 className={styles.choiceTitle}>{c.title}</h3>
-            {/* (the calm UI build 2026-10-27, 3-27 · T-06) the room, the milestone and the day it's needed by are words under the title — the room left
-                out under its own room's group (the milestone under its milestone's); a capitals tag only for the state */}
+            {/* (the calm UI build 2026-10-27, 3-27 · T-06) the room, the milestone and the day it's needed by are words under the title; a capitals tag only
+                for the state — (the restore 2026-10-31, R-137) the room and the milestone said under their own group too, as before */}
             <span className={styles.meta}>
               {(() => {
-                const words = [groupedBy === 'room' ? null : c.room, groupedBy === 'milestone' ? null : c.milestone?.title ?? null].filter(Boolean) as string[]
+                const words = [c.room, c.milestone?.title ?? null].filter(Boolean) as string[]
                 const needed = c.neededBy && c.status !== 'chosen' && !(done && c.status === 'shared') ? neededLine(c.neededBy, today) : null
                 return words.length || needed ? (
                   <span className={styles.metaWords} data-testid="choice-meta">
@@ -184,9 +184,8 @@ export function ChoiceCard({ c, groupedBy, clientFirst, invited, section = true,
             {c.receipt ? <DropdownItem onSelect={() => pick('receipt')} help="The pick, printable — also in Files › Choices">Selection receipt</DropdownItem> : null}
             {/* (parity map, TD-044 — 1.0's receipt for every answered selection) the client's no has its receipt too */}
             {!c.receipt && c.status === 'declined' && c.answer ? <DropdownItem onSelect={() => pick('receipt')} help={`${clientFirst}’s answer, printable`}>Selection receipt</DropdownItem> : null}
-            {/* (the calm UI build 2026-10-27, 3-27) the band's Choose with {client} lives here — its handle with it */}
-            {mayChange && c.status === 'chosen' ? <DropdownItem onSelect={() => pick('choose')} disabled={!!pickWhy} title={pickWhy ?? undefined} help={pickWhy ? undefined : 'Until the work starts'}>Change the pick</DropdownItem> : null}
-            {mayChange && c.status !== 'chosen' ? <span className={styles.menuRow} data-testid="choice-choose"><DropdownItem onSelect={() => pick('choose')} disabled={!!pickWhy} title={pickWhy ?? undefined} help={pickWhy ? undefined : 'A pick made with them off the portal'}>{`Choose with ${clientFirst}`}</DropdownItem></span> : null}
+            {/* (the restore 2026-10-31, R-136) the ⋮'s own row as before the calm build — the band's button has the handle again */}
+            {mayChange ? <DropdownItem onSelect={() => pick('choose')} disabled={!!pickWhy} title={pickWhy ?? undefined} help={pickWhy ? undefined : c.status === 'chosen' ? 'Until the work starts' : 'A pick made with them off the portal'}>{c.status === 'chosen' ? 'Change the pick' : `Choose with ${clientFirst}`}</DropdownItem> : null}
             {mayChange && (c.status === 'shared' || c.status === 'declined') ? <DropdownItem onSelect={() => pick('unshare')} disabled={!!unshareWhy} title={unshareWhy ?? undefined} help={`${clientFirst} no longer sees it — it goes back to Draft`}>Take back</DropdownItem> : null}
             {mayChange ? <DropdownItem tone="danger" onSelect={() => pick('delete')} disabled={!!deleteWhy} title={deleteWhy ?? undefined}>Delete</DropdownItem> : null}
           </PortalMenu>

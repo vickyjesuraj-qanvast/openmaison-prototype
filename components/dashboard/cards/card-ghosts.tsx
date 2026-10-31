@@ -35,17 +35,17 @@ const TEAM_FIGURES = ['Full (2 of 2)', '2 of 3 projects', '1 of 4 projects', '0 
 const SEGMENTS = [2, 3, 4, 4, 4]
 
 /** A card's frame and head as the page draws them: the title and its count, the one right slot, a finger's ⋮ (a touch screen's only). */
-export function CardGhost({ card, title, count, legend, wide = false, hideable: _hideable = true, children }: { card: string; title: string; count?: string; legend?: ReactNode; wide?: boolean; /** Needs you can't be hidden: its desk tools are the ✦ alone */ hideable?: boolean; children: ReactNode }) {
+export function CardGhost({ card, title, count, legend, wide = false, hideable = true, children }: { card: string; title: string; count?: string; legend?: ReactNode; wide?: boolean; /** Needs you can't be hidden: its desk tools are the ✦ alone */ hideable?: boolean; children: ReactNode }) {
   return (
     <div data-card={card} className={styles.frame}>
       <section className={styles.card} aria-hidden>
         <div className={styles.head} data-wide={wide || undefined}>
           <span className={styles.headTitle}><Words className={styles.headName}>{title}</Words>{count ? <Words className={styles.headCount}>{count}</Words> : null}</span>
           {legend ? <div className={styles.headRight}>{legend}</div> : null}
-          {/* (the calm UI build 2026-10-27 — the audit's 1-19 · 1-28) the head's one ⋮ — invisible at rest at a desk, always on a touch tablet, none on
-              a phone (a card hides from the page's ⋮ there) */}
-          <span className={`${styles.tools} ${styles.ghostDesk}`}><Bone w={24} h={24} r={4} /></span>
-          <span className={`${styles.tools} ${styles.ghostTouch} ${deskOnly}`} data-touch=""><Bone w={24} h={24} r={4} /></span>
+          {/* the tools' room at a desk (✦ and, on a card that may hide, ⋮ — invisible at rest), a finger's ⋮ — (the restore 2026-10-31, R-01 · R-02)
+              as the page draws them again: the ✦ back in a desk's head, a phone's card its own ⋮ */}
+          <span className={`${styles.tools} ${styles.ghostDesk}`}><Bone w={24} h={24} r={4} />{hideable ? <Bone w={24} h={24} r={4} /> : null}</span>
+          <span className={`${styles.tools} ${styles.ghostTouch}`} data-touch=""><Bone w={24} h={24} r={4} /></span>
         </div>
         <div className={styles.body} data-inset="">{children}</div>
       </section>
@@ -143,7 +143,7 @@ export function ProjectsGhost({ rows }: { rows: number }) {
 export function TeamGhost({ rows, crew }: { rows: number; crew: boolean }) {
   const shown = Math.min(rows, TEAM_SHOWN)
   return (
-    <CardGhost card="team" title="Team workload">
+    <CardGhost card="team" title="Team workload" legend={rows ? <Words className={styles.headFact}>projects / capacity</Words> : null}>
       <div className={styles.teamList}>
         {Array.from({ length: shown }, (_, i) => (
           <span key={i} className={styles.teamRow}>

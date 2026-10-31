@@ -242,8 +242,8 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
     {
       const c = await ctxOf(TABLET); await signIn(c); const p = await c.newPage(); watch(p, 'portal-768')
       await go(p, '/my/demo-studio')
-      /* (the calm UI build 2026-10-27, a deliberate change — 3-36) the bar's four sections and its More ▾ */
-      const links = await p.locator('[data-testid="portal-nav"] a, [data-testid="portal-nav-more"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
+      /* (the restore 2026-10-31, a deliberate change — R-159) every section in the bar again */
+      const links = await p.locator('[data-testid="portal-nav"] a').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))
       ok(links.length > 3 && links.every((w) => w >= 44), '768 touch: every section in the bar is at least 44 wide', JSON.stringify(links))
       const so = await box(p, '[data-testid="portal-sign-out"]')
       ok(so.h >= 44, `768 touch: Sign out is 44 tall (${Math.round(so.h)})`)
@@ -259,9 +259,9 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       const s = await ctxOf(SIDEWAYS); await signIn(s); const h = await s.newPage(); watch(h, 'portal-sideways')
       for (const sec of ['messages', 'about', 'files']) {
         await go(h, `/my/demo-studio/${sec}`)
-        /* (the calm UI build 2026-10-27, a deliberate change — 3-36) these three live under the bar's More ▾, which names the section you are on */
-        const inRow = await h.evaluate(() => { const n = document.querySelector('[data-testid="portal-nav"]'), a = n?.querySelector('[aria-current="page"], [data-testid="portal-nav-more"][data-active]'); if (!a) return null; const nr = n.getBoundingClientRect(), ar = a.getBoundingClientRect(); return ar.left >= nr.left - 1 && ar.right <= nr.right + 1 })
-        ok(inRow === true, `844×390: on ${sec} the section's own place in the bar (its More ▾) is inside the bar's row`)
+        /* (the restore 2026-10-31, a deliberate change — R-159) each of the three has its own link in the bar again */
+        const inRow = await h.evaluate(() => { const n = document.querySelector('[data-testid="portal-nav"]'), a = n?.querySelector('[aria-current="page"]'); if (!a) return null; const nr = n.getBoundingClientRect(), ar = a.getBoundingClientRect(); return ar.left >= nr.left - 1 && ar.right <= nr.right + 1 })
+        ok(inRow === true, `844×390: on ${sec} the section's own link is inside the bar's row`)
       }
       await shot(h, '07-portal-nav-sideways')
       await s.close()

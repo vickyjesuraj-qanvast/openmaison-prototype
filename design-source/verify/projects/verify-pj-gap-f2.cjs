@@ -166,6 +166,9 @@ const PHONE = { ben: '97731968' }
     ok(/Michelle/.test(await text(s.getByTestId('commission-asks'))) && /5% of what the client pays/.test(await text(s.getByTestId('commission-asks'))), 'the open ask, with its rate and reason')
     ok(/Germaine/.test(await text(s.getByTestId('commission-lines'))) && /Their rate on this project/.test(await text(s.getByTestId('commission-lines'))), 'Germaine’s approved rate on Benjamin Han applies to her there')
     ok(/70%/.test(await text(s.getByTestId('commission-lines'))), 'the project’s own shares (70 / 30)')
+    /* (the restore 2026-10-31) R-282: Decline and Approve on the ask's row; R-283 · R-284: By member's rate rule and the payments' help line on the page */
+    ok(/^Approve$/.test((await text(s.locator(`[data-ask="${michelleAsk}"]`).getByTestId('commission-approve'))).trim()) && await s.locator(`[data-ask="${michelleAsk}"]`).getByTestId('commission-decline').count() === 1, 'the ask’s row: Decline · Approve (R-282)')
+    ok(/a member’s on the project, the project’s, the member’s, then the studio’s/.test(await text(s.getByTestId('commission-lines'))) && /A reversed payment stays on the record and counts for nothing/.test(await text(s.getByTestId('commission-payouts'))), 'By member says which rate applies; Commission paid says what a reversed payment is (R-283 · R-284)')
     await s.locator(`[data-ask="${michelleAsk}"]`).getByTestId('commission-approve').click(); await settle(s, 600)
     await dialog(s).getByLabel(/^Rate \(%\)/).fill('4.5'); await dialog(s).getByTestId('commission-rule-save').click(); await settle(s, 1600)
     ok(sql(`select status from commission_requests where id='${michelleAsk}'`) === 'approved' && sql(`select rate_bp from commission_rules where request_id='${michelleAsk}' and ended_at is null`) === '450', 'approved at 4.5% — a rule for her on that project from today')
@@ -175,8 +178,7 @@ const PHONE = { ben: '97731968' }
     ok(await s.locator('[data-testid="commission-member"][data-member="michelle"]').count() === 1 && /Pay (Michelle|S\$)/.test(await text(s.locator('[data-member="michelle"]'))) /* (the calm UI build 2026-10-27, a deliberate change) B5: the member row's verb names the sum */, 'Commission: one table grouped by member, with Pay Michelle')
     ok(/All time/.test(await text(s.getByTestId('tile-commission-earned'))), 'the tiles say their period (S-13)')
     const line = s.locator(`[data-line="${P('P-2026-001')}:michelle"]`).first()
-    await line.getByRole('button', { name: /^More for/ }).click(); await settle(s, 300)   // (the calm UI build 2026-10-27, a deliberate change) B5 T-02: a line's Pay is its ⋮
-    await s.getByTestId('commission-pay').first().click(); await settle(s, 600)
+    await line.getByTestId('commission-pay').click(); await settle(s, 600)   // (the restore 2026-10-31, a deliberate change) R-281: a project's line carries its Pay again
     const owedNow = await dialog(s).getByLabel(/^Amount paid/).inputValue()
     ok(Number(owedNow.replace(/,/g, '')) > 0, `Pay opens with what is owed (${owedNow})`)
     await dialog(s).getByTestId('commission-pay-save').click(); await settle(s, 1600)

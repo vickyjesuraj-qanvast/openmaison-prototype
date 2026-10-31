@@ -30,11 +30,4 @@
   .pinSlot { width: 24px; }
 }
 
-/* (the calm UI build 2026-10-27 — the audit's 2-43, T-04) a row's pin shows on the row's hover or focus (a pinned row keeps its own); under a
-   finger always — thirteen identical glyphs at rest read as noise */
-@media (hover: hover) {
-  .row .pin:not([data-pinned]) { opacity: 0; transition: opacity var(--motion-hover); }
-  .row:hover .pin, .row:focus-within .pin { opacity: 1; }
-}
-.howTo { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; color: var(--om-color-on-surface-secondary); border-radius: var(--om-radius-1); cursor: default; }
-.howTo:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (the restore 2026-10-31 — R-21) every row's pin shows at rest again (the calm UI build had shown it on a row's hover or focus only, 2-43) */

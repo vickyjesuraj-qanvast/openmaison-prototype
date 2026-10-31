@@ -4,7 +4,7 @@ import { ProTag } from '@/components/credits/pro-tag'
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Checkbox } from '@/components/ds'
+import { Button, Checkbox } from '@/components/ds'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -118,7 +118,7 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, canDelet
   /* (P-11 · A-03) …and the tracks tighten there — the mock's 317 Title floor alone took half a 768 frame, so the amount sat off the first screen:
      Title from 180, the dates at their day's width; a dragged width still wins (REG-427). The desk keeps the mock's tracks. */
   const tabletColumns = useMemo(() => (touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns), [columns, touchTablet])
-  const tracks = gridTemplateFor(tabletColumns, colWidths, '40px', ACTIONS_TRAIL.kebab)   // (the calm UI build 2026-10-27, 4-46 · T-02) the ⋮ alone — the row's hover View left (the title opens), so nothing floats over the Created / Sent cells
+  const tracks = gridTemplateFor(tabletColumns, colWidths, '40px', touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)   // (the restore 2026-10-31, R-196) the hover View + ⋮ again on the desk (910:36644); a touch tablet keeps the ⋮ alone
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow, { leading: 40 })
   const D = useColumnDrag(columns, onReorder)   /* drag a head to reorder (REG-462) */
@@ -267,9 +267,10 @@ function QuoteRowView({
           <button type="button" className={styles.title} onClick={() => onView(quote)} data-kb-open>{quote.title}</button>
           <span className={styles.sub}>
             <span>{quote.number}</span>
-            {/* (the calm UI build 2026-10-27, 4-15 · W-368) the Shared / Private word left the row — the status says whether the client has it;
-                a private quote keeps a quiet lock that says what it means */}
-            {quote.visibility === 'Private' ? <Tooltip label="Only your team can see this quote"><span className={`${styles.desk} ${styles.lock}`} tabIndex={0} aria-label="Only your team can see this quote" data-testid="quote-private"><Icon name="lock" size={16} weight={300} /></span></Tooltip> : null}
+            {/* (the restore 2026-10-31, R-198 — the calm UI build's 4-15 had left a hover-only lock on a private quote) the mock's word under the number
+                again (910:36324), Shared or Private on every row; the lock beside it would say it twice and went */}
+            <span className={styles.desk}>·</span>
+            <span className={styles.desk} data-testid={quote.visibility === 'Private' ? 'quote-private' : undefined}>{quote.visibility}</span>
             {/* (REG-625, parity Q-29) Out with the client past its Valid until: marked, never blocked. (P-06) On the card the chip says it. */}
             {clientValidityPassed(quote, now) ? <><span className={styles.desk}>·</span><Tooltip label={`Valid until ${displayDate(quote.validUntil!)} has passed. Change Valid until if the price still stands.`}><span className={styles.expired} data-testid="validity-passed" tabIndex={0}>Expired {displayDate(quote.validUntil!)}</span></Tooltip></> : null}
             {/* (P-06) the card's second line ends with the title, since its first line is the client's name — ≤767 only */}
@@ -347,15 +348,13 @@ function QuoteRowView({
                   onClick={(e) => onDue(quote, e.currentTarget)}>
             {displayDateLong(quote.dueAt)}
           </button>
-        ) : quote.status === 'Confirmed' || quote.status === 'Signed' ? null : (
-          /* (the calm UI build 2026-10-27, 4-12 · 4-13 · W-365) the add shows on the row's hover / focus only (under a finger, always) — seven
-             identical purple glyphs down the column hid the one quote that has a date; a confirmed or signed quote has no follow-up to set */
-          <span className={styles.dueAdd}>
-            <Tooltip label="Set a follow-up date">
-              <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant="primary"
-                          onClick={(e) => onDue(quote, e.currentTarget)} />
-            </Tooltip>
-          </span>
+        ) : (
+          /* (the restore 2026-10-31, R-197 — the calm UI build's 4-12 · 4-13 had shown it on hover only, and on no Confirmed / Signed quote) the
+             mock's calendar_add_on at rest on every empty cell (910:36324) */
+          <Tooltip label="Set a follow-up date">
+            <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant="primary"
+                        onClick={(e) => onDue(quote, e.currentTarget)} />
+          </Tooltip>
         )}
       </div>
 
@@ -377,6 +376,10 @@ function QuoteRowView({
       {/* Row hover actions (910:36644 / 910:36709 "Hover button"): View + kebab, level-1 shadow, right 24 — tasks pattern with "View". */}
       <span className={styles.actions} data-open={menuOpen || undefined}>
         <span className={styles.actionsInner}>
+        {/* (the restore 2026-10-31, R-196) the mock's hover View (910:36644) — under a finger the title and the ⋮'s Open answer instead */}
+        <span className={styles.float}>
+          <Button variant="primary" appearance="outlined" onPress={() => onView(quote)}>View</Button>
+        </span>
         <span className={styles.menuWrap} ref={kebab}>
           <span className={styles.float}>
             <Tooltip label="More actions" disabled={menuOpen}>

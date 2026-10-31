@@ -170,9 +170,8 @@ export function GenerateFooter({ changes, onClear, intent, variants, onVariants,
   const chip = priced ? <CostChip n={price.cost} /> : undefined
   const priceWords = priced ? ` · ${fmtN(price.cost)} AI credits` : ''
   const shortLine = priced && price.short && !error ? <span className={styles.short} role="status" data-testid="viz-short">{price.short}</span> : null
-  /* (simplicity pass · REG-704) how many versions, how fine, the price and what's left after it — in one sentence. (the calm UI build
-     2026-10-27, 6-04 · W-248) it is the tune button's tooltip beside Generate, and heads the switches once they are open — no longer a line
-     of its own under Generate at rest (the compact go line's grammar, at every width) */
+  /* (simplicity pass · REG-704) how many versions, how fine, the price and what's left after it — in one sentence: the line under Generate
+     at a desk (the restore 2026-10-31, R-339), the compact go line's tune button's tooltip (the calm UI build 2026-10-27, 6-04 · W-248) */
   const summary = `Makes ${!oneOnly ? `${variants} ${variants === 1 ? 'version' : 'versions'}` : '1 version'} · ${quality === 'high' ? 'High quality' : 'Fast'}${priced ? ` · ${fmtN(price.cost)} AI credits${price.left != null ? ` · ${fmtN(price.left)} left after` : ''}` : ''}`
   if (compact) {
     /* what went wrong, or why Generate waits: beside the button when nothing is picked, else on its own line under the row */
@@ -217,21 +216,16 @@ export function GenerateFooter({ changes, onClear, intent, variants, onVariants,
           {note ? <span className={styles.note} data-testid="viz-ignored">{note}</span> : null}
         </div>
       ) : null}
-      {/* (the calm UI build 2026-10-27, 6-04 · W-248) Generate and, beside it, the tune button that holds Versions and Quality (it was the
-          "Makes 1 version · Fast  Change" line under Generate — the same Change, now the button; its testid moved with it) */}
-      <div className={styles.goRow}>
-        <Button onPress={onGenerate} isDisabled={!intent.kind || busy || disabled} className={styles.go} data-priced={priced || undefined} aria-label={busy ? intent.busy : `${intent.label}${priceWords}`} iconStart={<Icon name="wand_shine" size={20} weight={300} />} iconEnd={chip} data-testid="viz-generate"><span className={styles.goLabel}>{busy ? intent.busy : intent.label}</span></Button>
-        {allowance ? null : <Tooltip label={summary} disabled={opts}><IconButton icon="tune" label="Versions and quality" size={36} variant="bare" iconSize={20} iconWeight={300} selected={opts} aria-expanded={opts} onClick={() => setOpts((o) => !o)} data-testid="viz-options-toggle" /></Tooltip>}
-      </div>
-      {/* the line under Generate says why it waits — only while it waits (the intent's reason) — or what went wrong */}
+      <Button onPress={onGenerate} isDisabled={!intent.kind || busy || disabled} className={styles.go} data-priced={priced || undefined} aria-label={busy ? intent.busy : `${intent.label}${priceWords}`} iconStart={<Icon name="wand_shine" size={20} weight={300} />} iconEnd={chip} data-testid="viz-generate"><span className={styles.goLabel}>{busy ? intent.busy : intent.label}</span></Button>
       {errorLine ?? (reason ? <span className={styles.hint} data-idle={!intent.total || undefined}>{reason}</span> : null)}
-      {/* (pending modules S36) the trial's allowance, said where the options were; (REG-704) the price it can't afford, with the cheaper way,
-          stays in view — it changes the decision */}
-      {allowance ? <div className={styles.opts} data-testid="viz-allowance"><span className={styles.optsText}>{allowance}</span></div> : shortLine ? <div className={styles.opts}>{shortLine}</div> : null}
-      {opts && !allowance ? <>
-        <span className={`${styles.optsText} ${styles.optsHead}`} data-testid="viz-options">{summary}</span>
-        {knobs}
-      </> : null}
+      {/* (simplicity pass) how many versions and how fine: one quiet line, the two switches only on Change; (REG-704) the price and what's
+          left after it on the same line — or, when it can't be afforded, what it needs and the cheaper way. (pending modules S36) the trial's
+          allowance in its place. (the restore 2026-10-31, R-339) back under Generate, as before the calm UI build's tune button */}
+      {allowance ? <div className={styles.opts} data-testid="viz-allowance"><span className={styles.optsText}>{allowance}</span></div> : <div className={styles.opts}>
+        {shortLine ?? <span className={styles.optsText} data-testid="viz-options">{summary}</span>}
+        <button type="button" className={styles.link} aria-expanded={opts} onClick={() => setOpts((o) => !o)} data-testid="viz-options-toggle">{opts ? 'Done' : 'Change'}</button>
+      </div>}
+      {opts && !allowance ? knobs : null}
     </div>
   )
 }

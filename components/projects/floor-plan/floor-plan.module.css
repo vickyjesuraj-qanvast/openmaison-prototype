@@ -54,9 +54,8 @@
 .markGlyph[data-side='client'] { background: var(--om-color-tertiary-red-variant2); color: var(--om-color-tertiary-red-default); }
 .markText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .markName { display: flex; align-items: center; gap: var(--om-spacing-2); flex-wrap: wrap; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
-/* (the calm UI build 2026-10-27, 3-28) the one plan's name, said once; a menu row's handle takes no box */
+/* (the calm UI build 2026-10-27, 3-28) the one plan's name, said once */
 .planName { margin: 0; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
-.menuRow { display: contents; }
 .markLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .markWords { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); font-style: italic; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .markCount { flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -120,6 +119,14 @@
   .bar[data-views] { flex-wrap: wrap; }
   .bar[data-views] > :not(.actions) { flex: 1 1 100%; }
   .bar[data-views] > .actions { margin-inline-start: auto; }
+}
+/* (the restore 2026-10-31, R-140) with the Main plan tag back beside the tools, the views (the calm build's segmented switch, wider than the chips
+   W3-13 measured) lost the view you are on again from 375 to ~430: on a phone the views keep the room they need and the tools wrap to a second line,
+   at its end, only when both don't fit on one — the 320 look; a phone wide enough keeps REG-353's one row. */
+@media (max-width: 767px) {
+  .bar[data-views][data-main] { flex-wrap: wrap; }
+  .bar[data-views][data-main] > :not(.actions) { flex: 1 0 auto; min-width: fit-content; max-width: 100%; }
+  .bar[data-views][data-main] > .actions { margin-inline-start: auto; }
 }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) {
   .markHead { min-height: 56px; }

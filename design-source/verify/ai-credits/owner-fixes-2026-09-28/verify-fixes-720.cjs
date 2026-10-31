@@ -69,6 +69,8 @@ async function footCheck(page, conf, label) {
   ok(c.card.y - c.plan.b === 16, `left: 16 between the cards (${c.card.y - c.plan.b})`)
   ok(c.billing.y - c.topups.b === 16, `right: 16 between the cards (${c.billing.y - c.topups.b}) — was the plan card's overhang`)
   ok(c.plan.w === c.topups.w, `equal columns (${c.plan.w} · ${c.topups.w})`)
+  // (the restore 2026-10-31, a deliberate change) R-316 · R-317: the card says "(demo)" and how the live app pays, under it
+  { const t = await page.getByTestId('billing-card').innerText(); ok(/Visa ending 4242 · expires 08\/28 \(demo\)/.test(t) && /Paid through Dodo Payments\. In the live app, updating the card opens Dodo’s billing page in a new tab\./.test(t), 'the payment card: (demo) and the Dodo line') }
   const region = await page.locator('[data-card="plan"]').evaluate((e) => { const r = e.parentElement.parentElement.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } })
   await page.screenshot({ path: `${OUT}/f1-billing-cards-1440.png`, clip: { x: Math.max(0, region.x - 16), y: Math.max(0, region.y - 16), width: region.width + 32, height: region.height + 32 } })
 

@@ -29,8 +29,8 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   await block.click()
   const menu = page.getByRole('menu', { name: 'View as' })
   await menu.waitFor()
-  /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-40) the block's menu opens Your profile · Sign out; View as and the plan fold under Demo */
-  if (!(await menu.getByRole('group', { name: 'Members' }).count())) { await menu.getByTestId('demo-fold').click(); await page.waitForTimeout(300) }
+  /* (the restore 2026-10-31, a deliberate change — R-13) View as and the plan are in the menu itself again, no Demo fold */
+  ok(await menu.getByRole('group', { name: 'Members' }).count() === 1 && await menu.getByTestId('demo-fold').count() === 0, 'the menu shows View as itself — no fold to open')
   const items = menu.getByRole('group', { name: 'Members' }).getByRole('menuitemradio')   // (REG-705) the menu also holds the Studio plan group
   ok((await items.count()) === 9, `menu lists ${await items.count()} members (9 expected, Hui Min, Priya Tan · Accounting and Nurul Huda · Marketing included)`) /* (parity map, FB-114; S44O — call C6, R164's Marketing member: deliberate changes of this rule) */
   ok(await menu.getByText('Demo only', { exact: true }).isVisible(), 'Demo only pill')
@@ -84,7 +84,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
 
   console.log('Back to Dane')
   await page.getByRole('button', { name: /^Demo Studio/ }).click()
-  { const m = page.getByRole('menu', { name: 'View as' }); await m.waitFor(); if (!(await m.getByRole('group', { name: 'Members' }).count())) await m.getByTestId('demo-fold').click() }   // (the calm UI build 2026-10-27, a deliberate change) the Demo fold (remembered once opened)
+  await page.getByRole('menu', { name: 'View as' }).waitFor()   // (the restore 2026-10-31, a deliberate change — R-13) no fold
   await page.getByRole('menu', { name: 'View as' }).getByRole('menuitemradio').filter({ hasText: 'Dane' }).click()
   await page.getByText('Viewing as Dane · Owner').waitFor({ timeout: 10000 })
   ok(q(`SELECT id FROM members WHERE is_you = 1`) === 'dane', 'the flag is back on Dane')

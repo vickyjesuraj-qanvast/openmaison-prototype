@@ -4,8 +4,6 @@ import { useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { IconButton } from '@/components/om/icon-button'
-import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tabs } from '@/components/om/tabs'
@@ -115,8 +113,8 @@ export function HangoutPage({ data, from }: { data: HangoutView; from?: string }
     <PageReveal skeleton={<HangoutGhost />}>
       <div className={pageStyles.body} style={{ position: 'relative' }} data-testid="hangout-page" data-view={view} data-phase={data.event.phase}>
         <PageHeaderL2 backHref={back} crumbs={[{ label: 'Qanvast Ops', href: '/qanvast-ops' }, { label: 'Hangouts', href: HANGOUTS_HREF }]} title={data.event.name} scrollShadow={!taking}
-          /* (the calm UI build 2026-10-27, 2-09 · T-05) the status is the one tag; that it is a sample is said behind its "?" */
-          chips={<><MetaChip color={standing.tone}>{standing.word}</MetaChip>{data.event.sample ? <Tooltip label="A sample Hangout written for the demo — Qanvast’s own events come through its feed."><IconButton icon="help" label="About this Hangout" data-testid="hangout-sample" /></Tooltip> : null}</>}
+          /* (the restore 2026-10-31, R-77) the page's Sample chip is back beside its status — the calm build had put it behind a "?" */
+          chips={<><MetaChip color={standing.tone}>{standing.word}</MetaChip>{data.event.sample ? <MetaChip>Sample</MetaChip> : null}</>}
           actions={taking && p?.pagePath && !ended ? (
             <span ref={menuRef} className={styles.menuWrap}>
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="link" size={20} />} iconEnd={<span className={styles.chev} data-open={menuOpen || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}

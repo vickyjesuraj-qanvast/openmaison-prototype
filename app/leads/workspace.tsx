@@ -469,22 +469,22 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   useMaisonAi(aiSuggestions, docked)   /* (REG-507) the shell's FAB + sheet carry the listing's suggestions, raised above the review bar (Vicky 2026-10-29: brought back) */
 
   /* The header's two menus, shared by the desktop and the mobile action sets (REG-299). */
-  /* (the calm UI build 2026-10-27 — audit 2-33 · 2-13 · T-10, W-031 · W-242) New lead ▾: the two ways a member adds a lead by hand, then ONE row
-     for the set-ups that bring leads in on their own — Email, Zapier and Meta Lead Ads are cards on Company › Integrations, where its three
-     rows (Link to Email · Link to Zapier · Connect to Ads) each landed. */
+  /* (the restore 2026-10-31 — R-29) New lead ▾ keeps its three set-up rows, each landing on its own card on Company › Integrations — the calm
+     build's one "Get leads automatically…" row (2-33) went with them back (the same menu, the same page). */
   const addMenu = (
     <Dropdown open={addOpen} onClose={() => setAddOpen(false)} align="right" sheetTitle="New lead">
       <DropdownItem onSelect={() => { setAddOpen(false); setLeadForm({ mode: 'create' }) }} shortcut="create">Type in a lead</DropdownItem>
       <DropdownItem onSelect={() => { setAddOpen(false); setImportOpen(true) }}>Import a file</DropdownItem>
       <DropdownDivider />
-      <DropdownItem onSelect={() => { setAddOpen(false); router.push(withFrom('/company/integrations', here())) }} help="Email, Zapier or Meta Lead Ads">Get leads automatically…</DropdownItem>   {/* (REG-602 · REG-612) the intake address, the webhook card, Meta Lead Ads */}
+      <DropdownItem onSelect={() => { setAddOpen(false); router.push(`${withFrom('/company/integrations', here())}#email`) }}>Link to Email</DropdownItem>   {/* (REG-602) the website's intake address */}
+      <DropdownItem onSelect={() => { setAddOpen(false); router.push(`${withFrom('/company/integrations', here())}#webhooks`) }}>Link to Zapier</DropdownItem>   {/* (REG-612) the webhook card */}
+      <DropdownItem onSelect={() => { setAddOpen(false); router.push(`${withFrom('/company/integrations', here())}#meta`) }}>Connect to Ads</DropdownItem>   {/* (REG-602) Meta Lead Ads */}
     </Dropdown>
   )
-  /* (the calm UI build 2026-10-27 — audit 1-30 · 2-47 · 2-12, W-025 · W-238 · W-024) The header is the title, one filled "New lead ▾" and ⋮: the
-     Insights button is the ⋮'s first row, by the name of the place it opens — Reports. */
+  /* (the restore 2026-10-31 — R-28) Reports is the header's own button again (the mock's Insights, 779:19690 / 1082:25131, REG-305), so the ⋮'s
+     "Reports" row the calm build put beside it went: the same press, a button apart. */
   const kebabMenu = (
     <Dropdown open={kebabOpen} onClose={() => setKebabOpen(false)} align="right" sheetTitle="Leads">
-      {readsReports ? <DropdownItem onSelect={() => { setKebabOpen(false); openInsights() }} testId="leads-reports">Reports</DropdownItem> : null}   {/* (REG-611, parity Q-24 · Q-41) Owners', Admins' — (S44O — C6) and Marketing's */}
       <DropdownItem onSelect={() => { setKebabOpen(false); router.push('/leads/imports') }}>Import history</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setNowTick(Date.now()); setExportPicked(null); setExportOpen(true) }}>Export all…</DropdownItem>
       <DropdownItem onSelect={() => { setKebabOpen(false); setDeletedOpen(true) }}>Deleted leads</DropdownItem>
@@ -512,7 +512,11 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                   {addMenu}
                 </div>
                 )}
-                {/* (the calm UI build — 1-30 · 2-47) Reports is the ⋮'s first row */}
+                {readsReports ? (   /* (REG-611, parity Q-24 · Q-41) Reports is Owners' and Admins' — (S44O — C6) and Marketing's · (the restore — R-28) */
+                  <Tooltip label="Reports">
+                    <IconButton icon="bar_chart_4_bars" label="Reports" onClick={openInsights} data-testid="leads-reports" />
+                  </Tooltip>
+                ) : null}
                 <div style={{ position: 'relative' }}>
                   <Tooltip label="More options" disabled={kebabOpen}>
                     <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} />
@@ -532,7 +536,12 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                   {addMenu}
                 </div>
                 )}
-                {/* (the calm UI build — 1-30 · 2-47) Reports is the ⋮'s first row */}
+                {readsReports ? (   /* (REG-611, parity Q-24 · Q-41) Reports is Owners' and Admins' — (S44O — C6) and Marketing's · (the restore — R-28) */
+                  <Button variant="secondary" appearance="outlined" data-testid="leads-reports"
+                          iconStart={<Icon name="bar_chart_4_bars" size={20} />} onPress={openInsights}>
+                    Reports
+                  </Button>
+                ) : null}
                 <div style={{ position: 'relative' }}>
                   <Tooltip label="More options" disabled={kebabOpen}>
                     <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={kebabOpen} onClick={() => setKebabOpen((o) => !o)} />

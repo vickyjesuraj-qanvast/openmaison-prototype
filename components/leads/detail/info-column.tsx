@@ -9,7 +9,7 @@ import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import type { Member } from '@/lib/db/schema'
 import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
-import { displayDate, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
+import { EMPTY, displayDate, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { conditionLabel, isCommercialType } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
 import { Avatar } from '@/components/om/avatar'
@@ -102,8 +102,8 @@ export type InfoColumnProps = {
   /** (pending modules S26 — card studio:team-chats, "a chat about a lead before it has a project") the record's Team conversation — the
    *  Collaborators' door to it (a lead's before Won, carried on in the project's once Won); shown while the record has members */
   teamChatHref?: string | null
-  /** (the calm UI build 2026-10-27 — audit 2-03 · 3-32) A section's "Add district, area size…" link opens Edit details ON its first empty
-   *  field (REG-224); without it the link opens Edit details as the pencil does (a project's page). */
+  /** (the calm UI build 2026-10-27 — audit 2-03 · 3-32) A section's "Add district, area size…" link opened Edit details ON its first empty
+   *  field (REG-224). (the restore 2026-10-31 — R-46) the empty rows are back and the link went with them; the prop stays accepted, unused. */
   onEditField?: (field: LeadFormField) => void
 }
 
@@ -114,12 +114,13 @@ export type ProjectInfo = { number: string; stage: string; projectType: string |
 /** (simplify S-01) One Project info row for a document: its label, its words ("OM-10005", "Signed 21 Aug ’26"), and where it opens. */
 export type ProjectInfoDocument = { key: string; label: string; value: string | null; href?: string; testId?: string }
 
-/** (the calm UI build 2026-10-27 — T-08) A row that has a value, and the field an empty one is added through. */
-type InfoRow = { k: string; value: ReactNode | null; /** 'project': added through the pencil's Edit details */ field?: LeadFormField | 'project'; testId?: string }
+/** (the calm UI build 2026-10-27 — T-08) A row, its value, and the field it is edited through. (the restore 2026-10-31 — R-46) an empty row reads the
+    house's blank again ("—"); `optional` rows (a second client) show only when the lead holds them, as they always did. */
+type InfoRow = { k: string; value: ReactNode | null; /** 'project': added through the pencil's Edit details */ field?: LeadFormField | 'project'; testId?: string; optional?: boolean }
 const has = (v: string | null | undefined) => v != null && v.trim() !== ''
 
 export function InfoColumn({
-  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, onEditField,
+  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null,
 }: InfoColumnProps) {
   /* (parity P-01) the record the column speaks of — its labels say "project" on a project's page */
   const noun = project ? 'project' : 'lead'
@@ -130,7 +131,7 @@ export function InfoColumn({
      (the team's own — the client never sees it) and, once the client is on the portal, "Client chat · Open" (it sat on the Portal row) */
   const teamChatRow = teamChatHref && lead.assignees.length ? (
     <Row k="Team chat">
-      <span className={styles.text}><Link className={styles.headLink} href={teamChatHref} data-testid="info-team-chat">Open</Link></span>
+      <span className={styles.text}>Only the team reads it{' · '}<Link className={styles.headLink} href={teamChatHref} data-testid="info-team-chat">Open</Link></span>   {/* (the restore 2026-10-31 — R-47) the helper again */}
     </Row>
   ) : null
   const clientChatRow = !project && portal?.invitedAt && !portal.withdrawnAt ? (
@@ -139,20 +140,10 @@ export function InfoColumn({
     </Row>
   ) : null
   /* (parity P-01 · A-01) the project's own section, in Lead info's place — on the desktop column and the phone's sheet alike */
-  /* (the calm UI build 2026-10-27 — audit 3-32 · 2-03 · T-08) a row only when it has a value; the empty ones are one "Add …" link at the
-     section's foot, opening Edit details (on that field where the page can — `onEditField`) */
-  const addLabel = (rows: InfoRow[]) => {
-    const names = rows.map((r) => (/^[A-Z]{2}/.test(r.k) ? r.k : r.k.replace(/ \(.*\)$/, '').replace(/^./, (c) => c.toLowerCase())))
-    return `Add ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''}`
-  }
-  const addLink = (rows: InfoRow[], testId: string) => {
-    const empty = rows.filter((r) => r.value === null && r.field !== undefined)
-    if (!empty.length) return null
-    const first = empty[0]!.field!
-    return <AddLink label={addLabel(empty)} testId={testId} onClick={() => (onEditField && first !== 'project' ? onEditField(first) : onEdit())} />
-  }
-  const rowsOf = (rows: InfoRow[]) => rows.filter((r) => r.value !== null).map((r) => (
-    <Row key={r.k} k={r.k} testId={r.testId}>{typeof r.value === 'string' ? <span className={styles.text}>{r.value}</span> : r.value}</Row>
+  /* (the restore 2026-10-31 — R-46) every row at rest again, an empty one reading the house's blank — the calm build hid them behind one
+     "Add district, area size…" link per section, which went with them back (the pencil's Edit details fills them, as before) */
+  const rowsOf = (rows: InfoRow[]) => rows.filter((r) => r.value !== null || !r.optional).map((r) => (
+    <Row key={r.k} k={r.k} testId={r.testId}>{r.value === null ? <span className={styles.text}>{EMPTY}</span> : typeof r.value === 'string' ? <span className={styles.text}>{r.value}</span> : r.value}</Row>
   ))
   const projectRows: InfoRow[] = project ? [
     { k: 'Number', value: project.number, testId: 'info-project-number' },
@@ -161,14 +152,12 @@ export function InfoColumn({
     { k: 'Scope', value: project.scope ?? null, field: 'project', testId: 'info-project-scope' },
     { k: 'Start date', value: project.start ? displayDate(project.start) : null, field: 'project', testId: 'info-project-start' },
     { k: 'Target end', value: project.end ? displayDate(project.end) : null, field: 'project', testId: 'info-project-end' },
-    ...(project.documents ?? []).filter((doc) => doc.value).map((doc): InfoRow => ({ k: doc.label, testId: doc.testId,
+    ...(project.documents ?? []).map((doc): InfoRow => ({ k: doc.label, testId: doc.testId,
       value: doc.href && doc.value ? <Link href={doc.href} className={`${textLink.link} ${styles.docLink}`}>{doc.value} <Icon name="arrow_outward" size={16} /></Link> : doc.value })),
   ] : []
   const projectSection = project ? (
     <Section title="Project info">
       <KVList>{rowsOf(projectRows)}</KVList>
-      {/* a project's dates and type are its own Edit details (the frame's pencil), not the lead form's fields */}
-      {addLink(projectRows, 'info-add-project')}
     </Section>
   ) : null
   /* (REG-612) The Custom fields section — after Other info, on the desktop column and the phone's sheet alike. */
@@ -178,14 +167,16 @@ export function InfoColumn({
       <div className={styles.rule} />
       <Section title="Custom fields">
         <KVList>{rowsOf(customRows)}</KVList>
-        {addLink(customRows, 'info-add-custom')}
       </Section>
     </>
   ) : null
   const assignees = lead.assignees
   /* (UX audit 2026-09-30, L7 — supersedes the mock 858:24806's standing "You") The lead's first assigned member is the one the New gate asks for. */
-  /* (the calm UI build 2026-10-27 — audit 2-14 · 3-18, W-582 · W-583) No separate Owner row: "Owner" is the studio's role. The Members list
-     names the signed-in member "(you)" and its first member — the one the New gate asks for — "in charge" (the Owner row said it twice). */
+  /* (UX audit 2026-09-30, L7) The Owner is the record's first assigned member — "You" only when that is the signed-in member — and blank until
+     someone is assigned. (the restore 2026-10-31 — R-44) its row is back above the Members list; the list's "· in charge" mark, which stood in
+     for it, went (the same fact twice); "(you)" stays. */
+  const first = assignees[0]
+  const owner = first ? (first.isYou ? 'You' : first.name) : EMPTY
   /* (REG-903, Dane UAT 5.06 — PDPA) The client's NRIC / FIN reads masked, as a signed document shows it (REG-563: •••••567A); an Owner
      or an Admin (the signed-in member, `isYou` on the team) may Show it in full on this lead for this view. The stored value, the
      export and the quote's print are unchanged. */
@@ -225,16 +216,14 @@ export function InfoColumn({
      the sheet's Lead info had no NRIC, Customer ID or Portal) ── */
   const membersSection = (
     <Section title="Members" storeKey="Collaborators" link={assignees.length ? { label: 'Add', onClick: onAssign, kb: 'assign' } : undefined}>
+      <KVList><Row k="Owner" text={owner} testId="info-owner" /></KVList>
       {/* the members themselves, full width — a "Members" key beside them repeated the section's title */}
       {assignees.length ? (
         <div className={`${styles.assignees} ${styles.memberList}`} data-testid="info-members">
-          {assignees.map((m, i) => (
+          {assignees.map((m) => (
             <div key={m.id} className={styles.assignee}>
               <Avatar name={m.name} color={m.color} size={20} tooltip={false} />
-              <span className={styles.assigneeName}>
-                {m.isYou ? `${m.name} (you)` : m.name}
-                {i === 0 && assignees.length > 1 ? <span className={styles.assigneeRole}>{' · '}in charge</span> : null}
-              </span>
+              <span className={styles.assigneeName}>{m.isYou ? `${m.name} (you)` : m.name}</span>
               <Tooltip label="Member actions">
                 <button type="button" className={styles.iconBtn} aria-label={`Actions for ${m.name}`}
                         onClick={(e) => onAssigneeMenu(e.currentTarget, m)}>
@@ -250,9 +239,10 @@ export function InfoColumn({
       {teamChatRow || clientChatRow ? <KVList>{teamChatRow}{clientChatRow}</KVList> : null}
     </Section>
   )
-  /* (the calm UI build 2026-10-27 — audit 2-02 · 2-03) Lead info drops Stage (the Stage ▾ pill and the stages card say it) and shows only what
-     it holds; NRIC / FIN and Customer ID moved to Other info (most leads never have them); the budget in the record's one money format. */
+  /* (the calm UI build 2026-10-27 — audit 2-02 · 2-03) NRIC / FIN and Customer ID moved to Other info (most leads never have them); the budget in the
+     record's one money format. (the restore 2026-10-31 — R-45) the Stage row is back at the head of Lead info. */
   const leadRows: InfoRow[] = [
+    { k: 'Stage', value: lead.stage },
     { k: 'Source', value: has(lead.source) ? lead.source : null, field: 'source' },
     { k: 'Budget', value: lead.budgetMinor > 0 ? moneyCard(lead.budgetMinor) : null, field: 'budget' },
     { k: 'Created', value: displayDate(lead.createdAt) },
@@ -260,7 +250,7 @@ export function InfoColumn({
       { k: 'Company', value: has(lead.companyName) ? lead.companyName! : null, field: 'companyName' as const, testId: 'lead-company' },
       { k: 'UEN', value: has(lead.companyUen) ? lead.companyUen! : null, field: 'companyName' as const },
     ] : []),
-    { k: 'Second client', value: secondRow },
+    { k: 'Second client', value: secondRow, optional: true },
     /* (REG-609, parity Q-22 · Projects r4a) the client's access, in the Client access panel's words — the conversation moved to Members' "Client chat" */
     { k: 'Portal', value: portal?.withdrawnAt ? `Withdrawn ${displayDate(portal.withdrawnAt)}` : portal?.lastOpenedAt ? `Opened ${displayDate(portal.lastOpenedAt)}` : portal?.invitedAt ? `Invited ${displayDate(portal.invitedAt)}` : null },
   ]
@@ -293,18 +283,15 @@ export function InfoColumn({
       {projectSection ?? (
         <Section title="Lead info">
           <KVList>{rowsOf(leadRows)}</KVList>
-          {addLink(leadRows, 'info-add-lead')}
         </Section>
       )}
       <div className={styles.rule} />
       <Section title="Property info">
         <KVList gap={16}>{rowsOf(propertyRows)}</KVList>
-        {addLink(propertyRows, 'info-add-property')}
       </Section>
       <div className={styles.rule} />
       <Section title="Other info">
         <KVList>{rowsOf(otherRows)}</KVList>
-        {addLink(otherRows, 'info-add-other')}
       </Section>
       {customSection}
     </>
@@ -472,11 +459,6 @@ function Row({ k, text, children, testId }: { k: string; text?: string; children
       <dd className={styles.value} data-testid={testId}>{text != null ? <span className={styles.text}>{text}</span> : children}</dd>
     </>
   )
-}
-
-/** (the calm UI build 2026-10-27 — audit 2-03 · 3-32) A section's empty rows, as one quiet text link at its foot: "Add district, area size…". */
-function AddLink({ label, onClick, testId }: { label: string; onClick: () => void; testId?: string }) {
-  return <button type="button" className={styles.addLink} data-testid={testId} onClick={onClick}>{label}</button>
 }
 
 /** "Assign members ›" / "Add ›" — 14/600 primary + keyboard_arrow_right 20 Regular, 4 apart (CellDataGroup link).

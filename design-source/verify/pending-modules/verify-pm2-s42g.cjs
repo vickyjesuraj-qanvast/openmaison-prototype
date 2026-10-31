@@ -173,8 +173,8 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
       await go(p, `/leads/${KELVIN}`, 2000)
       const brief = p.locator('section[aria-label="Maison AI brief"]')
       const bt = await text(brief)
-      /* (the calm UI build 2026-10-27, a deliberate change — 2-01) no CAPS tag on the brief: the record's fact and the move say it */
-      ok(/Met in person on/.test(bt) && /Move the lead to Met/.test(bt) && /becomes its Met log/.test(bt) && !/book the meet|Propose two slots/i.test(bt), 'the Contacted brief: met already — "Move the lead to Met", not "book the meet" (G-05)', bt.slice(0, 260))
+      /* (the restore 2026-10-31, a deliberate change — R-51) the brief's tag again */
+      ok(/Met already · log the meeting/i.test(bt) && /Move the lead to Met/.test(bt) && /becomes its Met log/.test(bt) && !/book the meet|Propose two slots/i.test(bt), 'the Contacted brief: "Met already · log the meeting — Move the lead to Met", not "book the meet" (G-05)', bt.slice(0, 260))
       await shot(p, '04-contacted-brief-1440')
       await brief.getByRole('button', { name: 'Log the meeting' }).first().click(); await settle(p, 1600)
       ok(await win(p).isVisible() && /Met$/.test(await winStep(p)) && /In person/.test(await text(win(p))), '…Log the meeting opens the window at Met with the meeting as its log', await winStep(p))

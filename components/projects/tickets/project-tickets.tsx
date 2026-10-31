@@ -136,7 +136,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
           <TicketScopeControl tickets={data.tickets} scope={scope} onPick={pickScope} />
           {list.length ? (
             <div className={styles.list} data-testid="ticket-list">
-              {list.map((t) => <TicketCard key={t.id} t={t} now={data.now} scope={scope} onOpen={() => setOpenId(t.id)} />)}
+              {list.map((t) => <TicketCard key={t.id} t={t} now={data.now} onOpen={() => setOpenId(t.id)} />)}
             </div>
           ) : (
             <EmptyState icon="handyman" tone="plain" testId="tickets-none" title={filterCount ? 'No issues match the filters' : scope === 'open' ? 'Nothing open' : 'Nothing here yet'}

@@ -323,12 +323,12 @@ function KanbanCard({
           {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
         </button>
       ) : (
-        /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the calm UI
-           build — 2-06) "No task" at rest, "Add task" on the card's hover or the button's focus, always under a finger */
-        <button type="button" className={`${styles.assignLink} ${styles.restLink}`} aria-label={`Add a task for ${lead.name}`}
+        /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the restore
+           2026-10-31 — R-31) at rest again */
+        <button type="button" className={styles.assignLink} aria-label={`Add a task for ${lead.name}`}
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
-          <span className={styles.atRest}>No task</span>
-          <span className={styles.onHover}><Icon name="add" size={20} />Add task</span>
+          <Icon name="add" size={20} />
+          Add task
         </button>
       )}
       <div className={styles.cardDivider} />
@@ -339,7 +339,7 @@ function KanbanCard({
             <ScopePill ref={pillRef} label={lead.stage} open={stageOpen} onClick={() => { if (pillRef.current) onStageClick(lead, pillRef.current) }} />
           </span>
         ) : null}
-        {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, on hover beside the avatars */}
+        {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, (the restore — R-32) at rest beside the avatars */}
         {lead.assignees.length === 0 ? (
           <Tooltip label="Assign members">
             <IconButton icon="person_add" label={`Assign members to ${lead.name}`} size={24} onClick={(e) => onAssign(lead, e.currentTarget)} />
@@ -351,12 +351,10 @@ function KanbanCard({
             ))}
             {/* Assignees the measured foot cannot hold: the table's "+n" box (table.tsx / REG-195). */}
             {restAssignees > 0 ? <span className={styles.plusBox}>+{restAssignees}</span> : null}
-            <span className={styles.onHoverTool}>
-              <Tooltip label="Assign members">
-                <IconButton icon="person_add" label={`Assign members to ${lead.name}`} size={24}
-                            onClick={(e) => onAssign(lead, e.currentTarget)} />
-              </Tooltip>
-            </span>
+            <Tooltip label="Assign members">
+              <IconButton icon="person_add" label={`Assign members to ${lead.name}`} size={24}
+                          onClick={(e) => onAssign(lead, e.currentTarget)} />
+            </Tooltip>
           </>
         )}
       </div>

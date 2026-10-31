@@ -74,8 +74,8 @@
   .scopeWrap:has(> .todos[data-spelled]) { display: contents; }
   .scopeWrap:has(> .todos[data-spelled]) ~ * { margin-left: auto; }
   .todos[data-spelled] { order: 3; flex: 1 0 100%; margin-inline: calc(-1 * var(--om-spacing-6)); padding-inline: var(--om-spacing-6); }   /* to the sheet's edges, as a phone's */
-  /* (Dane's Tasks review, 2026-10-27) …and the row's 16 gap stacked on the 8 after the pill: View all 8 after it, as at the desk */
-  .scopeWrap:has(> .todos[data-spelled]) > .viewAll { margin-left: calc(var(--om-spacing-2) - var(--om-spacing-4)); }
+  /* (Dane's Tasks review, 2026-10-27) …and the row's 16 gap stacked on the 8 after the pill: View all, the rule and the switch 8 apart, as at the desk */
+  .scopeWrap:has(> .todos[data-spelled]) > :is(.viewAll, .viewAllRule, .source) { margin-left: calc(var(--om-spacing-2) - var(--om-spacing-4)); }
 }
 /* The ghost's to-do chips (components/leads/detail/tab-ghosts.tsx): each chip's own width at a desk, on a phone (the calm UI build 2026-10-27,
    1-27: a phone's chips keep their words) and on a touch tablet (Dane's Tasks review, merged 2026-10-28 — change 4: a finger's chips say their
@@ -86,5 +86,11 @@
    folded out of the row where it has no room) */
 .viewAll { composes: viewAll from '../toolbar.module.css'; }
 .pillWrap { position: relative; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; }   /* the scope menu's anchor at every width */
-/* (Dane's Tasks review, merged 2026-10-28) changes 1 and 11 — 8 between the pill and the Leads · Projects switch, and a rule between View all and
-   that switch — have nothing to space or divide: the calm UI build (1-06 · 1-26) moved the switch into the pill's menu at every width. */
+/* (gaps build, package C — 16) the Leads · Projects switch beside the scope pill — (the restore 2026-10-31, R-89) back at a desk and a tablet */
+/* (Dane's Tasks review, 2026-10-27 — change 1) 8 from the scope pill, as the to-do chips sit after it */
+.source { display: inline-flex; flex: none; margin-left: var(--om-spacing-2); }
+.sourceGhost { margin-left: var(--om-spacing-2); }
+/* (Dane's Tasks review, 2026-10-27 — change 11) the rule between "View all" and the All · Leads · Projects switch: the bulk bar's 1×24 (detail-bulk-bar
+   .rule), 8 from each; it leaves with View all when that folds */
+.viewAllRule { composes: rule from './detail-bulk-bar.module.css'; margin-left: var(--om-spacing-2); }
+.viewAllRule[data-folded] { display: none; }

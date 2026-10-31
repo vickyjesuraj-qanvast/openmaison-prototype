@@ -129,8 +129,8 @@ export function SurfacesPanel({ surfaces, finishes, pending, resolve, sel, onSel
   }
   const groups = SURFACE_GROUP_ORDER.map((g) => ({ g, members: surfaces.filter((s) => surfaceGroupFor(s.label) === g) })).filter((x) => x.members.length)
   /* (the calm UI build 2026-10-27, 6-35 · W-394 · W-090 · W-263) the panel is named as its tab is ("Surfaces"); a desk clicks, a finger taps;
-     the foot's "Missed one? Draw it on the photo, or add it by name and tap where it is." is the + and the pencil's own tooltips — the one
-     instruction on the screen at rest is the hint bar until Got it */
+     the + and the pencil's tooltips say what each adds. (the restore 2026-10-31, R-341) the foot's "Missed one? …" is back under the list, in the
+     studio editor and the website's trial (the one panel), as before the calm UI build */
   return (
     <Panel key="list" title="Surfaces" sub={surfaces.length ? `${surfaces.length} ${surfaces.length === 1 ? 'surface' : 'surfaces'} on the photo · ${touch ? 'tap' : 'click'} one to pick its finish` : undefined} testId="viz-surfaces"
            actions={<><Tooltip label={sketch ? SKETCH_WHY : 'Missed one? Draw it on the photo'}><IconButton icon="draw" label="Draw a surface" size={36} variant="bare" iconSize={20} iconWeight={300} disabled={sketch} onClick={() => onDraw(null)} /></Tooltip><Tooltip label={sketch ? SKETCH_WHY : `Add a surface the photo missed — by name, then ${touch ? 'tap' : 'click'} where it is`}><IconButton icon="add" label="Add a surface" size={36} variant="bare" iconSize={20} iconWeight={300} disabled={sketch} onClick={onAdd} /></Tooltip></>}>
@@ -196,6 +196,7 @@ export function SurfacesPanel({ surfaces, finishes, pending, resolve, sel, onSel
         </div>
         </>
       )}
+      {surfaces.length && !sketch ? <span className={styles.hint} data-testid="viz-surfaces-missed">{`Missed one? Draw it on the photo, or add it by name and ${touch ? 'tap' : 'click'} where it is.`}</span> : null}
     </Panel>
   )
 }

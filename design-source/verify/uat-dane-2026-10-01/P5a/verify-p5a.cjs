@@ -25,14 +25,10 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
   page.setDefaultTimeout(12000)
 
   /* ── b-resume (UAT 7.13): the locked Convert's refusal names the stage; its action is only the verb ──
-     (the calm UI build 2026-10-27, a deliberate change — audit 2-05) the locked Convert to Project left the header: Won is the Stage ▾ menu's
-     row, which carries Convert's handle (`convert-locked`) and its refusal while Won is out of reach. A lead On Hold resumes at any stage (Won
-     too, through "Resume at Won?" — blockedReason), so Mei's Won row is open; a parked lead whose Won is locked is a Lost one (Muthu Vinay, lost
-     from Contacted): the same refusal, "Resume at Contacted first", its action "Resume". */
+     (the restore 2026-10-31, a deliberate change — R-41) the locked Convert is the header's again, with its handle */
   await step('b-resume', async () => {
-    await page.goto(`${BASE}/leads/${MUTHU}`); await ready(page)
-    await page.getByRole('button', { name: /^Stage: / }).click(); await page.waitForTimeout(400)
-    await page.locator('[role="menu"] [data-testid="convert-locked"]').click({ force: true })
+    await page.goto(`${BASE}/leads/${MEI}`); await ready(page)
+    await page.locator('[data-testid="convert-locked"] button').click()
     const t = await snack(page, /first/)
     const action = (await snackBar(page).locator('button').first().innerText()).trim()
     ok('b-resume the refusal names the stage', /^Resume at \w[\w ]* first/.test(t), t.split('\n')[0])
@@ -41,7 +37,6 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await snackBar(page).locator('button').first().click(); await page.waitForTimeout(500)
     ok('b-resume the action opens the "Resume at X?" confirm', await page.getByRole('dialog').getByText(/^Resume at .+\?$/).isVisible())
     await page.getByRole('button', { name: 'Cancel' }).click(); await page.waitForTimeout(400)
-    await page.goto(`${BASE}/leads/${MEI}`); await ready(page)   // (the calm UI build 2026-10-27) g-resumerow reads the On Hold lead
   })
 
   /* ── g-resumerow (UAT 9.06): the parked row resumes through the confirm, as the header does; the head arrow still opens the window ── */
@@ -73,15 +68,11 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     ok('b-insights from the listing Back still reads "Back to Leads"', (await page.locator('a[data-kb="back"]').getAttribute('aria-label')) === 'Back to Leads')
   })
 
-  /* ── b-doublequote: From Scratch pressed twice makes one quote ──
-     (the calm UI build 2026-10-27, a deliberate change — audit 2-04) the empty QUOTES card's From Scratch / From Template are one outlined
-     "Create a quote", which opens the Create Quote window: its Blank quote is From Scratch's press, and pressed twice it still makes ONE quote */
+  /* ── b-doublequote: From Scratch pressed twice makes one quote ── (the restore 2026-10-31, a deliberate change — R-55) the card's own From scratch again */
   await step('b-doublequote', async () => {
     const before = Number(sql(`select count(*) from quotes where lead_id = '${GERALD}'`))
     await page.goto(`${BASE}/leads/${GERALD}`); await ready(page)
-    await page.locator('[data-card="quotes"]').getByRole('button', { name: 'Create a quote' }).click()
-    const modal = page.getByTestId('create-quote'); await modal.waitFor(); await page.waitForTimeout(400)
-    const btn = modal.getByRole('button', { name: /^Blank quote/ }).first()
+    const btn = page.locator('[data-card="quotes"]').getByRole('button', { name: 'From scratch' })
     await btn.evaluate((b) => { b.click(); b.click() })
     await page.waitForURL(/\/quotes\/[0-9a-zA-Z-]+/, { timeout: 15000 }); await page.waitForTimeout(1500)
     const after = Number(sql(`select count(*) from quotes where lead_id = '${GERALD}'`))

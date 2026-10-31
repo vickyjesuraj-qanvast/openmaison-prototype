@@ -72,23 +72,22 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     const inv006 = s.locator('[data-testid="money-in-table-invoices"] [data-row]', { hasText: 'INV-2026-006' }).first()
     ok(await inv006.count() === 1 && /overdue/i.test(await inv006.innerText()) && /P-2026-002/.test(await inv006.innerText()), 'INV-2026-006 reads Overdue, on P-2026-002')
     ok(await s.locator('[data-testid="money-in-entity"]').count() === 0, 'one issuing entity: no Issued by pill')
+    /* (the restore 2026-10-31) R-276: the list's help says its rule again; R-273: every row carries Open, its ⋮ gone where it would only repeat it */
+    ok(/a stage’s Draft joins once its milestone is reached/.test(await s.locator('[data-testid="money-in-table-invoices"]').innerText()), 'Invoices’ help says a stage’s Draft joins once its milestone is reached (R-276)')
+    ok(await invRows.count() > 0 && await s.locator('[data-testid="money-in-table-invoices"] [data-row] [data-testid="money-in-open"]').count() === await invRows.count() && await s.locator('[data-testid="money-in-table-invoices"] [data-row]').getByRole('button', { name: /^More for/ }).count() === 0, 'every invoice row shows Open, no ⋮ repeating it (R-273)')
     await shot(s, 'a01-money-in-invoices-1440')
     await s.locator('[data-testid="money-in-status"] button').click(); await settle(s, 300)
     const statusRows = await s.getByRole('menuitemradio').allInnerTexts()
     ok(statusRows[0]?.startsWith('All ·') && statusRows.some((r) => /^Overdue · \d+/.test(r)) && !statusRows.some((r) => / · 0$/.test(r)), `the Status pill lists only the statuses present, with counts (${statusRows.join(' | ')})`)
     await s.getByRole('menuitemradio', { name: /^Overdue/ }).click(); await settle(s, 400)
     ok((await invRows.count()) > 0 && (await s.locator('[data-testid="money-in-table-invoices"] [data-row]:not([data-status="overdue"])').count()) === 0, 'Status: Overdue narrows the list to it')
-    await inv006.getByRole('button', { name: /^More for/ }).click(); await settle(s, 300)   // (the calm UI build 2026-10-27, a deliberate change) B5 T-02: Open is the row's ⋮
-    await s.locator('[data-testid="money-in-open"]').first().click(); await settle(s, 1200)
+    await inv006.locator('[data-testid="money-in-open"]').click(); await settle(s, 1200)   // (the restore 2026-10-31, a deliberate change) R-273: Open is on the row again
     ok(new RegExp(`/projects/${ben}/money`).test(s.url()) && /from=%2Fcompany%2Ffinance%2Fmoney-in/.test(s.url()), 'Open lands on the project’s Money, the way back riding along')
     await go(s, '/company/finance/money-in?kind=payments')
     ok(await s.locator('[data-testid="money-in-table-payments"]').count() === 1 && /Client payments/.test(await s.locator('[data-testid="money-in-kinds"] [aria-checked="true"]').innerText()) /* (the calm UI build 2026-10-27, a deliberate change) W-310 */, '?kind=payments lands on Payments')
     const receipts = Number(sql(`select count(*) from project_payments pp join projects p on p.id=pp.project_id where p.deleted_at is null`))
     ok(await s.locator('[data-testid="money-in-table-payments"] [data-row]').count() === receipts, `every client payment is listed (${receipts})`)
-    /* (the calm UI build 2026-10-27, a deliberate change) B5 T-02: View receipt is a confirmed payment row's ⋮ — open the rows' menus until one offers it */
-    let view = s.locator('[data-testid="money-in-view-receipt"]').first()
-    for (const more of (await s.locator('[data-testid="money-in-table-payments"] [data-row]').getByRole('button', { name: /^More for/ }).all()).slice(0, 8)) { await more.click(); await settle(s, 250); if (await view.count()) break; await s.keyboard.press('Escape'); await settle(s, 150) }
-    view = s.locator('[data-testid="money-in-view-receipt"]').first()
+    const view = s.locator('[data-testid="money-in-view-receipt"]').first()   // (the restore 2026-10-31, a deliberate change) R-274: View receipt is on a confirmed payment's row again
     if (await view.count()) { await view.click(); await settle(s, 1200); ok(/\/receipts\//.test(s.url()) && /from=%2Fcompany%2Ffinance%2Fmoney-in%3Fkind%3Dpayments/.test(s.url()), 'View receipt opens the receipt, Back returning to Payments') }
     else ok(false, 'a confirmed payment offers View receipt')
     await go(s, '/company/finance/money-in?kind=variations')
@@ -123,17 +122,15 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     as('germaine')
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const over = s.locator('[data-testid="invoice-overdue"]', { hasText: 'INV-2026-006' }).first()
-    await over.locator('[data-testid="invoice-overdue-more"]').click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    await s.locator('[data-testid="invoice-remind"] [role="menuitem"]').click(); await settle(s, 1500)
+    await over.locator('[data-testid="invoice-remind"]').click(); await settle(s, 1500)   /* (the restore 2026-10-31, a deliberate change) R-111: Remind on WhatsApp / Call {client} is a text button beside Record a payment again */
     ok(/Third reminder drafted on WhatsApp for Benjamin/.test(await snack(s).innerText()), 'the third reminder says the next step is a call')
     ok(sql(`select group_concat(member_id) from (select member_id from notifications where kind='invoice_reminded' and created_at >= ${T0} order by member_id)`) === 'dane,huimin,priya', 'Owners, Admins and Accounting hear invoice_reminded — once each') /* (parity map, FB-114 — a deliberate change of this rule) */
     await go(s, `/projects/${ben}/money`); await allNeeds(s)
     const call = s.locator('[data-testid="invoice-overdue"][data-call]', { hasText: 'INV-2026-006' }).first()
     ok(await call.count() === 1 && /reminded 3× · last \d+ \w+ — call Benjamin on \+65 9773 1968/.test(await call.innerText()), 'the row: "reminded 3× · last … — call Benjamin on +65 9773 1968"')
-    await call.locator('[data-testid="invoice-overdue-more"]').click(); await settle(s, 300)   /* (the calm UI build 2026-10-27, a deliberate change) one verb a row — its other steps are the row's ⋮ (3-05 · 3-22); amounts as on every row, "S$ 13,370" (T-11) */
-    ok((await s.locator('[data-testid="invoice-call"]').innerText()).trim() === 'Call Benjamin' && await s.locator('[data-testid="invoice-remind"]').count() === 0, 'its second step is Call Benjamin (Remind stays in the invoice’s ⋮)')
+    ok((await call.locator('[data-testid="invoice-call"]').innerText()).trim() === 'Call Benjamin' && await call.locator('[data-testid="invoice-remind"]').count() === 0, 'its second button is Call Benjamin (Remind stays in the invoice’s ⋮)')   /* (the restore 2026-10-31, a deliberate change) R-111: Remind on WhatsApp / Call {client} is a text button beside Record a payment again */
     await shot(s, 'a03-overdue-call-row', false)
-    await s.locator('[data-testid="invoice-call"] [role="menuitem"]').click(); await settle(s, 700)
+    await call.locator('[data-testid="invoice-call"]').click(); await settle(s, 700)
     ok(/\+65 9773 1968/.test(await snack(s).innerText()), 'at a desk, Call copies the number (said in the snackbar)')
     ok(Number(sql(`select count(*) from notifications where kind='invoice_reminded' and created_at >= ${T0}`)) === 3, 'the bell was told once per Owner, Admin and Accounting member') /* (parity map, FB-114 — a deliberate change of this rule) */
     as('dane')
@@ -205,8 +202,7 @@ const T0 = Math.floor(Date.now() / 1000) - 2
     console.log('MI-035 a one-off filled from a PDF')
     await go(s, `/projects/${aisha}/money`)
     await s.locator('[data-testid="money-new"]').click(); await settle(s, 300)
-    await menuItem(s, /^Invoice$/).click(); await settle(s, 400)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-    await menuItem(s, /^One-off invoice/).click(); await settle(s, 500)
+    await menuItem(s, /^One-off invoice/).click(); await settle(s, 500)   /* (the restore 2026-10-31, a deliberate change) R-120: New ▾'s every way at the first level again */
     const od = dialog(s)
     await od.locator('[data-testid="oneoff-pdf-input"]').setInputFiles(path.join(REPO, 'public/uat-files/printhub-bill-PH-2210.pdf')); await settle(s, 3000)
     /* (S46 closing regression, 2026-10-19 — a date, not a rule, had gone stale) the sample bill is due 17 Oct 2026; a due day already gone stays

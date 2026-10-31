@@ -14,7 +14,7 @@ import header from '@/components/quotes/editor/editor-header.module.css'
  */
 export type SendKind = 'approval' | 'client' | 'confirmed' | 'done'
 /** (UX audit Q2) `other` = "Mark as sent" (was "Sent it another way"): the client has it by other means — the quote is marked Sent to Client
-    (on screen: With client), nothing goes out; since the calm UI build it asks first (4-22). */
+    (on screen: With client), nothing goes out — one press (the restore 2026-10-31; the calm UI build's 4-22 had asked first). */
 export type SendMode = 'next' | 'confirmation' | 'signature' | 'other'
 
 /**

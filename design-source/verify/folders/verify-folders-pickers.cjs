@@ -81,6 +81,7 @@ const LEAD = sql(`select lead_id from quotes where id='${Q1}'`)
     await page.getByRole('button', { name: /^New contract|^Create contract/i }).first().click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) W-562: sentence case
     await page.getByRole('menuitem', { name: /From (a )?Template/i }).click(); await page.waitForTimeout(900)   // (the calm UI build 2026-10-27, a deliberate change) W-199: “From a template”
     const dlg = page.getByRole('dialog', { name: 'Which agreement should they sign?' })   // (the calm UI build 2026-10-27, a deliberate change) W-136
+    ok('the picker says what to do and starts from the studio agreement in one press', /Pick a template to start the contract from\./.test(await dlg.innerText()) && await dlg.getByRole('button', { name: 'Start from the studio agreement' }).isVisible() && await dlg.getByTestId('contract-starter-row').count() === 0)   // (the restore 2026-10-31, a deliberate change) R-217 · R-218: the subtitle's sentence and the foot's button are back; the choice card that stood in for it left
     const cards = await dlg.getByTestId('folder-card').allInnerTexts()
     ok('the contract picker opens on its folders', cards.length === 2 && /Agreements/.test(cards[0]) && /Variations/.test(cards[1]), cards.map((c) => c.replace(/\n/g, ' ')).join(' | '))
     await dlg.getByRole('button', { name: 'Open Agreements' }).click(); await page.waitForTimeout(300)

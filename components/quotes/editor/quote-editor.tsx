@@ -50,7 +50,7 @@ import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's r
 import type { QuoteItemComment } from '@/lib/db/schema'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { readiness } from '@/lib/templates/readiness'
-import { canDeleteQuote, DELETE_RULE, keepsItsTemplate, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsTemplate, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
 import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
 import { useQuoteSend } from '@/components/quotes/send/use-quote-send'
 import { SendButton } from '@/components/quotes/send/send-button'
@@ -661,8 +661,9 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (k === 'general') return <GeneralInfo value={general} lead={lead} members={members} today={new Date(now)} onChange={changeGeneral} variation={!!data.variation} extra={<>{data.variation ? <VariationReasonField quoteId={quote.id} value={data.variation.reason ?? null} approved={status === 'Confirmed' || status === 'Signed'} /> : null}
       {/* (P-02) on the move the template's newer version is offered where the template is — the General info screen (the desk keeps it under the tabs) */}
       {mode !== 'desk' && templateState.current && templateState.current.latest > templateState.current.pinned && !bannerKept && status === 'Draft' ? <TemplateUpdateBanner current={templateState.current} busy={templateBusy} onUpdate={updateTemplate} onKeep={() => setBannerKept(true)} /> : null}
-      {data.variation ? null : <TemplateCard state={templateState} busy={templateBusy} locked={tplLock.locked} onChange={openPicker} onEdit={editTemplate} onSaveAs={openSaveAs} signed={keepsItsTemplate(status)}
-                    printsBy={mode === 'desk' && printsBy ? { view: printsBy.view, sections: itemsHaveSections } : null} />}</>} />   // (gaps build B, item 7) a VO’s reason for the change
+      {/* (the restore 2026-10-31, R-189) a variation order carries its Template card again, as before the calm UI build's 4-52 */}
+      <TemplateCard state={templateState} busy={templateBusy} locked={tplLock.locked} onChange={openPicker} onEdit={editTemplate} onSaveAs={openSaveAs} signed={keepsItsTemplate(status)}
+                    printsBy={mode === 'desk' && printsBy ? { view: printsBy.view, sections: itemsHaveSections } : null} /></>} />   // (gaps build B, item 7) a VO’s reason for the change
     if (k === 'activity') return <ActivityBody events={activity} now={now} />
     return (
       <div className={styles.soon} role="status">
@@ -929,7 +930,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
           {mode === 'desk' && clientView ? (
             <aside className={styles.clientPane} aria-label="Client view">
               <ClientViewPane data={clientData} design={clientPaneDesign} brand={brand} view={clientPaneView}
-                              templateName={templateState.current?.name ?? 'Studio default'} version={templateState.current?.pinned ?? null} onOpenPreview={() => onMenu('preview')} onClose={() => setClientView(false)} />
+                              templateName={templateState.current?.name ?? 'Studio default'} version={templateState.current?.pinned ?? null} onOpenPreview={() => onMenu('preview')} onClose={() => setClientView(false)} signed={keepsItsClientView(status)} />   {/* (the restore 2026-10-31) a signed quote keeps what the client signed */}
             </aside>
           ) : null}
           {mode === 'desk' ? <CreateStrip onOpen={(link) => { if (link === 'ai') setAiOpen(true); else if (link === 'templates') openTemplates(); else { if (!openOf('items')) toggle('items'); setBookTick((t) => t + 1) } }} /> : null}

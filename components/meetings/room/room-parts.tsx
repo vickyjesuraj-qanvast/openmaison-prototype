@@ -136,10 +136,9 @@ export function EstimateCard({ estimate, addOns, onDraft, draftLabel, showAddOns
   )
 }
 
-/** What the meeting heard about the client — the summary's profile. (the calm UI build 2026-10-27, 2-21) `noConcerns` where the Concerns card says
-    them with their answers (the held meeting's page); `foldTags` keeps the tags behind "Show details". */
-export function HeardRows({ p, tags, noConcerns = false, foldTags = false }: { p: Profile; tags: string[]; noConcerns?: boolean; foldTags?: boolean }) {
-  const [details, setDetails] = useState(false)
+/** What the meeting heard about the client — the summary's profile. (the restore 2026-10-31, R-74 · R-75) every row, the Concerns one too, and the
+    tags in the open on every page — the calm build had folded the held page's tags behind "Show details" and left its Concerns row out. */
+export function HeardRows({ p, tags }: { p: Profile; tags: string[] }) {
   const rows: { icon: string; name: string; meta: string }[] = [
     ...(p.propertyType ? [{ icon: 'home', name: 'Home', meta: p.areaSqft ? `${p.propertyType} · ${groupDigits(String(p.areaSqft))} sq ft` : p.propertyType }] : p.areaSqft ? [{ icon: 'home', name: 'Size', meta: `${groupDigits(String(p.areaSqft))} sq ft` }] : []),
     ...(p.rooms.length ? [{ icon: 'kitchen', name: 'Rooms', meta: p.rooms.join(', ') }] : []),
@@ -149,14 +148,13 @@ export function HeardRows({ p, tags, noConcerns = false, foldTags = false }: { p
     ...(p.keyCollection ? [{ icon: 'key', name: 'Key collection', meta: p.keyCollection }] : []),
     ...(p.decisionMakers ? [{ icon: 'group', name: 'Who decides', meta: p.decisionMakers }] : []),
     ...(p.household.length ? [{ icon: 'people_alt', name: 'At home', meta: p.household.join(', ') }] : []),
-    ...(p.concerns.length && !noConcerns ? [{ icon: 'flag', name: 'Concerns', meta: p.concerns.join(', ') }] : []),
+    ...(p.concerns.length ? [{ icon: 'flag', name: 'Concerns', meta: p.concerns.join(', ') }] : []),
     ...(p.competitors.length ? [{ icon: 'store', name: 'Also talking to', meta: p.competitors.join(', ') }] : []),
   ]
   return (
     <div className={styles.group} data-testid="heard-rows">
       {rows.length ? rows.map((r) => <Row key={r.name} icon={r.icon} name={r.name} meta={r.meta} wrap />) : <p className={styles.line}>Nothing about the home or the budget was heard yet.</p>}
-      {tags.length && foldTags ? <Row icon={details ? 'keyboard_arrow_up' : 'expand_more'} name={details ? 'Hide details' : 'Show details'} onPress={() => setDetails((d) => !d)} toggle testId="heard-tags-toggle" /> : null}
-      {tags.length && (!foldTags || details) ? <p className={styles.tags} data-testid="heard-tags">{tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}</p> : null}
+      {tags.length ? <p className={styles.tags} data-testid="heard-tags">{tags.map((t) => <span key={t} className={styles.tag}>{t}</span>)}</p> : null}
     </div>
   )
 }

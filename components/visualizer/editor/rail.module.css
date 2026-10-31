@@ -69,11 +69,6 @@ aside > .foot[data-compact]::before { top: calc(-1 * var(--om-border-1)); }
 .knob[data-off] { opacity: 0.55; }
 .knobLabel { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .go { width: 100%; min-height: 36px; }
-/* (the calm UI build 2026-10-27, 6-04) Generate takes the row; the tune button (Versions and Quality) sits at its end. A doubled class so the
-   DS button's own width never wins on load order (responsive.md › Load order). */
-.goRow { display: flex; align-items: center; gap: var(--om-spacing-2); }
-.goRow > .go.go { flex: 1 1 auto; width: auto; min-width: 0; }
-.optsHead { text-align: center; }
 /* (REG-704) the price on the button: the verb to the left, the chip at the right edge (the approved proposal's Generate) */
 .go[data-priced] { justify-content: space-between; }
 .goLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
@@ -88,7 +83,7 @@ aside > .foot[data-compact]::before { top: calc(-1 * var(--om-border-1)); }
 @media (max-height: 860px) and (min-width: 1025px) {
   .foot { gap: var(--om-spacing-2); padding-top: var(--om-spacing-2); padding-bottom: var(--om-spacing-3); max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; }
   .changeList[data-capped] { max-height: calc(var(--chip-h) * 1.5 + var(--om-spacing-2)); }
-  .goRow { position: sticky; bottom: 0; z-index: 1; background: var(--om-color-surface-default); }
+  .go { position: sticky; bottom: 0; z-index: 1; }
 }
 /* (F016) 768–800px tall at any rail width: nothing is picked yet, so the greyed Generate already says it — the idle hint ("Pick a
    finish, a style or a light first.") steps out of sight (still read aloud) and the panel keeps the room. Describe folds in its own CSS. */

@@ -235,8 +235,9 @@ export const parseLeadVisibility = (v: unknown): LeadVisibility => (v === 'assig
    one home is Settings › Roles & access; its help names everything it decides, and every other place points there with these words.
    *(invented copy)* */
 export const VISIBILITY_HREF = '/settings?section=studio#lead-visibility'
-/* (the calm UI build, W-534) in plain words — that Owners and Admins see everything, the second choice card says */
-export const VISIBILITY_HELP = 'Who can see a lead, and its project, quotes and files.'
+/* (the restore 2026-10-31, R-291) the whole reach again — contracts, X-Ray readings, its row in Qanvast Ops — said nowhere else (the calm build,
+   W-534, had cut it to "Who can see a lead, and its project, quotes and files.") */
+export const VISIBILITY_HELP = 'It decides who sees each lead and everything on it — its project, quotes, contracts, files and X‑Ray readings, and its row in Qanvast Ops. Owners and Admins always see every lead and assign anyone.'
 export const VISIBILITY_POINTER = 'Who sees which leads — and each lead’s project, quotes and contracts — is set under'
 
 /* ── (REG-602) Lead capture — the website's email intake and Meta Lead Ads ────────────────────────── */

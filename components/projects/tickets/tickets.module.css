@@ -37,6 +37,8 @@
 .number { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
 .subject { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { grid-column: 1; margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (the restore 2026-10-31, R-157 · R-158) the card's line is long again (the project's number, who reported it): its issue number never breaks at a hyphen */
+.subNumber { white-space: nowrap; }
 .last { grid-column: 1; margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: var(--om-spacing-2); }
 .turn { font: var(--om-type-body-xs); color: var(--om-color-primary-default); white-space: nowrap; }

@@ -20,7 +20,6 @@ import { FP3D_WORDS, LOOK_CHOICES, READY_SAMPLES, lookNotReady, renderFileName, 
 import type { Fidelity } from '@/lib/floorplan-3d/service'
 import { readFloorPlanRooms, renderFloorPlan } from '@/app/floorplan-3d/actions'
 import { BetaTag, FloorplanGhost } from './floorplan-ghost'
-import { InfoTip } from '@/components/om/info-tip'   // (the calm UI build, 6-22) the tools' one info glyph — a house piece since the landing
 import welcome from '@/components/visualizer/home/welcome.module.css'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './floorplan-tool.module.css'
@@ -184,9 +183,7 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
   return (
     <PageReveal skeleton={<FloorplanGhost live={live} />}>
       <div className={pageStyles.body} style={{ position: 'relative' }}>
-        {/* (the calm UI build 2026-10-27, 6-22 · W-293) the prototype's note about a studio's own plan, before the upload — behind the info glyph
-            beside Beta, not a line on the landing (T-05); the held line after an upload stays where it happens */}
-        <PageHeader title={FP3D_WORDS.title} after={<span className={styles.headActions}><BetaTag />{!live ? <InfoTip text={FP3D_WORDS.prototypeHint} label={FP3D_WORDS.prototypeLabel} testId="fp3d-prototype-hint" /> : null}</span>} />   {/* (the calm UI build 2026-10-27, 6-22 · W-125) Beta and the glyph beside the title, as 1.0's BetaChip */}
+        <PageHeader title={FP3D_WORDS.title} after={<span className={styles.headActions}><BetaTag /></span>} />   {/* (the calm UI build 2026-10-27, 6-22 · W-125) Beta beside the title, as 1.0's BetaChip */}
         <div ref={top} className={styles.content} tabIndex={-1} data-testid="fp3d" data-stage={stage}>
           {stage === 'idle' ? (
             /* ── idle: the AI Visualizer's welcome, in 1.0's words ── */
@@ -201,6 +198,9 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
                     {FP3D_WORDS.steps.map(([b, rest], i) => <li key={b}><span className={welcome.stepN} aria-hidden>{i + 1}</span><span><b>{b}</b>{rest}</span></li>)}
                   </ol>
                   <Dropzone title={FP3D_WORDS.drop} helper={FP3D_WORDS.dropHelp} accept={`${PLAN_ACCEPT},image/heic,image/heif,.heic,.heif`} label="Upload a floor plan" onPick={pickFile} />
+                  {/* (2026-10-27, REG-3073) said before the upload, never as a surprise after it — (the restore 2026-10-31, R-378) under the drop box
+                      again, as the 1.0 audit put it (the calm UI build's header info glyph went) */}
+                  {!live ? <p className={styles.hint} data-testid="fp3d-prototype-hint"><Icon name="info" size={18} weight={300} /><span>{FP3D_WORDS.prototypeHint}</span></p> : null}
                 </div>
                 <figure className={`${welcome.figure} ${styles.get}`} data-testid="fp3d-get">
                   <figcaption className={styles.eyebrow}>{FP3D_WORDS.get}</figcaption>
@@ -318,7 +318,8 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
                   {/* eslint-disable-next-line @next/next/no-img-element -- a ready-made sample view, or the image model's */}
                   <img src={result.image} alt={`${name} — ${lookLabel(result.look)} view`} className={styles.render} data-testid="fp3d-render" data-take={result.take} />
                 </div>
-                {sample ? <p className={styles.note} data-testid="fp3d-sample-note">{FP3D_WORDS.sampleNote}</p> : null}
+                {/* (the restore 2026-10-31, R-379) the sample's name and how its views were made, as before the calm UI build */}
+                {sample ? <p className={styles.note} data-testid="fp3d-sample-note">{FP3D_WORDS.sampleNote(sample.name)}</p> : null}
                 {!matched ? <p className={styles.prototype} data-testid="fp3d-mismatch"><Icon name="info" size={18} weight={300} /><span>This render may not match the plan exactly — another take usually fixes it.</span></p> : null}
               </section>
               <section className={styles.card} aria-label="Your 3D floor plan’s actions" data-testid="fp3d-done">

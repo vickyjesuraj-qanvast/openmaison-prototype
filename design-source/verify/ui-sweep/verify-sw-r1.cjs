@@ -36,11 +36,15 @@ const abortActions = (page) => page.route('**/*', (route) => { const r = route.r
     ok('the hide is kept', sql(`select visibility from quote_items where id='${TOP}'`) !== 'visible')
     await shot(page, '01-hidden-top-line')
     await page.locator('[role="status"][aria-live="polite"]').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(1200)
+    { const fold = page.getByTestId('toolbar-fold'); const folded = /Expand all/.test(await fold.innerText().catch(() => '')); if (folded) { await fold.click(); await page.waitForTimeout(700) }
+      const kids = page.locator('[role="row"][data-child]'); const n = await kids.count(); let shown = 0; for (let i = 0; i < n; i++) if (await kids.nth(i).getByRole('button', { name: /^Client visibility/ }).isVisible().catch(() => false)) shown++
+      ok('R-176: every child line shows its eye at rest (the mock’s)', n > 0 && shown === n, `${shown} of ${n}`)   // (the restore 2026-10-31)
+      if (folded) { await fold.click(); await page.waitForTimeout(500) } }
     ok('Undo brings it back', sql(`select visibility from quote_items where id='${TOP}'`) === 'visible')
     // #6 the sub-total label can be removed
     const grp = page.locator(`[data-item-id="${GROUP}"]`).first(); await grp.scrollIntoViewIfNeeded(); await grp.hover()
     await grp.getByRole('button', { name: 'More options for Bedrooms' }).click(); await page.waitForTimeout(300)
-    await page.getByRole('menuitem', { name: /^Print as/ }).click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) 4-07: a section's sub-total label sits under Print as ›
+    // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices are the ⋮'s top-level rows again
     await page.getByRole('menuitem', { name: 'Remove the sub-total label' }).click(); await page.waitForTimeout(1200)
     ok('the sub-total label can be removed', sql(`select coalesce(print_as_text,'∅') from quote_items where id='${GROUP}'`) === '∅')
     // #13 Find: no match says so, the Sum row adds what shows

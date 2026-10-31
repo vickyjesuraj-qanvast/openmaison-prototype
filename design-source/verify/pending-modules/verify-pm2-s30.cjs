@@ -147,7 +147,7 @@ const P = 'pm2s30'   // the probe's own rows
       await c.evaluate(() => { localStorage.setItem('om.search.recent', '["kenji"]'); localStorage.setItem('om.search.opened', '[]'); localStorage.setItem('om.columns.probe', '{"keep":1}'); sessionStorage.setItem('om.probe.tab', '1') })
       const menu = await openMenu(c)
       const order = await menu.getByTestId('you-group').locator('[data-testid]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')).filter((t) => ['open-profile', 'you-accepting', 'sign-out'].includes(t)))
-      ok(order.join(',') === 'open-profile,sign-out', `Sign out is the You group’s last row — under Your profile (${order.join(',')})`)   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-39: Take new leads lives on Your profile now)
+      ok(order.join(',') === 'open-profile,you-accepting,sign-out', `Sign out is the You group’s last row — under Your profile and Open to new leads (${order.join(',')})`)   // (the restore 2026-10-31, a deliberate change — R-12) Open to new leads is back in the menu
       ok(await text(menu.getByTestId('sign-out').locator('[class*="__label"]')) === 'Sign out' && await menu.getByTestId('sign-out').getAttribute('role') === 'menuitem', 'a menu row in the house words: “Sign out”')
       const glyph = await menu.getByTestId('sign-out').locator('.msr, .mso, [class*="icon"]').first().evaluate((e) => [e.textContent, Math.round(e.getBoundingClientRect().width)]).catch(() => ['', 0])
       ok(glyph[0] === 'logout' && glyph[1] <= 24, `its glyph is the font’s own (“logout” drawn ${glyph[1]} wide, not the word)`)
@@ -190,7 +190,7 @@ const P = 'pm2s30'   // the probe's own rows
       await go(c, '/sign-in', 400); await ready(c)
       ok(await text(c.locator('h1')) === 'Sign in to OpenMaison' && /^Enter your mobile number or work email\. We’ll send you a 6-digit code\.$/.test(await text(c.getByTestId('sign-in-lede'))), 'OpenMaison’s sign-in: the title, then what it will do')
       ok(await c.locator('[data-testid="sign-in"] img[alt="OpenMaison"]').count() === 1, 'in OpenMaison’s frame — the rail’s mark and wordmark')
-      ok(/^Demo: any 6 digits work — try dane@demostudio\.sg$/.test(await text(c.getByTestId('sign-in-demo'))) && await text(c.getByTestId('sign-in-hint')) === 'dane@demostudio.sg', 'the stand-in says so plainly, and who to try — one quiet box')   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-46)
+      ok(await text(c.getByTestId('sign-in-demo')) === 'Demo only — no text or email is sent: any six digits sign you in.' && /^Dane, the studio’s Owner, signs in with dane@demostudio\.sg\.$/.test(await text(c.getByTestId('sign-in-hint'))), 'the stand-in says so plainly, and who to try')   // (the restore 2026-10-31, a deliberate change — R-27) the demo's two lines again
       await c.getByTestId('sign-in-send').click(); await settle(c, 400)
       ok(/Enter your mobile number or email/.test(await fieldError(c)), 'nothing typed: “Enter your mobile number or email”')
       await field(c).fill('98837542'); await settle(c, 200)
@@ -369,9 +369,7 @@ const P = 'pm2s30'   // the probe's own rows
       const D = await desk(); const d = await page(D, 'dane-members')
       await go(d, '/company/members', 1400)
       const row = d.getByTestId('member-row').filter({ has: d.locator('span[class*="__name"]').filter({ hasText: /^Germaine/ }) })
-      /* (the calm UI build 2026-10-27, a deliberate change) B5 5-01: Deactivate is the row's ⋮ ("More for Germaine") — open it, then its row */
-      await row.getByTestId('member-more').click(); await settle(d, 500)
-      await d.getByRole('menu').getByRole('menuitem', { name: /^Deactivate/ }).click(); await settle(d, 600)
+      await row.getByRole('button', { name: 'Deactivate' }).click(); await settle(d, 600)   // (the restore 2026-10-31, a deliberate change) R-253: on the row again
       const dlg = d.getByRole('dialog').filter({ hasText: /Deactivate/ })
       if (await dlg.count()) { await dlg.getByRole('button', { name: /^Deactivate/ }).last().click(); await settle(d, 1200) }
       await waitSnack(d, /Germaine deactivated/)

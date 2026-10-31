@@ -130,9 +130,8 @@ function HomeSchedule({ home, many, data, preview, busy, given, withGiven, onCon
   const [filter, setFilter] = useState<StageFilter>('all')
   const filtering = showStageFilters(stages)
   const shownFilter: StageFilter = filtering ? filter : 'all'
-  /* (the calm UI build 2026-10-27, 3-52) with the chips there, an invoice sent sits under Payments alone — under All the milestones read in a row
-     (each one's own payment line still says what it bills); a short list without chips keeps every moment on its rail, as before */
-  const events: ScheduleEvent[] = (home.events ?? []).filter((e) => (filtering ? (shownFilter === 'all' ? e.kind !== 'invoice' : shownFilter === 'payments' && e.kind === 'invoice') : true))
+  /* (the restore 2026-10-31, R-160) the invoices sent sit among the milestones under All again, and under Payments, as they did */
+  const events: ScheduleEvent[] = (home.events ?? []).filter((e) => shownFilter === 'all' || (shownFilter === 'payments' && e.kind === 'invoice'))
   const rail = railOf(stages.filter((s) => stageMatches(s, shownFilter)), events)
   const filterLabel = STAGE_FILTERS.find((f) => f.key === shownFilter)!.label
   /* the confirm cards: the stages still asked, and those answered on this visit (they turn into their thank-you) */

@@ -10,6 +10,8 @@ import { mm, PAPER_MM, type BrandKit, type TemplateDesign } from '@/lib/template
 import type { ClientView } from '@/lib/templates/client-view'
 import type { DocData } from '@/lib/templates/data'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
+import { ReadOnlyNote } from '@/components/company/read-only-note'   // (REG-646) the one read-only line
+import { SIGNED_VIEW_HOW, SIGNED_VIEW_RULE } from '@/lib/quotes/policy'
 import styles from './client-view-pane.module.css'
 
 /**
@@ -19,7 +21,10 @@ import styles from './client-view-pane.module.css'
  * mirrored. Its answer there is the door to the Preview — the reflowed quote on a phone, the A4 at 1:1 on a tablet — one tap away.
  * Whether the editor still mounts the pane at those widths is the editor's call.
  */
-export function ClientViewPane({ data, design, brand, templateName, version, view, onOpenPreview, onClose, bare = false }: {
+export function ClientViewPane({ data, design, brand, templateName, version, view, onOpenPreview, onClose, bare = false, signed = false }: {
+  /** (the restore 2026-10-31 — Vicky's call) a signed quote keeps what the client signed: the pane says so before the Preview is opened, and
+      that Revise is the way to show something else (the Preview's What your client sees reads only there) */
+  signed?: boolean
   /** (sweep S1) inside the Drawer (≤1024) the drawer's head names it and closes it — the pane's own head would say it twice */
   bare?: boolean
   data: DocData; design: TemplateDesign; brand: BrandKit; templateName: string; version: number | null; /** (REG-538) the quote's own client-view switches, as Preview draws them */ view?: ClientView; onOpenPreview: () => void; onClose: () => void
@@ -44,6 +49,7 @@ export function ClientViewPane({ data, design, brand, templateName, version, vie
           <Icon name="visibility" size={24} weight={300} className={styles.doorIcon} />
           <span className={styles.doorTitle}>Preview as client</span>
           <span className={styles.doorHelp}>{data.client.name ? `The quote as ${data.client.name} gets it` : 'The quote as the client gets it'} — at a size that reads, a page at a time. {templateName}{version ? ` · v${version}` : ''}.</span>
+          {signed ? <div className={styles.signed} data-testid="client-view-signed"><ReadOnlyNote text={`${SIGNED_VIEW_RULE}. ${SIGNED_VIEW_HOW}`} /></div> : null}
           <Button size="lg" iconEnd={<Icon name="open_in_new" size={20} />} onPress={onOpenPreview} data-testid="open-preview">Open Preview</Button>
         </div>
         <div className={styles.foot}>
@@ -64,6 +70,7 @@ export function ClientViewPane({ data, design, brand, templateName, version, vie
           <Tooltip label="Close client view"><IconButton icon="close" label="Close client view" size={24} variant="bare" iconSize={24} iconFamily="outlined" onClick={onClose} /></Tooltip>   {/* (REG-729) the house close: the 24 outlined glyph (the Drawer's) */}
         </div>
       )}
+      {signed ? <div className={styles.signed} data-testid="client-view-signed"><ReadOnlyNote text={`${SIGNED_VIEW_RULE}. ${SIGNED_VIEW_HOW}`} /></div> : null}
       <div ref={areaRef} className={styles.area}>
         <TemplateDocument design={design} brand={brand} data={data} view={view} zoom={zoom} onPaginated={onPaginated} />
       </div>

@@ -12,8 +12,7 @@ import { QuestionnaireGhost } from './company-ghosts'
 import { ReadOnlyNote } from './read-only-note'
 import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import type { StudioScopeQuestion } from '@/lib/db/schema'
-import { HowItWorks } from '@/app/settings/how-it-works'   // (the calm UI build 2026-10-27, T-05)
-import { BANK_HELP, BANK_HOW, BANK_TYPES, BANK_TYPE_LABELS, isBankType, needsOptions, parseBankOptions } from '@/lib/company/question-bank'
+import { BANK_HELP, BANK_TYPES, BANK_TYPE_LABELS, isBankType, needsOptions, parseBankOptions } from '@/lib/company/question-bank'
 import { createScopeQuestion, deleteScopeQuestion, moveScopeQuestion, reorderScopeQuestions, setScopeQuestionFlags, updateScopeQuestion } from '@/app/company/scope-questions-actions'
 import styles from './questionnaire-view.module.css'
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
@@ -64,7 +63,6 @@ export function QuestionnaireView({ questions: initial, viewer, from }: { questi
             {/* (W-329) "Questions" — the page is already Questionnaire */}
             <div className={styles.titleRow}><h2 id="bank-title" className={styles.cardTitle}>Questions</h2></div>
             <p className={styles.cardHelp}>{BANK_HELP}</p>
-            <HowItWorks label="How this works" testId="bank-how">{BANK_HOW}</HowItWorks>
           </div>
           {rows.length === 0 ? (
             <p className={styles.empty} data-testid="bank-empty">No questions yet — add the first one, and every new lead will start with it.</p>

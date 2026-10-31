@@ -42,15 +42,19 @@
 /* ── Responsive (responsive.md, REG-269): ≤1024 the chips scroll before anything clips; ≤767 the header leaves the
    sticky stack, wraps (title · kebab · close, then the chips line, then Send full width) and the secondary
    actions fold into the kebab (editor-header.tsx adds them there). */
-@media (max-width: 1024px) {
+/* (the restore 2026-10-31, bug fix) the chips scroll up to 1279: from 1025 the eye, Comments and the status tag are back in the row, the chips
+   took the line and the title shrank to "W." — so the title keeps its width there too, as it does ≤1024 */
+@media (max-width: 1279px) {
   /* (sweep S1 · T-02) the header keeps its 76 (the cards' sticky tops hang from it), so the chips scroll — and fade at their end,
      over a padding they carry, so a chip sliding out of view reads as "more this way", never as a word cut off */
   .chips { flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-right: var(--om-spacing-6); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--om-spacing-6)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--om-spacing-6)), transparent); }
   .chips::-webkit-scrollbar { display: none; }
+  .titleRow > .anchor { flex-shrink: 0; max-width: 45%; }
+}
+@media (max-width: 1024px) {
   /* Preview and Comments fold into the kebab from the tablet down (both answer coming soon), which gives the lead's
      name its line back — at 768 the full cluster cut it to "Olivia…"; the name keeps its width and the chips scroll. */
   .foldable { display: none; }
-  .titleRow > .anchor { flex-shrink: 0; max-width: 45%; }
 }
 @media (max-width: 767px) {
   /* Two rows: title (chips + saved wrap under it) · kebab + close, then Send across the full width. */

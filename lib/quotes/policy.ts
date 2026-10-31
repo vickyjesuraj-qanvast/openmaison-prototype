@@ -32,6 +32,14 @@ export function deletedLine(r: { deleted: number; refused: number }): string {
 export const keepsItsTemplate = (status: string) => status === 'Signed'
 export const SIGNED_TEMPLATE_RULE = 'A signed quote keeps the template it was signed with'
 
+/** (the restore 2026-10-31 — Vicky's call: a signed quote keeps what the client signed) The client view's twin of `keepsItsTemplate` — the same
+    test: on a signed quote "What your client sees" reads only (the Preview's panel, the editor's Client view pane) and `saveQuoteClientView`
+    refuses it on the server. 1.0 locks a quote from Submitted and keeps the signed snapshot; 2.0 keeps a signed contract's copy. */
+export const keepsItsClientView = (status: string) => keepsItsTemplate(status)
+export const SIGNED_VIEW_RULE = 'A signed quote keeps what the client signed'
+/** Where the refused control is: the way to show the client something else after signing. */
+export const SIGNED_VIEW_HOW = 'To show your client something else, revise it — the signed version stays in Version history.'
+
 /* ── (UX audit 2026-09-30, Q1 · Q3) The quote's status and the lead's next stage ── */
 
 /** The statuses the client holds the quote in — past the studio's own approval. */

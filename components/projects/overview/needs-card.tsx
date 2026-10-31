@@ -6,7 +6,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { moneyCard } from '@/lib/format'
 import { NEEDS_SHOWN, NEEDS_SHOWN_PHONE, holdSplit, type NeedAction, type NeedRow } from '@/lib/projects/needs-you'
 import type { Hold } from '@/lib/projects/hold'
-import { Row, RowMore, type RowButton, type RowMoreItem } from './row'
+import { Row, type RowButton } from './row'
 import { backLabelOf } from './use-need-actions'
 import { needIcon } from '@/lib/projects/need-icon'
 import styles from '../project-overview.module.css'
@@ -40,26 +40,25 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
   } else {
     buttons.push({ label: r.action.label, onPress: (el) => h.act(r.action, el, r), busy: h.busy === r.key, testId: 'need-action' })
   }
-  /* (the calm UI build 2026-10-27, T-02 · 3-05 · 3-06 · 3-22) ONE verb on the row; its second step — Send back / Decline, Change, Remind, Call,
-     and a merged row's other step (`also`) — in the row's ⋮, each with the mark it had */
-  const more: RowMoreItem[] = []
+  /* (the restore 2026-10-31, R-110 · R-111 · R-112) the row's second step is a text button beside its verb again — an approval's Send back /
+     Decline, the hold's Change, an overdue invoice's Remind on WhatsApp / Call {client}, a paid-says payment's See the bank's confirmation —
+     as before the calm build (T-02 had put it in the row's ⋮) */
   const back = backLabelOf(r)
   const second = r.secondary
-  if (back) more.push({ label: back, onPress: () => h.sendBack(r), disabled: h.busy === r.key, testId: 'need-send-back' })   // the words open the record — its old "Open" is theirs
-  else if (second && (second.href || second.run || r.kind === 'hold')) more.push({ label: second.label, onPress: () => h.act(second, undefined, r), testId: 'need-secondary' })
-  for (const a of r.also ?? []) more.push({ label: a.label, onPress: () => h.act(a, undefined, r), testId: 'need-also' })
+  if (back) buttons.push({ label: back, onPress: () => h.sendBack(r), busy: h.busy === r.key, testId: 'need-send-back' })   // the words open the record — its old "Open" is theirs
+  else if (second && (second.href || second.run || r.kind === 'hold')) buttons.push({ label: second.label, onPress: (el) => h.act(second, el, r), testId: 'need-secondary' })
   return (
     <Row two icon={iconOf(r)} name={r.title} caption={r.meta} meta={r.amountMinor ? moneyCard(r.amountMinor) : undefined}
          state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined}
          href={r.inline && r.action.href ? h.link(recordOf(r.action.href)) : undefined}
-         actions={buttons} testId={`need-${r.kind}`}
-         menu={more.length ? <RowMore items={more} label={`More for ${r.title}`} title={r.title} testId="need-more" /> : undefined} />
+         actions={buttons} testId={`need-${r.kind}`} />
   )
 }
 
 /**
- * (the calm UI build 2026-10-27, 3-07 · 1-02 · T-01 · T-14) **Needs your attention** — three rows before "Show n more", the approvals' group
- * "Approvals · n", red on the one worst late row only, "You’re all caught up" when nothing waits, and Before work starts without its days.
+ * (the calm UI build 2026-10-27, 3-07 · 1-02 · T-01 · T-14) **Needs your attention** — the approvals' group "Approvals · n", red on the one
+ * worst late row only, "You’re all caught up" when nothing waits, and Before work starts without its days. (the restore 2026-10-31, R-109 ·
+ * R-114) six rows at a desk and four on a phone before "Show n more" again, and a late milestone's Mark done / a late start's Start rows of their own.
  * (simplify S-01 · S-20 · Q-03 · Q-14) NEEDS YOU — the Overview's first card: LEAD STAGES rows, each with its one text button, worst first in
  * Q-03's order; the first is also the header's filled button (S-02). It opens with **Needs your OK** (approve in the row); more than six fold
  * under "Show n more" — (simplify round 2, P1 §6.4) more than four on a phone, where the rest of the page waits under it. On hold, the hold row leads and everything the hold pauses rests under one quiet "Paused while on hold · n". While the

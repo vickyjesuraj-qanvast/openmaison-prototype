@@ -243,7 +243,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const rowName = rows.first().locator('[class*="pickName"]'), rowMeta = rows.first().locator('[class*="pickMeta"]')
     ok((await fontOf(rowName)).size === 16 && (await fontOf(rowMeta)).size === 14, `a row reads 16 over 14 (${(await fontOf(rowName)).size} · ${(await fontOf(rowMeta)).size})`)
     await tap(m, first.cx, first.cy); await settle(m, 400)
-    ok((await useBtn.innerText()).trim() === 'Continue' && await picker.locator('[data-testid="contract-starter-row"] input:checked').count() === 1, `picking the first row picks the studio agreement; the button stays "Continue" (${(await useBtn.innerText()).trim()})`)   // (the calm UI build 2026-10-27, a deliberate change) W-616
+    ok((await useBtn.innerText()).trim() === 'Start from the studio agreement' && await picker.locator('[data-testid="contract-starter-row"] input:checked').count() === 1, `picking the first row names the button after it (${(await useBtn.innerText()).trim()})`)   // (the restore 2026-10-31, a deliberate change) R-217: the starter is one press again — the foot names it
     const second = await box(rows.nth(1))
     await tap(m, second.cx, second.cy); await settle(m, 400)
     ok((await useBtn.innerText()).trim() === 'Continue' && await picker.locator('[data-testid="contract-starter-row"] input:checked').count() === 0, '…and a template takes the pick back')   // (the calm UI build 2026-10-27, a deliberate change) W-616

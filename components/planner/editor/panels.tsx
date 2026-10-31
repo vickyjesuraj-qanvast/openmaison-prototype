@@ -122,6 +122,8 @@ export function RoomsPanel({ plan, sel, library, readOnly, drawing, onDraw, onAd
           <Chips label="How strong" options={[{ value: '0.25', label: 'Faint' }, { value: '0.5', label: 'Half' }, { value: '0.8', label: 'Strong' }]} value={u.opacity <= 0.3 ? '0.25' : u.opacity >= 0.7 ? '0.8' : '0.5'} onChange={(v) => onUnderlay({ opacity: Number(v) })} disabled={readOnly || !u.visible} />
           {!readOnly ? <label className={styles.switchRow}><Switch size="sm" isSelected={moveUnderlay} isDisabled={!u.visible} onChange={(v: boolean) => onMoveUnderlay(v)} aria-label="Move the floor plan" /><span>Line up the floor plan</span></label> : null}
           {!readOnly && onResize ? <button type="button" className={styles.link} onClick={onResize} data-testid="planner-resize">Set its size…</button> : null}   {/* (pending modules S28) */}
+          {/* (the restore 2026-10-31, R-377) the link in the card again, as before the calm UI build; the card's ⋮ › Remove floor plan stays */}
+          {!readOnly ? <button type="button" className={styles.link} onClick={() => onUnderlay({ remove: true })} data-testid="planner-underlay-take-away">Take it away</button> : null}
         </div>
       ) : plans.length && !readOnly ? (
         <div className={styles.card}>
@@ -205,10 +207,8 @@ export function FurniturePanel({ readOnly, onPlace, onPlaceDescribed, count }: {
 }
 
 /* ── Finishes (J-Q10) ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-export function FinishesPanel({ plan, roomId, onRoom, library, readOnly, onFinish, onEveryRoom, roomsOnStage = false }: {
+export function FinishesPanel({ plan, roomId, onRoom, library, readOnly, onFinish, onEveryRoom }: {
   plan: PlanDoc; roomId: string | null; onRoom: (id: string) => void; library: LibraryMaterial[]; readOnly: boolean
-  /** (the calm UI build 2026-10-27, 6-31) in 3D and Walk beside the stage the rooms are the stage's strip — one place, not two; the panel's sub names the room */
-  roomsOnStage?: boolean
   onFinish: (roomId: string, surface: 'floor' | 'wall', id: string | null) => void
   onEveryRoom: (surface: 'floor' | 'wall', id: string | null) => void
 }) {
@@ -220,7 +220,8 @@ export function FinishesPanel({ plan, roomId, onRoom, library, readOnly, onFinis
   const pick = surface === 'floor' ? room.floor : room.wall
   return (
     <Panel title="Finishes" sub={`${room.name} · ${surface === 'floor' ? 'Floor' : 'Walls'}: ${look.name ?? 'the template’s colour'}`} testId="planner-finishes-panel">
-      {roomsOnStage ? null : <Chips label="Room" options={plan.rooms.map((r) => ({ value: r.id, label: r.name, swatch: (surface === 'floor' ? floorLook(r, library) : wallLook(r, library)).hex }))} value={room.id} onChange={onRoom} className={styles.roomChips} />}
+      {/* (the restore 2026-10-31, R-376) the rooms with their swatches, in every view — as before the calm UI build */}
+      <Chips label="Room" options={plan.rooms.map((r) => ({ value: r.id, label: r.name, swatch: (surface === 'floor' ? floorLook(r, library) : wallLook(r, library)).hex }))} value={room.id} onChange={onRoom} className={styles.roomChips} />
       <div className={styles.surfaceRow}>
         <Chips label="Surface" options={[{ value: 'floor', label: 'Floor' }, { value: 'wall', label: 'Walls' }]} value={surface} onChange={(v) => setSurface(v === 'wall' ? 'wall' : 'floor')} testId="planner-surface" />
         {!readOnly && plan.rooms.length > 1 ? <button type="button" className={styles.link} onClick={() => onEveryRoom(surface, pick)} data-testid="planner-every-room">{`Use on every room`}</button> : null}

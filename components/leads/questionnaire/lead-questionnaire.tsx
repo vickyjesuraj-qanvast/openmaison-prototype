@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { spring } from '@/lib/motion'
 import { Button } from '@/components/ds'
+import { Tooltip } from '@/components/om/tooltip'
 import { Chips } from '@/components/om/chips'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { useSnackbar } from '@/components/om/snackbar'
@@ -111,11 +112,11 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
   const first = clientFirst(leadName)
   /* (REG-612, parity Q-21) The bank's enabled questions this lead lacks, added on a press. */
   const addBank = () => { void (async () => { try { const n = await addStudioQuestions(leadId); snackbar({ message: `${n} question${n === 1 ? '' : 's'} added` }); router.refresh() } catch { snackbar({ message: 'Couldn’t add the questions — please try again' }) } })() }
-  /* (the calm UI build 2026-10-27 — 3-33 · 2-18 · W-008) "Ask {client}", named for the person; it shows once there is a question to ask — frame
-     201's disabled button with no reason is gone (the empty state's own way in is Add them) — the house empty rule ③, nothing that can't act. */
-  const askButton = noQuestions ? null : (
+  /* (the calm UI build 2026-10-27 — 2-18 · W-008) "Ask {client}", named for the person. (the restore 2026-10-31 — R-61) Frame 201: disabled
+     while there are no questions, the tooltip saying why (REG-75) — as before the calm build hid it. */
+  const askButton = (
     <span className={styles.anchor}>
-      <Button variant="primary" appearance="outlined" onPress={() => setAskOpen(true)} data-testid="ask-client">{first ? `Ask ${first}` : 'Ask the client'}</Button>
+      <Button variant="primary" appearance="outlined" isDisabled={noQuestions} onPress={() => setAskOpen(true)} data-testid="ask-client">{first ? `Ask ${first}` : 'Ask the client'}</Button>
     </span>
   )
 
@@ -124,7 +125,7 @@ export function LeadQuestionnaire({ data, noun = 'lead', views, setUpHref = null
       <div className={styles.bar}>
         {views ?? <h2 className={styles.title}>All questions</h2>}
         {!noQuestions && bankCount > 0 ? <Button appearance="text" onPress={addBank}>{`Add the studio’s ${bankCount} new question${bankCount === 1 ? '' : 's'}`}</Button> : null}   {/* (REG-612) */}
-        {askButton}
+        {noQuestions ? <Tooltip label="No questions yet">{askButton}</Tooltip> : askButton}
       </div>
 
       {noQuestions ? (

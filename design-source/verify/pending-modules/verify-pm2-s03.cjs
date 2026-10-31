@@ -118,10 +118,10 @@ function makePdf(text) {
     /* send it */
     await p.getByRole('button', { name: 'Send', exact: true }).click(); await settle(p, 700)
     const dlg = p.getByRole('dialog').filter({ hasText: 'Send for signature' })   // (the calm UI build 2026-10-27, a deliberate change) W-359
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-20: the link's window waits under "How signing works" (the house Tooltip), and the link rides in the message */
-    await dlg.getByRole('button', { name: 'How signing works' }).hover(); await settle(p, 800)
-    ok(/opens for 7 days from when you send it/.test(await p.locator('[role="tooltip"]').innerText().catch(() => '')), 'Send says the link opens for 7 days')
-    ok((await dlg.locator('textarea').inputValue()).includes(`/sign/${tok}`), 'the link in the dialog is /sign/<token>')
+    /* (the restore 2026-10-31, a deliberate change) R-212 · R-215: the desk's head says the link's window again, and the link is written out under the message */
+    ok(/opens for 7 days from when you send it/.test(await dlg.innerText()), 'Send says the link opens for 7 days')
+    ok((await dlg.locator('code').innerText()).endsWith(`/sign/${tok}`), 'the link in the dialog is /sign/<token>')
+    ok(/\d+ characters/.test(await dlg.innerText()), 'the message counts its characters under it, at any length')   // (the restore 2026-10-31, a deliberate change) R-216
     await shot(p, 'pm2-s03-send-dialog-1440')
     await dlg.getByRole('button', { name: /^Send (via|on) WhatsApp/ }).click(); await settle(p, 1500)   // (the calm UI build 2026-10-27, a deliberate change) W-058: "Send on WhatsApp"
     const exp = Number(sql(`select sign_expires_at - strftime('%s','now') from contracts where id = '${NEW}'`))
@@ -147,7 +147,7 @@ function makePdf(text) {
     ok(/expired/.test(await p.locator('[data-testid="contract-link-life"]').innerText().catch(() => '')) && await p.locator('[data-testid="contract-resend"]').count() === 1, 'the editor’s banner says it expired and offers Send again')
     /* a copy is a send: copying an expired link opens it again */
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE })
-    await p.getByTestId('contract-header').getByRole('button', { name: 'More options' }).click(); await settle(p, 300); await p.getByRole('menuitem', { name: 'Copy signing link' }).click(); await settle(p, 1500)   // (the calm UI build 2026-10-27, a deliberate change) 4-18: the header's link icon is the ⋮'s row
+    await p.getByTestId('contract-header').getByRole('button', { name: 'Copy signing link', exact: true }).click(); await settle(p, 1500)   // (the restore 2026-10-31, a deliberate change) R-205: the header's link icon is back
     ok(/Signing link copied — it opens for 7 days from now/.test(await snackText(p)) && Number(sql(`select sign_expires_at - strftime('%s','now') from contracts where id = '${NEW}'`)) > 6.9 * 86400, 'copying an expired link opens it again for 7 days')
     sql(`update contracts set sign_expires_at = strftime('%s','now') - 3600 where id = '${NEW}'`)
     await go(p, `/leads/${SERENA}/contracts`)
@@ -223,9 +223,9 @@ function makePdf(text) {
     ok(!!signedFile && sql(`select signed_copy from contracts where id = '${NEW}'`) === 'Scanned signed copy.pdf', 'Mark as signed keeps the signed copy itself')
     ok(await p.locator('[data-testid="contract-open-signed-copy"]').count() === 1, 'the signed banner offers the signed copy')
     await go(p, `/leads/${SERENA}/contracts`)
-    /* (the calm UI build 2026-10-27, a deliberate change) 4-26 · W-375: the Signed copy column is off by default — the row's ⋮ › Signed copy opens the kept file */
-    await p.locator(`[role="row"][data-kb-id="${NEW}"]`).getByRole('button', { name: /^More actions for/ }).click({ force: true }); await settle(p, 300)
-    await p.getByRole('menuitem', { name: /^Signed copy/ }).click(); await p.waitForURL(new RegExp(`/files/${signedFile}`), { timeout: 15000 }).catch(() => {}); await settle(p, 1200)
+    /* (the restore 2026-10-31, a deliberate change) R-219: the Signed copy column is a default again — its cell opens the kept file (the row's ⋮ › Signed copy stays a second door) */
+    const cell = p.locator('[data-testid="contract-signed-copy-cell"]', { hasText: 'Scanned signed copy.pdf' })
+    await cell.click(); await p.waitForURL(new RegExp(`/files/${signedFile}`), { timeout: 15000 }).catch(() => {}); await settle(p, 1200)
     ok(p.url().includes(`/files/${signedFile}`), 'the Signed Copy cell opens the kept file')
     /* Files refuses to trash it */
     await p.getByRole('button', { name: 'More options' }).first().click().catch(() => {}); await settle(p, 300)

@@ -71,6 +71,8 @@ function useAskKey(onPress?: () => void) {
  * phone's slide-away on scroll and the lists' `--fab-clearance` do the rest. It comes back the moment nothing is under it and whenever it holds
  * keyboard focus; ⌘J always asks. What is under it is read on a scroll, a resize and once a second (a list that loads late). An overlay over
  * the page (a sheet, a menu, the snackbar) is never "the page under it".
+ * (the restore 2026-10-31 — R-16) The desk's `fade` is off: at a desk the button rests in sight in its corner, as before; only a finger's `pass`
+ * remains.
  */
 const NEAR = 120
 /** a filled button — the one a thumb must reach (the DS Button's filled appearance) */
@@ -118,7 +120,9 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
     const near = () => { if (!pointer) return false; const b = rest(); return pointer.x > b.left - NEAR && pointer.y > b.top - NEAR }
     const apply = () => {
       frame = 0
-      if (document.body.hasAttribute('data-om-no-fab-aside')) { el.removeAttribute('data-aside'); return }
+      /* (the restore 2026-10-31 — R-16) at a desk the button is in sight at rest, always, as before the calm UI build's fade (5-50 · 1-43): it
+         never steps aside there; under a finger it still lets a tap through to a filled button or an open conversation's composer (6-28) */
+      if (desk.matches || document.body.hasAttribute('data-om-no-fab-aside')) { el.removeAttribute('data-aside'); return }
       if (near() || !covers()) el.removeAttribute('data-aside'); else el.setAttribute('data-aside', desk.matches ? 'fade' : 'pass')
     }
     const later = () => { if (!frame) frame = requestAnimationFrame(apply) }

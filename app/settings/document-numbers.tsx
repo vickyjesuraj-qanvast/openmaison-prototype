@@ -1,6 +1,6 @@
 'use client'
 
-import { DOCUMENT_NUMBERS_HELP, DOCUMENT_NUMBERS_HOW, DOCUMENT_NUMBERS_RULES } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { DOCUMENT_NUMBERS_HELP } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import { Fragment, useEffect, useState } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -12,7 +12,6 @@ import { DOCS, DOCUMENT_NUMBERS_RULE, TICKET_DOC, cleanPrefix, nextDocNumber, pr
 import type { ProjectNumbering } from '@/lib/projects/model'
 import { nextTicketNumber } from '@/lib/projects/tickets-model'   // (parity map, UC-058)
 import { readTicketNumbering, setDocumentNumbers } from './document-numbers-actions'
-import { HowItWorks } from './how-it-works'   // (the calm UI build, 5-34 · W-213) the rules behind a fold
 import s from './settings.module.css'
 import d from './document-numbers.module.css'
 
@@ -83,8 +82,7 @@ export function DocumentNumbersSetting({ data, canManage }: { data: DocumentNumb
       <div className={s.setting} id="document-numbers" data-testid="document-numbers">
         <div className={s.settingHead}>
           <span className={s.settingTitle}>Document numbers</span>
-          <span className={s.settingHelp}>{DOCUMENT_NUMBERS_HELP}</span>
-          <HowItWorks label={DOCUMENT_NUMBERS_HOW} testId="document-numbers-how">{DOCUMENT_NUMBERS_RULES}</HowItWorks>
+          <span className={s.settingHelp}>{DOCUMENT_NUMBERS_HELP}</span>   {/* (the restore 2026-10-31, R-288) the rules in the help again, not behind How numbers work */}
         </div>
         <div className={d.rows}>
           {DOCS.map((x) => {

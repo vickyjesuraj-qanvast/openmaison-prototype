@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
+import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { Crumbs } from '@/components/om/crumbs'
 import { PROJECT_TABS } from '@/lib/projects/tabs'
@@ -17,6 +18,8 @@ import type { EditorLead, QuoteContract, QuoteSibling, QuoteVariation } from '@/
 import { SendButton, type SendKind, type SendMode } from '@/components/quotes/send/send-button'
 import styles from './editor-header.module.css'
 import { contractStatusLabel } from '@/lib/contracts/status-words'
+import { quoteStatusLabel } from '@/lib/quotes/status-words'
+import { variationLabel } from '@/lib/projects/money'
 
 export type HeaderMenuAction = 'rename' | 'duplicate' | 'revise' | 'template' | 'editTemplate' | 'xray' | 'contract' | 'pdf' | 'export' | 'print' | 'history' | 'delete' | 'preview' | 'comments' | 'confirmLink' | 'viewLink'
 export type { SendKind, SendMode }
@@ -116,6 +119,8 @@ export function EditorHeader({
               grey subtitle ("OM-10001 · v1"), a variation order says what it is there; the contract is one sentence-case link, not a capital tag. */}
           <div className={styles.chips}>
             <span className={styles.sub} data-testid="quote-header-sub">{variation ? 'Variation order · ' : ''}{number} · v{version}</span>
+            {/* (the restore 2026-10-31, R-185) the state as a tag in the title row again, beside the pill (fix-D, D-24: a variation order in the Money tab's words) */}
+            <MetaChip>{variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip>
             {contract && contractHref ? (
               <Tooltip label={`Open ${contract.title}`}>
                 <Link href={contractHref} className={styles.contractLink} data-testid="quote-contract-chip"><Icon name="contract" size={16} weight={300} />Contract: {contractStatusLabel(contract.status)}<Icon name="chevron_right" size={16} weight={300} /></Link>
@@ -137,9 +142,22 @@ export function EditorHeader({
         </span>
       </span>
       <div className={styles.actions}>
-        {/* (the calm UI build 2026-10-27, 4-03) Preview, the ⋮ and the close; the Client view pane and Comments are the ⋮'s first rows at every width */}
+        {/* (the restore 2026-10-31, R-183 · R-184 — the calm UI build's 4-03 had put them in the ⋮) the Client view eye and the Comments icon at rest
+            on the desk again (1261:35488); ≤1024 they fold into the ⋮ as before */}
+        {onClientView ? (
+          <span className={styles.foldable}>
+            <Tooltip label={clientViewOn ? 'Hide the client view' : 'See the quote as your client will'}>
+              <IconButton icon="visibility" label="Client view" selected={clientViewOn} aria-pressed={clientViewOn} onClick={onClientView} />
+            </Tooltip>
+          </span>
+        ) : null}
         <span className={styles.foldable}>
           <Tooltip label="Preview" shortcut="preview"><Button variant="secondary" appearance="outlined" onPress={() => onMenu('preview')} data-kb="preview">Preview</Button></Tooltip>
+        </span>
+        <span className={styles.foldable}>
+          <Tooltip label="Comments">
+            <IconButton icon="comment" label="Comments" onClick={() => onMenu('comments')} />
+          </Tooltip>
         </span>
         <span className={styles.anchor}>
           <Tooltip label="More options" disabled={menu === 'more'}>
@@ -149,10 +167,14 @@ export function EditorHeader({
           {/* Dropdown Menu / Leads 1271:41512 — ≤1024 Preview and Comments fold in here (responsive.md). (REG-728) 240 — the scale's width for
               rows with a second line (a locked Delete says why in its row, a key hint): "Compare with another quote" wrapped at 200 (REG-531). */}
           <Dropdown open={menu === 'more'} onClose={() => setMenu(null)} align="right" width={MENU_WIDTH.wide} sheetTitle={number}>
-            {folded ? <DropdownItem onSelect={pick(() => onMenu('preview'))} shortcut="preview">Preview</DropdownItem> : null}   {/* (REG-728) its key, as the contract kebab's */}
-            {onClientView ? <DropdownItem onSelect={pick(onClientView)} help={clientViewOn ? undefined : 'The quote as your client will see it, beside the editor'}>{clientViewOn ? 'Hide client view' : 'Client view'}</DropdownItem> : null}
-            <DropdownItem onSelect={pick(() => onMenu('comments'))}>Comments</DropdownItem>
-            <DropdownDivider />
+            {folded ? (
+              <>
+                <DropdownItem onSelect={pick(() => onMenu('preview'))} shortcut="preview">Preview</DropdownItem>   {/* (REG-728) its key, as the contract kebab's */}
+                {onClientView ? <DropdownItem onSelect={pick(onClientView)} help={clientViewOn ? undefined : 'The quote as your client will see it, beside the editor'}>{clientViewOn ? 'Hide client view' : 'Client view'}</DropdownItem> : null}
+                <DropdownItem onSelect={pick(() => onMenu('comments'))}>Comments</DropdownItem>
+                <DropdownDivider />
+              </>
+            ) : null}
             <DropdownItem onSelect={pick(() => onMenu('rename'))}>{variation ? 'Rename' : 'Rename quote'}</DropdownItem>
             {variation ? null : <DropdownItem onSelect={pick(() => onMenu('duplicate'))}>Duplicate and edit</DropdownItem>}
             <DropdownItem onSelect={pick(() => onMenu('revise'))}>Revise — new version</DropdownItem>   {/* (REG-565) keeps this version, starts the next under the same number */}

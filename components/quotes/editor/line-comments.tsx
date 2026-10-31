@@ -68,9 +68,10 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
               </div>
             }>
       <div className={styles.thread} data-testid="line-comments">
-        {/* (the calm UI build 2026-10-27, 4-49 · W-458) the count only once there is one — the empty line says it once */}
-        {shown.length ? <span className={styles.count}>{shown.length === 1 ? '1 comment' : `${shown.length} comments`}{focus ? '' : threads.length ? ` · ${threads.length} ${threads.length === 1 ? 'item' : 'items'}` : ''}</span> : null}
-        {!shown.length ? <p className={own.empty}>{focus ? 'No comments yet — ask your team below.' : 'No comments yet — pick an item below.'}</p> : null}
+        {/* (the restore 2026-10-31, R-194 — the calm UI build's 4-49 had dropped the count while empty and shortened the line) the head's count at
+            every count, and the empty line's way in: a line's own ⋯ menu */}
+        <span className={styles.count}>{shown.length === 1 ? '1 comment' : `${shown.length} comments`}{focus ? '' : threads.length ? ` · ${threads.length} ${threads.length === 1 ? 'item' : 'items'}` : ''}</span>
+        {!shown.length ? <p className={own.empty}>{focus ? 'No comments on this item yet. Ask your team about it below.' : 'No comments on this quote’s items yet. Comment on an item from its ⋯ menu, or pick one below.'}</p> : null}
         {threads.map((itemId) => (
           <section key={itemId} className={own.group} aria-label={`Comments on ${nameOf(itemId)}`}>
             {focus ? null : (

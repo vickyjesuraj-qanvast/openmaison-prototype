@@ -31,8 +31,8 @@ export type MeetingRowAction = 'open' | 'start' | 'edit' | 'invite' | 'write' | 
  */
 /* (Leads on the move, L4 — C-07) `tabletHidden`: a touch tablet opens with Meeting · When · Status (and the Lead on Meeting Copilot) and the ⋮ frozen
    at the right; Where, Members and Deal score wait in Column settings, remembered per breakpoint.
-   (the calm UI build 2026-10-27, 2-20 · 3-14 · W-311 · W-508) "People" → "Members" (the studio's people, the app's one word); Deal score rests in
-   Column settings at every width — a sales figure most rows don't have, and meaningless once the contract is signed (a project's Meetings) */
+   (the calm UI build 2026-10-27, 2-20 · 3-14 · W-311 · W-508) "People" → "Members" (the studio's people, the app's one word). (the restore
+   2026-10-31, R-68) Deal score is on again at a desk and on a phone's card, as before — the calm build had sent it to Column settings */
 export const MEETING_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Meeting', track: 'minmax(300px, 1fr)', locked: true },
   { key: 'lead', label: 'Lead', track: '180px' },
@@ -40,7 +40,7 @@ export const MEETING_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'where', label: 'Where', track: '180px', tabletHidden: true },
   { key: 'people', label: 'Members', track: '120px', tabletHidden: true },
   { key: 'status', label: 'Status', track: '168px' },
-  { key: 'score', label: 'Deal score', track: '128px', hidden: true, tabletHidden: true },
+  { key: 'score', label: 'Deal score', track: '128px', tabletHidden: true },
 ]
 /** (L4, C-07) A touch tablet's tracks: the meeting from 200, its day at 200 — Meeting · When · Status and the ⋮ fit a 570 frame. */
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(200px, 1fr)', lead: '150px', when: '200px', where: '150px', people: '104px', status: '160px', score: '112px' }
@@ -55,12 +55,12 @@ export function sourceLine(r: Pick<MeetingRow, 'fromLog' | 'source' | 'status' |
   if (r.status === 'live') return 'On now, with Meeting Copilot'
   return r.source === 'live' ? 'With Meeting Copilot' : r.source === 'recording' ? 'From a recording' : r.notes ? 'From notes' : null
 }
-/** Under the status: what waits, or how the client answered. (the calm UI build 2026-10-27, 2-20 · W-411 · W-127) the status word says a meeting
-    needs its notes — no second line explains it; a held meeting's unsaved write-up is its "Summary not saved". */
+/** Under the status: what waits, or how the client answered. (the calm UI build 2026-10-27, 2-20 · W-127) a held meeting's unsaved write-up is
+    its "Summary not saved". (the restore 2026-10-31, R-70) a meeting that needs its notes says why again — its planned time has passed. */
 export function waitsLine(r: MeetingRow, now: number): { text: string; late: boolean } | null {
   const s = standingOf({ ...r, startsAt: r.startsAt }, now)
   if (s.waits === 'save') return { text: 'Summary not saved', late: false }
-  if (s.waits === 'write') return null
+  if (s.waits === 'write') return { text: 'Its planned time has passed', late: false }
   if (r.status === 'planned' && r.clientAnswer === 'yes') return { text: 'Client is coming', late: false }
   if (r.status === 'planned' && r.clientAnswer === 'no') return { text: 'The time doesn’t suit', late: true }
   if (r.status === 'held' && r.sharedAt) return { text: 'Notes shared', late: false }
@@ -90,9 +90,8 @@ export function MeetingsTable({ rows, team, columns, onReorder, onOpen, onAction
   const phone = useSheetLayout()
   const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
   const shown = touchTablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns
-  /* (the calm UI build 2026-10-27, T-02) the row's name opens it, so the parked band is the ⋮ alone — the pair's room only while a meeting is live
-     (its one verb, Rejoin) */
-  const tracks = gridTemplateFor(shown, widths, undefined, touchTablet || !rows.some((r) => r.status === 'live') ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)
+  /* (the restore 2026-10-31, R-69) the parked band holds Open (Rejoin while live) and the ⋮ again — the pair's room at a desk, as before */
+  const tracks = gridTemplateFor(shown, widths, undefined, touchTablet ? ACTIONS_TRAIL.kebab : ACTIONS_TRAIL.pair)
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow)
   const D = useColumnDrag(columns, onReorder)
@@ -184,13 +183,11 @@ function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete,
       {children}
       <span className={styles.actions} data-open={open || undefined}>
         <span className={styles.actionsInner}>
-          {/* (the calm UI build 2026-10-27, T-02 · 2-20) the meeting's name opens it — no "Open" beside the ⋮ (it is the ⋮'s first row); a live meeting
-              keeps its one verb, Rejoin. The ⋮ is the grey house IconButton. */}
-          {live ? (
-            <span className={styles.float}>
-              <Button variant="primary" appearance="outlined" onPress={() => pick('open')}>Rejoin</Button>
-            </span>
-          ) : null}
+          {/* (the restore 2026-10-31, R-69) Open beside the ⋮ on the row's hover again — Rejoin while live. (the calm UI build 2026-10-27) the ⋮ is the
+              grey house IconButton. */}
+          <span className={styles.float}>
+            <Button variant="primary" appearance="outlined" onPress={() => pick('open')}>{live ? 'Rejoin' : 'Open'}</Button>
+          </span>
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={open}>

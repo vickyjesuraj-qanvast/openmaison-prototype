@@ -54,10 +54,8 @@ const check = (label, ok, extra = '') => { if (ok) { pass++; console.log('  ok  
   await page.getByTestId('viz-swatch').filter({ hasText: 'Cool Grey' }).first().click(); await page.waitForTimeout(300)
   check('the change is listed', ((await page.getByTestId('viz-changes').textContent()) ?? '').includes('Walls → Cool Grey'))
   check('Generate waits no more', await page.getByTestId('viz-generate').isEnabled())
-  /* (the calm UI build 2026-10-27, a deliberate change) — 6-04 · W-248: the line sits behind the tune button beside Generate (its tooltip, and the head of its switches) */
-  await page.getByTestId('viz-options-toggle').click(); await page.waitForTimeout(300)
-  check('versions and quality fold into one line', ((await page.getByTestId('viz-options').textContent()) ?? '').includes('Makes 1 version · Fast'))
-  await page.getByTestId('viz-options-toggle').click(); await page.waitForTimeout(300)
+  /* (the restore 2026-10-31, a deliberate change) R-339: the line is back under Generate, at rest, with its Change */
+  check('versions and quality fold into one line', ((await page.getByTestId('viz-options').textContent()) ?? '').includes('Makes 1 version · Fast') && ((await page.getByTestId('viz-options-toggle').textContent()) ?? '').trim() === 'Change')
   await page.keyboard.press('Meta+z'); await page.waitForTimeout(300)
   check('⌘Z takes the pick back', (await page.getByTestId('viz-changes').count()) === 0)
   await page.keyboard.press('Meta+Shift+z'); await page.waitForTimeout(300)

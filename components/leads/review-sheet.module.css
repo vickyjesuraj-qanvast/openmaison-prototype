@@ -68,6 +68,12 @@
 /* (REG-729) The house text link (14/600, no underline, its focus ring); the queue's answers keep their tones, and each darkens to its
    own ink on hover — the tone's d80, as the primary one does — where a brightness filter used to. Disabled at half strength, as the
    DS Link's primary disables. */
+.link { composes: link from '../om/text-link.module.css'; }
+.link[data-tone='red'] { color: var(--om-color-tertiary-red-default); }
+.link[data-tone='green'] { color: var(--om-color-tertiary-green-default); }
+.link[data-tone='red']:hover:not(:disabled) { color: var(--om-color-on-tertiary-red-variant); }
+.link[data-tone='green']:hover:not(:disabled) { color: var(--om-color-on-tertiary-green-variant); }
+.link:disabled { opacity: 0.5; }
 .emptyList { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); padding: var(--om-spacing-4); text-align: center; }
 
 .detail { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -233,6 +239,8 @@
      <label> (the rail is a div, the caption a span, Approve All Clean a button), so it takes a 44px box
      around the same track: the track's size and its optical centre are unchanged. */
   .toolbar > label { min-block-size: 44px; }
+  .link { position: relative; }
+  .link::after { content: ''; position: absolute; inset: -12px -6px; }
   .radioBtn { position: relative; }
   .radioBtn::after { content: ''; position: absolute; inset: -12px; }
 }

@@ -31,8 +31,8 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
 const ELEC = sql(`select id from price_book_items where name='Electrical point, new'`)
 const row = (page, id) => page.locator(`[data-item-id="${id}"]`).first()
 const rowMenu = async (page, id, name) => { const r = row(page, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.getByRole('button', { name: `More options for ${name}`, exact: true }).click(); await page.waitForTimeout(250); return page.getByRole('menu').last() }
-/* (the calm UI build 2026-10-27, a deliberate change) 4-07: a line's saves to the book sit under the row ⋮ › Price book › */
-const bookMenu = async (page, id, name) => { const m = await rowMenu(page, id, name); await m.getByRole('menuitem', { name: 'Price book', exact: true }).click(); await page.waitForTimeout(250); return page.getByRole('menu').last() }
+/* (the restore 2026-10-31, a deliberate change) R-179: a line's saves to the book are the row ⋮'s top-level rows again (the calm UI build had put them under Price book ›) */
+const bookMenu = (page, id, name) => rowMenu(page, id, name)
 const addBox = async (page, text) => { const a = page.getByRole('combobox', { name: 'Add Item' }).first(); await a.scrollIntoViewIfNeeded(); await a.click(); await a.fill(text); await page.waitForTimeout(500); return a }
 
 ;(async () => {
@@ -177,7 +177,7 @@ const addBox = async (page, text) => { const a = page.getByRole('combobox', { na
     await page.goto(`${BASE}/leads/${LEAD}/quotes`); await ready(page)
     await page.getByRole('button', { name: 'New quote' }).first().click(); await page.waitForTimeout(800)   // (the calm UI build 2026-10-27, a deliberate change) W-011
     const expect = Number(live) - 1
-    ok(`the New quote window's draft row names the Price book (the live count ${expect} is no longer printed)`, /drafts it from your Price book/.test(await page.getByRole('dialog').innerText()))   // (the calm UI build 2026-10-27, a deliberate change) 2-51 · 4-32: “Describe the work; Maison AI drafts it from your Price book.” — no “10-item”
+    ok(`the New quote window counts the live book (${expect})`, new RegExp(`your ${expect}-item Price book`).test(await page.getByRole('dialog').innerText()))   // (the restore 2026-10-31, a deliberate change) R-202: the count again (the book's name is "Price book", REG-662)
     sql(`update price_book_items set deleted_at = null where id='${ELEC}'`)
     await page.keyboard.press('Escape')
   })
@@ -198,8 +198,7 @@ const addBox = async (page, text) => { const a = page.getByRole('combobox', { na
     await shot('07-popover-all')
     await a.press('Escape'); await page.waitForTimeout(300)
     const menu = await rowMenu(page, HAUL, 'Haulage and debris disposal')
-    await menu.getByRole('menuitem', { name: 'More', exact: true }).click(); await page.waitForTimeout(200)   // (the calm UI build 2026-10-27, a deliberate change) 4-07: Add item › sits under More ›
-    await page.getByRole('menu').last().getByRole('menuitem', { name: /^Add item/i }).click(); await page.waitForTimeout(200)
+    await menu.getByRole('menuitem', { name: /^Add item/i }).click(); await page.waitForTimeout(200)   // (the restore 2026-10-31, a deliberate change) R-178: Add item › at the row ⋮'s top level again
     // REG-773 (UX audit Q7) · (S44I, B6 — a deliberate change of this rule) the row menu's "From Price book…" opens the Price book modal with the row's place
     await page.getByRole('menu').last().getByRole('menuitem', { name: /^Add from Price book/ }).click(); await page.waitForTimeout(800)   // (Dane's Items-sections round, REG-2534 — a deliberate change of this rule) the row reads "Add from Price book…"
     ok('the popover says where the pick lands', /goes in below “Haulage and debris disposal”/.test(await page.getByRole('dialog', { name: 'Price book' }).innerText()))   // (sweep S5 #13)

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { HowCounted, PickPill } from '@/components/company/reports/report-pill'   // (the calm UI build 2026-10-27, R-B3-1 · 5-19) Reports' one bar
-import ins from '@/components/leads/insights/insights-view.module.css'
+import { ChipRail } from '@/components/om/chip-rail'
+import { Chips } from '@/components/om/chips'
 import { StatTile, StatTiles } from '@/components/om/stat-tile'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Button } from '@/components/ds'
@@ -90,27 +90,30 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
             </div>
           ) : (
             <>
-              {/* (the calm UI build 2026-10-27 — R-B3-1 · 5-19, T-10 "one look per control") the same bar as Reports' other tabs: the house
-                  "Period: … ▾" pill (its menu of `menuitemradio` rows, a sheet on a phone), what it counts by in its tooltip (`data-tip`), Export
-                  at the end. (parity P-31 · C-06) the lead's grammar — what the range filters on, then the count in range; a Manager's team
-                  scope stays a prefix. Invented copy. */}
-              <div className={ins.pickBar}>
-                <span className={ins.picks}>
-                  <PickPill name="Period" testId="project-insights-range" scoped={range !== DEFAULT_RANGE}
-                            tip={{ testId: 'project-insights-scope', text: `${data.scope === 'team' ? 'Your team’s projects · ' : ''}Filtering on start and completion dates · ${plural(report.inRange, 'project')} in range` }}
-                            options={INSIGHT_RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as InsightsRange))} />
+              {/* (the restore 2026-10-31 — R-298 · R-310) the range chips, then what the range filters on with the count in it beside Export — a
+                  Manager reads that it is his team's projects only — as they were (the calm UI build had made them one Period pill, the line its
+                  tooltip) */}
+              <div className={styles.bar}>
+                <ChipRail label="Range">
+                  <Chips label="Range" testId="project-insights-range" options={INSIGHT_RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => setRange(v === 'all' ? null : (Number(v) as InsightsRange))} />
+                </ChipRail>
+                <span className={styles.barEnd}>
+                  {/* (parity P-31 · C-06) the lead's grammar — what the range filters on, then the count in range; a Manager's team scope stays a
+                      prefix. Invented copy. (It read "Every project in the studio · 4 running now", a count no chip moved.) */}
+                  <span className={styles.caption} data-testid="project-insights-scope">{`${data.scope === 'team' ? 'Your team’s projects · ' : ''}Filtering on start and completion dates · ${plural(report.inRange, 'project')} in range`}</span>
+                  {/* (parity Q-20) the house Export — Finance's reports' button */}
+                  <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="project-insights-export">Export</Button>
                 </span>
-                {/* (parity Q-20) the house Export — Finance's reports' button */}
-                <span className={ins.pickEnd}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="project-insights-export">Export</Button></span>
               </div>
               {/* (parity P-30) the house tile row: one row from 1025, 3 + 2 on a tablet, two per row on a phone */}
               <StatTiles className={styles.tiles} testId="project-insights-tiles">
                 <StatTile testId="tile-started" label="Projects started" value={report.started} help={range === null ? 'Since the first project' : 'Started in this range'} />
                 <StatTile testId="tile-completed" label="Completed" value={report.completed} help={range === null ? 'Every completed project' : 'Completed in this range'} />
                 {/* (parity P-32 · C-03) named for its span, as Leads names its legs — it was "Average duration" over a median */}
-                {/* (the calm UI build 2026-10-27, 5-09 · T-09) plain words: "Project length", "Usually" — the average in the tooltip */}
-                <StatTile testId="tile-duration" label="Project length" value={<Tooltip label={report.duration.count ? `Average ${daysWords(report.duration.mean)}` : 'No project completed in this range'}><span>{daysWords(report.duration.median)}</span></Tooltip>} figure={daysWords(report.duration.median)}
-                          help={report.duration.count ? `Usually · ${plural(report.duration.count, 'project')}` : 'No project completed in this range'}>
+                {/* (the calm UI build 2026-10-27, 5-09 · T-09) plain words: "Project length", "Usually" — (the restore 2026-10-31 — R-311) the average on
+                    the tile's line again, as it was ("median · avg 120 days"), in the report's own words for it */}
+                <StatTile testId="tile-duration" label="Project length" value={daysWords(report.duration.median)}
+                          help={report.duration.count ? `Usually · average ${daysWords(report.duration.mean)} · ${plural(report.duration.count, 'project')}` : 'No project completed in this range'}>
                   <Delta d={report.duration.delta} />
                 </StatTile>
                 {/* (parity P-32 · P-34) milestones that FINISHED LATE in the range only, as Leads' tiles count completed legs — the overdue ones
@@ -146,8 +149,8 @@ export function ProjectInsightsView({ data, initialRange = DEFAULT_RANGE }: { da
                 {report.members.length === 0 ? <p className={styles.empty}>No one runs projects yet.</p> : <MembersTable rows={report.members} columns={columnPrefs.columns} onReorder={columnPrefs.reorder} />}
               </section>
               {/* (parity P-35 · C-13) the reports' one first sentence, then this page's own — (P-34) "finished late" and "overdue". Invented copy. */}
-              {/* (the calm UI build 2026-10-27, R-B3-1 · T-05) the method behind "How these are counted", as Reports' other tabs */}
-              <HowCounted testId="project-insights-foot">{`${MEDIANS_NOTE} A milestone finished late when it was done after its planned last day; one still open past it is overdue.`}</HowCounted>
+              {/* (the restore 2026-10-31 — R-299) the method on the page again, as it was */}
+              <p className={styles.foot} data-testid="project-insights-foot">{MEDIANS_NOTE} A milestone finished late when it was done after its planned last day; one still open past it is overdue.</p>
             </>
           )}
       <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />

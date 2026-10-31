@@ -13,7 +13,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { CHANNELS, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
 import { setMessageTemplate, setNotificationRules } from '@/app/notifications/actions'
 import { ReadOnlyScope } from '@/components/om/read-only'
-import { ModuleHead, ModuleRelated } from './module-head'
+import { ModuleHead } from './module-head'
 import { Tooltip } from '@/components/om/tooltip'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -27,12 +27,13 @@ import styles from './settings.module.css'
  * (REG-604) Settings › Notifications, no mock — the Settings shell's cards on the DS: which channels carry each event and who
  * receives it, the follow-up delay and the stop rule, and every message with its fields, previewed as a recipient would read it.
  * The sending is the platform's; the rules and the copy live here.
- * (the calm UI build 2026-10-27, 5-05 · T-14 — "Notifications draws all 232 message previews open — the page is 26,324 px tall") The *Message
- * wording* card is gone from the page: each event's row ends in **Edit wording** (*See wording* for whoever may only read), which opens that
- * event's WhatsApp and Email messages in the house Drawer — each previewed as before, each with its Edit (the same message dialog: Insert a
- * field, Reset to the house draft, the preview, Save). Every message, every test id (`message-<event>-<channel>`) is kept; the page is the
- * events table, Follow-ups, Messages to clients and Sent messages (its door in the head). The events card sits outside the read-only scope so a
- * reader can open the wording too — its switches still say no to them (`isDisabled`).
+ * (the calm UI build 2026-10-27, 5-05 · T-14) each event's row ends in **Edit wording** (*See wording* for whoever may only read), which opens that
+ * event's WhatsApp and Email messages in the house Drawer — each previewed, each with its Edit (the same message dialog). The events card sits
+ * outside the read-only scope so a reader can open the wording too — its switches still say no to them (`isDisabled`). Sent messages has a door
+ * in the head.
+ * (the restore 2026-10-31, R-296) the *Message wording* card is back on the page, every event's WhatsApp and Email open as before with its Edit
+ * (`notification-messages`, `message-<event>-<channel>`); the row's *Edit wording* stays as a second door (its drawer's test ids are its own:
+ * `notification-wording`, `wording-message-<event>-<channel>`).
  */
 export function NotificationsSettings({ rules: initial, templates: initialTemplates, canManage = true, clientMessages, studio = 'Demo Studio' }: { rules: NotificationRules; templates: MessageTemplate[]; /** (REG-646, settings parity Q-07 · Q-08) Owners and Admins change it; everyone else reads it. */ canManage?: boolean
   /** (pending modules S31) the open studio's name — the messages' samples print it (the demo's in its base) */
@@ -157,24 +158,48 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
         </label>
       </div>
 
+      {/* (one-home N-08) "Message wording" — "Messages" is the client conversations' word (the rail's Messages, a project's Messages tab)
+          (the restore 2026-10-31, R-296) back on the page — every event's words, open */}
+      <div className={styles.setting} data-testid="notification-messages">
+        <div className={styles.settingHead}>
+          <span className={styles.settingTitle}>{WORDING_WORDS.title}</span>
+          <span className={styles.settingHelp}>Every email and WhatsApp the rules can send, with its fields filled the way a recipient reads it. The link always points at the record.</span>
+        </div>
+        <ul className={styles.messages}>
+          {EVENTS.filter((e) => !IN_APP_ONLY.has(e.key)).map((e) => (['whatsapp', 'email'] as const).map((ch) => {   /* (pending modules S41b-4) nothing to word for a notice that stays in the app */
+            const t = templateFor(templates, e.key, ch)
+            const on = rules.channels[e.key][ch]
+            return (
+              <li key={`${e.key}-${ch}`} className={styles.message} data-off={on ? undefined : ''} data-testid={`message-${e.key}-${ch}`}>
+                <div className={styles.messageHead}>
+                  <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{e.label} · {ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{on ? '' : ' · off'}</span>
+                  {readOnly ? null : <Button appearance="text" onPress={() => openEdit(t)}>Edit</Button>}
+                </div>
+                {/* (the calm UI build 2026-10-27 — B1's request, 5-47) the sample's link is the event's own place (sampleFieldsFor), not always a lead */}
+                {ch === 'email' && t.subject ? <span className={styles.messageSubject}>{renderTemplate(t.subject, sampleFieldsFor(e.key, sample))}</span> : null}
+                <p className={styles.messageBody}>{renderTemplate(t.body, sampleFieldsFor(e.key, sample))}</p>
+              </li>
+            )
+          }))}
+        </ul>
+      </div>
       {clientMessages ? <ClientMessagesSettings rules={clientMessages} readOnly={readOnly} studio={studio} /> : null}   {/* (gaps build H, H-Q18) */}
       </ReadOnlyScope>
 
       {/* (gaps build E, item 5) what the rules above sent — readable by everyone (their own messages), so it sits outside the read-only scope */}
       <SentMessages />
-      <ModuleRelated section="notifications" />   {/* (the calm UI build, 5-17) */}
 
       {/* (the calm UI build, 5-05 · W-259) one event's wording — what the old Message wording card drew for it (one-home N-08: "Message wording",
           as "Messages" is the client conversations' word), its Edit the message dialog below (over the drawer) */}
       <Drawer open={!!wordingEvent} onClose={() => setWordingFor(null)} title={wordingEvent?.label ?? ''} crumb={WORDING_WORDS.title} width="widest" label={`${WORDING_WORDS.title} — ${wordingEvent?.label ?? ''}`}>
         {wordingEvent ? (
-          <div className={styles.wordingList} data-testid="notification-messages">
+          <div className={styles.wordingList} data-testid="notification-wording">
             <p className={styles.settingHelp}>{WORDING_WORDS.help}</p>
             {(['whatsapp', 'email'] as const).map((ch) => {
               const t = templateFor(templates, wordingEvent.key, ch)
               const on = rules.channels[wordingEvent.key][ch]
               return (
-                <div key={ch} className={styles.message} data-off={on ? undefined : ''} data-testid={`message-${wordingEvent.key}-${ch}`}>
+                <div key={ch} className={styles.message} data-off={on ? undefined : ''} data-testid={`wording-message-${wordingEvent.key}-${ch}`}>
                   <div className={styles.messageHead}>
                     <span className={styles.messageTitle}><Icon name={ch === 'whatsapp' ? 'chat' : 'mail'} size={18} weight={300} />{ch === 'whatsapp' ? 'WhatsApp' : 'Email'}{on ? '' : ' · off'}</span>
                     {readOnly ? null : <Button appearance="text" onPress={() => openEdit(t)}>Edit</Button>}

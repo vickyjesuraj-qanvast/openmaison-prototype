@@ -341,8 +341,14 @@ export function ImportWizard({
                         </button>
                       ) : null}
                       <div className={styles.tips} hidden={phoneModel && !tipsOpen}>
-                        {/* (the calm UI build 2026-10-27 — audit 2-32, W-630) three bullets and the template once — it was linked twice; Import history is
-                            the listing ⋮'s row (where it always was too) */}
+                        {/* (the calm UI build 2026-10-27 — audit 2-32, W-630) Import history is the listing ⋮'s row (where it always was too) — (the restore
+                            2026-10-31 — R-37) the tips' own line with its inline template link is back above the reminders */}
+                        <div className={styles.tipBlock}>
+                          <span className={styles.tipTitle}>Tips on importing</span>
+                          <ul className={styles.tipList}>
+                            <li>Easily import your leads into OpenMaison using <a className={styles.inlineLink} href={TEMPLATE_HREF} download>this template</a></li>
+                          </ul>
+                        </div>
                         <div className={styles.tipBlock}>
                           <span className={styles.tipTitle}>Before you import</span>
                           <ul className={styles.tipList}>

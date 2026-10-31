@@ -27,6 +27,8 @@ export type FinanceCard = {
   line?: ReactNode
   status?: ReactNode
   next?: Next
+  /** (the restore 2026-10-31 — R-273 · R-274) a second text button after the verb — Client payments' Open / View receipt, as the row's cell has it */
+  also?: Next
   menu?: ReactNode
   /** a reversed or void record reads struck through */
   faint?: boolean
@@ -68,9 +70,10 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
                 </div>
                 {s.line ? <p className={c.line}>{s.line}</p> : null}
                 {s.status ? <div className={c.status}>{s.status}</div> : null}
-                {s.next || s.menu ? (
+                {s.next || s.also || s.menu ? (
                   <div className={c.foot}>
                     {s.next ? <Button appearance="text" onPress={s.next.run} data-testid={s.next.testId}>{s.next.label}</Button> : null}
+                    {s.also ? <Button appearance="text" onPress={s.also.run} data-testid={s.also.testId}>{s.also.label}</Button> : null}
                     {s.menu}
                   </div>
                 ) : null}

@@ -71,8 +71,8 @@ const newId = () => sql(`select id from project_selections where project_id='${B
     return { bar, more, all: [...bar.filter((k) => k !== 'more'), ...more] }
   }
   const card = (p, title) => p.locator('[data-testid="choice-card"]', { has: p.locator('h3', { hasText: title }) })
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-27) Choose with {client} left the card's band for its ⋮ */
-  const chooseWith = async (p, title) => { await card(p, title).locator('[data-testid="choice-kebab"]').click(); await p.waitForTimeout(250); await p.locator('[data-testid="choice-choose"] [role="menuitem"]').click() }
+  /* (the restore 2026-10-31, a deliberate change — R-136) Choose with {client} is in the card's band again (its ⋮ keeps a second door) */
+  const chooseWith = async (p, title) => { await card(p, title).locator('[data-testid="choice-choose"]').click() }
   const dialog = (p) => p.locator('[role="dialog"]').last()
   const signIn = async (p) => {
     await go(p, '/my/demo-studio/login')
@@ -102,6 +102,9 @@ const newId = () => sql(`select id from project_selections where project_id='${B
     ok((await s.locator('[data-testid="choices-group-section"]').allInnerTexts()).map((t) => t.split('\n')[0]).join('|').startsWith('Kitchen'), 'grouped by room — Kitchen, then Living and bedrooms')
     void heads
     const paint = card(s, 'Paint colours'), top = card(s, 'Kitchen countertop')
+    /* (the restore 2026-10-31, a deliberate change — R-137) a card says its room under its own room's group too; (R-135) By room · By milestone are chips */
+    ok(/Kitchen/.test(await top.locator('[data-testid="choice-meta"]').innerText()) && /Living and bedrooms/.test(await paint.locator('[data-testid="choice-meta"]').innerText()), 'each card says its room, under its own room too')
+    ok(await s.locator('[data-testid="choices-group"] [role="radio"]').count() === 2, 'the grouping is two chips')
     ok(/Waiting for Benjamin/.test(await paint.locator('[data-testid="choice-band"]').innerText()) && reOf(`Needed by ${PAINT_NEEDED}`, 'i').test(await paint.innerText()), `Paint colours waits for Benjamin — needed by ${PAINT_NEEDED}`)
     ok(await paint.locator('[data-testid="choice-option"]').count() === 3, 'three options, each the house square')
     ok(/\+S\$240/.test(await paint.locator('[data-testid="choice-option"]').first().innerText()), 'Sage Whisper adds S$240')
@@ -114,13 +117,11 @@ const newId = () => sql(`select id from project_selections where project_id='${B
     const accessRow = s.locator('[data-testid="access-section"][data-key="choices"]')
     ok(/1 waiting · 1 chosen/.test(await accessRow.innerText()) && (await accessRow.getAttribute('href')) === `/projects/${BEN_P}/choices`, 'Client access: "Choices — 1 waiting · 1 chosen", into the tab')
     await s.keyboard.press('Escape'); await settle(s, 500)
-    /* (the calm UI build 2026-10-27, a deliberate change — 3-08) the grouping is the list's scope pill */
-    await s.locator('[data-testid="choices-group"] button').click(); await settle(s, 250)
-    await s.getByRole('menuitemradio', { name: 'By milestone' }).click(); await settle(s, 400)
+    /* (the restore 2026-10-31, a deliberate change — R-135) the grouping is its chips again (the calm build's pill is gone) */
+    await s.locator('[data-testid="choices-group"] [role="radio"]', { hasText: 'By milestone' }).click(); await settle(s, 400)
     const msHeads = (await s.locator('[data-testid="choices-group-section"] > h3').allInnerTexts()).map((t) => t.replace(/\s*·\s*\d+$/, '').trim())
     ok(msHeads.join('|') === 'Carpentry fabrication|Painting', `By milestone: the schedule’s order (${msHeads.join(' | ')})`)
-    await s.locator('[data-testid="choices-group"] button').click(); await settle(s, 250)
-    await s.getByRole('menuitemradio', { name: 'By room' }).click(); await settle(s, 300)
+    await s.locator('[data-testid="choices-group"] [role="radio"]', { hasText: 'By room' }).click(); await settle(s, 300)
 
     // ── A new choice with an option from each source ───────────────────────────────────────────────────────────────────────
     console.log('Add a choice and its options')
@@ -321,27 +322,9 @@ const newId = () => sql(`select id from project_selections where project_id='${B
     await shot(sp, 'tab-390')
     await sp.locator('[data-testid="choice-card"]').first().locator('[data-testid="choice-kebab"]').click(); await settle(sp, 600)
     await shot(sp, 'menu-sheet-390', false)
-  /* (the calm UI build 2026-10-27, a deliberate change — 3-36) at a desk the bar is the phone's five: Home · Schedule · Updates · Payments and More ▾,
-     the rest in its menu — a section is "in the bar" when it is either */
-  const deskSections = async (pg) => {
-    const bar = await pg.locator('[data-testid="portal-nav"]').innerText()
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return bar
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const rows = await pg.locator('[data-testid="portal-nav-more-row"]').allInnerTexts()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return `${bar}\n${rows.join('\n')}`
-  }
-  const deskHas = async (pg, key) => {
-    if (await pg.locator(`[data-testid="portal-nav"] a[data-key="${key}"]`).isVisible()) return true
-    if (!(await pg.locator('[data-testid="portal-nav-more"]').count())) return false
-    await pg.locator('[data-testid="portal-nav-more"]').click(); await pg.waitForTimeout(300)
-    const there = await pg.locator(`[data-testid="portal-nav-more-row"][data-key="${key}"] [role="menuitem"]`).isVisible()
-    await pg.keyboard.press('Escape'); await pg.waitForTimeout(250)
-    return there
-  }
     const CD = await desk(); const cd = await CD.newPage(); watch(cd, 'client-desk')
     await signIn(cd); await go(cd, '/my/demo-studio/choices')
-    ok(/Choices/.test(await cd.locator('[data-testid="portal-nav-more"]').innerText()) && await deskHas(cd, 'choices') && await noOverflow(cd), 'at a desk Choices sits in the portal’s bar — its More ▾ names it while he is on it (the calm UI build 2026-10-27, a deliberate change)')
+    ok(await cd.locator('[data-testid="portal-nav"] a[data-key="choices"]').isVisible() && await noOverflow(cd), 'at a desk Choices sits in the portal’s bar (the restore 2026-10-31, a deliberate change: every section back in the desk bar — R-159)')
     await shot(cd, 'portal-choices-1440')
     await go(s, `/projects/${AISHA_P}/choices`)
     ok(/Draft/.test(await s.locator('[data-testid="choice-band"]').first().innerText()) && await s.locator('[data-testid="choice-card"]').count() === 1, 'Aisha Rahman’s project: one Draft')

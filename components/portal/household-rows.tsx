@@ -29,6 +29,7 @@ function personLine(p: Person, now: number): string {
   /* (the calm UI build 2026-10-27, 2-40 · 5-42 · T-04) the chip says the state; the line says when and by whom — the client's row's rule */
   if (p.chip.state === 'withdrawn' && s.withdrawnAt) bits.push(`${shortDay(s.withdrawnAt)}${p.withdrawnBy ? ` by ${p.withdrawnBy}` : ''}`)
   else if (s.invitedAt) bits.push(`Sent ${shortDay(s.invitedAt)}${p.invitedBy ? ` by ${p.invitedBy}` : ''}${p.resent ? ` · sent again ${shortDay(p.resent.at)}` : ''}${p.chip.state === 'opened' ? ` · ${accessWhen(s, now)}` : ''}`)
+  else bits.push('Not invited yet')   // (the restore 2026-10-31, R-163) beside the "Not invited" chip, as it was
   return bits.join(' · ')
 }
 

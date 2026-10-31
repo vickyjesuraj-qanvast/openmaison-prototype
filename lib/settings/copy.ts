@@ -9,44 +9,26 @@ import type { Stage } from '@/lib/leads/enums'
 export type Linked = { lead: string; link: string; end: string }
 export const linkedText = (l: Linked) => `${l.lead}${l.link}${l.end}`
 
-/* The module heads' help lines — (the calm UI build 2026-10-27, 5-17 · T-05) ONE line each: the module's tab names it (the H2 that repeated
-   the tab is for screen readers only), and where its records live is the module's last line, *Related:* (`RELATED_WORDS`, MODULE_LINKS) */
-/** (pending modules S14) Roles & access — *(invented copy)* · (the calm UI build, 5-17) one line; Members and Profile are in Related */
-export const studioHelp = (studio: string) => `Who sees which leads in ${studio}, and what each role can do.`
+/* The module heads' help lines — (the restore 2026-10-31, R-294 · R-295) the module's title shows again over its help, and its *Kept in
+   Company:* doors, the Your profile line and its pointer lines are back under them (MODULE_LINKS) */
+/** (pending modules S14) Roles & access — *(invented copy)* · (the restore 2026-10-31, R-294) where its team and its companies are kept, said
+    again (the calm build's "can do" kept) */
+export const studioHelp = (studio: string) => `Who sees which leads in ${studio}, and what each role can do. Its team is on Members; the companies it issues quotes and contracts under are on Profile.`
 export const leadsModuleHelp = (studio: string) => `Applies to every lead in ${studio} — the table, the kanban board and imports.`
 export const quotesModuleHelp = (studio: string) => `Applies to every quote and contract in ${studio} — the editors, the lists, the templates and the client’s copy.`
 /* (the calm UI build, 5-33 · T-01) the card is Approvals, and the client's tickets are Issues on screen */
 export const projectsModuleHelp = (studio: string) => `Applies to every project in ${studio} — approvals, the numbers projects carry, how they end, where a schedule starts and the client’s issues.`
 export const financeModuleHelp = (studio: string) => `Applies to ${studio}’s money — what clients are invoiced and pay, what is paid out to vendors and the team, and the team’s commission.`
-/* (the calm UI build, W-432) the wording of each message is behind its event's *Edit wording* now; what was sent, under Sent messages */
-export const NOTIFICATIONS_HELP = 'What the studio is told about, and on which channels.'
-
-/**
- * (the calm UI build 2026-10-27, 5-17 · 5-52 · W-043 · W-450) A module's last line: **Related:** then the doors — the Company pages that hold
- * its records (MODULE_LINKS), a Settings card a pointer paragraph named (Who sees leads, the money rules), and Your profile — one line of
- * text buttons at the module's END, where the *Kept in Company:* line, the Your profile line and the pointer paragraphs used to stack under
- * every module's title. *(invented copy)*
- */
-export const RELATED_WORDS = 'Related:'
-/** The pointers that became doors on the Related line (each keeps its old test id on the door, components their wrappers). */
-export const RELATED_DOORS = {
-  /** Lead management and Projects: who sees which leads (and each lead's project, quotes and contracts) — Roles & access › Who sees leads */
-  visibility: { label: 'Who sees leads', tip: 'Who sees which leads — and each lead’s project, quotes and contracts — is set under Roles & access › Who sees leads' },
-  /** Projects: who sees a project — its lead's rule, the same door */
-  projectVisibility: { label: 'Who sees leads', tip: 'Who sees a project follows who sees its lead — set under Roles & access › Who sees leads' },
-  /** Projects: how projects are invoiced and paid — Settings › Finance */
-  money: { label: 'Invoices and payments', tip: 'How projects are invoiced and paid — invoices, their paper, client payments, credit notes and their numbers — is set under Settings › Finance' },
-} as const
+/* (the restore 2026-10-31, R-297) the channel rule is said again: in app rows land in the bell, email and WhatsApp ride with them and are listed
+   under Sent messages; and the words each message uses are on the page again (the Message wording card, R-296) */
+export const NOTIFICATIONS_HELP = 'What the studio hears about, on which channels, and the words each message uses. In app rows land in the bell; email and WhatsApp go out with them, sent by the platform with the same words — every one is listed under Sent messages.'
 
 /* Roles & access */
 export const WHO_SEES_LEADS_MORE: Linked = { lead: ' Roles and who reports to whom are set under ', link: 'Company › Members', end: '.' }
 export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app checks it. The rows follow this studio’s settings — quote and template approval, the payment schedule, who sees leads and who sees costs. Roles are fixed; a member’s role is set under ', link: 'Company › Members', end: '.' }
-/**
- * (the calm UI build 2026-10-27, 5-04 · W-069 · T-14) Who may do what leaves the page: Roles & access keeps its two decisions (who sees leads,
- * who sees costs) and one row — *What each role can do*, the roles named, *See the list* — which opens the whole table in the house Drawer,
- * one role at a time (Chips), grouped by area, each row's *Set under …* a link. Every row and every answer is kept. *(invented copy)*
- */
-export const ROLES_ROW = { title: 'What each role can do', open: 'See the list', drawer: 'What each role can do', roles: 'Roles', all: 'All roles' } as const
+/** (the calm UI build 2026-10-27, W-069) the roles table's title — "What each role can do" (was Who may do what; the table keeps that accessible
+    name). (the restore 2026-10-31, R-290) the table is on the page again, every role side by side — the calm build's one row and its drawer went. */
+export const ROLES_TITLE = 'What each role can do'
 
 /* Lead management */
 export const LEAD_STAGES_HELP = 'Every lead moves through the same stages, and each one keeps a step of the sale on the lead. Choose what a step asks for and how leads move between them.'
@@ -93,7 +75,10 @@ export const weightsTotalLine = (t: number) => (t === 100 ? 'Total: 100%' : t < 
 export const checklistWordsLine = (words: readonly string[]) => (words.length ? `Ticks on: ${words.slice(0, 5).join(', ')}${words.length > 5 ? ` and ${words.length - 5} more` : ''}` : 'Ticks on the words of its name')
 
 /* Projects */
-/* (the calm UI build, 5-17) the module's two pointer lines are doors on its Related line now (RELATED_DOORS · its tooltips say what they said) */
+/* (the restore 2026-10-31, R-294) the module's two pointer lines under its head, back (the calm build had made them Related doors) — the card
+   named by §2's word, Approvals; Settings › Finance as Settings names it */
+export const PROJECTS_VISIBILITY_POINTER: Linked = { lead: 'Who sees a project follows who sees its lead — set under ', link: 'Roles & access › Who sees leads', end: '.' }
+export const PROJECTS_MONEY_POINTER: Linked = { lead: 'How projects are invoiced and paid — invoices, their paper, client payments, credit notes and their numbers — is set under ', link: 'Finance', end: '.' }
 /* (the calm UI build 2026-10-27, 5-33 · W-068 · T-01) the card is **Approvals** — the app's one word for them — and its help one sentence */
 export const OWNER_APPROVALS_TITLE = 'Approvals'
 export const OWNER_APPROVALS_HELP = 'Turn on to have an Owner or an Admin approve what Designers and Managers do.'
@@ -116,15 +101,14 @@ export const PROJECT_NUMBER_HELPERS = { prefix: 'Letters and digits, up to 8', n
 /** (the calm UI build 2026-10-27, T-01 · 5-23) Settings › Finance's three groups, as the app names them — Finance's lists are Client payments and
     Costs (was Money in · Money out); finance-settings.tsx and the module's ghost read these */
 export const FINANCE_GROUP_LABELS = { in: 'Client payments', out: 'Costs', commission: 'Commission' } as const
-/* (the calm UI build, W-211 · 5-17) no longer a paragraph under the head: it is the tooltip of the Related line's Profile door */
+/* (the restore 2026-10-31, R-286) the paragraph under the Finance module's head again (the calm build had made it a Related door's tooltip) */
 export const FINANCE_PROFILE_POINTER = 'How a client pays — the bank and PayNow — the issuing entities and the GST switch are kept on Profile; the payment schedules a quote offers, in Templates › Payment schedules.'
-/* (the calm UI build, W-213 · 5-34 · T-05) one line; the rules fold behind *How numbers work* (DOCUMENT_NUMBERS_RULES) */
-export const DOCUMENT_NUMBERS_HELP = 'How invoices, receipts, credit notes, POs and issues are numbered.'
-export const DOCUMENT_NUMBERS_HOW = 'How numbers work'
-export const DOCUMENT_NUMBERS_RULES = 'Each document has its own prefix — letters and digits, up to 8. A blank next number continues from the highest given; the digits pad the number — 3 prints 004; the year adds the year it is numbered in. Documents already numbered keep their numbers.'
+/* (the restore 2026-10-31, R-288) the rules in the card's help again, not behind *How numbers work* — a client's ticket said *issue* (§2) */
+export const DOCUMENT_NUMBERS_HELP = 'How the studio’s invoices, receipts, credit notes, purchase orders and issues are numbered, each under its own prefix. The prefix is letters and digits, up to 8; a blank next number continues from the highest given; the digits pad the number — 3 prints 004; the year adds the year it is numbered in. Documents already numbered keep their numbers.'
 export const INVOICES_HELP = 'Each project’s invoices, one per payment — when they fall due, and how a project’s own split may start.'   /* (the calm UI build, T-01) a payment part is a payment, “stage” is a lead's or a project's */
-/* (the calm UI build, W-437) a pointer line — asked to go (B3's card renders it); while it shows, it names the card by its new name */
-export const INVOICE_APPROVAL_POINTER: Linked = { lead: 'Whether an invoice waits for approval is set under ', link: 'Projects › Approvals', end: '.' }
+/* (the calm UI build, W-437) a pointer line — asked to go (B3's card renders it); while it shows, it names the card by its new name.
+   (the restore 2026-10-31, R-287) its second sentence — where invoice numbers are set — back */
+export const INVOICE_APPROVAL_POINTER: Linked = { lead: 'Whether an invoice waits for approval is set under ', link: 'Projects › Approvals', end: '. Invoice numbers are set under Document numbers, above.' }
 export const PAYMENT_TERMS_HELPER = 'The due day is the day it’s sent plus these days; 0 is on receipt'
 /** (S44O — UAT row 360, his UAT ask 2026-10-15) How an approved variation order is billed. *(invented copy)* */
 export const VO_BILLING_WORDS = {

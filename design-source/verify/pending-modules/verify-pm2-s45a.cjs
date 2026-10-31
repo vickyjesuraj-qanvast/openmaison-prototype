@@ -95,10 +95,8 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
   const go = async (p, url, t = 1500) => { await p.goto(BASE + url, { waitUntil: 'networkidle' }); await settle(p, t) }
   const shot = (p, name, full = false) => p.screenshot({ path: path.join(dir, `${name}.png`), fullPage: full })
   const tile = async (p, key, part = 'value') => (await p.getByTestId(key).locator(`[class*="__${part}"]`).first().innerText().catch(() => '')).trim()
-  /* (the calm UI build 2026-10-27, a deliberate change) the report and the period are one house pill each (5-19 · 5-20): open it, pick its menuitemradio row; a folded table opens first (5-21) */
-  const pickIn = async (p, id, label) => { await p.getByTestId(id).getByRole('button').first().click(); await settle(p, 450); await p.getByRole('menuitemradio', { name: new RegExp(`^${label}`) }).first().click(); await settle(p, 700) }
-  const pickRange = async (p, label) => pickIn(p, 'insights-range-chips', label)
-  const unfold = async (p) => { for (const id of ['sales-sources-more', 'sales-flow-more']) { const b = p.getByTestId(id); if (await b.count() && await b.first().getAttribute('aria-expanded') === 'false') { await b.first().click(); await settle(p, 400) } } }
+  /* (the restore 2026-10-31, a deliberate change) the report and the range are chips again (R-300 · R-298); nothing in Sales is folded (R-303 · R-304) */
+  const pickRange = async (p, label) => { await p.getByTestId('insights-range-chips').getByRole('radio', { name: label }).click(); await settle(p, 700) }
   /** a section table's rows as { first cell, column → text } */
   const rowsOf = (p, id) => p.getByTestId(`sales-${id}-table`).locator('[role="row"]').evaluateAll((rs) => rs.slice(1).map((r) => Object.fromEntries([...r.querySelectorAll('[role="cell"]')].map((c) => [c.dataset.col, c.innerText.replace(/\s+/g, ' ').trim()]))))
   const writes = () => num(`select (select count(*) from lead_events) + (select count(*) from stage_logs) + (select count(*) from notifications) + (select count(*) from quotes) + (select count(*) from lead_tasks)`)
@@ -117,16 +115,17 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       await go(p, '/company/reports/leads', 1800)
       const chips = p.getByTestId('leads-report-chips')
       ok(await chips.isVisible(), 'an Owner’s Leads tab carries the report chips')
-      await chips.getByRole('button').first().click(); await settle(p, 450)
-      const reports = (await p.getByRole('menuitemradio').allInnerTexts()).map((t) => t.split('\n')[0].trim()); await p.keyboard.press('Escape'); await settle(p, 300)
-      ok(reports.join(' · ') === 'Response time · Sales', 'Response time · Sales', reports.join(' · '))
-      ok(/Report: Response time/.test(await chips.innerText()) && await p.getByTestId('insights-tiles').isVisible(), 'it lands on Response time — today’s page, as it was')
-      await pickIn(p, 'leads-report-chips', 'Sales'); await settle(p, 500)
+      ok((await chips.getByRole('radio').allInnerTexts()).map((t) => t.trim()).join(' · ') === 'Response time · Sales', 'Response time · Sales')   // (the restore 2026-10-31, a deliberate change) R-300: chips again
+      ok(await chips.getByRole('radio', { name: 'Response time' }).getAttribute('aria-checked') === 'true' && await p.getByTestId('insights-tiles').isVisible(), 'it lands on Response time — today’s page, as it was')
+      await chips.getByRole('radio', { name: 'Sales' }).click(); await settle(p, 1200)
       ok(await p.getByTestId('sales-report').isVisible() && await p.getByTestId('insights-tiles').count() === 0, 'Sales replaces the body; the range bar stays')
       ok(/[?&]report=sales\b/.test(p.url()) && /[?&]range=90\b/.test(p.url()), 'the pick and the range ride in the address', p.url())
       const heads = await p.locator('[data-testid="sales-report"] h2').allInnerTexts()
-      ok(/^By (team )?member · Where leads stop · By source · Open pipeline · Over time · Going quiet$/.test(heads.join(' · ')), '1.0’s six reports as sections, in its order — one Going quiet with its By member switch (5-21)', heads.join(' · '))
-      ok(/Counts the leads added in this period · \d+ leads?/.test(await p.getByTestId('insights-range').getAttribute('data-tip') ?? ''), 'the period pill’s tooltip says what the range filters on')   // (the calm UI build 2026-10-27, a deliberate change) W-519
+      /* (the restore 2026-10-31, a deliberate change) R-305: Going quiet, by member is its own section again; R-301: the caption beside Export (§2's "member") */
+      ok(/^By (team )?member · Where leads stop · By source · Open pipeline · Over time · Going quiet · Going quiet, by (team )?member$/.test(heads.join(' · ')), '1.0’s six reports as sections, in its order', heads.join(' · '))
+      ok(/Filtering on lead created date · \d+ leads? in range/.test(await p.getByTestId('insights-range').innerText()), 'the caption says what the range filters on')
+      ok(await p.getByTestId('sales-sources-more').count() === 0 && await p.getByTestId('sales-flow-more').count() === 0 && await p.getByTestId('sales-flow-table').count() === 1, 'By source and Over time’s table stand whole, nothing folded (R-303 · R-304)')
+      ok(/Conversion counts the leads that reached Won/.test(await p.getByTestId('sales-foot').innerText().catch(() => '')) && await p.getByTestId('sales-foot').getByRole('button').count() === 0, 'the method stands on the page, no fold (R-299)')
       await shot(p, 's45a-sales-1440', true)
       await p.reload({ waitUntil: 'networkidle' }); await settle(p, 1400)
       ok(await p.getByTestId('sales-report').isVisible(), 'a reload keeps Sales (the address)')
@@ -134,13 +133,12 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       ok(/[?&]range=30\b/.test(p.url()) && await p.getByTestId('sales-granularity').getByRole('radio', { name: 'By week' }).getAttribute('aria-checked').catch(() => null) === 'true', 'a range rides in the address; on 30 days the flow reads by week', p.url())
       await pickRange(p, 'Last 90 days')
       ok(await p.getByTestId('sales-granularity').getByRole('radio', { name: 'By month' }).getAttribute('aria-checked') === 'true', 'on 90 days the flow reads by month')
-      await unfold(p)
       const months = (await rowsOf(p, 'flow')).length
       await p.getByTestId('sales-granularity').getByRole('radio', { name: 'By week' }).click(); await settle(p, 700)
       const weeks = (await rowsOf(p, 'flow')).length
       ok(weeks > months, `By week breaks the range into weeks (${months} months → ${weeks} weeks)`)
       ok(await p.getByTestId('sales-flow-chart').isVisible() && await p.getByTestId('sales-flow-chart').locator('[data-kind="line"]').count() === 1, 'Over time draws the house chart (one axis, two counts) above its table')
-      await pickIn(p, 'leads-report-chips', 'Response time'); await settle(p, 300)
+      await p.getByTestId('leads-report-chips').getByRole('radio', { name: 'Response time' }).click(); await settle(p, 900)   // (the restore 2026-10-31, a deliberate change) R-300
       ok(!/report=sales/.test(p.url()) && await p.getByTestId('insights-tiles').isVisible(), 'back to Response time: the address drops the report')
     }
 
@@ -177,7 +175,6 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
           const big = funnel.filter((r) => /Biggest drop/i.test(r.dropped))
           const drops = funnel.map((r) => n(r.dropped) || 0)
           ok(big.length === (Math.max(...drops) > 0 ? 1 : 0) && (!big.length || n(big[0].dropped) === Math.max(...drops)), `${tag}: the biggest drop is named once, on the largest`)
-          await unfold(p)
           const src = await rowsOf(p, 'sources')
           ok(src.reduce((s, r) => s + n(r.leads), 0) === leads && src.reduce((s, r) => s + n(r.won), 0) === won, `${tag}: by source adds up to the tiles`)
           ok(src.every((r) => n(r.leads) === num(`select count(*) from (${pop}) where ${r.source === 'No source' ? `trim(coalesce(source, '')) = ''` : `trim(source) = '${r.source.replace(/'/g, "''")}'`}`)), `${tag}: each source counts its own leads`)

@@ -128,11 +128,11 @@ export function NotificationsPanel() {
   /* (pending modules S18 — card held:notifications, one-home N-14: the bell's "Updates" shared its word with a project's Updates tab — the
      client's site updates; as recommended, his "build all of them" 2026-10-11) the notices are headed Notices — the word every line of this
      file already uses for them; Due stays */
-  /* (the calm UI build 2026-10-27 — the audit's 1-20, T-04 · T-14) the bell is for what happened: the notices lead, with no head of their own;
-     what is due — Your day's and Tasks' own rows — folds under one line at the end ("Due · 14 · Show"), its late part said on that line */
-  const [dueOpen, setDueOpen] = useState(false)
-  const dueLate = due.filter(late).length
+  /* (the restore 2026-10-31 — R-09 · R-11) the two groups as they were: each under its head with its count ("Notifications 12" · "Due 14"),
+     Due leading while any of it is late — the calm UI build had folded Due under one line at the list's end (1-20); the notices' word is the
+     build's ("Notifications", 1-41) */
   const groups = [{ key: 'notices', label: 'Notifications', list: notices }, { key: 'due', label: 'Due', list: due }]
+  if (due.some(late)) groups.reverse()
   /* ── (simplify round 2 · P2 §6.7) An approval waiting on this member answers in its row: Approve runs the record's own action — the same
      sentence and Undo the record gives, its refusal said — and Send back opens the record's own note dialog. An approval that sends something
      through a dialog the approver must see (a PO to its vendor, an invoice to the client) is "Approve and send", opening that send on Money
@@ -298,20 +298,11 @@ export function NotificationsPanel() {
           <>
             {groups.filter((g) => g.list.length).map((g) => (
               <section key={g.key} className={styles.group} aria-label={g.label} data-testid={`notifications-${g.key}`}>
-                {g.key === 'due' && notices.length ? (
-                  <button type="button" className={styles.dueFold} aria-expanded={dueOpen} onClick={() => setDueOpen((o) => !o)} data-testid="notifications-due-fold">
-                    <span className={styles.dueFoldWords}>{`Due · ${g.list.length}`}{dueLate ? <span className={styles.due} data-late=""> · {dueLate} late</span> : null}</span>
-                    <span className={styles.dueFoldLink}>{dueOpen ? 'Hide' : 'Show'}</span>
-                  </button>
-                ) : null}
-                {g.key === 'due' && notices.length && !dueOpen ? null : <ul className={styles.list}>
+                {due.length && notices.length ? <h3 className={styles.groupHead} data-menu-label="">{g.label}<span className={styles.groupCount}>{g.list.length}</span></h3> : null}
+                <ul className={styles.list}>
                   {g.list.map((r) => {
                     const def = eventDef(r.kind)
                     const sent = r.channels.filter((c) => c !== 'in_app').map((c) => CHANNEL_WORD[c] ?? c)
-                    /* (the calm UI build 2026-10-27 — the audit's 1-20) the channels it also went by are its time's tooltip, not the row's words */
-                    const also = [sent.length ? `Also by ${sent.join(' and ')}` : null, r.summary ? 'In your daily summary' : null].filter(Boolean).join(' · ')
-                    /* …and said to a screen reader in the row's own words (a tooltip is never its only home) */
-                    const alsoSaid = [sent.length ? `also by ${sent.join(' and ')}` : null, r.summary ? 'in your daily summary' : null].filter(Boolean).join(' · ')
                     const when = r.derived ? <span className={styles.due} data-late={late(r) || undefined}>{dueLine(r, now || r.at)}</span> : relativeTime(new Date(r.at), new Date(now || r.at))
                     return (
                       <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-testid="notification-row">
@@ -320,7 +311,9 @@ export function NotificationsPanel() {
                           <span className={styles.text}>
                             <span className={styles.title}>{r.title}</span>
                             {r.body ? <span className={styles.sub}>{r.body}</span> : null}
-                            <span className={styles.meta}>{also ? <Tooltip label={also}><span className={styles.when}>{when}</span></Tooltip> : when}{alsoSaid ? <span className="visually-hidden">{` · ${alsoSaid}`}</span> : null}</span>   {/* (pending modules S18) its email waits for the member's summary — said in the tooltip */}
+                            {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
+                                tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
+                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}</span>
                           </span>
                           {r.readAt === null && !r.derived ? <span className={styles.dot} aria-label="Unread" /> : null}
                         </button>
@@ -342,7 +335,7 @@ export function NotificationsPanel() {
                       </li>
                     )
                   })}
-                </ul>}
+                </ul>
               </section>
             ))}
           </>

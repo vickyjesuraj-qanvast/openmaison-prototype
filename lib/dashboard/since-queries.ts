@@ -21,8 +21,9 @@ import type { DashCtx } from './context'
 const first = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'A client'
 const clip = (s: string, n: number) => { const t = s.replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t }
 
-/** (the calm UI build 2026-10-27 — the audit's 1-18) whether a Market Insights article is news here — no: the studio's own events only. */
-const SINCE_ARTICLES = false
+/** (the calm UI build 2026-10-27 — the audit's 1-18) whether a Market Insights article is news here — (the restore 2026-10-31, R-07) yes again:
+    Since names a new article as the calm pass did ("New in Market Insights · …"). */
+const SINCE_ARTICLES = true
 
 export async function fetchSince(ctx: DashCtx): Promise<SinceData | null> {
   const { viewer, now, workspace, books, desk, seen } = ctx

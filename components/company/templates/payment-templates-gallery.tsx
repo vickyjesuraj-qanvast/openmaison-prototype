@@ -58,7 +58,7 @@ export function PaymentTemplatesGallery({ data, from, folders = [] }: { data: Pa
          where the name already is the split */
       meta={(t) => [t.title === splitWord(t.rows) ? `${t.rows.length} ${t.rows.length === 1 ? 'payment' : 'payments'}` : splitWord(t.rows), balanced(t) ? null : `adds up to ${sumPct(t.rows)}%`].filter(Boolean).join(' · ')}
       usage={(t) => (t.usedBy === 0 ? 'Not a default anywhere' : usedLine(t))}
-      foot={(t) => (t.usedBy ? usedLine(t) : ' ')}   /* (4-36 · W-049) nothing until it is used; when it was edited and by whom are the list's Updated · Updated by */
+      /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage ("Not a default anywhere" too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : `${t.usedBy} quote template${t.usedBy === 1 ? '' : 's'}`)}
       chips={(t) => <>{t.id === DEFAULT_SPLIT_ID ? <MetaChip kind="fact">Studio default</MetaChip> : null}{!balanced(t) ? <MetaChip>Not 100%</MetaChip> : null}</>}
       columns={[

@@ -33,13 +33,8 @@
 .navLink { display: inline-flex; align-items: center; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-secondary); text-decoration: none; border-bottom: 4px solid transparent; padding-top: 4px; transition: color var(--motion-hover); }
 .navLink:hover { color: var(--om-color-on-surface-default); }
 .navLink[aria-current='page'] { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); border-bottom-color: var(--brand); }
-/* (the calm UI build 2026-10-27, 3-36) the desk's More ▾ — a section link's face on a button (doubled: order-proof against the button's own
-   reset), its menu the rest of the sections; it reads as the place you are, with that section's name, while you are on one of them */
-.navMore.navMore { gap: 2px; margin: 0; padding: 4px 0 0; border: 0; border-bottom: 4px solid transparent; background: none; cursor: pointer; }
-.navMore.navMore[data-active] { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); border-bottom-color: var(--brand); }
-.navMore.navMore:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
-/* a menu row's own box (its test mark) takes no box of its own */
-.menuRow { display: contents; }
+/* (the restore 2026-10-31) a desk tab's dot while something waits on the client there — the house's 8 red dot (mobile-nav .moreDot), in the line */
+.navDot { width: 8px; height: 8px; margin-left: var(--om-spacing-1); border-radius: var(--om-radius-full); background: var(--om-color-tertiary-red-default); flex-shrink: 0; }
 .who { display: inline-flex; align-items: center; gap: var(--om-spacing-3); min-width: 0; }
 .whoName { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .textButton { height: 36px; padding: 0 var(--om-spacing-2); border: 0; border-radius: var(--om-radius-1); background: transparent; font: var(--om-type-subheading-m); color: var(--om-color-primary-default); cursor: pointer; white-space: nowrap; transition: background var(--motion-hover); }

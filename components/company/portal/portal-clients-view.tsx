@@ -22,7 +22,7 @@ import type { HouseholdRow } from '@/lib/portal/household'
 import { CLIENT_PORTAL_TABS } from '@/lib/company/sections'
 import { phoneLocal } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
-import { accessChip, agoText, firstName, inviteMessage, portalPath, shortDay, waLink } from '@/lib/portal/model'
+import { accessChip, agoText, firstName, inviteMessage, portalPath, shortDay, waLink, type AccessStamps } from '@/lib/portal/model'
 import type { PortalClientRow, PortalSetup } from '@/lib/portal/queries'
 import { PortalClientsGhost } from './portal-ghosts'
 import styles from './portal-setup.module.css'
@@ -38,6 +38,10 @@ const DEFS = [
   { key: 'opened', label: 'Last opened', track: 'minmax(140px, 140fr)' },
   { key: 'actions', label: 'Actions', track: 'minmax(96px, 96fr)' },
 ] as const
+
+/** (the restore 2026-10-31, R-269) the day a client's access was withdrawn, in the Access chip again ("Withdrawn 3 Oct") — the calm build's chip
+    said the state alone and only the client panel's line kept the day. Opened stays "Opened": its Last opened column says when. */
+const chipWords = (chip: { label: string; state: string }, s: AccessStamps | null | undefined) => (chip.state === 'withdrawn' && s?.withdrawnAt ? `Withdrawn ${shortDay(s.withdrawnAt)}` : chip.label)
 
 /**
  * (Projects r4a, Q-46 · board 9) Company › Client portal › Clients: everyone with access, invited or not — every project's client and every
@@ -102,7 +106,7 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
         </span>
       )
       case 'home': return <span className={styles.oneLine}>{c.home || '--'}</span>
-      case 'access': return <span data-testid="portal-client-state" data-state={chip.state}><MetaChip color={chip.tone}>{chip.label}</MetaChip></span>
+      case 'access': return <span data-testid="portal-client-state" data-state={chip.state}><MetaChip color={chip.tone}>{chipWords(chip, c.stamps)}</MetaChip></span>
       case 'invited': return <span className={c.stamps?.invitedAt ? undefined : styles.m}>{c.stamps?.invitedAt ? shortDay(c.stamps.invitedAt) : '--'}</span>
       case 'opened': return <span className={c.stamps?.lastOpenedAt ? undefined : styles.m}>{c.stamps?.lastOpenedAt ? agoText(c.stamps.lastOpenedAt, data.now) : '--'}</span>
       /* (fix-G, G-19) the row's menu follows the Client access rule (whoever works on the client), as the panel its name opens does */
@@ -156,7 +160,7 @@ export function PortalClientsView({ data, from }: { data: PortalSetup; from?: st
         </span>
       )
       case 'home': return <span className={`${styles.oneLine} ${styles.m}`}>{c.home || '--'}</span>
-      case 'access': return <span data-testid="portal-household-state" data-state={chip.state}><MetaChip color={chip.tone}>{chip.label}</MetaChip></span>
+      case 'access': return <span data-testid="portal-household-state" data-state={chip.state}><MetaChip color={chip.tone}>{chipWords(chip, p.stamps)}</MetaChip></span>
       case 'invited': return <span className={p.stamps.invitedAt ? undefined : styles.m}>{p.stamps.invitedAt ? shortDay(p.stamps.invitedAt) : '--'}</span>
       case 'opened': return <span className={p.stamps.lastOpenedAt ? undefined : styles.m}>{p.stamps.lastOpenedAt ? agoText(p.stamps.lastOpenedAt, data.now) : '--'}</span>
       case 'actions': return c.mayAct ? (

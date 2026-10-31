@@ -7,6 +7,7 @@ import { Button, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Avatar } from '@/components/om/avatar'
+import { MetaChip } from '@/components/om/meta-chip'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { SelectTrigger } from '@/components/om/select-trigger'
@@ -134,7 +135,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
         <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Tasks', href: '/company/templates/tasks' }]} title={name.trim() || 'Untitled template'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: name, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setName(v); queue() }, onDone: () => { void flushRef.current() } }}
-                       chips={null}   /* (the calm UI build 2026-10-27, the UI audit's 4-11) no tags: the steps are the card below, the usage is the gallery card's */
+                       chips={<><MetaChip kind="fact">{steps.length} {steps.length === 1 ? 'step' : 'steps'}</MetaChip><MetaChip kind="fact">{usedBy === 0 ? 'Not used yet' : `Added to ${usedBy} ${usedBy === 1 ? 'lead' : 'leads'}`}</MetaChip></>}   /* (the restore 2026-10-31, R-231 · R-232) the step count and the usage tag, as before the calm build */
                        savedLabel={savedLabel(updatedAt, clock)} primary={{ label: 'Done', onPress: close }}
                        menu={<>
                          <DropdownItem onSelect={() => setAddOpen(true)} disabled={steps.length === 0} help={steps.length === 0 ? 'Add a step first' : undefined}>Add to a lead…</DropdownItem>   {/* (REG-728) the reason in the row */}

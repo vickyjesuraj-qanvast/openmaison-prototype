@@ -144,10 +144,6 @@ export function dealRun(d: { startsAt: number | null; endsAt: number | null }): 
   if (e) return `Runs until ${displayDate(e)}`
   return null
 }
-/** (the calm UI build 2026-10-27, 6-24) The dialog's chip says only what the run line can't: the deal's last week (or that it ended) — a deal
-    further away, or not started, says its days once, in the run line. */
-export const dealChip = (d: { startsAt: number | null; endsAt: number | null }, now: number): string | null =>
-  d.endsAt != null && !dealUpcoming(d, now) && daysLeft(d.endsAt, now) <= 7 ? dealWhen(d, now) : null
 /** A deal that ends within three days is close (the card's words lead with it). */
 export const endsSoon = (d: { endsAt: number | null }, now: number) => d.endsAt != null && daysLeft(d.endsAt, now) >= 0 && daysLeft(d.endsAt, now) <= 3
 
@@ -234,10 +230,6 @@ export const isDemoAddress = (url: string | null | undefined): boolean => !!url 
 /** (invented copy) what a demo address says — (the calm UI build 2026-10-27, 6-11 · W-094) ONCE under a card's demo links, never on each row
     ("A demo address — a real brand’s link opens here" three times read as broken) */
 export const DEMO_ADDRESS = 'Links open on the live app'
-/** (the calm UI build 2026-10-27, 6-01) The demo catalogue's logos are drawn monograms ("O&L" on a colour), standing in for a brand's own
- *  (lib/marketplace/demo.ts) — a card and a brand's page draw a logo only when it is the brand's, else nothing (the brand's name says it). */
-export const isStandInLogo = (url: string | null | undefined): boolean => !!url && url.startsWith('/marketplace/logos/')
-export const realLogo = (url: string | null | undefined): string | null => (url && !isStandInLogo(url) ? url : null)
 export const shortUrl = (url: string) => url.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '')
 /** An address the app opens (a brand, a deal, a page of its own) — not a page on the brand's site. */
 export const inApp = (href: string) => href.startsWith('/') && !href.startsWith('//')

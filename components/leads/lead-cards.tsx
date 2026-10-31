@@ -79,7 +79,8 @@ export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, on
             <button type="button" className={styles.head} onClick={() => onOpen(row)}>
               <span className={styles.nameRow}>
                 <span className={styles.name}>{highlightMatch(row.name, query)}</span>
-                {/* (the calm UI build 2026-10-27 — 2-15, W-272) no "NEW" tag beside the New stage: the card's left band says "not opened yet", as on the desk */}
+                {/* (the restore 2026-10-31 — R-33) the tag beside the name again (A-01), in today's word for a lead nobody opened (the calm build's "Not opened") */}
+                {unseen ? <Tag color="blue" appearance="outlined">Not opened</Tag> : null}
               </span>
               <span className={styles.meta}>
                 {/* The mock's "1d ago": the lead's age — (the calm UI build — 2-35, W-067) named and in words, "Added 2 days ago", as the kanban's Updated */}

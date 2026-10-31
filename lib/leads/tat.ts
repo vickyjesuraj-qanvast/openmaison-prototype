@@ -127,8 +127,9 @@ export function aboutWords(ms: number | null): string {
   return d === 1 ? '1 day' : `${d} days`
 }
 /** The Overview's one line, in words: "Assigned in 2 hours · first reply in about a day · won in 12 days"; a leg still running reads
-    "Not assigned for 50 days" / "no reply for 3 days". (the calm UI build — 2-17) The Won leg shows only once the lead has reached Quote Sent
-    ("won …" on a New lead read as a won lead); `stage` = the lead's. */
+    "Not assigned for 50 days" / "no reply for 3 days". (the calm UI build — 2-17) `stage` = the lead's: with it, the Won leg showed only once the
+    lead had reached Quote Sent — (the restore 2026-10-31 — R-59) the Overview no longer passes it, so the running Won leg reads from the first
+    reply on again. */
 export function responseLine(r: ResponseTime, stage?: string): string {
   const wonInSight = stage === undefined || stage === 'Quote Sent' || stage === 'Won' || r.legs.some((l) => l.key === 'won' && l.state === 'done')
   const parts = r.legs.filter((l) => l.state !== 'pending' && (l.key !== 'won' || wonInSight)).map((l) => {

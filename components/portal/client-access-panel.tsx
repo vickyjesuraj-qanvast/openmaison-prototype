@@ -221,6 +221,7 @@ function personLine(d: ClientAccessData, now: number): string {
   const bits = [phoneLocal(d.client.phone)]
   if (d.chip.state === 'withdrawn' && s?.withdrawnAt) bits.push(`${shortDay(s.withdrawnAt)}${d.withdrawnBy ? ` by ${d.withdrawnBy}` : ''}`)   // the chip says Withdrawn
   else if (s?.invitedAt) bits.push(`Sent ${shortDay(s.invitedAt)}${d.invitedBy ? ` by ${d.invitedBy}` : ''}${d.resent ? ` · sent again ${shortDay(d.resent.at)}` : ''}${d.chip.state === 'opened' ? ` · ${accessWhen(s, now)}` : ''}`)
+  else bits.push('Not invited yet')   // (the restore 2026-10-31, R-163) beside the "Not invited" chip, as it was
   return bits.join(' · ')
 }
 /** The studio's name as the WhatsApp drafts say it — the portal's own words, never "OpenMaison". */

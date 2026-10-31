@@ -72,10 +72,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
     await p.locator('[data-notifications-tile]').first().click()
     await p.locator('[data-testid="notifications-panel"]').waitFor({ timeout: 8000 }).catch(() => {})
     await p.waitForTimeout(900)
-    /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-20) what is due folds under one line at the bell's end
-       ("Due · n · Show"): it is opened before the rows are read */
-    const fold = p.getByTestId('notifications-due-fold')
-    if (await fold.count() && (await fold.getAttribute('aria-expanded')) !== 'true') { await fold.click(); await p.waitForTimeout(400) }
+    /* (the restore 2026-10-31, a deliberate change — R-09) what is due is its own group again, under its head — no fold to open */
     const rows = await p.locator('[data-testid="notification-row"]').evaluateAll((els) => els.map((e) => ({
       title: e.querySelector('[class*="__title"]')?.textContent?.trim() ?? '', meta: e.querySelector('[class*="__meta"]')?.textContent?.trim() ?? '',
       kind: e.querySelector('[data-kind]')?.getAttribute('data-kind') ?? '', late: !!e.querySelector('[data-late]') })))
@@ -316,8 +313,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       }
       const { c, p } = await desk('dane'); watch(p, 'dane-6b')
       await go(p, '/company/reports/health', 2200)
-      /* (the calm UI build 2026-10-27, a deliberate change — 5-22, T-14) four figures up front, the rest under "Show all figures": opened first */
-      { const all = p.getByTestId('health-all'); if (await all.count() && !/fewer/i.test(await all.innerText())) { await all.click(); await p.waitForTimeout(600) } }
+      /* (the restore 2026-10-31, a deliberate change — R-308) every group's tiles stand on the page again: nothing to open first */
       const health = await p.locator('main').innerText()
       ok(/Issues raised/i.test(health) && !/Issues reported/i.test(health), 'Reports › Health: “Issues raised”')   // (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-10, T-01: Issues for the studio and the client)
       await go(p, '/qanvast-ops/studios', 2200)

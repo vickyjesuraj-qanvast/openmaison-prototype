@@ -4,7 +4,7 @@
 // kept in the item's History (who, when, before → after); the list names who changed each item; Who may do what lists the book.
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
-const openRoles = async (p) => { if (!(await p.getByTestId('studio-roles-list').count())) { await p.getByTestId('studio-roles-open').click(); await p.waitForTimeout(500) } await p.getByTestId('studio-roles-role').getByRole('radio', { name: 'All roles' }).click(); await p.waitForTimeout(250) }   // (the calm UI build 2026-10-27, a deliberate change) B5 5-04: Who may do what is Roles & access' drawer — open it, All roles = the old matrix
+const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
@@ -139,8 +139,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     await page.goto(`${BASE}/quotes/${Q}`); await ready(page)
     const r = page.locator(`[data-item-id="${HAUL}"]`).first(); await r.scrollIntoViewIfNeeded(); await r.hover()
     await r.getByRole('button', { name: 'More options for Haulage and debris disposal' }).click()
-    await page.getByRole('menu').last().getByRole('menuitem', { name: 'Price book', exact: true }).click(); await page.waitForTimeout(200)   // (the calm UI build 2026-10-27, a deliberate change) 4-07: a line's saves to the book sit under Price book ›
-    await page.getByRole('menu').last().getByRole('menuitem', { name: 'Propose to Price book' }).click()   // (REG-653, Q-18) the book's own name   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
+    await page.getByRole('menu').last().getByRole('menuitem', { name: 'Propose to Price book' }).click()   // (the restore 2026-10-31, a deliberate change) R-179: at the row ⋮'s top level again · (REG-653, Q-18) the book's own name   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await snack(page, 'Proposed to the Price book'); await page.waitForTimeout(500)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('the line’s item is her proposal', sql(`select b.status || '|' || b.created_by from quote_items i join price_book_items b on b.id = i.price_book_item_id where i.id='${HAUL}'`) === 'proposed|sarah')
     await shot('07-save-line-proposed')

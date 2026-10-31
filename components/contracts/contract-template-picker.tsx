@@ -8,7 +8,6 @@ import { Button, Radio, RadioGroup } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
-import { agreementHtml } from '@/lib/contracts/agreement'
 import type { TokenValues } from '@/lib/contracts/tokens'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import { excerptOf } from '@/lib/contracts/tokens'
@@ -55,10 +54,11 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
   const browse = useFolderBrowse(folders, items ?? [], { query: '', pinned: (t) => t.id === suggested?.id })
   const pathname = usePathname()
   const [picked, setPicked] = useState<string | null>(null)
+  const [pressed, setPressed] = useState<'use' | 'starter'>('use')   // (the restore 2026-10-31, R-217) which of the desk's two foot buttons says "Creating…"
   const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) { setWasOpen(open); if (open) { setPicked(null); setItems(null); browse.go(null) } }   // render-phase reset: the list ghosts until the fetch lands
-  const applyTemplate = (id: string) => { if (busy) return; void onUse(id) }
-  const starter = () => { if (busy) return; void onStarter() }
+  if (open !== wasOpen) { setWasOpen(open); if (open) { setPicked(null); setItems(null); setPressed('use'); browse.go(null) } }   // render-phase reset: the list ghosts until the fetch lands
+  const applyTemplate = (id: string) => { if (busy) return; setPressed('use'); void onUse(id) }
+  const starter = () => { if (busy) return; setPressed('starter'); void onStarter() }
   useEffect(() => {
     if (!open) return
     let live = true
@@ -71,9 +71,10 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
      171px cards with 8px previews said nothing, and the foot wrapped to two rows. (Contracts on the move, C4 — P-09 · C-20) The list goes to
      ≤1024: a tablet's 414×328 cards held a 300px grey "paper" with an 8px excerpt — decoration taking 70% of each card. */
   const phone = useMediaQuery(TABLET_DOWN)
-  /* (the calm UI build 2026-10-27, 4-21 · W-616) one choice, one button at every width: the studio agreement is a choice among the templates
-     (picked when no template is suggested — C6 · Q9's default / only / last-used pick stands), and Continue makes the contract from what is picked */
-  const pick = picked ?? (items && !suggested ? STARTER : null)
+  /* (the calm UI build 2026-10-27, 4-21 · W-616) "Continue" makes the contract from what is picked. (The restore 2026-10-31, R-217) the desk's
+     foot starts from the studio agreement in one press again, beside Continue; ≤1024 the list's first row is the studio agreement (picked when no
+     template is suggested — C6 · Q9) and the one foot button is named after the pick, as before the calm build */
+  const pick = picked ?? (phone && items && !suggested ? STARTER : null)
   const go = () => { if (!pick) return; if (pick === STARTER) starter(); else applyTemplate(pick) }
   /* (C4 — C-04 · P-13) a template's standing reads as words, never a 10px uppercase chip — (4-38 · T-06) on the desk's cards too */
   const metaWords = (t: ContractTemplateOption) => [t.kind === 'pdf' ? 'PDF' : null, t.isDefault ? 'Default' : t.id === suggested?.id && suggested.why === 'last' ? 'Last used' : null, browse.where(t) || null, `Edited ${displayDate(t.updatedAt)}`].filter(Boolean).join(' · ')
@@ -88,8 +89,14 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
     : null)
   return (
     <Dialog open={open} onClose={onClose} title="Which agreement should they sign?" size="modal" width={phone ? 600 : 1200} portal   /* (C4 — C-20) a list needs no 1200 frame on a tablet · (the calm UI build 2026-10-27, 4-21 · W-136) the title answers the press that opened it */
-            subtitle={<span className={styles.sub}><Link href={withFrom('/company/templates/contracts', pathname)} className={styles.manage}>Manage templates</Link></span>}
-            footer={<Button isDisabled={!pick || busy} onPress={go} data-testid="contract-template-use">{busy ? 'Creating…' : 'Continue'}</Button>}>
+            /* (the restore 2026-10-31, R-218) the subtitle's sentence before Manage templates, as before the calm build */
+            subtitle={<span className={styles.sub}>Pick a template to start the contract from. <Link href={withFrom('/company/templates/contracts', pathname)} className={styles.manage}>Manage templates</Link></span>}
+            footer={phone ? (
+              <Button isDisabled={!pick || busy} onPress={go} data-testid="contract-template-use">{busy ? 'Creating…' : pick === STARTER ? 'Start from the studio agreement' : 'Continue'}</Button>
+            ) : <>
+              <Button variant="secondary" appearance="outlined" isDisabled={busy} onPress={starter} data-testid="contract-starter-use">{busy && pressed === 'starter' ? 'Creating…' : 'Start from the studio agreement'}</Button>
+              <Button isDisabled={!picked || busy} onPress={() => { if (picked) applyTemplate(picked) }} data-testid="contract-template-use">{busy && pressed === 'use' ? 'Creating…' : 'Continue'}</Button>
+            </>}>
       {items === null ? (
         <div className={styles.grid} aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className={styles.ghost} />)}</div>
       ) : phone ? (
@@ -114,22 +121,15 @@ export function ContractTemplatePicker({ open, onClose, load, onUse, onStarter, 
         <div className={styles.empty} role="status">
           <span className={styles.emptyGlyph} aria-hidden><Icon name="contract" size={40} weight={300} /></span>   {/* (REG-729) in the house empty's 72 well */}
           <span className={styles.emptyTitle}>No contract templates yet</span>
-          <span className={styles.emptyHelp}>Save any contract as a template from its editor — Continue starts from the studio agreement.</span>
+          <span className={styles.emptyHelp}>Save any contract as a template from its editor, or start from the studio agreement below.</span>
         </div>
       ) : (
         <div className={styles.browse}>
         {browse.openAt ? <FolderCrumbs root="All templates" trail={browse.trail} onGo={browse.go} /> : null}
         {/* (UX audit C6) the templates first — the one it opens on among them — then the folders */}
-        {browse.hereEntries.length || !browse.openAt ? (
+        {/* (the restore 2026-10-31, R-217) the templates alone — the studio agreement is the foot's own button again (its choice card left) */}
+        {browse.hereEntries.length ? (
         <div className={styles.grid} data-rows={browse.hereFolders.length ? 'fit' : undefined} role="radiogroup" aria-label="Contract templates">
-          {/* (4-21 · W-616) the studio agreement, the first choice — its own page, as the templates' */}
-          {browse.openAt ? null : (
-            <button type="button" role="radio" aria-checked={pick === STARTER} className={styles.card} data-picked={pick === STARTER || undefined} onClick={() => { if (!busy) setPicked(STARTER) }} onDoubleClick={() => { if (busy) return; setPicked(STARTER); starter() }} data-testid="contract-starter-row">
-              {page(agreementHtml()) ?? <span className={styles.thumb}><span className={styles.thumbTitle}>The studio agreement</span><span className={styles.thumbText}>{excerptOf(agreementHtml(), 260)}</span></span>}
-              <span className={styles.name}>The studio agreement</span>
-              <span className={styles.meta}>The studio’s own agreement, not a template</span>
-            </button>
-          )}
           {browse.hereEntries.map((t) => (
             <button key={t.id} type="button" role="radio" aria-checked={pick === t.id} className={styles.card} data-picked={pick === t.id || undefined} onClick={() => { if (!busy) setPicked(t.id) }} onDoubleClick={() => { if (busy) return; setPicked(t.id); applyTemplate(t.id) }} data-testid="contract-template-option">
               {/* (4-38) a standard PDF's first page, as the gallery's */}
