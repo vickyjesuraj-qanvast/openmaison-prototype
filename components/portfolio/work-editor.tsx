@@ -11,7 +11,9 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { addWork, makeWorkCover, removeWorkPicture, restoreWorkPicture, updateWork, type PictureInput } from '@/app/company/portfolio-actions'
 import { readFileAsDataUrl } from '@/lib/templates/files'
 import { PICTURES_MAX, PLACE_MAX, WORK_DESC_MAX, WORK_TITLE_MAX, type WorkCard } from '@/lib/portfolio/model'
-import { PROPERTY_TYPES, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { STYLE_OPTIONS } from '@/lib/leads/enums'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import type { ProjectPick } from '@/lib/portfolio/queries'
 import styles from './public-profile.module.css'
 
@@ -38,6 +40,7 @@ export function WorkEditor({ open, memberId, projects, onClose, onSaved }: {
   const editing = open && open !== 'new' ? open : null
   const blank = () => ({ title: editing?.title ?? '', place: editing?.place ?? '', propertyType: editing?.propertyType ?? NONE, style: editing?.style ?? NONE, projectId: editing?.projectId ?? '', description: editing?.description ?? '' })
   const [f, setF] = useState(blank)
+  const propertyTypes = usePropertyTypes()   // (row 655) a work's kind of home is the studio's own list
   const [added, setAdded] = useState<{ key: string; src: string; data: string | null; fileId: string | null }[]>([])
   const [removed, setRemoved] = useState<string[]>([])
   const [cover, setCover] = useState<string | null>(null)
@@ -117,7 +120,7 @@ export function WorkEditor({ open, memberId, projects, onClose, onSaved }: {
           <div className={styles.fields}>
             <TextField label="Name" required value={f.title} maxLength={WORK_TITLE_MAX} onChange={(v) => setF({ ...f, title: v })} error={titleError} helper="e.g. A calm 5-room in Tampines" />
             <TextField label="Where" value={f.place} maxLength={PLACE_MAX} onChange={(v) => setF({ ...f, place: v })} helper="The estate or the street — never the unit" />
-            <TextField label="Kind of home" mode="select" searchable options={[NONE, ...PROPERTY_TYPES]} value={f.propertyType} onChange={(v) => setF({ ...f, propertyType: v })} />
+            <TextField label="Kind of home" mode="select" searchable options={[NONE, ...livePropertyTypes(propertyTypes, f.propertyType === NONE ? null : f.propertyType)]} value={f.propertyType} onChange={(v) => setF({ ...f, propertyType: v })} />
             <TextField label="Style" mode="select" options={[NONE, ...STYLE_OPTIONS]} value={f.style} onChange={(v) => setF({ ...f, style: v })} />
             <div className={styles.wide}>
               <TextField label="The studio project it shows" mode="select" searchable options={[NO_PROJECT, ...projects.map((p) => `${p.number} · ${p.name}`)]}

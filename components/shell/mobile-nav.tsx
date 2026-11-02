@@ -27,6 +27,7 @@ import { openGlobalSearch } from './global-search'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { duration, ease } from '@/lib/motion'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's dock
+import { openMaisonAi, useFabHidden, useFabMounted } from '@/lib/maison-ai'   // (Projects on the move 2026-11-02, P-01)
 import styles from './mobile-nav.module.css'
 
 /** The dock's five (1082:24937). Only Leads is a destination; More opens the mocked sheet (REG-298 / REG-300). */
@@ -96,6 +97,11 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
   const dock: readonly NavRow[] = desk ? MARKETING_DOCK : books ? ACCOUNTING_DOCK : DOCK
   const moreTop: readonly NavRow[] = (MORE_TOP as readonly NavRow[]).filter((it) => railItemOpens(role, it.label === 'Company' ? { ...it, panel: '/company' } : it) && !(books && dock.some((d) => d.href === it.href)))
   const pathname = usePathname()
+  /* (Projects on the move 2026-11-02, P-01 — row 628) while the member has hidden the Maison AI button for the session, More carries Maison AI
+     (after Settings) — the page's own sheet, as the button's press opens it. Only where there is a button to stand in for (the Dashboard docks
+     Maison AI at its foot). */
+  const fabGone = useFabHidden(), fabHere = useFabMounted()
+  const fabHidden = fabGone && fabHere
   /* (REG-287) The sheet only exists ≤767 — leaving mobile closes it (render-phase adjust on the house hook). */
   const mobile = useMediaQuery(MOBILE)
   if (open && !mobile) setOpen(false)
@@ -222,7 +228,16 @@ export function MobileChrome({ team = [], credits = null, badges, studio = DEMO_
         ) : null}
         <div className={styles.sheetGroup}>{moreTop.map(moreItem)}</div>
         <hr className={styles.sheetRule} />
-        <div className={styles.sheetGroup}>{MORE_BOTTOM.map(moreItem)}</div>
+        <div className={styles.sheetGroup}>
+          {MORE_BOTTOM.map(moreItem)}
+          {fabHidden ? (
+            <button type="button" className={styles.sheetItem} onClick={() => { close(); openMaisonAi() }} data-testid="more-maison-ai">
+              {/* Maison AI's mark (the AiMark's 17 in a 20 glyph box — drawn here so the shell doesn't load the writing help) */}
+              <span className={styles.sheetIcon} aria-hidden><svg width={20} height={20} viewBox="-1.5 -1.5 20 20"><image href="/figma-assets/maison-ai-mark.svg" width={17} height={17} /></svg></span>
+              <span className={styles.sheetLabel}>Maison AI</span>
+            </button>
+          ) : null}
+        </div>
         {/* (REG-667) Demo Studio › View as — the rail's block has no phone form, so its menu lives here. */}
         <hr className={styles.sheetRule} />
         <div className={styles.sheetGroup}>

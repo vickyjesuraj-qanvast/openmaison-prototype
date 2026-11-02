@@ -1,0 +1,477 @@
+{
+ "read_from": "the local review page open in Chrome, 2026-11-01",
+ "picks": {
+  "tsimplify": {
+   "pick": "build",
+   "note": ""
+  },
+  "tmockups": {
+   "pick": "skip",
+   "note": ""
+  },
+  "te0e1": {
+   "pick": "build",
+   "note": "it's not the same it is the two different grades added to the clients. Let's think through and ideate on this."
+  },
+  "trevisions": {
+   "pick": "skip",
+   "note": ""
+  },
+  "tgovernance": {
+   "pick": "build",
+   "note": ""
+  },
+  "tworkspace": {
+   "pick": "build",
+   "note": ""
+  },
+  "tmodelling": {
+   "pick": "build",
+   "note": ""
+  },
+  "tclient-sees": {
+   "pick": "build",
+   "note": ""
+  },
+  "tmobile": {
+   "pick": "build",
+   "note": ""
+  },
+  "twhitelabel": {
+   "pick": "skip",
+   "note": ""
+  },
+  "tbugs": {
+   "pick": "build",
+   "note": ""
+  },
+  "tstyleid": {
+   "pick": "build",
+   "note": ""
+  },
+  "tfinance": {
+   "pick": "build",
+   "note": ""
+  },
+  "treports": {
+   "pick": "build",
+   "note": ""
+  },
+  "tsetup": {
+   "pick": "build",
+   "note": ""
+  },
+  "r287": {
+   "pick": "build",
+   "note": ""
+  },
+  "r349": {
+   "pick": "build",
+   "note": ""
+  },
+  "r412": {
+   "pick": "build",
+   "note": ""
+  },
+  "r414": {
+   "pick": "build",
+   "note": ""
+  },
+  "r420": {
+   "pick": "build",
+   "note": ""
+  },
+  "r494": {
+   "pick": "build",
+   "note": ""
+  },
+  "r498": {
+   "pick": "build",
+   "note": ""
+  },
+  "r499": {
+   "pick": "build",
+   "note": ""
+  },
+  "r500": {
+   "pick": "build",
+   "note": ""
+  },
+  "r501": {
+   "pick": "build",
+   "note": ""
+  },
+  "r502": {
+   "pick": "build",
+   "note": ""
+  },
+  "r509": {
+   "pick": "build",
+   "note": ""
+  },
+  "r510": {
+   "pick": "build",
+   "note": ""
+  },
+  "r511": {
+   "pick": "build",
+   "note": ""
+  },
+  "r512": {
+   "pick": "build",
+   "note": ""
+  },
+  "r513": {
+   "pick": "build",
+   "note": ""
+  },
+  "r514": {
+   "pick": "build",
+   "note": ""
+  },
+  "r526": {
+   "pick": "build",
+   "note": ""
+  },
+  "r554": {
+   "pick": "build",
+   "note": ""
+  },
+  "r563": {
+   "pick": "build",
+   "note": ""
+  },
+  "r564": {
+   "pick": "build",
+   "note": ""
+  },
+  "r568": {
+   "pick": "build",
+   "note": ""
+  },
+  "r570": {
+   "pick": "build",
+   "note": ""
+  },
+  "r572": {
+   "pick": null,
+   "note": "we need to think and ideate on this, what's your recommendation?"
+  },
+  "r574": {
+   "pick": "build",
+   "note": ""
+  },
+  "r575": {
+   "pick": "build",
+   "note": ""
+  },
+  "r588": {
+   "pick": "build",
+   "note": ""
+  },
+  "r590": {
+   "pick": "build",
+   "note": ""
+  },
+  "r593": {
+   "pick": "build",
+   "note": ""
+  },
+  "r609": {
+   "pick": "build",
+   "note": ""
+  },
+  "r612": {
+   "pick": "build",
+   "note": ""
+  },
+  "r613": {
+   "pick": "build",
+   "note": ""
+  },
+  "r614": {
+   "pick": "build",
+   "note": ""
+  },
+  "r615": {
+   "pick": "build",
+   "note": ""
+  },
+  "r617": {
+   "pick": "build",
+   "note": ""
+  },
+  "r618": {
+   "pick": "build",
+   "note": ""
+  },
+  "r620": {
+   "pick": "build",
+   "note": ""
+  },
+  "r643": {
+   "pick": "build",
+   "note": ""
+  },
+  "r406": {
+   "pick": "build",
+   "note": ""
+  },
+  "r479": {
+   "pick": "build",
+   "note": ""
+  },
+  "r481": {
+   "pick": "build",
+   "note": ""
+  },
+  "r482": {
+   "pick": "build",
+   "note": ""
+  },
+  "r486": {
+   "pick": "build",
+   "note": ""
+  },
+  "r491": {
+   "pick": "build",
+   "note": ""
+  },
+  "r493": {
+   "pick": "build",
+   "note": ""
+  },
+  "r518": {
+   "pick": "build",
+   "note": ""
+  },
+  "r519": {
+   "pick": "build",
+   "note": ""
+  },
+  "r520": {
+   "pick": "build",
+   "note": ""
+  },
+  "r521": {
+   "pick": "build",
+   "note": ""
+  },
+  "r524": {
+   "pick": "build",
+   "note": ""
+  },
+  "r529": {
+   "pick": "build",
+   "note": ""
+  },
+  "r537": {
+   "pick": "build",
+   "note": ""
+  },
+  "r540": {
+   "pick": "build",
+   "note": ""
+  },
+  "r546": {
+   "pick": "build",
+   "note": ""
+  },
+  "r556": {
+   "pick": "build",
+   "note": ""
+  },
+  "r558": {
+   "pick": "build",
+   "note": ""
+  },
+  "r580": {
+   "pick": "build",
+   "note": ""
+  },
+  "r619": {
+   "pick": "build",
+   "note": ""
+  },
+  "r621": {
+   "pick": "build",
+   "note": ""
+  },
+  "r634": {
+   "pick": "build",
+   "note": ""
+  },
+  "r369": {
+   "pick": "build",
+   "note": ""
+  },
+  "r388": {
+   "pick": "build",
+   "note": ""
+  },
+  "r390": {
+   "pick": "build",
+   "note": ""
+  },
+  "r393": {
+   "pick": "build",
+   "note": ""
+  },
+  "r436": {
+   "pick": "build",
+   "note": ""
+  },
+  "r447": {
+   "pick": "build",
+   "note": ""
+  },
+  "r458": {
+   "pick": "build",
+   "note": ""
+  },
+  "r607": {
+   "pick": "build",
+   "note": ""
+  },
+  "r631": {
+   "pick": "build",
+   "note": ""
+  },
+  "r655": {
+   "pick": "build",
+   "note": ""
+  },
+  "r522": {
+   "pick": "build",
+   "note": ""
+  },
+  "r602": {
+   "pick": "later",
+   "note": ""
+  },
+  "r603": {
+   "pick": "later",
+   "note": ""
+  },
+  "r640": {
+   "pick": "build",
+   "note": ""
+  },
+  "r648": {
+   "pick": "build",
+   "note": ""
+  },
+  "r653": {
+   "pick": "skip",
+   "note": ""
+  },
+  "r408": {
+   "pick": "build",
+   "note": ""
+  },
+  "r457": {
+   "pick": "build",
+   "note": ""
+  },
+  "r468": {
+   "pick": "build",
+   "note": ""
+  },
+  "r559": {
+   "pick": "build",
+   "note": ""
+  },
+  "r560": {
+   "pick": "build",
+   "note": ""
+  },
+  "r583": {
+   "pick": "build",
+   "note": ""
+  },
+  "r635": {
+   "pick": "skip",
+   "note": ""
+  },
+  "r416": {
+   "pick": "build",
+   "note": ""
+  },
+  "r439": {
+   "pick": "skip",
+   "note": ""
+  },
+  "r450": {
+   "pick": "skip",
+   "note": ""
+  },
+  "r463": {
+   "pick": "build",
+   "note": ""
+  },
+  "r604": {
+   "pick": "build",
+   "note": ""
+  },
+  "r627": {
+   "pick": "build",
+   "note": ""
+  },
+  "r628": {
+   "pick": "build",
+   "note": ""
+  },
+  "r632": {
+   "pick": "build",
+   "note": ""
+  },
+  "r650": {
+   "pick": "build",
+   "note": ""
+  },
+  "r551": {
+   "pick": "build",
+   "note": ""
+  },
+  "r515": {
+   "pick": "build",
+   "note": ""
+  },
+  "r639": {
+   "pick": "build",
+   "note": ""
+  },
+  "r473": {
+   "pick": "build",
+   "note": ""
+  },
+  "r597": {
+   "pick": "build",
+   "note": ""
+  },
+  "r608": {
+   "pick": "build",
+   "note": ""
+  },
+  "r605": {
+   "pick": "build",
+   "note": ""
+  },
+  "r606": {
+   "pick": "build",
+   "note": ""
+  },
+  "r409": {
+   "pick": "build",
+   "note": ""
+  },
+  "r561": {
+   "pick": "build",
+   "note": ""
+  },
+  "r623": {
+   "pick": "build",
+   "note": ""
+  }
+ }
+}

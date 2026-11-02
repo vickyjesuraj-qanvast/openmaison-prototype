@@ -260,7 +260,7 @@ const one = (id, col) => sql(`select ${col} from quote_items where id = '${id}'`
     restoreItems(); await open()
     await tick(K1); await tick(K2)
     await page.getByRole('button', { name: 'Highlight' }).click(); await settle(300)
-    await page.getByRole('menuitem', { name: 'Accent text' }).last().click(); await settle(1400)
+    await page.getByRole('menuitem', { name: 'Accent text', exact: true }).last().click(); await settle(1400)   // (UAT round 2026-11-01, a deliberate change) "Second accent text" holds the words too
     ok(one(K1, 'highlight') === 'accent' && one(K2, 'highlight') === 'accent', '(§12.14) the bulk bar’s Highlight marks every ticked line')
     restoreItems(); await open()
 
@@ -345,7 +345,7 @@ const one = (id, col) => sql(`select ${col} from quote_items where id = '${id}'`
     await words.getByTestId('words-name').getByRole('button', { name: 'Bold' }).click()
     await nameBox.evaluate((el) => { const t = [...el.childNodes].map((n) => n).reverse().find((n) => n.textContent?.includes('top')); const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
     await words.getByTestId('words-name').getByTestId('text-colour').click(); await settle(200)
-    await page.getByRole('menuitem', { name: 'Accent' }).last().click(); await settle(200)
+    await page.getByRole('menuitem', { name: 'Accent', exact: true }).last().click(); await settle(200)   // (UAT round 2026-11-01, a deliberate change) "Second accent" holds the word too
     await words.getByRole('button', { name: 'Save' }).click(); await settle(1400)
     const nh = one(K1, 'name_html'), nm = one(K1, 'name')
     ok(/<b>Kitchen carpentry<\/b>/.test(nh) && /<br>/.test(nh) && /data-kit="accent"/.test(nh) && !/style=|#/.test(nh), `the name keeps its bold, its break and a kit colour key — never a hex (${nh})`)
@@ -465,10 +465,12 @@ const one = (id, col) => sql(`select ${col} from quote_items where id = '${id}'`
     await page.getByRole('button', { name: 'Move to section' }).click(); await settle(300)
     await page.getByTestId('bulk-move-menu').getByRole('menuitem', { name: /Bedrooms/ }).click(); await settle(1800)
     ok(kids(BED).some((x) => x.id === K1), 'a line moved into Bedrooms (its snackbar offers Undo)')
-    const qty = row(B1).locator('[data-col="qty"] input')
-    await qty.click(); await page.keyboard.press('Meta+a'); await page.keyboard.type('437'); await page.keyboard.press('Tab'); await settle(1200)
+    /* (the Leads round's landing 2026-11-02, a deliberate change) the base carries wave B's demo (R191 · R192): Bathroom tiles' quantity is linked
+       to Vivien's room areas now, so the other edit is made on a plain line — Plumbing works */
+    const qty = row(B2).locator('[data-col="qty"] input')
+    await qty.click(); await page.keyboard.press('Meta+a'); await page.keyboard.type('3'); await page.keyboard.press('Tab'); await settle(1200)
     await page.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).last().click(); await settle(1200)
-    ok(/Couldn’t undo — the table changed since/.test(await snack()) && kids(BED).some((x) => x.id === K1) && Number(one(B1, 'qty')) === 437, 'NB-05 · an Undo pressed after another edit says so and leaves the table (the edit kept)')
+    ok(/Couldn’t undo — the table changed since/.test(await snack()) && kids(BED).some((x) => x.id === K1) && Number(one(B2, 'qty')) === 3, 'NB-05 · an Undo pressed after another edit says so and leaves the table (the edit kept)')
     restoreItems()
     const Q4 = '1f598389-4008-4079-a956-5dff071fb708'
     await page.goto(`${BASE}/quotes/${Q4}`, { waitUntil: 'networkidle' }); await page.waitForTimeout(1200)

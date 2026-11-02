@@ -255,6 +255,13 @@ export const leads = sqliteTable(
         holds their details so quotes, contracts, tasks and files work unchanged, and is kept out of the Leads listing, kanban, counts,
         insights, Leads search and the Tasks hub's Lead filter; `/leads/<id>` of a direct lead opens its project. */
     direct: integer('direct', { mode: 'boolean' }).notNull().default(false),
+    /* (UAT round 2026-11-01, wave B — item 2, rows 500 · 588 · 572 · 577 · 644) The home's areas key lives on the lead (his decision): the rooms
+       are `lead_rooms`; this is the key's own shape — the measures the studio named for this home (Ceiling, Skirting) and the built-in ones
+       it hid (Floor, Wall), as JSON `{ named: [{ id, name }], hidden: ['wall'] }`; null = none named, none hidden. */
+    areaMeasures: text('area_measures'),
+    /* (item 2, his answer b) How many rooms the home's key holds — while it holds any, `area_sqft` IS their floor total (kept by every write of
+       the key), and the lead form shows it read-only. 0 = the Area size is typed as before. */
+    areaRooms: integer('area_rooms').notNull().default(0),
     // Deleted Leads folder: soft delete with reason, purged after 30 days.
     deletedAt: integer('deleted_at', { mode: 'timestamp' }),
     /** Null until someone opens / clicks the lead — drives the 'new, unseen' band on every new lead (user 2026-08-29). */
@@ -459,6 +466,19 @@ export const quotes = sqliteTable(
     reviewedBy: text('reviewed_by'),
     reviewedAt: integer('reviewed_at', { mode: 'timestamp' }),
     clientSentAt: integer('client_sent_at', { mode: 'timestamp' }),
+    /* (UAT round 2026-11-01, rows 514 · 515 — his call: once one quote on a lead is signed or confirmed, the other quotes' client links close; the
+       studio sends one again to open it) When the quote LAST went to the client — on its own confirmation link, or on the signing link of an
+       agreement (or a set) that names it. Every send stamps it; `client_sent_at` keeps the first. A quote another quote on its lead overtook
+       (confirmed or signed after this) has its client links closed until the next send (lib/quotes/confirm-close.ts). Null = never re-stamped:
+       read as its first send. */
+    linkSentAt: integer('link_sent_at', { mode: 'timestamp' }),
+    /* (UAT round 2026-11-01, rows 621 · 623 — the studio signs after the client; Settings › Quotes & pricing › When the studio signs) The
+       countersign: `countersign_due_at` = the client's yes (confirmed or signed) made while the studio signs after the client — the quote waits
+       for the studio's signature from then, whatever the rule says later; `countersigned_by` / `countersigned_at` = who added the studio's
+       signature and the issuing company's stamp, and when. The mark itself is kept with the preparer's (`prepared_json`), as the paper prints it. */
+    countersignDueAt: integer('countersign_due_at', { mode: 'timestamp' }),
+    countersignedBy: text('countersigned_by'),
+    countersignedAt: integer('countersigned_at', { mode: 'timestamp' }),
     /* (REG-626, parity Q-31) When the quote was signed — the contract raised from it signed, or Signed picked by hand. */
     signedAt: integer('signed_at', { mode: 'timestamp' }),
     /* (Projects round 5, F-06 · F-07) A variation order is a quote in variation mode on a project: `kind` 'variation', the project it
@@ -519,6 +539,27 @@ export const quotes = sqliteTable(
        its figures never move: 'rate' (once per rate — today's rule) or 'line' (per line — every quote sent before the rule, R163). Null = not
        yet with its client: it follows today's rule (lib/quotes/math.ts `gstRuleOf`). */
     gstRule: text('gst_rule'),
+    /* (UAT round 2026-11-01, item 7 — rows 618 · 651, Urban Home's Q-B5; his call: keep "approval", build who checks it) Who the quote was sent to
+       for approval, when the studio's rule is "Another member on the lead": the other member, or the one the sender picked — a members.id. Null =
+       the studio's approvers (Owners, Admins, the backup approver), as always. The sender's own id = approved by them, alone on the lead. Kept
+       through the approval as its record; the next send names it again; Revise clears it. Owners and Admins approve any quote whatever it says. */
+    approverId: text('approver_id'),
+    /* (item 7) The sender's note to whoever approves it ("Anything to look at first"), from the Send for approval dialog; null = none. */
+    submitNote: text('submit_note'),
+    /* (UAT round 2026-11-01, wave C — item 1, rows 412 · 614 · 615 · 499 · 590 · 513 · 580, Urban Home's Q-N5; his option B and answer a) Two
+       grades on one quote: the studio's graded trades carry a price per grade and the client picks one. `grades_json` = what the quote offers —
+       JSON `QuoteGrades` (lib/quotes/grades.ts: the two names, what they grade, the graded trades), taken from Settings › Quotes & pricing ›
+       Two grades when *Offer two grades* is switched on; null = one price, as always. `grade_pick` = the grade the client chose (1 · 2) — from
+       then on the pick IS the quote (its amount, its schedule, the contract value, the project's billing); null = not chosen yet.
+       `grade_picked_by` = the name of who chose (the client's, as typed or signed); `grade_marked_by` = the member who recorded a pick the
+       client gave off the link (Mark as confirmed · Mark as signed · the Won step); `amount2_minor` = the second grade's total while the
+       client hasn't picked — the lists' second figure; null otherwise (`amount_minor` holds the first grade's, then the chosen one's). */
+    gradesJson: text('grades_json'),
+    gradePick: integer('grade_pick'),
+    gradePickedAt: integer('grade_picked_at', { mode: 'timestamp' }),
+    gradePickedBy: text('grade_picked_by'),
+    gradeMarkedBy: text('grade_marked_by'),
+    amount2Minor: integer('amount2_minor'),
   },
   (t) => [index('quotes_lead_idx').on(t.leadId), uniqueIndex('quotes_view_token_idx').on(t.viewToken), uniqueIndex('quotes_confirm_token_idx').on(t.confirmToken)],
 )
@@ -616,8 +657,40 @@ export const paymentTemplates = sqliteTable('payment_templates', {
   lastUsedAt: integer('last_used_at', { mode: 'timestamp' }),
   deletedAt: integer('deleted_at', { mode: 'timestamp' }),
   folderId: text('folder_id'),   // (REG-664) its folder in Payments; null = the top
+  /* (UAT round 2026-11-01, row 414) "Use it when the quote's total is under S$ X": the line in cents and what it is measured on — `net` before
+     GST, `gross` with GST — both or neither (lib/quotes/payments.ts `parseSplitRule`); set by an Owner or an Admin. */
+  underMinor: integer('under_minor'),
+  underBasis: text('under_basis'),
 })
 export type PaymentTemplate = typeof paymentTemplates.$inferSelect
+
+/**
+ * (UAT round 2026-11-01, rows 554 · 642 · 414) What happened to a quote's payment schedule that a member could not simply do by hand: while the
+ * studio locks the schedule (Settings › Quotes & pricing), an `ask` to change it — the schedule asked for and its note, waiting for an Owner or an
+ * Admin, then approved, sent back (with their note) or withdrawn; a `pick` of one of the studio's schedules by a member the lock keeps out; and
+ * a `rule` move — a payment template's "use it under S$ X" taking over as the quote's total crosses its line. Each keeps the schedule it
+ * replaced (`prev_json`), so Undo puts it back and Activity says it. One pending ask per quote.
+ */
+export const quotePaymentChanges = sqliteTable(
+  'quote_payment_changes',
+  {
+    id: text('id').primaryKey(),
+    quoteId: text('quote_id').notNull().references(() => quotes.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),                                  // ask | pick | rule
+    status: text('status').notNull(),                              // ask: pending | approved | sent_back | withdrawn · pick, rule: done | undone
+    rowsJson: text('rows_json').notNull(),                         // the schedule asked for, or applied
+    prevJson: text('prev_json'),                                   // the schedule it replaced (an ask: as it stood when asked)
+    splitId: text('split_id'),                                     // the payment template a pick or a rule applied
+    note: text('note'),                                            // the asker's why
+    byId: text('by_id'),                                           // members.id — who asked, picked, or whose edit crossed the line
+    at: integer('at', { mode: 'timestamp' }).notNull(),
+    answeredBy: text('answered_by'),
+    answeredAt: integer('answered_at', { mode: 'timestamp' }),
+    answerNote: text('answer_note'),
+  },
+  (t) => [index('quote_payment_changes_quote_idx').on(t.quoteId, t.status)],
+)
+export type QuotePaymentChange = typeof quotePaymentChanges.$inferSelect
 
 /**
  * Payment Schedule (1238:29290, REG-418): the milestones a quote is paid in. `pct` is the row's share of the quote's total
@@ -685,6 +758,13 @@ export const priceBookItems = sqliteTable('price_book_items', {
   /* (pending modules S24) The Marketplace product it was added from (marketplace_products) — the product's row says "In My Items" and opens
      it; null for everything the studio made itself. */
   marketplaceProductId: text('marketplace_product_id'),
+  /* (UAT round 2026-11-01 — item 6b, rows 349 · 613; REG-3870…) The item takes its trade's default markup (Settings › Quotes & pricing › Trades)
+     when it lands on a quote, instead of its own; false = its own markup, as before. */
+  markupFollowsTrade: integer('markup_follows_trade', { mode: 'boolean' }).notNull().default(false),
+  /* (UAT round 2026-11-01 — items 3 · 4, REG-3910…; the proposal: "save a product with its parts to Items, and inserting it brings the parts" ·
+     "a line saved with its sub-lines brings them back when inserted") What hangs under the item's line: `{ parts?: SavedLine[]; subs?: SavedLine[] }`
+     (lib/quotes/items-model.ts `parseSavedUnder`). Null = an ordinary item. */
+  linesJson: text('lines_json'),
 })
 export type PriceBookItem = typeof priceBookItems.$inferSelect
 
@@ -717,7 +797,7 @@ export const quoteItems = sqliteTable(
     id: text('id').primaryKey(),
     quoteId: text('quote_id').notNull().references(() => quotes.id, { onDelete: 'cascade' }),
     parentId: text('parent_id'),
-    kind: text('kind').notNull().default('item'),          // item | group
+    kind: text('kind').notNull().default('item'),          // item | group | (UAT round 2026-11-01 — item 3) part: a line's build-up, under it (`parent_id` = the line); a line under a line (kind item) is a sub-line (item 4) — lib/quotes/math.ts
     position: integer('position').notNull().default(0),
     name: text('name').notNull(),
     description: text('description'),
@@ -765,6 +845,28 @@ export const quoteItems = sqliteTable(
     /* (S44T — call C2's print side, UAT row 327) The line's name with its emphasis: bold · italic · underline · line breaks and the brand kit's
        colours (`<span data-kit="accent">`), through the house allowlist; `name` keeps its plain words for search, X-Ray and exports. Null = plain. */
     nameHtml: text('name_html'),
+    /* (UAT round 2026-11-01 — item 6a, rows 509 · 568 · 593; REG-3870…) "Client qty": words that print in place of the quantity ("8+8 ft"), or
+       "—" to print nothing; the number (`qty`) still does the maths. Null = the quantity prints. */
+    qtyText: text('qty_text'),
+    /* (item 6b, rows 349 · 613) A markup the line holds as a share of its cost — it holds when the cost changes (`markup_minor` is worked from
+       it); null = an amount. On a section: its own markup for this quote, which the lines on the default follow. */
+    markupPct: real('markup_pct'),
+    /* (item 6b) Where a line's markup comes from: 'default' (follows its section's, else its trade's — Settings › Trades) · 'own' (the designer's)
+       · 'book' (the Price book item's own); null = a line from before, an amount as stored. */
+    markupFrom: text('markup_from'),
+    /* (item 6a, row 498) The supplier's GST on the line's cost: 'none' · 'gst' (on top) · 'included'; null = from the line's vendor (Finance ›
+       Vendors: charges GST → on top, else none). Internal — never printed. */
+    costGst: text('cost_gst'),
+    /* (UAT round 2026-11-01, wave B — item 2, rows 588 · 644) The line's quantity taken from the home's areas (`lead_rooms`): JSON
+       `{ parts: [{ room, m }], factor, unit }` — the rooms' measures added, times the factor (waste), in the unit (m2 · ft2 · mm2). The line
+       follows its areas while its quote is a Draft (lib/areas/follow.ts); a plain quantity typed unlinks it. Never printed. Null = typed. */
+    qtyRef: text('qty_ref'),
+    /* (UAT round 2026-11-01, wave C — item 1) On a line in one of the quote's graded trades (`quotes.grades_json`): its second grade's cost and
+       markup (the unit price is their sum, as the first grade's), and a % the second grade's markup holds when its cost changes (null = the
+       amount). They start as a copy of the first grade's. Null = no second price of its own — the line reads the same in both grades. */
+    cost2Minor: integer('cost2_minor'),
+    markup2Minor: integer('markup2_minor'),
+    markup2Pct: real('markup2_pct'),
   },
   (t) => [index('quote_items_quote_idx').on(t.quoteId)],
 )
@@ -949,6 +1051,12 @@ export const contracts = sqliteTable(
     purpose: text('purpose'),
     toRead: integer('to_read', { mode: 'boolean' }).notNull().default(false),
     defectsMonths: integer('defects_months'),
+    /* (UAT round 2026-11-01, rows 621 · 623) The countersign, as on quotes: due from the client's signature while the studio signs after the
+       client; who countersigned and when. The mark is kept in `signed_studio_signature` (the studio signature as the signed copy prints it);
+       neither touches the text the client signed, so `document_hash` stays the fingerprint of what they signed. */
+    countersignDueAt: integer('countersign_due_at', { mode: 'timestamp' }),
+    countersignedBy: text('countersigned_by'),
+    countersignedAt: integer('countersigned_at', { mode: 'timestamp' }),
   },
   (t) => [index('contracts_lead_idx').on(t.leadId), uniqueIndex('contracts_sign_token_idx').on(t.signToken)],
 )
@@ -1422,6 +1530,28 @@ export const leadCustomFieldValues = sqliteTable(
   (t) => [uniqueIndex('lead_custom_field_values_unique').on(t.leadId, t.fieldId), index('lead_custom_field_values_lead_idx').on(t.leadId)],
 )
 export type LeadCustomFieldValue = typeof leadCustomFieldValues.$inferSelect
+
+/* ── (UAT round 2026-11-01, wave B — item 2, rows 500 · 588 · 572 · 577 · 644; his decision: the areas key lives ON THE LEAD) A room of the
+   home: its name, its level (a landed home's floors), and its measures — kept in m² (mm² and ft² are worked from it: m² = mm² ÷ 1,000,000,
+   ft² = m² × 10.764) — Floor and Wall, and the home's named measures by id (`extra_json`). Every quote and revision of the home reads the
+   same rooms; a line's quantity may point at them (`quote_items.qty_ref`). ── */
+export const leadRooms = sqliteTable(
+  'lead_rooms',
+  {
+    id: text('id').primaryKey(),
+    leadId: text('lead_id').notNull().references(() => leads.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    name: text('name').notNull(),
+    level: text('level'),
+    floorM2: real('floor_m2'),
+    wallM2: real('wall_m2'),
+    extraJson: text('extra_json'),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => [index('lead_rooms_lead_idx').on(t.leadId)],
+)
+export type LeadRoom = typeof leadRooms.$inferSelect
 
 /* ── (REG-613, parity Q-20) The lead event log — 1.0's `lead_activity_log`, kept only for what leaves no row of its own: a member
    removed, a field edited, a task / note / file deleted, a return undone, a portal invite, a questionnaire ask. The Activity feed

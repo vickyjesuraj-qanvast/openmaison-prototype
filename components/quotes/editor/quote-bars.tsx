@@ -1,10 +1,14 @@
 'use client'
 
+import { versionPhrase } from '@/lib/quotes/diff'
+import { useState } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { ago } from '@/lib/templates/ago'
+import { ChecksStrip, ChecksToggle } from '@/components/quotes/send/approval-checks'   // (UAT round 2026-11-01, item 7)
+import type { SendCheck, SendChecks } from '@/lib/quotes/send-checks'
 import styles from './template-bar.module.css'
 
 /**
@@ -12,8 +16,9 @@ import styles from './template-bar.module.css'
  * Waiting: who sent it for approval and when; an approver gets Request changes · Approve, anyone else reads that it waits.
  * Sent back: the approver's note with who and when, until the quote is sent again (or dismissed for this visit).
  */
-export function ApprovalBar({ waiting, changes, canApprove, now, busy, onApprove, onRequestChanges, onDismiss }: {
-  waiting: { by: string | null; at: number | null } | null
+export function ApprovalBar({ waiting, changes, canApprove, now, busy, onApprove, onRequestChanges, onDismiss, checks = null, onShowLines }: {
+  /** (UAT round 2026-11-01, item 7) `to` — the member it was sent to (`toMe` when that is the viewer); `note` — the sender's note for them */
+  waiting: { by: string | null; at: number | null; to?: string | null; toMe?: boolean; note?: string | null } | null
   changes: { by: string | null; at: number; note: string } | null
   canApprove: boolean
   now: number
@@ -21,19 +26,28 @@ export function ApprovalBar({ waiting, changes, canApprove, now, busy, onApprove
   onApprove: () => void
   onRequestChanges: () => void
   onDismiss: () => void
+  /** (item 7 — Q-B5) the checks, shown again to whoever approves it: "4 checks ▾" folds them open under the bar, each a Show lines */
+  checks?: SendChecks | null
+  onShowLines?: (c: SendCheck) => void
 }) {
+  /* (item 7) the fold opens on its own for whoever approves it while there is something to look at — Q-B5 asked for "clear warnings" */
+  const [checksOpen, setChecksOpen] = useState(() => canApprove && !!checks?.toLook)
   if (waiting) {
     return (
-      <div className={styles.banner} role="status" data-testid="approval-bar" data-tone="await">
-        <span className={styles.bannerIcon}><Icon name="approval" size={20} weight={300} /></span>
-        <span className={styles.bannerText}><b>{waiting.by ?? 'A designer'}</b> sent this quote for approval{waiting.at ? ` ${ago(waiting.at, now)}` : ''}.</span>
-        {canApprove ? (
-          <span className={styles.bannerActions}>
-            <Button appearance="text" onPress={onRequestChanges} isDisabled={busy}>Request changes</Button>
-            <Button onPress={onApprove} isDisabled={busy}>Approve</Button>
-          </span>
-        ) : <span className={styles.bannerWait}>Waiting for an Owner, an Admin or the backup approver</span>}
-      </div>
+      <>
+        <div className={styles.banner} role="status" data-testid="approval-bar" data-tone="await">
+          <span className={styles.bannerIcon}><Icon name="approval" size={20} weight={300} /></span>
+          <span className={styles.bannerText}><b>{waiting.by ?? 'A designer'}</b> sent this quote{waiting.toMe ? ' to you' : waiting.to ? <> to <b data-testid="approval-to">{waiting.to}</b></> : null} for approval{waiting.at ? ` ${ago(waiting.at, now)}` : ''}.{waiting.note ? <> <i data-testid="approval-note">“{waiting.note}”</i></> : null}
+            {checks ? <> <ChecksToggle checks={checks} open={checksOpen} onToggle={() => setChecksOpen((o) => !o)} /></> : null}</span>
+          {canApprove ? (
+            <span className={styles.bannerActions}>
+              <Button appearance="text" onPress={onRequestChanges} isDisabled={busy}>Request changes</Button>
+              <Button onPress={onApprove} isDisabled={busy}>Approve</Button>
+            </span>
+          ) : <span className={styles.bannerWait}>{waiting.to ? `Waiting for ${waiting.to}` : 'Waiting for an Owner, an Admin or the backup approver'}</span>}
+        </div>
+        {checks && checksOpen ? <ChecksStrip checks={checks} onShowLines={onShowLines} /> : null}
+      </>
     )
   }
   if (changes) {
@@ -52,7 +66,7 @@ export function ApprovalBar({ waiting, changes, canApprove, now, busy, onApprove
  * (REG-624, parity Q-04) No hard lock: a quote the client has — sent, confirmed or signed — still edits, and says so. The banner names what
  * the client has and offers Revise, which keeps that version whole and starts the next one.
  */
-export function SentBanner({ status, version, at, confirmedBy, now, onRevise, validityEnded = null, onMove, variation = false, signedTotal = null, opened = null, markedBy = null }: { status: 'Sent to Client' | 'Confirmed' | 'Signed'; version: number; at: number | null; confirmedBy: string | null; now: number; onRevise: () => void; /** (REG-625, parity Q-29) the Valid until that has passed, while the client still has it — said, never blocked */ validityEnded?: string | null
+export function SentBanner({ status, version, r = false, at, confirmedBy, now, onRevise, validityEnded = null, onMove, variation = false, signedTotal = null, opened = null, markedBy = null, closed = null }: { status: 'Sent to Client' | 'Confirmed' | 'Signed'; version: number; /** (UAT round 2026-11-01, wave A — item 5) the version's name is R1 / R2 when the quote's number carries the studio's revision suffix */ r?: boolean; at: number | null; confirmedBy: string | null; now: number; onRevise: () => void; /** (REG-625, parity Q-29) the Valid until that has passed, while the client still has it — said, never blocked */ validityEnded?: string | null
   /** (fix-D, D-24 · REG-1055) a variation order is named as one, and approved (its Confirmed) */
   variation?: boolean
   /** (UX audit Q1) The lead is still before Quote Sent: its next stage, as the banner's own action (the Move stage window, this quote picked). */
@@ -62,7 +76,9 @@ export function SentBanner({ status, version, at, confirmedBy, now, onRevise, va
   /** (pending modules S04 — 1.0's view count) the client opened it on their link since it went out: the last time, and how many times */
   opened?: { at: number; count: number } | null
   /** (S44F — NB-04) Confirmed by hand from a status menu: the member who marked it, as a variation order's record says */
-  markedBy?: string | null }) {
+  markedBy?: string | null
+  /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it went out */
+  closed?: { number: string; word: string; at: number } | null }) {
   /* (fix-G, G-13) a date reads "on 9 Sep ’26" — never "version 1 9 Sep" */
   const said = at ? ago(at, now) : ''
   const when = at ? (/ago$|^just now$/.test(said) ? ` ${said}` : ` on ${said}`) : ''
@@ -70,16 +86,17 @@ export function SentBanner({ status, version, at, confirmedBy, now, onRevise, va
   /* (pending modules S04) "they opened it" — the follow-up cue, as the contract's banner says it (REG-633) */
   const seen = opened ? <>, <b data-testid="quote-opened">opened {ago(opened.at, now)}{opened.count > 1 ? ` (${opened.count} times)` : ''}</b></> : null
   const text = status === 'Sent to Client'
-    ? <>Sent to the client{when}{seen} — they have version {version}. Edits here change what they see on their link; to change the {noun} and keep what they saw, revise it.</>
+    ? <>Sent to the client{when}{seen} — they have {versionPhrase(version, r)}. Edits here change what they see on their link; to change the {noun} and keep what they saw, revise it.</>
     : status === 'Confirmed' && markedBy
-      ? <>Marked {variation ? 'approved' : 'confirmed'} by <b data-testid="marked-by">{markedBy}</b>{when} — version {version}. To change it, revise — this version stays as it was {variation ? 'approved' : 'confirmed'}.</>
+      ? <>Marked {variation ? 'approved' : 'confirmed'} by <b data-testid="marked-by">{markedBy}</b>{when} — {versionPhrase(version, r)}. To change it, revise — this version stays as it was {variation ? 'approved' : 'confirmed'}.</>
     : status === 'Confirmed'
-      ? <><b>{confirmedBy ?? 'The client'}</b> {variation ? 'approved' : 'confirmed'} version {version}{when}. To change it, revise — this version stays as they {variation ? 'approved' : 'confirmed'} it.</>
-      : <>Signed{when} — version {version} is the agreed quote. To change it, revise — this version stays as signed.</>
+      ? <><b>{confirmedBy ?? 'The client'}</b> {variation ? 'approved' : 'confirmed'} {versionPhrase(version, r)}{when}. To change it, revise — this version stays as they {variation ? 'approved' : 'confirmed'} it.</>
+      : <>Signed{when} — {versionPhrase(version, r)} is the agreed quote. To change it, revise — this version stays as signed.</>
   return (
     <div className={styles.banner} role="status" data-testid="sent-banner" data-tone="sent">
       <span className={styles.bannerIcon}><Icon name={status === 'Signed' ? 'lock' : status === 'Confirmed' ? 'task_alt' : 'send'} size={20} weight={300} /></span>
       <span className={styles.bannerText}>{text}{validityEnded ? <> <b data-testid="validity-ended">The price was valid until {validityEnded}.</b> Change Valid until if it still stands.</> : null}
+        {closed && status === 'Sent to Client' ? <> <b data-testid="link-closed">Its link is closed</b> — {closed.number} was {closed.word} {((x) => (/ago$|^just now$/.test(x) ? x : `on ${x}`))(ago(closed.at, now))}; the client sees a notice. Send it again to open it.</> : null}   {/* (rows 514 · 515, invented copy) */}
         {signedTotal ? <> <b data-testid="signed-total">The client signed for {signedTotal}</b> — edits here don’t change the contract; a change after signing is a variation order.</> : null}</span>
       <span className={styles.bannerActions}>
         <Button variant="secondary" appearance="outlined" onPress={onRevise}>Revise — new version</Button>

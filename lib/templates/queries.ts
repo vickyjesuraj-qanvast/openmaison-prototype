@@ -5,11 +5,12 @@ import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility
 import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { leadAssignees, leads, members, projects, quoteItems, quotePayments, quoteTemplateVersions, quoteTemplates, quoteTextTemplates, quoteVersions, quotes, settings, type Member, type Quote, type QuoteItem, type QuotePayment, type QuoteTemplate } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
-import { fetchQuoteRules, fetchStudio, fetchTemplateApproval, fetchTradeNotes, fetchTrades, isApprover } from '@/lib/settings/queries'
+import { fetchQuoteRules, fetchStudio, fetchTemplateApproval, fetchTradeNotes, fetchTrades, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655)
 import type { TemplateApproval } from '@/lib/settings/types'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'
 import type { PaymentSplit } from '@/lib/quotes/payments'
-import { isPaper, parseDefaults, parseDesign, isTemplateStatus, type BrandKit, type StudioDetails, type TemplateDefaults, type TemplateDesign, type TemplateRecord, type TemplateSummary, type TemplateVersion } from './model'
+import { changeMarkOf, isPaper, parseDefaults, parseDesign, isTemplateStatus, type BrandKit, type ItemsBlock, type StudioDetails, type TemplateDefaults, type TemplateDesign, type TemplateRecord, type TemplateSummary, type TemplateVersion } from './model'
 import { BRAND_KEY, DEFAULT_BRAND_SETTING, parseBrandSetting, type BrandSetting } from './brand'
 import { presetByKey } from './presets'
 import { clientViewFromDesign, parseClientView, type ClientView } from './client-view'
@@ -27,7 +28,7 @@ export async function pickerExtras(): Promise<PickerExtras> {
 }
 import { readiness, type Readiness } from './readiness'
 import { pickerTemplates, type PickerData } from './picker'
-import { changeSummary, diffChain, diffPayments, diffQuoteItems, paymentChain, paymentsForDiff, summaryText, versionState, withRemoved, type DiffPayment, type SummaryState } from '@/lib/quotes/diff'
+import { changeSummary, diffChain, diffPayments, diffQuoteItems, paymentChain, paymentsForDiff, summaryText, usesRNames, versionState, withRemoved, type DiffPayment, type SummaryState } from '@/lib/quotes/diff'
 import { fetchQuoteContract } from '@/lib/quotes/contract-link'
 import { fetchFolders } from '@/lib/company/folders'
 import { fetchFontFaces } from '@/lib/company/studio-fonts'
@@ -88,7 +89,7 @@ export async function fetchTemplates(): Promise<TemplatesData> {
   const templates = all.filter((t) => !t.deletedAt)
   const deleted = all.filter((t) => !!t.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))
   const me = team.find((m) => m.id === viewer.id) ?? null   // (pending modules S31) the sample is prepared by who looks at it (another studio's)
-  return { approval, canRun: viewer.role === 'Owner' || viewer.role === 'Admin', templates, deleted, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me), now: Date.now() }
+  return { approval, canRun: viewer.role === 'Owner' || viewer.role === 'Admin', templates, deleted, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), now: Date.now() }
 }
 
 export async function fetchTemplate(id: string): Promise<TemplateRecord | null> {
@@ -119,6 +120,8 @@ export async function fetchTemplate(id: string): Promise<TemplateRecord | null> 
 
 export type QuotePick = { id: string; number: string; title: string; leadName: string; status: string }
 export type TemplateEditorData = {
+  /** (UAT round 2026-11-01, wave C — item 1) the studio's Two grades rule, while on — the Quote settings tab offers *Offer two grades* */
+  twoGrades?: { names: [string, string]; noun: string; trades: string[] } | null
   template: TemplateRecord
   brand: BrandKit
   studio: StudioDetails
@@ -155,9 +158,11 @@ export async function fetchTemplateEditor(id: string): Promise<TemplateEditorDat
   ])
   const splits = await fetchPaymentSplits()   // (REG-538) the Payment schedule select reads the library
   const me = team.find((m) => m.isYou) ?? null
+  const twoRule = await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
   return {
+    twoGrades: twoRule.on ? { names: twoRule.names, noun: twoRule.noun, trades: twoRule.trades } : null,
     approval, canApprove: await isApprover(me?.id, me?.role),   // (REG-590) the backup approver counts
-    template, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me), quotes: recent, textTemplates: texts,
+    template, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), quotes: recent, textTemplates: texts,
     paymentPresets: splits.map((p) => ({ key: p.id, label: p.name })), paymentSplits: splits, trades: trades.trades, me: me ? { id: me.id, name: me.name, role: me.role } : null, now: Date.now(),
   }
 }
@@ -216,8 +221,9 @@ export async function fetchQuoteDocData(quoteId: string, version?: number): Prom
     fetchBrand(),
     db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, quote.leadId)),   // (REG-618, parity Q-25)
   ])
-  const lead = leadRows[0]
-  if (!lead) return null
+  const lead0 = leadRows[0]
+  if (!lead0) return null
+  const lead = { ...lead0, commercial: isCommercialType(lead0.propertyType, (await fetchPropertyTypes()).types) }   // (UAT round 2026-11-02, row 655) the company prints while the studio calls its type commercial
   const teamIds = assignees.map((a) => a.memberId)
   const signer = quote.status === 'Signed' ? (await fetchQuoteContract(quoteId))?.signer ?? null : null   // (REG-632, contracts parity Q-09)
   /* (fix-D, D-08 · G-12) a variation order prints the contract it changes */
@@ -229,7 +235,11 @@ export async function fetchQuoteDocData(quoteId: string, version?: number): Prom
     const snap = row ? reviveSnapshot(row.snapshotJson) : null
     if (snap) return docDataFromRecords({ quote: snap.quote, lead, studio: brand.details, members: team, items: snap.items, payments: snap.payments, teamIds, variationOf, variationPaper })
   }
-  return docDataFromRecords({ quote, lead, studio: brand.details, members: team, items: liveItems, payments: livePayments, teamIds, signer, variationOf, variationPaper })
+  /* (UAT round 2026-11-01, rows 621 · 623) the studio's half: its line waits while it signs after the client; countersigned, the kept mark */
+  const { fetchCountersignRule, quotePaperCountersign, sweepCountersignDue } = await import('@/lib/contracts/countersign-server')
+  const fresh = (await sweepCountersignDue()) ? (await db.select().from(quotes).where(eq(quotes.id, quoteId)).limit(1))[0] ?? quote : quote
+  const countersign = quotePaperCountersign(fresh, await fetchCountersignRule(), brand.details, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null))
+  return docDataFromRecords({ quote: fresh, lead, studio: brand.details, members: team, items: liveItems, payments: livePayments, teamIds, signer, variationOf, variationPaper, countersign })
 }
 
 export type QuotePreviewData = {
@@ -264,7 +274,7 @@ export type QuotePreviewData = {
 const diffPaymentsOf = (rows: QuotePayment[], totalMinor: number): DiffPayment[] => paymentsForDiff(rows, totalMinor)
 /** (S44F — NB-02 (b)) A version as the change summary reads it. */
 const summaryStateOf = (version: number, q: Quote, items: QuoteItem[], payments: QuotePayment[]): SummaryState =>
-  versionState(version, items, payments, { totalMinor: q.amountMinor, additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discountsJson })
+  versionState(version, items, payments, { totalMinor: q.amountMinor, additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discountsJson, gradesJson: q.gradesJson ?? null, gradePick: q.gradePick ?? null })   // (wave C — item 1) the summary names the grades
 
 /** The quote as its client sees it (REG-490): the template's design at the quote's pinned version, the client view on top — or (REG-565) a kept earlier version, read-only. */
 /** (S44F — NB-02 (c)) `against` — a kept version to compare the one shown with (`?against=m`): the marks against it, read-only. */
@@ -356,15 +366,21 @@ export async function fetchQuotePreview(quoteId: string, version?: number, again
     template = { id: row.id, name: row.name, version: printed.templateVersion ?? row.version, latest: row.version, design, defaults, isDefault: row.isDefault, deleted: !!row.deletedAt }
   }
   const design = template?.design ?? fallbackDesign()
+  /* (UAT round 2026-11-01, wave A — item 5) A template that marks changes with revision numbers prints the revisions at the top: each one's day
+     and the words typed when it was revised (`quote_versions.note`, kept with the version it moved on from) — set only for that look, so a
+     client page never receives words its print doesn't show */
+  if (changeMarkOf(design.blocks.find((b): b is ItemsBlock => b.kind === 'items' && !b.hidden)) === 'numbers' && vs.length) {
+    data.revisions = vs.filter((r) => r.version < shownVersion).map((r) => ({ version: r.version + 1, at: r.createdAt.getTime(), note: r.note?.trim() || null }))
+  }
   /* (REG-538) Terms / Notes visibility belongs to the quote's own switches (the editor's "Show in client view"): both the base and the view read them, so the panel never disagrees with the editor. */
   const baseView = { ...clientViewFromDesign(design), terms: printed.termsVisible, notes: printed.notesVisible }
   const voProject = quote.kind === 'variation' && quote.projectId ? (await db.select({ id: projects.id, name: projects.name }).from(projects).where(eq(projects.id, quote.projectId)).limit(1))[0] ?? null : null   // (fix-D, D-44)
   const view = { ...parseClientView(printed.clientViewJson, baseView), terms: printed.termsVisible, notes: printed.notesVisible }
-  const summary = summaryInputs ? summaryText(changeSummary(summaryInputs[0], summaryInputs[1], { client: { prices: view.amounts === 'lines', schedule: view.paymentSchedule } }), { limit: 6 }) : null   // (S44F — NB-02 (b))
+  const summary = summaryInputs ? summaryText(changeSummary(summaryInputs[0], summaryInputs[1], { client: { prices: view.amounts === 'lines', schedule: view.paymentSchedule } }), { limit: 6, r: usesRNames(quote.number, quote.version) }) : null   // (S44F — NB-02 (b)) · (UAT round 2026-11-01 — item 5) "What changed in R2"
   return {
     quote: { id: quote.id, number: quote.number, title: quote.title, status: kept ? kept.status : quote.status, leadId: quote.leadId, leadName: leadRows[0]?.name ?? '', templateId: quote.templateId, templateVersion: quote.templateVersion, visibility: quote.visibility, version: quote.version, confirmedAt: quote.confirmedAt ? quote.confirmedAt.getTime() : null, confirmedBy: quote.confirmedBy ?? null, kind: quote.kind, amountMinor: quote.amountMinor, project: voProject, confirmToken: quote.confirmToken },
     kept, changes, chain: chainCounts, compare, summary,
-    data, template, templates: all.map((t) => ({ id: t.id, name: t.name, version: t.version, isDefault: t.isDefault })), picker: { ...(await pickerExtras()), templates: pickerTemplates(all), brand: brand.kit, sample: sampleFor(brand.details) }, brand: brand.kit, baseView, view, readiness: readiness(data, design, view), now: Date.now(),
+    data, template, templates: all.map((t) => ({ id: t.id, name: t.name, version: t.version, isDefault: t.isDefault })), picker: { ...(await pickerExtras()), templates: pickerTemplates(all), brand: brand.kit, sample: sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()) }, brand: brand.kit, baseView, view, readiness: readiness(data, design, view), now: Date.now(),
   }
 }
 
@@ -392,7 +408,7 @@ export async function fetchQuoteTemplateState(quote: { templateId: string | null
       if (!rows.some((t) => t.id === row.id)) list.push({ id: row.id, name: row.name, version: row.version, isDefault: row.isDefault, status: row.status })
     }
   }
-  return { templates: list, current, picker: { ...(await pickerExtras()), templates: pickerTemplates(rows), brand: brand.kit, sample: sampleFor(brand.details) } }
+  return { templates: list, current, picker: { ...(await pickerExtras()), templates: pickerTemplates(rows), brand: brand.kit, sample: sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()) } }
 }
 
 /** (REG-501) Templates awaiting an Owner's approval — the rail's Company badge and the panel's "n awaiting". */

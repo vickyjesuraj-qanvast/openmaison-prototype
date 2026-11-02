@@ -7,3 +7,9 @@
 @media (hover: hover) { .lineHead:hover { color: var(--om-color-primary-default); } }
 .lineHead:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
 .empty { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+/* (UAT round 2026-11-01, row 512) the task a comment became: one quiet link line under its words — the house link's ink, 14 on touch (REG-2670) */
+.task { display: inline-flex; align-items: center; gap: var(--om-spacing-1); max-width: 100%; min-height: 24px; font: var(--om-type-body-s); color: var(--om-color-primary-default); text-decoration: none; }
+.taskText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .task:hover .taskText { text-decoration: underline; } }
+.task:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) { .task { min-height: 44px; font: var(--om-type-body-m); } }

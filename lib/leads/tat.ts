@@ -7,12 +7,14 @@
  * calendar days in words, "12 days" — never 1.0's "12d" — so a lead's Response time and its report never disagree.
  */
 import { BLANK } from './row-text'
-import { calendarDaysBetween, durationWords } from '@/lib/format'
+import { calendarDaysBetween, durationWords, fieldDateWords, inputDate } from '@/lib/format'
 
 export type LeadFacts = {
   id: string; name: string; stage: string
   createdAt: number; assignedAt: number | null; assigneeIds: string[]
   outreachAt: number | null; outreachBy: string | null; wonAt: number | null
+  /** (UAT round 2026-11-02, row 608) what Reports › Leads' Filters narrow by, besides the members: the lead's source and property type */
+  source?: string; propertyType?: string | null
 }
 export type LegKey = 'assignment' | 'outreach' | 'won'
 export const LEGS: { key: LegKey; label: string }[] = [
@@ -34,6 +36,31 @@ export function readRange(v: string | null | undefined): Range {
   return n === 30 || n === 90 || n === 365 ? n : DEFAULT_RANGE
 }
 export const rangeParam = (r: Range): string => (r === null ? 'all' : String(r))
+/* (UAT round 2026-11-02 — row 597, a custom period) */
+/** A custom span: the start of its first day to the end of its last (local time). */
+export type Span = { from: number; to: number }
+/** What a report reads its leads by: a rolling range (the chips) or a span of whole days (Custom). */
+export type Period = Range | Span
+export const isSpan = (p: Period): p is Span => p !== null && typeof p === 'object'
+
+/** The leads a period holds — added on or after its start (and, for a span, by the end of its last day). */
+export function periodBounds(p: Period, now: number): { lo: number | null; hi: number | null } {
+  if (isSpan(p)) return { lo: p.from, hi: p.to }
+  return p === null ? { lo: null, hi: null } : { lo: now - p * DAY, hi: null }
+}
+export const inPeriod = (t: number, p: Period, now: number): boolean => { const { lo, hi } = periodBounds(p, now); return (lo === null || t >= lo) && (hi === null || t <= hi) }
+/** The equal span just before — Response time's "vs prior" (none for all time). */
+export function priorBounds(p: Period, now: number): { lo: number; hi: number } | null {
+  if (isSpan(p)) { const len = p.to - p.from + 1; return { lo: p.from - len, hi: p.from - 1 } }
+  return p === null ? null : { lo: now - 2 * p * DAY, hi: now - p * DAY - 1 }
+}
+/** How long a period runs, in days — what picks weeks or months for Over time. */
+export const periodDays = (p: Period, now: number, first: number): number => (isSpan(p) ? Math.round((p.to - p.from) / DAY) + 1 : p === null ? Math.round((now - first) / DAY) : p)
+/** "Last 90 days" · "1 Sep 2026 – 15 Oct 2026" — the export's head and Maison AI's sentence. */
+export const periodLabel = (p: Period): string => (isSpan(p) ? `${fieldDateWords(inputDate(new Date(p.from)))} – ${fieldDateWords(inputDate(new Date(p.to)))}` : rangeLabel(p))
+/** "last 90 days" · "from 1 Sep 2026 to 15 Oct 2026" — inside a sentence ("leads added from … to …"). */
+export const periodWords = (p: Period): string => (isSpan(p) ? `from ${fieldDateWords(inputDate(new Date(p.from)))} to ${fieldDateWords(inputDate(new Date(p.to)))}` : rangeLabel(p).toLowerCase())
+
 /** (pending modules S45A · REG-708 · REG-817) What Response time drew on the range it opens on — each leg's change against the span before, the
     awaiting chips and the members' rows — so its ghost (components/leads/insights/insights-ghost.tsx) draws the same, as Studio health's does. */
 export const INSIGHTS_SHAPE = {
@@ -72,15 +99,17 @@ export type StageStat = { median: number | null; mean: number | null; count: num
 export type MemberRow = { id: string; name: string; role: string; color: string; leads: number; outreachMedian: number | null; outreachMean: number | null; outreachCount: number; wonMedian: number | null; wonMean: number | null; won: number; awaitingOutreach: number }
 /** (parity P-33) A lead behind "awaiting assignment" — what Maison AI lists when asked. */
 export type WaitingLead = { id: string; name: string; stage: string; createdAt: number }
-export type Report = { days: Range; inRange: number; legs: Record<LegKey, StageStat>; awaitingAssignment: number; awaitingOutreach: number; unassigned: WaitingLead[]; members: MemberRow[] }
+export type Report = { days: Period; inRange: number; legs: Record<LegKey, StageStat>; awaitingAssignment: number; awaitingOutreach: number; unassigned: WaitingLead[]; members: MemberRow[] }
 const isOpen = (stage: string) => stage !== 'Won' && stage !== 'Lost'
 const stat = (facts: LeadFacts[], leg: LegKey) => { const xs = facts.map((f) => legMs(f, leg)).filter((x): x is number => x !== null); return { median: median(xs), mean: mean(xs), count: xs.length } }
 
-/** The report for one range: the window is on the lead's created date, the prior window is the equal span before it (none for all time). */
-export function insightsReport(all: LeadFacts[], team: { id: string; name: string; role: string; color: string }[], now: number, days: Range): Report {
-  const span = days === null ? null : days * DAY
-  const cur = span === null ? all : all.filter((f) => f.createdAt >= now - span)
-  const prior = span === null ? [] : all.filter((f) => f.createdAt >= now - 2 * span && f.createdAt < now - span)
+/** The report for one range: the window is on the lead's created date, the prior window is the equal span before it (none for all time).
+    (UAT round 2026-11-02, row 597) …or a custom span of days, its prior the same number of days before it. */
+export function insightsReport(all: LeadFacts[], team: { id: string; name: string; role: string; color: string; /** (row 473) still with the studio — listed even with nothing in the range */ active?: boolean }[], now: number, days: Period): Report {
+  const cur = all.filter((f) => inPeriod(f.createdAt, days, now))
+  const before = priorBounds(days, now)
+  const prior = before ? all.filter((f) => f.createdAt >= before.lo && f.createdAt <= before.hi) : []
+  const span = before
   const legs = {} as Record<LegKey, StageStat>
   for (const { key } of LEGS) {
     const a = stat(cur, key), b = span === null ? null : stat(prior, key)
@@ -97,7 +126,9 @@ export function insightsReport(all: LeadFacts[], team: { id: string; name: strin
     const reached = cur.filter((f) => f.outreachBy === m.id)
     const o = stat(reached, 'outreach'), w = stat(reached, 'won')
     return { id: m.id, name: m.name, role: m.role, color: m.color, leads: mine.length, outreachMedian: o.median, outreachMean: o.mean, outreachCount: o.count, wonMedian: w.median, wonMean: w.mean, won: reached.filter((f) => f.wonAt !== null).length, awaitingOutreach: mine.filter((f) => isOpen(f.stage) && f.outreachAt === null).length }
-  }).filter((r) => r.leads > 0 || r.outreachCount > 0 || r.won > 0).sort((a, b) => b.leads - a.leads || a.name.localeCompare(b.name))
+  }).filter((r, i) => team[i]?.active !== false || r.leads > 0 || r.outreachCount > 0 || r.won > 0).sort((a, b) => b.leads - a.leads || a.name.localeCompare(b.name))
+  /* (UAT round 2026-11-02, row 473 — Urban Home: "It also lists only the 2 test accounts, not the real team. Even if data is 0 for the team, IMO it
+     should list all names") every active member is a row, zeros shown, the busiest first; a member who has left shows only with figures */
   return { days, inRange: cur.length, legs, awaitingAssignment, awaitingOutreach, unassigned, members }
 }
 
@@ -146,12 +177,12 @@ export function responseLine(r: ResponseTime, stage?: string): string {
 /* ── (parity Q-20) The house Export, as Finance's reports have it: the page's numbers as one sheet (Finance's `reportSheet` shape) ── */
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 /** Reports › Leads as rows: the three legs, what waits, By team member — the screen's own words and figures. */
-export function insightsSheet(r: Report): { head: string[]; body: string[][] } {
+export function insightsSheet(r: Report, /** (UAT round 2026-11-02, row 608) what the Filters narrowed to, as its second head line */ filters = ''): { head: string[]; body: string[][] } {
   const body: string[][] = [['Turnaround'], ['Leg', 'Median', 'Average', 'Leads']]
   for (const { key, label } of LEGS) { const s = r.legs[key]; body.push([label, durationWords(s.median), durationWords(s.mean), String(s.count)]) }
   /* (the calm UI build 2026-10-27 — audit 5-09) the export says what the screen says */
   body.push([], ['Waiting now'], ['Leads waiting for a member', String(r.awaitingAssignment)], ['Not contacted yet', String(r.awaitingOutreach)])
   body.push([], ['By member'], ['Member', 'Role', 'Leads', 'Time to first contact', 'Average', 'First contact to Won', 'Average', 'Won', 'Not contacted yet'])
   for (const m of r.members) body.push([m.name, m.role, String(m.leads), durationWords(m.outreachMedian), durationWords(m.outreachMean), durationWords(m.wonMedian), durationWords(m.wonMean), String(m.won), m.awaitingOutreach ? String(m.awaitingOutreach) : BLANK])
-  return { head: [`Leads · ${rangeLabel(r.days)} · ${plural(r.inRange, 'lead')} in range`], body }
+  return { head: [`Leads · ${periodLabel(r.days)} · ${plural(r.inRange, 'lead')} in range`, ...(filters ? [filters] : [])], body }
 }

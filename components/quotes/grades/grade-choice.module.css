@@ -1,0 +1,8 @@
+/* (UAT round 2026-11-01, wave C — item 1) The grade choice: the drawing's heading and its line, then the two radio cards; each card's grand total
+   at the end of its title row (the house ChoiceCard's badge slot), figures in tabular numbers. */
+.choice { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.head { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.title { margin: 0; font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); }
+.help { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.cards { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.amount { margin-left: auto; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; }

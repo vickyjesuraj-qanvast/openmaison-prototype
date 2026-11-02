@@ -22,8 +22,9 @@ export function quoteStatusLabel(status: string): string {
 
 /** (The calm UI build 2026-10-27, T-01 · W-428) The Quotes lists' to-do chips on screen — "2 approvals" (the approvals' one word), "With client · 3"
     (the status's word), "Expiring this week · 1". Display only: the chips' keys and what each counts stay `QUOTE_TODOS`' (lib/leads/quote-filters.ts). */
-export const QUOTE_TODO_LABEL: Record<'approval' | 'waiting' | 'expiring', (n: number) => string> = {
+export const QUOTE_TODO_LABEL: Record<'approval' | 'waiting' | 'expiring' | 'countersign', (n: number) => string> = {
   approval: (n) => `${n} ${n === 1 ? 'approval' : 'approvals'}`,
   waiting: (n) => `With client · ${n}`,
   expiring: (n) => `Expiring this week · ${n}`,
+  countersign: (n) => `To countersign · ${n}`,   // (UAT round 2026-11-01, rows 621 · 623) the chip's own words — a to-do, never a status
 }

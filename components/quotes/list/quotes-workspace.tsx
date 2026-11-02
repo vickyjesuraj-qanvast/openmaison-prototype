@@ -45,6 +45,7 @@ import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
 import { firstName } from '@/lib/contracts/model'
 import styles from './quotes-workspace.module.css'
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
+import { useQuoteDownloads } from './use-quote-downloads'   // (UAT round 2026-11-01, row 612)
 
 /**
  * Tools › Quotes (REG-422; owner 2026-09-11: the Quotes tile "lands on a studio-wide list … with Create Quote + Client
@@ -81,20 +82,23 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
   /* (UX audit Q4 · Q5) The to-do chips — waiting for my approval (an approver's), waiting on the client, expiring this week; a chip whose count
      falls to nothing lets its narrowing go (render-phase adjust). */
   const [quick, setQuick] = useState<QuoteQuick>(() => (todo === 'approval' || todo === 'waiting' || todo === 'expiring' ? todo : ''))
-  const todoCounts = useMemo(() => quoteTodoCounts(quotes, now, data.canApprove && approval === 'required'), [quotes, now, data.canApprove, approval])
+  /* (UAT round 2026-11-01, item 7) the chip counts what waits on this viewer — a quote sent to a member is theirs alone (`waitsOn`) */
+  const approvalViewer = useMemo(() => (approval === 'required' ? { id: data.viewer.id, approver: data.canApprove } : null), [approval, data.viewer.id, data.canApprove])
+  const todoCounts = useMemo(() => quoteTodoCounts(quotes, now, approvalViewer ?? false), [quotes, now, approvalViewer])
   /* (responsive audit 2026-10-23, W6 — W5-33) the to-do pills this list opened with — its ghost draws them next time (components/leads/detail/tab-ghosts.tsx) */
   useRememberShape('tools.quotes.approval', todoCounts.approval > 0)
   useRememberShape('tools.quotes.waiting', todoCounts.waiting > 0)
   useRememberShape('tools.quotes.expiring', todoCounts.expiring > 0)
+  useRememberShape('tools.quotes.countersign', todoCounts.countersign > 0)   // (UAT round 2026-11-01, rows 621 · 623)
   if (quick && todoCounts[quick] === 0) setQuick('')
   /* (pending modules S04) the heads' own order — one sort with Filters' */
   const [headSort, setHeadSort] = useState<QuoteHeadSort>(null)
   const onSort = (key: QuoteSortKey) => { setHeadSort((h) => nextQuoteHeadSort(h, key)); setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) }
   const visible = useMemo(() => {
-    const base = applyQuoteFilters((templateFilter ? quotes.filter((x) => x.templateId === templateFilter.id) : quotes).filter((x) => quickMatch(x, quick, now)), filters, now)
+    const base = applyQuoteFilters((templateFilter ? quotes.filter((x) => x.templateId === templateFilter.id) : quotes).filter((x) => quickMatch(x, quick, now, approvalViewer)), filters, now)
     const q = query.trim().toLowerCase()
     return sortQuotesByHead(q ? base.filter((x) => searchQuotes([x], query).length > 0 || (nameOf.get(x.id) ?? '').toLowerCase().includes(q)) : base, headSort)
-  }, [quotes, filters, query, now, nameOf, templateFilter, quick, headSort])
+  }, [quotes, filters, query, now, nameOf, templateFilter, quick, headSort, approvalViewer])
   const nothingMatches = quotes.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || quick !== '')
   const visibleIds = useMemo(() => new Set(visible.map((q) => q.id)), [visible])
   if ([...selected].some((id) => !visibleIds.has(id))) setSelected(new Set([...selected].filter((id) => visibleIds.has(id))))
@@ -130,6 +134,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
   const statusChange = useQuoteStatus()
   const onStatus = (quote: Quote, status: QuoteStatus) => statusChange.change(quote, status)
   const contract = useContractFromQuote('/quotes')   /* (UX audit C6) the row's Create contract; the contract's close comes back here */
+  const downloads = useQuoteDownloads('/quotes')   /* (UAT round 2026-11-01, row 612) Download as PDF · Download as Excel from the row */
   const openDue = (quote: Quote, anchor: HTMLElement) => { dueAnchor.current = anchor; setDueFor((d) => (d?.el === anchor ? null : { quoteId: quote.id, el: anchor })) }
   /* (REG-625, parity Q-27 · Q-28) Deleted Quotes across the studio, and who may delete. */
   const [deletedOpen, setDeletedOpen] = useState(false)
@@ -140,7 +145,10 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
   /* (sweep S1) a soft delete answers with Undo (REG-502), and a failure names what failed */
   const removeQuotes = (ids: string[]) => { void run(ids.length > 1 ? 'delete the quotes' : 'delete the quote', async () => { const r = await deleteQuotes(ids); if (!('deleted' in r)) throw new Error(r.error); snackbar(r.deleted ? { message: deletedLine(r), actionLabel: 'Undo', onAction: () => { void restoreQuotes(ids).then(() => router.refresh(), () => snackbar({ message: 'Couldn’t restore — please try again' })) } } : { message: deletedLine(r) }) }, undefined, { refresh: true }) }
   const rowMenu = (quote: Quote, action: QuoteRowAction) => {
-    if (action === 'share' || action === 'pdf' || action === 'print') {
+    /* (UAT round 2026-11-01, row 612) PDF and Excel without opening the quote — the list stays where it is */
+    if (action === 'pdf') { downloads.pdf(quote); return }
+    if (action === 'excel') { downloads.excel(quote); return }
+    if (action === 'share' || action === 'print') {
       router.push(withFrom(`/quotes/${quote.id}/preview${action === 'share' ? '' : '?print=1'}`, '/quotes'))   /* (REG-625, E-117) */
       return
     }
@@ -189,7 +197,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
           ) : nothingMatches ? (
             <TabSearchEmpty noun="quotes" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_QUOTE_FILTERS); setQuick('') }} />
           ) : (
-            <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} quotes={visible} now={now} approval={approval} canApprove={data.canApprove} canDelete={mayDelete} selected={selected} onSelect={setSelected}
+            <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} quotes={visible} now={now} approval={approval} canApprove={data.canApprove} meId={data.viewer.id} canDelete={mayDelete} selected={selected} onSelect={setSelected}
                          sort={headSort} onSort={onSort}
                          onStatus={onStatus} onDue={openDue} onView={openQuote} onRowMenu={rowMenu}
                          clientOf={(q) => ({ name: nameOf.get(q.id) ?? '', href: withFrom(`/leads/${q.leadId}/quotes`, '/quotes') })} />
@@ -216,6 +224,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
                           onDraft={(brief, clientId) => { void run('draft the quote', async () => { const r = await createQuoteFromDraft({ leadId: clientId, brief }); if ('error' in r) return r; setCreateOpen(false); carrySnackbar(`/quotes/${r.id}`, 'Quote drafted by Maison AI'); router.push(withFrom(`/quotes/${r.id}`, '/quotes')); return r }, undefined, { guard: 'create' }) }} />   {/* (pending modules S04) */}
         {statusChange.dialog}
         {contract.dialog}
+        {downloads.dialog}
         <DeleteQuotesDialog open={!!deleting} count={deleting?.length ?? 1} onNo={() => setDeleting(null)}
                             onYes={() => { const ids = deleting; setDeleting(null); if (!ids) return; setSelected(new Set()); removeQuotes(ids) }} />
       </div>

@@ -29,6 +29,7 @@ export async function stampQuoteSeen(o: { token: string; via: 'confirm' | 'view'
   if (!q) return { ok: false }
   const shows = o.via === 'view' ? viewShows({ status: q.status, approval: await fetchQuoteApproval() }) : isConfirmable(q.status) || q.status === 'Signed' || !!q.confirmedAt
   if (!shows) return { ok: false }
+  if (await (await import('@/lib/quotes/confirm-close')).confirmClosure(q.id)) return { ok: false }   // (UAT round 2026-11-01, rows 514 · 515) a closed link shows nothing — nothing was seen · (wave A, answer 3) the view-only link's too
   const now = new Date()
   await db.update(quotes).set({ clientViewedAt: sql`coalesce(${quotes.clientViewedAt}, ${Math.floor(now.getTime() / 1000)})`, clientLastViewedAt: now, clientViewCount: sql`${quotes.clientViewCount} + 1` }).where(eq(quotes.id, q.id))
   return { ok: true }

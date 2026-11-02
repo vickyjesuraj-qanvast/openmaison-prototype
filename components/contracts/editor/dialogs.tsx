@@ -23,6 +23,9 @@ import { digitsOnly, inputDate, isSgPhone, parseInputDate, phoneTyped } from '@/
 import styles from './contract-editor.module.css'
 import { useSignCodeDemo } from '@/components/contracts/use-sign-code-demo'   // (S42 B-03)
 import { signCodeLine } from '@/lib/contracts/model'
+import { GradeChoice } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1)
+import { gradeName, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
+import type { PickAsk } from '@/lib/quotes/grade-pick-server'
 
 /* The contract editor's dialogs (REG-534): Send for signature (1.0's WhatsApp link, on our m 600 Dialog) · Mark as
    signed · Edit recipient · Save as template — and the Automation popover. */
@@ -196,25 +199,32 @@ export function SendFields({ children }: { children: React.ReactNode }) {
 /** Mark as signed: the date it was signed and, optionally, the signed copy (a PDF) — the Contracts tab's Signed Copy column. (pending modules
  *  S03) The copy itself is kept — in the lead's Files › Contract & VOs — and the contract opens it from then on; a file that isn't a PDF, or
  *  is over 8 MB, is refused under the box. The dialog closes once the host's save lands. */
-export function MarkSignedDialog({ open, onClose, today, onSave }: { open: boolean; onClose: () => void; today: Date; onSave: (o: { signedOn: number; fileName: string | null; file: PickedPdf | null }) => void | Promise<void> }) {
+export function MarkSignedDialog({ open, onClose, today, onSave, pick = null }: { open: boolean; onClose: () => void; today: Date; onSave: (o: { signedOn: number; fileName: string | null; file: PickedPdf | null; /** (UAT round 2026-11-01, wave C — item 1) */ grade?: GradeNo | null }) => void | Promise<void>
+  /** (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades and its client hasn't chosen (the server said so on the first
+      Mark as signed): the dialog asks which one they chose — required, never a default */
+  pick?: PickAsk | null }) {
   const [date, setDate] = useState(inputDate(today))
+  const [grade, setGrade] = useState<GradeNo | null>(null)
   const [file, setFile] = useState<PickedPdf | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const { uploading, start } = useUploadSim()
   const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) { setWasOpen(open); if (open) { setDate(inputDate(today)); setFile(null); setProblem(null); setSaving(false) } }
+  if (open !== wasOpen) { setWasOpen(open); if (open) { setDate(inputDate(today)); setFile(null); setProblem(null); setSaving(false); setGrade(null) } }
   const d = parseInputDate(date)
-  const pick = (f?: File) => { setProblem(null); if (!f) return; const read = readPickedPdf(f); start(() => { void read.then((r) => { if (isPdfRefusal(r)) setProblem(r.error); else setFile(r) }) }) }
-  const save = async () => { if (!d || saving) return; setSaving(true); try { await onSave({ signedOn: d.getTime(), fileName: file?.name ?? null, file }) } finally { setSaving(false) } }
+  const pickFile = (f?: File) => { setProblem(null); if (!f) return; const read = readPickedPdf(f); start(() => { void read.then((r) => { if (isPdfRefusal(r)) setProblem(r.error); else setFile(r) }) }) }
+  const save = async () => { if (!d || saving || (pick && !grade)) return; setSaving(true); try { await onSave({ signedOn: d.getTime(), fileName: file?.name ?? null, file, ...(pick && grade ? { grade } : {}) }) } finally { setSaving(false) } }
   return (
     <Dialog open={open} onClose={onClose} title="Mark as signed" size="form" width={600}
             subtitle="Signed on paper or elsewhere? Record when, and attach the signed copy if you have it."
-            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!d || saving || uploading} onPress={() => { void save() }}>{saving ? 'Saving…' : 'Mark as signed'}</Button></>}>
+            footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={!d || saving || uploading || (!!pick && !grade)} onPress={() => { void save() }} data-testid="mark-signed-save">{saving ? 'Saving…' : pick && grade ? `Mark as signed · ${gradeName(pick, grade)}` : 'Mark as signed'}</Button></>}>
       <div className={styles.signedFields}>
+        {/* (wave C — item 1) the grade the client chose, first — the quote it signs is that grade from now on */}
+        {pick ? <GradeChoice grades={{ names: pick.names, noun: pick.noun, amounts: pick.amounts }} value={grade} onChange={setGrade} heading={false} testId="mark-signed-grade" /> : null}
+        {pick && !grade ? <FieldError message={`Which grade did ${(pick.client.trim().split(/\s+/)[0] || 'the client')} choose? ${PICK_RULE}`} /> : null}
         <DateField label="Signed on" value={date} onChange={setDate} today={today} required />
         {file ? <FileTile name={file.name} thumb={file.thumb ?? '/figma-assets/file-pdf.svg'} onDelete={() => setFile(null)} /> : (
-          <Dropzone variant="compact" title={uploading ? 'Uploading…' : 'Attach the signed copy (optional)'} helper="PDF" accept="application/pdf" uploading={uploading} onPick={pick} label="Attach the signed copy" />
+          <Dropzone variant="compact" title={uploading ? 'Uploading…' : 'Attach the signed copy (optional)'} helper="PDF" accept="application/pdf" uploading={uploading} onPick={pickFile} label="Attach the signed copy" />
         )}
         <FieldError message={problem ?? undefined} />
       </div>

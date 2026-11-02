@@ -31,12 +31,13 @@ import { readMoveParams, type MoveStep } from '@/lib/leads/move-link'
 import { StageDropdown } from '@/components/leads/stage-dropdown'
 import { CREATE_EVENTS } from '@/components/leads/tasks/use-create-intent'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
+import { useTaskTick } from '@/components/leads/tasks/use-task-tick'   // (UAT round 2026-11-02 — row 388)
 import { OverviewTaskPanel } from '@/components/leads/detail/task-panel-host'
 import { pulseRow } from '@/components/leads/detail/pulse'
 import type { LeadTasksData } from '@/lib/leads/tasks'
 import { TasksPopover, type TasksPos } from '@/components/leads/tasks-popover'
 import { AiBrief } from '@/components/leads/detail/ai-brief'
-import { assignHint, assignableIds } from '@/lib/leads/assign-policy'
+import { MEMBERS_SAVED, assignHint, assignableIds } from '@/lib/leads/assign-policy'
 import { ActivityCard } from '@/components/leads/detail/activity-card'
 import { FilesCard } from '@/components/leads/detail/files-card'
 import { useFileUpload } from '@/components/leads/files/use-file-upload'   // (pending modules S05) the lead's one upload
@@ -58,7 +59,7 @@ import { suggestMember } from '@/lib/leads/suggest'
 import { ReturnDetailsModal } from '@/components/leads/return/return-details-modal'
 import { ReturnLeadWizard } from '@/components/leads/return/return-lead-wizard'
 import { createQuote } from '@/app/leads/quotes-actions'
-import { assignMembers, addTask, completeTask, countLiveSigningLinks, deleteLead, markLeadSeen, moveStage, quickMoveStage, resolveMoveHandoff, restoreLeads, setFollowUp, setTaskDue, undoStageMove, updateLead, updateStageDetails } from '@/app/leads/actions'
+import { assignMembers, addTask, countLiveSigningLinks, deleteLead, markLeadSeen, moveStage, quickMoveStage, resolveMoveHandoff, restoreLeads, setFollowUp, setTaskDue, undoStageMove, updateLead, updateStageDetails } from '@/app/leads/actions'
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { fetchAppealDraft, returnLead, undoReturn, type AppealDraft, type ReturnInput } from '@/app/leads/return-actions'
 import type { LeadFile } from '@/lib/db/schema'
@@ -131,6 +132,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   const snackbar = useSnackbar()
   const comingSoon = useComingSoon()
   const refresh = () => router.refresh()
+  const tick = useTaskTick({ refresh })   // (UAT round 2026-11-02 — row 388) MY TASKS and the Tasks popover tick with Undo, as the Tasks tab
   /* (pending modules S46C · H2) Opening the lead from anywhere — ⌘K, the bell, the Dashboard, a link — opens it: the listing's band and the Leads
      item's count clear as the listing's own press clears them (`markLeadSeen` stamps once and revalidates, so the rail's number follows). */
   const unseenId = lead.seenAt === null ? lead.id : null
@@ -542,11 +544,15 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
          (the stages card's own count), whether a member is on it, a Lost lead's recorded reason */
       name: clientFirst(lead.name), daysInStage: parked ? parked.days : (timeline.find((st) => st.state === 'current')?.days ?? null),
       owned: lead.assignees.length > 0, lostReason: parked?.stage === 'Lost' ? parked.reason : null,
+      /* (UAT round 2026-11-02 — row 436) what the brief may claim, from the record: a signed quote or contract (the Won step's own, or a quote the
+         client signed or confirmed), a quote at all, a meeting the Met step holds */
+      signed: (lead.stageData.wonQuoteTab === 'upload' ? !!lead.stageData.wonQuoteUploaded : !!lead.stageData.wonQuote) || quote?.status === 'Signed' || quote?.status === 'Confirmed',
+      quoteStarted: !!quote, meetingLogged: (lead.stageData.meetings?.length ?? 0) > 0,
       /* (S42E, E-11) a New lead already met (its last contact a held meeting): the brief says so and offers its next stage — and (S42G) a lead
          in Contacted whose meeting no Met log holds yet (a New lead moved on with its meeting as the first contact): Met follows, not "book the meet" */
       met: lead.stage === 'New' && lead.lastContact?.outcome === 'Meeting held' ? { at: lead.lastContact.at, where: lead.lastContact.channel, step: heldMeetingStep(lead, stageMovement) }
         : lead.stage === 'Contacted' && detail.heldMeeting ? { at: new Date(detail.heldMeeting.at), where: detail.heldMeeting.where, step: heldMeetingStep(lead, stageMovement) } : null }),   // (fix-A, A-26) the Won brief speaks of the project
-    [lead, questionnaire, detail.project, detail.heldMeeting, stageMovement, parked, timeline],
+    [lead, questionnaire, detail.project, detail.heldMeeting, stageMovement, parked, timeline, quote],
   )
   /* (parity P-33 · Q-02, the owner's pick 2026-10-08) Maison AI acts on the lead as it acts on a project: the brief's buttons and the FAB's
      suggestions resolve to `{ run | answer | propose }` (components/leads/detail/use-lead-maison.ts) — the page's own doors, answers from the
@@ -701,6 +707,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             portal={portal}   /* (REG-609) */
             teamChatHref={`/chat?open=${encodeURIComponent(`lead-team:${lead.id}`)}&from=${encodeURIComponent(`/leads/${lead.id}`)}`}   /* (pending modules S26) the lead's Team conversation — the project's once Won */
             customFields={customFields} customValues={customValues}   /* (REG-612) */
+            home={detail.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only */
             lead={lead}
             team={team}
             onEdit={() => setLeadForm({ mode: 'edit', lead })}
@@ -734,7 +741,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       <MyWorkCard
                         tasks={lead.tasks} now={now}
                         onCreate={(anchor) => openTasks(anchor)}
-                        onComplete={async (task) => { try { await completeTask(task.id); refresh() } catch { snackbar({ message: 'Couldn’t complete the task — please try again' }) } }}
+                        onComplete={(task) => { void tick(task.id, true) }}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab */
                         onOpenTask={(task) => openTaskPanel(task.id)}   /* (Dane's UAT 5.05) the task's panel over the Overview */
                         onOpenTab={() => goTab('tasks')}
                       />
@@ -844,7 +851,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
              answered back to it as a sentence and said in its foot, the step as typed; only a landed save closes it */
           onUpdate={async ({ stage, data }) => {
             try {
-              if (stage === 'New') { await assignMembers(lead.id, data.assignees); closeWizard(); snackbar({ message: 'Members saved' }) }   // (REG-334) New's details are its members
+              if (stage === 'New') { await assignMembers(lead.id, data.assignees); closeWizard(); snackbar({ message: MEMBERS_SAVED }) }   // (REG-334) New's details are its members
               else {
                 const r = await updateStageDetails({ leadId: lead.id, stage, data })
                 if ('error' in r) return couldnt('save the stage details', refusalOf(r.error))   // (S43B · F1-07) the server's own check
@@ -935,7 +942,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             refresh()
             /* (the calm UI build — 2-05) "Assign a member" stood for the next move: it follows now the lead has its member, as the phone chains it */
             if (then && memberIds.length > 0) requestStageChange(then, { ...lead, assignees: team.filter((m) => memberIds.includes(m.id)) })
-            else snackbar({ message: 'Members saved' })   // (the calm UI build — 2-34) the house's past tense
+            else snackbar({ message: MEMBERS_SAVED })   // (the calm UI build — 2-34) the house's past tense
           }, 'Couldn’t update the members — please try again')
         }}
         requireOne={lead.stage !== 'New'}
@@ -951,10 +958,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
           try { await addTask(lead.id, title); refresh(); return true }
           catch { snackbar({ message: 'Couldn’t add the task — please try again' }); return false }
         }}
-        onCompleteTask={async (_lead, task) => {
-          try { await completeTask(task.id); refresh(); return true }
-          catch { snackbar({ message: 'Couldn’t complete the task — please try again' }); return false }
-        }}
+        onToggleTask={(_lead, task, done) => tick(task.id, done)}   /* (UAT round 2026-11-02 — row 388) the tick toggles, with Undo */
         onSetDue={async (_lead, task, due) => {
           try { await setTaskDue(task.id, due); refresh(); return true }
           catch { snackbar({ message: 'Couldn’t set the due date — please try again' }); return false }

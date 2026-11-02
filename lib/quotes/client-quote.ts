@@ -3,7 +3,7 @@ import { and, eq, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { quotes } from '@/lib/db/schema'
 import { fallbackDesign, type QuotePreviewData } from '@/lib/templates/queries'
-import { docEntity, docTotals, type DocData, type DocItem } from '@/lib/templates/data'
+import { docEntity, docInGrade, docOffersTwo, docTotals, type DocData, type DocItem } from '@/lib/templates/data'
 import { pricedLineIds, printSums } from '@/lib/templates/item-sections'   // (S44F — NB-03)
 import type { BrandKit, TemplateDesign } from '@/lib/templates/model'
 import type { ClientView } from '@/lib/templates/client-view'
@@ -44,9 +44,16 @@ export type ClientQuote = {
 export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesign): DocData {
   const unseen = (i: DocItem) => i.visibility === 'hidden' && view.hiddenItems !== 'no-price'
   const t = docTotals({ ...doc, sums: undefined })
-  const sums: NonNullable<DocData['sums']> = { totals: { ...t, costMinor: 0, marginMinor: 0, marginPct: 0 }, print: printSums(design, doc, view) }
+  /* (UAT round 2026-11-01, wave C — item 1) two grades offered: the second grade's totals and sums too, worked out here — never its cost */
+  const two = docOffersTwo(doc)
+  const doc2 = two ? docInGrade({ ...doc, sums: undefined }, 2) : null
+  const t2 = doc2 ? docTotals(doc2) : null
+  const sums: NonNullable<DocData['sums']> = { totals: { ...t, costMinor: 0, marginMinor: 0, marginPct: 0 }, print: printSums(design, doc, view),
+    ...(doc2 && t2 ? { totals2: { ...t2, costMinor: 0, marginMinor: 0, marginPct: 0 }, print2: printSums(design, doc2, view) } : {}) }
   const priced = pricedLineIds(design, doc, view)
-  const noMoney = <T extends { unitPriceMinor: number; totalMinor: number }>(w: T | undefined, keep: boolean): T | undefined => (w && !keep ? { ...w, unitPriceMinor: 0, totalMinor: 0 } : w)
+  /* (UAT round 2026-11-01, QP1 — row 518) a line's photo reaches the client's page only while the print shows photos */
+  const photosPrint = view.photos && design.blocks.some((x) => x.kind === 'items' && !x.hidden && x.photos)
+  const noMoney = <T extends { unitPriceMinor: number; totalMinor: number; g2?: { unitPriceMinor: number; totalMinor: number } }>(w: T | undefined, keep: boolean): T | undefined => (w && !keep ? { ...w, unitPriceMinor: 0, totalMinor: 0, ...(w.g2 ? { g2: { unitPriceMinor: 0, totalMinor: 0 } } : {}) } : w)   // (wave C — item 1) its second grade's old figures too
   const printed = docEntity(doc)
   const entities = doc.studio.entities
     .filter((e, k) => k === 0 || e === printed)
@@ -56,25 +63,35 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
     /* (S44Q, triage §12.1) the Terms and Notes reach the client's browser through the house allowlist, as the print draws them */
     quote: { ...doc.quote, termsHtml: sanitizeRichHtml(doc.quote.termsHtml), notesHtml: sanitizeRichHtml(doc.quote.notesHtml) },
     studio: { ...doc.studio, entities },
-    items: doc.items.map((i): DocItem => {
+    /* (UAT round 2026-11-01 — item 3, REG-3913) a part never reaches a client page (the document leaves them out; this keeps it so whatever fed it) */
+    items: doc.items.filter((i) => i.kind !== 'part').map((i): DocItem => {
       const hide = unseen(i)
       const keep = priced.has(i.id)   // (S44F — NB-03) its price prints
       return {
         id: i.id, parentId: i.parentId, kind: i.kind, position: i.position, name: hide ? '' : i.name, description: hide ? null : i.description, qty: i.qty, unit: hide ? null : i.unit,
         costMinor: keep ? i.costMinor + i.markupMinor : 0, markupMinor: 0, discountPct: i.discountPct, gstPct: i.gstPct, room: i.room, category: i.category, section: i.section,
-        visibility: i.visibility, status: i.status, thumb: hide ? null : i.thumb, icon: hide ? null : i.icon, rebateMinor: 0, optional: i.optional, printAs: i.printAs, printAsText: hide ? null : i.printAsText,
+        visibility: i.visibility, status: i.status, thumb: hide || !photosPrint ? null : i.thumb, icon: hide ? null : i.icon, rebateMinor: 0, optional: i.optional, printAs: i.printAs, printAsText: hide ? null : i.printAsText,
         highlight: i.highlight, noNumber: i.noNumber, descriptionHtml: hide ? null : cleanRichHtml(i.descriptionHtml), printOneLine: i.printOneLine,   // (S44Q) the allowlist's markup only
         ...(i.change ? { change: i.change } : {}), ...(i.was && !hide ? { was: noMoney(i.was, keep) } : {}),
         ...(i.history && !hide ? { history: { ...i.history, ...(i.history.first ? { first: noMoney(i.history.first, keep) } : {}) } } : {}),   // (S44F — NB-01) every version's marks, their old figures only where the price prints
         ...(i.pricedAfter ? { pricedAfter: true } : {}), ...(i.nameHtml && !hide ? { nameHtml: i.nameHtml } : {}),   // (S44T — calls C1 · C2) estimates stay out of the client's total; a name's emphasis prints (allowlisted at print)
+        ...(i.qtyText && !hide ? { qtyText: i.qtyText } : {}),   // (UAT round 2026-11-01 — item 6a, package R6) the Client qty prints — nothing internal (the markup's rule, the supplier's GST) is copied
+        /* (item 3, row 419) a built-up line whose price prints: its total exactly as its parts make it (its price per unit is rounded for show) — never
+           what they cost, how many there are or what they are */
+        ...(i.parts && keep ? { parts: { costMinor: 0, totalMinor: i.parts.totalMinor, rebateMinor: 0, count: 0 } } : {}),
+        /* (wave C — item 1) a graded line's second grade as its first: its price folded into the cost — only where the price prints; elsewhere only
+           that it has one (the print draws its band and sums per grade from the server's), never what it costs */
+        ...(two && i.g2 ? { g2: keep ? { costMinor: i.g2.costMinor + i.g2.markupMinor, markupMinor: 0, ...(i.g2.parts ? { parts: { costMinor: 0, totalMinor: i.g2.parts.totalMinor, rebateMinor: 0, count: 0 } } : {}) } : { costMinor: 0, markupMinor: 0 } } : {}),
       }
     }),
     sums,
+    /* (wave C — item 1) the grades the quote offers and the one chosen — who chose only once one is */
+    grades: doc.grades ? { names: doc.grades.names, noun: doc.grades.noun, picked: doc.grades.picked, pickedBy: doc.grades.picked ? doc.grades.pickedBy ?? null : null } : null,
   }
 }
 
 /** (S04 · S44F) A link opened before the client may see the quote: the page draws an empty stage — no line, milestone, word or sum of it. */
-export const withoutContent = (d: DocData): DocData => ({ ...d, items: [], payments: [], sums: undefined, quote: { ...d.quote, termsHtml: '', notesHtml: '' } })
+export const withoutContent = (d: DocData): DocData => ({ ...d, items: [], payments: [], sums: undefined, grades: null, quote: { ...d.quote, termsHtml: '', notesHtml: '' } })   // (wave C — item 1) nor its grades
 
 /** (S44Q) A design whose Text blocks carry only the allowlist's markup. */
 const cleanDesignText = (d: TemplateDesign): TemplateDesign => ({ ...d, blocks: d.blocks.map((b) => (b.kind === 'text' ? { ...b, html: sanitizeRichHtml(b.html) } : b)) })

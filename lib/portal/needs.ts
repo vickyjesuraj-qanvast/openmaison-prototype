@@ -21,14 +21,23 @@ import type { HomePayment } from '@/lib/projects/payments-portal'
 import { dayMonth, dayOf } from '@/lib/projects/schedule-model'
 import { money2 } from '@/lib/quotes/math'   // (Projects round 6) a payment in cents, as board 1 prints it
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'   // (pending modules S04)
+import { awaitsPick, bothFigures, chooseWords, gradesOf } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
+/** (wave C — item 1) a quote's figure on the client's home: both grades until they choose ("E1 S$68,176 · E0 S$69,953"), else its total */
+const quoteFigure = (q: HomeQuote) => bothFigures(q) ?? moneySGD(q.amountMinor)
 
 export type HomeQuote = { id: string; number: string; title: string; status: string; amountMinor: number; sentAt: number | null; confirmedAt: number | null; signedAt: number | null
   /** (pending modules S04) the confirmation link's key — never the quote's id */ confirmToken?: string
   /** (Projects round 6) 'variation' = a variation order on the project — the client approves a change, not a quote */ kind?: string
-  /** (gaps build D, item 2 — M-07) the client declined this variation order on its link — it no longer waits on them */ declinedAt?: number | null }
+  /** (gaps build D, item 2 — M-07) the client declined this variation order on its link — it no longer waits on them */ declinedAt?: number | null
+  /** (UAT round 2026-11-01, rows 621 · 623) the studio's countersign: waiting, or the day it was done — the client's document line says it */ countersign?: 'waiting' | number | null
+  /** (UAT round 2026-11-01, rows 514 · 515) its link is closed — another quote on the lead was confirmed or signed since it went out */ closed?: boolean
+  /** (UAT round 2026-11-01, wave C — item 1) two grades offered: the offer, the client's pick, the second grade's total until they pick */
+  gradesJson?: string | null; gradePick?: number | null; amount2Minor?: number | null }
 export type HomeContract = { id: string; title: string; status: string; bundleId: string | null; fromQuoteId: string | null; sentAt: number | null; signedAt: number | null; /** (pending modules S03) the signing link's key — never the contract's id — and when it stops opening */ signToken: string; expiresAt?: number | null
   /** (S42F — S42 B-01's sibling) out for signature, but the quote it signs is being revised (`quoteHoldsSigning`): its link says "Not ready yet",
       so it waits on the studio, never on the client */ held?: boolean
+  /** (UAT round 2026-11-01, rows 514 · 515) its link is closed — another quote on the lead was decided since the quote it signs went out */ closed?: boolean
+  /** (UAT round 2026-11-01, rows 621 · 623) the studio's countersign: waiting, or the day it was done */ countersign?: 'waiting' | number | null
   /** (S44R — UAT row 359, call C9) a completion letter issued at handover (`handover`), sent to read and keep (`toRead`) — nothing to sign */
   handover?: boolean; toRead?: boolean }
 export type HomeDesign = { token: string; designId: string; rooms: number; createdAt: number; expiresAt: number; views: number
@@ -67,7 +76,7 @@ export type HomeFacts = {
 export const NEW_FILE_DAYS = 7
 
 /** (S42F) Out for signature and its link signs today: not past its window (S03), not waiting on a revised quote (S42 B-01). */
-const signsNow = (c: HomeContract, now: number) => c.status === 'Sent to Client' && !c.toRead && !(c.expiresAt && c.expiresAt <= now) && !c.held   // (S44R, C9) a letter to read waits on nobody
+const signsNow = (c: HomeContract, now: number) => c.status === 'Sent to Client' && !c.toRead && !(c.expiresAt && c.expiresAt <= now) && !c.held && !c.closed   // (rows 514 · 515) a closed link waits on nobody   // (S44R, C9) a letter to read waits on nobody
 const signPath = (c: Pick<HomeContract, 'id' | 'bundleId' | 'status' | 'signToken'>) => (c.bundleId && c.status === 'Sent to Client' ? `/sign/bundle/${c.bundleId}` : `/sign/${c.signToken}`)
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -81,7 +90,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     /* (pending modules S03) a link past its window waits on the studio (a new send), not on the client — never "Read and sign" to a dead link ·
        (S42F) nor one whose quote is being revised: its link says "Not ready yet" (`held`), and a set waits while any of its documents does */
     const waiting = f.contracts.filter((c) => signsNow(c, f.now))
-    const heldSets = new Set(f.contracts.filter((c) => c.status === 'Sent to Client' && c.held && c.bundleId).map((c) => c.bundleId!))
+    const heldSets = new Set(f.contracts.filter((c) => c.status === 'Sent to Client' && (c.held || c.closed) && c.bundleId).map((c) => c.bundleId!))   // (rows 514 · 515) a set closes with any of its documents
     const bundles = new Map<string, HomeContract[]>()
     for (const c of waiting) if (c.bundleId) bundles.set(c.bundleId, [...(bundles.get(c.bundleId) ?? []), c])
     for (const [id, list] of bundles) {
@@ -96,11 +105,11 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     return out
   },
   /* a quote sent for the client's confirmation (one already in a contract out for signature is signed there) */
-  (f) => f.quotes.filter((q) => q.status === 'Sent to Client' && !q.declinedAt && !f.contracts.some((c) => c.fromQuoteId === q.id && c.status === 'Sent to Client')).map((q) => {
+  (f) => f.quotes.filter((q) => q.status === 'Sent to Client' && !q.declinedAt && !q.closed && !f.contracts.some((c) => c.fromQuoteId === q.id && c.status === 'Sent to Client')).map((q) => {
     const since = q.sentAt ?? Date.now()
     /* (Projects round 6) a variation order is a change to the contract the client approves — never "your quote" (round 4b's note) */
     if (q.kind === 'variation') return { key: `quote:${q.id}`, kind: 'quote', homeId: f.homeId, icon: 'request_quote', title: 'Approve a change to your contract', line: `${q.number} · ${q.title} · ${q.amountMinor < 0 ? '−' : '+'}${moneySGD(Math.abs(q.amountMinor))} · sent ${shortDay(since)}`, action: 'Look and approve', href: confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview`, since }
-    return { key: `quote:${q.id}`, kind: 'quote', homeId: f.homeId, icon: 'request_quote', title: 'Look through your quote', line: `${q.title} · ${moneySGD(q.amountMinor)} · sent ${shortDay(since)}`, action: 'Look and confirm', href: confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview`, since }
+    return { key: `quote:${q.id}`, kind: 'quote', homeId: f.homeId, icon: 'request_quote', title: 'Look through your quote', line: `${q.title} · ${quoteFigure(q)} · sent ${shortDay(since)}`, action: 'Look and confirm', href: confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview`, since }
   }),
   /* the questions the studio asked, still open */
   (f) => (f.questions.open > 0 ? [{
@@ -168,8 +177,8 @@ export type StepState = 'done' | 'now' | 'later'
 export type BeforeStep = { key: string; title: string; state: StepState; line: string; action: { label: string; href: string; previewHref: string | null } | null; change: { label: string; href: string } | null }
 export type BeforeStepDef = { key: string; build: (f: HomeFacts) => Omit<BeforeStep, 'key'> | null }
 
-const latestQuote = (f: HomeFacts) => [...f.quotes].filter((q) => q.kind !== 'variation').sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))[0] ?? null   // (Projects round 6) a variation order is not the quote
-const theContract = (f: HomeFacts) => [...f.contracts].filter((c) => !c.handover).sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))[0] ?? null   // (S44R, C9) the agreement, never the handover's letter
+const latestQuote = (f: HomeFacts) => [...f.quotes].filter((q) => q.kind !== 'variation' && !q.closed).sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))[0] ?? null   // (Projects round 6) a variation order is not the quote
+const theContract = (f: HomeFacts) => [...f.contracts].filter((c) => !c.handover && !c.closed).sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))[0] ?? null   // (S44R, C9) the agreement, never the handover's letter
 
 export const BEFORE_STEPS: BeforeStepDef[] = [
   {
@@ -184,7 +193,7 @@ export const BEFORE_STEPS: BeforeStepDef[] = [
       const q = latestQuote(f)
       if (!q) return null
       if (q.status === 'Confirmed' || q.status === 'Signed') return { title: 'Look through your quote', state: 'done', line: `Done. You confirmed ${q.title} on ${shortDay(q.confirmedAt ?? q.signedAt ?? q.sentAt ?? Date.now())}.`, action: null, change: null }
-      return { title: 'Look through your quote', state: 'now', line: `${q.title} · ${moneySGD(q.amountMinor)}. Read it, pick your options, then confirm.`, action: { label: 'Open the quote', href: confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview` }, change: null }
+      return { title: 'Look through your quote', state: 'now', line: `${q.title} · ${quoteFigure(q)}. ${awaitsPick(q) ? `Read it, ${chooseWords(gradesOf(q)!).charAt(0).toLowerCase()}${chooseWords(gradesOf(q)!).slice(1)}, then confirm.` : 'Read it, pick your options, then confirm.'}`, action: { label: 'Open the quote', href: confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview` }, change: null }
     },
   },
   {

@@ -1,6 +1,7 @@
 'use client'
 
 import { ProTag } from '@/components/credits/pro-tag'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -23,15 +24,17 @@ import { Avatar } from '@/components/om/avatar'
 import { displayDate, displayDateLong, money } from '@/lib/format'
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
+import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteApproval } from '@/lib/settings/types'
 import { canRemind, cardChip, sinceWords } from './quote-card-words'
+import { figureWords, gradeFigures } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { useLongPress } from './use-long-press'
 import styles from './quotes-table.module.css'
 
 /** Row kebab (910:36723): Preview and Share · Copy Link · Download as PDF · Print · Archive · Delete.
     (Quotes on the move, K4 — P-06) `remind`: the phone card's WhatsApp nudge for a quote the client holds; the host drafts it. */
-export type QuoteRowAction = 'share' | 'copy' | 'pdf' | 'print' | 'xray' | 'contract' | 'archive' | 'delete' | 'remind'   /* (UX audit C6) contract */
+export type QuoteRowAction = 'share' | 'copy' | 'pdf' | 'excel' | 'print' | 'xray' | 'contract' | 'archive' | 'delete' | 'remind'   /* (UX audit C6) contract · (UAT round 2026-11-01, row 612) excel */
 
 export type QuotesTableProps = {
   quotes: (QuoteListRow & { creator?: Member | null })[]
@@ -44,6 +47,8 @@ export type QuotesTableProps = {
   approval: QuoteApproval
   /** (REG-624, parity §8.2 · E-104) Whether the viewer may mark a quote Approved — else the menu shows it "approvers only", as the editor's pill does. */
   canApprove?: boolean
+  /** (UAT round 2026-11-01, item 7) the viewer's id — a quote sent to them for approval is theirs to mark Approved, as the editor's bar's */
+  meId?: string | null
   /** (REG-625, parity Q-28) Whether the viewer may delete this quote — its creator, an Owner or an Admin; else the kebab's Delete waits. */
   canDelete?: (quote: Quote) => boolean
   selected: Set<string>
@@ -101,7 +106,7 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * trigger (REG-153). (pending modules S04) The heads sort their columns — Status · Total · Due · Created · Sent to client · Valid until ·
  * Updated · Approval Date, the Contracts table's way; Title, Client and Creator are names (REG-468).
  */
-export function QuotesTable({ quotes, now, approval, canApprove = true, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort }: QuotesTableProps) {
+export function QuotesTable({ quotes, now, approval, canApprove = true, meId = null, canDelete, selected, onSelect, onStatus, onDue, onView, onRowMenu, clientOf, columns, onReorder, sort = null, onSort }: QuotesTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [statusRow, setStatusRow] = useState<string | null>(null)
   const statuses = quoteStatuses(approval)
@@ -174,7 +179,7 @@ export function QuotesTable({ quotes, now, approval, canApprove = true, canDelet
           selected={selected.has(quote.id)}
           onToggleSelect={() => toggleOne(quote.id)}
           statuses={statuses}
-          lockApproved={approval === 'required' && !canApprove}
+          lockApproved={approval === 'required' && !mayApprove({ id: meId, approver: canApprove }, quote)}   /* (item 7) the member it was sent to may */
           approval={approval} canApprove={canApprove}
           deletable={canDelete ? canDelete(quote) : true}
           showApproval={showApproval}
@@ -273,6 +278,11 @@ function QuoteRowView({
             <span className={styles.desk} data-testid={quote.visibility === 'Private' ? 'quote-private' : undefined}>{quote.visibility}</span>
             {/* (REG-625, parity Q-29) Out with the client past its Valid until: marked, never blocked. (P-06) On the card the chip says it. */}
             {clientValidityPassed(quote, now) ? <><span className={styles.desk}>·</span><Tooltip label={`Valid until ${displayDate(quote.validUntil!)} has passed. Change Valid until if the price still stands.`}><span className={styles.expired} data-testid="validity-passed" tabIndex={0}>Expired {displayDate(quote.validUntil!)}</span></Tooltip></> : null}
+            {/* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out: its link is closed until
+                it is sent again — said once, as the Expired mark is; (P-06) on the card the chip says it */}
+            {quote.linkClosed ? <><span className={styles.desk}>·</span><Tooltip label={`${quote.linkClosed.number} was ${quote.linkClosed.word} — this quote’s client link is closed. Send it again to open it.`}><span className={styles.closedMark} data-testid="link-closed" tabIndex={0}>Link closed</span></Tooltip></> : null}
+            {/* (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign; (P-06) on the card the line says it */}
+            {awaitsCountersign(quote) ? <><span className={styles.desk}>·</span><Tooltip label="The client signed first — open the quote to countersign it and send the signed copy"><span className={styles.closedMark} data-testid="to-countersign" tabIndex={0}>To countersign</span></Tooltip></> : null}
             {/* (P-06) the card's second line ends with the title, since its first line is the client's name — ≤767 only */}
             {client ? <><span className={styles.subTitle}>·</span><span className={styles.subTitle}>{quote.title}</span></> : null}
           </span>
@@ -338,7 +348,16 @@ function QuoteRowView({
           </>
         ) : <span className={styles.creatorName}>—</span>}
       </div>
-      <div className={`${styles.cell} ${styles.colTotal} ${L.pinned('total') ? styles.pin : ''}`} role="cell" data-col="total" data-pin-edge={L.edge('total') || undefined} style={L.style('total')}>{`S$${money(quote.amountMinor)}`}</div>
+      <div className={`${styles.cell} ${styles.colTotal} ${L.pinned('total') ? styles.pin : ''}`} role="cell" data-col="total" data-pin-edge={L.edge('total') || undefined} style={L.style('total')}>{(() => {
+        /* (UAT round 2026-11-01, wave C — item 1) while the client chooses between two grades: each grade's total by its name, one under the
+           other — the column keeps its width; once chosen, the one figure as always */
+        const figs = gradeFigures(quote)
+        return figs ? (
+          <span className={styles.figures} data-testid="quote-grade-figures" aria-label={figureWords(quote, (m) => `S$${money(m)}`)}>
+            {figs.map((f) => <span key={f.name} className={styles.figure} aria-hidden><span className={styles.figName}>{f.name}</span>{`S$${money(f.minor)}`}</span>)}
+          </span>
+        ) : `S$${money(quote.amountMinor)}`
+      })()}</div>
 
       {/* Due cell: calendar_add_on 24 primary outlined when empty; the date (underlined, red when overdue) otherwise — (Dane UAT 5.13) with its day. */}
       <div className={`${styles.cell} ${styles.colDue} ${L.pinned('due') ? styles.pin : ''}`} role="cell" data-col="due" data-pin-edge={L.edge('due') || undefined} style={L.style('due')}>
@@ -390,12 +409,16 @@ function QuoteRowView({
           <PortalMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={client ? `${client.name} · ${quote.number}` : quote.title}>
             {phone ? (
               /* (Quotes on the move, K4 — P-06, Q-04) The phone's seven: Open · Copy link · Remind (a quote the client holds) · Preview · Change status › ·
-                 Archive · Delete. PDF, Print, X-Ray and the contract live on the quote itself — one tap further, never lost. */
+                 Archive · Delete. PDF, Print, X-Ray and the contract live on the quote itself — one tap further, never lost. (UAT round 2026-11-01,
+                 row 612) …and Download as PDF · Download as Excel join them: nine, the quote left shut. */
               <>
                 <DropdownItem onSelect={() => { onMenuClose(); onView(quote) }}>Open</DropdownItem>
                 <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>
                 {canRemind(quote) ? <DropdownItem onSelect={pick('remind')} help="A WhatsApp nudge, drafted for you">Remind</DropdownItem> : null}
                 <DropdownItem onSelect={pick('share')}>Preview</DropdownItem>
+                {/* (UAT round 2026-11-01, row 612) the two downloads without opening the quote — the phone's cards too */}
+                <DropdownItem onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                <DropdownItem onSelect={pick('excel')}>Download as Excel</DropdownItem>
                 <DropdownItem submenu onSelect={() => { onMenuClose(); onStatusToggle() }} meta={quoteStatusLabel(quote.status)}>Change status</DropdownItem>
                 <DropdownItem onSelect={pick('archive')}>Archive</DropdownItem>
                 <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>
@@ -408,6 +431,7 @@ function QuoteRowView({
                 <DropdownItem onSelect={pick('share')}>Preview and share</DropdownItem>
                 <DropdownItem onSelect={pick('copy')}>Copy link</DropdownItem>
                 <DropdownItem onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                <DropdownItem onSelect={pick('excel')}>Download as Excel</DropdownItem>   {/* (UAT round 2026-11-01, row 612) the Items sheet, the quote left shut */}
                 <DropdownItem onSelect={pick('print')}>Print</DropdownItem>
                 {/* (REG-639, X-Ray parity Q-12) the quote editor's kebab entry, on the row — and a phone's way into X-Ray from a lead */}
                 <DropdownItem meta={xrayLocked ? <ProTag /> : undefined} onSelect={pick('xray')}>Compare with another quote</DropdownItem>   {/* (pending modules S19) Pro on Free */}

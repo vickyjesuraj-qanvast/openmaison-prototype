@@ -29,10 +29,10 @@ export function kitHtml(html: string, brand: Pick<BrandKit, 'colors'>): string {
   })
 }
 
-/** (S44I — call C2; moved here by S44G — NB-08, so the template editor's Text block offers the same four) The brand kit's text colours, as the
-    editor's colour tool offers them (never the two fills). */
+/** (S44I — call C2; moved here by S44G — NB-08, so the template editor's Text block offers the same ones) The brand kit's text colours, as the
+    editor's colour tool offers them (never the two fills) — (UAT round 2026-11-01, wave A) five with the Second accent. */
 export function kitTextColors(brandColors: Record<string, string> | undefined): { key: string; label: string; value: string }[] {
   if (!brandColors) return []
   return NAME_TEXT_COLORS.filter((k) => brandColors[k]).map((k) => ({ key: k, label: KIT_TEXT_LABEL[k], value: brandColors[k]! }))
 }
-const KIT_TEXT_LABEL: Record<(typeof NAME_TEXT_COLORS)[number], string> = { ink: 'Ink', accent: 'Accent', red: 'Red', grey: 'Grey' }
+const KIT_TEXT_LABEL: Record<(typeof NAME_TEXT_COLORS)[number], string> = { ink: 'Ink', accent: 'Accent', second: 'Second accent', red: 'Red', grey: 'Grey' }   // (UAT round 2026-11-01, wave A — answer 5)

@@ -14,7 +14,7 @@ import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { setCountPref, setFlagPref } from '@/lib/prefs'
 import { dayWords, durationWords } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
-import { DEFAULT_RANGE, type Range } from '@/lib/leads/tat'
+import { DEFAULT_RANGE, type Period } from '@/lib/leads/tat'
 import {
   FLOW_EMPTY, FUNNEL_EMPTY, GRANULARITY, MEMBERS_EMPTY, PIPELINE_EMPTY, QUIET_DAYS, QUIET_EMPTY, SALES_COUNTS, SALES_FOOT, SALES_SHAPE, SECTIONS, SOURCES_EMPTY,
   chanceWords, defaultGranularity, funnelNote, pctWords, pipelineNote, quietNote, valuedWords,
@@ -126,16 +126,16 @@ function Section<R extends { id: string }>({ id, title, help, note, table, defs,
 }
 
 /** (S45A) The Sales report's body — the Leads tab hands it the report on its range and the flow's granularity. */
-export function SalesReportBody({ report, range, onGranularity }: { report: SalesReport; range: Range; onGranularity: (g: Granularity) => void }) {
-  /* (REG-708 · REG-817) the ghost's blocks next time: what the report drew on the range it opens on */
+export function SalesReportBody({ report, range, narrowed = false, onGranularity }: { report: SalesReport; /** (UAT round 2026-11-02, row 597) a range or a custom span */ range: Period; /** (row 608) the Filters narrow it */ narrowed?: boolean; onGranularity: (g: Granularity) => void }) {
+  /* (REG-708 · REG-817) the ghost's blocks next time: what the report drew on the range it opens on — never a custom span or a narrowed one */
   useEffect(() => {
-    if (range !== DEFAULT_RANGE) return
+    if (range !== DEFAULT_RANGE || narrowed) return
     setFlagPref(SALES_SHAPE.rows, report.inRange > 0); setFlagPref(SALES_SHAPE.open, report.pipeline.length > 0); setFlagPref(SALES_SHAPE.chart, report.chart !== null)
     setFlagPref(SALES_SHAPE.leak, report.leak !== null); setFlagPref(SALES_SHAPE.quietMembers, report.quietMembers.length > 0)
     setCountPref(SALES_COUNTS.members, report.members.length); setCountPref(SALES_COUNTS.sources, report.sources.length); setCountPref(SALES_COUNTS.pipeline, report.pipeline.length)
     if (report.granularity === defaultGranularity(range)) setCountPref(SALES_COUNTS.flow, report.flow.length)   // the page opens on the range's own granularity
     setCountPref(SALES_COUNTS.quietMembers, report.quietMembers.length)
-  }, [report, range])
+  }, [report, range, narrowed])
   return (
     <div data-testid="sales-report">
       <StatTiles className={styles.tiles} testId="sales-tiles">

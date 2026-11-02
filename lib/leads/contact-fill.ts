@@ -13,8 +13,11 @@
  *   · a meeting log (Met) — where it was (in person · a video call · the showroom) when one is named, and when, from a labelled line, an
  *     email's date or the meeting a chat agreed on.
  * Only what plainly appears once is filled; two candidates for one field are left out. A file with words but no time of its own gives the log
- * the upload's moment (the testers' L-6 rule) and says so. A photo, a screenshot or a scanned page has no words to read by rule — it is still
- * attached to the log, nothing is filled, and the line says so: "We can't read pictures yet — type what was said."
+ * the upload's moment (the testers' L-6 rule) and says so.
+ * (UAT round 2026-11-02 — Urban Home's row 369, his pick: "a real reader, behind a swappable slot") A photo, a screenshot or a scanned page is READ
+ * now: its words come from the picture reader (`lib/pictures/read.ts`, tesseract.js in the browser) and the same rules read them — a chat
+ * screenshot as the conversation it shows (`lib/pictures/chat.ts`: the day chips, each message's time and side), anything else as its lines.
+ * What it fills is said to come from the picture ("check it"); a picture with no words the reader can make out is said so, and stays attached.
  * Pure but for `readContactFile`'s file reading; no server imports.
  */
 import { CONTACT_CHANNELS, OUTCOMES } from './enums'
@@ -26,13 +29,16 @@ export type MeetingPlace = 'In person' | 'Video call' | 'Showroom'
 /** What a read fills — in the log's own field values (the input's "12/10/2026, 3:00 PM"). */
 export type ContactFill = { channel?: Channel; when?: string; outcome?: Outcome; nextStepWhen?: string; nextStepMode?: string; where?: MeetingPlace }
 export type ContactRead =
-  | { ok: true; fill: ContactFill; /** the file names no moment of its own — `when` is the upload's (testers' L-6) */ whenFromUpload: boolean }
-  | { ok: false; reason: 'picture' | 'scan' | 'nothing' | 'unreadable' }
+  | { ok: true; fill: ContactFill; /** the file names no moment of its own — `when` is the upload's (testers' L-6) */ whenFromUpload: boolean
+      /** (UAT round 2026-11-02, row 369) the words came off a picture — the line under Auto fill asks to check them */ fromPicture?: boolean }
+  /* (row 369) 'picture' = a picture with no words the reader could make out · 'scan' = a scanned PDF, the same · 'unavailable' = the reader couldn't
+     run in this browser */
+  | { ok: false; reason: 'picture' | 'scan' | 'nothing' | 'unreadable' | 'unavailable' }
 export type ContactKind = 'contact' | 'meeting'
 /** The studio's side of a conversation: its members' names and emails — a message from them is never read as the client's. */
 export type ContactContext = { kind: ContactKind; now: Date; members: readonly { name: string; email?: string | null }[] }
 
-/** What the picker offers — a picture is offered too: it is the proof of contact and is attached, though it can't be read yet. */
+/** What the picker offers — a picture too: it is the proof of contact, attached, and (row 369) read. */
 export const CONTACT_ACCEPT = '.txt,.pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,image/*'
 
 /* ── tidy a line the way chat exports write them: direction marks, narrow no-break spaces ── */
@@ -148,7 +154,8 @@ const PLACE_WORDS: { place: MeetingPlace; re: RegExp }[] = [
 const one = <T,>(list: T[]): T | undefined => { const set = [...new Set(list)]; return set.length === 1 ? set[0] : undefined }
 
 /* ── the shapes a conversation comes in ── */
-type Message = { at: Date | null; sender: string | null; text: string }
+/** (row 369) `side` — a picture's bubble says whose it is by where it sits ('them' · 'us'); an export says it by its sender's name instead. */
+export type Message = { at: Date | null; sender: string | null; text: string; side?: 'them' | 'us' | null }
 /* WhatsApp's export, Android "12/10/2026, 7:45 pm - Name: text" and iOS "[12/10/26, 7:45:12 PM] Name: text" (a system line has no "Name:") */
 const WA = /^\[?(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([ap]\.?\s?m\.?)?\]?\s*(?:[-–]\s*)?(.*)$/i
 function chatOf(lines: readonly string[]): { messages: Message[]; dayFirst: boolean } | null {
@@ -191,6 +198,8 @@ function emailOf(lines: readonly string[]): Message[] | null {
   return out.length ? out.map((m) => ({ ...m, text: m.text.trim() })) : null
 }
 
+/** (row 369) Whether a message is the client's: its side where the picture showed it, else its sender isn't the studio's. */
+const fromClient = (m: Message, ctx: ContactContext) => (m.side ? m.side === 'them' : !studioSide(m.sender, ctx))
 /** Whether a sender is the studio's: a member's name (first word) or a member's email. */
 function studioSide(sender: string | null, ctx: ContactContext): boolean {
   if (!sender) return false
@@ -229,13 +238,14 @@ function outcomeOf(m: Message, clientSide: boolean, dayFirst: boolean): Outcome 
   return undefined
 }
 
-/** The read itself, from a file's lines — pure. */
-export function readContactText(input: readonly string[], ctx: ContactContext): ContactRead {
+/** The read itself, from a file's lines — pure. (row 369) `picture`: a chat screenshot's own messages (their day, time and side) and the channel the
+    picture plainly shows (null: none) — read as an export's would be. */
+export function readContactText(input: readonly string[], ctx: ContactContext, picture?: { messages: Message[]; channel: Channel | null }): ContactRead {
   const lines = input.map(tidy)
   if (!lines.some((l) => /[a-z]{3}/i.test(l))) return { ok: false, reason: 'nothing' }
   const fill: ContactFill = {}
-  const exported = chatOf(lines)
-  const chat = exported?.messages ?? null
+  const exported = picture ? null : chatOf(lines)
+  const chat = picture ? (picture.messages.length ? picture.messages : null) : exported?.messages ?? null
   const mail = chat ? null : emailOf(lines)
   const msgs = chat ?? mail
   const label = labelled(lines)
@@ -256,7 +266,8 @@ export function readContactText(input: readonly string[], ctx: ContactContext): 
     if (past(met)) fill.when = formatInputDateTime(met)
   } else {
     /* the channel: the export's own shape, else a labelled line, else the one channel the words name (a "call me back" is a next step) */
-    if (chat) fill.channel = 'WhatsApp'
+    if (picture) { if (picture.channel) fill.channel = picture.channel }   // (row 369) only the channel the picture shows
+    else if (chat) fill.channel = 'WhatsApp'
     else if (mail) fill.channel = 'Email'
     else if (label.channel) fill.channel = channelFrom(label.channel)
     if (!fill.channel && !msgs) fill.channel = channelFrom(lines.map((l) => l.replace(new RegExp(CALLBACK.source, 'gi'), ' ')).join('\n'))   // the words of a call back aside
@@ -264,10 +275,10 @@ export function readContactText(input: readonly string[], ctx: ContactContext): 
     /* the outcome: a labelled line, else the latest message that says one (the client's words for a call back or a no), else who spoke */
     if (label.outcome) fill.outcome = outcomeFrom(label.outcome)
     if (!fill.outcome && msgs) {
-      for (const m of [...msgs].reverse()) { const o = outcomeOf(m, !studioSide(m.sender, ctx), dayFirst); if (o) { fill.outcome = o; break } }
+      for (const m of [...msgs].reverse()) { const o = outcomeOf(m, fromClient(m, ctx), dayFirst); if (o) { fill.outcome = o; break } }
       if (!fill.outcome) {
-        const people = msgs.filter((m) => m.sender)
-        if (people.some((m) => !studioSide(m.sender, ctx))) fill.outcome = 'Connected'
+        const people = msgs.filter((m) => m.sender || m.side)   // (row 369) a picture's bubble is someone's by its side
+        if (people.some((m) => fromClient(m, ctx))) fill.outcome = 'Connected'
         else if (people.length) fill.outcome = 'No response'   // only the studio wrote — nobody answered
       }
     }
@@ -295,16 +306,31 @@ export function readContactText(input: readonly string[], ctx: ContactContext): 
   return { ok: true, fill, whenFromUpload }
 }
 
-/** The picked file, read by its kind. A picture is never read — it is the proof of contact, attached as it is. */
+/** The picked file, read by its kind. (row 369) A picture is read through the picture reader — and stays the proof of contact, attached as it is. */
 export async function readContactFile(file: File, ctx: ContactContext): Promise<ContactRead> {
   try {
     const name = file.name.toLowerCase()
-    if (/\.(png|jpe?g|webp|gif|heic|heif)$/.test(name) || file.type.startsWith('image/')) return { ok: false, reason: 'picture' }
+    if (/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(name) || file.type.startsWith('image/')) {
+      const { readPictureText, isPictureRefusal } = await import('@/lib/pictures/read')
+      const page = await readPictureText(file)
+      if (isPictureRefusal(page)) return { ok: false, reason: page.error === 'unavailable' ? 'unavailable' : 'unreadable' }
+      const { readContactPicture } = await import('./picture-fill')
+      return readContactPicture(page, ctx)
+    }
     if (name.endsWith('.txt') || file.type === 'text/plain') return readContactText((await file.text()).split(/\r?\n/), ctx)
     if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+      const buf = await file.arrayBuffer()
       const { pdfLines } = await import('@/lib/pdf-text')
-      const lines = await pdfLines(await file.arrayBuffer())
-      if (!lines.some((l) => /[a-z]{3}/i.test(l))) return { ok: false, reason: 'scan' }   // pictures of pages, no words
+      const lines = await pdfLines(buf.slice(0))
+      if (!lines.some((l) => /[a-z]{3}/i.test(l))) {
+        /* (row 369) pictures of pages: their words read off the pictures, as a photo's are */
+        const { readScanText, isPictureRefusal } = await import('@/lib/pictures/read')
+        const page = await readScanText(buf)
+        if (isPictureRefusal(page)) return { ok: false, reason: page.error === 'unavailable' ? 'unavailable' : 'scan' }
+        const { readContactPicture } = await import('./picture-fill')
+        const r = readContactPicture(page, ctx)
+        return !r.ok && r.reason === 'picture' ? { ok: false, reason: 'scan' } : r
+      }
       return readContactText(lines, ctx)
     }
     return { ok: false, reason: 'unreadable' }   // a Word file, a zip of a chat with its media…
@@ -323,9 +349,11 @@ export const FILL_ORDER: readonly (keyof ContactFill)[] = ['channel', 'where', '
 export function fillWords(o: { file: string; kind: ContactKind; read: ContactRead; filled: (keyof ContactFill)[]; kept: (keyof ContactFill)[] }): string {
   const { file, read } = o
   if (!read.ok) {
-    if (read.reason === 'picture') return `${file} is attached. We can’t read pictures yet — type what was said.`
-    if (read.reason === 'scan') return `${file} is attached. It’s a scanned page with no words to read — type what was said.`
-    if (read.reason === 'unreadable') return `${file} is attached, but it couldn’t be read — a chat export (.txt), a PDF or a text file can be. Type what was said.`
+    /* (UAT round 2026-11-02, row 369) a picture is read now — what it says when it gives nothing (invented copy) */
+    if (read.reason === 'picture') return `${file} is attached. We couldn’t make out any words in it — type what was said.`
+    if (read.reason === 'scan') return `${file} is attached. It’s a scanned page and we couldn’t make out its words — type what was said.`
+    if (read.reason === 'unavailable') return `${file} is attached, but this browser couldn’t read it — type what was said.`
+    if (read.reason === 'unreadable') return `${file} is attached, but it couldn’t be read — a screenshot, a photo, a chat export (.txt), a PDF or a text file can be. Type what was said.`
     return `${file} is attached. Nothing in it reads as ${o.kind === 'meeting' ? 'a meeting' : 'a conversation'} — type what was said.`
   }
   const filled = o.filled.filter((k) => !(k === 'nextStepMode' && o.filled.includes('nextStepWhen')))
@@ -336,6 +364,7 @@ export function fillWords(o: { file: string; kind: ContactKind; read: ContactRea
     read.whenFromUpload && o.filled.includes('when') ? 'It names no time, so When is the time you uploaded it.' : null,
     o.kept.length ? `Kept what you entered for ${list(o.kept.map((k) => WORD[k]))}.` : null,
     missing.length ? `Not found: ${list(missing.map((k) => WORD[k]))}.` : null,
+    read.fromPicture && filled.length ? 'It was read from the picture — check it.' : null,   // (row 369, invented copy) a picture's words can be misread
   ]
   return parts.filter(Boolean).join(' ')
 }

@@ -104,8 +104,8 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
      phone's cards started 48 above the page's */
   const seg = usePathname()?.split('/') ?? []
   const key = !studio && seg[1] === 'leads' && seg[2] ? `lead.${seg[2]}.quotes` : 'tools.quotes'   // the keys lead-quotes.tsx / quotes-workspace.tsx remember under
-  const approval = useFirstRunShape(`${key}.approval`), waiting = useFirstRunShape(`${key}.waiting`), expiring = useFirstRunShape(`${key}.expiring`)
-  const todos = [approval ? QUOTE_TODO_W.approval : 0, waiting ? QUOTE_TODO_W.waiting : 0, expiring ? QUOTE_TODO_W.expiring : 0].filter(Boolean)
+  const approval = useFirstRunShape(`${key}.approval`), waiting = useFirstRunShape(`${key}.waiting`), expiring = useFirstRunShape(`${key}.expiring`), countersign = useFirstRunShape(`${key}.countersign`)
+  const todos = [approval ? QUOTE_TODO_W.approval : 0, waiting ? QUOTE_TODO_W.waiting : 0, expiring ? QUOTE_TODO_W.expiring : 0, countersign ? QUOTE_TODO_W.countersign : 0].filter(Boolean)   // (UAT round 2026-11-01, rows 621 · 623)
   return (
     <>
       {/* (the calm UI build 2026-10-27 — B4's request) the lead's tab: "All quotes" and "New quote" (105, was Create Quote's 122). Tools › Quotes
@@ -321,7 +321,7 @@ export function MeetingsTabGhost({ studio = false, rows = 4, title, first = fals
 const TODO_MEETING_W = { save: 190, write: 150 }   // (the calm UI build) "Summaries to save · n" · "Needs notes · n" 
 /** (responsive audit 2026-10-23, W6 — W5-33) The Quotes to-do pills' widths as the page draws them (lib/quotes/status-words.ts QUOTE_TODO_LABEL's
     words — the calm UI build 2026-10-27, 4-04 — "1 approval" · "With client · n" · "Expiring this week · n", a one-figure count). */
-const QUOTE_TODO_W = { approval: 130, waiting: 150, expiring: 201 }
+const QUOTE_TODO_W = { approval: 130, waiting: 150, expiring: 201, countersign: 172 }   // (UAT round 2026-11-01, rows 621 · 623) "To countersign · n"
 function MeetingsFirstGhost() {
   return (
     <div className={emptyStyles.empty} data-tone="first" aria-hidden>

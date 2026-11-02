@@ -19,7 +19,8 @@ import { sendSigningCode, signContractOnline } from '@/app/contracts/actions'
 import { SIGN_CODE_DEMO, SIGN_CODE_WRONG, firstName } from '@/lib/contracts/model'   // (S42 B-03)
 import { ContractPaper, type ClientSignature } from '@/components/contracts/render/contract-paper'
 import { LinkNotice } from './link-notice'
-import { SigningRecord } from './signing-record'
+import { SigningRecordFold } from './signing-record-fold'   // (UAT round 2026-11-01, row 620) folded, never removed
+import { countersignRecord } from './signing-record'   // (wave A — rows 621 · 623) the record notes the countersign
 import { CaseTrustBox } from './casetrust-box'
 import { ContractPdf } from '@/components/contracts/render/contract-pdf'
 import { CASETRUST_RULE } from '@/lib/contracts/casetrust'
@@ -28,11 +29,14 @@ import { SignHero } from './sign-hero'
 import { SignBar } from './sign-bar'
 import { SignSheet } from './sign-sheet'
 import { SignedCard } from './signed-card'
+import { CountersignLine } from './countersign-line'   // (UAT round 2026-11-01, rows 621 · 623)
 import { QuoteLayer } from './quote-layer'
 import { useReadingProgress } from './use-reading-progress'
 import { saveCopy, saveCopyLine } from './save-copy'
 import styles from './signing-page.module.css'
 import ph from './sign-phone.module.css'
+import { GradeChoice, type GradeChoiceData } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1) two grades
+import { chooseWords, gradeLabel, gradeName, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
 
 type Step = 'review' | 'code' | 'sign' | 'done'
 /** "+65 •••• 4567" — the number the code goes to, as the page shows it. */
@@ -63,8 +67,9 @@ export function landOnBox(stage: HTMLElement | null, card: HTMLElement | null) {
  * Signing record). The desk (≥1025) keeps its card beside the paper, untouched. The CSS decides the first paint; `phone` decides only what
  * the render mounts where (the desk's card never mounts on a phone, the phone's sheets never on a desk).
  */
-export function SigningPage({ data, caseTrust = false, codeDemo = false }: { data: SigningData; /** (gaps build D, item 6) the studio is CaseTrust-accredited */ caseTrust?: boolean
-  /** (S42 B-03) the SMS stand-in answers: no text goes, any six digits sign — said, never "we sent a code" */ codeDemo?: boolean }) {
+export function SigningPage({ data, caseTrust = false, codeDemo = false, grades = null }: { data: SigningData; /** (gaps build D, item 6) the studio is CaseTrust-accredited */ caseTrust?: boolean
+  /** (S42 B-03) the SMS stand-in answers: no text goes, any six digits sign — said, never "we sent a code" */ codeDemo?: boolean
+  /** (UAT round 2026-11-01, wave C — item 1) the quote it signs offers two grades and its client hasn't chosen: the page asks first */ grades?: GradeChoiceData | null }) {
   const { contract, lead, studio, brand, values, state, signed: kept, quote } = data
   /* (REG-631, parity Q-05) A signed contract shows the copy kept at signing: its text, its letterhead, the studio signature it printed. */
   const studioSignature = kept ? kept.studioSignature : data.studioSignature
@@ -106,7 +111,11 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
   /* (gaps build D, item 6) a CaseTrust-accredited studio's disclosure — its tick is one more gate */
   const needsCaseTrust = state === 'open' && caseTrust && !letter
   const [caseTrustAt, setCaseTrustAt] = useState<number | null>(null)
-  const gatesMet = readEnd && (!needsAccept || !!acceptedAt) && (!needsCaseTrust || !!caseTrustAt)
+  /* (UAT round 2026-11-01, wave C — item 1, his answer: the pick is required) the grade first — the code waits for it */
+  const needsGrade = state === 'open' && !!grades && !contract.signedAt && !letter
+  const [grade, setGrade] = useState<GradeNo | null>(null)
+  const gradeRef = useRef<HTMLElement | null>(null)
+  const gatesMet = readEnd && (!needsAccept || !!acceptedAt) && (!needsCaseTrust || !!caseTrustAt) && (!needsGrade || !!grade)
   const acceptLabel = acceptLabelOf(contract)
   /* (C3 — P-05) the phone's pieces: the paper's column (its headings give the progress), the Signed card (where Sign lands), the sheet, the quote layer */
   const stageRef = useRef<HTMLDivElement>(null)
@@ -145,7 +154,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
     /* (REG-563, REG-631) Only the masked form leaves the page. */
     const nricKept = nric.trim() && isNric(nric) ? maskNric(nric) : null
     try {
-      const r = await signContractOnline(data.token, name.trim(), nricKept, data.fingerprint, { kind: how, drawing: how === 'draw' ? drawing : null, acceptedAt: acceptedAt ? { [contract.id]: acceptedAt } : undefined, caseTrustAt, code, ...deviceInfo() })
+      const r = await signContractOnline(data.token, name.trim(), nricKept, data.fingerprint, { kind: how, drawing: how === 'draw' ? drawing : null, acceptedAt: acceptedAt ? { [contract.id]: acceptedAt } : undefined, caseTrustAt, code, ...deviceInfo(), ...(needsGrade && grade ? { grades: { [contract.id]: grade } } : {}) })
       if ('changed' in r) {
         /* (REG-631, parity Q-06) The studio changed the document while it was open: read the new text before signing. */
         snackbar({ message: 'This contract was updated while you were reading — please read it again before signing' })
@@ -154,6 +163,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
       if ('refused' in r) {
         if (r.refused === 'accept') { snackbar({ message: 'Tick that you accept the contract first' }); setStep('review'); return }
         if (r.refused === 'casetrust') { snackbar({ message: CASETRUST_RULE }); setStep('review'); return }   // (gaps build D, item 6)
+        if (r.refused === 'grade') { snackbar({ message: PICK_RULE }); setStep('review'); setSheet(false); return }   // (wave C — item 1)
         if (r.refused === 'code') { snackbar({ message: SIGN_CODE_WRONG }); setCode(''); setStep('code'); return }   // (S42 B-03) the provider's check
         if (r.refused === 'expired') { snackbar({ message: 'This link has expired — please ask for a new one' }) }   // (pending modules S03) it ran out while open
         setSheet(false); router.refresh(); return
@@ -164,7 +174,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
       if (onPhone) window.setTimeout(() => landOnBox(stageRef.current, signedCardRef.current), 350)
     } catch { snackbar({ message: 'Couldn’t sign — please try again' }) } finally { setBusy(false) }
   }
-  if (state === 'not-sent' || state === 'inactive' || state === 'expired' || state === 'quote-updating') {   // (S42 B-01)
+  if (state === 'not-sent' || state === 'inactive' || state === 'expired' || state === 'quote-updating' || state === 'closed') {   // (S42 B-01) · (UAT round 2026-11-01, rows 514 · 515) closed
     return (
       <div className={styles.page} data-testid="signing-page" data-state={state}>
         <header className={styles.top}>
@@ -174,12 +184,12 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
             <span className={styles.studio}>{issuer}</span>
           </span>
         </header>
-        <LinkNotice state={state} studio={issuer} contact={studio.phone ? { phone: studio.phone } : null} />   {/* (C3 — A-25) the way to ask */}
+        <LinkNotice state={state} studio={issuer} contact={studio.phone ? { phone: studio.phone } : null} closed={data.closed} what="agreement" />   {/* (C3 — A-25) the way to ask · (rows 514 · 515) */}
       </div>
     )
   }
   /* (REG-633, parity Q-16) The agreement sentence names what is signed — 1.0's (B-63). */
-  const agreement = `I, ${name.trim() || 'your name'}, agree to the ${contract.title}${quote ? ` and quotation ${quote.number}` : ''} from ${issuer}, as set out above. I understand that this is my digital agreement to proceed.`
+  const agreement = `I, ${name.trim() || 'your name'}, agree to the ${contract.title}${quote ? ` and quotation ${quote.number}` : ''}${needsGrade && grades && grade ? ` in ${gradeLabel(grades, grade)}` : ''} from ${issuer}, as set out above. I understand that this is my digital agreement to proceed.`   // (wave C — item 1) the grade chosen, named in what is signed
   const first = recipient.split(' ')[0]
   const total = values['quote.total'] || null
   const done = step === 'done' && !!signed
@@ -202,21 +212,25 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
             : <>Hi {first}, read it, then sign with a one-time code.</>}
         </SignHero>
         <div ref={stageRef} className={`${styles.stage} ${styles.column} ${ph.stageCol}`}>
+          {/* (wave C — item 1) the phone: the grade to choose before the paper, as the confirmation link's cards come first */}
+          {onPhone && needsGrade && grades ? <section ref={(el) => { gradeRef.current = el }} className={ph.gradeCard} aria-label={chooseWords(grades)} data-testid="sign-grade-phone"><GradeChoice grades={grades} value={grade} onChange={setGrade} testId="sign-grade-phone-choice" /></section> : null}
           {uploaded ? (
             /* (pending modules S03) the PDF itself, through this link's own address — the client reads the very file they sign */
             <ContractPdf name={data.pdf?.name || contract.fileName || contract.title} src={data.pdf ? `/sign/${data.token}/file` : null} thumb={data.pdf?.thumb ? `/sign/${data.token}/file?thumb=1` : null}
                          help={`${issuer} shared this document for your signature.`} />
           ) : (
-            <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={signed} live={!signed} letterhead={data.letterhead} />
+            <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={signed} live={!signed} letterhead={data.letterhead} countersign={data.countersign} />
           )}
           <div ref={endRef} className={styles.paperEnd} aria-hidden data-testid="paper-end" />
-          {kept && !onPhone ? (
-            <SigningRecord r={{ signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash }} />
+          {/* (UAT round 2026-11-01, wave A — answer 4) on every width: Download a copy re-lays the page at the paper's width (≤1024), so a
+              desk-only record left the printed copy without it; the fold itself shows at the desk only (signing-record.module.css) */}
+          {kept ? (
+            <SigningRecordFold r={{ signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash, ...countersignRecord(data.countersign) }} />
           ) : null}
           {/* (C3 — P-05 · A-26) the phone's Signed card, under the paper by the signature box */}
           {onPhone && done ? (
-            <SignedCard cardRef={setSignedCard} name={signed!.name} at={signed!.at} issuer={issuer} what="a copy" onSave={() => { void save() }} deposit={data.deposit}
-                        record={kept ? { signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash } : null} />
+            <SignedCard cardRef={setSignedCard} name={signed!.name} at={signed!.at} issuer={issuer} what="a copy" onSave={() => { void save() }} deposit={data.deposit} countersign={data.countersign}
+                        record={kept ? { signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash, ...countersignRecord(data.countersign) } : null} />
           ) : null}
         </div>
         {!onPhone ? (
@@ -233,6 +247,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
               <span className={styles.done}><Icon name="check_circle" size={40} /></span>
               <h2 className={styles.cardTitle}>Signed</h2>
               <p className={styles.cardText}>Signed by <strong>{signed.name}</strong> on {displayDateLong(signed.at)}. Both you and {issuer} keep a copy.</p>
+              <CountersignLine cs={data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) */}
               {quote && !quote.gone ? <a className={styles.quoteLink} href={`/sign/${data.token}/quote`} target="_blank" rel="noopener" data-testid="view-quote"><Icon name="request_quote" size={20} />Quote {quote.number}</a> : null}
               {/* (pending modules S03) a PDF signed online: the very file, kept — the signing record stays on this page */}
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => { if (uploaded && data.pdf) window.location.assign(`/sign/${data.token}/file?download=1`); else printPaper() }}>Download a copy</Button>
@@ -248,6 +263,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
                   {data.deposit && !data.deposit.paid ? <p className={styles.fine} data-testid="deposit-ahead">{depositAhead(data.deposit)}</p> : null}   {/* (S44R, C7) what follows the signature, said before it */}
                   {/* (REG-633, parity Q-20) the quote it signs, read-only in a new tab */}
                   {quote && !quote.gone ? <a className={styles.quoteLink} href={`/sign/${data.token}/quote`} target="_blank" rel="noopener" data-testid="view-quote"><Icon name="request_quote" size={20} />It signs quote {quote.number} — view the quote</a> : null}
+                  {needsGrade && grades ? <GradeChoice grades={grades} value={grade} onChange={setGrade} testId="sign-grade" /> : null}   {/* (wave C — item 1) */}
                   {needsScroll ? (
                     <p className={styles.gate} data-done={readEnd || undefined} data-testid="gate-scroll"><Icon name={readEnd ? 'check_circle' : 'arrow_downward'} size={20} />{readEnd ? 'You’ve read to the end' : 'Read to the end of the contract to continue'}</p>
                   ) : null}
@@ -258,6 +274,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
                     </label>
                   ) : null}
                   {needsCaseTrust ? <CaseTrustBox studio={issuer} at={caseTrustAt} onTick={setCaseTrustAt} disabled={!readEnd} /> : null}
+                  {needsGrade && !grade ? <p className={styles.fine} data-testid="sign-pick-rule">{PICK_RULE}</p> : null}
                   <Button isDisabled={!gatesMet || codeBusy} onPress={() => { void sendCode() }}>Send code</Button>
                 </>
               ) : null}
@@ -293,7 +310,8 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
         {/* (C3 — P-05) the phone's sticky bar: how far they are, then the one thing to do; signed — the line and Save a copy */}
         {!letter ? (
           done ? <SignBar state={{ kind: 'signed', line: signedShort(signed!.name, signed!.at), onLine: () => landOnBox(stageRef.current, signedCardRef.current), onSave: () => { void save() } }} />
-            : readEnd ? <SignBar state={{ kind: 'ready', label: 'Accept and sign', onPress: openSheet, busy: codeBusy && !sheet }} />
+            : readEnd && needsGrade && grades && !grade ? <SignBar state={{ kind: 'ready', label: chooseWords(grades), onPress: () => { gradeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); snackbar({ message: PICK_RULE }) } }} />   // (wave C — item 1) the grade before Accept and sign
+            : readEnd ? <SignBar state={{ kind: 'ready', label: needsGrade && grades && grade ? `Accept and sign · ${gradeName(grades, grade)}` : 'Accept and sign', onPress: openSheet, busy: codeBusy && !sheet }} />
               : <SignBar state={{ kind: 'reading', at: progress.at, total: progress.total }} />
         ) : null}
       </div>
@@ -308,7 +326,7 @@ export function SigningPage({ data, caseTrust = false, codeDemo = false }: { dat
                    consent={`${agreement} Signed on ${displayDateLong(new Date(data.now))}.`} signLabel="Sign contract" onSign={() => { void sign() }} busy={busy}
                    canSign={!!name.trim() && nricOk && (how === 'type' || !!drawing)} />
       ) : null}
-      {onPhone && quote && !quote.gone ? <QuoteLayer open={quoteOpen} onClose={closeQuote} token={data.token} number={quote.number} issuer={issuer} /> : null}
+      {onPhone && quote && !quote.gone ? <QuoteLayer open={quoteOpen} onClose={closeQuote} token={data.token} number={quote.number} issuer={issuer} grade={needsGrade ? grade : null} /> : null}
     </div>
   )
 }

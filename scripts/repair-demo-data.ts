@@ -11,7 +11,8 @@ import { DATABASE_AUTH_TOKEN, DATABASE_URL } from './env'
 import { BUSY_WAIT_MS } from '../lib/db/local-file'   // (pending modules S08b)
 import { emptyWizardData, SYSTEM_CONTRACT, SYSTEM_QUOTE, type WizardData } from '../lib/leads/stage-data'
 import { displayDate, formatInputDateTime } from '../lib/format'
-import { parseDiscounts, quoteTotals } from '../lib/quotes/math'
+import { parseDiscounts, perUnitOfParts, partsSum, quoteTotals, treeFixes } from '../lib/quotes/math'
+import { gradeAmountsOf } from '../lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1, R193)
 import { PRESET_SPLITS, presetRows, scheduleAnchors } from '../lib/quotes/payments'
 import { resolveTokens, TEMPLATE_SEED } from '../lib/quotes/text'
 import { projectRef, VALIDITY_DAYS } from '../lib/quotes/refs'
@@ -38,6 +39,7 @@ import { fromCatalogue, restylePicks } from '../lib/visualizer/materials'
 import { composeCustomizeDesc } from '../lib/visualizer/furniture'
 import { presetById } from '../lib/visualizer/lighting'
 import { titleCaseLabel } from '../lib/visualizer/surfaces'
+import { areaSqftOf, parseExtra, parseRef, parseShape, refJson, resolveRef, round2, type Room as AreaRoom } from '../lib/areas/model'   // (UAT round 2026-11-01, wave B — item 2, R192)
 import { DEMO_EDIT } from '../lib/visualizer/demo'
 import { SCHEDULE_PRESETS } from '../lib/projects/schedule-presets'   // (gaps build, package C — R80)
 import { receiptHashSource } from '../lib/projects/choice-receipt-model'   // (gaps build D — R81)
@@ -118,6 +120,12 @@ type LeadRow = {
 }
 
 const rows = <T>(r: { rows: unknown[] }): T[] => r.rows as T[]
+/** (UAT round 2026-11-01, wave B — item 2, R192) a lead's home as the app reads it (lib/areas/queries.ts `fetchHomeAreas`) */
+async function homeOf(leadId: string): Promise<{ rooms: AreaRoom[]; shape: ReturnType<typeof parseShape> }> {
+  const rs = rows<{ id: string; name: string; level: string | null; position: number; floor_m2: number | null; wall_m2: number | null; extra_json: string | null }>(await client.execute({ sql: `SELECT id, name, level, position, floor_m2, wall_m2, extra_json FROM lead_rooms WHERE lead_id = ? ORDER BY position`, args: [leadId] }))
+  const [l] = rows<{ m: string | null }>(await client.execute({ sql: `SELECT area_measures AS m FROM leads WHERE id = ?`, args: [leadId] }))
+  return { rooms: rs.map((r) => ({ id: r.id, name: r.name, level: r.level, position: r.position, floor: r.floor_m2, wall: r.wall_m2, extra: parseExtra(r.extra_json) })), shape: parseShape(l?.m) }
+}
 
 /* (R82 · 8, kept as a function by pending modules S19) The outbox: the newest twelve bell rows that went out by email or WhatsApp — the studio's
    words, each member's address, at the moment each was raised. R82 writes them; R111 asks again after it moves bell rows with the AI work they
@@ -7148,6 +7156,177 @@ async function main() {
     note(!t ? 'no Default Quote PDF — nothing to change' : texts ? `${texts} text(s) of the Default Quote PDF in the Letter style’s words (${where.join(' · ')})` : 'the Default Quote PDF already says the Letter style’s words')
   }
 
+  /* ── R188 · The countersign's records hold together (UAT round 2026-11-01, rows 621 · 623 — the client signs first, the studio countersigns) ──
+     The demo studio signs before it sends (Settings › Quotes & pricing › When the studio signs — the default), so nothing of its own waits; this
+     rule seeds nothing. It keeps what any run (a probe, a click-through) may have left consistent: a paper waits only while the client's yes
+     stands (a quote Confirmed or Signed, a contract Signed); a countersign names who and when together, on a paper that waited; and a
+     countersigned paper has its copy in Files › Contract & VOs (`cs-q-` / `cs-c-` — its paper is the document's own page). Idempotent. */
+  console.log('\nR188 the countersign’s records hold together')
+  {
+    const a = await client.execute(`UPDATE quotes SET countersign_due_at = NULL, countersigned_by = NULL, countersigned_at = NULL WHERE (countersign_due_at IS NOT NULL OR countersigned_at IS NOT NULL) AND status NOT IN ('Confirmed', 'Signed')`)
+    const b = await client.execute(`UPDATE contracts SET countersign_due_at = NULL, countersigned_by = NULL, countersigned_at = NULL WHERE (countersign_due_at IS NOT NULL OR countersigned_at IS NOT NULL) AND status <> 'Signed'`)
+    const c = await client.execute(`UPDATE quotes SET countersigned_by = NULL, countersigned_at = NULL WHERE (countersigned_at IS NULL) <> (countersigned_by IS NULL) OR (countersigned_at IS NOT NULL AND countersign_due_at IS NULL)`)
+    const d = await client.execute(`UPDATE contracts SET countersigned_by = NULL, countersigned_at = NULL WHERE (countersigned_at IS NULL) <> (countersigned_by IS NULL) OR (countersigned_at IS NOT NULL AND countersign_due_at IS NULL)`)
+    /* each countersigned paper's copy in its lead's Files › Contract & VOs (the folder the press keeps it in), made when missing */
+    let kept = 0
+    for (const r of rows<{ kind: string; id: string; lead_id: string; name: string; at: number; by: string }>(await client.execute(`SELECT 'q' AS kind, id, lead_id, number AS name, countersigned_at AS at, countersigned_by AS by FROM quotes WHERE countersigned_at IS NOT NULL AND deleted_at IS NULL UNION ALL SELECT 'c', id, lead_id, title, countersigned_at, countersigned_by FROM contracts WHERE countersigned_at IS NOT NULL AND deleted_at IS NULL`))) {
+      const fileId = `cs-${r.kind}-${r.id}`
+      if (rows(await client.execute({ sql: `SELECT id FROM lead_files WHERE id = ?`, args: [fileId] })).length) continue
+      const [folder] = rows<{ id: string }>(await client.execute({ sql: `SELECT id FROM lead_files WHERE lead_id = ? AND kind = 'folder' AND parent_id IS NULL AND deleted_at IS NULL AND name IN ('Contract & VOs', 'Contract') ORDER BY name = 'Contract & VOs' DESC LIMIT 1`, args: [r.lead_id] }))
+      await client.execute({ sql: `INSERT INTO lead_files (id, lead_id, kind, name, thumb, created_at, parent_id, owner_id, size_bytes, mime, updated_at) VALUES (?, ?, 'pdf', ?, NULL, ?, ?, ?, NULL, 'application/pdf', ?)`, args: [fileId, r.lead_id, `${r.name} — signed and countersigned.pdf`, r.at, folder?.id ?? null, r.by, r.at] })
+      kept++
+    }
+    const fixed = a.rowsAffected + b.rowsAffected + c.rowsAffected + d.rowsAffected
+    note(fixed || kept ? `${fixed} countersign record(s) put straight, ${kept} countersigned copy(ies) filed` : 'nothing waits for a countersign out of turn; every countersigned paper has its copy')
+  }
+
+  /* ── R191 · A line that holds lines holds together (UAT round 2026-11-01 — items 3 · 4, rows 510 · 643 · 419 · 600 · 565 · 511 · 281) ──────────
+     A line may hold lines, one level: parts (`kind = 'part'` — its build-up, never printed) and sub-lines (a line under a line). The demo seeds
+     none (its quotes keep the totals their trail was written with); this rule keeps what any run left legal, as the server keeps it after every
+     write (app/quotes/items-actions.ts `settleParts`): a part whose line went steps up as a line, a line under a line under a line joins its
+     line, and a built-up line's stored cost, markup and rebate are its parts' sums per unit (lib/quotes/math.ts — `treeFixes`, `partsSum`,
+     `perUnitOfParts`), its own markup rule let go. Idempotent. */
+  console.log('\nR191 a line that holds lines holds together')
+  const partsOff: string[] = []
+  {
+    type PartRow = { id: string; quote_id: string; parent_id: string | null; kind: string; qty: number; cost_minor: number; markup_minor: number; discount_pct: number; rebate_minor: number; markup_pct: number | null; markup_from: string | null }
+    const all = rows<PartRow>(await client.execute(`SELECT id, quote_id, parent_id, kind, qty, cost_minor, markup_minor, discount_pct, rebate_minor, markup_pct, markup_from FROM quote_items WHERE quote_id IN (SELECT DISTINCT quote_id FROM quote_items WHERE kind = 'part' OR parent_id IN (SELECT id FROM quote_items WHERE kind <> 'group'))`))
+    const byQuote = new Map<string, PartRow[]>()
+    for (const r of all) { const l = byQuote.get(r.quote_id); if (l) l.push(r); else byQuote.set(r.quote_id, [r]) }
+    let moved = 0, settled = 0
+    for (const list of byQuote.values()) {
+      const fixes = treeFixes(list.map((r) => ({ id: r.id, parentId: r.parent_id, kind: r.kind })))
+      for (const [id, f] of fixes) { await client.execute({ sql: `UPDATE quote_items SET parent_id = ?, kind = coalesce(?, kind) WHERE id = ?`, args: [f.parentId, f.kind ?? null, id] }); moved++; const r = list.find((x) => x.id === id)!; r.parent_id = f.parentId; if (f.kind) r.kind = f.kind }
+      for (const line of list.filter((r) => r.kind === 'item')) {
+        const ps = list.filter((r) => r.kind === 'part' && r.parent_id === line.id)
+        if (!ps.length) continue
+        const u = perUnitOfParts(partsSum(ps.map((r) => ({ qty: r.qty, costMinor: r.cost_minor, markupMinor: r.markup_minor, discountPct: r.discount_pct, rebateMinor: r.rebate_minor }))), line.qty)
+        if (u.costMinor === line.cost_minor && u.markupMinor === line.markup_minor && u.rebateMinor === line.rebate_minor && line.markup_pct === null && line.markup_from === 'own') continue
+        await client.execute({ sql: `UPDATE quote_items SET cost_minor = ?, markup_minor = ?, rebate_minor = ?, markup_pct = NULL, markup_from = 'own' WHERE id = ?`, args: [u.costMinor, u.markupMinor, u.rebateMinor, line.id] })
+        settled++
+      }
+    }
+    note(moved || settled ? `${moved} row(s) stepped up to a legal place, ${settled} built-up line(s) given their parts' figures` : 'every part sits under a line, one level; every built-up line carries its parts’ figures')
+    /* what the check names: a built-up line whose stored figures are not its parts' (worked out here — the rule above made them so) */
+    for (const list of byQuote.values()) for (const line of list.filter((r) => r.kind === 'item')) {
+      const ps = list.filter((r) => r.kind === 'part' && r.parent_id === line.id)
+      if (!ps.length) continue
+      const cur = rows<{ cost_minor: number; markup_minor: number }>(await client.execute({ sql: `SELECT cost_minor, markup_minor FROM quote_items WHERE id = ?`, args: [line.id] }))[0]
+      const u = perUnitOfParts(partsSum(ps.map((r) => ({ qty: r.qty, costMinor: r.cost_minor, markupMinor: r.markup_minor, discountPct: r.discount_pct, rebateMinor: r.rebate_minor }))), line.qty)
+      if (!cur || cur.cost_minor !== u.costMinor || cur.markup_minor !== u.markupMinor) partsOff.push(`'${line.id}'`)
+    }
+  }
+
+  /* ── R192 · The home's areas key, kept on the lead (UAT round 2026-11-01, wave B — item 2; rows 500 · 588 · 572 · 577 · 644) ─────────────────────
+     The proposal draws Vivien Lee's home with OM-10008 "Whole-home renovation" — her lead gets its rooms (the demo's own figures, typed in ft² as
+     her studio measures: a 1,227 ft² condo 2-bedder), so the section, the link mark, "Used by" and the lead's read-only rooms show something
+     true. Her quote is Approved and keeps its figures (nothing it was approved on moves): three of its lines are linked where their quantity
+     already IS those areas — Vinyl flooring 1,032 sqft = the living, master and second bedroom floors; Bathroom tiles 436 sqft = both bathrooms'
+     floor and wall; Hacking of floor and wall tiles 795 sqft = the kitchen's and the bathrooms'. Her Area size becomes the floor total (his answer
+     b) and the key's Activity line is Sarah's, as she prepared the quote, when she made it. Then, for every lead: `area_rooms` counts its rooms, its
+     Area size is their floor total, and every DRAFT quote's linked line reads its areas (a probe or a click-through may have left one behind).
+     Idempotent: the rooms are seeded only while her home has none. */
+  console.log('\nR192 the home’s areas key, kept on the lead')
+  {
+    const FT2 = 10.764
+    const [viv] = rows<{ id: string }>(await client.execute(`SELECT id FROM leads WHERE name = 'Vivien Lee' AND deleted_at IS NULL LIMIT 1`))
+    const [q] = viv ? rows<{ id: string; created_at: number; by: string | null }>(await client.execute({ sql: `SELECT id, created_at, coalesce(created_by, prepared_by) AS by FROM quotes WHERE lead_id = ? AND number = 'OM-10008' AND deleted_at IS NULL LIMIT 1`, args: [viv.id] })) : []
+    let seeded = 0, linked = 0
+    if (viv && q && !rows(await client.execute({ sql: `SELECT id FROM lead_rooms WHERE lead_id = ? LIMIT 1`, args: [viv.id] })).length) {
+      const at = q.created_at + 60   // a minute into the quote, before its lines were priced
+      const ROOMS: [string, string, number, number][] = [['living', 'Living and dining', 430, 520], ['kitchen', 'Kitchen', 100, 259], ['master', 'Master bedroom', 360, 380], ['bed2', 'Bedroom 2', 242, 300], ['common-bath', 'Common bathroom', 45, 175], ['master-bath', 'Master bathroom', 50, 166]]
+      const id = (k: string) => sid(viv.id, `r192:room:${k}`)
+      const stmts: InStatement[] = ROOMS.map(([k, name, floor, wall], i) => ({ sql: `INSERT OR IGNORE INTO lead_rooms (id, lead_id, position, name, level, floor_m2, wall_m2, extra_json, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?)`, args: [id(k), viv.id, i, name, floor / FT2, wall / FT2, at, at] }))
+      await client.batch(stmts, 'write')
+      seeded = ROOMS.length
+      const both = (k: string) => [{ room: id(k), m: 'floor' }, { room: id(k), m: 'wall' }]
+      const LINKS: [string, { room: string; m: string }[]][] = [
+        ['Vinyl flooring, supply and install', [{ room: id('living'), m: 'floor' }, { room: id('master'), m: 'floor' }, { room: id('bed2'), m: 'floor' }]],
+        ['Bathroom tiles, supply and install', [...both('common-bath'), ...both('master-bath')]],
+        ['Hacking of existing floor and wall tiles', [...both('kitchen'), ...both('common-bath'), ...both('master-bath')]],
+      ]
+      for (const [name, parts] of LINKS) linked += (await client.execute({ sql: `UPDATE quote_items SET qty_ref = ? WHERE quote_id = ? AND name = ? AND qty_ref IS NULL`, args: [refJson({ parts, factor: 1, unit: 'ft2' }), q.id, name] })).rowsAffected
+      await client.execute({ sql: `INSERT OR IGNORE INTO lead_events (id, lead_id, kind, actor_id, at, detail, project_id) VALUES (?, ?, 'home_areas_changed', ?, ?, ?, NULL)`,
+        args: [sid(viv.id, 'r192:event'), viv.id, q.by, at, JSON.stringify({ areas: { changes: ROOMS.map(([, name]) => ({ kind: 'added', room: name })), moved: 0 } })] })
+    }
+    /* every lead: its rooms counted, its Area size their floor total while it has any */
+    let kept = 0
+    for (const l of rows<{ id: string; area_rooms: number; area_sqft: number | null }>(await client.execute(`SELECT id, area_rooms, area_sqft FROM leads`))) {
+      const rs = rows<{ floor_m2: number | null }>(await client.execute({ sql: `SELECT floor_m2 FROM lead_rooms WHERE lead_id = ?`, args: [l.id] }))
+      const sqft = areaSqftOf(rs.map((r, i) => ({ id: String(i), name: '', level: null, position: i, floor: r.floor_m2, wall: null, extra: {} })))
+      const want = { rooms: rs.length, sqft: rs.length && sqft !== null ? sqft : l.area_sqft }
+      if (l.area_rooms !== want.rooms || l.area_sqft !== want.sqft) { await client.execute({ sql: `UPDATE leads SET area_rooms = ?, area_sqft = ? WHERE id = ?`, args: [want.rooms, want.sqft, l.id] }); kept++ }
+    }
+    /* every draft's linked line reads its areas; a link to a room or a measure the home no longer has stops following (the line keeps its figure) */
+    let followed = 0, unlinked = 0
+    const followedIn = new Set<string>()
+    for (const x of rows<{ id: string; quote_id: string; qty: number; qty_ref: string; lead_id: string; status: string }>(await client.execute(`SELECT i.id, i.quote_id, i.qty, i.qty_ref, q.lead_id, q.status FROM quote_items i JOIN quotes q ON q.id = i.quote_id WHERE i.qty_ref IS NOT NULL`))) {
+      const home = await homeOf(x.lead_id)
+      const v = resolveRef(home, parseRef(x.qty_ref))
+      if (v === null) { await client.execute({ sql: `UPDATE quote_items SET qty_ref = NULL WHERE id = ?`, args: [x.id] }); unlinked++; continue }
+      if (x.status === 'Draft' && round2(x.qty) !== v) { await client.execute({ sql: `UPDATE quote_items SET qty = ? WHERE id = ?`, args: [v, x.id] }); followed++; followedIn.add(x.quote_id) }
+    }
+    /* (wave B landing, REG-4038) a part — or a built-up line — that followed its area: the line keeps its parts' figures per unit, as the server's
+       `settleParts` does in the same write (R191's rule, run again on the quotes this one moved), and the quote its amount */
+    for (const quoteId of followedIn) {
+      type PartRow = { id: string; parent_id: string | null; kind: string; qty: number; cost_minor: number; markup_minor: number; discount_pct: number; rebate_minor: number }
+      const list = rows<PartRow>(await client.execute({ sql: `SELECT id, parent_id, kind, qty, cost_minor, markup_minor, discount_pct, rebate_minor FROM quote_items WHERE quote_id = ?`, args: [quoteId] }))
+      for (const line of list.filter((r) => r.kind === 'item')) {
+        const ps = list.filter((r) => r.kind === 'part' && r.parent_id === line.id)
+        if (!ps.length) continue
+        const u = perUnitOfParts(partsSum(ps.map((r) => ({ qty: r.qty, costMinor: r.cost_minor, markupMinor: r.markup_minor, discountPct: r.discount_pct, rebateMinor: r.rebate_minor }))), line.qty)
+        if (u.costMinor !== line.cost_minor || u.markupMinor !== line.markup_minor || u.rebateMinor !== line.rebate_minor) await client.execute({ sql: `UPDATE quote_items SET cost_minor = ?, markup_minor = ?, rebate_minor = ?, markup_pct = NULL, markup_from = 'own' WHERE id = ?`, args: [u.costMinor, u.markupMinor, u.rebateMinor, line.id] })
+      }
+      /* …and its amount is what its lines add up to now (the earlier rule's sum, run again on what this one moved — the app's `retotal`) */
+      const [q] = rows<{ additional_discount_mode: string; additional_discount_value: number; gst_enabled: number; discounts_json: string | null; gst_rule: string | null }>(await client.execute({ sql: `SELECT additional_discount_mode, additional_discount_value, gst_enabled, discounts_json, gst_rule FROM quotes WHERE id = ?`, args: [quoteId] }))
+      const items = rows<{ id: string; parent_id: string | null; kind: string; status: string; qty: number; cost_minor: number; markup_minor: number; discount_pct: number; gst_pct: number; optional: number; print_as: string | null; priced_after: number | null }>(await client.execute({ sql: 'SELECT id, parent_id, kind, status, qty, cost_minor, markup_minor, discount_pct, gst_pct, optional, print_as, priced_after FROM quote_items WHERE quote_id = ?', args: [quoteId] }))
+      if (q && items.length) {
+        const t = quoteTotals(items.map((i) => ({ id: i.id, parentId: i.parent_id, kind: i.kind, status: i.status, qty: i.qty, costMinor: i.cost_minor, markupMinor: i.markup_minor, discountPct: i.discount_pct, gstPct: i.gst_pct, optional: Number(i.optional) === 1, printAs: i.print_as, pricedAfter: Number(i.priced_after) === 1 })),
+          { additionalDiscountMode: q.additional_discount_mode, additionalDiscountValue: q.additional_discount_value, gstEnabled: q.gst_enabled === 1, discounts: parseDiscounts(q.discounts_json), gstRule: q.gst_rule })
+        await client.execute({ sql: 'UPDATE quotes SET amount_minor = ? WHERE id = ? AND amount_minor <> ?', args: [t.totalMinor, quoteId, t.totalMinor] })
+      }
+    }
+    note(`${seeded ? `Vivien Lee’s home: ${seeded} rooms, ${linked} of OM-10008’s lines linked; ` : 'Vivien Lee’s home already has its rooms; '}${kept} lead(s) given their rooms’ count and floor total; ${followed} draft line(s) brought to their areas, ${unlinked} link(s) to a gone area dropped`)
+  }
+
+  /* ── R193 · Two grades on one quote (UAT round 2026-11-01, wave C — item 1; rows 412 · 614 · 615 · 499 · 590 · 513 · 580, Urban Home's Q-N5) ──
+     The proposal draws Vivien Lee's OM-10008 offering two board grades, E1 and E0, on its Carpentry. The studio's rule (Settings › Quotes &
+     pricing › Two grades) is set the way Urban Home works — E1 · E0, "board", Carpentry — only while the studio has none. OM-10008 keeps its
+     state (Approved, approved on the first grade's figures — they don't move) and offers both: its six Carpentry lines take their E0 cost and
+     price (the demo's own lines, not the drawing's — the TV console's 3,040 / 4,050 is the drawing's; the quartz countertop reads the same in
+     both, a graded line can), every other line reads "Same", and its second total is kept beside its first. Then, for every quote: a line
+     carries a second price only on a quote offering two grades, a pick only where there is something to pick, and `amount_minor` /
+     `amount2_minor` are its grades' totals (the chosen one, else the first; the second while the client hasn't chosen). Idempotent: the rule and
+     the offer are seeded only while there are none. */
+  console.log('\nR193 two grades on one quote')
+  {
+    const RULE = { on: true, names: ['E1', 'E0'], noun: 'board', trades: ['Carpentry'] }
+    const ruleMade = (await client.execute({ sql: `INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('two_grades', ?, ?)`, args: [JSON.stringify(RULE), Date.now()] })).rowsAffected
+    const [viv] = rows<{ id: string }>(await client.execute(`SELECT id FROM leads WHERE name = 'Vivien Lee' AND deleted_at IS NULL LIMIT 1`))
+    const [q8] = viv ? rows<{ id: string; grades_json: string | null; grade_pick: number | null }>(await client.execute({ sql: `SELECT id, grades_json, grade_pick FROM quotes WHERE lead_id = ? AND number = 'OM-10008' AND deleted_at IS NULL LIMIT 1`, args: [viv.id] })) : []
+    let offered = 0
+    if (q8 && !q8.grades_json && !q8.grade_pick) {
+      /* E0 per unit, cost and price (S$): the board grade costs more and sells for more; the quartz top is the same in both */
+      const E0: [string, number, number][] = [
+        ['Kitchen carpentry, top and bottom cabinets', 210, 275], ['Wardrobe, master bedroom', 285, 375], ['TV console and feature wall', 3040, 4050],
+        ['Kitchen countertop, quartz', 150, 200], ['Study desk and shelving', 230, 310], ['Bathroom vanity with basin', 1200, 1590],
+      ]
+      await client.execute({ sql: `UPDATE quotes SET grades_json = ? WHERE id = ?`, args: [JSON.stringify({ names: RULE.names, noun: RULE.noun, trades: RULE.trades }), q8.id] })
+      for (const [name, cost, price] of E0) offered += (await client.execute({ sql: `UPDATE quote_items SET cost2_minor = ?, markup2_minor = ?, markup2_pct = NULL WHERE quote_id = ? AND name = ? AND kind = 'item' AND category = 'Carpentry'`, args: [cost * 100, (price - cost) * 100, q8.id, name] })).rowsAffected
+    }
+    /* every quote: a second price only where two grades are offered (and never on a section); its two amounts its grades' totals */
+    const dropped = (await client.execute(`UPDATE quote_items SET cost2_minor = NULL, markup2_minor = NULL, markup2_pct = NULL WHERE (cost2_minor IS NOT NULL OR markup2_minor IS NOT NULL OR markup2_pct IS NOT NULL) AND (kind = 'group' OR quote_id IN (SELECT id FROM quotes WHERE grades_json IS NULL OR kind = 'variation'))`)).rowsAffected
+    const unpicked = (await client.execute(`UPDATE quotes SET grade_pick = NULL, grade_picked_at = NULL, grade_picked_by = NULL, grade_marked_by = NULL WHERE grade_pick IS NOT NULL AND (grades_json IS NULL OR kind = 'variation')`)).rowsAffected
+    let amounts = 0
+    for (const q of rows<{ id: string; additional_discount_mode: string; additional_discount_value: number; gst_enabled: number; discounts_json: string | null; gst_rule: string | null; grades_json: string | null; grade_pick: number | null; kind: string; amount_minor: number; amount2_minor: number | null }>(await client.execute(`SELECT id, additional_discount_mode, additional_discount_value, gst_enabled, discounts_json, gst_rule, grades_json, grade_pick, kind, amount_minor, amount2_minor FROM quotes WHERE grades_json IS NOT NULL OR amount2_minor IS NOT NULL`))) {
+      const items = rows<{ id: string; parent_id: string | null; kind: string; status: string; qty: number; cost_minor: number; markup_minor: number; discount_pct: number; gst_pct: number; optional: number; print_as: string | null; priced_after: number | null; rebate_minor: number; cost2_minor: number | null; markup2_minor: number | null; markup2_pct: number | null; position: number }>(await client.execute({ sql: 'SELECT id, parent_id, kind, status, qty, cost_minor, markup_minor, discount_pct, gst_pct, optional, print_as, priced_after, rebate_minor, cost2_minor, markup2_minor, markup2_pct, position FROM quote_items WHERE quote_id = ?', args: [q.id] }))
+      const lines = items.map((i) => ({ id: i.id, parentId: i.parent_id, kind: i.kind, status: i.status, qty: i.qty, costMinor: i.cost_minor, markupMinor: i.markup_minor, discountPct: i.discount_pct, gstPct: i.gst_pct, optional: Number(i.optional) === 1, printAs: i.print_as, pricedAfter: Number(i.priced_after) === 1, rebateMinor: i.rebate_minor, cost2Minor: i.cost2_minor, markup2Minor: i.markup2_minor, markup2Pct: i.markup2_pct, position: i.position }))
+      const want = gradeAmountsOf({ gradesJson: q.grades_json, gradePick: q.grade_pick, kind: q.kind }, lines, { additionalDiscountMode: q.additional_discount_mode, additionalDiscountValue: q.additional_discount_value, gstEnabled: q.gst_enabled === 1, discounts: parseDiscounts(q.discounts_json), gstRule: q.gst_rule })
+      if (want.amountMinor !== q.amount_minor || want.amount2Minor !== q.amount2_minor) { await client.execute({ sql: 'UPDATE quotes SET amount_minor = ?, amount2_minor = ? WHERE id = ?', args: [want.amountMinor, want.amount2Minor, q.id] }); amounts++ }
+    }
+    note(`${ruleMade ? 'the studio’s Two grades rule set (E1 · E0 board, Carpentry); ' : ''}${offered ? `OM-10008 offers two grades — ${offered} Carpentry line(s) priced in E0; ` : 'OM-10008’s offer already stands; '}${dropped} stray second price(s) dropped, ${unpicked} stray pick(s) cleared, ${amounts} quote amount(s) kept to their grades`)
+  }
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -7163,7 +7342,33 @@ async function main() {
 
   /* (S44O — C3, R163) a quote this run seeded with its client since R163 ran keeps the GST its amount was worked out by */
   { const late = await stampSentGst(); if (late.line + late.rate) note(`R163 again: ${late.line + late.rate} quote(s) seeded since stamped`) }
+  /* (UAT round 2026-11-01, wave B — item 2, R192) the lines whose link reads another home's rooms, or a draft's that no longer reads its areas — worked
+     out here (the link is JSON over another table), named by the check */
+  const AREAS_OFF: string[] = []
+  for (const x of rows<{ id: string; qty: number; qty_ref: string; lead_id: string; status: string; number: string }>(await client.execute(`SELECT i.id, i.qty, i.qty_ref, q.lead_id, q.status, q.number FROM quote_items i JOIN quotes q ON q.id = i.quote_id WHERE i.qty_ref IS NOT NULL`))) {
+    const home = await homeOf(x.lead_id)
+    const ref = parseRef(x.qty_ref)
+    const v = resolveRef(home, ref)
+    if (!ref || v === null || (x.status === 'Draft' && round2(x.qty) !== v)) AREAS_OFF.push(`'${x.id}'`)
+  }
   const checks: [string, string][] = [
+    /* (UAT round 2026-11-01 — items 3 · 4, R191) a part sits under a line that is no line's child; nothing hangs under a part or a sub-line, and no
+       section under a line; a built-up line carries its parts' figures */
+    ['part not under a line, or under a line under a line (items 3 · 4, R191)', `SELECT p.id FROM quote_items p LEFT JOIN quote_items l ON l.id = p.parent_id WHERE p.kind = 'part' AND (l.id IS NULL OR l.kind <> 'item' OR (l.parent_id IS NOT NULL AND (SELECT g.kind FROM quote_items g WHERE g.id = l.parent_id) IS NOT 'group'))`],
+    ['a section under a line, or a line under a part or a sub-line (items 3 · 4, R191)', `SELECT c.id FROM quote_items c JOIN quote_items l ON l.id = c.parent_id WHERE l.kind IN ('item', 'part') AND (c.kind = 'group' OR l.kind = 'part' OR (l.parent_id IS NOT NULL AND (SELECT g.kind FROM quote_items g WHERE g.id = l.parent_id) IS NOT 'group'))`],
+    ['built-up line whose stored figures are not its parts’ (item 3, R191)', `SELECT id FROM quote_items WHERE id IN (${partsOff.join(', ') || "''"})`],
+    /* (UAT round 2026-11-01, wave B — item 2, R192) the lead's one fact: its rooms counted and its Area size their floor total; every link reads its own home */
+    ['lead whose room count or Area size is not its rooms’ (wave B item 2, R192)', `SELECT l.name FROM leads l WHERE l.area_rooms <> (SELECT count(*) FROM lead_rooms r WHERE r.lead_id = l.id) OR (l.area_rooms > 0 AND EXISTS (SELECT 1 FROM lead_rooms r WHERE r.lead_id = l.id AND r.floor_m2 IS NOT NULL) AND l.area_sqft IS NOT round((SELECT sum(r.floor_m2) FROM lead_rooms r WHERE r.lead_id = l.id) * 10.764))`],
+    ['quote line whose link reads no area of its own home, or a draft’s that does not read its areas (wave B item 2, R192)', `SELECT i.name FROM quote_items i WHERE i.id IN (${AREAS_OFF.join(', ') || "''"})`],
+    /* (UAT round 2026-11-01, wave C — item 1, R193) a second price only on a quote offering two grades; a pick only where there is one to make; the
+       second amount only while the client hasn't chosen */
+    ['second-grade price on a quote offering one price, or on a section (wave C item 1, R193)', `SELECT i.name FROM quote_items i JOIN quotes q ON q.id = i.quote_id WHERE (i.cost2_minor IS NOT NULL OR i.markup2_minor IS NOT NULL) AND (q.grades_json IS NULL OR q.kind = 'variation' OR i.kind = 'group')`],
+    ['grade pick on a quote offering one price, or a second amount beside a pick (wave C item 1, R193)', `SELECT number FROM quotes WHERE (grade_pick IS NOT NULL AND (grades_json IS NULL OR grade_pick NOT IN (1, 2))) OR (amount2_minor IS NOT NULL AND (grades_json IS NULL OR grade_pick IS NOT NULL))`],
+    /* (UAT round 2026-11-01, rows 621 · 623, R188) a paper waits only while the client's yes stands; a countersign names who and when, on a paper
+       that waited, and keeps its copy in Files */
+    ['countersign on a paper the client has not said yes to (rows 621 · 623, R188)', `SELECT number FROM quotes WHERE (countersign_due_at IS NOT NULL OR countersigned_at IS NOT NULL) AND status NOT IN ('Confirmed', 'Signed') UNION ALL SELECT title FROM contracts WHERE (countersign_due_at IS NOT NULL OR countersigned_at IS NOT NULL) AND status <> 'Signed'`],
+    ['countersign without its who, its when or its wait (rows 621 · 623, R188)', `SELECT number FROM quotes WHERE (countersigned_at IS NULL) <> (countersigned_by IS NULL) OR (countersigned_at IS NOT NULL AND countersign_due_at IS NULL) UNION ALL SELECT title FROM contracts WHERE (countersigned_at IS NULL) <> (countersigned_by IS NULL) OR (countersigned_at IS NOT NULL AND countersign_due_at IS NULL)`],
+    ['countersigned paper without its copy in Files (rows 621 · 623, R188)', `SELECT number FROM quotes q WHERE q.countersigned_at IS NOT NULL AND q.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_files f WHERE f.id = 'cs-q-' || q.id) UNION ALL SELECT title FROM contracts c WHERE c.countersigned_at IS NOT NULL AND c.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_files f WHERE f.id = 'cs-c-' || c.id)`],
     /* (the Dashboard redesigned, R178) a client's openings stay in order: never before it went to them, the last never before the first */
     ['quote opened before it went to the client, or its last opening before its first (Dashboard D2, R178)', `SELECT number FROM quotes WHERE client_view_count > 0 AND (client_viewed_at IS NULL OR client_last_viewed_at < client_viewed_at OR (client_sent_at IS NOT NULL AND client_viewed_at < client_sent_at))`],
     /* (the Dashboard redesigned, 2026-10-26 — R177) a member's Dashboard mark: never ahead of the demo day, a sitting's mark never after its
@@ -7518,7 +7723,7 @@ async function main() {
     ['quote comparison with a straight apostrophe in its words (sweep S3)', `SELECT your_label FROM quote_comparisons WHERE result_json LIKE '%doesn''t%' OR result_json LIKE '%it''s %' OR result_json LIKE '%I''ve%' OR instr(result_json, other_studio || '''s') > 0`],
     ['price-book item or section naming nobody who made it (REG-652)', `SELECT name FROM price_book_items WHERE created_by IS NULL UNION ALL SELECT name FROM price_book_sections WHERE created_by IS NULL`],
     ['price-book item with no History (REG-652)', `SELECT name FROM price_book_items i WHERE NOT EXISTS (SELECT 1 FROM price_book_changes c WHERE c.item_id = i.id)`],
-    ['price-book item in no known state, or a send-back note on an item that is not waiting in the trash (REG-652)', `SELECT name FROM price_book_items WHERE status NOT IN ('live', 'proposed') OR (review_note IS NOT NULL AND (deleted_at IS NULL OR status <> 'proposed'))`],
+    ['price-book item in no known state, or a send-back note on an item that is not waiting in the trash (REG-652 · UAT round 2026-11-01, row 551: a member’s personal item)', `SELECT name FROM price_book_items WHERE status NOT IN ('live', 'proposed', 'personal') OR (review_note IS NOT NULL AND (deleted_at IS NULL OR status <> 'proposed'))`],
     ['price-book history for an item that is gone (REG-652)', `SELECT c.id FROM price_book_changes c WHERE NOT EXISTS (SELECT 1 FROM price_book_items i WHERE i.id = c.item_id)`],
     ['a price-book rate over S$500 a square foot (REG-651)', `SELECT name FROM price_book_items WHERE deleted_at IS NULL AND lower(unit) IN ('sqft', 'sqm') AND cost_minor + markup_minor > 50000`],
     ['no active Owner (REG-646)', `SELECT 'studio' WHERE NOT EXISTS (SELECT 1 FROM members WHERE role = 'Owner' AND is_active = 1)`],
@@ -7634,7 +7839,7 @@ async function main() {
       'project_invoice_created','project_invoice_removed','project_invoice_recorded','project_invoice_details','project_invoice_approver_reminded','project_split_set',
       'task_outside','task_sent_outside','project_schedule_rebuilt','project_milestone_more_asked','project_milestone_more_approved','project_milestone_more_declined','project_milestone_more_withdrawn',
       'project_milestone_done_asked','project_milestone_done_approved','project_milestone_done_sent_back','project_milestone_done_withdrawn','project_schedule_share_asked','project_schedule_share_sent_back','project_schedule_share_withdrawn','project_stage_resolved',
-      'project_choice_declined','project_vo_declined','project_po_created','project_po_edited','project_po_submitted','project_po_withdrawn','project_po_sent_back','project_po_sent','project_po_answered','project_po_cancelled','project_po_closed','project_po_removed','project_bill_recorded','project_bill_edited','project_bill_removed','project_expense_logged','project_expense_edited','project_expense_approved','project_expense_sent_back','project_expense_removed','project_payout_recorded','project_payout_reversed','project_floor_plan_added','project_floor_plan_main','project_floor_plan_renamed','project_floor_plan_put_away','project_floor_plan_restored','project_floor_plan_scale','project_floor_plan_resolved','project_floor_plan_reopened','project_floor_plan_task','project_floor_plan_vo','project_floor_plan_confirmed','project_credit_issued','project_credit_voided','project_credit_refunded','project_commission_paid','project_commission_reversed','project_ticket_raised','project_ticket_resolved','project_ticket_reopened','project_ticket_closed','project_ticket_escalated','project_ticket_assigned','project_compliance_done','project_compliance_not_needed','project_compliance_reopened','project_compliance_tasks','project_layout_created','project_layout_shared','project_layout_share_updated','project_layout_unshared','project_layout_viewed','project_layout_linked','project_layout_deleted','project_layout_restored','project_contractor_assigned','project_contractor_moved','project_contractor_status','project_contractor_checked','project_contractor_unchecked','project_contractor_removed') AND kind NOT LIKE 'parity\_%' ESCAPE '\\'`],   /* (gaps build, package C) (gaps build D) */   /* (REG-634 · 641 · audit 2026-09-26 · UX audit T10 · REG-912) every kind LeadEventKind names */
+      'project_choice_declined','project_vo_declined','project_po_created','project_po_edited','project_po_submitted','project_po_withdrawn','project_po_sent_back','project_po_sent','project_po_answered','project_po_cancelled','project_po_closed','project_po_removed','project_bill_recorded','project_bill_edited','project_bill_removed','project_expense_logged','project_expense_edited','project_expense_approved','project_expense_sent_back','project_expense_removed','project_payout_recorded','project_payout_reversed','project_floor_plan_added','project_floor_plan_main','project_floor_plan_renamed','project_floor_plan_put_away','project_floor_plan_restored','project_floor_plan_scale','project_floor_plan_resolved','project_floor_plan_reopened','project_floor_plan_task','project_floor_plan_vo','project_floor_plan_confirmed','project_credit_issued','project_credit_voided','project_credit_refunded','project_commission_paid','project_commission_reversed','project_ticket_raised','project_ticket_resolved','project_ticket_reopened','project_ticket_closed','project_ticket_escalated','project_ticket_assigned','project_compliance_done','project_compliance_not_needed','project_compliance_reopened','project_compliance_tasks','project_layout_created','project_layout_shared','project_layout_share_updated','project_layout_unshared','project_layout_viewed','project_layout_linked','project_layout_deleted','project_layout_restored','project_contractor_assigned','project_contractor_moved','project_contractor_status','project_contractor_checked','project_contractor_unchecked','project_contractor_removed','home_areas_changed') AND kind NOT LIKE 'parity\_%' ESCAPE '\\'`],   /* (gaps build, package C) (gaps build D) */   /* (REG-634 · 641 · audit 2026-09-26 · UX audit T10 · REG-912) every kind LeadEventKind names */
     ['bank question with an unknown type (REG-612)', `SELECT question FROM studio_scope_questions WHERE question_type NOT IN ('text','yes_no','number','single_select','multi_select','date')`],
     ['member preferences that are not JSON (REG-612)', `SELECT name FROM members WHERE lead_preferences IS NOT NULL AND json_valid(lead_preferences) = 0`],
     ['custom field value on an inactive or missing field (REG-612)', `SELECT v.id FROM lead_custom_field_values v LEFT JOIN lead_custom_fields f ON f.id = v.field_id WHERE f.id IS NULL`],

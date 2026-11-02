@@ -7,6 +7,7 @@ import { fallbackDesignClient } from '@/lib/templates/presets'
 import { docTotals } from '@/lib/templates/data'
 import type { ClientQuote } from '@/lib/quotes/client-quote'
 import type { LinkState } from '@/lib/contracts/policy'
+import type { LinkClosure } from '@/lib/quotes/confirm'
 import { QuoteStage } from '@/components/quotes/confirm/quote-stage'
 import { LinkNotice } from './link-notice'
 import { QuoteTotalCard } from './quote-total-card'
@@ -22,8 +23,9 @@ import ph from './sign-phone.module.css'
  * a tablet held sideways and the desk keep the paper at 1:1. The bar's link reads "← Contract" on a phone. On a phone the signing page
  * itself opens the quote in place (quote-layer.tsx); this page is the direct link's and the desk's.
  */
-export function SignQuoteView({ token, issuer, logo, data, state, phone = null }: { /** (pending modules S03) the agreement's link token */ token: string; issuer: string; logo: string | null; /** (pending modules S04) the quote as the print reads it */ data: ClientQuote | null; state: LinkState
-  /** (C3 — A-25) the studio's number on record, for a dead link's "Message {studio}" */ phone?: string | null }) {
+export function SignQuoteView({ token, issuer, logo, data, state, phone = null, closed = null }: { /** (pending modules S03) the agreement's link token */ token: string; issuer: string; logo: string | null; /** (pending modules S04) the quote as the print reads it */ data: ClientQuote | null; state: LinkState
+  /** (C3 — A-25) the studio's number on record, for a dead link's "Message {studio}" */ phone?: string | null
+  /** (UAT round 2026-11-01, rows 514 · 515) the state `closed`: which quote was decided */ closed?: Pick<LinkClosure, 'word'> | null }) {
   const [fallback] = useState(fallbackDesignClient)
   const design = data?.design ?? fallback
   const [printed, setPrinted] = useState(false)
@@ -44,7 +46,7 @@ export function SignQuoteView({ token, issuer, logo, data, state, phone = null }
           <QuoteTotalCard data={data} onPrinted={() => setPrinted(true)} />
           <QuoteStage design={design} brand={data.brand} data={data.data} view={data.view} totalMinor={totalMinor} show printed={printed} onPrinted={onPrinted} viewerTitle={`As printed · ${data.quote.number}`} />
         </div>
-      ) : <LinkNotice state={state === 'not-sent' || state === 'expired' || state === 'quote-updating' ? state : 'inactive'} studio={issuer} contact={phone ? { phone } : null} />}   {/* (S42 B-01) never the draft of a revision · (C3 — A-25) */}
+      ) : <LinkNotice state={state === 'not-sent' || state === 'expired' || state === 'quote-updating' || state === 'closed' ? state : 'inactive'} studio={issuer} contact={phone ? { phone } : null} closed={closed} what="quote" />}   {/* (UAT round 2026-11-01, rows 514 · 515) closed */}   {/* (S42 B-01) never the draft of a revision · (C3 — A-25) */}
     </div>
   )
 }

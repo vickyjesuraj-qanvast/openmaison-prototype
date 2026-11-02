@@ -11,7 +11,11 @@
   box-shadow: var(--om-elevation-level-1);
   padding: var(--om-spacing-4);
   display: flex; flex-direction: column; gap: var(--om-spacing-3);
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;   /* (UAT round 2026-11-02 — row 458) a hold selects; the browser's callout must not (the Tasks card's rule) */
 }
+/* (UAT round 2026-11-02 — row 458) a card held to select: the selection tint and the primary edge — Deleted leads' cards and the Tasks cards' look
+   (a 1px edge drawn inside, so the card keeps its size and its level-1 shadow) */
+.card[data-selected] { background: var(--om-color-primary-variant); box-shadow: var(--om-elevation-level-1), inset 0 0 0 var(--om-border-1) var(--om-color-primary-default); }
 
 /* Head: name (heading/h4, truncates) · "1d ago" (body/s) · chevron 20 Light, all secondary but the name. */
 /* (REG-344, 1082:25586) Name row + info line = the mock's CellDataGroup: 48 tall, its two rows 4 apart, and the

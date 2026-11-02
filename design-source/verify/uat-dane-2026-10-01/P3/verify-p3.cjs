@@ -369,7 +369,8 @@ async function viewBy(page, label) {
     const sheet = p.getByTestId('line-sheet'); await sheet.waitFor(); await p.waitForTimeout(500)
     await sheet.getByTestId('line-more').click(); await p.waitForTimeout(300)   // (quotes on the move, a deliberate change of this rule) Cost and Markup sit under the sheet's More
     const t = await sheet.innerText()
-    ok('x-phonetabs with the Cost column off the sheet shows no Cost or Markup', !/Cost \(S\$\)/.test(t) && !/Markup \(S\$\)/.test(t) && /Unit price \(S\$\)/.test(t))
+    // (UAT round 2026-11-01, wave A — item 6, a deliberate change) Cost and Markup sit in the sheet's internal group; Markup is typed as "33%" and labelled "Markup"
+    ok('x-phonetabs with the Cost column off the sheet shows no Cost or Markup', !/Cost \(S\$\)/.test(t) && !/\bMarkup\b/.test(t) && /Unit price \(S\$\)/.test(t))
     await p.screenshot({ path: path.join(OUT, 'x-phonetabs-sheet-cost-off.png') })
     await p.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(300)
     sql(`update quotes set items_columns = null where id = '${Q}'`)
@@ -377,7 +378,7 @@ async function viewBy(page, label) {
     await card.scrollIntoViewIfNeeded(); await card.getByRole('button', { name: /^Edit / }).click(); await p.getByTestId('line-sheet').waitFor(); await p.waitForTimeout(400)
     await p.getByTestId('line-sheet').getByTestId('line-more').click(); await p.waitForTimeout(300)   // (quotes on the move, a deliberate change of this rule)
     const t2 = await p.getByTestId('line-sheet').innerText()
-    ok('x-phonetabs with it on, they are back', /Cost \(S\$\)/.test(t2) && /Markup \(S\$\)/.test(t2))
+    ok('x-phonetabs with it on, they are back', /Cost \(S\$\)/.test(t2) && /\bMarkup\b/.test(t2))   // (UAT round 2026-11-01, wave A — item 6, a deliberate change)
     /* (quotes on the move, a deliberate change of this rule) on a phone the quote opens as the Quote screen and Edit is a list of
        section screens: the editor header with its quote switcher (t-6.03's sheet) is a desk piece now, and the section tabs are the list.
        The switcher's phone sheet is therefore not asserted here; the Signature section is its own screen at ?edit=signature. */

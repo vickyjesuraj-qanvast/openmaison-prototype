@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { CountersignLine } from '@/components/contracts/sign/countersign-line'   // (UAT round 2026-11-01, rows 621 · 623)
 import { printPaper } from '@/lib/paper-print'   // (pending modules S34) every paper's Download PDF, one call
 import { useRouter } from 'next/navigation'
 import { Button, Checkbox, TextArea } from '@/components/ds'
@@ -22,6 +23,9 @@ import { DECLINE_NOTE_MAX } from '@/lib/projects/decline'
 import type { ConfirmExtras } from '@/lib/quotes/confirm-data'
 import shell from '@/components/contracts/sign/signing-page.module.css'
 import styles from './confirm-page.module.css'
+import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5) a number that carries R2 names the version itself
+import { GradeChoice } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1) two grades
+import { chooseWords, gradeLabel, gradeName, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
 
 /**
  * The confirmation page (REG-587; Mavid's flow — "send for confirmation to the customer" before the T&Cs): the client's side of
@@ -60,6 +64,14 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
   const pickedMinor = picking ? optional.filter((o) => picks.has(o.id)).reduce((s, o) => s + o.minor, 0) : 0
   const toggle = (id: string, on: boolean) => setPicks((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n })
   const wanted = extras.optional.filter((o) => o.choice === 'want')
+  /* (UAT round 2026-11-01, wave C — item 1; his option B and answer a, the proposal's phone drawing) Two grades offered: the client picks one before
+     confirming — required, never a default; the Confirm names it, the total is that grade's, the cards lead with it. Chosen, the card says so. */
+  const g = vo ? null : extras.grades ?? null
+  const choosing = !!g && !g.picked
+  const [grade, setGrade] = useState<GradeNo | null>(g?.picked ?? null)
+  const shownTotal = g && grade ? g.amounts[grade - 1]! : totals.totalMinor
+  const confirmWord = choosing && g && grade ? `Confirm with ${gradeName(g, grade)}` : 'Confirm quote'   // (the drawing's words)
+  const bothTotals = g ? `${gradeName(g, 1)} ${money2(g.amounts[0])} · ${gradeName(g, 2)} ${money2(g.amounts[1])}` : ''
 
   /* (pending modules S04 — card: "'Viewed' on the quote link … the follow-up cue") The page's first ask from a browser that ran it says the client
      opened the quote — a chat app drawing the link's card runs no script, so it never counts. Only while the quote shows (never "Not ready yet"). */
@@ -116,13 +128,15 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const confirm = async () => {
     if (!name.trim() || busy) return
+    if (choosing && !grade) { snackbar({ message: PICK_RULE }); return }   // (wave C — item 1)
     setBusy(true)
     try {
-      const r = await confirmQuoteOnline(token, name.trim(), picking ? [...picks] : [])
+      const r = await confirmQuoteOnline(token, name.trim(), picking ? [...picks] : [], choosing ? grade : null)
+      if ('error' in r) { snackbar({ message: r.error }); return }   // (wave C — item 1) the server's own rule
       setConfirmed({ by: r.by, at: new Date(r.confirmedAt) })
       setConfirmOpen(false)
       router.refresh()
-    } catch { snackbar({ message: 'Couldn’t confirm — please try again' }) } finally { setBusy(false) }
+    } catch { snackbar({ message: 'Couldn’t confirm — please try again' }); router.refresh() } finally { setBusy(false) }   // (UAT round 2026-11-01, QS2 — rows 514 · 515) a link closed while the page was open shows its notice
   }
   const download = () => { if (phone && !printed) { setPrinted(true); window.setTimeout(() => printPaper(), 600) } else printPaper() }   /* (UX audit Q6) a phone reading the cards prints the A4 — through the viewer now */
   const state: 'signed' | 'confirmed' | 'declined' | 'not-ready' | 'open' = signed ? 'signed' : confirmed ? 'confirmed' : vo && declined ? 'declined' : !extras.open ? 'not-ready' : 'open'
@@ -145,7 +159,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
           </li>
         ))}
       </ul>
-      {pickedMinor ? <div className={styles.total} data-testid="confirm-with-picks"><span>With your picks</span><strong>{money2(totals.totalMinor + pickedMinor)}</strong></div> : null}
+      {pickedMinor ? <div className={styles.total} data-testid="confirm-with-picks"><span>With your picks</span><strong>{money2(shownTotal + pickedMinor)}</strong></div> : null}
     </div>
   ) : (
     /* (S44Q — row 357, his UAT ask 2026-10-15) the studio keeps the picking: the works and their prices, read-only, and a press that asks the
@@ -197,10 +211,17 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
       </header>
       <div className={`${shell.body} ${styles.pageBody}`}>
         {/* (K4 — P-12) The phone model's total card: what the quote comes to, before the reading — drawn there only (confirm-page.module.css) */}
-        {shows ? (
+        {shows && choosing && g && state === 'open' ? (
+          /* (wave C — item 1, the proposal's phone drawing) the grade cards come first; the sticky bar's total and its Confirm follow the pick */
+          <section className={styles.totalCard} aria-label={chooseWords(g)} data-testid="confirm-grade-card">
+            <span className={shell.eyebrow}>{quote.number}{quote.version > 1 && !usesRNames(quote.number, quote.version) ? ` · version ${quote.version}` : ''}</span>
+            <GradeChoice grades={g} value={grade} onChange={setGrade} testId="confirm-grade-phone" />
+            <span className={styles.totalAction}><Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="description" size={20} />} onPress={() => setPrinted(true)} data-testid="view-as-printed">See it as printed</Button></span>
+          </section>
+        ) : shows ? (
           <section className={styles.totalCard} aria-label={vo ? 'This variation order' : 'This quote'} data-testid="confirm-total-card">
-            <span className={shell.eyebrow}>{quote.number}{quote.version > 1 ? ` · version ${quote.version}` : ''}</span>
-            <span className={styles.bigLabel}>{vo ? 'Change to the contract' : 'Total'}</span>
+            <span className={shell.eyebrow}>{quote.number}{quote.version > 1 && !usesRNames(quote.number, quote.version) ? ` · version ${quote.version}` : ''}</span>
+            <span className={styles.bigLabel}>{vo ? 'Change to the contract' : g && g.picked ? `Total with ${gradeName(g, g.picked)}` : 'Total'}</span>
             <strong className={styles.bigAmount}>{vo && totals.totalMinor > 0 ? '+' : ''}{money2(totals.totalMinor)}</strong>
             <span className={styles.totalLine}>
               {lines ? `${lines} ${lines === 1 ? 'item' : 'items'}` : null}
@@ -215,7 +236,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
         ) : null}
         {/* (sweep S1) a link opened before the studio sent the quote shows nothing of it — no draft, no prices — only the card's "Not ready yet" */}
         <QuoteStage design={design} brand={brand} data={data.data} view={data.view} totalMinor={totals.totalMinor} show={shows || !!confirmed}
-                    printed={printed} onPrinted={setPrinted} onPages={setPages} />
+                    printed={printed} onPrinted={setPrinted} onPages={setPages} grade={choosing && state === 'open' ? grade : null} />   {/* (wave C — item 1) the cards lead with the grade the client holds */}
         {/* (K4 — P-12) the phone model's optional works and files, after the reading and before the bar */}
         {phone && (optionalBlock || filesBlock) ? <section className={styles.phoneExtras} aria-label="More on this quote" data-testid="confirm-extras">{optionalBlock}{filesBlock}</section> : null}
         <aside className={`${shell.card} ${styles.card}`} aria-label={vo ? 'Approve this variation order' : 'Confirm this quote'} data-state={state === 'signed' ? 'signed' : state === 'confirmed' ? 'confirmed' : 'open'}>
@@ -224,6 +245,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
               <span className={shell.done}><Icon name="check_circle" size={40} /></span>
               <h2 className={shell.cardTitle}>Signed</h2>
               <p className={shell.cardText}>This quote is signed. {studioName} keeps a copy of the agreement with you.</p>
+              <CountersignLine cs={data.data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) */}
             </>
           ) : state === 'confirmed' && confirmed ? (
             <>
@@ -231,6 +253,8 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
               <h2 className={shell.cardTitle}>{vo ? 'Approved' : 'Confirmed'}</h2>
               {vo ? <p className={shell.cardText} data-testid="vo-approved">Approved by <strong>{confirmed.by}</strong> on {displayDateLong(confirmed.at)}. Your contract with {studioName} is now {money2(vo.after)}.</p>
                 : <p className={shell.cardText}>Confirmed by <strong>{confirmed.by}</strong> on {displayDateLong(confirmed.at)}. {studioName} will send the agreement for your signature next.</p>}
+              {g && g.picked ? <p className={shell.cardText} data-testid="confirm-chosen">{`You chose ${gradeLabel(g, g.picked)} — ${money2(g.amounts[g.picked - 1]!)} with GST.`}</p> : null}   {/* (wave C — item 1; invented copy) */}
+              <CountersignLine cs={data.data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) the studio countersigns next — or did */}
               {wanted.length ? <p className={shell.cardText} data-testid="confirm-wanted">You asked for {wanted.map((o) => o.name).join(', ')} as well — {studioName} will add {wanted.length === 1 ? 'it' : 'them'} to the quote.</p> : null}
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={download}>Download a copy</Button>   {/* (UX audit Q6) a phone reading the cards prints the A4 */}
             </>
@@ -256,11 +280,13 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
               <span className={shell.eyebrow}>{quote.number}{pages > 1 ? ` · ${pages} pages` : ''}</span>
               <h2 className={shell.cardTitle}>{vo ? 'Approve this variation order' : 'Confirm this quote'}</h2>
               {vo ? <p className={shell.cardText} data-testid="vo-confirm">{words}</p> : <p className={shell.cardText}>{words}</p>}
-              <div className={styles.total}><span>{vo ? 'Change to the contract' : 'Total'}</span><strong>{vo && totals.totalMinor > 0 ? '+' : ''}{money2(totals.totalMinor)}</strong></div>
+              {choosing && g ? <GradeChoice grades={g} value={grade} onChange={setGrade} testId="confirm-grade" /> : null}   {/* (wave C — item 1) first, the pick */}
+              <div className={styles.total} data-testid="confirm-total"><span>{vo ? 'Change to the contract' : choosing && g && grade ? `Total with ${gradeName(g, grade)}` : 'Total'}</span><strong>{vo && totals.totalMinor > 0 ? '+' : ''}{choosing && !grade ? bothTotals : money2(shownTotal)}</strong></div>
               {phone ? null : optionalBlock}
               <TextField label="Your full name" required value={name} onChange={setName} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void confirm() } }} />
               <p className={shell.fine}>{fine}</p>
-              <Button isDisabled={!name.trim() || busy} onPress={() => { void confirm() }}>{busy ? (vo ? 'Approving…' : 'Confirming…') : vo ? 'Approve the changes' : 'Confirm quote'}</Button>
+              {choosing && !grade ? <p className={shell.fine} data-testid="confirm-pick-rule">{PICK_RULE}</p> : null}
+              <Button isDisabled={!name.trim() || busy || (choosing && !grade)} onPress={() => { void confirm() }} data-testid="confirm-primary">{busy ? (vo ? 'Approving…' : 'Confirming…') : vo ? 'Approve the changes' : confirmWord}</Button>
               {/* (UX audit Q6) Not ready to confirm? Ask for a change — the designer on WhatsApp, the studio told. */}
               <Button variant="secondary" appearance="outlined" iconStart={<Icon name="chat" size={20} />} onPress={() => { setAskNote(''); setAskOpen(true) }} data-testid="ask-change">Ask for a change</Button>
               {asked ? <p className={shell.fine} data-testid="ask-sent">You asked for a change — {extras.designer.name} will get back to you.</p> : null}
@@ -275,21 +301,29 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
           {state === 'open' ? (
             <>
               {asked ? <p className={styles.barNote} data-testid="ask-sent-bar">You asked for a change — {extras.designer.name} will get back to you.</p> : null}
+              {/* (wave C — item 1, the drawing) the chosen grade's total with GST over the buttons; before the pick, what to do first */}
+              {choosing && g ? <div className={styles.barTotal} data-testid="confirm-bar-total">{grade ? <><span>Total with {gradeName(g, grade)}, GST included</span><strong>{money2(shownTotal)}</strong></> : <span>{chooseWords(g)} above</span>}</div> : null}
               <div className={`${styles.barRow} ${styles.barPair}`}>
                 <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="chat" size={20} />} onPress={() => { setAskNote(''); setAskOpen(true) }} data-testid="ask-change-bar">Ask for a change</Button>
-                <Button size="lg" onPress={() => setConfirmOpen(true)} data-testid="confirm-bar-primary">{vo ? 'Approve the changes' : 'Confirm quote'}</Button>
+                <Button size="lg" isDisabled={choosing && !grade} onPress={() => setConfirmOpen(true)} data-testid="confirm-bar-primary">{vo ? 'Approve the changes' : confirmWord}</Button>
               </div>
             </>
           ) : state === 'confirmed' && confirmed ? (
-            <div className={styles.barRow}>
-              <span className={styles.barState}><Icon name="check_circle" size={24} /><span>{vo ? 'Approved' : 'Confirmed'} by {confirmed.by} on {displayDate(confirmed.at)}</span></span>
-              <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="confirm-bar-download">Download</Button>
-            </div>
+            <>
+              <CountersignLine cs={data.data.countersign} />   {/* (UAT round 2026-11-01, rows 621 · 623) the phone's bar says it too */}
+              <div className={styles.barRow}>
+                <span className={styles.barState}><Icon name="check_circle" size={24} /><span>{vo ? 'Approved' : 'Confirmed'} by {confirmed.by} on {displayDate(confirmed.at)}</span></span>
+                <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="confirm-bar-download">Download</Button>
+              </div>
+            </>
           ) : state === 'signed' ? (
-            <div className={styles.barRow}>
-              <span className={styles.barState}><Icon name="check_circle" size={24} /><span>Signed — {studioName} keeps a copy with you</span></span>
-              <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="confirm-bar-download">Download</Button>
-            </div>
+            <>
+              <CountersignLine cs={data.data.countersign} />   {/* (rows 621 · 623) */}
+              <div className={styles.barRow}>
+                <span className={styles.barState}><Icon name="check_circle" size={24} /><span>Signed — {studioName} keeps a copy with you</span></span>
+                <Button variant="secondary" appearance="outlined" size="lg" iconStart={<Icon name="download" size={20} />} onPress={download} data-testid="confirm-bar-download">Download</Button>
+              </div>
+            </>
           ) : state === 'declined' && declined ? (
             <>
               {declined.note ? <p className={styles.barNote}>{`“${declined.note}”`}</p> : null}
@@ -302,9 +336,10 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
       </div>
       {/* (K4 — P-12) The phone's Confirm sheet: the name, the one line of fine print, Confirm — the desk's card, folded to what the press needs */}
       <Dialog open={confirmOpen} onClose={() => { if (!busy) setConfirmOpen(false) }} title={vo ? 'Approve this variation order' : 'Confirm this quote'} size="form" width={400} closeOnScrim={false}
-              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setConfirmOpen(false)} isDisabled={busy}>Cancel</Button><Button isDisabled={!name.trim() || busy} onPress={() => { void confirm() }} data-testid="confirm-sheet-confirm">{busy ? (vo ? 'Approving…' : 'Confirming…') : vo ? 'Approve the changes' : 'Confirm quote'}</Button></>}>
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setConfirmOpen(false)} isDisabled={busy}>Cancel</Button><Button isDisabled={!name.trim() || busy || (choosing && !grade)} onPress={() => { void confirm() }} data-testid="confirm-sheet-confirm">{busy ? (vo ? 'Approving…' : 'Confirming…') : vo ? 'Approve the changes' : confirmWord}</Button></>}>
         <div className={styles.sheetBody}>
           <p className={shell.cardText}>{words}</p>
+          {choosing && g && grade ? <p className={shell.cardText} data-testid="confirm-sheet-grade">{`You’re confirming ${gradeLabel(g, grade)} — ${money2(shownTotal)} with GST.`}</p> : null}   {/* (wave C — item 1; invented copy) */}
           <TextField label="Your full name" required value={name} onChange={setName} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void confirm() } }} />
           <p className={shell.fine}>{fine}</p>
           {vo ? <span><Button appearance="text" onPress={() => { setDeclineNote(''); setDeclineTried(false); setDeclineOpen(true) }} data-testid="vo-decline-sheet">Decline the changes</Button></span> : null}

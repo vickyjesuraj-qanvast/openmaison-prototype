@@ -17,10 +17,14 @@ export type Reading = NonNullable<ReturnType<typeof readingSections>>
  * The tail — the optional works, the Total, the sections priced after the contract and the payment schedule — is `ReadingCards` itself,
  * so one component draws them on the client's page and here. "As printed" opens the Preview's paper viewer.
  */
-export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted }: { reading: Reading | null; totalMinor: number; lineCount: number; onAsPrinted: () => void }) {
+export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted, total2Minor }: { reading: Reading | null; totalMinor: number; lineCount: number; onAsPrinted: () => void
+  /** (UAT round 2026-11-01, wave C — item 1) the second grade's total while two grades are offered */ total2Minor?: number }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(reading?.sections[0] ? [reading.sections[0].id] : []))
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : money2(l.totalMinor))
+  /* (wave C — item 1, the drawing's phone note) a graded line and section read both grades: "E1 S$6,840.00 · E0 S$7,560.00" */
+  const g = reading?.grades ?? null
+  const both = (a: number, b: number | undefined) => (g && typeof b === 'number' ? `${g.names[0]} ${money2(a)} · ${g.names[1]} ${money2(b)}` : money2(a))
+  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : both(l.totalMinor, l.total2Minor))
   const amounts = reading?.amounts ?? 'lines'
   const card = (l: ReadingLine) => (
     <li key={l.id} className={styles.card} data-testid="reading-card">
@@ -29,7 +33,7 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted }: {
         {l.description ? <span className={styles.desc}>{l.description}</span> : null}
         {amounts === 'lines' && !l.word && !l.noPrice ? <span className={styles.sub}>{`${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
       </span>
-      {amounts === 'lines' ? <span className={styles.amount}>{lineAmount(l)}</span> : null}
+      {amounts === 'lines' ? <span className={styles.amount} data-grades={g && typeof l.total2Minor === 'number' && !l.word && !l.noPrice ? '' : undefined}>{lineAmount(l)}</span> : null}
     </li>
   )
   const section = (s: ReadingSection) => {
@@ -40,7 +44,7 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted }: {
         <button type="button" className={styles.head} aria-expanded={on} onClick={() => toggle(s.id)} data-testid="document-section">
           <span className={styles.headName}>{s.label || 'Items'}</span>
           <span className={styles.headCount}>{n} {n === 1 ? 'item' : 'items'}</span>
-          {amounts !== 'total' ? <span className={styles.headAmount}>{money2(s.totalMinor)}</span> : null}
+          {amounts !== 'total' ? <span className={styles.headAmount} data-grades={g && typeof s.total2Minor === 'number' ? '' : undefined}>{both(s.totalMinor, s.total2Minor)}</span> : null}
           <span className={styles.chev} aria-hidden><Icon name="expand_more" size={24} /></span>
         </button>
         {on ? <ul className={styles.cards}>{s.lines.map(card)}</ul> : null}
@@ -59,7 +63,7 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted }: {
           {reading.sections.map(section)}
           {/* the tail as the client's page draws it: the optional works, the Total, the estimates after the contract — the schedule is the
               screen's own folded row (with its amounts and dues), so it is not printed twice */}
-          <ReadingCards sections={[]} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={null} />
+          <ReadingCards sections={[]} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={null} grades={reading.grades} total2Minor={total2Minor} />   {/* (wave C — item 1) */}
         </>
       ) : (
         <p className={styles.none}>This template prints no item list — open See it as printed to read the quote as the client gets it.</p>

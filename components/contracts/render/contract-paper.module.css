@@ -18,15 +18,18 @@
 .body img { max-width: 100%; height: auto; display: block; margin: 0 0 var(--om-spacing-4); border-radius: var(--om-radius-1); }
 .body strong, .body b { font-weight: var(--om-font-weight-bold, 700); }
 .body :global(.om-token-value) { font-weight: var(--om-font-weight-medium, 500); }
-/* Signature boxes: 280×88, the mark above a hairline and its caption; the client's box is the primary tint until signed. */
-.box { display: inline-flex; flex-direction: column; justify-content: flex-end; width: 280px; max-width: 100%; min-height: 88px; margin: var(--om-spacing-2) 0; }
-.box.initial { width: 120px; min-height: 64px; }
-.mark { display: flex; align-items: flex-end; min-height: 48px; padding-bottom: var(--om-spacing-1); border-bottom: var(--om-border-1) solid var(--om-color-on-surface-default); color: var(--om-color-on-surface-default); }
-.initial .mark { min-height: 32px; }
-.drawn { width: 200px; height: 40px; display: block; }
-.typed { font-family: var(--om-font-family-noto-serif, Georgia, serif); font-style: italic; font-size: 24px; line-height: 32px; }
-.initial .typed { font-size: 18px; line-height: 24px; }
-.blank { display: block; height: 40px; }
+/* Signature boxes: the mark above a hairline and its caption; the client's box is the primary tint until signed.
+   (UAT round 2026-11-01, row 620 — Urban Home: "Enlarge, realign, and fix spacing for signature/stamp boxes") 320 wide, the mark in a fixed 72 so
+   every hairline sits at one height, the boxes held at their tops — two signatures in one line stand on one line, whatever their captions; a
+   drawn or uploaded signature 300×56 (the pad's 752:140), a typed one 28/36; initials 140, the mark 48. A box keeps its gap on both sides. */
+.box { display: inline-flex; flex-direction: column; justify-content: flex-start; vertical-align: top; width: 320px; max-width: 100%; margin: var(--om-spacing-3) var(--om-spacing-6) var(--om-spacing-3) 0; }
+.box.initial { width: 140px; }
+.mark { display: flex; align-items: flex-end; height: 72px; padding-bottom: var(--om-spacing-1); border-bottom: var(--om-border-1) solid var(--om-color-on-surface-default); color: var(--om-color-on-surface-default); box-sizing: border-box; }
+.initial .mark { height: 48px; }
+.drawn { width: 300px; max-width: 100%; height: 56px; display: block; }
+.typed { font-family: var(--om-font-family-noto-serif, Georgia, serif); font-style: italic; font-size: 28px; line-height: 36px; }
+.initial .typed { font-size: 20px; line-height: 28px; }
+.blank { display: block; height: 56px; }
 .caption { padding-top: var(--om-spacing-1); font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); white-space: normal; overflow-wrap: anywhere; }   /* (sweep S2 #6) the name, the NRIC and the date wrap — one ellipsized line lost the date on the preview, the signed page and the PDF. (REG-729) No letter-spacing. */
 .client:not([data-signed='1']) .mark { border-bottom-color: var(--om-color-primary-default); }
 .client:not([data-signed='1']) .caption { color: var(--om-color-primary-default); }
@@ -35,13 +38,17 @@
   .paper { padding: var(--om-spacing-6) var(--om-spacing-4); min-height: 0; }
   .head { flex-direction: column; align-items: flex-start; }
   .studio { align-items: flex-start; text-align: left; }
-  .box { width: 100%; }
+  .box { width: 100%; margin-right: 0; }
 }
 @media print {
   .paper { box-shadow: none; border: 0; width: 100%; padding: 0; min-height: 0; }
   .client:not([data-signed='1']) .mark { border-bottom-color: var(--om-color-on-surface-default); }
   .client:not([data-signed='1']) .caption { color: var(--om-color-on-surface-secondary); }
 }
-/* (Dane UAT 6.23) An uploaded signature sits in the drawing's 200×40, kept whole and on its line. */
-.pictured { width: auto; max-width: 200px; object-fit: contain; object-position: left bottom; }
-.initial .pictured { max-width: 100px; height: 28px; }
+/* (Dane UAT 6.23) An uploaded signature sits in the drawing's box (300×56 since row 620), kept whole and on its line. */
+.pictured { width: auto; max-width: 300px; object-fit: contain; object-position: left bottom; }
+.initial .pictured { max-width: 120px; height: 36px; }
+/* (UAT round 2026-11-01, rows 621 · 623) countersigned: the company's stamp beside the countersigner's mark, on the line */
+.body .stamp { display: block; height: 64px; width: auto; max-width: 120px; margin: 0 0 0 var(--om-spacing-3); border-radius: 0; object-fit: contain; object-position: left bottom; }   /* over `.body img`'s own height and margin */
+/* (rows 621 · 623) a countersigned box keeps the mark and the stamp on its line */
+.box[data-countersign='done'] .drawn, .box[data-countersign='done'] .pictured { width: 220px; max-width: calc(100% - 76px); }

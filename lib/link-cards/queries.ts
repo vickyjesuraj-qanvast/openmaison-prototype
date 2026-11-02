@@ -17,6 +17,7 @@ import { quoteByConfirmKey } from '@/lib/quotes/client-quote'
 import { viewShows } from '@/lib/quotes/view-link'
 import { fetchQuoteApproval } from '@/lib/settings/queries'
 import { isConfirmable } from '@/lib/quotes/confirm-data'
+import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
 import { titleCaseName } from '@/lib/format'
 import { fetchJoin } from '@/lib/company/invitations-server'   // (pending modules S09)
 import { asRole } from '@/lib/company/invitations'
@@ -24,6 +25,7 @@ import { fetchClientMeeting } from '@/lib/meetings/client'   // (pending modules
 import { fetchHangoutOwn, fetchHangoutPublic } from '@/lib/hangouts/queries'   // (pending modules S27)
 import type { BrandKit } from '@/lib/templates/model'
 import { clip, closedCard, notReadyCard, type CardBrand, type LinkCard, type LinkCardKind } from './model'
+import { gradeLabel } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 
 /*
  * (pending modules S02) Each client link's card, from the same records its page reads — so the card never says more than the page does,
@@ -43,7 +45,7 @@ async function signCard(id: string): Promise<LinkCard> {
   const b = brandOf(d.brand, d.letterhead.name, d.letterhead.logo ?? d.brand.logo)
   const title = clip(d.contract.title || 'Your contract', 70)
   const pageTitle = `Sign · ${title} · ${b.studio}`
-  if (d.state === 'inactive' || d.state === 'expired') return closedCard(b, pageTitle)   // (pending modules S03) an expired link no longer opens
+  if (d.state === 'inactive' || d.state === 'expired' || d.state === 'closed') return closedCard(b, pageTitle)   // (pending modules S03) an expired link no longer opens · (UAT round 2026-11-01, wave A) nor one another quote's decision closed (rows 514 · 515)
   if (d.state === 'not-sent') return notReadyCard(b, pageTitle, 'contract')
   if (d.state === 'quote-updating') return notReadyCard(b, pageTitle, 'contract', 'its-quote')   // (S42 B-01)
   const client = titleCaseName(d.lead.name)
@@ -59,7 +61,7 @@ async function bundleCard(id: string): Promise<LinkCard> {
   const n = d.documents.length
   const docs = `${n} ${n === 1 ? 'document' : 'documents'}`
   const pageTitle = `Sign · ${docs} · ${b.studio}`
-  if (d.state === 'inactive' || d.state === 'expired' || !n) return closedCard(b, pageTitle)
+  if (d.state === 'inactive' || d.state === 'expired' || d.state === 'closed' || !n) return closedCard(b, pageTitle)   // (wave A) a closed set too
   if (d.state === 'not-sent') return notReadyCard(b, pageTitle, 'set of documents')
   if (d.state === 'quote-updating') return notReadyCard(b, pageTitle, 'set of documents', 'its-quote')   // (S42 B-01)
   const client = titleCaseName(d.lead.name)
@@ -78,19 +80,27 @@ async function quoteCard(quoteId: string | null, via: 'confirm' | 'view'): Promi
   const client = titleCaseName(p.data.client.name || p.quote.leadName)
   const line = `${number} · for ${client}`
   const status = p.quote.status
+  /* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades: the card names them, as the page offers them — and, once one is chosen,
+     the chosen one. A link's preview never carried a figure; it still doesn't (the chat it lands in is the client's, read by anyone beside them) */
+  const g = p.data.grades ?? null
+  const both = g && !g.picked ? `${gradeLabel(g, 1)} and ${gradeLabel(g, 2)}` : null
+  const chosen = g?.picked ? ` with ${gradeLabel(g, g.picked)}` : ''
+  /* (UAT round 2026-11-01, wave A — his answer 3; rows 514 · 515) a link another quote's decision closed: the card says what the page says —
+     it no longer opens — for the confirmation link and the view-only link alike */
+  if (await confirmClosure(p.quote.id)) return closedCard(b, via === 'view' ? `Quote ${number} · ${b.studio}` : `${vo ? 'Approve' : 'Confirm'} · ${number} · ${b.studio}`)
   if (via === 'view') {
     const pageTitle = `Quote ${number} · ${b.studio}`
     if (!viewShows({ status, approval: await fetchQuoteApproval() })) return notReadyCard(b, pageTitle, 'quote', 'it')   // a revision waiting for approval — (S42 B-24) the card says what the page says: it is being updated
     return { ...b, open: true, eyebrow: status === 'Signed' ? 'Signed quotation · view only' : 'Quotation · view only', title, line, pageTitle, headline: `Quote ${number} from ${b.studio}`,
-      description: `Have a look at quote ${number} from ${b.studio} — view only, and it updates as they work on it.` }
+      description: both ? `Have a look at quote ${number} from ${b.studio} in two grades, ${both} — view only, and it updates as they work on it.` : `Have a look at quote ${number} from ${b.studio} — view only, and it updates as they work on it.` }
   }
   const pageTitle = `${vo ? 'Approve' : 'Confirm'} · ${number} · ${b.studio}`
-  if (status === 'Signed') return { ...b, open: true, eyebrow: 'Signed quotation', title, line, pageTitle, headline: `Quote ${number} from ${b.studio}`, description: `Quote ${number} is signed. ${b.studio} keeps a copy with you.` }
-  if (status === 'Confirmed') return { ...b, open: true, eyebrow: vo ? 'Approved variation order' : 'Confirmed quotation', title, line, pageTitle, headline: `${vo ? 'Variation order' : 'Quote'} ${number} from ${b.studio}`, description: vo ? `Variation order ${number} is approved.` : `Quote ${number} is confirmed — the agreement and the signature come next.` }
+  if (status === 'Signed') return { ...b, open: true, eyebrow: 'Signed quotation', title, line, pageTitle, headline: `Quote ${number} from ${b.studio}`, description: `Quote ${number} is signed${chosen}. ${b.studio} keeps a copy with you.` }
+  if (status === 'Confirmed') return { ...b, open: true, eyebrow: vo ? 'Approved variation order' : 'Confirmed quotation', title, line, pageTitle, headline: `${vo ? 'Variation order' : 'Quote'} ${number} from ${b.studio}`, description: vo ? `Variation order ${number} is approved.` : `Quote ${number} is confirmed${chosen} — the agreement and the signature come next.` }
   if (!isConfirmable(status)) return notReadyCard(b, pageTitle, vo ? 'variation order' : 'quote', p.quote.version > 1 ? 'it' : false)   // (S42 B-24) a revision says it is being updated
   return vo
     ? { ...b, open: true, eyebrow: 'Variation order to approve', title, line, pageTitle, headline: `Variation order ${number} from ${b.studio}`, description: `${b.studio} has sent you variation order ${number} — read the changes and approve them online.` }
-    : { ...b, open: true, eyebrow: 'Quotation to confirm', title, line, pageTitle, headline: `Quote ${number} from ${b.studio}`, description: `${b.studio} has sent you quote ${number} — read it and confirm online.` }
+    : { ...b, open: true, eyebrow: 'Quotation to confirm', title, line, pageTitle, headline: `Quote ${number} from ${b.studio}`, description: both ? `${b.studio} has sent you quote ${number} in two grades, ${both} — choose one and confirm online.` : `${b.studio} has sent you quote ${number} — read it and confirm online.` }
 }
 
 async function invoiceCard(token: string): Promise<LinkCard> {

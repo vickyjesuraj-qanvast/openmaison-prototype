@@ -169,3 +169,124 @@ export function useDockPresence() {
     every other page. Its guard, as ⌘K's: a dialog that holds the keyboard keeps it, unless it is Maison AI's own sheet. */
 export const isAskKey = (e: KeyboardEvent) => (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j'
 export const keyboardHeldElsewhere = (): boolean => !!Array.from(document.querySelectorAll('[aria-modal="true"]')).find((d) => !d.querySelector('[data-maison-ask-field], [data-testid="maison-ask"]'))
+
+/* ── (Projects on the move 2026-11-02, P-01 — Urban Home's row 628: "the Maison Bot icon is not movable on mobile or iPad and blocks other
+   buttons") **The button moves, and can be hidden for the session.** Under a finger (≤767, and a touch tablet ≤1024 — a phone held sideways is
+   one) the member drags the button to either edge at the height they like; it is remembered per browser and per size class (`om.fab.place`).
+   "Hide this button" in the sheet's foot hides it until the browser's session ends (`om.fab.hidden`, sessionStorage); while hidden Maison AI
+   opens from the phone's More sheet and from search. The desk (≥1025, and a mouse at 768–1024) keeps the mock's corner — none of this reaches it.
+   Every read and write is wrapped: a browser without storage renders the button where it always was. ── */
+
+/** Where the button may be moved and hidden: the house touch rule's query (REG-307 — a phone at any pointer, a tablet under a finger). */
+export const FAB_MOVES = '(max-width: 767px), (hover: none) and (max-width: 1024px)'
+/** A size class keeps its own place — a phone's height is not a tablet's. */
+export type FabClass = 'phone' | 'tablet'
+/** `side` — the edge it rests at; `y` — how far above its resting floor (the dock, a bar, a sticky foot) it was dropped, in px (0 = the floor). */
+export type FabPlace = { side: 'left' | 'right'; y: number }
+type FabPlaces = Partial<Record<FabClass, FabPlace>>
+const PLACE_KEY = 'om.fab.place'
+const HIDDEN_KEY = 'om.fab.hidden'
+const fabListeners = new Set<() => void>()
+const subscribeFab = (cb: () => void) => { fabListeners.add(cb); return () => { fabListeners.delete(cb) } }
+const fabChanged = () => fabListeners.forEach((l) => l())
+
+const readPlaces = (): FabPlaces => {
+  try {
+    const raw = window.localStorage.getItem(PLACE_KEY)
+    if (!raw) return {}
+    const v = JSON.parse(raw) as Record<string, unknown>
+    const out: FabPlaces = {}
+    for (const k of ['phone', 'tablet'] as const) {
+      const p = v?.[k] as { side?: unknown; y?: unknown } | undefined
+      if (p && (p.side === 'left' || p.side === 'right')) out[k] = { side: p.side, y: typeof p.y === 'number' && Number.isFinite(p.y) && p.y > 0 ? Math.round(p.y) : 0 }
+    }
+    return out
+  } catch { return {} }
+}
+let placesCache: { raw: string | null; places: FabPlaces } | null = null
+/** The places as one stable object per stored value (useSyncExternalStore compares by identity). */
+const placesNow = (): FabPlaces => {
+  let raw: string | null = null
+  try { raw = window.localStorage.getItem(PLACE_KEY) } catch { raw = null }
+  if (placesCache && placesCache.raw === raw) return placesCache.places
+  placesCache = { raw, places: readPlaces() }
+  return placesCache.places
+}
+const NO_PLACES: FabPlaces = {}
+/** The member's places for the button (empty on the server and without storage — the mock's corner). */
+export function useFabPlaces(): FabPlaces {
+  return useSyncExternalStore(subscribeFab, placesNow, () => NO_PLACES)
+}
+/** Remember where the member dropped the button for this size class. */
+export function saveFabPlace(cls: FabClass, place: FabPlace): void {
+  try { window.localStorage.setItem(PLACE_KEY, JSON.stringify({ ...readPlaces(), [cls]: { side: place.side, y: Math.max(0, Math.round(place.y)) } })) } catch { /* the place holds for this page only */ }
+  placesCache = null
+  fabChanged()
+}
+
+let hiddenMemo: boolean | null = null
+const hiddenNow = (): boolean => {
+  if (hiddenMemo !== null) return hiddenMemo
+  try { hiddenMemo = window.sessionStorage.getItem(HIDDEN_KEY) === '1' } catch { hiddenMemo = false }
+  return hiddenMemo
+}
+/** Whether the member hid the button for this session (always false on the server and at a desk's first paint). */
+export function useFabHidden(): boolean {
+  return useSyncExternalStore(subscribeFab, hiddenNow, () => false)
+}
+/** Hide the button for this session, or show it again. */
+export function setFabHidden(hidden: boolean): void {
+  try { if (hidden) window.sessionStorage.setItem(HIDDEN_KEY, '1'); else window.sessionStorage.removeItem(HIDDEN_KEY) } catch { /* this page only */ }
+  hiddenMemo = hidden
+  fabChanged()
+}
+
+/** How many Maison AI buttons are on the page (the shell's or an editor's — one at a time; the Dashboard docks it and the planner's narrow ⋮
+    opens the sheet instead). The sheet offers "Hide this button" and More offers "Maison AI" only while there is a button to hide. */
+let fabsMounted = 0
+export function useFabPresence(): void {
+  useEffect(() => {
+    fabsMounted += 1; fabChanged()
+    return () => { fabsMounted = Math.max(0, fabsMounted - 1); fabChanged() }
+  }, [])
+}
+export function useFabMounted(): boolean {
+  return useSyncExternalStore(subscribeFab, () => fabsMounted > 0, () => false)
+}
+
+/** Whether a Maison AI sheet is open (the sheet says so while it is) — an open request never toggles an open sheet shut. */
+let sheetsOpen = 0
+export function useSheetOpenMark(open: boolean): void {
+  useEffect(() => {
+    if (!open) return
+    sheetsOpen += 1
+    return () => { sheetsOpen = Math.max(0, sheetsOpen - 1) }
+  }, [open])
+}
+export const maisonSheetOpen = (): boolean => sheetsOpen > 0
+
+/** (P-01) Open Maison AI without its button — More › Maison AI and search's "Maison AI" row while the button is hidden. The page's button (the
+    shell's or the editor's) answers it as its own press; with no button on the page (the Dashboard, where Maison AI is docked) the docked field
+    takes the caret. */
+let openSeq = 0
+const openListeners = new Set<() => void>()
+export function openMaisonAi(): void {
+  if (openListeners.size === 0) {
+    const field = document.querySelector<HTMLElement>('[data-maison-ask-field] input, [data-maison-ask-field] textarea')
+    field?.focus()
+    return
+  }
+  openSeq += 1
+  openListeners.forEach((l) => l())
+}
+/** The button's side of `openMaisonAi`: `press` runs once per request. */
+export function useOpenRequest(press: () => void): void {
+  const run = useRef(press)
+  useEffect(() => { run.current = press })
+  useEffect(() => {
+    let seen = openSeq
+    const on = () => { if (openSeq === seen) return; seen = openSeq; if (!maisonSheetOpen()) run.current() }
+    openListeners.add(on)
+    return () => { openListeners.delete(on) }
+  }, [])
+}

@@ -16,6 +16,7 @@ import { money2 } from '@/lib/quotes/math'
 import { APPROVAL_RULES, COST_APPROVALS_WORDS, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import s from './settings.module.css'
 import u from '@/components/projects/updates/update-review-setting.module.css'
+import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 
 type TeamMember = { id: string; name: string; role: string; active: boolean }
 export type OwnerApprovalsData = {
@@ -77,6 +78,7 @@ function RuleRow({ id, testId, icon, label, help, on, canManage, write, words, s
  */
 export function OwnerApprovals({ data, canManage }: { data: OwnerApprovalsData; canManage: boolean }) {
   const c = data.costs
+  useRefreshOnReturn()   // (UAT round 2026-11-02, row 631) what other members did shows when you come back
   const locked = usePlanLock('internal_approvals').locked   // (pending modules S19) on Free nothing waits — the rules read off, kept for Pro
   /* (S44R, C8) three rules now: all on reads On, none Off, else the ones that are on */
   const costOn = !c ? [] : [c.poApproval ? 'POs' : null, c.expenseApproval ? 'expenses' : null, c.billApproval ? 'bills' : null].filter((x): x is string => !!x)

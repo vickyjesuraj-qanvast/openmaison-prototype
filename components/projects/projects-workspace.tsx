@@ -61,6 +61,7 @@ import { setCapacities } from '@/app/projects/workload-actions'
 import { workloadOf, workloadPeople } from '@/lib/projects/workload'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
 import { ProjectLayoutsDialog } from '@/components/planner/project-layouts-dialog'
+import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
 /** What the address carries (REG-926, the report: "filters, search and sort stay in the address"). */
 export type ProjectsUrlState = { scope: string | null; q: string | null; sort: string | null; type: string | null; team: string | null; col: string | null; dir: string | null; new: string | null
@@ -400,7 +401,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
         ]} />
       )}
       {/* (parity P-17, B-05) one popover for the bulk bar and a row's Members cell — a row's is the Leads listing's: its members ticked, and
-          `requireOne` (a project is past New, so it never ends with nobody); "Members updated" as the lead's */}
+          `requireOne` (a project is past New, so it never ends with nobody); "Members saved" as the lead's (UAT round 2026-11-01, row 367) */}
       <AssignPopover open={!!assign} team={team} value={assignRow ? assignRow.team.map((m) => m.id) : []} anchor={assign?.el} position={assign} assignable={data.assignable} hint={data.assignHint}
                      requireOne={!!assignRow}
                      onClose={() => setAssign(null)}
@@ -409,7 +410,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                        if (assignRow) {
                          const r = assignRow
                          setOptimisticTeam((o) => ({ ...o, [r.id]: ids }))
-                         void run('update the members', () => assignMembers(r.leadId, ids), 'Members updated')
+                         void run('update the members', () => assignMembers(r.leadId, ids), MEMBERS_SAVED)   // (UAT round 2026-11-01, row 367) the lead's words
                            .then((ok) => { if (!ok) setOptimisticTeam((o) => { const n = { ...o }; delete n[r.id]; return n }) })   // a refusal puts the members back (REG-656)
                          return
                        }

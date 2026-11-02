@@ -48,6 +48,9 @@ export type EventKey = 'new_lead' | 'assigned' | 'untouched' | 'quote_approval' 
   | 'hangout_registered' | 'hangout_meeting_assigned'   // (pending modules S27) 1.0's two Hangout notices: a homeowner books a chat, a chat is given to a designer
   | 'listing_answered'   // (pending modules S37) Qanvast answers the studio's application to be listed — listed, or changes asked
   | 'upgrade_offer'   // (pending modules S41b-4) the Free plan's upgrade offer — 1.0's plg nudges, one quiet row in the Owner's bell (lib/credits/nudges.ts)
+  | 'payment_change_asked' | 'payment_change_answered'   // (UAT round 2026-11-01, rows 554 · 642) an ask to change a locked payment schedule — and its answer
+  | 'countersign_due'   // (UAT round 2026-11-01, rows 621 · 623) the client signed first — the paper waits for the studio's countersign
+  | 'grade_chosen'   // (UAT round 2026-11-01, wave C — item 1) the client chose one of a quote's two grades — on its link, signing, or as the studio recorded it
 export type EventDef = { key: EventKey; label: string; help: string; who: string; icon: string }
 export const EVENTS: EventDef[] = [
   { key: 'new_lead', label: 'A new lead arrives', help: 'From the form, an import, the website or Meta.', who: 'Owners and Admins', icon: 'person_add' },
@@ -76,6 +79,13 @@ export const EVENTS: EventDef[] = [
   /* (REG-652, price book parity Q-04) A Designer proposes an item for My Items; the answer goes back to them. */
   { key: 'price_book_proposed', label: 'An item is proposed for the Price book', help: 'A Designer’s new item, waiting to be approved or sent back.', who: 'Owners and Admins', icon: 'list_alt' },
   { key: 'price_book_answered', label: 'Your proposed item is answered', help: 'Approved into the Price book, or sent back with a note.', who: 'Whoever proposed it', icon: 'verified' },
+  /* (UAT round 2026-11-01, rows 554 · 642; invented copy) */
+  { key: 'payment_change_asked', label: 'A change to a payment schedule waits for you', help: 'A designer asks to change a quote’s payment schedule while the studio locks it.', who: 'Owners and Admins', icon: 'approval' },
+  { key: 'payment_change_answered', label: 'Your payment schedule change is answered', help: 'Approved, and the quote’s schedule changed — or sent back with a note.', who: 'Whoever asked', icon: 'verified' },
+  /* (UAT round 2026-11-01, rows 621 · 623; invented copy) */
+  /* (UAT round 2026-11-01, wave C — item 1; the proposal's "Activity and the bell: 'Vivien chose E0 board', sent to the quote's members") */
+  { key: 'grade_chosen', label: 'A client chooses a grade', help: 'On a quote offering two grades — on its link, as they sign, or recorded by the studio.', who: 'The lead’s members and whoever made the quote', icon: 'layers' },
+  { key: 'countersign_due', label: 'A signed quote or contract waits for your countersign', help: 'The client signed or confirmed first, while the studio signs after the client (Quotes & pricing › When the studio signs).', who: 'Who countersigns — the member who prepared it, or Owners and Admins', icon: 'signature' },
   /* (REG-676, AI Visualizer Q-34) The client answers on a render link: a favourite, a note, a pin, a call back. */
   { key: 'render_feedback', label: 'A client responds to shared versions', help: 'A favourite, a note, a pin or a call back on the versions link.',   /* (the calm UI build 2026-10-27, 6-07) "version" — the app's word */ who: 'The lead’s or project’s members and whoever shared the link', icon: 'wand_shine' },
   /* (REG-703, AI credits Q-35 · Q-38) The heads-up and the asks: steps at 75% and 90% of the month and at 0, a member's ask and its answer,
@@ -216,39 +226,61 @@ export type NotificationRules = {
 }
 export const UNTOUCHED_OPTIONS: { minutes: number; label: string }[] = [{ minutes: 15, label: '15 minutes' }, { minutes: 30, label: '30 minutes' }, { minutes: 60, label: '1 hour' }, { minutes: 240, label: '4 hours' }, { minutes: 1440, label: '1 day' }]
 const on = (in_app: boolean, email: boolean, whatsapp: boolean): Record<Channel, boolean> => ({ in_app, email, whatsapp })
+/*
+ * (UAT round 2026-11-02, row 606 — Urban Home: "Too many email notifications, owner overwhelmed, IDs overwhelmed. IDs only need the leads
+ * assigned email notifications … need to only send the most important notifications"; see-also row 336, Spaces: "WhatsApp notifications for
+ * lead assignments and follow-up reminders to be on") **Quieter defaults.** Every notice stays in the app (the bell, Needs your attention); an
+ * email goes by default only for what is addressed to one person and needs them:
+ *   · given to you — a lead or a project assigned to you (`assigned`);
+ *   · waiting for your approval — a quote, a Price book item, a payment schedule change, a countersign, a project update, a handover, an
+ *     invoice, a schedule ask, a purchase order, a supplier bill, a commission rate, AI credits, an outside person, a large send, a client's
+ *     payment to confirm;
+ *   · sent back to you to fix — a quote, an update, a handover, an invoice, a purchase order;
+ *   · the urgent few — the plan's payment failed (it lapses at the grace date), the studio is out of AI credits (the tools stop), an issue
+ *     flagged to the Owner (a member marked it urgent), a message to a client that could not be sent (the client is waiting) — and a receipt
+ *     for a purchase, which is the studio's record for its books, not a notice.
+ * The 27 others that emailed (a new lead, a client's confirmation or signature, a stage change, a task given to you …) stay in the app — and
+ * on WhatsApp where they were. 1.0 emailed every category to its roles by default (supabase/migrations/20260314000001_notification_tables.sql:
+ * email and in-app on for all nine categories); its own fix of 2026-10-01 (b95feffa9) narrowed assignments to the assignee. Row 336: a lead
+ * or project assigned to you rides WhatsApp too (a follow-up's reminder already did). A studio's saved rules (Settings › Notifications) and a
+ * member's own mute or daily summary (Your profile) are untouched — these are only what a studio that never chose starts with.
+ */
 export const DEFAULT_RULES: NotificationRules = {
-  channels: { new_lead: on(true, true, true), assigned: on(true, true, false), untouched: on(true, false, true), quote_approval: on(true, true, false), quote_approved: on(true, true, false), quote_changes: on(true, true, false), quote_confirmed: on(true, true, true), contract_sent: on(true, true, false), quote_signed: on(true, true, true), task_due: on(true, false, false), stage_changed: on(true, false, false), task_assigned: on(true, true, false), task_due_soon: on(true, false, true), hold_due: on(true, true, false), question_answered: on(true, true, false), price_book_proposed: on(true, true, false), price_book_answered: on(true, false, false), render_feedback: on(true, false, true), credits_low: on(true, true, false), credits_out: on(true, true, true), credit_request: on(true, true, false), credit_request_answered: on(true, false, false), credit_amount_reached: on(true, false, false), credits_renewed: on(true, false, false), payment_failed: on(true, true, true), credit_receipt: on(true, true, false),
-    quote_change_asked: on(true, true, true),
+  channels: { new_lead: on(true, false, true), assigned: on(true, true, true), untouched: on(true, false, true), quote_approval: on(true, true, false), quote_approved: on(true, false, false), quote_changes: on(true, true, false), quote_confirmed: on(true, false, true), contract_sent: on(true, false, false), quote_signed: on(true, false, true), task_due: on(true, false, false), stage_changed: on(true, false, false), task_assigned: on(true, false, false), task_due_soon: on(true, false, true), hold_due: on(true, false, false), question_answered: on(true, false, false), price_book_proposed: on(true, true, false), price_book_answered: on(true, false, false), render_feedback: on(true, false, true), credits_low: on(true, false, false), credits_out: on(true, true, true), credit_request: on(true, true, false), credit_request_answered: on(true, false, false), credit_amount_reached: on(true, false, false), credits_renewed: on(true, false, false), payment_failed: on(true, true, true), credit_receipt: on(true, true, false),
+    quote_change_asked: on(true, false, true),
     task_comment: on(true, false, false), file_comment: on(true, false, false),   // (UX audit 2026-09-30, T8)
-    project_created: on(true, true, false),   // (REG-918)
+    project_created: on(true, false, false),   // (REG-918)
     update_review: on(true, true, false), update_approved: on(true, false, false), update_sent_back: on(true, true, false),   // (REG-954)
     portal_opened: on(true, false, false),   // (Projects r4a)
     milestone_due: on(true, false, false), milestone_late: on(true, false, false),   // (Projects round 2)
-    choice_made: on(true, true, false),   // (Projects round 8)
-    stage_confirmed: on(true, false, false), stage_changes: on(true, true, true),   // (Projects round 4b)
+    choice_made: on(true, false, false),   // (Projects round 8)
+    stage_confirmed: on(true, false, false), stage_changes: on(true, false, true),   // (Projects round 4b)
     handover_review: on(true, true, false), handover_approved: on(true, false, false), handover_sent_back: on(true, true, false),   // (Projects round 7)
-    invoice_review: on(true, true, false), invoice_sent_back: on(true, true, false), variation_approved: on(true, true, false),   // (Projects round 5)
-    payment_to_confirm: on(true, true, false), payment_confirmed: on(true, false, false), payment_not_received: on(true, false, false), payment_reversed: on(true, true, false), payment_overdue: on(true, false, false),   // (Projects round 6)
-    project_completed: on(true, false, false), project_reopened: on(true, true, false),   // (fix-E, E-20)
+    invoice_review: on(true, true, false), invoice_sent_back: on(true, true, false), variation_approved: on(true, false, false),   // (Projects round 5)
+    payment_to_confirm: on(true, true, false), payment_confirmed: on(true, false, false), payment_not_received: on(true, false, false), payment_reversed: on(true, false, false), payment_overdue: on(true, false, false),   // (Projects round 6)
+    project_completed: on(true, false, false), project_reopened: on(true, false, false),   // (fix-E, E-20)
     invoice_approved: on(true, false, false),   // (fix-D, D-18)
     variation_reopened: on(true, false, false),   // (fix-D, D-01)
-    project_hold_due: on(true, true, false),   // (gaps build, package A — M-01)
+    project_hold_due: on(true, false, false),   // (gaps build, package A — M-01)
     invoice_ready: on(true, false, false),   // (gaps build B, item 5)
     schedule_ask: on(true, true, false), schedule_answer: on(true, false, false),   // (gaps build, package C)
-    choice_declined: on(true, true, false), variation_declined: on(true, true, true), update_published: on(true, false, false),   // (gaps build D)
-    po_review: on(true, true, false), po_sent_back: on(true, true, false), po_approved: on(true, false, false), po_answered: on(true, true, false), expense_review: on(true, false, false), expense_answered: on(true, false, false), claim_paid: on(true, false, false), bill_due: on(true, false, false),   // (gaps build F1)
+    payment_change_asked: on(true, true, false), payment_change_answered: on(true, false, false),   // (UAT round 2026-11-01, rows 554 · 642) the approval's own channels
+    countersign_due: on(true, true, false),   // (UAT round 2026-11-01, rows 621 · 623)
+    grade_chosen: on(true, false, false),   // (UAT round 2026-11-01, wave C — item 1)
+    choice_declined: on(true, false, false), variation_declined: on(true, false, true), update_published: on(true, false, false),   // (gaps build D)
+    po_review: on(true, true, false), po_sent_back: on(true, true, false), po_approved: on(true, false, false), po_answered: on(true, false, false), expense_review: on(true, false, false), expense_answered: on(true, false, false), claim_paid: on(true, false, false), bill_due: on(true, false, false),   // (gaps build F1)
     bill_review: on(true, true, false), bill_approved: on(true, false, false),   // (S44R, C8) the PO review's own channels
-    floor_plan_client: on(true, false, false), floor_plan_confirmed: on(true, true, false),   // (gaps build G)
+    floor_plan_client: on(true, false, false), floor_plan_confirmed: on(true, false, false),   // (gaps build G)
     commission_asked: on(true, true, false), commission_answered: on(true, false, false), commission_paid: on(true, false, false), credit_issued: on(true, false, false), xero_failed: on(true, false, false),   // (gaps build F1 · F2)
-    ticket_raised: on(true, true, false), ticket_client: on(true, false, false), ticket_assigned: on(true, false, false), ticket_escalated: on(true, true, true), chat_message: on(true, false, false),   // (gaps build H)
+    ticket_raised: on(true, false, false), ticket_client: on(true, false, false), ticket_assigned: on(true, false, false), ticket_escalated: on(true, true, true), chat_message: on(true, false, false),   // (gaps build H)
     layout_viewed: on(true, false, false),   // (gaps build J)
-    schedule_shared: on(true, false, false), invoice_sent: on(true, false, false), invoice_reminded: on(true, true, false), po_delivery_late: on(true, false, false),
+    schedule_shared: on(true, false, false), invoice_sent: on(true, false, false), invoice_reminded: on(true, false, false), po_delivery_late: on(true, false, false),
     invite_requested: on(true, true, false), message_failed: on(true, true, false), send_held: on(true, true, false), team_message: on(true, false, false),   // (parity map 2026-10-10)
     member_joined: on(true, false, false),   // (pending modules S09)
-    meeting_answered: on(true, true, false),   // (pending modules S23)
+    meeting_answered: on(true, false, false),   // (pending modules S23)
     member_message: on(true, false, false),   // (pending modules S26) the bell, as the team chat's
-    hangout_registered: on(true, true, false), hangout_meeting_assigned: on(true, false, false),   // (pending modules S27)
-    listing_answered: on(true, true, false),   // (pending modules S37) 1.0's "via email and in-app notification"
+    hangout_registered: on(true, false, false), hangout_meeting_assigned: on(true, false, false),   // (pending modules S27)
+    listing_answered: on(true, false, false),   // (pending modules S37) 1.0's "via email and in-app notification"
     upgrade_offer: on(true, false, false) },   // (pending modules S41b-4) in the app only (IN_APP_ONLY)
   untouchedMinutes: 30,
   stopWhenClosed: true,
@@ -328,6 +360,16 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('price_book_proposed', 'whatsapp', '', '{actor} proposed “{item}” for the Price book at {studio}: {link}'),
   T('price_book_answered', 'email', 'Your proposed item: {item}', 'Hi {member},\n\n{actor} answered your proposal “{item}”. Open the Price book to see it: {link}\n\n{studio}'),
   T('price_book_answered', 'whatsapp', '', '{actor} answered your proposal “{item}”: {link}'),
+  /* (UAT round 2026-11-01, rows 554 · 642; invented copy) */
+  T('payment_change_asked', 'email', '{actor} asks to change quote {quote_number}’s payment schedule', 'Hi {member},\n\n{actor} asks to change the payment schedule on quote {quote_number} for {lead_name}: “{note}”. Approve it, or send it back with a note: {link}\n\n{studio}'),
+  T('payment_change_asked', 'whatsapp', '', '{actor} asks to change the payment schedule on quote {quote_number} for {lead_name}: {link}'),
+  T('payment_change_answered', 'email', 'Your payment schedule change on quote {quote_number}', 'Hi {member},\n\n{actor} answered your change to the payment schedule on quote {quote_number} for {lead_name}. Open the quote to see it: {link}\n\n{studio}'),
+  T('payment_change_answered', 'whatsapp', '', '{actor} answered your payment schedule change on quote {quote_number}: {link}'),
+  T('countersign_due', 'email', '{lead_name} signed — countersign it', 'Hi {member},\n\n{lead_name} signed first. Countersign it — your signature and the company’s stamp go on, and they get the signed copy: {link}\n\n{studio}'),   // (rows 621 · 623, invented copy)
+  T('countersign_due', 'whatsapp', '', '{lead_name} signed first — countersign it to send the signed copy: {link}'),
+  /* (UAT round 2026-11-01, wave C — item 1; invented copy) */
+  T('grade_chosen', 'email', '{lead_name} chose a grade on quote {quote_number}', 'Hi {member},\n\n{lead_name} chose one of the two grades on quote {quote_number}. From now on the quote is the grade they chose — its total, its payments and the project’s billing: {link}\n\n{studio}'),
+  T('grade_chosen', 'whatsapp', '', '{lead_name} chose a grade on quote {quote_number}: {link}'),
   T('render_feedback', 'whatsapp', '', '{lead_name} responded to the versions you shared from {studio}: {link}'),   // (the calm UI build 2026-10-27, 6-07)
   T('render_feedback', 'email', '{lead_name} responded to your versions', 'Hi {member},\n\n{lead_name} responded to the versions you shared. Open the design to see what they said: {link}\n\n{studio}'),
   /* (REG-703) */

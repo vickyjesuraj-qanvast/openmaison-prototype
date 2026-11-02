@@ -159,12 +159,13 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
     await shot(p, '02-selected-390')
     await bar.getByRole('button', { name: 'Clear selection' }).tap(); await settle(p, 500)
     ok(await bar.count() === 0 && await cards.first().getAttribute('data-selected') === null, '✕ clears the selection')
-    /* the ⋮ sheet: Open · Copy link · Remind · Preview · Change status · Archive · Delete */
+    /* the ⋮ sheet: Open · Copy link · Remind · Preview · Download as PDF · Download as Excel · Change status · Archive · Delete — (UAT round
+       2026-11-01, a deliberate change: row 612, "PDF and Excel download buttons directly on the quotation list view", the phone's cards too) */
     const wCard = WAITING ? p.locator(`[data-kb-row][data-kb-id="${WAITING.id}"]`) : cards.first()
     await wCard.getByRole('button', { name: /^More actions for/ }).tap(); await settle(p, 700)
     const sheet = p.getByRole('menu').last()
     const rows = (await sheet.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-    ok(rows[0] === 'Open' && rows.includes('Copy link') && rows.includes('Preview') && rows.includes('Change status') && rows.includes('Archive') && rows[rows.length - 1] === 'Delete' && !rows.includes('Download as PDF'), `the ⋮ sheet: ${rows.join(' · ')}`)
+    ok(rows[0] === 'Open' && rows.includes('Copy link') && rows.includes('Preview') && rows.includes('Change status') && rows.includes('Archive') && rows[rows.length - 1] === 'Delete' && rows.includes('Download as PDF') && rows.includes('Download as Excel'), `the ⋮ sheet: ${rows.join(' · ')} (UAT round 2026-11-01, a deliberate change)`)
     ok(!WAITING || rows.includes('Remind'), 'Remind is offered on a quote the client holds')
     await shot(p, '03-row-menu-390')
     await sheet.getByRole('menuitem', { name: 'Change status' }).tap(); await settle(p, 700)

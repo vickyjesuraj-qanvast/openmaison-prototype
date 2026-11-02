@@ -78,3 +78,35 @@
 /* (P-07) The pane beside the tablet's cards: 400, the house head and foot, its body scrolling; it holds under the sticky stack. */
 .pane { position: sticky; top: var(--items-head-top, calc(var(--editor-sticky, 0px) + var(--section-top-h, 0px))); align-self: start; display: flex; flex-direction: column; width: 400px; max-width: 100%; max-height: calc(100dvh - var(--items-head-top, calc(var(--editor-sticky, 0px) + var(--section-top-h, 0px))) - var(--om-spacing-4)); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); overflow: hidden; }
 .paneBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--om-spacing-4) var(--om-spacing-6); }
+
+/* (UAT round 2026-11-01 — item 6, the proposal's phone drawing) the line's sheet in the table's two groups: what the client's quote prints, then the
+   internal working on the light grey, its profit at the foot */
+.group { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.group[data-internal] { padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); }
+.groupLabel { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
+.help { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.profitRow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.profitValue { font: var(--om-type-subheading-m); font-variant-numeric: tabular-nums; }
+.profitValue[data-loss] { color: var(--om-color-tertiary-red-default); }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .help { font: var(--om-type-body-m); }   /* 14 under a finger: a sentence never under 14 on a phone (the scale on ≤1024) */
+}
+.back { display: flex; justify-content: flex-start; }
+/* (UAT round 2026-11-01 — items 3 · 4, REG-3914 · REG-3922; the proposal's phone drawings) What hangs under a line, inside its card: a built-up
+   line's parts under a hairline, a line's sub-lines on a rule at the left — the name at the left, the amount at the right; under a finger each row
+   is 44 tall and opens the line sheet every line uses. The client's reading cards compose these rows read-only. */
+.subLines { grid-column: 1 / -1; list-style: none; margin: 0; padding: var(--om-spacing-1) 0 0 var(--om-spacing-3); border-left: var(--om-border-1) solid var(--om-color-surface-variant); display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
+.card > .subLines { grid-column: 2 / -1; }
+.subLines[data-parts] { border-left: 0; padding-left: 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); padding-top: var(--om-spacing-2); }
+.subLine { display: flex; align-items: baseline; justify-content: space-between; gap: var(--om-spacing-3); min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.subLine[data-optional] { color: var(--om-color-on-surface-secondary); }
+.subName { min-width: 0; overflow-wrap: anywhere; }
+.subAmount { flex-shrink: 0; font: var(--om-type-subheading-m); font-variant-numeric: tabular-nums; }
+.subLine[data-optional] .subAmount, .subLines[data-parts] .subAmount { font: var(--om-type-body-m); }
+.subOpen { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: var(--om-radius-1); }
+.subOpen:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.subAdd { composes: link from '../../../om/text-link.module.css'; display: inline-flex; align-items: center; gap: var(--om-spacing-1); align-self: flex-start; min-height: 44px; padding: 0; font: var(--om-type-subheading-m); }   /* the house text link (a compose of sectionAddBtn did not carry its own compose through) */
+/* (UAT round 2026-11-01, wave C — item 1, the drawing's phone note) a graded card's two figures, "E1 S$6,840 · E0 S$7,560" — the body's 14 so both
+   fit beside the line's words; doubled to hold over `.total`'s own type whatever the sheets' order */
+.total.total[data-grades] { font: var(--om-type-subheading-m); white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
+.subAmount.subAmount[data-grades] { flex-shrink: 1; min-width: 0; white-space: normal; text-align: right; }

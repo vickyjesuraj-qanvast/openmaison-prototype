@@ -22,9 +22,12 @@ export type ServiceKey = 'delivery' | 'sign-in' | 'studios' | 'payments' | 'pdf'
   /* (REG-2800) the image model behind Tools › Floorplan to 3D Isometric: a floor plan's rooms read, and its Dollhouse or Top-down view drawn
      (lib/floorplan-3d/service.ts) — 1.0's floorplan-pipeline through OpenRouter */
   | 'floorplan-3d'
+  /* (UAT round 2026-11-02, rows 369 · 607) a screenshot's or a photo's words, read in the browser for the contact log, Add lead and Import
+     (lib/pictures/read.ts) — 1.0 asked google/gemini-2.5-flash through OpenRouter */
+  | 'picture-reader'
 /* (pending modules S37) `qanvast` — Qanvast's own API for the studio's listing: an application sent for review, withdrawn, and the answer read
    off its webhook (lib/qanvast-listing/service.ts) */
-export const SLOT_KEYS: readonly ServiceKey[] = ['delivery', 'sign-in', 'studios', 'payments', 'pdf', 'storage', 'calendar', 'transcription', 'feeds', 'accounting', 'qanvast', 'bot-check', 'limit-store', 'trial', 'qanvast-account', 'floorplan-3d']
+export const SLOT_KEYS: readonly ServiceKey[] = ['delivery', 'sign-in', 'studios', 'payments', 'pdf', 'storage', 'calendar', 'transcription', 'feeds', 'accounting', 'qanvast', 'bot-check', 'limit-store', 'trial', 'qanvast-account', 'floorplan-3d', 'picture-reader']
 
 /** Whatever plugs in names itself — Sent messages, the ops report and the logs say which adapter answered. */
 export type Named = { name: string }

@@ -3,10 +3,12 @@ import { and, eq, gt, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle
 import { db } from '@/lib/db'
 import {
   contracts, creditRequests, dashboardSnoozes, leadEvents, leadFiles, leadNotes, leads, members, priceBookItems, projectMilestoneExtensions,
-  projectUpdateFiles, projectUpdates, quotes, studioMemberCreditCaps,
+  projectUpdateFiles, projectUpdates, quoteItems, quotes, studioMemberCreditCaps,
 } from '@/lib/db/schema'
 import { calendarDaysBetween, dayWords, displayDate, moneyCard } from '@/lib/format'
-import { money2 } from '@/lib/quotes/math'
+import { money2, parseDiscounts } from '@/lib/quotes/math'
+import { checksLine, sendChecks, toLookWords } from '@/lib/quotes/send-checks'   // (UAT round 2026-11-01, item 7)
+import { waitingOn } from '@/lib/quotes/approval-route-server'
 import { htmlToPlain } from '@/lib/quotes/items-model'
 import { dayLabel, plural } from '@/lib/projects/schedule-model'
 import { holdSplit } from '@/lib/projects/needs-you'
@@ -18,7 +20,7 @@ import { CALL_AFTER_REMINDERS } from '@/lib/projects/invoices-kinds'
 import { complianceCountsOf } from '@/lib/compliance/queries'
 import { phaseLabel, phaseOfStage } from '@/lib/compliance/model'
 import { isOverdueLead, isUnassignedLead, isUntouchedLead } from '@/lib/leads/filters'   // (lane D5) the one rule for each
-import { sightOf } from '@/lib/quotes/cost-sight'
+import { linesFor, sightOf } from '@/lib/quotes/cost-sight'
 import { reminderMessage as quoteReminder } from '@/lib/quotes/next-step'
 import { confirmPath } from '@/lib/quotes/confirm'
 import { REMIND_QUIET_DAYS } from '@/lib/maison-ai/remind'   // (closing pass) one rule for a reminded client: the dock's and this row's
@@ -32,7 +34,10 @@ import { fetchFinanceTodo } from '@/lib/finance/todo-server'
 import { aimLabel, standingOf } from '@/lib/meetings/model'
 import { fetchListingRead } from '@/lib/qanvast-listing/queries'
 import { fetchNotificationRules } from '@/lib/notifications/queries'
-import { fetchQuoteApproval, isApprover } from '@/lib/settings/queries'
+import { fetchQuoteApproval, fetchQuoteRules, fetchTrades, isApprover } from '@/lib/settings/queries'
+import { answersPaymentAsks } from '@/lib/settings/types'   // (UAT round 2026-11-01, rows 554 · 642)
+import { fetchPendingPaymentAsks } from '@/lib/quotes/payment-changes-server'
+import { askSplitWord, parseChangeRows } from '@/lib/quotes/payment-changes'
 import { runsLeads } from '@/lib/settings/roles'
 import { runsBook } from '@/lib/company/price-book-rules'
 import { ownerRole, trustedRole } from '@/lib/credits/policy'
@@ -43,6 +48,8 @@ import { fetchBrand } from '@/lib/templates/queries'
 import { withFrom } from '@/lib/nav'
 import { DASHBOARD } from './model'
 import type { DashCtx } from './context'
+import { confirmClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import { bothFigures, gradeName, gradesOf, pickOf } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import {
   EMPTY_INBOX, INBOX_KEY, RANK, STAYS_LATE, chipsOf, clientOfProject, factsOf, fitCaption, foldStanding, orderInbox, rankOfNeedGroup, snoozeKeyOf, studioDay, studioDayStart,
   type InboxBack, type InboxData, type InboxGroup, type InboxReview, type InboxRow, type InboxVerb,
@@ -96,6 +103,11 @@ const telOf = (p: string) => `tel:+65${p.replace(/\D/g, '').slice(-8)}`
 
 type Draft = Omit<InboxRow, 'menu' | 'group'> & { group: InboxGroup; menu?: InboxVerb[] }
 const row = (d: Draft): InboxRow => ({ ...d, menu: d.menu ?? [] })
+/* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades, before the client picks: the row's figure is both — "E1 S$68,176 · E0
+   S$70,863" — as every list says it; the sums and the snooze keys keep reading the first grade's amount */
+const gradeWords = (q: Parameters<typeof bothFigures>[0]): { amountWords?: string } => { const w = bothFigures(q, moneyCard); return w ? { amountWords: w } : {} }
+/* (wave C — item 1) the checks at approval read both grades — or the chosen one — named as the quote names them */
+const gradeChecks = (q: Parameters<typeof gradesOf>[0]): { grades?: [string, string]; pick?: 1 | 2 | null } => { const g = gradesOf(q); return g ? { grades: [gradeName(g, 1), gradeName(g, 2)], pick: pickOf(q) } : {} }
 
 /* ── captions: ONE short line (the Dashboard's calm pass, 2026-10-26 — lane C2) ─────────────────────────────────────────────────────
    His "too busy … simplify" and the Claude Design option: a row's caption says where · who · when in one short line (`fitCaption`, ≤ 60
@@ -402,12 +414,25 @@ function todoInbox(ctx: DashCtx, list: TodoRow[], money: { projectId: string; cl
 /* ── approvals the rail counts, each record its own row ─────────────────────────────────────────────────────────────────────────── */
 
 async function quoteApprovals(ctx: DashCtx): Promise<InboxRow[]> {
-  if ((await fetchQuoteApproval()) !== 'required' || !(await isApprover(ctx.viewer.id, ctx.role))) return []
+  /* (UAT round 2026-11-01, item 7) what waits on this viewer: a quote sent to a member waits on them alone (`waitingOn`) */
+  const waits = (await fetchQuoteApproval()) === 'required' ? waitingOn({ id: ctx.viewer.id, approver: await isApprover(ctx.viewer.id, ctx.role) }) : null
+  if (!waits) return []
   const rows = await db.select({ q: quotes, leadName: leads.name }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
-    .where(and(eq(quotes.status, 'Sent for Approval'), eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt)))   // countQuotesToApprove's own predicate
+    .where(and(waits, eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt)))   // countQuotesToApprove's own predicate
   const people = await ctx.read.members()
   const nameOf = (id: string | null) => (id ? people.find((p) => p.id === id)?.name ?? null : null)
-  return rows.filter((r) => !ctx.seen || ctx.seen.has(r.q.leadId)).map(({ q, leadName }) => {
+  /* (item 7 — Q-B5: the checks "shown when sending for verification", and again to whoever approves) the review pane carries the quote's checks,
+     as this member may see them (cost sight), so an Approve from here never skips them */
+  const shown = rows.filter((r) => !ctx.seen || ctx.seen.has(r.q.leadId))
+  const lines = shown.length ? linesFor(await db.select().from(quoteItems).where(inArray(quoteItems.quoteId, shown.map((r) => r.q.id))), sightOf(ctx.viewer)) : []
+  const floorPct = (await fetchQuoteRules()).marginFloorPct
+  const costs = sightOf(ctx.viewer).costs
+  /* (item 6b, the wave's landing) "markups changed from the trade's default" reads the studio's trade defaults — only for a member who sees costs */
+  const trades = costs && shown.length ? (await fetchTrades()).trades : []
+  const tradeMarkups = costs && shown.length ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades) : null
+  const checksOf = (q: typeof quotes.$inferSelect) => sendChecks(lines.filter((l) => l.quoteId === q.id), { costs, floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule }, tradeMarkups, trades, ...gradeChecks(q) })
+  return shown.map(({ q, leadName }) => {
+    const checks = checksOf(q)
     const by = nameOf(q.submittedBy)
     const at = q.submittedAt?.getTime() ?? null
     const done = q.submittedBy && q.submittedBy !== ctx.viewer.id ? `Quote approved — ${by ?? 'the sender'} can send it to the client` : 'Quote approved'   // the editor's own sentence
@@ -415,11 +440,14 @@ async function quoteApprovals(ctx: DashCtx): Promise<InboxRow[]> {
     const open = dash(`/quotes/${q.id}`)
     return row({
       key: INBOX_KEY.quoteApprove(q.id), kind: 'quote-approve', group: 'ok', ok: true, icon: 'request_quote', title: `${q.number} is waiting for your approval`,
-      caption: fitCaption([leadName, fromWho(by), at ? agoWords(at, ctx.now) : null]), amountMinor: q.amountMinor, tone: 'approve', open,   // (the calm pass) its title and maker's line: the pane's
-      verbs: [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
+      caption: fitCaption([leadName, fromWho(by), at ? agoWords(at, ctx.now) : null]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'approve', open,   // (the calm pass) its title and maker's line: the pane's
+      /* (UAT round 2026-11-01, item 7) a quote with checks to look at opens its review first — the checks are in the pane, Approve under them */
+      verbs: checks.toLook ? [{ label: 'Review', do: { kind: 'review' }, testId: 'need-review' }, { label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }] : [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
       menu: [{ label: 'Send back', do: { kind: 'review' }, testId: 'need-send-back' }],
       review: { title: `Quote · ${leadName}`, icon: 'request_quote', heading: `${q.number} · ${q.title}`, byline: by ? `${by} sent it for approval${at ? ` ${agoWords(at, ctx.now)}` : ''}` : undefined,
-        facts: [{ label: 'Client', value: leadName }, { label: 'Total', value: money2(q.amountMinor) }, { label: 'Version', value: String(q.version) }, ...(q.validUntil ? [{ label: 'Valid until', value: displayDate(q.validUntil) }] : [])],
+        facts: [{ label: 'Client', value: leadName }, { label: 'Total', value: bothFigures(q, money2) ?? money2(q.amountMinor) }, { label: 'Version', value: String(q.version) }, ...(q.validUntil ? [{ label: 'Valid until', value: displayDate(q.validUntil) }] : []),
+          { label: 'Checks', value: checks.toLook ? `${toLookWords(checks.toLook)} — ${checksLine(checks)}` : checksLine(checks) || 'Nothing to look at' }],   // (item 7) invented copy
+        ...(q.submitNote ? { body: `“${q.submitNote}”` } : {}),   // (item 7) the sender's note to whoever approves it
         approve: { label: 'Approve', run }, back: { kind: 'quote', ref: q.id, label: 'Send back', who: by, title: q.number }, open },
       snoozeKey: snoozeKeyOf(INBOX_KEY.quoteApprove(q.id), q.version, q.amountMinor), rank: RANK.ok, about: { leadId: q.leadId }, phrase: `${q.number} is waiting for your approval`,
     })
@@ -450,6 +478,73 @@ async function priceBookProposals(ctx: DashCtx): Promise<InboxRow[]> {
       snoozeKey: snoozeKeyOf(INBOX_KEY.priceBook(i.id), i.name, rate), rank: RANK.ok, phrase: `${i.name} waits for your approval`,
     })
   })
+}
+
+/* (UAT round 2026-11-01, rows 554 · 642) a designer's ask to change a quote's locked payment schedule — an Owner's or an Admin's to answer, in the
+   quote, where what was asked stands against the schedule it replaces (the row is a door, `?section=payment` opens the section) */
+async function paymentAsks(ctx: DashCtx): Promise<InboxRow[]> {
+  if (!answersPaymentAsks(ctx.role)) return []
+  const asks = await fetchPendingPaymentAsks()
+  if (!asks.length) return []
+  const rows = await db.select({ id: quotes.id, number: quotes.number, leadId: quotes.leadId, amountMinor: quotes.amountMinor, deletedAt: quotes.deletedAt, leadName: leads.name, leadGone: leads.deletedAt, /* (wave C — item 1) */ amount2Minor: quotes.amount2Minor, gradesJson: quotes.gradesJson, gradePick: quotes.gradePick, kind: quotes.kind })
+    .from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId)).where(inArray(quotes.id, asks.map((a) => a.quoteId)))
+  const people = await ctx.read.members()
+  return asks.flatMap((a) => {
+    const q = rows.find((r) => r.id === a.quoteId)
+    if (!q || q.deletedAt || q.leadGone || (ctx.seen && !ctx.seen.has(q.leadId))) return []
+    const by = a.byId ? people.find((p) => p.id === a.byId)?.name ?? null : null
+    const split = askSplitWord(parseChangeRows(a.rowsJson))
+    const open = dash(`/quotes/${q.id}?section=payment`)
+    return [row({
+      key: `payment-ask:${a.id}`, kind: 'payment-ask', group: 'ok', ok: true, icon: 'payments', title: by ? `${first(by)} asks to change ${q.number}’s payment schedule` : `A change to ${q.number}’s payment schedule waits`,   // (invented copy)
+      caption: fitCaption([q.leadName, split, agoWords(a.at.getTime(), ctx.now)]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'approve', open,
+      verbs: [door('Review', `/quotes/${q.id}?section=payment`, 'need-review')],
+      snoozeKey: snoozeKeyOf(`payment-ask:${a.id}`, a.at.getTime(), split), rank: RANK.ok, about: { leadId: q.leadId }, phrase: `${q.number}’s payment schedule waits for your answer`,
+    })]
+  })
+}
+
+/* (UAT round 2026-11-01, rows 621 · 623) The client signed first — the studio's countersign waits on this member (the preparer under the preparer's
+   rule, Owners and Admins otherwise): one row a paper, a contract covering the quote it signed and a set once. The verb opens the paper with its
+   Countersign dialog (`?countersign=1`) — the press itself sends to the client, so it is never pressed from here. *(invented copy)* */
+async function countersignAsks(ctx: DashCtx): Promise<InboxRow[]> {
+  const { contractPreparer, fetchCountersignRule, quotePreparer, sweepCountersignDue } = await import('@/lib/contracts/countersign-server')
+  const { waitsOn } = await import('@/lib/contracts/countersign')
+  await sweepCountersignDue()
+  const rule = await fetchCountersignRule()
+  const [qs, cs] = await Promise.all([
+    db.select({ q: quotes, leadName: leads.name }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
+      .where(and(isNotNull(quotes.countersignDueAt), isNull(quotes.countersignedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), inArray(quotes.status, ['Confirmed', 'Signed']))),
+    db.select({ c: contracts, leadName: leads.name }).from(contracts).innerJoin(leads, eq(leads.id, contracts.leadId))
+      .where(and(isNotNull(contracts.countersignDueAt), isNull(contracts.countersignedAt), isNull(contracts.deletedAt), isNull(leads.deletedAt), eq(contracts.status, 'Signed'))),
+  ])
+  const me = { id: ctx.viewer.id, role: ctx.role }
+  const seen = (leadId: string) => !ctx.seen || ctx.seen.has(leadId)
+  /* a preparer who has left the studio is no one to wait on — the paper waits on its Owners and Admins, as the bell's row does */
+  const active = new Set((await ctx.read.members()).filter((m) => m.isActive !== false).map((m) => m.id))
+  const live = (id: string | null) => (id && active.has(id) ? id : null)
+  const out: InboxRow[] = []
+  const bundles = new Set<string>()
+  for (const { c, leadName } of cs) {
+    if (!seen(c.leadId) || !waitsOn(me, rule, live(contractPreparer(c)))) continue
+    if (c.bundleId) { if (bundles.has(c.bundleId)) continue; bundles.add(c.bundleId) }
+    const who = first(c.signedBy?.trim() || leadName)
+    const key = `countersign:contract:${c.bundleId ?? c.id}`, open = dash(`/contracts/${c.id}?countersign=1`)
+    out.push(row({ key, kind: 'countersign', group: 'client', ok: false, icon: 'signature', title: `Countersign ${c.title} — ${who} signed it`,
+      caption: fitCaption([leadName, c.countersignDueAt ? `signed ${agoWords(c.countersignDueAt.getTime(), ctx.now)}` : null]), tone: 'neutral', open,
+      verbs: [door('Countersign', `/contracts/${c.id}?countersign=1`, 'need-countersign')], snoozeKey: snoozeKeyOf(key, c.countersignDueAt?.getTime() ?? 0), rank: RANK.client, about: { leadId: c.leadId }, phrase: `countersign ${c.title}` }))
+  }
+  const viaContract = new Set(cs.map((x) => x.c.fromQuoteId).filter((x): x is string => !!x))
+  for (const { q, leadName } of qs) {
+    if (viaContract.has(q.id) || !seen(q.leadId) || !waitsOn(me, rule, live(quotePreparer(q)))) continue
+    const who = first((q.status === 'Confirmed' ? q.confirmedBy : null)?.trim() || leadName)
+    const word = q.status === 'Signed' ? 'signed' : q.kind === 'variation' ? 'approved' : 'confirmed'
+    const key = `countersign:quote:${q.id}`, open = dash(`/quotes/${q.id}?countersign=1`)
+    out.push(row({ key, kind: 'countersign', group: 'client', ok: false, icon: 'signature', title: `Countersign ${q.number} — ${who} ${word} it`,
+      caption: fitCaption([leadName, q.countersignDueAt ? `${word} ${agoWords(q.countersignDueAt.getTime(), ctx.now)}` : null]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'neutral', open,
+      verbs: [door('Countersign', `/quotes/${q.id}?countersign=1`, 'need-countersign')], snoozeKey: snoozeKeyOf(key, q.countersignDueAt?.getTime() ?? 0), rank: RANK.client, about: { leadId: q.leadId, ...(q.projectId ? { projectId: q.projectId } : {}) }, phrase: `countersign ${q.number}` }))
+  }
+  return out
 }
 
 async function creditAsks(ctx: DashCtx): Promise<InboxRow[]> {
@@ -529,6 +624,7 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
     .where(and(isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), inArray(quotes.status, ['Sent to Client', 'Approved', 'Draft', 'Confirmed'])))
   const live = rows.filter((r) => followsUp(ctx, r.q.leadId, r.q.createdBy, byLead))
   const sent = await sentToClientDates(live.map((r) => r.q))
+  const closed = await confirmClosures(live.map((r) => r.q))   // (UAT round 2026-11-01, rows 514 · 515) a closed link is never a reminder
   const raised = live.length ? await db.select({ quoteId: contracts.fromQuoteId, status: contracts.status }).from(contracts).where(and(isNull(contracts.deletedAt), inArray(contracts.fromQuoteId, live.map((r) => r.q.id)))) : []
   const people = await ctx.read.members()
   const nameOf = (id: string | null) => (id ? people.find((p) => p.id === id)?.name ?? null : null)
@@ -548,12 +644,12 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
     const open = dash(`/quotes/${q.id}`)
     const at = sent.get(q.id)?.getTime() ?? null
     const about = { leadId: q.leadId, ...(q.projectId ? { projectId: q.projectId } : {}) }
-    const listed = { ...q, sentToClientAt: sent.get(q.id) ?? null }
+    const listed = { ...q, sentToClientAt: sent.get(q.id) ?? null, linkClosed: closed.get(q.id) ?? null }
     /* the client asked for a change on their link — they wait on the studio's answer */
     if (q.changeAskedAt && (q.status === 'Sent to Client' || q.status === 'Approved')) {
       out.push(row({ key: INBOX_KEY.quoteChange(q.id), kind: 'quote-change', group: 'client', ok: false, icon: 'edit', title: `${who} asked for a change on ${q.number}`,
         caption: fitCaption([leadName, agoWords(q.changeAskedAt.getTime(), ctx.now), quoted(q.changeAskedNote)]),
-        amountMinor: q.amountMinor, tone: 'neutral', open, verbs: [door('Open', `/quotes/${q.id}`)],
+        amountMinor: q.amountMinor, ...gradeWords(q), tone: 'neutral', open, verbs: [door('Open', `/quotes/${q.id}`)],
         snoozeKey: snoozeKeyOf(INBOX_KEY.quoteChange(q.id), q.changeAskedAt.getTime()), rank: RANK.client, about, phrase: `${who} asked for a change on ${q.number}` }))
       continue
     }
@@ -567,7 +663,7 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
     /* confirmed, and no agreement out yet — send it for signature (the quote's Next, REG-2541) */
     if (q.status === 'Confirmed' && !vo && !raised.some((c) => c.quoteId === q.id && (c.status === 'Sent to Client' || c.status === 'Signed'))) {
       out.push(row({ key: INBOX_KEY.quoteConfirmed(q.id), kind: 'quote-confirmed', group: 'client', ok: false, icon: 'draw', title: `${who} confirmed ${q.number} — send the agreement`,
-        caption: fitCaption([leadName, q.confirmedAt ? `confirmed ${agoWords(q.confirmedAt.getTime(), ctx.now)}` : null]), amountMinor: q.amountMinor, tone: 'neutral', open,
+        caption: fitCaption([leadName, q.confirmedAt ? `confirmed ${agoWords(q.confirmedAt.getTime(), ctx.now)}` : null]), amountMinor: q.amountMinor, ...gradeWords(q), tone: 'neutral', open,
         verbs: [door('Open', `/quotes/${q.id}`)], snoozeKey: snoozeKeyOf(INBOX_KEY.quoteConfirmed(q.id), q.version), rank: RANK.client, about, phrase: `send ${who} the agreement` }))
       continue
     }
@@ -598,7 +694,7 @@ async function quoteRows(ctx: DashCtx, byLead: Map<string, string[]>, studio: st
       verbs.push({ label: 'Remind', icon: 'whatsapp', do: { kind: 'whatsapp', phone: leadPhone, text, link: confirmPath(q.confirmToken || q.id), run: { kind: 'remind-quote', quoteId: q.id, done: `Reminder drafted in WhatsApp for ${leadName} — it’s on their Activity` } }, testId: 'need-remind' })
     } else verbs.push(door('Open', `/quotes/${q.id}`))
     out.push(row({ key, kind: vo ? 'vo-wait' : 'quote-wait', group: 'client', ok: false, icon: views >= OPENED_TIMES ? 'visibility' : ended || ending ? 'event' : 'hourglass_top', title, caption,
-      amountMinor: q.amountMinor, tone: 'neutral', open, verbs, menu: verbs[0]?.label === 'Remind' ? [door(`Open the ${noun}`, `/quotes/${q.id}`)] : [],
+      amountMinor: q.amountMinor, ...gradeWords(q), tone: 'neutral', open, verbs, menu: verbs[0]?.label === 'Remind' ? [door(`Open the ${noun}`, `/quotes/${q.id}`)] : [],
       snoozeKey: snooze, rank: RANK.client, about, phrase: title }))
   }
   return out
@@ -712,10 +808,11 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   const todoList = todo ? todoRows(todoInputOf(todo.todo)) : !okOnly && ctx.workspace && !ctx.books ? await soft(fetchFinanceTodo().then((t) => todoRows(todoInputOf(t.todo)).filter((r) => r.group === 'sent_back')), [], 'Finance › To do') : []
   for (const r of todoInbox(ctx, todoList, money, studio, said)) if (ctx.scope === 'studio' || r.ok || !r.about?.projectId || details.some((d) => d.project.id === r.about!.projectId && ctx.isMine(d.team.map((m) => m.id)))) all.push(r)
 
-  const [qa, pb, ca] = await Promise.all([
+  const [qa, pb, ca, pa] = await Promise.all([
     soft(quoteApprovals(ctx), [], 'quotes to approve'), soft(priceBookProposals(ctx), [], 'Price book proposals'), soft(creditAsks(ctx), [], 'AI credits asks'),
+    soft(paymentAsks(ctx), [], 'payment schedule asks'),   // (UAT round 2026-11-01, rows 554 · 642)
   ])
-  all.push(...qa, ...pb, ...ca)
+  all.push(...qa, ...pb, ...ca, ...pa)
   const badges = await ctx.read.badges()
   const templates = badges['company:templates'] ?? 0
   if (runs && templates) all.push(row({ key: 'templates', kind: 'templates', group: 'ok', ok: true, icon: 'style', title: templates === 1 ? '1 template waits for your approval' : `${templates} templates wait for your approval`, caption: 'Company › Templates', tone: 'approve', open: dash('/company/templates/quotes'), verbs: [door('Review', '/company/templates/quotes')], snoozeKey: snoozeKeyOf('templates', templates), rank: RANK.ok }))
@@ -728,6 +825,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
       soft(creditsRow(ctx), [], 'AI credits'),
     ])
     all.push(...ld, ...qs, ...cs, ...cr)
+    if (ctx.workspace) all.push(...await soft(countersignAsks(ctx), [], 'papers to countersign'))   // (UAT round 2026-11-01, rows 621 · 623)
     /* S23's meetings: notes to write up once a planned meeting is over, a brief to save to the lead */
     for (const { m, leadName } of mine) {
       const st = standingOf({ status: m.status, startsAt: m.startsAt.getTime(), endsAt: m.endsAt?.getTime() ?? null, briefAt: m.briefAt?.getTime() ?? null, briefSavedAt: m.briefSavedAt?.getTime() ?? null }, now)

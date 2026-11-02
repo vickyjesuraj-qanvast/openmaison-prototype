@@ -10,7 +10,7 @@ import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import type { QuoteItem } from '@/lib/db/schema'
 import { cleanLink, htmlToPlain, ITEM_KIND_LABEL, ITEM_KINDS, isItemKind, printAsWord, type ItemKind } from '@/lib/quotes/items-model'
-import { belowCost, depthOf, descendantIds, groupTotals, lineCostMinor, lineTotalMinor, money2, sectionWordOf, unitPriceMinor } from '@/lib/quotes/math'
+import { belowCost, depthOf, descendantIds, groupTotals, lineCostMinor, lineOf, lineTotalMinor, money2, partsOf, sectionWordOf, subLinesOf, unitPriceMinor } from '@/lib/quotes/math'
 import type { ItemPatch } from '@/app/quotes/items-actions'
 import type { FootAdd, RowHandlers, RowLabels } from './item-row'
 import { kitHtml } from '@/lib/templates/kit-html'
@@ -18,13 +18,22 @@ import { sanitizeRichHtml } from '@/lib/rich-html'
 import type { ColorKey } from '@/lib/templates/model'
 import { DescriptionDialog } from './description-dialog'
 import { RowMenu } from './table-menus'
-import { changeTag, type LineChange, type LineChanges } from './line-change'
+import type { LineChange, LineChanges } from './line-change'
+import { RevisionTags } from './revision-marks'   // (UAT round 2026-11-01, wave A — item 5) every revision's tags, in the quote's names
 import styles from './item-cards.module.css'
 import { useVariation } from './variation-context'
+import { useBlankQty } from './blank-qty-context'   // (UAT round 2026-11-01, row 494)
+import { SheetAreasRow } from '../areas/sheet-qty'   // (UAT round 2026-11-01, wave B — item 2)
+import { useItemsCost } from './cost-context'   // (UAT round 2026-11-01 — item 6)
+import { sectionGraded, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
+import { gradeName, hasSecond } from '@/lib/quotes/grades'
+import { backTo, defaultCaption, markupDraft, SectionMarkupDialog, typedMarkupPatch } from './markup-cell'
+import { LINE_MARKUP_RULE, MARKUP_HINT, MARKUP_HOLDS, markupDefaultOf, markupOffDefault, markupPctText, tradeDefaultOf } from '@/lib/quotes/markup'
+import { costGstLabel, costGstOf, COST_GST_MODES, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
 
 export type CardRow = { kind: 'row'; item: QuoteItem; number: string } | { kind: 'bucket'; key: string; name: string; number: string; lines: QuoteItem[] }
   /* (S44I, B3) an open section's adds after its last card · (S44T — C1) the caption over the sections priced after the contract */
-  | { kind: 'foot'; section: QuoteItem; empty: boolean; top: boolean } | { kind: 'divider'; count: number }
+  | { kind: 'foot'; section: QuoteItem; empty: boolean; top: boolean; /** (item 3) a built-up line's parts' foot — the card draws its own "+ Add a part" */ parts?: boolean } | { kind: 'divider'; count: number }
 type CardLabels = RowLabels
 /** The line an add press just made (or the row ⋮ › Edit…): its sheet (a phone) or the pane (a tablet) opens on it, once per `n`. */
 export type OpenLine = { id: string; n: number; focusName?: boolean }
@@ -64,7 +73,9 @@ export function ItemCards({ rows, items, selected, groups, labels, brandColors, 
 }) {
   return (
     <div className={styles.list} role="list" aria-label="Quote items" data-testid="item-cards">
-      {rows.map((d) => d.kind === 'foot' ? (
+      {/* (UAT round 2026-11-01 — items 3 · 4, REG-3914 · 3922; the proposal's phone drawings) a line's parts and sub-lines read inside its card — never
+          cards of their own — and the parts' foot is the card's own "+ Add a part" */}
+      {rows.filter((d) => !(d.kind === 'row' && lineOf(items, d.item)) && !(d.kind === 'foot' && d.parts)).map((d) => d.kind === 'foot' ? (
         <SectionAdd key={`f-${d.section.id}`} section={d.section} empty={d.empty} top={d.top} depth={depthOf(items, d.section.id) + 1} onFoot={h.onFoot} />
       ) : d.kind === 'divider' ? (
         <div key="priced-after" className={styles.divider} role="listitem" data-testid="priced-after-divider"><span className={styles.dividerName}>Priced after the contract</span><span className={styles.dividerHelp}>{d.count === 1 ? 'An estimate' : `${d.count} estimates`} — out of the total and the payment split</span></div>
@@ -78,7 +89,7 @@ export function ItemCards({ rows, items, selected, groups, labels, brandColors, 
         </div>
       ) : (
         <ItemCard key={d.item.id} item={d.item} number={d.number} all={items} selected={selected.has(d.item.id)} groups={groups} labels={labels} brandColors={brandColors} h={h} selectedCount={selected.size} showCost={showCost} showMarkup={showMarkup} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null}
-                  openLine={openLine && openLine.id === d.item.id ? openLine : null} open={openId === d.item.id} onOpenLine={onOpenLine} />
+                  openLine={openLine && openLine.id === d.item.id ? openLine : null} open={openId === d.item.id} onOpenLine={onOpenLine} openUnder={openLine} openId={openId} />
       ))}
     </div>
   )
@@ -101,13 +112,19 @@ function SectionAdd({ section, empty, top, depth, onFoot }: { section: QuoteItem
 const toMinor = (s: string) => { const n = Number(s.replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
 const toNum = (s: string, max?: number) => { const n = Number(s.replace(/,/g, '')); const v = Number.isFinite(n) && n >= 0 ? n : 0; return max === undefined ? v : Math.min(max, v) }
 /** (Projects round 5) A variation order's quantity: a minus omits the line from the contract. */
+/** "44 sqft" — the quantity and its unit as a card reads them; (UAT round 2026-11-01, row 494) a studio that starts lines blank reads a 0 as
+    nothing — its unit alone. */
+const qtyWords = (i: { qty: number; unit: string | null }, blank: boolean) => [i.qty || !blank ? String(i.qty) : null, i.unit].filter(Boolean).join(' ')
 const toSigned = (s: string) => { const n = Number(s.replace(/[−–]/g, '-').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? Math.max(-1_000_000, Math.min(1_000_000, n)) : 0 }
 
-function ItemCard({ item, number, all, selected, groups, labels, brandColors, h, selectedCount, showCost, showMarkup, comments, change, openLine, open: held, onOpenLine }: {
+function ItemCard({ item, number, all, selected, groups, labels, brandColors, h, selectedCount, showCost, showMarkup, comments, change, openLine, open: held, onOpenLine, openUnder = null, openId = null }: {
   item: QuoteItem; number: string; all: QuoteItem[]; selected: boolean; groups: QuoteItem[]; labels: CardLabels
   brandColors: Record<string, string>; h: Omit<RowHandlers, 'onDragPointerDown'>; selectedCount: number; showCost: boolean; showMarkup: boolean; comments: number; change: LineChange | null
   openLine: OpenLine | null; open: boolean; onOpenLine?: (item: QuoteItem) => void
+  /** (items 3 · 4) the line to open now, when it is one of this card's parts or sub-lines; the tablet pane's line */
+  openUnder?: OpenLine | null; openId?: string | null
 }) {
+  const blankQty = useBlankQty()   // (UAT round 2026-11-01, row 494)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<{ open: boolean; focusName: boolean }>({ open: false, focusName: false })
   const [words, setWords] = useState(false)   // (S44I — C2 · §12.6) ⋮ › Words on this line… / Section note…
@@ -123,13 +140,17 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
   const word = printAsWord(item)   // (S44I — M17) a section's word too
   const fromSection = isGroup ? null : sectionWordOf(all, item)
   const total = isGroup ? sums!.totalMinor : lineTotalMinor(item)
+  const gradeWords = gradeCardWords(useItemsGrades(), item, all, total)   // (wave C — item 1)
   const nameRich = !isGroup && item.nameHtml ? kitHtml(sanitizeRichHtml(item.nameHtml), { colors: brandColors as Record<ColorKey, string> }) : ''   // (S44I — call C2)
   const patch = (p: ItemPatch) => h.onPatch(item.id, p)
   const name = item.name || (isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name')
   const openFields = (focusName = false) => { if (onOpenLine) onOpenLine(item); else setSheet({ open: true, focusName }) }
   /* "44 sqft × S$102 · Purchase" — the kind on the line (C-13 · P-03); an optional line leads with its word (the mock's dim line) */
+  /* (items 3 · 4) what hangs under the line: its parts (a build-up — its price is their sum) and its sub-lines */
+  const parts = isGroup ? [] : partsOf(all, item.id)
+  const subs = isGroup ? [] : subLinesOf(all, item.id)
   const figure = isGroup ? `${childCount} ${childCount === 1 ? 'item' : 'items'}`
-    : [item.optional ? 'Optional' : null, `${item.qty} ${item.unit ?? ''}`.trim() + ` × ${money2(unitPriceMinor(item))}`, kind ? ITEM_KIND_LABEL[kind] : null, item.discountPct ? `−${item.discountPct}%` : null].filter(Boolean).join(' · ')
+    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
   return (
     <div className={styles.card} role="listitem" data-testid="item-card" data-item-id={item.id} data-change={!isGroup && change ? change.kind : undefined} data-group={isGroup || undefined} data-depth={depth || undefined} data-selected={selected || undefined}
          data-open={held || undefined} data-optional={(!isGroup && item.optional) || undefined} data-status={item.status !== 'Pending' ? item.status : undefined}>
@@ -151,14 +172,15 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
           </span>
           <span className={styles.figures} data-below={(!isGroup && showCost && belowCost(item)) || undefined}>   {/* (Dane UAT 6.15) under its cost: the price and the total in the error red, as the grid's */}
             <span className={styles.sub}>{figure}</span>
-            <span className={styles.total}>{fromSection ? printAsWord(fromSection) : word && item.printAs !== 'behalf' ? word : money2(total)}</span>
+            <span className={styles.total} data-grades={gradeWords && !fromSection && !(word && item.printAs !== 'behalf') ? '' : undefined} data-testid={gradeWords ? 'card-grades' : undefined}>{fromSection ? printAsWord(fromSection) : word && item.printAs !== 'behalf' ? word : gradeWords ?? money2(total)}</span>
           </span>
           <span className={styles.tags}>
             {isGroup && item.pricedAfter ? <span data-testid="priced-after" aria-label="Priced after the contract — out of the quote’s total and its payment split; printed after the items as an estimate"><Tag appearance="outlined" color="yellow">Priced after</Tag></span> : null}   {/* (S44T — call C1) · (S44Z) said to a screen reader as the card's other tags are */}
-            {!isGroup && change ? <span data-testid="line-change" aria-label={changeTag(change).help}><Tag appearance="outlined" color="yellow">{changeTag(change).label}</Tag></span> : null}   {/* (UX audit Q10) */}
+            {!isGroup && change ? <RevisionTags change={change} unit={item.unit} /> : null}   {/* (UX audit Q10) · (item 5) R1 · R2, each with what it was */}
             {!isGroup && comments > 0 ? <span data-testid="line-comment-count"><Tag appearance="outlined">{comments} {comments === 1 ? 'comment' : 'comments'}</Tag></span> : null}   {/* (REG-627) the kebab's Comment opens them */}
             {!isGroup && item.optional && item.clientChoice ? <span data-testid="client-choice"><Tag appearance="outlined" color={item.clientChoice === 'want' ? 'green' : undefined}>{item.clientChoice === 'want' ? 'Client wants it' : 'Client said no'}</Tag></span> : null}   {/* (REG-626) */}
             {word ? <Tag appearance="outlined">{word}</Tag> : null}
+            {!isGroup && item.printAs === 'package' ? <span data-testid="package-tag"><Tag appearance="outlined">Package</Tag></span> : null}   {/* (UAT row 521, wave A) a package prints its amount, so no word says it */}
             {!isGroup && showCost && belowCost(item) ? <span data-testid="below-cost" aria-label={`Below cost — sells for ${money2(lineTotalMinor(item))}, costs ${money2(lineCostMinor(item))}`}><Tag appearance="outlined" color="red">Below cost</Tag></span> : null}   {/* (REG-623) */}
           </span>
         </span>
@@ -168,16 +190,55 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
         {/* (C-03 · C-04) the house 36 kebab — its 44 box is the IconButton's own, centred (REG-344); no module override moves it */}
         <Tooltip label="More options" disabled={menu}><IconButton icon="more_vert" label={`More options for ${item.name || 'item'}`} variant="bare" iconSize={24} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} /></Tooltip>
       </span>
+      {parts.length ? (
+        <ul className={styles.subLines} data-parts="" data-testid="card-parts" aria-label={`Parts of ${item.name || 'the line'}`}>
+          {parts.map((p) => <UnderRow key={p.id} item={p} all={all} labels={labels} brandColors={brandColors} h={h} showCost={showCost} showMarkup={showMarkup} openLine={openUnder && openUnder.id === p.id ? openUnder : null} held={openId === p.id} onOpenLine={onOpenLine} />)}
+          <li><button type="button" className={styles.subAdd} onClick={() => h.onFoot(item, 'part')} data-testid="card-add-part"><Icon name="add" size={20} />Add a part</button></li>
+        </ul>
+      ) : null}
+      {subs.length ? (
+        <ul className={styles.subLines} data-testid="card-sub-lines" aria-label={`Lines under ${item.name || 'the line'}`}>
+          {subs.map((x) => <UnderRow key={x.id} item={x} all={all} labels={labels} brandColors={brandColors} h={h} showCost={showCost} showMarkup={showMarkup} openLine={openUnder && openUnder.id === x.id ? openUnder : null} held={openId === x.id} onOpenLine={onOpenLine} />)}
+          <li><button type="button" className={styles.subAdd} onClick={() => h.onMenu(item, 'addSubLine')} data-testid="card-add-sub-line"><Icon name="add" size={20} />Add a line under</button></li>
+        </ul>
+      ) : null}
       <RowMenu open={menu} anchor={kebabRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors} compact
                onClose={() => setMenu(false)} onAction={(a) => { if (a === 'description') setWords(true); else if (a === 'edit') openFields(); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
                onPrintAs={(v) => h.onPrintAs(item, v)} onHighlight={(v) => h.onHighlight(item, v)} onAddSeveral={(n, where) => h.onAddSeveral(item, n, where)} />
       {onOpenLine ? null : (
         <LineSheet open={sheet.open} focusName={sheet.focusName} item={item} labels={labels} onClose={() => setSheet({ open: false, focusName: false })} onDelete={() => { setSheet({ open: false, focusName: false }); h.onMenu(item, 'remove') }}
-                   onPatch={patch} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} />
+                   onPatch={patch} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
       )}
       <DescriptionDialog open={words} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setWords(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} brandColors={brandColors}
                          onSave={(p) => patch(p)} />
     </div>
+  )
+}
+
+/** (UAT round 2026-11-01 — items 3 · 4) A part or a sub-line inside its line's card: its name and amount; a tap opens the line sheet every line uses
+    (the tablet: the pane). An optional sub-line says so and reads quieter. */
+function UnderRow({ item, all, labels, brandColors, h, showCost, showMarkup, openLine, held, onOpenLine }: {
+  item: QuoteItem; all: QuoteItem[]; labels: CardLabels; brandColors: Record<string, string>; h: Omit<RowHandlers, 'onDragPointerDown'>; showCost: boolean; showMarkup: boolean
+  openLine: OpenLine | null; held: boolean; onOpenLine?: (item: QuoteItem) => void
+}) {
+  const [sheet, setSheet] = useState<{ open: boolean; focusName: boolean }>({ open: false, focusName: false })
+  const [seen, setSeen] = useState<number | null>(null)
+  if (openLine && openLine.n !== seen) { setSeen(openLine.n); if (!onOpenLine) setSheet({ open: true, focusName: !!openLine.focusName }) }
+  const total = lineTotalMinor(item)
+  const gradeWords = gradeCardWords(useItemsGrades(), item, all, total)   // (wave C — item 1)
+  const word = printAsWord(item)
+  const name = item.name || 'Type item name'
+  return (
+    <li className={styles.subLine} data-item-id={item.id} data-optional={item.optional || undefined} data-open={held || undefined} data-testid={item.kind === 'part' ? 'card-part' : 'card-sub-line'}>
+      <button type="button" className={styles.subOpen} aria-label={`Edit ${name}`} onClick={() => { if (onOpenLine) onOpenLine(item); else setSheet({ open: true, focusName: false }) }}>
+        <span className={styles.subName}>{name}{item.optional ? ' · Optional' : ''}</span>
+        <span className={styles.subAmount} data-grades={gradeWords && !(word && item.printAs !== 'behalf') ? '' : undefined}>{word && item.printAs !== 'behalf' ? word : gradeWords ?? money2(total)}</span>
+      </button>
+      {onOpenLine ? null : (
+        <LineSheet open={sheet.open} focusName={sheet.focusName} item={item} labels={labels} onClose={() => setSheet({ open: false, focusName: false })} onDelete={() => { setSheet({ open: false, focusName: false }); h.onMenu(item, 'remove') }}
+                   onPatch={(p) => h.onPatch(item.id, p)} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
+      )}
+    </li>
   )
 }
 
@@ -187,6 +248,8 @@ type FieldsProps = {
   /** (Dane UAT 12.08) The Cost and Markup boxes show only while the table's columns do — a phone turned to the client never shows them. */
   showCost: boolean; showMarkup: boolean
   brandColors: Record<string, string>
+  /** (UAT round 2026-11-01 — item 6b) the quote's lines — where a line's default markup comes from (its section's, else its trade's) */
+  all?: QuoteItem[]
 }
 
 /**
@@ -196,7 +259,7 @@ type FieldsProps = {
  * number keypad. `mode="rest"` is the tablet grid's pane: Qty, Unit and the price are edited in place there, so the pane leads with the
  * words and the cost. A section's sheet is its name, its note and its labels.
  */
-export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUploadImage, total, showCost, showMarkup, brandColors, mode = 'all', nested = false, focusName = false }: FieldsProps & {
+export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUploadImage, total, showCost, showMarkup, brandColors, all = [], mode = 'all', nested = false, focusName = false }: FieldsProps & {
   mode?: 'all' | 'rest'
   /** The description dialog stacks over a sheet or a drawer (z 120). */
   nested?: boolean
@@ -206,8 +269,11 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   const isGroup = item.kind === 'group'
   const [descOpen, setDescOpen] = useState(false)
   const [more, setMore] = useState(false)
+  const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6)
+  const [sectionMarkup, setSectionMarkup] = useState(false)
   const kind: ItemKind | null = isItemKind(item.icon) ? item.icon : null
   const variation = useVariation()
+  const blankQty = useBlankQty()
   const nameRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!focusName) return
@@ -215,9 +281,13 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
     const t = window.setTimeout(() => { const el = nameRef.current; if (el) { el.focus({ preventScroll: true }); el.select() } }, 320)
     return () => window.clearTimeout(t)
   }, [focusName])
-  const field = (label: string, value: string, commit: (v: string) => void, opts: { numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string } = {}): ReactNode => (
-    <Draft key={label} label={label} value={value} numeric={opts.numeric} helper={opts.helper} onCommit={commit} />
+  const field = (label: string, value: string, commit: (v: string) => void, opts: { numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string; disabled?: boolean } = {}): ReactNode => (
+    <Draft key={label} label={label} value={value} numeric={opts.numeric} helper={opts.helper} disabled={opts.disabled} onCommit={commit} />
   )
+  /* (UAT round 2026-11-01 — item 3, REG-3914) a line built from parts: its unit price, cost and markup are its parts' sums per unit — read here, set
+     on the parts */
+  const built = !isGroup && partsOf(all, item.id).length > 0
+  const FROM_PARTS = 'From its parts'   // (invented copy)
   const ADD = 'Add new…'
   const select = (label: string, value: string | null, options: readonly string[], commit: (v: string | null) => void, add?: () => void, searchable = false): ReactNode => (
     <TextField key={label} label={label} mode="select" searchable={searchable} options={[...(value && !options.includes(value) ? [value] : []), ...options, ...(add ? [ADD] : [])]} value={value ?? ''}
@@ -240,22 +310,76 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   )
   const qtyUnit = (
     <div key="qty" className={styles.pair}>
-      {variation ? field('Quantity', String(item.qty), (v) => onPatch({ qty: toSigned(v) }), { helper: 'A minus omits it from the contract' }) : field('Quantity', String(item.qty), (v) => onPatch({ qty: toNum(v) }), { numeric: 'decimal' })}
+      {/* (UAT round 2026-11-01, row 494) a studio that starts lines blank: a 0 is an empty box; cleared, it stays blank */}
+      {variation ? field('Quantity', item.qty || !blankQty ? String(item.qty) : '', (v) => onPatch({ qty: toSigned(v) }), { helper: 'A minus omits it from the contract' }) : field('Quantity', item.qty || !blankQty ? String(item.qty) : '', (v) => onPatch(item.qtyRef ? { qty: toNum(v), qtyRef: null } : { qty: toNum(v) }), { numeric: 'decimal' })}
       {select('Unit', item.unit, labels.units, (v) => onPatch({ unit: v }), undefined, true)}   {/* (S44I — M9) the studio's units, type-ahead */}
     </div>
   )
   const priceTotal = (
     <div key="price" className={styles.pair}>
-      {field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: showCost && showMarkup ? 'Cost + markup' : undefined })}
+      {field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : showCost && showMarkup ? 'Cost + markup' : undefined, disabled: built })}
       <div className={styles.totalBox} data-testid="line-total" aria-live="polite"><span className={styles.totalLabel}>Total</span><span className={styles.totalValue}>{money2(total)}</span></div>
     </div>
   )
+  /* (UAT round 2026-11-01, wave C — item 1) a line in a graded trade: its second grade's unit price beside that grade's total (the client's group),
+     its second cost in the internal group — a line built from parts reads its parts' second sums */
+  const grades = useItemsGrades()
+  const two = !isGroup && grades.offer ? grades.second.get(item.id) ?? null : null
+  const graded2 = !!two && (hasSecond(item) || (built && lineTotalMinor(two) !== total))
+  const n2 = grades.offer ? gradeName(grades.offer, 2) : ''
+  const price2 = graded2 && two ? (
+    <div key="price2" className={styles.pair} data-testid="sheet-grade2">
+      {field(`${n2} unit price (S$)`, ((two.costMinor + two.markupMinor) / 100).toFixed(2), (v) => onPatch({ markup2Minor: Math.max(-two.costMinor, toMinor(v) - two.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : `The ${n2} price · ${gradeName(grades.offer!, 1)} is above`, disabled: built })}
+      <div className={styles.totalBox} aria-live="polite"><span className={styles.totalLabel}>{n2} total</span><span className={styles.totalValue}>{money2(lineTotalMinor(two))}</span></div>
+    </div>
+  ) : null
+  const cost2 = graded2 && two && showCost ? field(`${n2} cost (S$)`, (two.costMinor / 100).toFixed(2), (v) => onPatch({ cost2Minor: toMinor(v) }), { numeric: 'money', ...(built ? { helper: FROM_PARTS, disabled: true } : {}) }) : null
   const kindSel = select('Kind', kind ? ITEM_KIND_LABEL[kind] : null, ITEM_KINDS.map((k) => ITEM_KIND_LABEL[k]), (v) => onPatch({ icon: ITEM_KINDS.find((k) => ITEM_KIND_LABEL[k] === v) ?? null, thumb: null, thumbCount: 0 }))
+  /* (UAT round 2026-11-01 — item 6, the proposal's phone drawing) the sheet keeps the table's two groups: what the client's quote prints, then the
+     internal working on its tint — Cost and Markup (typed "33%", "×1.33" or "S$95"; a % holds when the cost changes), the line's profit */
+  const def = isGroup ? null : markupDefaultOf(all, item, cost.tradeMarkups, cost.trades)
+  const onDefault = !isGroup && item.markupFrom === 'default' && !!def
+  const off = isGroup ? null : markupOffDefault(all, item, cost.tradeMarkups, cost.trades)
+  const fig = isGroup ? null : lineInternal(item, cost.gstRate, cost.vendorGst, built ? partsOf(all, item.id) : undefined)   // (item 3) a built-up line's: its parts'
+  const markupHelp = [onDefault && def ? `${defaultCaption(def)} — ${markupPctText(def.pct)}` : off ? `Its own — the ${off.default.from === 'trade' ? 'trade' : 'section'}’s is ${markupPctText(off.default.pct)}` : null, MARKUP_HINT].filter(Boolean).join(' · ')
   const costMarkup = showCost || showMarkup ? (
     <div key="cost" className={styles.pair}>
-      {showCost ? field('Cost (S$)', (item.costMinor / 100).toFixed(2), (v) => { const c = toMinor(v); onPatch({ costMinor: c, markupMinor: Math.max(-c, item.markupMinor) }) }, { numeric: 'money' }) : null}
-      {showMarkup ? field('Markup (S$)', (item.markupMinor / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v)) }), { numeric: 'money' }) : null}
+      {showCost ? field('Cost (S$)', (item.costMinor / 100).toFixed(2), (v) => onPatch({ costMinor: toMinor(v) }), { numeric: 'money', ...(built ? { helper: FROM_PARTS, disabled: true } : {}) }) : null}
+      {showMarkup ? <Draft key="markup" label="Markup" value={built ? (item.markupMinor / 100).toFixed(2) : markupDraft(item)} helper={built ? FROM_PARTS : markupHelp} disabled={built} onCommit={(v) => { const p = typedMarkupPatch(v, item, def); if (p === undefined) onNote(LINE_MARKUP_RULE); else if (p) onPatch(p) }} /> : null}
     </div>
+  ) : null
+  const internalGroup = !isGroup && (showCost || showMarkup) && fig ? (
+    <div key="internal" className={styles.group} data-internal="" data-testid="sheet-internal">
+      <span className={styles.groupLabel}>Internal · never printed</span>
+      {costMarkup}
+      {cost2}
+      {def && !onDefault && showMarkup && !built ? <span className={styles.back}><Button key="back" variant="primary" appearance="text" onPress={() => onPatch({ markupPct: def.pct, markupFrom: 'default' })} data-testid="sheet-markup-back">{backTo(def)}</Button></span> : null}
+      <span className={styles.help}>{MARKUP_HOLDS}</span>
+      {showCost ? <div className={styles.profitRow} data-testid="sheet-profit"><span>Profit</span><span className={styles.profitValue} data-loss={fig.profitMinor < 0 || undefined}>{`${money2(fig.profitMinor)} · ${profitPctText(fig.profitPct)}%`}</span></div> : null}
+    </div>
+  ) : null
+  const clientQty = <Draft key="clientQty" label="Client qty" value={item.qtyText ?? ''} helper="Prints in place of the quantity — a dash prints nothing" onCommit={(v) => onPatch({ qtyText: v.trim() || null })} />
+  const costGst = showCost && !isGroup ? select('GST on cost', `${costGstLabel(costGstOf(item, cost.vendorGst).mode, cost.gstRate)}${costGstOf(item, cost.vendorGst).fromVendor ? ' · vendor' : ''}`,
+    COST_GST_MODES.map((m) => costGstLabel(m, cost.gstRate)), (v) => onPatch({ costGst: COST_GST_MODES.find((m) => costGstLabel(m, cost.gstRate) === v) ?? null })) : null
+  /* (UAT round 2026-11-01 — item 3) a part never reaches the client: its figures are its line's working, so the group says so and has no Client qty */
+  const isPartRow = item.kind === 'part'
+  const clientGroup = (
+    <div key="client" className={styles.group} data-testid="sheet-client" data-part={isPartRow || undefined}>
+      <span className={styles.groupLabel}>{isPartRow ? 'A part · never printed' : 'Your client sees'}</span>
+      {qtyUnit}
+      <SheetAreasRow key="areas" item={item} onPatch={onPatch} />   {/* (UAT round 2026-11-01, wave B — item 2) the home's areas, as the desk's "=" — a part's too (floor tiles = the floor) */}
+      {isPartRow ? null : clientQty}
+      {priceTotal}
+      {price2}
+    </div>
+  )
+  const trade = isGroup ? tradeDefaultOf(all, item, cost.tradeMarkups, cost.trades) : null
+  const sectionMarkupRow = isGroup && showMarkup ? (
+    <button key="secmarkup" type="button" className={styles.descRow} onClick={() => setSectionMarkup(true)} data-testid="sheet-section-markup">
+      <span className={styles.descLabel}>Markup</span>
+      <span className={styles.descText}>{typeof item.markupPct === 'number' ? `${markupPctText(item.markupPct)} · this section` : trade ? `default ${markupPctText(trade.pct)} · trade` : 'Set a markup'}</span>
+      <Icon name="chevron_right" size={20} />
+    </button>
   ) : null
   const discGst = (
     <div key="disc" className={styles.pair}>
@@ -271,10 +395,12 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   const link = field('Website Link', item.link ?? '', (v) => { const u = cleanLink(v); if (u === undefined) onNote('Not a web address — a link starts with https://'); else onPatch({ link: u }) }, { helper: 'A product or spec page — never printed' })
   const image = <Button key="image" variant="secondary" appearance="outlined" iconStart={<Icon name="add_photo_alternate" size={20} />} onPress={onUploadImage}>{item.thumb ? 'Change image' : 'Add an image'}</Button>
   /* the two layers, by what the screen is for */
-  const first: ReactNode[] = isGroup ? [nameField, descRow] : mode === 'rest' ? [nameField, descRow, costMarkup, kindSel, room, category] : [nameField, qtyUnit, priceTotal, kindSel]
+  /* (item 6) the two groups lead the line's sheet; the tablet grid's pane (Qty, Unit and the price edited in place) leads with the words, the client qty
+     and the internal group */
+  const first: ReactNode[] = isGroup ? [nameField, descRow, sectionMarkupRow] : mode === 'rest' ? [nameField, descRow, clientQty, internalGroup ?? costMarkup, kindSel, room, category] : [nameField, clientGroup, internalGroup, kindSel]
   const rest: { node: ReactNode; words: string }[] = isGroup ? [{ node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }]
-    : mode === 'rest' ? [{ node: discGst, words: 'discount and GST' }, { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
-    : [{ node: descRow, words: 'description' }, ...(costMarkup ? [{ node: costMarkup, words: 'cost and markup' }] : []), { node: discGst, words: 'discount and GST' }, { node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
+    : mode === 'rest' ? [{ node: discGst, words: 'discount and GST' }, ...(costGst ? [{ node: costGst, words: 'GST on cost' }] : []), { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
+    : [{ node: descRow, words: 'description' }, { node: discGst, words: 'discount and GST' }, ...(costGst ? [{ node: costGst, words: 'GST on cost' }] : []), { node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
   const moreWords = rest.map((r) => r.words).slice(0, 4).join(', ') + (rest.length > 4 ? '…' : '')
   return (
     <div className={styles.fields} data-testid="line-fields" data-mode={mode}>
@@ -286,6 +412,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       {more ? rest.map((r) => r.node) : null}
       <DescriptionDialog open={descOpen} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setDescOpen(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} nested={nested} brandColors={brandColors}
                          onSave={(p) => onPatch(p)} />
+      {isGroup ? <SectionMarkupDialog open={sectionMarkup} item={item} trade={trade} nested={nested} onClose={() => setSectionMarkup(false)} onSave={(typed) => { setSectionMarkup(false); cost.onSectionMarkup(item, typed) }} /> : null}
     </div>
   )
 }
@@ -321,11 +448,27 @@ export function LinePane({ item, onClose, onDelete, focusName = false, ...fields
 }
 
 /** A field that keeps its draft while focused and commits on blur (Enter commits too), the cell's contract. */
-function Draft({ label, value, numeric, helper, inputRef, onCommit }: { label: string; value: string; numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string; inputRef?: React.RefObject<HTMLInputElement | null>; onCommit: (v: string) => void }) {
+function Draft({ label, value, numeric, helper, inputRef, onCommit, disabled }: { label: string; value: string; numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string; inputRef?: React.RefObject<HTMLInputElement | null>; onCommit: (v: string) => void; /** (item 3) read, never typed — a built-up line's figures */ disabled?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => { if (draft !== null && draft !== value) onCommit(draft); setDraft(null) }
   return (
-    <TextField label={label} value={draft ?? value} numeric={numeric} helper={helper} inputRef={inputRef} onChange={setDraft} onBlur={commit}
+    <TextField label={label} value={draft ?? value} numeric={numeric} helper={helper} inputRef={inputRef} onChange={setDraft} onBlur={commit} disabled={disabled}
                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }} />
   )
+}
+
+/* (UAT round 2026-11-01, wave C — item 1 — the drawing's phone note: "a graded line's card reads 'E1 S$6,840 · E0 S$7,560'") A row's two grades as
+   its card says them — whole dollars, the card's own money — or null when it reads the same in both. */
+const wholeMoney = (minor: number) => `${minor < 0 ? '−' : ''}S$${Math.round(Math.abs(minor) / 100).toLocaleString('en-SG')}`
+export function gradeCardWords(g: ItemsGrades, item: QuoteItem, all: QuoteItem[], total: number): string | null {
+  if (!g.offer) return null
+  if (item.kind === 'group') {
+    if (!sectionGraded(all, item.id)) return null
+    return `${gradeName(g.offer, 1)} ${wholeMoney(total)} · ${gradeName(g.offer, 2)} ${wholeMoney(groupTotals(g.all2, item.id).totalMinor)}`
+  }
+  const two = g.second.get(item.id)
+  if (!two) return null
+  const t2 = lineTotalMinor(two)
+  if (!hasSecond(item) && t2 === total) return null
+  return `${gradeName(g.offer, 1)} ${wholeMoney(total)} · ${gradeName(g.offer, 2)} ${wholeMoney(t2)}`
 }

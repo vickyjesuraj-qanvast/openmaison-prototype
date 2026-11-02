@@ -26,7 +26,7 @@ import { renewSigningLink, sendContract, shareContractLink } from '@/app/contrac
 import { isBlankDoc } from '@/lib/contracts/tokens'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
-import { SigningRecord } from '@/components/contracts/sign/signing-record'
+import { countersignRecord, SigningRecord } from '@/components/contracts/sign/signing-record'
 import { contractReadiness } from '@/lib/contracts/readiness'
 import { DepositAsk } from '@/components/contracts/editor/deposit-ask'   // (S44R, C7)
 import { PageReveal } from '@/components/shell/page-reveal'
@@ -133,9 +133,9 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
     <ContractPdf name={pdf?.name ?? contract.fileName ?? contract.title} src={pdf ? `/files/raw/${pdf.fileId}` : null} thumb={pdf?.thumb ? `/files/thumb/${pdf.fileId}` : null} picture={pdf?.picture}
                  help={pdf?.picture ? 'The photo of the signed paper — the signed copy, kept in Files › Contract & VOs.' : pdf ? 'The client reads this PDF on the signing link and signs under it.' : 'Only its name was kept — attach the PDF from the editor so the client can read it.'} />
   ) : (
-    <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={client} letterhead={data.letterhead} />
+    <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={client} letterhead={data.letterhead} countersign={data.countersignPaper ?? null} />
   )
-  const record = kept ? <SigningRecord r={{ signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash }} /> : null
+  const record = kept ? <SigningRecord r={{ signedBy: contract.signedBy, signedAt: contract.signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, caseTrustAt: contract.caseTrustAt, hash: kept.hash, ...countersignRecord(data.countersignPaper) }} /> : null
   const sendDialog = (
     <SendContractDialog open={sendOpen} onClose={() => setSendOpen(false)} link={link} subtitleShort={SIGN_SEND_LINE}
                         defaults={{ name: contract.recipientName ?? lead.name, phone: contract.recipientPhone ?? lead.phone }}
@@ -204,7 +204,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
               <div className={own.viewerDoc}>
                 <div data-page className={own.viewerPage} style={{ width: PAPER_W * zoom, height: natH * zoom }}>
                   <div ref={inner} className={own.viewerInner} style={{ width: PAPER_W, transform: `scale(${zoom})` }}>
-                    <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={client} letterhead={data.letterhead} width={PAPER_W} />
+                    <ContractPaper html={kept?.body ?? contract.body ?? ''} values={values} brand={brand} studio={studio} studioSignature={studioSignature} client={client} letterhead={data.letterhead} countersign={data.countersignPaper ?? null} width={PAPER_W} />
                   </div>
                 </div>
               </div>

@@ -1,4 +1,5 @@
-/* (REG-633, contracts parity Q-19) The signing record: a card under the paper (and on its own page when printed). */
+/* (REG-633, contracts parity Q-19) The signing record: a card under the paper — (UAT round 2026-11-01, wave A) printed compact, straight after
+   the signatures. */
 .record { width: 816px; max-width: 100%; margin: var(--om-spacing-6) auto 0; padding: var(--om-spacing-6); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); display: flex; flex-direction: column; gap: var(--om-spacing-4); }
 .record[data-compact] { width: auto; margin: 0; padding: 0; border: 0; background: none; }
 .title { margin: 0; font: var(--om-type-heading-h5); color: var(--om-color-on-surface-default); }
@@ -11,6 +12,32 @@
   .record { padding: var(--om-spacing-4); }
   .row { grid-template-columns: 1fr; gap: 0; }
 }
+/* (UAT round 2026-11-01, wave A — his answer 4 on row 620: Urban Home's "Remove the customer-facing audit certificate page") The copy the client
+   downloads — and the studio's Download signed copy — prints the record compact, straight after the signatures: a rule, a small title, the
+   rows two to a line in small type. Never a page of its own any more (it was `break-before: page`), never left out — it is the client's proof:
+   with no room left under the signatures it runs on to the next page as text does, its title with its first rows, a row never cut. On screen
+   nothing changes: the client's desk page folds it to "Signing record ›". */
 @media print {
-  .record { break-before: page; border: 0; padding: 0; }
+  .record { width: auto; max-width: none; margin: var(--om-spacing-4) 0 0; padding: var(--om-spacing-2) 0 0; border: 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: 0; background: none; gap: var(--om-spacing-2); break-before: auto; }
+  .title { font: var(--om-type-subtitle-s); break-after: avoid; }
+  .row { break-inside: avoid; }
+  .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--om-spacing-1) var(--om-spacing-6); }
+  .row.row { grid-template-columns: 104px minmax(0, 1fr); gap: var(--om-spacing-2); font: var(--om-type-body-xs); }
+  .note { font: var(--om-type-caption-xs); }
+}
+/* (UAT round 2026-11-01, row 620) The record folded on the client's signed page at the desk: one line under the paper, the record's own card
+   width and border, opening the house dialog. The full record stays in the page for its print only. */
+.fold { display: flex; align-items: center; gap: var(--om-spacing-3); width: 816px; max-width: 100%; min-height: 56px; margin: var(--om-spacing-6) auto 0; padding: var(--om-spacing-2) var(--om-spacing-4); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); text-align: left; color: var(--om-color-on-surface-default); cursor: pointer; }
+.fold:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.fold { transition: background-color var(--motion-hover); }
+@media (hover: hover) { .fold:hover { background: linear-gradient(var(--om-color-hover-04p), var(--om-color-hover-04p)), var(--om-color-surface-default); } }
+.foldIcon { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+.foldText { flex: 1; min-width: 0; font: var(--om-type-subheading-l); }
+.printOnly { display: none; }
+/* (UAT round 2026-11-01, wave A — answer 4) The page draws the fold at every width so its print copy is always there — a print re-lays the
+   page at the paper's width, where the page takes its phone layout; on screen the fold is the desk's alone (≤1024 the Signed card's row) */
+@media (max-width: 1024px) { .fold { display: none; } }
+@media print {
+  .fold { display: none; }
+  .printOnly { display: block; width: 100%; align-self: stretch; }
 }

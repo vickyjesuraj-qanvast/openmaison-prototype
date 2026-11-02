@@ -56,7 +56,7 @@ function ownBrandNote(name: string, o: BrandOverrides | undefined): string | nul
 
 /**
  * Company › Templates › Brand kit (REG-487 → REG-554, owner 2026-09-23: "inside the template is better"): the kit every
- * template starts from — logo, stamp, accreditation badges, the six named colours, the four type roles — as the first tab
+ * template starts from — logo, stamp, accreditation badges, the seven named colours, the four type roles — as the first tab
  * of Templates, beside the kinds that inherit it. The company details it prints stay under Company › Profile. Saved as
  * one record with them (`settings` key `brand`); the default template's first page on the right redraws as you edit.
  */
@@ -177,7 +177,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           </section>
 
           <section id="colours" className={styles.card} aria-labelledby="brand-colours">
-            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2><p className={styles.cardHelp}>Six named colours every template refers to by name — change one here and every template that uses it follows.</p></div>
+            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2><p className={styles.cardHelp}>Seven named colours every template refers to by name — change one here and every template that uses it follows.</p></div>
             <div className={styles.colours}>
               {COLOR_KEYS.map((key: ColorKey) => (
                 <div key={key} className={styles.colour}>

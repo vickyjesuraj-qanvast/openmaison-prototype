@@ -40,3 +40,5 @@
 @media (max-width: 359px) {
   .totalRow { flex-wrap: wrap; }
 }
+/* (UAT round 2026-11-01, wave C — item 1) two grades' totals on one line — the subheading's 16 so both fit a 390 phone */
+.totalValue[data-grades] { font: var(--om-type-subheading-m); white-space: normal; text-align: right; }

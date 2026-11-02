@@ -27,6 +27,7 @@ import { TasksFiltersModal } from './tasks-filters-modal'
 import { ChooseTemplateDialog, SaveTemplateDialog } from './template-dialogs'
 import { DeleteTasksDialog } from './delete-dialog'
 import { useRun } from './use-run'
+import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — row 631)
 import { CREATE_EVENTS, useCreateIntent } from './use-create-intent'
 import { EMPTY_TASK_FILTERS, TASK_HEAD_LABEL, TASK_SCOPE_LABEL, activeTaskFilterCount, applyTaskFilters, nextTaskHeadSort, sortTasksByHead, sourceOf, type TaskFilters, type TaskHeadSort, type TaskScope, type TaskSortKey, type TaskSource } from '@/lib/leads/task-filters'
 import { useFlagPref } from '@/lib/prefs'   // (gaps build, package C — 16)
@@ -52,6 +53,7 @@ import { waLink } from '@/lib/portal/model'
 import styles from './lead-tasks.module.css'
 import { useSignedInRole } from '@/components/shell/access-gate'   // (S43E W6-02)
 import { opensPath } from '@/lib/settings/roles'
+import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
 type Anchored = { el: HTMLElement; top: number; left: number } | null
 /* Anchored popovers are fixed-position: the clamp keeps the surface on screen, so it must reserve THAT popover's own
@@ -131,6 +133,9 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   const { tasks, tags, files, templates, team, now } = data
   const snackbar = useSnackbar()
   const { run, fail } = useRun()
+  /* (UAT round 2026-11-02 — row 631, Builders Plus) the rail's Tasks, a lead's and a project's Tasks tab read their records again when you come
+     back to the page — a teammate's new task, a task they completed, the approvals line on /tasks — never while you work on it */
+  useRefreshOnReturn()
   const me = team.find((m) => m.isYou) ?? team[0]!
 
   /* ── list state ── */
@@ -527,7 +532,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
             const a = assign; const t = assignTask; setAssign(null)
             if (a?.taskId === ADD) { setAddMembers(memberIds); return }   // (T4) the new task's members — nothing is written until it is saved
             if (a?.taskId === BULK) { bulkAssign(memberIds); return }   // (T11)
-            if (t) void run('update the members', () => setTaskAssignees(t.id, memberIds), 'Members saved')
+            if (t) void run('update the members', () => setTaskAssignees(t.id, memberIds), MEMBERS_SAVED)
           }}
           position={assign}
         />

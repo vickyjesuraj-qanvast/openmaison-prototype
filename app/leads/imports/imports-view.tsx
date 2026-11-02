@@ -47,7 +47,8 @@ function TemplateButton() {
   )
 }
 
-function View({ imports, sources, liveSources }: { imports: ImportBatch[]; /** (UX audit L4) the import reader's source list · step 2's offer */ sources: string[]; liveSources: string[] }) {
+function View({ imports, sources, liveSources, team }: { imports: ImportBatch[]; /** (UX audit L4) the import reader's source list · step 2's offer */ sources: string[]; liveSources: string[]
+  /** (the Leads round's landing 2026-11-02, row 607) the studio's own details, never read as a client's */ team?: readonly { name: string; email: string | null; phone: string | null }[] }) {
   const importWidths = useColumnWidths('imports')   // REG-427: a dragged column is fixed at that width, the others keep their pro-rata growth
   const colStyle = (key: string, mock: number): CSSProperties => (importWidths[key] ? { flex: `0 0 ${importWidths[key]}px` } : ({ '--col': mock } as CSSProperties))
   const searchRef = useRef<HTMLInputElement>(null)
@@ -184,7 +185,7 @@ function View({ imports, sources, liveSources }: { imports: ImportBatch[]; /** (
             </div>
           )}
         </div>
-      <ImportWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onImport={onImport} sources={sources} batchSources={liveSources}
+      <ImportWizard open={wizardOpen} onClose={() => setWizardOpen(false)} onImport={onImport} sources={sources} batchSources={liveSources} team={team}
                     onDone={(r) => {
                       setWizardOpen(false)
                       router.refresh()
@@ -194,6 +195,6 @@ function View({ imports, sources, liveSources }: { imports: ImportBatch[]; /** (
   )
 }
 
-export function ImportsView(props: { imports: ImportBatch[]; sources: string[]; liveSources: string[] }) {
+export function ImportsView(props: { imports: ImportBatch[]; sources: string[]; liveSources: string[]; team?: readonly { name: string; email: string | null; phone: string | null }[] }) {
   return <View {...props} />
 }

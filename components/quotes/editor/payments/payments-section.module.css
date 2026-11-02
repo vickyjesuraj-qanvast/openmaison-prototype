@@ -145,3 +145,53 @@
 .nameRow > .cellBtn { flex: 1 1 auto; width: auto; min-width: 0; }
 .feeSwitch { flex: none; flex-wrap: nowrap; gap: var(--om-spacing-1); }
 .feeWord { display: block; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+
+/* ── (UAT round 2026-11-01, rows 554 · 642) An ask to change a locked schedule, inside the section: a bordered block over the table — who
+   asked and when, their note, the schedule asked for (each payment's share, its amount at today's total, what it was), then its buttons.
+   The house card's border and radius; the approval's icon in the primary ink, as the quote's approval bar wears it. */
+.ask { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-4); border: var(--om-border-1) solid var(--om-color-primary-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); }
+.askHead { display: flex; align-items: center; gap: var(--om-spacing-2); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.askIcon { display: inline-flex; color: var(--om-color-primary-default); }
+.askWho { min-width: 0; overflow-wrap: anywhere; }
+.askNote { margin: 0; font: var(--om-type-body-m); font-style: italic; color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.askRows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.askRow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 132px 112px; align-items: baseline; gap: var(--om-spacing-3); padding: var(--om-spacing-2) 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.askRow[data-gone] { color: var(--om-color-on-surface-secondary); }
+.askRow [data-struck] { text-decoration: line-through; }
+.askName { font: var(--om-type-subtitle-m); min-width: 0; overflow-wrap: anywhere; }
+.askDesc { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.askPct, .askAmount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.askAmount { font: var(--om-type-subtitle-m); }
+.askWas { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); text-align: right; }
+.askFoot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--om-spacing-2); }
+.askWait { margin-right: auto; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* The ask dialog: the payments as a three-column grid (name · when · share) with a remove, the total line, the note. */
+.askForm { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.askGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 112px 36px; column-gap: var(--om-spacing-3); row-gap: var(--om-spacing-2); align-items: start; }
+.askGridHead { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
+.askGridRow { display: contents; }
+.askFixed { display: flex; align-items: center; min-height: 36px; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.askTotal { display: flex; justify-content: space-between; gap: var(--om-spacing-3); padding-top: var(--om-spacing-2); border-top: var(--om-border-1) solid var(--om-color-surface-variant); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.askTotal > :first-child { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; }
+.askTotal[data-off] > * { color: var(--om-color-tertiary-red-default); }
+/* ── (UAT round 2026-11-01, row 414) the rule's line over the table: which of the studio's schedules the quote's total picks, and why */
+.ruleLine { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-3); margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.ruleLine > :first-child { display: inline-flex; color: var(--om-color-on-surface-secondary); }
+@media (max-width: 1024px) {
+  .askRow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name amount' 'pct was'; row-gap: var(--om-spacing-0-5); }
+  .askName { grid-area: name; }
+  .askAmount { grid-area: amount; }
+  .askPct { grid-area: pct; text-align: left; color: var(--om-color-on-surface-secondary); }
+  .askWas { grid-area: was; }
+  .askHead, .askNote, .askRow, .askWait, .askDesc { font: var(--om-type-body-l); }
+  .askName, .askAmount { font: var(--om-type-subtitle-l); }   /* the touch scale: a name and a figure at 16, never under their words */
+  .askWas { font: var(--om-type-body-m); }
+}
+@media (max-width: 767px) {
+  .askGrid { grid-template-columns: minmax(0, 1fr) 96px 36px; }
+  .askGrid > :nth-child(2), .askGridRow > :nth-child(2) { display: none; }   /* a phone asks for names and shares; the trigger words stay as they were */
+  .askFoot > * { flex: 1 1 auto; }
+  .askWait { flex-basis: 100%; }
+}
+/* (UAT round 2026-11-01, wave C — item 1) a stage's second-grade amount under its first — the grade names said once in the line */
+.grade2 { display: block; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }

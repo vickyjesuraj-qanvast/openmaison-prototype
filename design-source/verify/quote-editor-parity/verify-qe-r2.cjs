@@ -32,7 +32,11 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     await openQuote(page, OM1)
     const sendBtn = page.getByRole('button', { name: 'Send', exact: true })
     ok('a designer’s Send is one button (for approval)', (await sendBtn.getAttribute('aria-haspopup')) === null)
-    await sendBtn.click(); await snack(page, /^Quote OM-\d+ sent for approval/)   // REG-769 (UX audit Q3): the snackbar names the quote and the approvers told
+    await sendBtn.click()
+    /* (UAT round 2026-11-01, a deliberate change) item 7: Send opens Send for approval — who approves it (the studio's rule names Dane or Hui Min),
+       the checks, a note — and its own button sends it */
+    ok('Send for approval asks first, naming the studio’s approvers', /Dane or Hui Min/.test(await page.getByTestId('approval-dialog').innerText()))
+    await page.getByTestId('approval-send').click(); await snack(page, /^Quote OM-\d+ sent for approval/)   // REG-769 (UX audit Q3): the snackbar names the quote and the approvers told
     await page.waitForTimeout(600)
     ok('stored with who sent it', sql(`select status || '|' || submitted_by from quotes where id='${OM1}'`) === 'Sent for Approval|sarah')
     ok('the approvers are told', sql(`select count(*) from notifications where quote_id='${OM1}' and kind='quote_approval' and member_id='dane' and actor_id='sarah'`) === '1')
@@ -84,7 +88,8 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     ok('Changes requested by Dane — the note', /Changes requested by Dane/.test(t) && /Split the carpentry into living and bedrooms/.test(t), t.replace(/\n/g, ' '))
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400)
     await shot('05-changes-bar')
-    await page.getByRole('button', { name: 'Send', exact: true }).click(); await snack(page, /^Quote OM-\d+ sent for approval/)   // REG-769 (UX audit Q3): the snackbar names the quote and the approvers told
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await page.getByTestId('approval-send').click(); await snack(page, /^Quote OM-\d+ sent for approval/)   // (UAT round 2026-11-01, a deliberate change) item 7's dialog sends it · REG-769 (UX audit Q3)
     await page.waitForTimeout(500)
     ok('sent again: the bar now waits', /sent this quote for approval/.test(await page.getByTestId('approval-bar').innerText()))
     ok('the note stays on the record', sql(`select review_note from quotes where id='${OM1}'`) === 'Split the carpentry into living and bedrooms')

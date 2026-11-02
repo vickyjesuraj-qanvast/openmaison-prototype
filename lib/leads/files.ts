@@ -1,8 +1,9 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { countersignedPaperOf, countersignedRecordOf } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { cache } from 'react'
 import { db } from '@/lib/db'
-import { creditNotes, fileComments, leadFileImages, leadFiles, leads, members, noteAttachments, projectInvoices, projectPayments, projectSelections, projectUpdateFiles, projectUpdates, projects, returnAttachments, taskAttachments, type FileComment, type Member } from '@/lib/db/schema'
+import { contracts, creditNotes, fileComments, leadFileImages, leadFiles, leads, members, noteAttachments, projectInvoices, projectPayments, projectSelections, projectUpdateFiles, projectUpdates, projects, quotes, returnAttachments, taskAttachments, type FileComment, type Member } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import { systemFolderReason, type FileRow } from './file-model'
 import { renderOrigins, type RenderOrigin } from '@/lib/visualizer/queries'
@@ -110,6 +111,17 @@ export async function moneyPapersOf(fileIds: string[]): Promise<Map<string, stri
   const out = new Map<string, string>()
   for (const [rows, kind] of [[invs, 'invoices'], [pays, 'receipts'], [cns, 'credit-notes'], [picks, 'selection-receipts']] as const) {
     for (const r of rows) if (r.fileId && !out.has(r.fileId)) out.set(r.fileId, `/projects/${r.projectId}/${kind}/${r.id}`)
+  }
+  /* (UAT round 2026-11-01, rows 621 · 623) a countersigned quote's or contract's copy — its paper is its own page, while the record stands */
+  const signed = fileIds.map((id) => ({ id, of: countersignedRecordOf(id) })).filter((x): x is { id: string; of: { kind: 'quote' | 'contract'; id: string } } => !!x.of)
+  if (signed.length) {
+    const qIds = signed.filter((x) => x.of.kind === 'quote').map((x) => x.of.id), cIds = signed.filter((x) => x.of.kind === 'contract').map((x) => x.of.id)
+    const [liveQ, liveC] = await Promise.all([
+      qIds.length ? db.select({ id: quotes.id }).from(quotes).where(and(inArray(quotes.id, qIds), isNull(quotes.deletedAt))) : Promise.resolve([]),
+      cIds.length ? db.select({ id: contracts.id }).from(contracts).where(and(inArray(contracts.id, cIds), isNull(contracts.deletedAt))) : Promise.resolve([]),
+    ])
+    const live = new Set([...liveQ.map((r) => `quote:${r.id}`), ...liveC.map((r) => `contract:${r.id}`)])
+    for (const x of signed) if (live.has(`${x.of.kind}:${x.of.id}`) && !out.has(x.id)) out.set(x.id, countersignedPaperOf(x.of))
   }
   return out
 }

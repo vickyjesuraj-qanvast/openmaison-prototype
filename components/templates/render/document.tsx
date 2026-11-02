@@ -7,8 +7,9 @@ import { clientViewFromDesign, type ClientView } from '@/lib/templates/client-vi
 import { docLetterhead, docTotals, type DocData } from '@/lib/templates/data'
 import { CanvasView, type Interactive, type RenderCtx } from './canvas'
 import { StudioFontFaces } from './studio-font-faces'
-import { buildSlices, type PageCtx, type Slice, type TableExtras } from './slices'
+import { buildSlices, PhotoTap, type PageCtx, type PhotoPick, type Slice, type TableExtras } from './slices'
 import styles from './document.module.css'
+import { withSampleRevision } from '@/lib/templates/sample-revision'   // (UAT round 2026-11-01, wave A — item 5)
 
 export type Paginated = { pages: number; pageOfBlock: Record<string, number> }
 export type DocumentProps = {
@@ -27,9 +28,12 @@ export type DocumentProps = {
   /** "Recreate from my current quote" (REG-491): the uploaded image drawn under the first page to match against. */
   underlay?: { src: string; opacity: number } | null
   className?: string
+  /** (UAT round 2026-11-01 — row 518) A client's page: a line's photo opens larger — what a press does. Unset = the photos are pictures only. */
+  onPhoto?: (p: PhotoPick) => void
 }
 
-type PagePlan = { cover: boolean; slices: number[]; fillers: number; fillTable: string | null; pageTotalMinor: number; pageTotalTable: string | null; headFor: string | null }
+/** `contFor` (UAT round 2026-11-01 — row 540): the section whose heading this page reprints at its top — its table and its group key. */
+type PagePlan = { cover: boolean; slices: number[]; fillers: number; fillTable: string | null; pageTotalMinor: number; pageTotalTable: string | null; headFor: string | null; contFor?: { table: string; group: string } | null }
 
 const NO_SPLIT: ReadonlySet<string> = new Set()
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) }
@@ -48,19 +52,25 @@ function plan(slices: Slice[], heights: Record<string, number>, tables: Record<s
   const reserve = () => { const t = cur.slices.map((i) => slices[i]!.tableId).find((x) => x && tables[x]?.pageTotals); return t ? h(`pagetotal:${t}`) : 0 }
   const newPage = () => { pages.push(cur); bodyIndex += 1; cur = { cover: false, slices: [], fillers: 0, fillTable: null, pageTotalMinor: 0, pageTotalTable: null, headFor: null }; used = 0 }
   const groupHeight = (from: number) => { const g = slices[from]!.groupKey; let sum = 0; for (let j = from; j < slices.length && slices[j]!.groupKey === g; j++) sum += h(slices[j]!.key); return sum }
+  /* (UAT round 2026-11-01 — row 540) A section already begun on an earlier page reprints its heading at the top of the next one — never a page
+     that opens on lines with no heading over them. `begun` = the sections a page has started, by table and group. */
+  const begun = new Set<string>()
+  const contOf = (s: Slice) => (s.tableId && !s.isHead && !s.groupStart && s.groupKey && tables[s.tableId]?.cont?.[s.groupKey] !== undefined && begun.has(`${s.tableId}|${s.groupKey}`) ? { table: s.tableId, group: s.groupKey } : null)
+  const contH = (c: { table: string; group: string } | null) => (c ? h(`cont:${c.table}:${c.group}`) : 0)
   for (let i = 0; i < slices.length; i++) {
     const s = slices[i]!
     const sh = h(s.key)
     if (s.breakBefore && cur.slices.length) newPage()
-    const headExtra = s.tableId && !s.isHead && cur.slices.length === 0 ? h(`head:${s.tableId}`) : 0
+    const headExtra = s.tableId && !s.isHead && cur.slices.length === 0 ? h(`head:${s.tableId}`) + contH(contOf(s)) : 0
     const tableReserve = s.tableId && tables[s.tableId]?.pageTotals ? h(`pagetotal:${s.tableId}`) : reserve()
     const fits = (extra: number) => used + headExtra + extra <= avail() - tableReserve
     if (s.groupStart && s.tableId && tables[s.tableId]?.keepGroups && cur.slices.length) { const gh = groupHeight(i); if (!fits(gh) && gh <= avail() - tableReserve) newPage() }
     if (!fits(sh) && cur.slices.length) newPage()
     if (s.keepWithNext && i + 1 < slices.length && cur.slices.length && !fits(sh + h(slices[i + 1]!.key))) newPage()
-    if (cur.slices.length === 0 && s.tableId && !s.isHead) cur.headFor = s.tableId
+    if (cur.slices.length === 0 && s.tableId && !s.isHead) { cur.headFor = s.tableId; cur.contFor = contOf(s) }
     cur.slices.push(i)
-    used += sh + (cur.slices.length === 1 && s.tableId && !s.isHead ? h(`head:${s.tableId}`) : 0)
+    used += sh + (cur.slices.length === 1 && s.tableId && !s.isHead ? h(`head:${s.tableId}`) + contH(cur.contFor ?? null) : 0)
+    if (s.tableId && s.groupKey) begun.add(`${s.tableId}|${s.groupKey}`)
     if (s.amountMinor) cur.pageTotalMinor += s.amountMinor
     if (s.tableId && tables[s.tableId]?.pageTotals) cur.pageTotalTable = s.tableId
     if (s.tableId && tables[s.tableId]?.fillPage) { cur.fillTable = s.tableId; const fh = h(`filler:${s.tableId}`); cur.fillers = fh > 0 ? Math.max(0, Math.floor((avail() - tableReserve - used) / fh)) : 0 }
@@ -75,7 +85,7 @@ function plan(slices: Slice[], heights: Record<string, number>, tables: Record<s
  * the slices are measured once in a hidden box the width of the page body, then packed page by page under the header
  * and over the footer canvases; the cover is its own page. `interactive` turns on selection, dragging and inline text.
  */
-export function TemplateDocument({ design, brand: studioBrand, data, view, zoom = 1, interactive, onPaginated, firstPageOnly, watermark, print, underlay, className }: DocumentProps) {
+export function TemplateDocument({ design, brand: studioBrand, data, view, zoom = 1, interactive, onPaginated, firstPageOnly, watermark, print, underlay, className, onPhoto }: DocumentProps) {
   // (REG-618, parity Q-26) A quote raised under another issuing entity prints that entity's logo wherever the template places the brand logo.
   // (pending modules S11 — card held:quote-templates) …and its accent colour wherever the template uses the kit's Accent — a template that
   // sets its own Accent keeps it, as 1.0's explicit theme colours did; the studio's own quotes keep the kit's.
@@ -164,6 +174,7 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
     const out: { blockId: string; nodes: ReactNode[] }[] = []
     const add = (blockId: string, node: ReactNode) => { const last = out[out.length - 1]; if (last && last.blockId === blockId) last.nodes.push(node); else out.push({ blockId, nodes: [node] }) }
     if (p.headFor && built.tables[p.headFor]) add(p.headFor, <div key="head" className={styles.slice}>{built.tables[p.headFor]!.head}</div>)
+    if (p.contFor) { const c = built.tables[p.contFor.table]?.cont?.[p.contFor.group]; if (c !== undefined) add(p.contFor.table, <div key="cont" className={styles.slice} data-cont>{c}</div>) }   // (UAT row 540)
     for (const si of p.slices) { const s = built.slices[si]!; add(s.blockId, sliceEl(s, pc)) }
     if (p.fillTable && p.fillers > 0) for (let k = 0; k < p.fillers; k++) add(p.fillTable, <div key={`f${k}`} className={styles.slice} aria-hidden>{built.tables[p.fillTable]!.filler}</div>)
     if (p.pageTotalTable && built.tables[p.pageTotalTable]?.pageTotals) add(p.pageTotalTable, <div key="pt" className={styles.slice}>{built.tables[p.pageTotalTable]!.pageTotal(pc)}</div>)
@@ -187,6 +198,7 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
   const bodyIndexOf: number[] = []; { let n = -1; for (const p of shown) { if (!p.cover) n += 1; bodyIndexOf.push(n) } }
 
   return (
+    <PhotoTap.Provider value={interactive || print ? null : onPhoto ?? null}>   {/* (UAT row 518) never on the editor's page or the print */}
     <div className={`${styles.doc}${className ? ` ${className}` : ''}`} data-print={print || undefined} style={{ ['--body-w' as string]: `${bodyW}px` }}>
       <StudioFontFaces faces={studioBrand.faces} />
       {measuring ? (
@@ -197,6 +209,7 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
               <div data-k={`head:${tid}`}>{t.head}</div>
               <div data-k={`filler:${tid}`}>{t.filler}</div>
               <div data-k={`pagetotal:${tid}`}>{t.pageTotal(dummyCtx)}</div>
+              {Object.entries(t.cont ?? {}).map(([g, node]) => <div key={`cont-${g}`} data-k={`cont:${tid}:${g}`}>{node}</div>)}   {/* (UAT row 540) */}
             </div>
           ))}
         </div>
@@ -236,6 +249,7 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
         {measured && pages.length === 0 ? <div className={styles.page} style={pageStyle} /> : null}
       </div>
     </div>
+    </PhotoTap.Provider>
   )
 }
 
@@ -243,9 +257,10 @@ export function TemplateDocument({ design, brand: studioBrand, data, view, zoom 
 export function TemplateThumb({ design, brand, data, width = 160 }: { design: TemplateDesign; brand: BrandKit; data: DocData; width?: number }) {
   const paper = PAPER_MM[design.page.paper]
   const zoom = width / mm(paper.w)
+  const shown = useMemo(() => withSampleRevision(data, design), [data, design])   // (UAT round 2026-11-01, wave A — item 5) a template's revision look shows on its thumb; Words leaves the sample as it was
   return (
     <div className={styles.thumb} style={{ width, height: Math.round(mm(paper.h) * zoom) }} aria-hidden>
-      <TemplateDocument design={design} brand={brand} data={data} zoom={zoom} firstPageOnly />
+      <TemplateDocument design={design} brand={brand} data={shown} zoom={zoom} firstPageOnly />   {/* (UAT round 2026-11-01, wave A — item 5) a template's revision look shows on its thumb; Words leaves the sample as it was */}
     </div>
   )
 }

@@ -222,8 +222,8 @@ export const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' '
    The Price book item's Vendor and the quote lines' Vendor/Sub pick from Company › Finance › Vendors — type-ahead over the directory; a new
    name is added to it (F1-Q4: anyone adds a vendor), or, refused, kept as typed. A line or an item still names its vendor in words. */
 /** A directory vendor as a picker reads it: active and not merged. */
-export type VendorName = { id: string; name: string; trade: string | null }
-export const vendorNameOf = (v: Pick<VendorRecord, 'id' | 'name' | 'trade'>): VendorName => ({ id: v.id, name: v.name, trade: v.trade })
+export type VendorName = { id: string; name: string; trade: string | null; /** (UAT round 2026-11-01 — item 6a) whether its bills add GST — a quote line's "GST on cost" starts from it */ chargesGst?: boolean }
+export const vendorNameOf = (v: Pick<VendorRecord, 'id' | 'name' | 'trade'> & { chargesGst?: boolean }): VendorName => ({ id: v.id, name: v.name, trade: v.trade, ...(typeof v.chargesGst === 'boolean' ? { chargesGst: v.chargesGst } : {}) })
 export const byVendorName = (a: VendorName, b: VendorName) => a.name.localeCompare(b.name)
 /** The directory's vendor a typed name means — the same words, case, spaces and "Pte Ltd" aside (`nameKey`) — else null. */
 export const findVendor = (list: readonly VendorName[], name: string | null | undefined): VendorName | null => {

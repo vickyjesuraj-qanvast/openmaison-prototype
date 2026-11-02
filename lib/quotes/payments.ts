@@ -24,7 +24,10 @@ export type PaymentRow = { name: string; description: string | null; pct: number
 /** One milestone of a split as a template stores it. */
 export type SplitRow = { name: string; description: string | null; pct: number }
 /** A payment template as every surface reads it (the DB row parsed, or a seeded preset). */
-export type PaymentSplit = { id: string; name: string; rows: SplitRow[]; isPreset: boolean; /** (REG-664) its folder in Templates › Payments */ folderId?: string | null }
+export type PaymentSplit = { id: string; name: string; rows: SplitRow[]; isPreset: boolean; /** (REG-664) its folder in Templates › Payments */ folderId?: string | null
+  /** (UAT round 2026-11-01, row 414) "Use it when the quote's total is under S$ X" — before or with GST, said in the rule */ rule?: SplitRule | null
+  /** (UAT row 554 · 642) made by an Owner or an Admin, or one of the seeded four — what a member may pick while the studio locks the schedule */ byStudio?: boolean
+  /** who made it, for the reason a locked member can't pick it */ madeBy?: string | null }
 type PresetRow = { name: string; description: string; pct: number }
 export type Preset = { key: string; label: string; rows: PresetRow[] }
 
@@ -100,6 +103,46 @@ export function presetOf(rows: (Pick<PaymentRow, 'name' | 'pct'> & { fixedMinor?
 }
 export const presetLabel = (key: string | null | undefined, splits: PaymentSplit[] = PRESET_SPLITS) => splits.find((p) => p.id === key)?.name ?? CUSTOM_LABEL
 export const findSplit = (key: string | null | undefined, splits: PaymentSplit[] = PRESET_SPLITS): PaymentSplit | null => splits.find((p) => p.id === key) ?? null
+
+/* ── (UAT round 2026-11-01, row 414 — Urban Home's "the alternate schedule for projects below $10,000 (20% / 75% / 5%)") ─────────────────── */
+
+/** What a rule measures the quote by — its total before GST, or with GST. The studio picks it in the rule; it is never assumed (the studio's
+    own answer is still open — the sheet's Resolution). */
+export type SplitBasis = 'net' | 'gross'
+export type SplitRule = { underMinor: number; basis: SplitBasis }
+export const BASIS_WORD: Record<SplitBasis, string> = { net: 'before GST', gross: 'with GST' }   // (invented copy)
+/** The stored pair → a rule (an amount and a basis, both, or none). */
+export function parseSplitRule(underMinor: number | null | undefined, basis: string | null | undefined): SplitRule | null {
+  if (typeof underMinor !== 'number' || !Number.isFinite(underMinor) || underMinor <= 0) return null
+  if (basis !== 'net' && basis !== 'gross') return null
+  return { underMinor: Math.round(underMinor), basis }
+}
+/** "under S$10,000 before GST" (invented copy). */
+export const ruleWords = (r: SplitRule) => `under ${feeWord(r.underMinor)} ${BASIS_WORD[r.basis]}`
+/** "S$10,000 or more before GST" — the other side of the line (invented copy). */
+export const ruleAboveWords = (r: SplitRule) => `${feeWord(r.underMinor)} or more ${BASIS_WORD[r.basis]}`
+export type SplitTotals = { netMinor: number; grossMinor: number }
+/** The split a rule picks for these totals: of the templates whose rule the total is under (on that rule's own basis), the one with the
+    lowest line — so "under S$5,000" wins over "under S$10,000" for a S$4,000 quote. None when the total is under no rule. */
+export function ruleSplitFor(splits: PaymentSplit[], t: SplitTotals): PaymentSplit | null {
+  let best: PaymentSplit | null = null
+  for (const s of splits) {
+    const r = s.rule
+    if (!r || (r.basis === 'net' ? t.netMinor : t.grossMinor) >= r.underMinor) continue
+    if (!best || r.underMinor < best.rule!.underMinor) best = s
+  }
+  return best
+}
+/** The split the studio's rules want for these totals: a rule's, else the quote's own starting split (its template's), else the default. */
+export function wantedSplit(splits: PaymentSplit[], t: SplitTotals, fallbackId: string | null | undefined): PaymentSplit | null {
+  return ruleSplitFor(splits, t) ?? findSplit(fallbackId, splits) ?? findSplit(DEFAULT_SPLIT_ID, splits) ?? null
+}
+/** Whether the schedule IS the split as it was applied — its names and shares in order, no day picked by hand, no fixed fee — so a rule may
+    move it. A schedule someone edited or picked by hand is theirs: a rule never touches it. */
+export function followsSplit(rows: (Pick<PaymentRow, 'name' | 'pct'> & { dueKind: string; fixedMinor?: number | null })[], split: PaymentSplit | null): boolean {
+  if (!split || !rows.length || rows.length !== split.rows.length || fixedFeeOf(rows)) return false
+  return rows.every((r, i) => r.dueKind !== 'fixed' && r.name === split.rows[i]!.name && Math.abs(r.pct - split.rows[i]!.pct) < 0.005)
+}
 
 /** Amounts in cents: total × pct each; when the shares add up to exactly 100 % the last row absorbs the rounding, so the amounts sum to the total.
     (parity map, MI-021) A fixed fee first bills its amount and the shares split what it leaves — the project's stages read the same rule

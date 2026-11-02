@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNod
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { useSnackbar } from '@/components/om/snackbar'
+import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { CARD_LABEL, HIDEABLE, type DashCardKey, type DashScope } from '@/lib/dashboard/frame'
 import type { DashboardData } from '@/lib/dashboard/model'
@@ -83,16 +84,9 @@ export function DashboardView({ data }: { data: DashboardData }) {
   const shown = (k: DashCardKey) => on(k) && !hidden.includes(k)
 
   /* (P-02) the visit's mark moves once the page has drawn — never before, so this load still counts from the last sitting */
-  const away = useRef<number | null>(null)
   useEffect(() => { void markDashboardVisit().catch(() => {}) }, [])
-  useEffect(() => {
-    const vis = () => {
-      if (document.visibilityState === 'hidden') { away.current = Date.now(); return }
-      if (away.current !== null && Date.now() - away.current >= STALE_MS) { away.current = null; void markDashboardVisit().catch(() => {}); router.refresh() }
-    }
-    document.addEventListener('visibilitychange', vis)
-    return () => document.removeEventListener('visibilitychange', vis)
-  }, [router])
+  /* (UAT round 2026-11-02 — row 631) the house hook, with the page's own rule unchanged: the tab away five minutes, the mark moves, then it reads again */
+  useRefreshOnReturn({ focus: false, minAwayMs: STALE_MS, throttleMs: 0, onReturn: () => { void markDashboardVisit().catch(() => {}) } })
 
   /* (Q-06) hide or show cards for yourself: at once, on the record, with Undo — a card shown again that this load never read asks for its data */
   const writeCards = useMemo(() => {

@@ -60,6 +60,8 @@ import { canDeleteContract, CONTRACT_DELETE_RULE, contractsDeletedLine, unsignBl
 import { contractReadiness } from '@/lib/contracts/readiness'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
 import { ContractBanner } from './contract-banner'
+import { CountersignBar, ToCountersignChip } from '@/components/contracts/countersign/countersign-bar'   // (UAT round 2026-11-01, rows 621 · 623)
+import { CountersignDialog } from '@/components/contracts/countersign/countersign-dialog'
 import { UnsignDialog } from '@/components/contracts/unsign-dialog'
 import { SigningRecord } from '@/components/contracts/sign/signing-record'
 import { Dialog } from '@/components/om/dialog'
@@ -201,6 +203,9 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
      contract reads only — the copy is kept (REG-631), so no Edit, and `?edit=` is ignored. The desk (≥1025) is untouched. ── */
   const searchParams = useSearchParams()
   const editParam = searchParams.get('edit')
+  /* (UAT round 2026-11-01, rows 621 · 623) the countersign: the bar, the chip, the dialog — opened at once from the bell's or the Dashboard's row */
+  const cs = data.countersign ?? null
+  const [csOpen, setCsOpen] = useState(() => searchParams.get('countersign') === '1')
   const split = useMediaQuery(TABLET_LANDSCAPE)
   const readOnlyMove = status === 'Signed'
   const openKey: ContractEditKey | null = narrow && !readOnlyMove && isEditKey(editParam) ? editParam : null
@@ -264,6 +269,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const [autoDialog, setAutoDialog] = useState(false)   /* (sweep S2 #9) from the folded kebab */
   const [sendOpen, setSendOpen] = useState(false)
   const [signedOpen, setSignedOpen] = useState(false)
+  const [markPick, setMarkPick] = useState<import('@/lib/quotes/grade-pick-server').PickAsk | null>(null)   // (UAT round 2026-11-01, wave C — item 1)
   const [recipientOpen, setRecipientOpen] = useState(false)
   const [templateOpen, setTemplateOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
@@ -450,7 +456,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   )
   const expired = status === 'Sent to Client' && !!expiresAt && expiresAt <= clock
   const blockerWords = blockIssue ? (blockIssue.fix === 'esign' ? 'No client signature field yet — add one in Edit › Signature fields' : blockIssue.label) : null
-  const next = contractNextStep({ status, clientFirst, toRead: contract.toRead, uploaded, blocker: status === 'Draft' ? blockerWords : null, sentAt, viewedAt: contract.viewedAt ? contract.viewedAt.getTime() : null, expiresAt,
+  const next = contractNextStep({ countersign: !!cs?.waiting, status, clientFirst, toRead: contract.toRead, uploaded, blocker: status === 'Draft' ? blockerWords : null, sentAt, viewedAt: contract.viewedAt ? contract.viewedAt.getTime() : null, expiresAt,
     signedAt: signedAt ? signedAt.getTime() : null, signedBy: status === 'Signed' ? contract.signedBy : null, quoteNumber: namedQuote?.number ?? null, leadStage: data.leadStage, bundled: !!contract.bundleId && status === 'Sent to Client', linkDays: data.linkDays }, clock)
   const docHtml = status === 'Signed' && data.signed?.body ? data.signed.body : body
   const clauses = useMemo(() => clausesOf(docHtml).clauses, [docHtml])
@@ -502,6 +508,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
     return () => clearTimeout(t)
   }, [shownKey])   // eslint-disable-line react-hooks/exhaustive-deps -- once, when the Document screen opens on a field being placed
   const onPrimary = (p: ContractPrimary) => {
+    if (p === 'countersign') { setCsOpen(true); return }   // (rows 621 · 623)
     if (p === 'send') { if (blockIssue) { sayBlocked(); return } setSendOpen(true); return }
     if (p === 'remind' || p === 'resend') { setRemindOpen(true); return }
     if (p === 'won') { moveToWon(); return }
@@ -531,7 +538,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   )
   const recordDialog = (
     <Dialog open={recordOpen} onClose={() => setRecordOpen(false)} title="Signing record" size="modal" width={600}>
-      <SigningRecord compact r={{ signedBy: contract.signedBy, signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, hash: data.signed?.hash ?? null }} />
+      <SigningRecord compact r={{ signedBy: contract.signedBy, signedAt, nric: contract.signedNric, signatureKind: contract.signatureKind, phone: contract.signerPhone, method: contract.verificationMethod, device: contract.signerUserAgent, timezone: contract.signerTimezone, viewedAt: contract.viewedAt, acceptedAt: contract.acceptedAt, hash: data.signed?.hash ?? null, countersignedBy: cs?.done?.name ?? null, countersignedAt: cs?.done ? new Date(cs.done.at) : null }} />   {/* (wave A — rows 621 · 623) */}
     </Dialog>
   )
 
@@ -545,7 +552,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                         /* (the restore 2026-10-31, R-208 · R-209) the header's tags beside the status pill, as before the calm build: the signed day, an
                            upload's kind, "From template", a bundle out for signing */
                         chips={<>{signedAt ? <MetaChip kind="fact">Signed {displayDate(signedAt)}</MetaChip> : null}{uploaded ? <MetaChip kind="fact">{pdf?.picture ? 'Signed on paper' : 'Uploaded PDF'}</MetaChip> : null}{contract.templateId ? <MetaChip kind="fact">From template</MetaChip> : null}{contract.bundleId && status === 'Sent to Client' ? <MetaChip kind="fact">Sent together</MetaChip> : null}</>}
-                        savedLabel={savedLabel(updatedAt, clock)} statusSlot={statusPill}
+                        savedLabel={savedLabel(updatedAt, clock)} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
                         primary={status === 'Signed'
                           /* (UX audit C1) a signed contract's main press is its signed copy — Send was a dead button */
                           ? { label: 'Download signed copy', onPress: () => { if (data.signedFile) window.location.assign(`/files/raw/${data.signedFile.fileId}?download=1`); else onMenu('pdf') } }   // (pending modules S03) the kept signed copy itself
@@ -655,10 +662,12 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
             <span className={bannerStyles.bannerActions}><Button variant="secondary" appearance="outlined" onPress={() => setQuoteOpen(true)}>Pick a quote</Button></span>
           </div>
         ) : null}
+        {/* (UAT round 2026-11-01, rows 621 · 623) the client signed first — Countersign; once done, who and when */}
+        {cs ? <CountersignBar view={cs} noun="contract" onCountersign={() => setCsOpen(true)} /> : null}
         <ContractBanner status={status} recipient={recipientName || lead.name} sentAt={sentAt} signedAt={signedAt ? signedAt.getTime() : null} signedBy={status === 'Signed' ? contract.signedBy : null} now={clock}
                         viewedAt={contract.viewedAt ? contract.viewedAt.getTime() : null} onRecord={status === 'Signed' && data.signed ? () => setRecordOpen(true) : undefined}
                         leadStage={data.leadStage} onMoveWon={status === 'Signed' && wonHref ? moveToWon : undefined}
-                        expiresAt={expiresAt} onResend={() => { if (blockIssue) { sayBlocked(); return } setSendOpen(true) }} toRead={contract.toRead}
+                        expiresAt={expiresAt} onResend={() => { if (blockIssue) { sayBlocked(); return } setSendOpen(true) }} toRead={contract.toRead} closed={status === 'Sent to Client' ? data.linkClosed ?? null : null}
                         onSignedCopy={status === 'Signed' && data.signedFile ? () => go(withFrom(`/leads/${lead.id}/files/${data.signedFile!.fileId}`, `/contracts/${contract.id}`)) : undefined} />
         {/* (REG-633, parity Q-19) the signing record, as the client's page and the print carry it */}
         {recordDialog}
@@ -689,7 +698,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
             ) : status === 'Signed' && data.signed?.body ? (
               /* (REG-631, parity Q-05) Signed: the copy kept at signing, as the client and every print see it. */
               <div className={styles.signedCopy} data-testid="contract-signed-copy">
-                <ContractPaper html={data.signed.body} values={values} brand={data.brand} studio={studio} studioSignature={data.signed.studioSignature} letterhead={data.letterhead}
+                <ContractPaper html={data.signed.body} values={values} brand={data.brand} studio={studio} studioSignature={data.signed.studioSignature} letterhead={data.letterhead} countersign={data.countersignPaper ?? null}
                                client={signedAt ? { name: contract.signedBy ?? recipientName ?? lead.name, at: signedAt, nric: contract.signedNric, drawing: contract.signatureKind === 'draw' ? contract.signatureData : null } : null} />
               </div>
             ) : (
@@ -706,7 +715,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
             {/* (Contracts on the move, P-01) the Contract screen — read first; the list and the section screens layer over it while editing */}
             <ContractScreen inert={editing}
                             title={title.trim() || 'Untitled contract'} recipient={{ name: recipientName || lead.name, phone: recipientPhone || lead.phone, first: clientFirst }}
-                            status={status} statusSlot={statusPill}
+                            status={status} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill}
                             metaWords={[contract.templateId ? 'From template' : null /* (the restore 2026-10-31, R-208) the phone hero's word again */, uploaded ? (pdf?.picture ? 'Signed on paper · a photo' : 'Uploaded PDF') : null, contract.bundleId && status === 'Sent to Client' ? 'Sent together' : null].filter((w): w is string => !!w)}
                             signedLine={status === 'Signed' ? `Signed${signedAt ? ` ${displayDate(signedAt)}` : ''} · ${contract.signedBy ? `by ${contract.signedBy} online` : 'marked by the studio'}` : null}
                             contractDate={contractDate}
@@ -717,7 +726,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             next={next} onPrimary={onPrimary}
                             onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: `Back to ${lead.name}` })}
                             onMenu={onScreenMenu} menu={{ canDelete, deleteRule: CONTRACT_DELETE_RULE, uploaded, hasRecord: status === 'Signed' && !!data.signed, hasSignedCopy: status === 'Signed' && !!data.signedFile }}
-                            document={<ContractDocument html={docHtml} values={values} brand={data.brand} studio={studio} studioSignature={status === 'Signed' && data.signed ? data.signed.studioSignature : data.studioSignature} letterhead={data.letterhead}
+                            document={<ContractDocument html={docHtml} values={values} brand={data.brand} studio={studio} studioSignature={status === 'Signed' && data.signed ? data.signed.studioSignature : data.studioSignature} letterhead={data.letterhead} countersign={data.countersignPaper ?? null}
                                                         client={signedAt && status === 'Signed' ? { name: contract.signedBy ?? recipientName ?? lead.name, at: signedAt, nric: contract.signedNric, drawing: contract.signatureKind === 'draw' ? contract.signatureData : null } : null}
                                                         uploaded={uploaded} pdf={pdf ? { name: pdf.name, src: `/files/raw/${pdf.fileId}`, thumb: pdf.thumb ? `/files/thumb/${pdf.fileId}` : null, picture: pdf.picture } : uploaded ? { name: contract.fileName ?? title, src: null, thumb: null } : null}
                                                         blank={blank} onAsPrinted={() => go(withFrom(`/contracts/${contract.id}/preview?paper=1`, from))} />}
@@ -840,12 +849,13 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                               }, () => snackbar({ message: 'Couldn’t renew the link — please try again' }))
                             }} />
         <AutomationDialog open={autoDialog} onClose={() => setAutoDialog(false)} reminders={auto.reminders} thankYou={auto.thankYou} onChange={changeAuto} />
-        <MarkSignedDialog open={signedOpen} onClose={() => setSignedOpen(false)} today={new Date(now)}
+        <MarkSignedDialog open={signedOpen} onClose={() => { setSignedOpen(false); setMarkPick(null) }} today={new Date(now)} pick={markPick}
                           onSave={async (o) => {
                             try {
                               await flushRef.current(); const r = await markContractSigned(contract.id, o)
+                              if (r && 'pick' in r && r.pick && !o.grade) { setMarkPick(r.pick); return }   // (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades: which one did the client choose?
                               if (r && 'error' in r) { snackbar({ message: `Couldn’t mark the contract signed — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return }   // (pending modules S03) the copy refused: the dialog stays
-                              setStatus('Signed'); setSignedAt(new Date(o.signedOn)); setSignedOpen(false)
+                              setStatus('Signed'); setSignedAt(new Date(o.signedOn)); setSignedOpen(false); setMarkPick(null)
                               /* (S44R — UAT row 358, call C7) a signature that started the project says so, with the way there; else Move to Won (UX audit C1) */
                               if (r && 'started' in r) snackbar({ message: `${title.trim() || 'Contract'} marked Signed — ${r.started.words}`, actionLabel: 'Open project', onAction: () => go(withFrom(`/projects/${r.started.projectId}`, `/contracts/${contract.id}`)) })
                               else snackbar({ message: `${title.trim() || 'Contract'} marked Signed`, ...(wonHref ? { actionLabel: 'Move to Won', onAction: moveToWon } : {}) })   // (UX audit C1) the next step
@@ -867,6 +877,8 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
         <ConfirmDialog open={deleteOpen} title="Delete contract" message="Are you sure you want to delete this contract? You can restore it from Deleted contracts." confirmLabel="Delete" tone="danger"
                        onCancel={() => setDeleteOpen(false)} onConfirm={() => { setDeleteOpen(false); void orThrow(deleteContracts([contract.id])).then((r) => { snackbar({ message: contractsDeletedLine(r) }); if (r.deleted) router.push(backHref) }, () => snackbar({ message: 'Couldn’t delete the contract — please try again' })) }} />
         {writing.dialog}
+        {/* (UAT round 2026-11-01, rows 621 · 623) the countersign — from the desk's bar and the Contract screen's Next alike */}
+        {cs?.waiting ? <CountersignDialog open={csOpen} onClose={() => setCsOpen(false)} view={cs} kind="contract" id={contract.id} now={clock} onDone={() => router.refresh()} /> : null}
         <MaisonAiSheet open={aiOpen} suggestions={maison} onClose={() => setAiOpen(false)} anchorRef={fabRef} />   {/* (sweep S2 #30) the FAB's own press toggles it · (pending modules S10) the shell's one sheet */}
         {mode === 'desk' || mode === 'read' ? <span ref={fabRef} style={{ display: 'contents' }}><MaisonFab onPress={() => setAiOpen((o) => !o)} raised={mode === 'read'} /></span> : null}   {/* (P-01 · P-03) above the Contract screen's foot; never over a section screen or the paper */}
       </div>

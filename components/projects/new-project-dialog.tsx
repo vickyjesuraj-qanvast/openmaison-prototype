@@ -9,7 +9,9 @@ import { Chips } from '@/components/om/chips'
 import { AssigneeField } from '@/components/leads/assignee-field'
 import { PhoneField } from '@/components/leads/lead-form'
 import { findDuplicateLead } from '@/app/leads/actions'
-import { DISTRICTS, PROPERTY_TYPES, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { DISTRICTS, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import { suggestMember, type MemberStats } from '@/lib/leads/suggest'
 import { EMAIL_RE, MSG, hasErrors, type FieldErrors } from '@/lib/forms'
 import { isSgPhone, phoneTyped, titleCaseName } from '@/lib/format'
@@ -69,6 +71,7 @@ export function NewProjectDialog({ open, onClose, splits, team, assignable, self
 }) {
   const defaultSplit = splits.find((s) => s.id === 'default')?.id ?? splits[0]?.id ?? null
   const [d, setD] = useState<NewProjectInput>(() => empty(defaultSplit, selfId))
+  const propertyTypes = usePropertyTypes()   // (row 655)
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dup, setDup] = useState<Dup | null>(null)
@@ -78,7 +81,7 @@ export function NewProjectDialog({ open, onClose, splits, team, assignable, self
   const [nameError, setNameError] = useState<string | null>(null)
   /* (simplify Q-16, P2 §6.2) the required fields first; District · Address · Floor area · Style · Rooms · First note under More details ▾ */
   const [more, setMore] = useState(false)
-  if (open !== wasOpen) { setWasOpen(open); if (open) { setD({ ...empty(defaultSplit, selfId), ...(initial?.client ? { client: initial.client } : {}), ...(initial?.phone ? { phone: initial.phone } : {}), ...(initial?.propertyType && PROPERTY_TYPES.includes(initial.propertyType) ? { propertyType: initial.propertyType } : {}) }); setSubmitted(false); setBusy(false); setDup(null); setNameTyped(false); setNameError(null); setMore(false) } }
+  if (open !== wasOpen) { setWasOpen(open); if (open) { setD({ ...empty(defaultSplit, selfId), ...(initial?.client ? { client: initial.client } : {}), ...(initial?.phone ? { phone: initial.phone } : {}), ...(initial?.propertyType && livePropertyTypes(propertyTypes).includes(initial.propertyType) ? { propertyType: initial.propertyType } : {}) }); setSubmitted(false); setBusy(false); setDup(null); setNameTyped(false); setNameError(null); setMore(false) } }
   const autoName = d.client.trim() ? defaultProjectName(d.propertyType, titleCaseName(d.client.trim())) : ''
   const shownName = nameTyped ? d.name ?? '' : autoName
   const projectNameRef = useRef<HTMLInputElement>(null)
@@ -141,7 +144,7 @@ export function NewProjectDialog({ open, onClose, splits, team, assignable, self
               type, the project type, the agreed value and its split, and the team when the creator isn't a Designer */}
           <span className={styles.group}>Project</span>
           <div className={styles.row}>
-            <TextField label="Property type" required mode="select" value={d.propertyType} options={[...PROPERTY_TYPES]} onChange={set('propertyType')} error={errors.propertyType} />
+            <TextField label="Property type" required mode="select" value={d.propertyType} options={livePropertyTypes(propertyTypes, d.propertyType)} onChange={set('propertyType')} error={errors.propertyType} />
             <TextField label="Project type" required mode="select" value={d.projectType} options={[...PROJECT_TYPES]} onChange={set('projectType')} />
           </div>
           <TextField label="Project name" required value={shownName} maxLength={NAME_MAX} inputRef={projectNameRef} trailingIcon={null} error={nameError ?? undefined}

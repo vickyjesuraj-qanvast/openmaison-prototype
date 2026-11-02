@@ -20,6 +20,7 @@ import styles from './editor-header.module.css'
 import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
 import { variationLabel } from '@/lib/projects/money'
+import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
 export type HeaderMenuAction = 'rename' | 'duplicate' | 'revise' | 'template' | 'editTemplate' | 'xray' | 'contract' | 'pdf' | 'export' | 'print' | 'history' | 'delete' | 'preview' | 'comments' | 'confirmLink' | 'viewLink'
 export type { SendKind, SendMode }
@@ -118,7 +119,7 @@ export function EditorHeader({
           {/* (the calm UI build 2026-10-27, the UI audit's 4-03 · 4-11 · W-423) The status lives in its pill alone; the number and version are the title's
               grey subtitle ("OM-10001 · v1"), a variation order says what it is there; the contract is one sentence-case link, not a capital tag. */}
           <div className={styles.chips}>
-            <span className={styles.sub} data-testid="quote-header-sub">{variation ? 'Variation order · ' : ''}{number} · v{version}</span>
+            <span className={styles.sub} data-testid="quote-header-sub">{variation ? 'Variation order · ' : ''}{number}{usesRNames(number, version) ? '' : ` · v${version}`}</span>   {/* (UAT round 2026-11-01, wave A — item 5) a number that carries R2 says the version itself */}
             {/* (the restore 2026-10-31, R-185) the state as a tag in the title row again, beside the pill (fix-D, D-24: a variation order in the Money tab's words) */}
             <MetaChip>{variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip>
             {contract && contractHref ? (

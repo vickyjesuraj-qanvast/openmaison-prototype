@@ -39,6 +39,7 @@ import type { RegistrationState } from '@/lib/compliance/queries'
 import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
 import { QanvastListingCard } from './qanvast-listing-card'   // (pending modules S37)
 import type { ListingView } from '@/lib/qanvast-listing/model'
+import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import styles from './profile-view.module.css'
 
 type TextKey = Exclude<keyof StudioDetails, 'entities' | 'tradeNotes' | 'socials' | 'preparedByMode' | 'gstRegistered' | 'reviewLink' | 'gstPct'>   // (S44Q) gstPct is read in, never typed here
@@ -150,6 +151,13 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
     input.onchange = async () => { const f = input.files?.[0]; if (f) { setEntity(i, { logo: await readFileAsDataUrl(f, 800) }); snackbar({ message: 'Logo added' }) } }
     input.click()
   }
+  /* (UAT round 2026-11-01, rows 621 · 623 — Urban Home: "They will add their own stamp to each entity") A company's own stamp, kept as the
+     picture itself, downscaled — as its logo is. PNG keeps a stamp's clear background. */
+  const pickStamp = (i: number) => {
+    const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'
+    input.onchange = async () => { const f = input.files?.[0]; if (f) { setEntity(i, { stamp: await readFileAsDataUrl(f, 600) }); snackbar({ message: 'Company stamp added — save to keep it' }) } }
+    input.click()
+  }
   /* The PayNow QR: any picked image lands as the sample QR asset (the prototype keeps no uploads, REG-415's rule). */
   const pickQr = (i: number) => {
     const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'
@@ -238,6 +246,16 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
                   </button>
                   <span className={styles.cardHelp}>{e.payNowQr ? ENTITY_QR_HELP.set : ENTITY_QR_HELP.none}</span>
                   {e.payNowQr ? <Button appearance="text" variant="secondary" onPress={() => setEntity(i, { payNowQr: null })}>Remove QR</Button> : null}
+                </div>
+                {/* (UAT round 2026-11-01, rows 621 · 623) The company's own stamp: printed when it countersigns and where a template places the stamp;
+                    without one, the brand kit's (the fallback, as before). Every company, the studio's own too. *(invented copy — the proposal's drawing)* */}
+                <div className={styles.qrRow} data-testid="entity-stamp">
+                  <button type="button" className={styles.qrWell} onClick={() => pickStamp(i)} aria-label={e.stamp ? `Replace ${(i === 0 ? details.name : e.name) || 'this company'}’s stamp` : `Add ${(i === 0 ? details.name : e.name) || 'this company'}’s stamp`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {e.stamp ? <img src={e.stamp} alt="" /> : <span className={styles.wellEmpty}><Icon name="add_photo_alternate" size={20} weight={300} /> Stamp</span>}
+                  </button>
+                  <span className={styles.cardHelp}><b>Company stamp</b> · {e.stamp ? STAMP_HELP.set : STAMP_HELP.none}</span>
+                  {e.stamp ? <Button appearance="text" variant="secondary" onPress={() => setEntity(i, { stamp: null })} data-testid="entity-stamp-remove">Remove stamp</Button> : null}
                 </div>
                 {/* (REG-618, parity Q-26) Another entity's own letterhead: quotes raised under it print its name, logo, address and numbers. */}
                 {i > 0 ? <>

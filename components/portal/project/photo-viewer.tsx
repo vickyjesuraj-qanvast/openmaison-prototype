@@ -17,13 +17,15 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * draws it, with its prev / next and its zoom bar (remove · fit · add). On a touch screen: swipe to walk, pinch to zoom, drag to look around
  * a zoomed picture, double-tap to zoom in and back; at a desk the arrow keys walk and a double-click zooms. Esc closes (the Dialog's).
  */
-export function PhotoViewer({ open, title, photos, index, onIndex, onClose }: {
+export function PhotoViewer({ open, title, photos, index, onIndex, onClose, nested = false }: {
   open: boolean
   title: string
   photos: ViewerPhoto[]
   index: number
   onIndex: (i: number) => void
   onClose: () => void
+  /** (UAT round 2026-11-01 — row 518) opened over a layer of its own (the signing page's quote, z 115): the house nested scrim, above it */
+  nested?: boolean
 }) {
   const n = photos.length
   const i = clamp(index, 0, Math.max(0, n - 1))
@@ -94,7 +96,7 @@ export function PhotoViewer({ open, title, photos, index, onIndex, onClose }: {
   const cancel = (e: ReactPointerEvent<HTMLDivElement>) => { pts.current.delete(e.pointerId); gesture.current = null; setView((v) => ({ ...v, x: v.z > 1 ? v.x : 0, animate: true })) }
 
   return (
-    <Dialog open={open} onClose={onClose} title={title || 'Photo'} fluid phoneFull flush
+    <Dialog open={open} onClose={onClose} title={title || 'Photo'} fluid phoneFull flush nested={nested}
             actions={n > 1 ? <span className={styles.count} data-testid="viewer-count">{`${i + 1} of ${n}`}</span> : undefined}>
       <div className={styles.viewer} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
            onDoubleClick={(e) => { if (lastType.current === 'mouse' && !(e.target as HTMLElement).closest('button')) zoomTo(view.z > 1 ? 1 : 2.5) }}

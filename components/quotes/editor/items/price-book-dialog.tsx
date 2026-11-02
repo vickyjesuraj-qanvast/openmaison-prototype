@@ -10,7 +10,7 @@ import { Chips } from '@/components/om/chips'
 import { MetaChip } from '@/components/om/meta-chip'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import type { PriceBookItem, PriceBookSection } from '@/lib/db/schema'
-import { ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, parseSavedSection, parseSectionTags, savedSectionCount, type ItemKind, type SavedLine } from '@/lib/quotes/items-model'
+import { ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, parseSavedSection, parseSavedUnder, savedUnderWords, parseSectionTags, savedSectionCount, type ItemKind, type SavedLine } from '@/lib/quotes/items-model'
 import { money2 } from '@/lib/quotes/math'
 import { FolderCrumbs } from '@/components/om/folders/folder-crumbs'
 import { FolderPickRow } from '@/components/om/folders/folder-pick-row'
@@ -134,8 +134,8 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
                       {p.thumb ? <img src={p.thumb} alt="" /> : <Icon name={ITEM_KIND_ICON[kindOf(p)]} size={20} weight={300} />}
                     </span>
                     <span className={styles.text}>
-                      <span className={styles.name}>{p.name}{p.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : null}</span>
-                      <span className={styles.meta}>{[itemBrowse.where(p) || null, ITEM_KIND_LABEL[kindOf(p)], p.vendor ? `by ${p.vendor}` : null, p.category].filter(Boolean).join(' · ')}</span>
+                      <span className={styles.name}>{p.name}{p.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : p.status === 'personal' ? <MetaChip>Personal</MetaChip> : null}</span>   {/* (UAT round 2026-11-01, row 551) the member's own */}
+                      <span className={styles.meta}>{[itemBrowse.where(p) || null, ITEM_KIND_LABEL[kindOf(p)], p.vendor ? `by ${p.vendor}` : null, p.category, savedUnderWords(parseSavedUnder(p.linesJson))].filter(Boolean).join(' · ')}</span>   {/* (UAT round 2026-11-01 — items 3 · 4) "3 parts" — inserting it brings them */}
                     </span>
                     <span className={styles.price}>{money2(p.costMinor + p.markupMinor)}<span className={styles.unit}> / {p.unit}</span></span>
                   </div>

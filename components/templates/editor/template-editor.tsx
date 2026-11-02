@@ -44,6 +44,7 @@ import { MaisonAiSheet } from '@/components/shell/maison-ai'
 import type { MaisonSuggestion } from '@/lib/maison-ai'
 import styles from './template-editor.module.css'
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
+import { withSampleRevision } from '@/lib/templates/sample-revision'   // (UAT round 2026-11-01, wave A — item 5)
 
 type LeftTab = 'structure' | 'brand' | 'defaults'
 const LEFT_TABS: LeftTab[] = ['structure', 'brand', 'defaults']
@@ -113,7 +114,8 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
      (the split priced on the total, GST, Valid until, the chosen Terms and Notes) and follow every change on that tab. A real quote picked
      in "Preview with" keeps its own records. */
   const newQuoteLib = useMemo<NewQuoteLibrary>(() => ({ splits: data.paymentSplits, texts: textTemplates }), [data.paymentSplits, textTemplates])
-  const docData: DocData = useMemo(() => (source.kind === 'quote' ? source.data : withNewQuoteDefaults(source.kind === 'sample' ? sample : emptyData, defaults, newQuoteLib)), [source, sample, emptyData, defaults, newQuoteLib])
+  /* (UAT round 2026-11-01, wave A — item 5) the sample shows the template's revision look — R1 / R2 or one colour — once it isn't Words */
+  const docData: DocData = useMemo(() => (source.kind === 'quote' ? source.data : withNewQuoteDefaults(source.kind === 'sample' ? withSampleRevision(sample, design) : emptyData, defaults, newQuoteLib)), [source, sample, emptyData, defaults, newQuoteLib, design])
   const fieldPreview = useMemo(() => fieldValues(docData, docTotals(docData), undefined, design.page.dateFormat), [docData, design.page.dateFormat])   /* (REG-569) what a {field} prints as, under the inspector's boxes */
   const [zoomMode, setZoomMode] = useState<'fit' | number>('fit')
   const areaRef = useRef<HTMLDivElement>(null)
@@ -350,7 +352,7 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
       <div className={styles.paneBody} role="tabpanel">
         {leftTab === 'structure' ? <StructurePane design={design} selection={selection} pageOfBlock={paginated.pageOfBlock} pages={paginated.pages} onSelect={selectAndInspect} onDesign={onDesign} onAddBlock={onAddBlock} /> : null}
         {leftTab === 'brand' ? <BrandPane design={design} brand={brand} onDesign={onDesign} /> : null}
-        {leftTab === 'defaults' ? <DefaultsPane defaults={defaults} textTemplates={textTemplates} paymentPresets={paymentPresets} onChange={onDefaults} published={meta.status !== 'draft'} unpublished={hasChanges} /> : null}
+        {leftTab === 'defaults' ? <DefaultsPane defaults={defaults} textTemplates={textTemplates} paymentPresets={paymentPresets} onChange={onDefaults} published={meta.status !== 'draft'} unpublished={hasChanges} brandColors={brand.colors} twoGrades={data.twoGrades ?? null} /> : null}
       </div>
     </div>
   )

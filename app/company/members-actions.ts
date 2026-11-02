@@ -96,7 +96,8 @@ export async function setMemberPreferences(memberId: string, input: { preference
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   await mayEdit(memberId)
   const { parsePreferences } = await import('@/lib/company/preferences')
-  const prefs = parsePreferences(JSON.stringify(input.preferences ?? {}))   // the vocabulary, not a client blob
+  const { fetchPropertyTypes } = await import('@/lib/settings/queries')
+  const prefs = parsePreferences(JSON.stringify(input.preferences ?? {}), (await fetchPropertyTypes()).types.map((t) => t.name))   // the vocabulary, not a client blob — (UAT round 2026-11-02, row 655) the studio's property types
   await db.update(members).set({ leadPreferences: Object.keys(prefs).length ? JSON.stringify(prefs) : null, specialty: input.specialty.trim().slice(0, 120) || null }).where(eq(members.id, memberId))
   touch()
 }

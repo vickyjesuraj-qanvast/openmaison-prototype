@@ -85,7 +85,7 @@ export function DeletedQuotesSheet({ open, onClose, load, crumb, showLead, onRes
             return (
               <div key={q.id} className={styles.row} role="row" data-testid="deleted-quote" data-selected={selected.has(q.id) || undefined}>
                 <span role="cell" className={`${styles.cell} ${styles.sel}`}><Checkbox isSelected={selected.has(q.id)} isDisabled={!q.mine} onChange={() => toggle(q.id)} aria-label={`Select ${q.number}`} /></span>
-                <span role="cell" className={`${styles.cell} ${styles.title}`}><Icon name="request_quote" size={20} weight={300} />{q.number} · {q.title}<span className={styles.amount}>{money2(q.amountMinor)}</span></span>
+                <span role="cell" className={`${styles.cell} ${styles.title}`}><Icon name="request_quote" size={20} weight={300} />{q.number} · {q.title}<span className={styles.amount}>{q.amountWords ?? money2(q.amountMinor)}</span></span>
                 {showLead ? <span role="cell" className={styles.cell}>{q.leadName}</span> : null}
                 <span role="cell" className={styles.cell}>{quoteStatusLabel(q.status)}</span>
                 <span role="cell" className={styles.cell}>{displayDate(new Date(q.deletedAt))}</span>

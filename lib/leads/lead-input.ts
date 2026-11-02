@@ -48,7 +48,7 @@ export type LeadFormErrors = FieldErrors<'name' | 'phone' | 'email' | 'budget' |
  * `requireAssignee` closes the door REG-130 already guards elsewhere: past New a lead must keep an owner, which the
  * Assign popover enforces (`requireOne`). Without it the form would be a second way to clear the last one.
  */
-export function validateLeadForm(data: LeadFormData, requireAssignee = false): LeadFormErrors {
+export function validateLeadForm(data: LeadFormData, requireAssignee = false, /** (UAT round 2026-11-02, row 655) the studio's property types — their kind says commercial */ types?: readonly { name: string; kind: string }[] | null): LeadFormErrors {
   const errors: LeadFormErrors = {}
   if (requireAssignee && data.assignees.length === 0) errors.assignees = MSG.assignee
   if (!data.name.trim()) errors.name = MSG.required
@@ -60,7 +60,7 @@ export function validateLeadForm(data: LeadFormData, requireAssignee = false): L
   if (data.startDate.trim() && !parseInputDate(data.startDate)) errors.startDate = MSG.date
   if (data.nric.trim() && !isNric(data.nric)) errors.nric = MSG.nric   // (REG-607, parity Q-35)
   /* (S42 B-06) a commercial lead's UEN is ACRA's shape — checked only while the company is asked for (a home keeps an old one, unshown) */
-  if (isCommercialType(data.propertyType) && data.companyUen.trim() && !isUen(data.companyUen)) errors.companyUen = MSG.uen
+  if (isCommercialType(data.propertyType, types) && data.companyUen.trim() && !isUen(data.companyUen)) errors.companyUen = MSG.uen
   /* (pending modules S05 — testers' L-4) the second client: their name once anything of theirs is typed; an NRIC and a mobile checked like the first's */
   if (!data.client2Name.trim() && (data.client2Nric.trim() || data.client2Phone.trim())) errors.client2Name = MSG.required
   if (data.client2Nric.trim() && !isNric(data.client2Nric)) errors.client2Nric = MSG.nric
@@ -105,10 +105,10 @@ export type LeadFormInput = {
 }
 
 /** (S42 B-06) The server's own check on what a studio form sends — the NRIC / FIN and a commercial lead's UEN — the rule's words, else null. */
-export function leadInputBlock(input: LeadFormInput): string | null {
+export function leadInputBlock(input: LeadFormInput, /** (row 655) the studio's property types */ types?: readonly { name: string; kind: string }[] | null): string | null {
   if (input.nric.trim() && !isNric(input.nric)) return MSG.nric
   if (input.client2Nric?.trim() && !isNric(input.client2Nric)) return MSG.nric
-  if (isCommercialType(input.propertyType) && input.companyUen?.trim() && !isUen(input.companyUen)) return MSG.uen
+  if (isCommercialType(input.propertyType, types) && input.companyUen?.trim() && !isUen(input.companyUen)) return MSG.uen
   return null
 }
 /** The `leads` columns a form's details become — one place for every writer (create, edit, the trial's claim). */

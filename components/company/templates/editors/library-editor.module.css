@@ -72,3 +72,11 @@
   .mTotal { grid-column: 2 / 3; }
   .mTotalNote { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
 }
+
+/* (UAT round 2026-11-01, rows 414 · 554) The payment template editor: the lock's line over the cards, and the rule's two fields side by side. */
+.lockNote { width: 816px; max-width: 100%; }
+.ruleFields { display: grid; grid-template-columns: minmax(0, 240px) auto; align-items: center; gap: var(--om-spacing-4); }
+.note[data-waiting] { color: var(--om-color-on-tertiary-yellow-variant); }
+@media (max-width: 767px) {
+  .ruleFields { grid-template-columns: 1fr; }
+}

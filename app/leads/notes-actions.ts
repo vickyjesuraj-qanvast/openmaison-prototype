@@ -12,6 +12,12 @@ import type { NoteDraft } from '@/lib/leads/note-model'
 import { revalidateLead } from '@/lib/leads/queries'
 import { sanitizeRichHtml } from '@/lib/rich-html'
 import { isHtmlBody } from '@/lib/leads/note-model'
+import { aheadOfNow, LOG_CLOCK_GRACE_MS } from '@/lib/leads/stage-data'
+
+/** (UAT round 2026-11-02, rows 390 · 433) A contact log is something that happened: its When after now is refused — the editor holds it there
+    (`DateTimeField max="now"`, `validateDraft`); this is the server's word for a bypassed client, with grace for a clock that runs ahead. */
+const FUTURE_LOG = 'When can’t be in the future — choose when it happened'
+const futureLog = (cols: ReturnType<typeof columns>) => cols.kind === 'contact' && aheadOfNow(cols.contactedAt, new Date(), LOG_CLOCK_GRACE_MS)
 
 /* Lead Details › Notes (931-44865). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -51,10 +57,12 @@ async function planFromNote(leadId: string, cols: ReturnType<typeof columns>, at
   await planInPerson(leadId, cols.nextStepAt, at)
 }
 
-/** New › Note / Contact Log → Save (frames 80 / 165). Returns the new id. `fileIds` = the draft's attachments. */
-export async function createNote(leadId: string, draft: NoteDraft, fileIds: string[] = []): Promise<string> {
+/** New › Note / Contact Log → Save (frames 80 / 165). Returns the new id. `fileIds` = the draft's attachments. (UAT 2026-11-02) `{ error }` for a log
+    dated after now. */
+export async function createNote(leadId: string, draft: NoteDraft, fileIds: string[] = []): Promise<string | { error: string }> {
   const id = randomUUID(); const now = new Date()
   const cols = columns(draft)
+  if (futureLog(cols)) return { error: FUTURE_LOG }
   // (REG-286) One transaction: a note saved without the attachments it was saved with is the wrong record.
   const me = await sessionMemberId()
   await db.transaction(async (tx) => {
@@ -65,9 +73,10 @@ export async function createNote(leadId: string, draft: NoteDraft, fileIds: stri
   touch(leadId); return id
 }
 
-export async function updateNote(noteId: string, draft: NoteDraft): Promise<void> {
+export async function updateNote(noteId: string, draft: NoteDraft): Promise<void | { error: string }> {
   const leadId = await leadOf(noteId); if (!leadId) return
   const cols = columns(draft)
+  if (futureLog(cols)) return { error: FUTURE_LOG }   // (UAT 2026-11-02, rows 390 · 433)
   await db.update(leadNotes).set({ ...cols, updatedAt: new Date() }).where(eq(leadNotes.id, noteId))
   await planFromNote(leadId, cols, new Date())
   touch(leadId)

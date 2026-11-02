@@ -31,7 +31,9 @@ export const PRIORITIES: { key: Priority; label: string }[] = [{ key: 'must', la
 export const DONT_CARE = 'Any'   // (the calm UI build 2026-10-27 — W-514) a display label only; a dimension left on it is simply not stored
 export const WEIGHT: Record<Priority, number> = { must: 3, nice: 1 }
 
-export function parsePreferences(v: string | null | undefined): LeadPreferences {
+/** (UAT round 2026-11-02, row 655) `types` = the studio's property types, which a write checks against; a read keeps any name (a studio's own
+    type, or one renamed since — the rename carries it), never only the house list. */
+export function parsePreferences(v: string | null | undefined, types?: readonly string[]): LeadPreferences {
   if (!v) return {}
   try {
     const o = JSON.parse(v) as Record<string, { values?: unknown; priority?: unknown }>
@@ -39,7 +41,8 @@ export function parsePreferences(v: string | null | undefined): LeadPreferences 
     for (const d of DIMENSIONS) {
       const p = o?.[d.key]
       if (!p || typeof p !== 'object') continue
-      const values = Array.isArray(p.values) ? p.values.filter((x): x is string => typeof x === 'string' && (d.options as readonly string[]).includes(x)) : []
+      const allowed = (x: string) => (d.key === 'propertyType' ? (types ? types.includes(x) : !!x.trim() && x.length <= 40) : (d.options as readonly string[]).includes(x))
+      const values = Array.isArray(p.values) ? p.values.filter((x): x is string => typeof x === 'string' && allowed(x)) : []
       const priority: Priority = p.priority === 'must' ? 'must' : 'nice'
       if (values.length) out[d.key] = { values, priority }
     }

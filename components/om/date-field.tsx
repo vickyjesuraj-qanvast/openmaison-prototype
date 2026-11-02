@@ -35,9 +35,21 @@ export function DateField({ value, onChange, today, onKeyDown, icon = 'event', m
   )
 }
 
+/** (UAT round 2026-11-02 — rows 390 · 433 · 442: "a log can't be dated in the future") A moment held to `min` / `max`: a time picked past the cap is
+    the cap itself, to the minute. `'now'` = the moment of the press (read in the handler, never in render). */
+export function heldMoment(d: Date, min: Date | null | undefined, max: Date | 'now' | null | undefined): Date {
+  const cap = max === 'now' ? new Date() : max ?? null
+  if (cap && d.getTime() > cap.getTime()) { const x = new Date(cap); x.setSeconds(0, 0); return x }
+  if (min && d.getTime() < min.getTime()) return new Date(min)
+  return d
+}
+
 /** Date & Time field: the same trigger with the picker's time row. Picking a day keeps the picker open for the time.
-    `defaultNow` (UX audit 2026-09-30, L9): a day picked with no time yet takes the time it is now — for logs of what happened. */
-export function DateTimeField({ value, onChange, today, onKeyDown, icon = 'event', defaultNow = false, weekday = false, ...rest }: Common & { defaultNow?: boolean; /** the day in front ("Fri, 30 Oct 2026 · 10:00 AM") — where people plan by it */ weekday?: boolean }) {
+    `defaultNow` (UX audit 2026-09-30, L9): a day picked with no time yet takes the time it is now — for logs of what happened.
+    `max` / `min` (UAT round 2026-11-02, rows 390 · 433 · 442 — additive): the days past them are greyed in the picker and a time past them is
+    held to them; `max="now"` for anything that already happened (a contact, a meeting held). */
+export function DateTimeField({ value, onChange, today, onKeyDown, icon = 'event', defaultNow = false, weekday = false, min = null, max = null, ...rest }: Common & { defaultNow?: boolean; /** the day in front ("Fri, 30 Oct 2026 · 10:00 AM") — where people plan by it */ weekday?: boolean
+  min?: Date | null; max?: Date | 'now' | null }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement | null>(null)
   const key = useId()
@@ -47,7 +59,8 @@ export function DateTimeField({ value, onChange, today, onKeyDown, icon = 'event
                  onOpen={() => setOpen((o) => !o)}
                  onKeyDown={(e) => { if (e.key === 'ArrowDown' && open) { e.preventDefault(); focusDatePicker() } onKeyDown?.(e) }} />
       <DatePicker open={open} anchorRef={box} anchorKey={key} value={parseInputDateTime(value)} today={today} label={rest.label} withTime defaultNow={defaultNow}
-                  onSelect={(d) => onChange(formatInputDateTime(d))} onClose={() => setOpen(false)} />
+                  min={min} max={max === 'now' ? today : max}
+                  onSelect={(d) => onChange(formatInputDateTime(min || max ? heldMoment(d, min, max) : d))} onClose={() => setOpen(false)} />
     </>
   )
 }

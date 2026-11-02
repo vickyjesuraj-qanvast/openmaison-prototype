@@ -20,6 +20,7 @@ import type { LeadTasksData } from '@/lib/leads/tasks'
 import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './task-panel-host.module.css'
+import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
 /** tasks-actions that only `revalidatePath('/leads')` (tags, templates) — refresh after them, as the Tasks tab does (use-run.ts). */
 const REFRESH = { refresh: true } as const
@@ -130,7 +131,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
           value={task?.assignees.map((m) => m.id) ?? []}
           anchor={assign?.el}
           onClose={() => setAssign(null)}
-          onApply={(memberIds) => { const t = task; setAssign(null); if (t) void run('update the members', () => setTaskAssignees(t.id, memberIds), 'Members saved') }}
+          onApply={(memberIds) => { const t = task; setAssign(null); if (t) void run('update the members', () => setTaskAssignees(t.id, memberIds), MEMBERS_SAVED) }}
           position={assign}
         />
       </div>

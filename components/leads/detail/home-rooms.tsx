@@ -1,0 +1,28 @@
+import { homeShort, measuresOf, toUnit, valueOf, type HomeAreas } from '@/lib/areas/model'
+import styles from './home-rooms.module.css'
+
+/**
+ * (UAT round 2026-11-01, wave B — item 2, his answer b: "the lead page shows the rooms read-only") The home's areas key in the lead's info column
+ * (and a project's Project info — the same column, the same key, "for the site team"): "6 rooms · 776 ft²" — the page's line — then each room
+ * with its measures in ft² (the lead's own unit), read-only. The rooms are worked in a quote's Home & areas, and the line says so.
+ */
+export function HomeRooms({ home }: { home: HomeAreas }) {
+  const ms = measuresOf(home.shape)
+  return (
+    <span className={styles.home} data-testid="info-home-areas">
+      <span className={styles.total}>{homeShort(home.rooms)}</span>
+      <ul className={styles.rooms}>
+        {home.rooms.map((r) => {
+          const parts = ms.map((m) => { const v = valueOf(r, m.key); return v === null ? null : `${m.name} ${Math.round(toUnit(v, 'ft2')).toLocaleString('en-SG')}\u00a0ft²` }).filter(Boolean)   // whole ft², the lead's own unit ("776 ft²")
+          return (
+            <li key={r.id} className={styles.room}>
+              <span className={styles.name}>{r.name}{r.level ? ` · ${r.level}` : ''}</span>
+              {parts.length ? <span className={styles.figures}>{parts.join(' · ')}</span> : null}
+            </li>
+          )
+        })}
+      </ul>
+      <span className={styles.where}>Changed in a quote’s Home &amp; areas</span>
+    </span>
+  )
+}

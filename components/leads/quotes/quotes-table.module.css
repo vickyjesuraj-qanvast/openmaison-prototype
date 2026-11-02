@@ -92,6 +92,7 @@
    319 track the full "OM-10001 · Private" still fits with room to spare. */
 .sub { display: flex; align-items: center; gap: var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; min-width: 0; overflow: hidden; }
 .expired { color: var(--om-color-tertiary-red-default); }   /* (REG-625) a sent quote past its Valid until — the overdue due date's red */
+.closedMark { color: var(--om-color-on-surface-default); }   /* (UAT round 2026-11-01, rows 514 · 515) its link closed — a fact for the studio, not a lateness */
 
 /* Status cell: CellDataGroup H g4 — "Draft" 14/Regular + keyboard_arrow_down 20 → the status menu (910:36673). */
 .statusWrap { position: relative; display: inline-flex; }
@@ -248,7 +249,7 @@
   /* line 2 — number · title at 14, one line, ellipsised as one; the desk's Private / Shared and Expired words step out (the chip says them) */
   .sub { display: block; font: var(--om-type-body-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub > span + span { margin-left: var(--om-spacing-2); }
-  .desk, .expired { display: none; }
+  .desk, .expired, .closedMark { display: none; }
   .subTitle { display: inline; }
   /* line 3 — the chip, the since, the chevron at the end of the last line */
   .statusWrap { display: none; }   /* (Q-04) the status changes on the quote; the ⋮'s Change status opens the same menu as a sheet */
@@ -278,4 +279,12 @@
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .title, .clientLink { padding-block: 12px; margin-block: -12px; }
   .title { position: relative; }   /* above the number line it reaches over, so that half of its press is its own too */
+}
+/* (UAT round 2026-11-01, wave C — item 1) A quote offering two grades, before the client picks: each grade's total under the other, its short
+   name quiet before the figure (the column's own width; a long name ellipsises, the full words are the cell's spoken name) */
+.figures { display: inline-flex; flex-direction: column; align-items: flex-end; min-width: 0; max-width: 100%; }
+.figure { display: inline-flex; align-items: baseline; gap: var(--om-spacing-1); white-space: nowrap; max-width: 100%; }
+.figName { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow: hidden; text-overflow: ellipsis; max-width: 5em; }
+@media (max-width: 767px) {
+  .figures.figures { font: var(--om-type-subheading-m); }
 }

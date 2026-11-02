@@ -20,6 +20,8 @@ export type PriceBookData = {
   vendors: string[]
   /** (REG-651, price book parity Q-07) The studio's trades — an item's category is one of them. */
   trades: string[]
+  /** (UAT round 2026-11-01 — item 6b) each trade's default markup — for a member who sees costs (an item may follow its trade's) */
+  tradeMarkups: Record<string, number>
   /** (S44I — M9) the studio's units (Settings › Quotes & pricing › Units) — the item and section dialogs' Unit list */
   units: string[]
   /** (REG-652, price book parity Q-03) Who is reading: an Owner or an Admin changes the book; anyone else reads it and proposes items. */
@@ -66,5 +68,6 @@ export async function fetchPriceBookData(): Promise<PriceBookData> {
     items: itemRows.filter((i) => !i.deletedAt), deletedItems: itemRows.filter((i) => !!i.deletedAt),
     sections: sectionRows.filter((s) => !s.deletedAt), deletedSections: sectionRows.filter((s) => !!s.deletedAt),
     vendors, trades: trades.trades, units: units.units, viewer, runsBook: runsBook(viewer), costs: sight.costs, now: Date.now(),
+    tradeMarkups: sight.costs ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : {},   // (UAT round 2026-11-01 — item 6b)
   }
 }

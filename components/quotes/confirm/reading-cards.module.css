@@ -33,3 +33,27 @@
 .payLabel { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .payShare, .payAmount { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .payRow[data-total] .payLabel, .payRow[data-total] .payShare, .payRow[data-total] .payAmount { font: var(--om-type-subheading-m); }
+/* (UAT round 2026-11-01 — rows 518 · 619) A line's photo, where the print shows the line photos: the house square at 40 before the words; on a
+   client's page it is a 44 tap target that opens the photo larger. */
+.cards > .card[data-photo] { grid-template-columns: auto minmax(0, 1fr) auto; }
+.photo { composes: thumb from '../../om/thumb.module.css'; width: 40px; height: 40px; }
+.photoBtn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -2px; padding: 0; border: 0; background: none; border-radius: var(--om-radius-1); cursor: zoom-in; }
+.photoBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (UAT round 2026-11-01, wave A — item 5: revision marks) A line's revision mark before its name — the house outlined tag; a line the revision
+   removed struck through and quiet, "Removed" under it; the revisions' key as the first card. */
+.mark { display: inline-flex; vertical-align: 1px; margin-right: var(--om-spacing-2); }
+.card[data-removed] .name, .card[data-removed] .amount { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+.card[data-removed] .mark { text-decoration: none; }
+.revisions { composes: card from '../editor/items/item-cards.module.css'; }
+.revisions.revisions { display: flex; flex-direction: column; align-items: stretch; gap: var(--om-spacing-1); }   /* doubled: the composed card's grid sits at the same weight (responsive.md › Load order) */
+.revisionsTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.revisionsRow { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+/* (UAT round 2026-11-01 — item 4, REG-3922; the proposal's phone drawing) a line's sub-lines inside its card — the studio's phone card's rows */
+.subLines { composes: subLines from '../editor/items/item-cards.module.css'; }
+.subLine { composes: subLine from '../editor/items/item-cards.module.css'; }
+.subName { composes: subName from '../editor/items/item-cards.module.css'; }
+.subAmount { composes: subAmount from '../editor/items/item-cards.module.css'; }
+.subLine[data-removed] .subName, .subLine[data-removed] .subAmount { text-decoration: line-through; color: var(--om-color-on-surface-secondary); }
+.cards > .card > .subLines { grid-column: 1 / -1; }   /* the client's card has no checkbox column */
+/* (UAT round 2026-11-01, wave C — item 1) a figure that differs by grade while the client hasn't chosen: both, stacked, each named */
+.amountTwo { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }

@@ -30,3 +30,7 @@
   .cards .desc { -webkit-line-clamp: 3; white-space: pre-line; }
   .cards .amount { font: var(--om-type-subheading-l); }
 }
+/* (UAT round 2026-11-01, wave C — item 1) a graded section's head reads both grades — the 16 so the two fit beside its name; doubled to hold over
+   `.headAmount`'s own type whatever the sheets' order */
+.headAmount.headAmount[data-grades] { font: var(--om-type-subheading-m); white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
+.amount.amount[data-grades] { font: var(--om-type-subheading-m); white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }

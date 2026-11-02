@@ -6,6 +6,8 @@ import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import { Chips } from '@/components/om/chips'
 import { DIMENSIONS, DONT_CARE, PRIORITIES, parsePreferences, preferenceCount, type Dimension, type LeadPreferences, type Priority } from '@/lib/company/preferences'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import styles from './preferences-dialog.module.css'
 
 /** (W-514) the priority select reads lightest first: Any · Nice to have · Must match (the stored keys are unchanged) */
@@ -34,6 +36,9 @@ export function PreferencesDialog({ open, member, onClose, onSave }: {
   }
   const setValues = (key: Dimension, values: string[]) => setPrefs((prev) => ({ ...prev, [key]: { ...(prev[key] ?? { values: [], priority: 'nice' as Priority }), values } }))
   const configured = preferenceCount(prefs)
+  const propertyTypes = usePropertyTypes()
+  /* (row 655) Property type offers the studio's live types — and any this member already prefers, retired or not */
+  const optionsOf = (key: Dimension, base: readonly string[]): readonly string[] => key !== 'propertyType' ? base : (() => { const live = livePropertyTypes(propertyTypes); return [...live, ...(prefs.propertyType?.values ?? []).filter((v) => !live.includes(v))] })()
   return (
     <Dialog open={open} onClose={onClose} title={member ? `${member.name}’s lead preferences` : 'Lead preferences'} width={600} size="modal"
             footer={<>
@@ -54,7 +59,7 @@ export function PreferencesDialog({ open, member, onClose, onSave }: {
               <div className={styles.priority}><TextField label="Priority" mode="select" size="s" options={[DONT_CARE, ...PRIORITY_ORDER]} value={priorityLabel} onChange={(v) => setPriority(d.key, v)} /></div>
             </div>
             {p ? (
-              <Chips multiple label={d.label} options={d.options.map((o) => ({ value: o, label: d.labelOf(o) }))} value={p.values} onChange={(values) => setValues(d.key, values)} />
+              <Chips multiple label={d.label} options={optionsOf(d.key, d.options).map((o) => ({ value: o, label: d.labelOf(o) }))} value={p.values} onChange={(values) => setValues(d.key, values)} />
             ) : <span className={styles.hint}>This category won’t affect lead matching. Select a priority to configure.</span>}   {/* (the restore 2026-10-31, R-257) */}
           </div>
         )

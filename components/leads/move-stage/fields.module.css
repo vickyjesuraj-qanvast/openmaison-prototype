@@ -29,6 +29,9 @@
 /* (REG-320) A one-line callout at the top of a Contacted log: info glyph 16 + body/s secondary, on the log's own rhythm. */
 .callout { display: flex; align-items: center; gap: var(--om-spacing-1); margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .callout > :first-child { flex-shrink: 0; }
+/* (UAT round 2026-11-02, row 393) "Notes & logs" in the line is the house text link (text-link.module.css) at the sentence's own size: primary and
+   semibold where it was grey — under a finger, a 44 target that gives its height back so the line doesn't move */
+.calloutLink { font: var(--om-type-subheading-s); }
 .mutedLabel { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .rowBetween { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--om-spacing-3); }
 .rowActions { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }   /* several controls on the right of a section row (Reset to default · %) */
@@ -131,6 +134,7 @@
      log head, a section row, a quote row) moves a pixel. A mouse always reports hover: hover, so desktop
      never matches — and a touch tablet gets the target too. */
   .link { min-height: 44px; margin-block: -12px; }
+  .calloutLink { display: inline-block; padding-block: 14px; margin-block: -14px; }
   /* The dropzone's only feedback is its hover border, which a touch pointer never fires: the press does it. */
   .dropzone:active { border-color: var(--om-color-primary-default); background: var(--om-color-primary-variant); }
   .dropzone[data-uploading='true']:active { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-bg); }

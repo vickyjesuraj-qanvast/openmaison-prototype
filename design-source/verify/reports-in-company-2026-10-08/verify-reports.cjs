@@ -62,7 +62,8 @@ const as = (m) => sql(`update members set is_you = (id = '${m}')`)
     ok(!/weeks|—\s*\/\s*med/.test(await p.getByTestId('project-insights-tiles').innerText() + await p.getByTestId('project-insights-members').innerText()), 'no weeks, no em dash — "n days" and the house "--" (P-28 · P-35)')
     ok(await p.getByTestId('project-insights-export').count() === 1, 'Projects: the house Export (Q-20)')
     await go(p, '/company/reports/leads')
-    ok(await checked('insights-range-chips') === 'Last 90 days' && await ranges('insights-range-chips') === 'Last 30 days · Last 90 days · Last 12 months · All time', 'Leads: the same four ranges, opening on Last 90 days (P-31)')
+    /* (UAT round 2026-11-02, a deliberate change — row 597) Leads adds Custom after the four shared ranges */
+    ok(await checked('insights-range-chips') === 'Last 90 days' && await ranges('insights-range-chips') === 'Last 30 days · Last 90 days · Last 12 months · All time · Custom', 'Leads: the same four ranges and Custom, opening on Last 90 days (P-31 · row 597)')
     const legValues = await p.locator('[data-testid="insights-tiles"] [class*="__value"]').allInnerTexts()
     ok(legValues.length === 3 && legValues.every((v) => /^(\d+ min|\d+ hours?|\d+ days?|--|—)$/.test(v.trim())) /* (the calm UI build 2026-10-27, a deliberate change) 5-09 · 5-48: "30 min" · "26 hours" · the house "—" */, `Leads: every leg reads "30m" · "26.3h" · "12 days" · "--", never "12d" (${legValues.join(' · ')})`)
     /* (the restore 2026-10-31) R-302: each leg's average on its tile's line again ("Usually · 52 min on average · 29 leads") */

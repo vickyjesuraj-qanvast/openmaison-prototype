@@ -156,8 +156,8 @@ const hexRgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return `rgb(
     await bar.locator('button[aria-label="Text colour"]').click(); await settle(d, 300)
     const colourMenu = d.locator('[role="menu"]').last()
     const swatches = (await colourMenu.locator('[role="menuitem"]').allInnerTexts()).map((s) => s.trim())
-    ok(JSON.stringify(swatches) === JSON.stringify(['Ink', 'Accent', 'Red', 'Grey', 'The text’s own colour']), `Text colour offers the kit’s four and the text’s own colour — never a free colour (${swatches.join(' · ')})`)
-    await colourMenu.locator('[role="menuitem"]').filter({ hasText: 'Accent' }).click(); await settle(d, 1100)
+    ok(JSON.stringify(swatches) === JSON.stringify(['Ink', 'Accent', 'Second accent', 'Red', 'Grey', 'The text’s own colour']), `(UAT round 2026-11-01, a deliberate change: wave A answer 5 — the kit's Second accent) Text colour offers the kit’s five and the text’s own colour — never a free colour (${swatches.join(' · ')})`)
+    await colourMenu.locator('[role="menuitem"]').filter({ hasText: /^Accent$/ }).click(); await settle(d, 1100)   // (UAT round 2026-11-01, a deliberate change) "Second accent" holds the word too
     ok((await marksOf(body, 'Probe bold words') || []).includes('span[accent]'), '…Accent wraps the picked words as the kit’s colour (data-kit="accent"), their bold · italic · underline kept')
     await shot(d, '02-formatted-1440')
 

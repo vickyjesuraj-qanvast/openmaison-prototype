@@ -3,10 +3,10 @@
 import { Fragment, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, cycle, labelled } from '@/components/shell/ghost-kit'
+import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, labelled } from '@/components/shell/ghost-kit'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { MODULE_LINKS, SETTINGS_MODULES, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'
-import { DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
+import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
@@ -19,6 +19,7 @@ import { categoryLabel, checklistFor } from '@/lib/meetings/checklists'
 import meetingsCard from './meetings-settings.module.css'
 import { AREA_LABEL, REACH_LABEL, ROLE_COLUMNS, RULE_PLACES, permissionGroups, permissionRows } from '@/lib/settings/permissions'
 import { ALL_STAGES } from '@/lib/leads/enums'
+import { DEFAULT_PROPERTY_TYPES, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { CHANNELS, EVENTS, IN_APP_ONLY } from '@/lib/notifications/model'
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
@@ -172,6 +173,11 @@ export function SettingsGhost() {
           <>
             <Setting title="Quote approval" help="Whether a quote is reviewed inside the studio before it goes to the client. This sets the stages a quote moves through.">
               <Choices options={QUOTE_APPROVAL_OPTIONS} />
+              {/* (UAT round 2026-11-01, item 7) Who approves, under Required (the studio's default) */}
+              <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{SEND_CHECKS_WORDS.approver}</Words><Choices options={QUOTE_APPROVER_OPTIONS} /></div>
+            </Setting>
+            <Setting title={SEND_CHECKS_WORDS.title} help={SEND_CHECKS_WORDS.help}>
+              <div className={styles.gstRow}><GhostField say={SEND_CHECKS_WORDS.helper} />{runs ? <Slot kind="btn" w={72} /> : null}</div>
             </Setting>
             <Setting title="Template approval" help="Whether a designer’s quote template needs an Owner’s or Admin’s approval before the studio can use it. Applies to Company › Templates.">
               <Choices options={TEMPLATE_APPROVAL_OPTIONS} />
@@ -267,10 +273,24 @@ function LeadsCards({ runs }: { runs: boolean }) {
         <div className={styles.numGrid}><GhostField /></div>
       </Setting>
       <Setting title="Lead sources" help={`${LEAD_SOURCES_HELP} Not set yet — these are the defaults.`}>   {/* the demo studio's sources are still the defaults · (the restore 2026-10-31, R-289) */}
-        <ul className={styles.trades}>{Array.from({ length: 18 }, (_, i) => <li key={i}><Bone w={cycle([74, 92, 80, 70, 88, 76, 84, 78, 66], i)} h={32} r={4} /></li>)}</ul>   {/* (REG-729) the tokens are r4 now */}
+        {/* (UAT round 2026-11-02, row 655) the defaults' own tokens, drawn in the page's token box (`tokenGhost`) — they wrap where the page's do
+            (the 18 bars of guessed widths stood 10 taller, unseen until a card came after this one) */}
+        <ul className={styles.trades}>{DEFAULT_LEAD_SOURCES.map((t) => <GhostToken key={t.name} name={t.name} />)}</ul>
+        {/* (UAT round 2026-11-02, row 655) its Add row, for whoever changes the list — the card after it stands where the page's does */}
+        {runs ? <div className={styles.addTrade}><GhostField /><Slot kind="btn" w={88} /></div> : null}
+      </Setting>
+      {/* (UAT round 2026-11-02, row 655) Property types, after Lead sources — the house list's 22 tokens in the defaults' words, the Add row with its Kind */}
+      <Setting title={PROPERTY_TYPES_TITLE} help={`${PROPERTY_TYPES_HELP} Not set yet — these are the defaults.`}>
+        <ul className={styles.trades}>{DEFAULT_PROPERTY_TYPES.map((t) => <GhostToken key={t.name} name={t.kind === 'commercial' ? `${t.name} · Commercial` : t.name} />)}</ul>
+        {runs ? <div className={styles.addTrade}><GhostField /><span className={styles.gateField}><GhostField /></span><Slot kind="btn" w={88} /></div> : null}
       </Setting>
     </>
   )
+}
+
+/** (UAT round 2026-11-02, row 655) One token of a Settings list as the page draws it — its words, its count, its control — in the bone colour. */
+function GhostToken({ name }: { name: string }) {
+  return <li className={`${styles.trade} ${styles.tokenGhost}`} aria-hidden><span>{name}</span><span className={styles.sourceCount}>0</span><span className={styles.tokenGhostIcon} /></li>
 }
 
 /** (pending modules S23) Meetings: During a meeting — the co-pilot's nine parts on the card table, each with its switch; Deal score — the six

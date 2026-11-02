@@ -31,5 +31,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   }
   /* (REG-633, parity Q-17) the client opened it — (pending modules S02) not WhatsApp drawing the card on the sender's phone as the link is pasted */
   if (data.state === 'open' && !data.contract.viewedAt && !(await fetchedForPreview()) && !(await isStudioVisit())) await stampViewed(data.contract.id)
-  return <SigningPage data={data} caseTrust={await fetchCaseTrust()} codeDemo={isStandInProvider()} />   // (S42 B-03) the code step says no text goes while the stand-in answers   // (gaps build D, item 6)
+  /* (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades and its client hasn't chosen: the page asks before signing */
+  const grades = data.state === 'open' ? await (await import('@/lib/quotes/grade-pick-server')).gradesToSign(data.contract) : null
+  return <SigningPage data={data} caseTrust={await fetchCaseTrust()} codeDemo={isStandInProvider()} grades={grades} />   // (S42 B-03) the code step says no text goes while the stand-in answers   // (gaps build D, item 6)
 }

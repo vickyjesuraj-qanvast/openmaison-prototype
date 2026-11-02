@@ -336,6 +336,17 @@ async function readQuestion(question: string, ctx: { projectId: string | null; m
   return matchQuestion(question, ctx)
 }
 
+/** (UAT round 2026-11-02, row 655) A lead's or a project's property type as the words name it, on the studio's own list: a type of its own the
+    words name, else the house rule's answer placed on the list (a renamed house type lands on its new name; one the studio removed, on none). */
+async function onStudioTypes<P extends { propertyType?: string }>(question: string, p: P): Promise<P> {
+  const { fetchPropertyTypes } = await import('@/lib/settings/queries')
+  const { placeOnList, typeInWords } = await import('@/lib/leads/property-types')
+  const types = (await fetchPropertyTypes()).types
+  const v = typeInWords(question, types) ?? placeOnList(types, p.propertyType ?? null)
+  const { propertyType: _drop, ...rest } = p; void _drop
+  return (v ? { ...rest, propertyType: v } : rest) as P
+}
+
 export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { asked: string }> {
   const question = cleanQuestion(input?.question)
   const viewer = await fetchViewer()
@@ -407,7 +418,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       : m.id === 'plan' ? await planAnswer(c, question)
       : m.id === 'record_payment' ? await recordPaymentAnswer(c, question, m.params)
       : m.id === 'money_new' ? await moneyNewAnswer(c, question, m.params)
-      : m.id === 'add_lead' ? await addLeadAnswer(c, { ...leadParams(question), ...m.params })   // (pending modules S05)
+      : m.id === 'add_lead' ? await addLeadAnswer(c, await onStudioTypes(question, { ...leadParams(question), ...m.params }))   // (pending modules S05) · (UAT round 2026-11-02, row 655) the studio's own types
       : m.id === 'move_lead' ? await moveLeadAnswer(c, question, m.params)
       : m.id === 'edit_lead' ? await editLeadAnswer(c, question, m.params)
       : m.id === 'next_meeting' ? await nextMeetingAnswer(c, question)   // (pending modules S23) · (the Dashboard redesigned, lane D4) the meeting the words name
@@ -443,7 +454,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       : m.id === 'portal_opened' ? await portalOpenedAnswer(c)
       : m.id === 'issues' ? await issuesAnswer(c)
       : m.id === 'studios_portal' ? await studiosPortalAnswer(c)
-      : await startAnswer(c, { ...m.params, ...startParams(question) })
+      : await startAnswer(c, await onStudioTypes(question, { ...m.params, ...startParams(question) }))   // (row 655)
   } catch {
     return { asked: question, title: 'Couldn’t look that up', text: 'Please try again in a moment.', chips }
   }

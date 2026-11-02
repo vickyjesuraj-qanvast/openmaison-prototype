@@ -46,7 +46,10 @@ export async function recordWonUpload(leadId: string, payload: unknown, at: Date
     ...(photo && fileId ? { signedFileId: fileId } : {}),   // (C4 — P-12, Q-04) a photo is the signed copy itself
   })
   const [c] = await db.select().from(contracts).where(eq(contracts.id, id))
-  if (c) { await db.update(contracts).set(await signedSnapshot(c, at)).where(eq(contracts.id, id)); await signQuoteThrough(c, at); await afterSigned(c, at) }
+  /* (UAT round 2026-11-01, wave C — item 1) the step names a signed quote (its hold, fix-A A-15) — a quote still waiting for its client's grade is
+     never signed through here without one (every way a quote is signed asks for it) */
+  const toPick = c ? await (await import('@/lib/quotes/sign')).quoteGradeToSign(c) : null
+  if (c) { await db.update(contracts).set(await signedSnapshot(c, at)).where(eq(contracts.id, id)); if (!toPick) await signQuoteThrough(c, at); await afterSigned(c, at) }
   return id
 }
 

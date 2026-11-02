@@ -5,6 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { Dialog } from '@/components/om/dialog'
 import { money2, type CategoryShare } from '@/lib/quotes/math'
+import { gradeName } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { EntityField, ItemsBreakdown, TotalsCard, type SummaryProps } from './items-summary'
 import { useVariation } from './variation-context'
 import styles from './items-touch-foot.module.css'
@@ -26,15 +27,19 @@ export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCate
   const variation = useVariation()
   const [open, setOpen] = useState<'adjust' | 'breakdown' | null>(null)
   const discount = totals.discountMinor
+  /* (UAT round 2026-11-01, wave C — item 1 — "the totals strip shows two totals") while two grades are offered: both grand totals, the chosen one first */
+  const g = summary.grades && summary.totals2 ? summary.grades : null
+  const t2 = summary.totals2 ?? null
   return (
     <div className={styles.foot} data-testid="items-touch-foot">
       <div className={styles.strip}>
         <span className={styles.line} data-testid="touch-sums">
-          Subtotal {money2(totals.subtotalMinor)}{discount ? ` · Discount −${money2(discount)}` : ''}{summary.pricing.gstEnabled ? ` · ${gstLabel} ${money2(totals.gstMinor)}` : ' · No GST'}
+          {g && t2 ? `${gradeName(g, 1)} ${money2(totals.subtotalMinor)} · ${gradeName(g, 2)} ${money2(t2.subtotalMinor)} before GST` : <>Subtotal {money2(totals.subtotalMinor)}{discount ? ` · Discount −${money2(discount)}` : ''}{summary.pricing.gstEnabled ? ` · ${gstLabel} ${money2(totals.gstMinor)}` : ' · No GST'}</>}
         </span>
         <div className={styles.totalRow}>
-          <span className={styles.totalLabel}>{variation ? 'Change to the contract' : 'Total'}</span>
-          <span className={styles.totalValue} data-testid="touch-total">{money2(totals.totalMinor)}</span>
+          <span className={styles.totalLabel}>{variation ? 'Change to the contract' : g ? 'Totals' : 'Total'}</span>
+          {g && t2 ? <span className={styles.totalValue} data-testid="touch-total" data-grades="">{gradeName(g, 1)} {money2(totals.totalMinor)} · {gradeName(g, 2)} {money2(t2.totalMinor)}</span>
+            : <span className={styles.totalValue} data-testid="touch-total">{money2(totals.totalMinor)}</span>}
           <div className={styles.stripActions}>
             <Button variant="secondary" appearance="text" onPress={() => setOpen('adjust')} data-testid="touch-adjust">Adjust</Button>
             {shares.length ? <Button variant="secondary" appearance="text" onPress={() => setOpen('breakdown')} data-testid="touch-breakdown">Breakdown</Button> : null}
@@ -50,7 +55,7 @@ export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCate
               footer={<Button onPress={() => setOpen(null)}>Done</Button>}>
         <div className={styles.adjustBody} data-testid="touch-adjust-body">
           <EntityField pricing={summary.pricing} studio={summary.studio} entities={summary.entities} billsProject={summary.billsProject ?? null} onPricing={summary.onPricing} />
-          <TotalsCard totals={totals} pricing={summary.pricing} owner={summary.owner} gstLabel={gstLabel} onPricing={summary.onPricing} onRound={summary.onRound} touch />
+          <TotalsCard totals={totals} totals2={summary.totals2 ?? null} grades={summary.grades ?? null} picked={summary.picked ?? null} pricing={summary.pricing} owner={summary.owner} gstLabel={gstLabel} onPricing={summary.onPricing} onRound={summary.onRound} touch />
         </div>
       </Dialog>
       <Dialog open={open === 'breakdown'} onClose={() => setOpen(null)} title="By trade" subtitle="How the subtotal splits by trade — for you, never printed" size="form" portal

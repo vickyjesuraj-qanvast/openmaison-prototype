@@ -1,11 +1,16 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { and, asc, eq, isNull } from 'drizzle-orm'
+import type { CountersignView } from '@/lib/contracts/countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
+import type { PaperCountersign } from '@/lib/contracts/countersign'
 import { db } from '@/lib/db'
 import { leadAssignees, leadFiles, leads, members, priceBookItems, priceBookSections, quoteFiles, quoteItemComments, quoteItems, quotePayments, quoteTextTemplates, quoteVersions, quotes, type LeadFile, type Member, type PriceBookItem, type PriceBookSection, type Quote, type QuoteItem, type QuoteItemComment, type QuotePayment, type QuoteTextTemplate, type QuoteVersion } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
-import { fetchQuoteApproval, fetchQuoteRules, fetchStudio, fetchTrades, fetchUnits, isApprover } from '@/lib/settings/queries'
+import { fetchNumbering, fetchQuoteApproval, fetchQuoteRules, fetchStudio, fetchTrades, fetchUnits, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655)
 import { deriveQuoteActivity, type QuoteEvent } from '@/lib/quotes/activity'
-import type { QuoteApproval, QuoteRules, Studio } from '@/lib/settings/types'
+import { fetchPaymentAskView, fetchPaymentChanges } from '@/lib/quotes/payment-changes-server'   // (UAT round 2026-11-01, rows 554 · 642)
+import type { PaymentAskView } from '@/lib/quotes/payment-changes'
+import type { QuoteApproval, QuoteRules, RevisionMark, Studio } from '@/lib/settings/types'
 import { fetchBrand, fetchQuoteTemplateState, type QuoteTemplateState, reviveSnapshot } from '@/lib/templates/queries'
 import type { BrandKit, StudioDetails } from '@/lib/templates/model'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'
@@ -23,11 +28,17 @@ import { completedBlock } from '@/lib/projects/handover-model'
 import type { FolderNode } from '@/lib/folders'
 import { bookItemsFor, linesFor, pricedFor, sectionFor, sightOf, snapshotFor } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { parseSavedSection } from '@/lib/quotes/items-model'
+import { confirmClosure } from './confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
+import type { HomeAreas } from '@/lib/areas/model'
+import type { LinkClosure } from './confirm'
+import type { TwoGradesRule } from './grades'
 
 /* Quote editor (1271:40301) — one loader for the page: the quote, its lead, the lead's other quotes (the title chevron
    switches between them), the studio's members (Prepared by) and the lifecycle setting that decides what Send does. */
 
-export type EditorLead = { id: string; name: string; phone: string; email: string | null; propertyType: string; propertyAddress: string | null; estimatedStartDate: Date | null; /** (UX audit Q1) the lead's stage — a quote with the client on a lead before Quote Sent offers the move */ stage: string; /** (pending modules S05) a commercial client's company and UEN — the client pane prints them */ companyName?: string | null; companyUen?: string | null }
+export type EditorLead = { id: string; name: string; phone: string; email: string | null; propertyType: string; propertyAddress: string | null; estimatedStartDate: Date | null; /** (UX audit Q1) the lead's stage — a quote with the client on a lead before Quote Sent offers the move */ stage: string; /** (pending modules S05) a commercial client's company and UEN — the client pane prints them */ companyName?: string | null; companyUen?: string | null
+  /** (UAT round 2026-11-02, row 655) its property type is commercial work, by the studio's own word — the client pane prints the company then */ commercial?: boolean }
 export type QuoteSibling = { id: string; number: string; title: string; status: string }
 /** (Projects round 5, F-06) A variation order's project: the editor's crumb, its words ("Change to the contract") and the contract it moves. */
 export type QuoteVariation = {
@@ -45,6 +56,12 @@ export type QuoteVariation = {
 }
 export type { QuoteContract }
 export type QuoteEditorData = {
+  /** (UAT round 2026-11-01, rows 621 · 623) the countersign: whether it waits (and on whom), the client's yes, the company's stamp, the viewer's
+      saved signature — the bar and the dialog's; and the studio's half as the client view pane prints it */
+  countersign?: CountersignView | null
+  countersignPaper?: PaperCountersign | null
+  /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it last went out */
+  linkClosed?: LinkClosure | null
   /** (pending modules S41b-1 — 1.0's Cost & Margin Visibility) Whether the viewer sees cost, mark-up and margin (Settings › Roles & access ›
       Who sees costs and margins). When not, every line, book item, saved section and kept version below was sent with its cost folded into
       its price (lib/quotes/cost-sight.ts) and the screens leave out what they would draw from cost. */
@@ -67,6 +84,9 @@ export type QuoteEditorData = {
   changes: { added: number; removed: number; changed: number } | null
   /** (UX audit Q10) The last kept version's lines (what the diff reads) — the Items table tints what changed since, live as it is edited. */
   prevLines: Diffable[] | null
+  /** (UAT round 2026-11-01, wave A — item 5) The studio's revision mark on a quote number (Settings › Quotes & pricing › Quote numbers) — a first
+      version names its next one R1 when the studio adds one; a revision reads it off its own number. */
+  revisionMark?: RevisionMark
   /** Items section (REG-415): the quote's lines, the studio's price book ("My Items") and the studio record. */
   items: QuoteItem[]
   priceBook: PriceBookItem[]
@@ -76,6 +96,9 @@ export type QuoteEditorData = {
   trades: string[]
   /** (S44I — M9) the studio's own units (Settings › Quotes & pricing › Units) */
   units: string[]
+  /** (UAT round 2026-11-01 — item 6b) Each trade's default markup (Settings › Trades) — only for a member who sees costs; empty otherwise (a
+      default % beside a price would give the cost away). */
+  tradeMarkups: Record<string, number>
   /** (S44I — NB-06) the project this quote is the base of — its issuing entity stays */
   billsProject: { number: string; from: string } | null
   /** (REG-618, parity Q-25) The lead's members — "Prepared by: every member on the lead" in the live client view. */
@@ -104,6 +127,13 @@ export type QuoteEditorData = {
   libraryFolders: { texts: FolderNode[]; payments: FolderNode[]; bookItems: FolderNode[]; bookSections: FolderNode[] }
   /** (Projects round 5) Set when the quote is a variation order (`quotes.kind` 'variation'); null for every other quote. */
   variation?: QuoteVariation | null
+  /** (UAT round 2026-11-01, rows 554 · 642) the quote's ask to change a locked payment schedule, as this member sees it */
+  paymentAsk: PaymentAskView
+  /** (UAT round 2026-11-01, wave B — item 2) the home's areas key — its lead's rooms and measures (a variation order reads its project's lead) */
+  home: HomeAreas
+  /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades — whether the Items card offers *Offer two grades*, with the
+      studio's names and graded trades. (The quote's own offer and the client's pick are on `quote`: `grades_json` · `grade_pick`.) */
+  twoGrades: TwoGradesRule
   now: number
 }
 
@@ -135,15 +165,19 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   ])
   const assignees = await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, quote.leadId))
   const units = (await fetchUnits()).units   // (S44I — M9) the studio's own units, every unit picker's list
+  const tradeMarkups = sightOf(viewer).costs ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : {}   // (UAT round 2026-11-01 — item 6b)
   const bills = quote.kind === 'variation' ? null : await (await import('@/lib/quotes/bills-project')).billsProjectOf(quote)   // (S44I — NB-06)
-  const lead = leadRows[0]
-  if (!lead) return null
+  const lead0 = leadRows[0]
+  if (!lead0) return null
+  const lead = { ...lead0, commercial: isCommercialType(lead0.propertyType, (await fetchPropertyTypes()).types) }   // (UAT round 2026-11-02, row 655)
   const me = team.find((m) => m.isYou) ?? null
   const canApprove = await isApprover(me?.id, me?.role)
   const lastKept = versions[versions.length - 1]
   const prev = lastKept ? reviveSnapshot(lastKept.snapshotJson) : null
   const changes = prev ? diffQuoteItems(prev.items, items).counts : null
   const lineComments = await db.select().from(quoteItemComments).where(eq(quoteItemComments.quoteId, quoteId)).orderBy(asc(quoteItemComments.createdAt))   // (REG-627)
+  const payChanges = await fetchPaymentChanges([quoteId])   // (UAT round 2026-11-01, rows 554 · 642 · 414) the schedule's asks, picks and rule moves
+  const paymentAsk = await fetchPaymentAskView(quoteId, { id: me?.id ?? null, role: me?.role ?? null }, payChanges)
   const contract = await fetchQuoteContract(quoteId)
   const node = (f: { id: string; name: string; parentId: string | null }) => ({ id: f.id, name: f.name, parentId: f.parentId })
   const [fTexts, fPayments, fItems, fSections] = await Promise.all([fetchFolders('texts'), fetchFolders('payments'), fetchFolders('book-items'), fetchFolders('book-sections')])   // (REG-664)
@@ -165,6 +199,15 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
      their cost folded into their price; a rebate goes to an Owner alone (REG-596) */
   const sight = sightOf(viewer)
   const prevLines: Diffable[] | null = prev ? prev.items.map((i0) => { const i = pricedFor(i0, sight); return { id: i.id, parentId: i.parentId, kind: i.kind, status: i.status, name: i.name, qty: i.qty, costMinor: i.costMinor, markupMinor: i.markupMinor, discountPct: i.discountPct, position: i.position } }) : null
-  return { costs: sight.costs, prevLines, libraryFolders, contract, lineComments, quote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, billsProject: bills ? { number: bills.number, from: bills.from } : null, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions), templateState, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, now: Date.now() }
+  const linkClosed = await confirmClosure(quote.id)   // (UAT round 2026-11-01, rows 514 · 515)
+  const revisionMark = (await fetchNumbering()).revision   // (UAT round 2026-11-01, wave A — item 5)
+  /* (UAT round 2026-11-01, rows 621 · 623) the countersign — read after the sweep, so a yes the client just gave waits at once */
+  const cs = await import('@/lib/contracts/countersign-server')
+  const countersign = await cs.countersignViewOf('quote', quote.id, viewer, { studio: brandSetting.details, brand: brandSetting.kit })
+  const csQuote = (await db.select().from(quotes).where(eq(quotes.id, quote.id)).limit(1))[0] ?? quote
+  const countersignPaper = cs.quotePaperCountersign(csQuote, await cs.fetchCountersignRule(), brandSetting.details, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null))
+  const home = await fetchHomeAreas(quote.leadId)   // (UAT round 2026-11-01, wave B — item 2)
+  const twoGrades = await (await import('./grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
+  return { countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { number: bills.number, from: bills.from } : null, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
 }
 

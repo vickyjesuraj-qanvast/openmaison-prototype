@@ -10,8 +10,7 @@ import { ActivityCard } from '@/components/leads/detail/activity-card'
 import { AiBrief } from '@/components/leads/detail/ai-brief'   // (parity P-02)
 import { MyWorkCard } from '@/components/leads/detail/my-work-card'   // (parity P-04) the lead's own card
 import { AskClientDialog, askedLine } from '@/components/leads/questionnaire/ask-client-dialog'
-import { useRun } from '@/components/leads/tasks/use-run'
-import { completeTask } from '@/app/leads/actions'
+import { useTaskTick } from '@/components/leads/tasks/use-task-tick'   // (UAT round 2026-11-02 — row 388) MY TASKS ticks with Undo
 import { askClientQuestions } from '@/app/leads/questions-actions'
 import { askClient } from '@/app/leads/portal-actions'
 import { calendarDaysBetween, moneyCard } from '@/lib/format'
@@ -76,7 +75,7 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
   const router = useRouter()
   const snackbar = useSnackbar()
   const comingSoon = useComingSoon()
-  const { run } = useRun()
+  const tick = useTaskTick({ refresh: () => router.refresh() })   // (row 388) the page read again, as `run`'s refresh did
   const [askOpen, setAskOpen] = useState(false)   // (parity P-04) the Questionnaire's Ask Client — the lead Overview's dialog
   const first = lead.name.split(/\s+/)[0] ?? lead.name
   const here = href('')
@@ -131,7 +130,7 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
     <div data-card="my-work">
       <MyWorkCard tasks={rec.lead.tasks} now={now}
                   onCreate={() => router.push(href('tasks', 'new=1'))}   /* the Tasks tab, its add row open — the Create strip's Task */
-                  onComplete={(task) => { void run('complete the task', () => completeTask(task.id), undefined, { refresh: true }) }}
+                  onComplete={(task) => { void tick(task.id, true) }}   /* (UAT round 2026-11-02 — row 388) "Task completed" with Undo, as the Tasks tab */
                   onOpenTask={(task) => router.push(href('tasks', `open=${encodeURIComponent(task.id)}`))}
                   onOpenTab={() => onOpenTab('tasks')} />
     </div>

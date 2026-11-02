@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Reorder, useDragControls } from 'motion/react'
-import { Button } from '@/components/ds'
+import { Button, SearchBar } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
@@ -12,6 +12,10 @@ import type { Selection } from '@/components/templates/render/canvas'
 import { flowBlocks, patchBlock, reorderFlow } from './editor-state'
 import { Group, Num, Seg, Sub, Txt, Sel } from './inspector-controls'
 import { plainOf } from '@/lib/writing/html'
+import { findBlocks } from '@/lib/templates/find-block'
+import { FIELD_LABEL } from '@/lib/templates/fields'
+import { SlashSlot } from '@/components/om/slash-slot'
+import { useSearchTarget } from '@/components/shell/search-focus'
 import styles from './structure-pane.module.css'
 
 type Props = {
@@ -19,6 +23,8 @@ type Props = {
   onSelect: (s: Selection) => void; onDesign: (fn: (d: TemplateDesign) => TemplateDesign, opts?: { coalesce?: string }) => void; onAddBlock: (kind: BlockKind) => void
 }
 
+/** (UAT round 2026-11-01 — row 479) a field in the words under a row reads as its plain name, never in braces: "[Client name]" */
+const named = (t: string) => t.replace(/\{([a-z_]+)\}/g, (m, k: string) => (FIELD_LABEL[k] ? `[${FIELD_LABEL[k]}]` : m))
 const sub = (b: Block): string => {
   switch (b.kind) {
     case 'header': case 'footer': return b.repeat === 'every' ? 'Every page' : b.repeat === 'first' ? 'First page' : 'After the first page'
@@ -28,8 +34,8 @@ const sub = (b: Block): string => {
     case 'payments': return `${b.layout.charAt(0).toUpperCase()}${b.layout.slice(1)} layout`
     case 'bank': return b.qr ? 'With the PayNow QR' : 'Bank and account'
     case 'signature': return `${b.columns.length} columns`
-    case 'text': return plainOf(b.html).slice(0, 40)   // (S44G — NB-08) a formatted block's words as read: paragraphs and list lines apart, & as &
-    case 'title': return b.title || b.subject || ''
+    case 'text': return named(plainOf(b.html)).slice(0, 40)   // (S44G — NB-08) a formatted block's words as read: paragraphs and list lines apart, & as &
+    case 'title': return named(b.title || b.subject || '')
     case 'spacer': return `${b.height} mm`
     default: return ''
   }
@@ -41,15 +47,20 @@ const sub = (b: Block): string => {
  */
 export function StructurePane({ design, selection, pageOfBlock, pages, onSelect, onDesign, onAddBlock }: Props) {
   const [addOpen, setAddOpen] = useState(false)
+  /* (UAT round 2026-11-01 — row 491) Find a part of the page: by its name or by the words it prints; "/" puts the caret in the box */
+  const [query, setQuery] = useState('')
+  const findRef = useRef<HTMLInputElement | null>(null)
+  useSearchTarget(findRef)
+  const hits = query.trim() ? findBlocks(design.blocks, query) : null
   const flow = flowBlocks(design)
   const cover = design.blocks.find((b) => b.kind === 'cover'), header = design.blocks.find((b) => b.kind === 'header'), footer = design.blocks.find((b) => b.kind === 'footer')
   const toggle = (b: Block) => onDesign((d) => patchBlock(d, b.id, { hidden: !b.hidden || undefined }))
-  const row = (b: Block, handle?: ReactNode) => (
+  const row = (b: Block, handle?: ReactNode, found?: string | null) => (
     <div className={styles.row} data-on={selection?.blockId === b.id || undefined} data-hidden={b.hidden || undefined}>
       {handle ?? <span className={styles.handleSpace} />}
       <button type="button" className={styles.rowMain} onClick={() => onSelect({ blockId: b.id })} aria-current={selection?.blockId === b.id ? 'true' : undefined}>
         <Icon name={BLOCK_ICON[b.kind]} size={20} weight={300} />
-        <span className={styles.rowText}><span className={styles.rowLabel}>{BLOCK_LABEL[b.kind]}</span>{sub(b) ? <span className={styles.rowSub}>{sub(b)}</span> : null}</span>
+        <span className={styles.rowText}><span className={styles.rowLabel}>{BLOCK_LABEL[b.kind]}</span>{found ? <span className={styles.rowSub}>{found}</span> : sub(b) ? <span className={styles.rowSub}>{sub(b)}</span> : null}</span>
       </button>
       <Tooltip label={b.hidden ? 'Show on the page' : 'Hide from the page'}><IconButton icon={b.hidden ? 'visibility_off' : 'visibility'} label={b.hidden ? `Show ${BLOCK_LABEL[b.kind]}` : `Hide ${BLOCK_LABEL[b.kind]}`} size={36} variant="bare" iconSize={20} onClick={() => toggle(b)} className={styles.eye} /></Tooltip>
     </div>
@@ -74,6 +85,20 @@ export function StructurePane({ design, selection, pageOfBlock, pages, onSelect,
           <Sel label="Dates print as" value={design.page.dateFormat} options={[{ value: 'short', label: '17 Sep ’26' }, { value: 'long', label: '17 September 2026' }, { value: 'weekday', label: 'Sunday, 17 September 2026' }]} onChange={(v) => onDesign((d) => ({ ...d, page: { ...d.page, dateFormat: v } }))} />
         </Group>
       </div>
+      <div className={styles.find} ref={(el) => { findRef.current = el?.querySelector('input') ?? null }}
+           onKeyDown={(e) => {
+             if (e.key === 'Escape' && query) { e.preventDefault(); e.stopPropagation(); setQuery('') }
+             else if (e.key === 'Enter' && hits?.[0]) { e.preventDefault(); onSelect({ blockId: hits[0].id }) }
+           }}>
+        <SlashSlot empty={query === ''}><SearchBar appearance="outlined" size="md" placeholder="Find a part of the page" aria-label="Find a part of the page" value={query} onChange={setQuery} className={styles.findBox} data-testid="find-block" /></SlashSlot>
+      </div>
+      {hits ? (
+        /* the parts that answer, in the page's order, with the words that matched under each; drag waits until the box is empty */
+        <div className={styles.outline} role="list" aria-label="Parts that match" data-testid="find-results">
+          {hits.map((h) => { const b = design.blocks.find((x) => x.id === h.id); return b ? <div key={h.id} role="listitem">{row(b, undefined, h.snippet)}</div> : null })}
+          {hits.length === 0 ? <span className={styles.pagesNote} role="status">Nothing on the page matches “{query.trim()}”.</span> : null}
+        </div>
+      ) : (
       <div className={styles.outline} role="list" aria-label="On the page">
         {cover ? <div className={styles.marker}>Page 1 · cover</div> : null}
         {cover ? row(cover) : null}
@@ -84,6 +109,7 @@ export function StructurePane({ design, selection, pageOfBlock, pages, onSelect,
         {footer ? row(footer) : null}
         <span className={styles.pagesNote}>{pages} page{pages === 1 ? '' : 's'} with this quote</span>
       </div>
+      )}
       <div className={styles.foot}>
         <span className={styles.addAnchor}>
           <Button appearance="text" iconStart={<Icon name="add" size={20} />} onPress={() => setAddOpen((o) => !o)} aria-haspopup="menu" aria-expanded={addOpen}>Add to the page</Button>   {/* (REG-569) "block" was the code's word */}

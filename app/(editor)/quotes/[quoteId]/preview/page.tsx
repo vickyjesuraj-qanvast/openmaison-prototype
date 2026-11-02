@@ -5,7 +5,9 @@ import { fetchQuotePreview } from '@/lib/templates/queries'
 import { QuotePreview } from '@/components/quotes/preview/quote-preview'
 import { readFrom } from '@/lib/nav'
 import { canOpenLead, fetchViewer, refusesPath } from '@/lib/leads/visibility'
-import { fetchQuoteApproval, isApprover } from '@/lib/settings/queries'
+import { fetchQuoteApproval, fetchTrades, isApprover } from '@/lib/settings/queries'
+import { fetchTradeMarkups } from '@/lib/settings/trade-markups'   // (UAT round 2026-11-01 — item 6b)
+import { fetchApprovalAskInput } from '@/lib/quotes/approval-route-server'   // (UAT round 2026-11-01, item 7)
 import { opensWorkspace } from '@/lib/settings/roles'
 import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 
@@ -32,9 +34,12 @@ export default async function QuotePreviewPage({ params, searchParams }: { param
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, data.quote.leadId))) notFound()   /* (REG-625, parity §8.2 · E-135) the studio's preview follows Who sees leads; the client's /confirm link does not */
   /* (UX audit Q2) Preview's Send is the editor's: it needs the studio's approval rule and whether this member approves. */
-  const [approval, canApprove] = await Promise.all([fetchQuoteApproval(), isApprover(viewer.id, viewer.role)])
+  const [approval, canApprove, ask] = await Promise.all([fetchQuoteApproval(), isApprover(viewer.id, viewer.role), fetchApprovalAskInput(data.quote.leadId, viewer.id)])   // (UAT round 2026-11-01, item 7) who approves it and the margin floor
   /* (pending modules S06) Accounting reads a quote or a variation order a Money row links to — read-only, Back to that Money */
   /* (pending modules S41b-1) the lines as this member may see them — no cost, mark-up or rebate for whoever doesn't see costs — and no Internal copy */
   const sight = sightOf(viewer)
-  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1'} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove }} readOnly={!opensWorkspace(viewer.role)} />
+  /* (UAT round 2026-11-01 — item 7 ← 6b, the wave's landing) the trade defaults for "markups changed from the trade's default" — to a member who sees costs only */
+  const trades = sight.costs ? (await fetchTrades()).trades : []
+  const markups = sight.costs ? { tradeMarkups: await fetchTradeMarkups(trades), trades } : {}
+  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1'} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} />
 }

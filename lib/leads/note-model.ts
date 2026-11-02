@@ -3,6 +3,7 @@ import { MSG } from '@/lib/forms'
 import { formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import { sanitizeRichHtml } from '@/lib/rich-html'
 import { channelLabel } from './enums'
+import { aheadOfNow } from './stage-data'
 
 /* Lead Details › Notes (931-44865) — pure model shared by the list, the editors and the actions. */
 
@@ -40,12 +41,14 @@ export const draftFrom = (n: LeadNote): NoteDraft => ({
 /** (REG-319) Every outcome may carry a schedule now — kept for the callers that still ask, always true. */
 export const nextStepFor = (_outcome: string): boolean => true
 
-/** Contact-log rules = the Move stage window's Contacted log (lib/leads/stage-data.ts validateStage), minus the mandatory screenshot. */
-export function validateDraft(d: NoteDraft): Record<string, string> {
+/** Contact-log rules = the Move stage window's Contacted log (lib/leads/stage-data.ts validateStage), minus the mandatory screenshot.
+    `now` (UAT round 2026-11-02, rows 390 · 433): given, a When after it is refused — the window's own rule. */
+export function validateDraft(d: NoteDraft, now?: Date): Record<string, string> {
   const e: Record<string, string> = {}
   if (d.kind !== 'contact') return e
   if (!d.channel) e.channel = MSG.choose
   if (!d.when) e.when = MSG.required; else if (!parseInputDateTime(d.when)) e.when = MSG.dateTime
+  else if (now && aheadOfNow(d.when, now)) e.when = MSG.notFuture
   if (!d.outcome) e.outcome = MSG.required
   // (REG-319) The schedule pair is optional for every outcome; a date that IS entered must parse.
   if (d.nextStepWhen && !parseInputDateTime(d.nextStepWhen)) e.nextStepWhen = MSG.dateTime
@@ -88,3 +91,18 @@ export function bodyText(body: string): string {
 }
 
 export const filterNotes = <T extends LeadNote>(notes: T[], f: NoteFilter): T[] => (f === 'all' ? notes : notes.filter((n) => n.kind === f))
+
+/**
+ * (UAT round 2026-11-02 — Urban Home's row 393: "put a button to See Old Logs and directly move to notes from that page") The Move stage window's
+ * "Notes & logs" link opens the log it sits on: a log saved on the Notes tab by its own id, a step's log by where it is in the step —
+ * `?open=log:contacted:<n>` · `?open=log:met:<n>` (n from 0) — which this turns into the row the list holds (`stage-<row>-<n>` ·
+ * `stage-<row>-m<n>`, lib/leads/notes.ts). Any other value is an id as it is.
+ */
+export function openNoteId(raw: string | null, notes: readonly { id: string; origin?: string; stageKind?: string | null }[]): string | null {
+  if (!raw) return null
+  const m = /^log:(contacted|met):(\d+)$/.exec(raw)
+  if (!m) return raw
+  const met = m[1] === 'met'
+  const tail = met ? `-m${m[2]}` : `-${m[2]}`
+  return notes.find((n) => n.origin === 'stage' && n.stageKind === (met ? 'Met' : 'Contacted') && n.id.startsWith('stage-') && n.id.endsWith(tail))?.id ?? null
+}

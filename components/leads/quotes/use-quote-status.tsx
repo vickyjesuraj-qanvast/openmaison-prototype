@@ -8,6 +8,9 @@ import { markQuoteStatus, undoQuoteStatus, type StatusUndo } from '@/app/quotes/
 import { asksBeforeMarking } from '@/lib/quotes/policy'
 import type { QuoteStatus } from '@/lib/leads/quote-filters'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01) the status set on screen
+import { GradePickDialog } from '@/components/quotes/grades/grade-pick-dialog'   // (UAT round 2026-11-01, wave C — item 1)
+import type { PickAsk } from '@/lib/quotes/grade-pick-server'
+import type { GradeNo } from '@/lib/quotes/grades'
 
 type Q = { id: string; number: string; status: string }
 /** A mark landed (`undo` = what it replaced) or was taken back (`undone`). */
@@ -23,12 +26,17 @@ export function useQuoteStatus(onChanged?: (c: StatusChanged) => void): { change
   const snackbar = useSnackbar()
   const { run } = useRun()
   const [asking, setAsking] = useState<{ q: Q; status: QuoteStatus } | null>(null)
+  /* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades marked Confirmed or Signed: the server asks which one the client chose —
+     the dialog asks, then marks again with it */
+  const [picking, setPicking] = useState<{ q: Q; status: QuoteStatus; ask: PickAsk } | null>(null)
 
-  const commit = (q: Q, status: QuoteStatus) => {
+  const commit = (q: Q, status: QuoteStatus, grade?: GradeNo) => {
     const box: { r?: { status: QuoteStatus; number: string; undo: StatusUndo; told: number } } = {}
     void run('change the status', async () => {
-      const r = await markQuoteStatus(q.id, status)
+      const r = await markQuoteStatus(q.id, status, grade ?? null)
+      if ('error' in r && r.pick && !grade) { setPicking({ q, status, ask: r.pick }); return }   // (wave C — item 1) not a refusal: a question
       if ('error' in r) return r
+      setPicking(null)
       box.r = r
       onChanged?.({ quoteId: q.id, status: r.status, undo: r.undo, undone: false })
     }).then((ok) => {
@@ -53,10 +61,14 @@ export function useQuoteStatus(onChanged?: (c: StatusChanged) => void): { change
     commit(q, status)
   }
   const dialog = (
+    <>
+    <GradePickDialog ask={picking?.ask ?? null} verb={picking?.status === 'Signed' ? 'signed' : 'confirmed'} onClose={() => setPicking(null)}
+                     onMark={(n) => { const p = picking; if (p) commit(p.q, p.status, n) }} />
     <ConfirmDialog open={!!asking} tone="primary" title={asking ? `Mark ${asking.q.number} “${quoteStatusLabel(asking.status)}”?` : ''}
                    message={asking ? `Nothing reaches the client — no link or WhatsApp goes out from here. Mark it anyway?${asking.status === 'Sent to Client' ? ' To send it, open the quote and use Send.' : ''}` : ''}
                    confirmLabel={asking ? `Mark “${quoteStatusLabel(asking.status)}”` : 'Mark'} cancelLabel="Cancel"
                    onCancel={() => setAsking(null)} onConfirm={() => { const a = asking; setAsking(null); if (a) commit(a.q, a.status) }} />
+    </>
   )
   return { change, dialog }
 }

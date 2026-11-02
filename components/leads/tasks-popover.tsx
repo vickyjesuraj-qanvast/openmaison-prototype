@@ -21,12 +21,13 @@ import styles from './tasks-popover.module.css'
 export type TasksPos = { top: number; left: number; seq: number }
 
 function TaskRow({
-  task, now, completing, onComplete, onOpen, onSetDue,
+  task, now, done, onToggle, onOpen, onSetDue,
 }: {
   task: LeadTask
   now: number
-  completing: boolean
-  onComplete: (task: LeadTask) => void
+  /** (UAT round 2026-11-02 — row 388) ticked in this opening of the popover: it stays in the list, ticked and struck, and a second press reopens it */
+  done: boolean
+  onToggle: (task: LeadTask) => void
   onOpen: (task: LeadTask) => void
   onSetDue: (task: LeadTask, due: Date) => Promise<boolean>
 }) {
@@ -38,8 +39,8 @@ function TaskRow({
   const committing = useRef(false)
 
   const due = task.dueAt ?? pendingDue
-  const overdue = isOverdue(due, now)
-  const dueToday = isDueToday(due, now)
+  const overdue = !done && isOverdue(due, now)   // (row 388) a ticked task is no longer late
+  const dueToday = !done && isDueToday(due, now)
 
   const commitDate = async (d: Date) => {
     if (committing.current) return
@@ -56,21 +57,25 @@ function TaskRow({
       layout
       className={styles.row}
       data-overdue={overdue || undefined}
+      data-done={done || undefined}
+      data-task-id={task.id}
       /* (REG-328) The card itself opens the task; a press on one of its own controls — the radio, Set Due Date, the chevron —
          or inside the date picker is theirs. Keyboard users keep the chevron button, so the card takes no tab stop of its own. */
       onClick={(e) => { const t = e.target as HTMLElement; if (t.closest('button, a') || !e.currentTarget.contains(t)) return; onOpen(task) }}   /* the date picker is portalled: its presses reach here through React but sit outside the card */
       initial={false}
       exit={{ opacity: 0, height: 0, transition: { duration: duration.step, ease: ease.standard } }}
     >
-      <Tooltip label={`Complete "${task.title}"`} disabled={completing}>
-        <button type="button" className={styles.radio} data-done={completing || undefined}
-                aria-label={`Complete "${task.title}"`} disabled={completing}
-                onClick={() => onComplete(task)}>
-          <Icon name={completing ? 'check_circle' : 'radio_button_unchecked'} size={20} weight={300} fill={completing} />
+      {/* (UAT round 2026-11-02 — row 388) the tick toggles: a ticked task stays here, struck, until the popover closes, and its press reopens it —
+          the Tasks tab's ring (aria-pressed), its words and the snackbar's Undo (the host's `useTaskTick`) */}
+      <Tooltip label={done ? `Reopen "${task.title}"` : `Complete "${task.title}"`}>
+        <button type="button" className={styles.radio} data-done={done || undefined} aria-pressed={done}
+                aria-label={done ? `Reopen "${task.title}"` : `Complete "${task.title}"`}
+                onClick={() => onToggle(task)} data-testid="tasks-pop-tick">
+          <Icon name={done ? 'check_circle' : 'radio_button_unchecked'} size={20} weight={300} fill={done} />
         </button>
       </Tooltip>
       <span className={styles.rowMain}>
-        <span className={styles.rowTitle}>{task.title}</span>
+        <span className={styles.rowTitle} data-done={done || undefined}>{task.title}</span>
         {due ? (
           <span className={styles.rowMeta}>
             {task.kind}
@@ -107,7 +112,7 @@ function TaskRow({
 }
 
 export function TasksPopover({
-  lead, pos, anchor = null, now, onClose, onAddTask, onCompleteTask, onSetDue, onOpenTask,
+  lead, pos, anchor = null, now, onClose, onAddTask, onToggleTask, onSetDue, onOpenTask,
 }: {
   lead: LeadRow | null
   pos: TasksPos | null
@@ -118,7 +123,8 @@ export function TasksPopover({
   /** Each mutation resolves true on success, false on failure (caller shows the snackbar). (Leads on the move, A-09) `dueAt`: a finger's
    *  composer sets the due in the same press — a preset or a picked day; null when none was chosen. */
   onAddTask: (lead: LeadRow, title: string, dueAt?: Date | null) => Promise<boolean>
-  onCompleteTask: (lead: LeadRow, task: LeadTask) => Promise<boolean>
+  /** (UAT round 2026-11-02 — row 388) Complete (`done` true) or reopen a task — the host's `useTaskTick`, with its snackbar and Undo. */
+  onToggleTask: (lead: LeadRow, task: LeadTask, done: boolean) => Promise<boolean>
   onSetDue: (lead: LeadRow, task: LeadTask, due: Date) => Promise<boolean>
   onOpenTask: (task: LeadTask) => void
 }) {
@@ -128,7 +134,12 @@ export function TasksPopover({
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
   const [saving, setSaving] = useState(false)
-  const [completing, setCompleting] = useState<Set<string>>(new Set())
+  /* (UAT round 2026-11-02 — row 388) The tasks ticked in this opening: they stay in their place, ticked, until the popover closes — the lead's
+     own list holds open tasks only, so a ticked one would leave it the moment the server answered and could never be unticked. `gone` = the
+     server's list no longer has it (it is done there); one that comes back after that was reopened elsewhere (the snackbar's Undo) and leaves this
+     set. `reopening` = a second press is on its way: it shows open until the list has it again. */
+  const [ticked, setTicked] = useState<Map<string, { task: LeadTask; index: number; gone: boolean; reopening: boolean }>>(() => new Map())
+  const busy = useRef<Set<string>>(new Set())
   const [wasOpen, setWasOpen] = useState(false)
   const savingRef = useRef(false)
   /* (Leads on the move, L3 — P-05 · A-09) A finger's composer takes the due in the same press: Tomorrow 10:00 AM · In 3 days · Next week · Pick a
@@ -144,7 +155,7 @@ export function TasksPopover({
     setWasOpen(open)
     // A lead with no tasks shows "+ Add task" in the cell, so opening the popover IS the add intent — start composing
     // instead of making the user press Add Task again inside it (user 2026-08-31). With tasks, the list comes first.
-    if (open) { setAdding(lead !== null && lead.tasks.length === 0); setDraft(''); setSaving(false); setCompleting(new Set()); setPreset(null); setDue(null); setDayOpen(false) }
+    if (open) { setAdding(lead !== null && lead.tasks.length === 0); setDraft(''); setSaving(false); setTicked(new Map()); setPreset(null); setDue(null); setDayOpen(false) }
   }
 
   useEffect(() => {
@@ -200,28 +211,51 @@ export function TasksPopover({
     </div>
   ) : null
 
-  const complete = async (task: LeadTask) => {
-    if (!lead || completing.has(task.id)) return
-    setCompleting((s) => new Set(s).add(task.id))
-    const ok = await onCompleteTask(lead, task)
-    if (!ok) setCompleting((s) => { const n = new Set(s); n.delete(task.id); return n })
+  /* (row 388) the ticked set follows the lead's list (render-phase adjust): a ticked task the list dropped is `gone`; a gone one the list has again
+     was reopened elsewhere; a reopening one the list has again is settled */
+  if (lead && ticked.size) {
+    const next = new Map(ticked)
+    let moved = false
+    for (const [id, e] of ticked) {
+      const listed = lead.tasks.some((t) => t.id === id)
+      if ((e.reopening || e.gone) && listed) { next.delete(id); moved = true }
+      else if (!e.reopening && !e.gone && !listed) { next.set(id, { ...e, gone: true }); moved = true }
+    }
+    if (moved) setTicked(next)
   }
-
-  const openCount = lead ? lead.tasks.filter((t) => !completing.has(t.id)).length : 0
+  const toggle = async (task: LeadTask) => {
+    if (!lead || busy.current.has(task.id)) return
+    const was = ticked.get(task.id)
+    const done = !was || was.reopening
+    busy.current.add(task.id)
+    setTicked((m) => { const n = new Map(m); n.set(task.id, done ? { task, index: Math.max(0, lead.tasks.findIndex((t) => t.id === task.id)), gone: was?.gone ?? false, reopening: false } : { ...was!, reopening: true }); return n })
+    const ok = await onToggleTask(lead, task, done)
+    busy.current.delete(task.id)
+    if (!ok) setTicked((m) => { const n = new Map(m); if (was) n.set(task.id, was); else n.delete(task.id); return n })   // refused: as it was
+  }
+  /* the rows: the lead's open tasks, with the ticked ones the list already dropped put back in their place */
+  const rows: LeadTask[] = lead ? (() => {
+    const out = [...lead.tasks]
+    const back = [...ticked.values()].filter((e) => !out.some((t) => t.id === e.task.id)).sort((a, b) => a.index - b.index)
+    for (const e of back) out.splice(Math.min(e.index, out.length), 0, e.task)
+    return out
+  })() : []
+  const isDone = (id: string) => { const e = ticked.get(id); return !!e && !e.reopening }
+  const openCount = rows.filter((t) => !isDone(t.id)).length
 
   const inner = lead ? (
     <div className={styles.body}>
       <span className={styles.sectionLabel}>Open tasks <span data-dot>·</span> <span>{openCount}</span></span>
       <div className={styles.list}>
         <AnimatePresence initial={false}>
-          {lead.tasks.map((t) => (
-            <TaskRow key={t.id} task={t} now={now} completing={completing.has(t.id)}
-                     onComplete={(task) => { void complete(task) }}
+          {rows.map((t) => (
+            <TaskRow key={t.id} task={t} now={now} done={isDone(t.id)}
+                     onToggle={(task) => { void toggle(task) }}
                      onOpen={onOpenTask}
                      onSetDue={(task, d) => onSetDue(lead, task, d)} />
           ))}
         </AnimatePresence>
-        {lead.tasks.length === 0 ? (
+        {rows.length === 0 ? (
           <span className={styles.empty}>No open tasks yet.</span>
         ) : null}
       </div>

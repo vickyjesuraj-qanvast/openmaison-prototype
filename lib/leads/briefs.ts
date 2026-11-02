@@ -43,6 +43,12 @@ export type BriefLead = {
   daysInStage?: number | null
   owned?: boolean
   lostReason?: string | null
+  /** (UAT round 2026-11-02 — row 436, Urban Home: "the AI brief said 'keys not collected yet' when Key collection was left blank. After I moved to
+      Won with nothing signed, it said 'Signed and won'") What the briefs may claim, from the record — never assumed: a signed quote or contract on
+      the lead (the Won step's own, or a quote signed or confirmed by the client); a quote on the lead at all; a meeting logged on the Met step. */
+  signed?: boolean
+  quoteStarted?: boolean
+  meetingLogged?: boolean
 }
 
 /** (fix-A, A-26) The Won brief once the project exists: where the work is now, and the way there. Invented copy, in the briefs' voice. */
@@ -54,7 +60,18 @@ const PROJECT_STAGE_WORDS: Record<string, string> = { setting_up: 'is being set 
 /** "S$70.5K" — `moneyCompact` says "S$ 70.5K"; the brief writes it without the inner space (mock). */
 export const briefBudget = (minor: number) => moneyCompact(minor).replace(/\s+/g, '')
 
-const keysPhrase = (k: string | null) => (k === 'Collected' ? 'keys collected' : 'keys not collected yet')
+/* (UAT round 2026-11-02 — row 436) The keys as the record has them, or nothing at all: a blank Key collection says nothing about keys (it said "keys
+   not collected yet"); "in 3 months" reads "keys in 3 months"; Later "keys due later"; a value from an import or 1.0 as it was written. */
+export const keysPhrase = (k: string | null | undefined): string | null => {
+  const v = (k ?? '').trim()
+  if (!v) return null
+  if (v === 'Collected') return 'keys collected'
+  if (/^in \d+ months?$/i.test(v)) return `keys ${v.toLowerCase()}`
+  if (v === 'Later') return 'keys due later'
+  return `key collection ${v}`
+}
+/** The record's facts, joined — only the ones it has ("HDB 4-Room, S$70.5K budget"), so a blank field never leaves ", ," or a false claim. */
+const facts = (...xs: (string | null | undefined)[]): string => xs.map((x) => (x ?? '').trim()).filter(Boolean).join(', ')
 
 export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   /* (UX audit 2026-09-30, L8) An unknown budget is stored as 0: the briefs never quote it as "S$0" — a brief built on the figure
@@ -62,7 +79,8 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const known = lead.budgetMinor > 0
   const budget = briefBudget(lead.budgetMinor)
   const keys = keysPhrase(lead.keyCollection)
-  const { source, propertyType } = lead
+  const source = (lead.source ?? '').trim(), propertyType = (lead.propertyType ?? '').trim()
+  const budgetFact = known ? `${budget} budget` : 'budget not stated'
   const keep = (...bs: (Brief | null)[]): Brief[] => bs.filter((b): b is Brief => b !== null)
 
   /* (S42E, E-11) A lead the studio has already met (a Hangout chat held, a meeting written up) is no fresh lead to call within 24h — its first
@@ -71,7 +89,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const metAlready = (met: NonNullable<BriefLead['met']>): Brief => ({
     tag: 'Met already · log the meeting',
     text: [
-      { t: `Met ${met.where === 'Video call' ? 'on a video call' : 'in person'} on ${displayDate(met.at)} — ${propertyType}, ${known ? `${budget} budget` : 'budget not stated'}, ${keys}. ` },   // (the restore 2026-10-31 — R-53) the facts again
+      { t: `Met ${met.where === 'Video call' ? 'on a video call ' : met.where ? 'in person ' : ''}on ${displayDate(met.at)} — ${facts(propertyType, budgetFact, keys)}. ` },   // (the restore 2026-10-31 — R-53) the facts again · (row 436) only those on record
       { t: met.step ? `Move the lead to ${met.step}:` : 'Log what was said:', bold: true },
       { t: met.step === 'Contacted' ? ' the meeting becomes its first contact, and Met follows.' : ' the meeting becomes its Met log, and the stage card catches up.' },
     ],
@@ -90,13 +108,13 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           // Mock verbatim (858:24867).
           tag: 'Fresh lead · respond fast',
           text: [
-            { t: `New inquiry from ${source} — ${propertyType}, ${known ? `${budget} budget` : 'budget not stated'}, ${keys}.${lead.contacted ? '' : ' No contact yet.'} ` },
+            { t: `New inquiry${source ? ` from ${source}` : ''} — ${facts(propertyType, budgetFact, keys)}.${lead.contacted ? '' : ' No contact yet.'} ` },   // (row 436) the facts on record only
             { t: 'Call or WhatsApp within 24h:', bold: true },
             { t: ' leads contacted same-day reach Met 3.1× more often.' },
           ],
           actions: ['Draft intro WhatsApp', 'Book the first meeting'],   // (the calm UI build) the action's name
         },
-        known ? {
+        known && propertyType ? {   // (row 436) never "S$70K on a  sits…"
           tag: 'Budget fit · strong match',
           text: [
             { t: `${budget} on a ${propertyType} sits in your studio's sweet spot. ` },
@@ -108,7 +126,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Prepare the first call',
           text: [
-            { t: `${source} lead, ${keys}. ` },
+            ...(source || keys ? [{ t: `${source ? `${source} lead` : 'Lead'}${keys ? `, ${keys}` : ''}. ` }] : []),   // (row 436)
             { t: 'Ask about the move-in date early:', bold: true },
             { t: ' timeline-driven clients decide on a designer within a week of first contact.' },
           ],
@@ -121,7 +139,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Keep momentum · book the meet',
           text: [
-            { t: 'First contact logged. ' },
+            ...(lead.contacted ? [{ t: 'First contact logged. ' }] : []),   // (row 436) a flexible move logs no contact — said only when one is
             { t: 'Propose two slots and lock one in today:', bold: true },
             { t: ' leads met within 7 days of contact convert to Met 2.4× more often.' },
           ],
@@ -130,7 +148,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Site visit prep',
           text: [
-            { t: `${propertyType}, ${keys}. ` },
+            ...(facts(propertyType, keys) ? [{ t: `${facts(propertyType, keys)}. ` }] : []),   // (row 436)
             { t: 'Offer the first meet on site:', bold: true },
             { t: ' on-site first meetings move to Quote Sent 1.6× faster than showroom ones.' },
           ],
@@ -157,9 +175,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Quote window · 5 days',
           text: [
-            { t: 'Meeting logged. ' },
+            ...(lead.meetingLogged ? [{ t: 'Meeting logged. ' }] : []),   // (row 436) only when the Met step holds one
             { t: 'Send the quote within 5 days:', bold: true },
-            { t: ` quotes sent inside the window win 1.8× more often — start from the ${propertyType} package and ${known ? `fit it to ${budget}` : 'confirm the budget first'}.` },
+            { t: ` quotes sent inside the window win 1.8× more often — start from ${propertyType ? `the ${propertyType}` : 'a'} package and ${known ? `fit it to ${budget}` : 'confirm the budget first'}.` },
           ],
           actions: ['Start quote from package', 'Draft meeting recap'],
         },
@@ -175,7 +193,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Keep the client warm',
           text: [
-            { t: 'The quote is in progress. ' },
+            ...(lead.quoteStarted ? [{ t: 'The quote is in progress. ' }] : []),   // (row 436) only with a quote on the lead
             { t: 'Share a moodboard while they wait:', bold: true },
             { t: ' clients who see a direction before the quote accept it 1.4× more often.' },
           ],
@@ -205,7 +223,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Close with confidence',
           text: [
-            { t: `${source} clients compare two to three studios at this stage. ` },
+            { t: `${source ? `${source} clients` : 'Clients'} compare two to three studios at this stage. ` },
             { t: 'Send a recent client review with the follow-up:', bold: true },
             { t: ' social proof lifts sign rate by 20%.' },
           ],
@@ -225,7 +243,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         } : {
           tag: 'Project kickoff',
           text: [
-            { t: 'Signed and won. ' },
+            { t: lead.signed ? 'Signed and won. ' : 'Won. ' },   // (row 436) "signed" only with a signed quote or contract on record
             { t: 'Hand over to the project team within 48h:', bold: true },
             { t: ' fast handovers keep clients at 4.8★ — confirm the milestone schedule and site start date.' },
           ],
@@ -234,7 +252,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Referral moment',
           text: [
-            { t: 'The client just said yes. ' },
+            { t: days !== null && days > 7 ? `Won ${dayWords(days)} ago. ` : 'The client just said yes. ' },   // (row 436) not "just" a month later
             { t: 'Ask for a review and a referral now:', bold: true },
             { t: ' requests made at signing are answered 3× more often than after handover.' },
           ],
@@ -255,7 +273,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Re-engage with news',
           text: [
-            { t: `${propertyType} client, ${keys}. ` },
+            ...(propertyType || keys ? [{ t: `${propertyType ? `${propertyType} client` : 'Client'}${keys ? `, ${keys}` : ''}. ` }] : []),   // (row 436)
             { t: 'Share a just-completed project of the same type:', bold: true },
             { t: ' a fresh reference is the most common reason a parked lead comes back.' },
           ],
@@ -282,7 +300,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Keep the door open',
           text: [
-            { t: `${source} clients often renovate again within 5 years. ` },
+            { t: `${source ? `${source} clients` : 'Clients'} often renovate again within 5 years. ` },
             { t: 'Send a short thank-you note:', bold: true },
             { t: ' lost leads who part on good terms return or refer 1 time in 6.' },
           ],

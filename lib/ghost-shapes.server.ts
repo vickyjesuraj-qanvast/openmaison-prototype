@@ -218,7 +218,7 @@ async function quoteTodosSeed(sees: (leadId: string | null) => boolean, viewer: 
     .where(and(isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), eq(quotes.kind, 'quote')))).map((r) => r.quote).filter((q) => sees(q.leadId))
   const sent = await sentToClientDates(rows)
   const list: QuoteListRow[] = rows.map((q) => ({ ...q, sentToClientAt: sent.get(q.id) ?? null }))
-  const approves = (await fetchQuoteApproval()) === 'required' && (await isApprover(viewer.id, viewer.role))
+  const approves = (await fetchQuoteApproval()) === 'required' ? { id: viewer.id, approver: await isApprover(viewer.id, viewer.role) } : false   // (UAT round 2026-11-01, item 7) what waits on this viewer
   const now = Date.now()
   const out: Record<string, boolean> = {}
   const put = (key: string, qs: QuoteListRow[]) => { const c = quoteTodoCounts(qs, now, approves); out[`${key}.approval`] = c.approval > 0; out[`${key}.waiting`] = c.waiting > 0; out[`${key}.expiring`] = c.expiring > 0 }

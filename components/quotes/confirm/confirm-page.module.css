@@ -105,3 +105,7 @@
   .card input, .sheetBody input { font: var(--om-type-body-l); }
 }
 @media print { .totalCard, .bar, .phoneExtras { display: none !important; } }
+/* (UAT round 2026-11-01, wave C — item 1, the proposal's phone drawing) the sticky bar's line over its buttons: the chosen grade's total with GST
+   (before the pick, what to do first) — the phone model only, as the bar */
+.barTotal { display: flex; align-items: baseline; justify-content: space-between; gap: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.barTotal strong { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; }

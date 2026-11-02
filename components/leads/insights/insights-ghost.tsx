@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChip, GhostChips, GhostTable, HelpLines, Line, Slot, Words, type Cell, type Col } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostField, GhostTable, HelpLines, Line, Slot, Words, type Cell, type Col } from '@/components/shell/ghost-kit'
 import { StatTiles } from '@/components/om/stat-tile'
 import { useSeedFlag } from '@/lib/ghost-shape'
 import { useCountPref, useFlagPref } from '@/lib/prefs'
@@ -33,14 +33,19 @@ export const MEMBER_GHOST_CELL: Cell = { node: <span style={{ display: 'flex', a
 export function InsightsGhost() {
   /* (pending modules S45A) an Owner's and an Admin's tab carries the report chips (Response time · Sales); `?report=sales` draws Sales' body */
   const runs = useSeedFlag('role.runs', false)
-  const report = readLeadReport(useSearchParams().get('report'))
+  const sp = useSearchParams()
+  const report = readLeadReport(sp.get('report'))
+  const custom = sp.get('range') === 'custom'   // (UAT round 2026-11-02, row 597) Custom's two fields under the bar
   return (
       <>
         {runs ? <div className={styles.reports}><GhostChips labels={LEAD_REPORTS.map((r) => r.label)} /></div> : null}
         <div className={styles.bar}>
-          <GhostChips labels={RANGES.map((r) => r.label)} rail />
-          <span className={styles.barEnd}><Line w={272} lh={16} h={10} /><Slot kind="btn" w={104} /></span>   {/* the caption: "Filtering on lead created date · 30 leads in range" */}
+          <GhostChips labels={[...RANGES.map((r) => r.label), 'Custom']} rail />   {/* (row 597) the fifth chip */}
+          {/* the caption in its own words and class, so it wraps on a phone as the page's does and Filters keeps its place beside Export (the Leads
+              round's landing 2026-11-02: a 272 bar couldn't wrap and pushed Filters 74 to the right at 390) · (row 608) Filters · Export, 100 wide as the page measures it */}
+          <span className={styles.barEnd}><Words className={styles.caption}>Filtering on lead created date · 30 leads in range</Words><span className={styles.filterWrap}><Slot kind="icon" /></span><Slot kind="btn" w={100} /></span>
         </div>
+        {custom ? <div className={styles.custom}><GhostField /><GhostField /></div> : null}
         {runs && report === 'sales' ? <SalesGhost /> : <ResponseGhost />}
       </>
   )
@@ -55,7 +60,7 @@ function ResponseGhost() {
   const [d0] = useFlagPref(INSIGHTS_SHAPE.delta('assignment'), false)
   const [d1] = useFlagPref(INSIGHTS_SHAPE.delta('outreach'), false)
   const [d2] = useFlagPref(INSIGHTS_SHAPE.delta('won'), true)
-  const rows = useCountPref(INSIGHTS_SHAPE.members, 6)
+  const rows = useCountPref(INSIGHTS_SHAPE.members, 7)   // (UAT round 2026-11-02, row 473) every active member is a row — the demo's seven
   const delta = [d0, d1, d2]
   return (
       <>
@@ -118,7 +123,7 @@ function SalesGhost() {
   const [plot] = useFlagPref(SALES_SHAPE.chart, true)
   const [leak] = useFlagPref(SALES_SHAPE.leak, true)
   const [quietMembers] = useFlagPref(SALES_SHAPE.quietMembers, true)
-  const members = useCountPref(SALES_COUNTS.members, 6), sources = useCountPref(SALES_COUNTS.sources, 6), pipeline = useCountPref(SALES_COUNTS.pipeline, 5)
+  const members = useCountPref(SALES_COUNTS.members, 7), sources = useCountPref(SALES_COUNTS.sources, 6), pipeline = useCountPref(SALES_COUNTS.pipeline, 5)
   const flow = useCountPref(SALES_COUNTS.flow, 4), quietRows = useCountPref(SALES_COUNTS.quietMembers, 5)
   const none = !rows
   return (

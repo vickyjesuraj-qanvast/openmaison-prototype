@@ -386,7 +386,7 @@ export async function saveQuoteAsTemplate(quoteId: string, name: string, opts: {
  * Defaults point at them — so a quote from the new template opens the way this one reads.
  */
 async function carryQuoteExtras(templateId: string, quoteId: string, name: string, includeText: boolean, includeSections = false): Promise<void> {
-  const [q] = await db.select({ termsHtml: quotes.termsHtml, notesHtml: quotes.notesHtml, createdAt: quotes.createdAt, validUntil: quotes.validUntil }).from(quotes).where(eq(quotes.id, quoteId))
+  const [q] = await db.select({ termsHtml: quotes.termsHtml, notesHtml: quotes.notesHtml, createdAt: quotes.createdAt, validUntil: quotes.validUntil, gradesJson: quotes.gradesJson, kind: quotes.kind }).from(quotes).where(eq(quotes.id, quoteId))
   const row = await templateRow(templateId)
   let draft: { design: TemplateDesign; defaults: TemplateDefaults }
   try { draft = JSON.parse(row.draftJson ?? '') as { design: TemplateDesign; defaults: TemplateDefaults } } catch { return }
@@ -415,6 +415,9 @@ async function carryQuoteExtras(templateId: string, quoteId: string, name: strin
   /* (REG-582) What the quote itself says — the dialog promised "this quote's … validity": Valid Until less its date, in days; and, when
      asked, its top-level sections as the starter sections. */
   if (q.validUntil) patch.validityDays = Math.min(365, Math.max(1, Math.round((q.validUntil.getTime() - q.createdAt.getTime()) / 86_400_000)))
+  /* (UAT round 2026-11-01, wave C — item 1) "two grades on" travels: a quote offering two grades makes a template whose new quotes offer them (the
+     studio's names and trades as they are then); one that doesn't, one that doesn't — whatever the template it printed through said */
+  patch.twoGrades = !!q.gradesJson && q.kind !== 'variation'
   if (includeSections) { const groups = await db.select({ name: quoteItems.name }).from(quoteItems).where(and(eq(quoteItems.quoteId, quoteId), eq(quoteItems.kind, 'group'), isNull(quoteItems.parentId))).orderBy(quoteItems.position); patch.starterGroups = groups.map((g) => g.name.trim()).filter(Boolean) }
   if (!Object.keys(patch).length) return
   draft.defaults = { ...parseDefaults(JSON.stringify(draft.defaults ?? {})), ...patch }

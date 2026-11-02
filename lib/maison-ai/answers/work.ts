@@ -276,8 +276,13 @@ export async function quotesAnswer(c: Ctx, p: AskParams, question = ''): Promise
     return { title: `${latest.number} · ${n.name}`, text: rows.length ? `${latest.status} · ${money(latest.amountMinor)}. What to look at before it goes — open the quote and its Maison AI takes you to each line.` : costs ? `${latest.status} · ${money(latest.amountMinor)}. Every priced line clears its cost and a ${THIN_MARGIN_PCT}% margin, and nothing is left unpriced.` : `${latest.status} · ${money(latest.amountMinor)}. Nothing is left unpriced.`,
       rows, link: { label: `Open ${latest.number}`, href: go(c, open(latest.id)) } }
   }
-  const approver = (await fetchQuoteApproval()) === 'required' && (await isApprover(c.viewer.id, c.viewer.role))
+  const asks = (await fetchQuoteApproval()) === 'required'
+  const studioApprover = asks && (await isApprover(c.viewer.id, c.viewer.role))
   const waiting = list.filter((q) => q.status === 'Sent for Approval')
+  /* (UAT round 2026-11-01, item 7) what waits on this member: a quote sent to them, or — for the studio's approvers — one sent to the approvers */
+  const { waitsOn } = await import('@/lib/quotes/approval-route')
+  const toMe = asks ? waiting.filter((q) => waitsOn({ id: c.viewer.id, approver: studioApprover }, q)) : []
+  const approver = studioApprover || toMe.length > 0
   /* (the Dashboard redesigned, 2026-10-26 — P-13; B's ST-24) "waiting on the client" is Tools › Quotes' own chip, `waitingOnClient` (sent to the
      client, or approved and sent, not confirmed or signed) over the lists' own day it went to the client (`sentToClientDates` — an Approved quote
      the lead's Quote Sent step sent counts) — any age, the longest waiting first; it counted only Sent to Client three days on, so the answer
@@ -288,9 +293,9 @@ export async function quotesAnswer(c: Ctx, p: AskParams, question = ''): Promise
   const unanswered = list.filter((q) => waitingOnClient({ ...q, sentToClientAt: sentDay(q) } as unknown as QuoteListRow))
   const expiring = list.filter((q) => (q.status === 'Sent to Client' || q.status === 'Approved') && q.validUntil && q.validUntil.getTime() < c.now + 14 * DAY)
   if (scope === 'approval') {
-    const mine = approver ? waiting : waiting.filter((q) => q.submittedBy === c.viewer.id || q.createdBy === c.viewer.id)
+    const mine = approver ? toMe : waiting.filter((q) => q.submittedBy === c.viewer.id || q.createdBy === c.viewer.id)
     if (!mine.length) return { title: approver ? 'Nothing waits for your approval' : 'None of your quotes is waiting', text: approver ? 'Every quote sent for approval is answered.' : 'A quote you send for approval shows here until an approver answers it.' }
-    return { title: approver ? `${plural(mine.length, 'quote')} wait${mine.length === 1 ? 's' : ''} for your approval` : `${plural(mine.length, 'quote')} of yours waiting`, text: approver ? 'Open one to approve it or send it back with a note.' : 'An Owner, an Admin or the backup approver answers it.',
+    return { title: approver ? `${plural(mine.length, 'quote')} wait${mine.length === 1 ? 's' : ''} for your approval` : `${plural(mine.length, 'quote')} of yours waiting`, text: approver ? 'Open one to approve it or send it back with a note.' : 'Whoever it was sent to answers it — an Owner or an Admin can too.',
       rows: mine.map((q) => row(c, q.id, `${q.number} · ${q.lead}`, `${money(q.amountMinor)}${q.submittedAt ? ` · sent ${displayDayMonth(q.submittedAt)}` : ''}`, open(q.id))) }
   }
   if (scope === 'expiring') {
@@ -512,11 +517,13 @@ export async function helpAnswer(c: Ctx, chips: string[]): Promise<MaisonAnswer>
 /* ── what waits for my OK (1.0's approve_expense · review_purchase_order) and a site update (its "Site Update" prompt) ────────────── */
 
 export async function approvalsAnswer(c: Ctx): Promise<MaisonAnswer> {
-  const { fetchQuoteApproval, isApprover } = await import('@/lib/settings/queries')
+  const { fetchQuoteApproval } = await import('@/lib/settings/queries')
+  const { approvalViewerOf, waitingOn } = await import('@/lib/quotes/approval-route-server')   // (UAT round 2026-11-01, item 7) a quote sent to a member waits on them alone
   const rows: MaisonRow[] = []
-  if (!c.acct && (await fetchQuoteApproval()) === 'required' && (await isApprover(c.viewer.id, c.viewer.role))) {
+  const waits = !c.acct && (await fetchQuoteApproval()) === 'required' ? waitingOn(await approvalViewerOf(c.viewer)) : null
+  if (waits) {
     const visible = await visibleLeadIds(c.viewer)
-    const n = (await db.select({ leadId: quotes.leadId }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId)).where(and(eq(quotes.status, 'Sent for Approval'), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(quotes.archivedAt), isNull(leads.deletedAt))))
+    const n = (await db.select({ leadId: quotes.leadId }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId)).where(and(waits, eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(quotes.archivedAt), isNull(leads.deletedAt))))
       .filter((q) => !visible || visible.has(q.leadId)).length
     if (n) rows.push(askRow('quotes', `${plural(n, 'quote')} waiting for your approval`, 'Open them one by one', 'Quotes waiting for approval'))
   }

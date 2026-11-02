@@ -18,7 +18,9 @@ import { AGREEMENT_TITLE, agreementHtml } from '@/lib/contracts/agreement'
 import { bundleSigningPath } from '@/lib/contracts/model'
 import { notify } from '@/lib/notifications/emit'
 import { leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'
-import { signQuoteThrough } from '@/lib/quotes/sign'
+import { quoteGradeToSign, signQuoteThrough } from '@/lib/quotes/sign'
+import { choseWords, PICK_RULE } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
+import { gradeOf, pickAskOf, recordGradePick, type PickAsk } from '@/lib/quotes/grade-pick-server'
 import { CONTRACT_HTML_MAX, sanitizeContractHtml } from '@/lib/contracts/sanitize'
 import { deviceOf, DRAWN_PATH, linkState, MASKED_NRIC, quoteHoldsSigningRule, type LinkState } from '@/lib/contracts/policy'
 import { fingerprintOf, liveValuesFor, namedQuoteBlock, namedQuoteHold, setHashOf, signedSnapshot } from '@/lib/contracts/queries'
@@ -50,6 +52,9 @@ import { takeTry } from '@/lib/auth/limit'
 import { visitorTry } from '@/lib/auth/visitor'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 import { orThrow, refuse, type Refusal } from '@/lib/company/template-rules'
+import { signingClosure, stampLinkSent } from '@/lib/quotes/confirm-close'
+import { LINK_CLOSED_RULE } from '@/lib/quotes/confirm'   // (UAT round 2026-11-01, rows 514 · 515) one decided quote per lead
+import { sweepCountersignDue } from '@/lib/contracts/countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
 
 /* Contracts (REG-534): the editor's, the signing page's and the tab's new writes. Every action revalidates the lead's pages,
    the studio list and the editor's own routes. */
@@ -263,6 +268,7 @@ export async function sendContract(contractId: string, recipient: { name: string
   { const fresh = await freshContract(contractId); if (fresh && status === 'Sent to Client' && !c.toRead) await afterSent(fresh, now) }   // (REG-634, Q-23 · Q-25) · (S44R, C9) a letter to read is followed up by nobody
   if (status === 'Sent to Client' && !c.toRead) await tellToAnswer({ kind: 'agreement', id: contractId })   // (gaps build H, H-Q17)
   if (status === 'Sent to Client') await approveNamedQuote(c, who)   // (S44Q — row 334) the approver's send is the approval
+  if (status === 'Sent to Client') await stampLinkSent([c.fromQuoteId], now)   // (UAT round 2026-11-01, rows 514 · 515) the quote it signs is with the client again
   touch(c.leadId, contractId)
   return { status, sentAt: sentAt.getTime(), updatedAt: now.getTime(), expiresAt: 'signExpiresAt' in window && window.signExpiresAt ? window.signExpiresAt.getTime() : null }
 }
@@ -286,18 +292,24 @@ export async function shareContractLink(contractId: string): Promise<{ status: s
   if (!c.toRead) { const fresh = await freshContract(contractId); if (fresh) await afterSent(fresh, now) }
   if (!c.toRead) await tellToAnswer({ kind: 'agreement', id: contractId })   // (gaps build H, H-Q17)
   await approveNamedQuote(c, who)   // (S44Q — row 334)
+  await stampLinkSent([c.fromQuoteId], now)   // (UAT round 2026-11-01, rows 514 · 515)
   touch(c.leadId, contractId)
   return { status: 'Sent to Client', sentAt: (c.sentAt ?? now).getTime() }
 }
 
 /** The studio marks it signed (a paper copy, or the client signed elsewhere): the date, and the signed copy's name when one is attached.
  *  (pending modules S03) `file` — the signed copy itself, kept in the lead's Files › Contract & VOs; the contract opens it from then on. */
-export async function markContractSigned(contractId: string, o: { signedOn: number; fileName?: string | null; file?: PickedPdf | null }): Promise<void | { error: string } | { /** (S44R, C7) the project the signature started */ started: { projectId: string; number: string; words: string } }> {
+export async function markContractSigned(contractId: string, o: { signedOn: number; fileName?: string | null; file?: PickedPdf | null; /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, when the quote it names offers two */ grade?: number | null }): Promise<void | { error: string; /** (wave C) the grades to ask about */ pick?: PickAsk } | { /** (S44R, C7) the project the signature started */ started: { projectId: string; number: string; words: string } }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
   if (c.status === 'Signed') return
   { const held = await namedQuoteHold(c); if (held) return { error: quoteHoldsSigningRule(held) } }   // (S42 B-01) the studio's own mark waits as the client's signature does
+  /* (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades and its client hasn't chosen: the mark records the grade they
+     chose off the link — required, never assumed */
+  const toPick = await quoteGradeToSign(c)
+  const grade = toPick ? gradeOf(o.grade) : null
+  if (toPick && !grade) { const [q] = await db.select().from(quotes).where(eq(quotes.id, toPick.quoteId)).limit(1); const ask = q ? await pickAskOf(q, c.recipientName ?? 'The client') : null; return ask ? { error: PICK_RULE, pick: ask } : { error: PICK_RULE } }
   const now = new Date()
   const signedAt = new Date(o.signedOn)
   let signedFileId: string | null = null
@@ -308,8 +320,10 @@ export async function markContractSigned(contractId: string, o: { signedOn: numb
     signedFileId = kept
   }
   const copyName = o.file ? pdfNameOf(o.file.name) : o.fileName ? clean(o.fileName, 160) : null
+  if (grade && toPick) await recordGradePick(toPick.quoteId, grade, { by: c.recipientName ?? 'The client', markedBy: await actingMember(), at: signedAt })   // (wave C — item 1) before the copy is kept: its sum is the chosen grade's
   await db.update(contracts).set({ status: 'Signed', signedAt, sentAt: c.sentAt ?? signedAt, markedBy: await actingMember(), signedCopy: copyName ?? (c.signedCopy ?? `${c.title}.pdf`), signedFileId, ...await signedSnapshot(c, signedAt), updatedAt: now }).where(eq(contracts.id, contractId))   // (REG-631, Q-05) kept as marked
-  await signQuoteThrough(c, signedAt)   // (REG-626, parity Q-31) the quote it was raised from is signed with it
+  await signQuoteThrough(c, signedAt)   // (REG-626, parity Q-31) the quote it was raised from is signed with it · (wave C — item 1) in the grade recorded above
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) the studio's countersign waits, when it signs after
   /* (S44R — UAT row 358, call C7) a signed agreement may start the project — Settings › Projects › When a project starts, through the Won step's rules */
   const fresh = await freshContract(contractId)
   const started = fresh ? await wonOnSigning(fresh, { at: new Date(), signer: null }) : null
@@ -333,11 +347,12 @@ export async function setContractStatusDoc(contractId: string, status: 'Draft' |
  * (REG-631) Only an open link signs (Q-07); `fingerprint` is the text the page showed, and a document changed since is refused so the
  * page can show the new one (Q-06, 1.0's hash check); the text as signed is kept (Q-05); the NRIC arrives masked (REG-563).
  */
-export type SignResult = { signedAt: number } | { changed: true } | { refused: LinkState | 'accept' | 'casetrust' | 'code' }   // (gaps build D, item 6) the CaseTrust tick · (S42 B-03) the code
+export type SignResult = { signedAt: number } | { changed: true } | { refused: LinkState | 'accept' | 'casetrust' | 'code' | /** (UAT round 2026-11-01, wave C — item 1) the quote offers two grades and none was chosen */ 'grade' }   // (gaps build D, item 6) the CaseTrust tick · (S42 B-03) the code
 /** (REG-633, contracts parity Q-15 · Q-18 · Q-19) How the client signed: typed or drawn, when each document's words were ticked, the device. */
 export type SigningInput = { kind?: 'type' | 'draw'; drawing?: string | null; acceptedAt?: Record<string, number>; userAgent?: string; timezone?: string
   /** (S42 B-03) the one-time code the client typed — checked by the sign-in provider against the number it went to */ code?: string
-  /** (gaps build D, item 6) when the client ticked the CaseTrust deposit-protection disclosure (a CaseTrust-accredited studio asks it) */ caseTrustAt?: number | null }
+  /** (gaps build D, item 6) when the client ticked the CaseTrust deposit-protection disclosure (a CaseTrust-accredited studio asks it) */ caseTrustAt?: number | null
+  /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose (1 · 2) for the quote each agreement names, by the agreement's id */ grades?: Record<string, number> }
 /** (gaps build D, item 6 — 1.0's `casetrust_acknowledged`) The CaseTrust tick, capped at the server's clock — null when the studio isn't
     CaseTrust-accredited; `false` when it is and the client never ticked it (the sign is refused). */
 async function caseTrustFor(s: SigningInput | undefined, now: Date): Promise<Date | null | false> {
@@ -375,10 +390,12 @@ export async function sendSigningCode(o: { token?: string; bundleId?: string }):
   if (typeof o?.token === 'string') {
     const id = await contractIdForToken(o.token); const c = id ? await loadAny(id) : null
     if (!c || c.toRead || linkState(c, await leadGone(c.leadId), Date.now()) !== 'open') return { error: 'This link isn’t open for signing' }   // (S44R, C9) a letter to read has nothing to sign
+    if (await signingClosure(c.fromQuoteId)) return { error: LINK_CLOSED_RULE }   // (UAT round 2026-11-01, rows 514 · 515) another quote was decided since
     phone = c.recipientPhone
   } else if (typeof o?.bundleId === 'string') {
     const [b] = await db.select().from(contractBundles).where(eq(contractBundles.id, o.bundleId))
     if (!b || b.signedAt || b.cancelledAt || (b.signExpiresAt && b.signExpiresAt.getTime() <= Date.now())) return { error: 'This link isn’t open for signing' }
+    for (const c of await db.select({ q: contracts.fromQuoteId }).from(contracts).where(and(eq(contracts.bundleId, b.id), eq(contracts.status, 'Sent to Client'), isNull(contracts.deletedAt)))) if (await signingClosure(c.q)) return { error: LINK_CLOSED_RULE }   // (rows 514 · 515)
     phone = b.recipientPhone
   } else return { error: 'This link isn’t open for signing' }
   const p = digits(phone)
@@ -398,11 +415,17 @@ export async function signContractOnline(token: string, name: string, nric?: str
   const state = linkState(c, await leadGone(c.leadId), Date.now())
   if (state !== 'open') return { refused: state }
   if (await namedQuoteHold(c)) return { refused: 'quote-updating' }   // (S42 B-01) never a signature over a quote the studio is revising
+  if (await signingClosure(c.fromQuoteId)) return { refused: 'closed' }   // (UAT round 2026-11-01, rows 514 · 515) never a second choice signed on one lead
   const now = new Date()
   const who = clean(name, 80)
   if (!who) throw new Error('name')
   const live = await liveValuesFor(c, now.getTime())
   if (!live || (fingerprint !== undefined && fingerprint !== live.fingerprint)) return { changed: true }
+  /* (UAT round 2026-11-01, wave C — item 1, his answer: the pick is required) the quote the agreement names offers two grades: the client chooses
+     one on this page before signing — never a signature without it */
+  const toPick = await quoteGradeToSign(c)
+  const grade = toPick ? gradeOf(signing?.grades?.[c.id]) : null
+  if (toPick && !grade) return { refused: 'grade' }
   if (!(await codeOk(c.recipientPhone, signing?.code))) return { refused: 'code' }   // (S42 B-03) the provider checks the code
   const accepted = acceptedFor(c, signing, now)
   if (c.requiresAccept && !accepted) return { refused: 'accept' }   // (REG-633, parity Q-15) the document's words were never ticked
@@ -411,8 +434,12 @@ export async function signContractOnline(token: string, name: string, nric?: str
   // (REG-563, owner 2026-09-23: "masked only when customer enters it") The number the client types is never stored whole: the
   // last four characters are kept ("•••••567A") and that is what prints under their signature.
   const masked = maskedNric(nric)
+  /* (wave C — item 1) the pick becomes the quote before the copy is kept — its contract sum prints the grade the client chose */
+  if (grade && toPick) await recordGradePick(toPick.quoteId, grade, { by: who, markedBy: null, at: now, tell: false })
   await db.update(contracts).set({ status: 'Signed', signedAt: now, signedBy: who, signedNric: masked, sentAt: c.sentAt ?? now, signedCopy: `${c.title} — signed online.pdf`, ...await signedSnapshot(c, now), acceptedAt: accepted, ...recordOf(signing, c.recipientPhone), caseTrustAt: caseTrust || null, updatedAt: now }).where(eq(contracts.id, contractId))
-  await signQuoteThrough(c, now)   // (REG-626, parity Q-31)
+  await signQuoteThrough(c, now)   // (REG-626, parity Q-31) · (wave C — item 1) in the grade the client chose, recorded above
+  const chose = grade && toPick ? `${choseWords(who.split(/\s+/)[0] ?? who, toPick, grade)}. ` : ''   // (wave C — item 1) "Vivien chose E0 board" — said in the signature's own notice
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) the studio's countersign waits, when it signs after
   /* (S44R — UAT row 358, call C7) the agreement may start the project — Settings › Projects › When a project starts, through the Won step's rules */
   const signedNow = await freshContract(contractId)
   const started = signedNow ? await wonOnSigning(signedNow, { at: now, signer: who }) : null
@@ -420,7 +447,7 @@ export async function signContractOnline(token: string, name: string, nric?: str
      to the project the signature made, or says why it couldn't */
   { const won = started?.moved ? null : await wonNext(c.leadId, c.id)
     await notify('quote_signed', [...await leadMemberIds(c.leadId), ...await studioRunnerIds()], { title: `${who} signed ${c.title}`,
-      body: started?.moved ? `${startedWords(started)} — the signed copy is on the lead` : won ? `${started?.why ? notStartedWords(started.why) : won.line} — the signed copy is on the lead` : 'The signed copy is on the lead',
+      body: chose + (started?.moved ? `${startedWords(started)} — the signed copy is on the lead` : won ? `${started?.why ? notStartedWords(started.why) : won.line} — the signed copy is on the lead` : 'The signed copy is on the lead'),
       href: started?.moved ? `/projects/${started.projectId}/money` : won?.href ?? `/leads/${c.leadId}/contracts`, leadId: c.leadId, actorId: null }) }
   if (signedNow) await afterSigned(signedNow, now)   // (REG-634, Q-25)
   await tellSigned({ leadId: c.leadId, ref: `contract:${contractId}`, document: c.title })   // (parity map, CP-118 · FR-095) the signing confirmation
@@ -550,6 +577,7 @@ export async function sendBundle(bundleId: string, contractIds: string[], recipi
   await notify('contract_sent', [...await studioRunnerIds(), ...await leadMemberIds(leadId)], { title: `${live.length} documents went out for signature together`, body: live.map((c) => c.title).join(' · '), href: `/leads/${leadId}/contracts`, leadId })
   await tellToAnswer({ kind: 'bundle', id: bundleId, contractIds: live.map((c) => c.id) })   // (gaps build H, H-Q17)
   for (const c of live) await approveNamedQuote(c, who)   // (S44Q — row 334)
+  await stampLinkSent(live.map((c) => c.fromQuoteId), now)   // (UAT round 2026-11-01, rows 514 · 515) the quotes the set signs are with the client again
   touch(leadId); for (const c of live) touch(leadId, c.id)
   revalidatePath(bundleSigningPath(bundleId))
   return { bundleId, count: live.length }
@@ -574,28 +602,42 @@ export async function signBundleOnline(bundleId: string, name: string, nric?: st
   const open = rows.filter((x) => x.status === 'Sent to Client')
   if (!open.length) return { refused: rows.some((x) => x.status === 'Signed') ? 'signed' : 'inactive' }
   for (const c of open) if (await namedQuoteHold(c)) return { refused: 'quote-updating' }   // (S42 B-01) the set waits for the revised quote
+  for (const c of open) if (await signingClosure(c.fromQuoteId)) return { refused: 'closed' }   // (UAT round 2026-11-01, rows 514 · 515)
   const lives = await Promise.all(open.map((c) => liveValuesFor(c, now.getTime())))
   const setHash = setHashOf(open.map((c, i) => fingerprintOf(c, lives[i]!.values)))
   if (lives.some((l) => !l) || (fingerprint !== undefined && fingerprint !== setHash)) return { changed: true }
   if (open.some((c) => c.requiresAccept && !acceptedFor(c, signing, now))) return { refused: 'accept' }   // (REG-633, parity Q-15)
+  /* (UAT round 2026-11-01, wave C — item 1) each agreement naming a quote that offers two grades signs in the grade the client chose on the page */
+  const picks = new Map<string, { grade: 1 | 2; words: string }>()
+  for (const c of open) {
+    const toPick = await quoteGradeToSign(c)
+    if (!toPick) continue
+    const grade = gradeOf(signing?.grades?.[c.id])
+    if (!grade) return { refused: 'grade' }
+    picks.set(c.id, { grade, words: choseWords(who.split(/\s+/)[0] ?? who, toPick, grade) })
+  }
   if (!(await codeOk(b.recipientPhone ?? open[0]!.recipientPhone, signing?.code))) return { refused: 'code' }   // (S42 B-03)
   const caseTrust = await caseTrustFor(signing, now)
   if (caseTrust === false) return { refused: 'casetrust' }   // (gaps build D, item 6)
   const record = recordOf(signing, b.recipientPhone)
+  /* (wave C — item 1) each pick becomes its quote before the copies are kept */
+  for (const c of open) { const pk = picks.get(c.id); const to = pk ? await quoteGradeToSign(c) : null; if (pk && to) await recordGradePick(to.quoteId, pk.grade, { by: who, markedBy: null, at: now, tell: false }) }
   for (const c of open) {
     await db.update(contracts).set({ status: 'Signed', signedAt: now, signedBy: who, signedNric: masked, sentAt: c.sentAt ?? now, signedCopy: `${c.title} — signed online.pdf`, ...await signedSnapshot(c, now), acceptedAt: acceptedFor(c, signing, now), ...record, caseTrustAt: caseTrust || null, updatedAt: now }).where(eq(contracts.id, c.id))
-    await signQuoteThrough(c, now)   // (REG-626)
+    await signQuoteThrough(c, now)   // (REG-626) · (wave C — item 1) in the grade chosen above
     const fresh = await freshContract(c.id); if (fresh) await afterSigned(fresh, now)   // (REG-634, Q-25)
   }
   const { verificationMethod: _vm, ...bundleRecord } = record
   await db.update(contractBundles).set({ signedAt: now, signedBy: who, signedNric: masked, signingHash: setHash, ...bundleRecord }).where(eq(contractBundles.id, bundleId))
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) the set waits for one countersign, when the studio signs after
   /* (S44R — UAT row 358, call C7) the set's first agreement may start the project (a standard PDF never does) — through the Won step's rules */
   let started: WonOnSigning | null = null
   for (const c of open) { const f = await freshContract(c.id); if (!f) continue; started = await wonOnSigning(f, { at: now, signer: who }); if (started.moved || started.why) break }
   /* (REG-604) (UX audit C1) on to Won with the first document picked — the agreement, in the order the studio ticked them */
   { const won = started?.moved ? null : await wonNext(b.leadId, open[0]!.id)
+    const chose = [...new Set([...picks.values()].map((x) => x.words))].map((w) => `${w}. `).join('')   // (wave C — item 1)
     await notify('quote_signed', [...await leadMemberIds(b.leadId), ...await studioRunnerIds()], { title: `${who} signed ${open.length} documents`,
-      body: started?.moved ? `${startedWords(started)} — the signed copies are on the lead` : won ? `${started?.why ? notStartedWords(started.why) : won.line} — the signed copies are on the lead` : 'The signed copies are on the lead',
+      body: chose + (started?.moved ? `${startedWords(started)} — the signed copies are on the lead` : won ? `${started?.why ? notStartedWords(started.why) : won.line} — the signed copies are on the lead` : 'The signed copies are on the lead'),
       href: started?.moved ? `/projects/${started.projectId}/money` : won?.href ?? `/leads/${b.leadId}/contracts`, leadId: b.leadId, actorId: null }) }
   await tellSigned({ leadId: b.leadId, ref: `bundle:${bundleId}`, document: bundleName(open.map((c) => c.title)) })   // (parity map, CP-118) one confirmation for the set
   touch(b.leadId); for (const c of rows) touch(b.leadId, c.id)
@@ -623,6 +665,8 @@ export async function renewSigningLink(contractId: string, via: 'whatsapp' | 'co
     await db.update(contractBundles).set({ signExpiresAt: until, cancelledAt: null }).where(eq(contractBundles.id, c.bundleId))
     await db.update(contracts).set({ signExpiresAt: until, updatedAt: now }).where(and(eq(contracts.bundleId, c.bundleId), eq(contracts.status, 'Sent to Client'), isNull(contracts.deletedAt)))
   } else await db.update(contracts).set({ signExpiresAt: until, signToken: c.signToken ?? newSignToken(), updatedAt: now }).where(eq(contracts.id, contractId))
+  /* (UAT round 2026-11-01, rows 514 · 515) a reminder sends the link again — the quotes it signs are with the client again */
+  await stampLinkSent(c.bundleId ? (await db.select({ q: contracts.fromQuoteId }).from(contracts).where(and(eq(contracts.bundleId, c.bundleId), eq(contracts.status, 'Sent to Client'), isNull(contracts.deletedAt)))).map((r) => r.q) : [c.fromQuoteId], now)
   await logLeadEvent(db, c.leadId, via === 'whatsapp' ? 'parity_s03_contract_reminded' : 'parity_s03_contract_renewed', { id: c.id, title: c.title, when: String(until.getTime()), name: c.recipientName ?? undefined })
   touch(c.leadId, contractId)
   return { expiresAt: until.getTime() }

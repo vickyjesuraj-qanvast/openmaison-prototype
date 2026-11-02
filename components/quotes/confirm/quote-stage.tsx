@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { printPaper } from '@/lib/paper-print'
-import { readingSections } from '@/components/templates/render/slices'
+import { readingSections, type PhotoPick } from '@/components/templates/render/slices'
+import { PhotoViewer, type ViewerPhoto } from '@/components/portal/project/photo-viewer'
 import { mm, PAPER_MM, type BrandKit, type TemplateDesign } from '@/lib/templates/model'
 import type { DocData } from '@/lib/templates/data'
 import type { ClientView } from '@/lib/templates/client-view'
@@ -10,6 +11,7 @@ import { TemplateDocument, type Paginated } from '@/components/templates/render/
 import { ReadingCards } from './reading-cards'
 import { PaperViewer } from './paper-viewer'
 import { useClientPhoneModel } from './client-layout'
+import type { GradeNo } from '@/lib/quotes/grades'
 import shell from '@/components/contracts/sign/signing-page.module.css'
 import styles from './confirm-page.module.css'
 
@@ -21,7 +23,7 @@ import styles from './confirm-page.module.css'
  * (Quotes on the move, K4 — P-12 · A-15 · A-17: the A4 fitted to the width, pinch to zoom, never 4px type inline). `show` false (a link opened
  * before the studio sent it) draws an empty stage. The host's total card carries the line count and "View as printed" (`readingLineCount`).
  */
-export function QuoteStage({ design, brand, data, view, totalMinor, show, printed, onPrinted, onPages, viewerTitle = 'As printed' }: {
+export function QuoteStage({ design, brand, data, view, totalMinor, show, printed, onPrinted, onPages, viewerTitle = 'As printed', grade = null, total2Minor }: {
   design: TemplateDesign; brand: BrandKit; data: DocData; view: ClientView; totalMinor: number
   show: boolean
   /** "View as printed" on the phone model — the host holds it, so its own Download a copy can open the viewer first. */
@@ -29,9 +31,12 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
   onPages?: (pages: number) => void
   /** The viewer's bar: "As printed" — with the quote's number where the host has it. */
   viewerTitle?: string
+  /** (UAT round 2026-11-01, wave C — item 1) two grades offered: the grade the client holds on the page (the cards read it, the other in words) and
+      the second grade's total; unset = the cards read both figures */
+  grade?: GradeNo | null; total2Minor?: number
 }) {
   const phone = useClientPhoneModel()
-  const reading = useMemo(() => readingSections(design, data, view), [design, data, view])
+  const reading = useMemo(() => readingSections(design, data, view, brand), [design, data, view, brand])   // (UAT round 2026-11-01, wave A — item 5) the kit for One colour's ink
   const areaRef = useRef<HTMLDivElement>(null)
   const [areaW, setAreaW] = useState(0)
   useEffect(() => {
@@ -50,21 +55,34 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
   const onFit = useCallback((w: number) => setFitW(w), [])
   const viewerZoom = fitW ? Math.min(1, Math.max(0.3, fitW / pageW)) : 0.45
   const viewer = phone && reading && printed
+  /* (UAT round 2026-11-01 — row 518, Urban Home: "Can we also make this clickable (click to view larger image)?") A line's photo opens larger in
+     the house photo viewer — on the paper at a desk or a tablet held sideways, on a card on a phone — and walks through the quote's photos in
+     the print's order. Over a layer of its own (the signing page's quote) it stacks above it. The "As printed" viewer keeps its pinch. */
+  const photos = useMemo<ViewerPhoto[]>(() => (reading ? [...reading.sections.flatMap((s) => s.lines), ...reading.optional, ...reading.after.flatMap((s) => s.lines)].flatMap((l) => (l.photo ? [{ id: l.id, src: l.photo, name: l.name }] : [])) : []), [reading])
+  const [photo, setPhoto] = useState<{ list: ViewerPhoto[]; index: number; nested: boolean; open: boolean } | null>(null)
+  const onPhoto = useCallback((p: PhotoPick) => {
+    const at = photos.findIndex((x) => x.id === p.id)
+    setPhoto({ list: at >= 0 ? photos : [p], index: Math.max(0, at), nested: !!areaRef.current?.closest('[role="dialog"]'), open: true })
+  }, [photos])
   return (
     <div className={`${shell.stage} ${styles.stage}`} ref={areaRef}>
       {show ? (
         <>
           {reading ? (
             <div className={styles.phoneRead} data-testid="quote-reading">
-              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} />   {/* (S44T — C1 · row 332) */}
+              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} onPhoto={onPhoto} revisions={reading.revisions} grades={reading.grades} focus={grade} total2Minor={total2Minor ?? data.sums?.totals2?.totalMinor} />   {/* (S44T — C1 · row 332) · (UAT row 518) */}
             </div>
           ) : null}
-          {!phone || !reading ? <div className={styles.print} data-cards={reading ? '' : undefined}><TemplateDocument design={design} brand={brand} data={data} view={view} zoom={zoom} onPaginated={onPaginated} /></div> : null}
+          {!phone || !reading ? <div className={styles.print} data-cards={reading ? '' : undefined}><TemplateDocument design={design} brand={brand} data={data} view={view} zoom={zoom} onPaginated={onPaginated} onPhoto={onPhoto} /></div> : null}
+          {/* (UAT round 2026-11-01, the wave's landing — REG-4031, a bug fix) Download PDF prints the paper page for page, as the studio's Preview
+              does: its own paper size and no browser margin — with the browser's 1cm the 297mm page ran over and every page split in two */}
+          {!phone || !reading ? <style>{`@page { size: ${design.page.paper}; margin: 0 }`}</style> : null}
           {viewer ? (
             <PaperViewer open onClose={() => onPrinted(false)} title={`${viewerTitle}${pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`} onDownload={() => printPaper()} onFit={onFit}>
               <div className={styles.print} data-printed=""><TemplateDocument design={design} brand={brand} data={data} view={view} zoom={viewerZoom} onPaginated={onPaginated} /></div>
             </PaperViewer>
           ) : null}
+          {photo ? <PhotoViewer open={photo.open} title={photo.list[photo.index]?.name || 'Photo'} photos={photo.list} index={photo.index} onIndex={(i) => setPhoto((x) => (x ? { ...x, index: i } : x))} onClose={() => setPhoto((x) => (x ? { ...x, open: false } : x))} nested={photo.nested} /> : null}
         </>
       ) : null}
     </div>
@@ -74,5 +92,5 @@ export function QuoteStage({ design, brand, data, view, totalMinor, show, printe
 /** (K4 — P-12) How many lines the client reads — the total card's "19 lines"; 0 where the print has no items block. */
 export function readingLineCount(design: TemplateDesign, data: DocData, view: ClientView): number {
   const r = readingSections(design, data, view)
-  return r ? r.sections.reduce((n, s) => n + s.lines.length, 0) : 0
+  return r ? r.sections.reduce((n, s) => n + s.lines.filter((l) => !l.removed).length, 0) : 0   // (UAT round 2026-11-01, wave A — item 5) a struck line is not one the client reads as a line
 }

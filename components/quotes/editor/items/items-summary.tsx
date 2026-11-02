@@ -15,6 +15,7 @@ import { decimalTyped } from '@/lib/format'
 import styles from './items-section.module.css'
 import { useVariation } from './variation-context'
 import { signedMoney } from '@/lib/projects/money'
+import { gradeName, type GradeNo, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 
 export type Pricing = { additionalDiscountMode: 'pct' | 'amount'; additionalDiscountValue: number; gstEnabled: boolean; issuingEntity: string | null; /** (REG-559) the named discounts after the additional one */ discounts: NamedDiscount[]
   /** (S44O — call C3) the GST rounding stamped on the quote at its first send ('line' · 'rate'); null = today's rule for a quote not yet sent */ gstRule?: string | null }
@@ -34,6 +35,11 @@ export type SummaryProps = {
   owner: boolean
   onPricing: (patch: Partial<Pricing>) => void
   onRound: () => void
+  /** (UAT round 2026-11-01, wave C — item 1, the drawing's "With E1 · With E0") the second grade's totals while the quote offers two, its names, the
+      grade the client chose */
+  totals2?: QuoteTotals | null
+  grades?: QuoteGrades | null
+  picked?: GradeNo | null
 }
 
 /**
@@ -75,7 +81,15 @@ export function EntityField({ pricing, studio, entities, billsProject = null, on
  * The totals card (1271:36761). `touch` (C-09, Quotes on the move): the 24px mini boxes grown to 44 kept their 12px type, so under a finger
  * the additional discount and each named discount type in the DS `s` field (14, and 16 on iOS) — the unit select stays the 44 button.
  */
-export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound'> & { touch?: boolean }) {
+export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false, totals2 = null, grades = null, picked = null }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound' | 'totals2' | 'grades' | 'picked'> & { touch?: boolean }) {
+  /* (UAT round 2026-11-01, wave C — item 1, the drawing) two grades: each figure in two columns, "With E1 · With E0"; the chosen one marked once
+     the client picks */
+  const two = !!(totals2 && grades)
+  const V = (a: number, b: number | null, strong = false, minus = false) => {
+    const m = (v: number) => `${minus && v > 0 ? '−' : ''}${money2(v)}`
+    if (!two || b === null) return <span className={`${styles.tvalue}${strong ? ` ${styles.total}` : ''}`}>{m(a)}</span>
+    return <span className={`${styles.tvalues}${strong ? ` ${styles.total}` : ''}`} data-testid="grade-values"><span data-grade="1" data-picked={picked === 1 || undefined}>{m(a)}</span><span data-grade="2" data-picked={picked === 2 || undefined}>{m(b)}</span></span>
+  }
   const variation = useVariation()   // (Projects round 5) a variation order's total is its change to the contract
   const [modeOpen, setModeOpen] = useState(false)
   const modeRef = useRef<HTMLButtonElement>(null)
@@ -98,16 +112,22 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
   const setDiscounts = (next: NamedDiscount[]) => onPricing({ discounts: next })
   const patchDiscount = (id: string, patch: Partial<NamedDiscount>) => setDiscounts(discounts.map((d) => (d.id === id ? { ...d, ...patch } : d)))
   return (
-    <div className={styles.totals} data-testid="quote-totals" data-touch={touch || undefined}>
+    <div className={styles.totals} data-testid="quote-totals" data-touch={touch || undefined} data-grades={two || undefined}>
+      {two && grades ? (
+        <div className={styles.trow} data-testid="grade-heads">
+          <span className={styles.tlabel} />
+          <span className={styles.tvalues} data-heads=""><span data-picked={picked === 1 || undefined}>With {gradeName(grades, 1)}{picked === 1 ? ' · chosen' : ''}</span><span data-picked={picked === 2 || undefined}>With {gradeName(grades, 2)}{picked === 2 ? ' · chosen' : ''}</span></span>
+        </div>
+      ) : null}
       <div className={styles.trow}>
         <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</span></span>
-        <span className={styles.tvalue}>{money2(totals.subtotalMinor)}</span>
+        {V(totals.subtotalMinor, totals2?.subtotalMinor ?? null)}
       </div>
       {/* (the restore 2026-10-31, R-173 · R-174 — the calm UI build's 4-29 had shown these two only once they held a value) the mock's rows
           (1271:36761) at rest: the lines' Discount, and the quote's Additional discount with its % | S$ and amount */}
       <div className={styles.trow}>
         <span className={styles.tlabel}>Discount</span>
-        <span className={styles.tvalue}>{money2(totals.discountMinor)}</span>
+        {V(totals.discountMinor, totals2?.discountMinor ?? null)}
       </div>
       <div className={`${styles.trow} ${styles.trowStack}`}>   {/* (wave E, phone-4) on a phone the label takes its line, the % | S$ and the amount the next */}
         <span className={styles.tlabel}>Additional discount</span>
@@ -132,7 +152,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
           )}
         </span>
       </div>
-      {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} subtotalMinor={totals.subtotalMinor} touch={touch} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
+      {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} applied2={totals2 ? totals2.discountLines.find((x) => x.id === d.id)?.minor ?? 0 : null} subtotalMinor={totals.subtotalMinor} touch={touch} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
       {discounts.length < 10 ? (
         <button type="button" className={styles.addDisc} data-testid="add-discount" onClick={() => setDiscounts([...discounts, { id: `d-${Date.now().toString(36)}`, label: '', mode: 'pct', value: 0 }])}>
           <Icon name="add" size={16} />Add a discount
@@ -140,18 +160,19 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
       ) : null}
       <div className={styles.trow}>
         <span className={`${styles.tlabel} ${styles.switchLabel}`}>{gstLabel} <Switch size="sm" isSelected={pricing.gstEnabled} onChange={(v: boolean) => onPricing({ gstEnabled: v })} aria-label="Apply GST" /></span>
-        <span className={styles.tvalue}>{money2(totals.gstMinor)}</span>
+        {V(totals.gstMinor, totals2?.gstMinor ?? null)}
       </div>
       <div className={styles.rule} />
       <div className={styles.trow}>
         <span className={`${styles.tlabel} ${styles.totalLabel}`}><span className={styles.total}>{variation ? 'Change to the contract' : 'Total'}</span>{variation ? null : <button type="button" className={styles.roundLink} onClick={onRound} data-testid="items-round">Round prices</button>}</span>{/* (the restore 2026-10-31, R-172) the mock's link beside the figure it rounds, at every width again (the calm UI build had moved the desk's into the Items ⋮) */}
-        <span className={`${styles.tvalue} ${styles.total}`}>{money2(totals.totalMinor)}</span>
+        {two ? V(totals.totalMinor, totals2?.totalMinor ?? null, true) : <span className={`${styles.tvalue} ${styles.total}`}>{money2(totals.totalMinor)}</span>}
       </div>
       {owner ? (
         <div className={styles.margin}>
           <span className={styles.marginLabel}><Icon name="visibility_off" size={16} />Margin · owners only</span>
           {/* The strip prints whole dollars ("S$7,220", 1271:36761): the cents are the card's, not the owner's glance. */}
-          <span className={styles.marginValue}>{pct(Number(totals.marginPct.toFixed(1)))}<span className={styles.dot}>·</span>{money2(Math.round(totals.marginMinor / 100) * 100).replace(/\.00$/, '')}</span>
+          <span className={styles.marginValue}>{two && grades ? `${gradeName(grades, 1)} ` : ''}{pct(Number(totals.marginPct.toFixed(1)))}<span className={styles.dot}>·</span>{money2(Math.round(totals.marginMinor / 100) * 100).replace(/\.00$/, '')}
+            {two && grades && totals2 ? <><span className={styles.dot}>|</span>{gradeName(grades, 2)} {pct(Number(totals2.marginPct.toFixed(1)))}<span className={styles.dot}>·</span>{money2(Math.round(totals2.marginMinor / 100) * 100).replace(/\.00$/, '')}</> : null}</span>   {/* (wave C — item 1) each grade's margin — its cost is its own */}
         </div>
       ) : null}
     </div>
@@ -163,7 +184,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
  * % | S$ select, the value, and the applied amount on the right — rows of the totals card's own 24px boxes. Remove drops the row.
  * `touch` (C-09): the word and the value in the DS `s` field, the remove on the house 24 icon button (its own 44 box).
  */
-function DiscountRow({ d, applied, subtotalMinor, touch, onPatch, onRemove }: { d: NamedDiscount; applied: number; subtotalMinor: number; touch: boolean; onPatch: (p: Partial<NamedDiscount>) => void; onRemove: () => void }) {
+function DiscountRow({ d, applied, applied2 = null, subtotalMinor, touch, onPatch, onRemove }: { d: NamedDiscount; applied: number; /** (wave C — item 1) the second grade's */ applied2?: number | null; subtotalMinor: number; touch: boolean; onPatch: (p: Partial<NamedDiscount>) => void; onRemove: () => void }) {
   const [modeOpen, setModeOpen] = useState(false)
   const modeRef = useRef<HTMLButtonElement>(null)
   const [label, setLabel] = useState<string | null>(null)
@@ -191,7 +212,7 @@ function DiscountRow({ d, applied, subtotalMinor, touch, onPatch, onRemove }: { 
         <span className={styles.discTouchRight}>
           {unit}
           <span className={styles.touchBox}><TextField label="Value" size="s" numeric="decimal" value={value ?? (d.value ? String(d.value) : '0.00')} onChange={(v) => setValue(decimalTyped(v, 2))} onBlur={commitValue} onKeyDown={onKey(commitValue)} inputProps={{ onFocus: () => setValue(d.value ? String(d.value) : '') }} /></span>
-          <span className={styles.discAmount}>−{money2(applied)}</span>
+          <span className={styles.discAmount}>−{money2(applied)}{applied2 !== null ? ` · −${money2(applied2)}` : ''}</span>
           <Tooltip label="Remove this discount"><IconButton icon="close" label="Remove this discount" size={24} variant="bare" iconSize={20} onClick={onRemove} /></Tooltip>
         </span>
       </div>
@@ -204,7 +225,7 @@ function DiscountRow({ d, applied, subtotalMinor, touch, onPatch, onRemove }: { 
       {unit}
       <input className={`${styles.mini} ${styles.miniInput} ${styles.discValue}`} inputMode="decimal" aria-label="Discount value" value={value ?? (d.value ? String(d.value) : '0.00')}
              onFocus={() => setValue(d.value ? String(d.value) : '')} onChange={(e) => setValue(decimalTyped(e.target.value, 2))} onBlur={commitValue} onKeyDown={onKey(commitValue)} />
-      <span className={styles.discAmount}>−{money2(applied)}</span>
+      <span className={styles.discAmount}>−{money2(applied)}{applied2 !== null ? ` · −${money2(applied2)}` : ''}</span>
       <Tooltip label="Remove this discount"><button type="button" className={styles.discRemove} aria-label="Remove this discount" onClick={onRemove}><Icon name="close" size={16} /></button></Tooltip>
     </div>
   )

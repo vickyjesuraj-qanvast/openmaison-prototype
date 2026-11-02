@@ -25,7 +25,7 @@ export function EditorSkeleton() {
       <div className={`${styles.page} ${styles.desk}`}>
         <EditorHeadGhost crumb={180} title={196} chips={[96, 48]} status={76} primary={54} spans={false} foldable={[36, 76, 36]} />   {/* the number line and the status tag; the pill, Send, the Client view eye, Preview, Comments, ⋮ (the restore 2026-10-31, R-183 · R-184 · R-185) */}
         <div className={styles.tabs}>
-          {[82, 62, 128, 34, 156, 118, 68, 54].map((w, i) => <Bone key={i} w={w} h={20} />)}
+          {[82, 96, 62, 128, 34, 156, 118, 68, 54].map((w, i) => <Bone key={i} w={w} h={20} />)}   {/* (UAT round 2026-11-01, wave B — item 2) Home & areas after General info */}
         </div>
         <div className={styles.body}>
           <div className={styles.main}>
@@ -36,6 +36,13 @@ export function EditorSkeleton() {
               </div>
               <div className={styles.grid}>
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Bone key={i} w="100%" h={48} r={4} />)}
+              </div>
+            </div>
+            {/* (UAT round 2026-11-01, wave B — item 2) Home & areas' head — open or folded by the home, so the ghost draws its head alone */}
+            <div className={styles.card}>
+              <div className={styles.cardHead}>
+                <Bone w={112} h={24} />
+                <Bone w={200} h={36} r={4} />
               </div>
             </div>
             <div className={styles.card}>
@@ -109,7 +116,7 @@ function ListGhost() {
     <>
       <BarGhost title={96} sub={170} trailing={[52]} />
       <div className={styles.rows}>
-        {([[108, 220], [60, 140], [136, 100], [48, 110], [170, 190], [128, 160], [84, 180]] as [number, number][]).map(([t, s], i) => (
+        {([[108, 220], [104, 150], [60, 140], [136, 100], [48, 110], [170, 190], [128, 160], [84, 180]] as [number, number][]).map(([t, s], i) => (   /* (wave B — item 2) Home & areas second */
           <div key={i} className={styles.row}><div className={styles.heroText}><Line w={t} lh={24} h={14} /><Line w={s} lh={20} h={12} /></div><Slot kind="icon" /></div>
         ))}
       </div>
@@ -119,13 +126,15 @@ function ListGhost() {
 
 /** (P-02) A section screen's shape: the bar with the section's own controls, then its body. */
 function SectionGhost({ k }: { k: string }) {
-  const title = { general: 108, items: 60, payment: 136, files: 48, terms: 170, notes: 128, signature: 84 }[k] ?? 100
-  const trailing: ('icon' | number)[] = k === 'items' ? ['icon', 'icon', 'icon'] : k === 'payment' ? [160] : k === 'files' ? [96] : k === 'terms' || k === 'notes' ? ['icon'] : []
+  const title = { general: 108, areas: 104, items: 60, payment: 136, files: 48, terms: 170, notes: 128, signature: 84 }[k] ?? 100
+  const trailing: ('icon' | number)[] = k === 'areas' ? ['icon', 'icon'] : k === 'items' ? ['icon', 'icon', 'icon'] : k === 'payment' ? [160] : k === 'files' ? [96] : k === 'terms' || k === 'notes' ? ['icon'] : []
   return (
     <>
-      <BarGhost title={title} sub={k === 'items' ? 150 : 0} trailing={trailing} />
+      <BarGhost title={title} sub={k === 'items' ? 150 : k === 'areas' ? 160 : 0} trailing={trailing} />
       <div className={styles.sectionBody}>
         {k === 'general' ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Bone key={i} w="100%" h={48} r={4} />)
+          /* (wave B — item 2) the rooms' cards: a name over a line per measure */
+          : k === 'areas' ? [0, 1, 2].map((i) => <div key={i} className={styles.readCard}><div className={styles.heroText}><Line w={i % 2 ? '50%' : '64%'} lh={24} h={14} /><Line w="70%" lh={20} h={12} /><Line w="70%" lh={20} h={12} /></div><Slot kind="icon" /></div>)
           : k === 'items' ? (
             <>
               {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className={styles.readCard}><div className={styles.heroText}><Line w={i % 2 ? '60%' : '82%'} lh={24} h={14} /><Line w="40%" lh={20} h={12} /></div><Line w={64} lh={24} h={14} /></div>)}

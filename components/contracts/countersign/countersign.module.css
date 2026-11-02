@@ -1,0 +1,22 @@
+/* (UAT round 2026-11-01, rows 621 · 623) Countersign and send — the two signatures on one line, the line that says whose and which stamp,
+   and how the signed copy goes. Tokens only; the dialog's head and foot are the house Dialog's. */
+.body { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--om-spacing-6); align-items: end; }
+.box { display: flex; flex-direction: column; min-width: 0; }
+/* one height for both marks, so the two lines sit level (row 621) */
+.mark { display: flex; align-items: flex-end; gap: var(--om-spacing-3); height: 72px; padding-bottom: var(--om-spacing-1); border-bottom: var(--om-border-1) solid var(--om-color-on-surface-default); color: var(--om-color-on-surface-default); }
+/* a typed mark draws in the contract paper's own signature face (contract-paper.module.css `.typed`, used, not copied) — this cuts it to its box */
+.typedBox { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.drawn { display: block; height: 56px; width: auto; max-width: 160px; min-width: 0; object-fit: contain; object-position: left bottom; }
+.stamp { display: block; height: 64px; width: auto; max-width: 96px; object-fit: contain; object-position: left bottom; flex-shrink: 0; }
+.empty { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.name { padding-top: var(--om-spacing-1); font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.caption { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.line { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.line a, .why a { color: var(--om-color-primary-default); }
+.why { display: flex; align-items: flex-start; gap: var(--om-spacing-2); margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.send { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.sendLabel { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
+@media (max-width: 767px) {
+  .pair { grid-template-columns: 1fr; gap: var(--om-spacing-5); }
+}

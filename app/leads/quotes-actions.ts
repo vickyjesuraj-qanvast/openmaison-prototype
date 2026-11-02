@@ -12,17 +12,18 @@ import { sessionMemberId } from '@/lib/db/session'
 import { displayDate } from '@/lib/format'
 import { revalidatePath } from 'next/cache'
 import { revalidateLead } from '@/lib/leads/queries'
-import { isFixedRow, presetRows, scheduleAnchors } from '@/lib/quotes/payments'
+import { isFixedRow, presetRows, scheduleAnchors, wantedSplit } from '@/lib/quotes/payments'
+import { fitScheduleToRule, quoteTotalsFor, startingSplit } from '@/lib/quotes/payment-rule-server'   // (UAT round 2026-11-01, row 414)
 import { projectRef, validUntil, propertyFamily } from '@/lib/quotes/refs'
 import { parseDefaults, parseDesign, type TemplateDefaults } from '@/lib/templates/model'
 import { cleanGroups, viewForTemplate } from '@/lib/templates/picker'
 import { presetByKey } from '@/lib/templates/presets'
 import { quoteItems } from '@/lib/db/schema'
 import { quoteTokenValues, resolveTokens } from '@/lib/quotes/text'
-import { fetchStudio, fetchNumbering, NUMBERING_KEY, fetchQuoteApproval, fetchQuoteRules, isApprover } from '@/lib/settings/queries'
-import { changesPayments, defaultNextNumber, formatQuoteNumber, initialsOf, isDefaultNumbering, nextSequence } from '@/lib/settings/types'
+import { fetchStudio, fetchNumbering, NUMBERING_KEY, fetchQuoteApproval, fetchQuoteRules, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { changesPayments, defaultNextNumber, formatQuoteNumber, initialsOf, isDefaultNumbering, monthStamp, sequenceAfter } from '@/lib/settings/types'
 import { settings } from '@/lib/db/schema'
-import { COLUMN_KEYS, DEFAULT_COLUMNS, DEFAULT_DENSITY, type ColumnKey, type ColumnSettings } from '@/lib/quotes/items-model'
+import { COLUMN_KEYS, DEFAULT_COLUMNS, DEFAULT_DENSITY, parseTints, type ColumnKey, type ColumnSettings, type ColumnTints } from '@/lib/quotes/items-model'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'
 import { notify } from '@/lib/notifications/emit'
 import { isQuoteStatus, type QuoteStatus } from '@/lib/leads/quote-filters'
@@ -35,6 +36,8 @@ import { syncPreparedSnapshot } from '@/lib/quotes/prepared-server'
 import { closeQuoteFollowUps, settlesFollowUp } from '@/lib/quotes/follow-up'   // (the Dashboard redesigned, P-14)
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
 import type { Refusal } from '@/lib/company/template-rules'
+import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
+import { money2 } from '@/lib/quotes/math'
 
 /* Lead Details › Quotes (910-36240). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -53,10 +56,12 @@ async function nextNumber(creator?: { name: string } | null, at = new Date(), pr
   const all = (await db.select({ number: quotes.number }).from(quotes)).map((q) => q.number)   // (REG-645) Settings' example reads the same rule
   if (isDefaultNumbering(n)) return defaultNextNumber(all)
   // (REG-586) Commercial work — an office or a shop, by the lead's property type — runs on the second sequence when the studio keeps one.
-  const commercial = n.commercial.on && propertyFamily(propertyType) === 'COMM'
-  const prefix = commercial ? n.commercial.prefix : n.prefix
-  const seq = nextSequence(all, prefix, commercial ? n.commercial.next : n.next)
-  const value = JSON.stringify(commercial ? { ...n, commercial: { ...n.commercial, next: seq + 1 } } : { ...n, next: seq + 1 })
+  const commercial = n.commercial.on && propertyFamily(propertyType, (await fetchPropertyTypes()).types) === 'COMM'   // (UAT round 2026-11-02, row 655) by the type's kind, the studio's word
+  /* (UAT round 2026-11-01, row 522) the pattern's own shape — its separator, YYMM, a running number against the date or starting again each
+     month (the month it counts in kept with it) — and every number's revision mark set aside */
+  const seq = sequenceAfter(all, n, { date: at, commercial })
+  const month = n.monthly ? monthStamp(at) : null
+  const value = JSON.stringify(commercial ? { ...n, commercial: { ...n.commercial, next: seq + 1, nextMonth: month } } : { ...n, next: seq + 1, nextMonth: month })
   await db.insert(settings).values({ key: NUMBERING_KEY, value, updatedAt: at }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: at } })
   return formatQuoteNumber(n, seq, { initials: creator ? initialsOf(creator.name) : undefined, date: at, commercial })
 }
@@ -108,17 +113,22 @@ export async function createQuote(leadId: string, templateId: string | null = nu
   // day and its sequence; 30 days of validity. The description clamps to two lines by default (1260:31372).
   const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const [today] = await db.select({ n: sql<number>`count(*)` }).from(quotes).where(sql`${quotes.createdAt} >= ${Math.floor(dayStart.getTime() / 1000)}`)
+  const offer = await offerFromDefaults(defaults)   // (UAT round 2026-11-01, wave C — item 1)
   await db.insert(quotes).values({
     id, leadId, number: await nextNumber(me ?? null, now, lead.propertyType), title: lead.name, amountMinor: 0, visibility: 'Private', status: 'Draft', createdAt: now, updatedAt: now,
     confirmToken: newShareToken(),   // (pending modules S04) the confirmation link's own key — never the quote's id
     preparedBy: me?.id ?? null, createdBy: me?.id ?? null, propertyType: lead.propertyType, siteAddress: lead.propertyAddress ?? null, nric: lead.icNumber ?? null, customerId: lead.customerId ?? null /* (REG-607) the lead's IC and reference start every quote */,
     client2Name: lead.client2Name ?? null, client2Nric: lead.client2Nric ?? null,   // (pending modules S05 — testers' L-4) the lead's second client starts every quote as its own (REG-588)
     templateId: templateId ?? pin?.id ?? null, templateVersion: template?.version ?? pin?.version ?? null,   // (S44Q, row 312) a Blank Quote is pinned too
-    validUntil: defaults ? new Date(now.getTime() + defaults.validityDays * 86_400_000) : validUntil(now), projectRef: projectRef(lead.propertyType, now, (today?.n ?? 0) + 1), itemsDensity: DEFAULT_DENSITY,
+    validUntil: defaults ? new Date(now.getTime() + defaults.validityDays * 86_400_000) : validUntil(now), projectRef: projectRef(lead.propertyType, now, (today?.n ?? 0) + 1, (await fetchPropertyTypes()).types), itemsDensity: DEFAULT_DENSITY,
     gstEnabled: studio.gstRegistered && (defaults?.gstEnabled ?? true), clientSignatureRequired: defaults?.signatureRequired ?? true, termsHtml, notesHtml,   // (REG-645) a studio not registered for GST starts quotes without it
-    itemsColumns: columnsJson(defaults?.columns ?? null),   // (REG-538) the template's working columns
+    itemsColumns: columnsJson(defaults?.columns ?? null, defaults?.tints),   // (REG-538) the template's working columns · (item 6a) and its tints
     // (REG-497) With starter sections the groups ARE the structure (View by would bucket each group under itself); without them the table groups the way the template prints.
     itemsView: cleanGroups(defaults?.starterGroups ?? []).length ? 'none' : template?.view ?? 'none',
+    /* (UAT round 2026-11-01, wave C — item 1) a template that offers two grades (its Quote settings) starts the quote offering them — the studio's
+       names and graded trades as they are now (a Blank Quote takes them the same way, through the default template); its lines in a graded
+       trade take their second price as they come in (the Items actions' sync) */
+    gradesJson: offer,
   })
   // (REG-497) The template's starter sections open as empty groups, carrying the trade or room the template groups by — so the document files their lines under them.
   const groups = cleanGroups(defaults?.starterGroups ?? [])
@@ -132,19 +142,28 @@ export async function createQuote(leadId: string, templateId: string | null = nu
   if (templateId) await db.update(quoteTemplates).set({ lastUsedAt: now }).where(eq(quoteTemplates.id, templateId))
   // (REG-418) Every quote starts on the studio's default split — the toolbar reads "Default: 10/30/30/30" from the first
   // open — with the deposit on approval and the rest estimated from the lead's start date and the property's renovation length.
-  const rows = presetRows(defaults?.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: now, propertyType: lead.propertyType }), await fetchPaymentSplits())   // (REG-538) the Payments library
+  /* (UAT round 2026-11-01, row 414) …unless a payment template's rule wants another for its total: an empty quote is S$0, under every line */
+  const splits = await fetchPaymentSplits()
+  const rows = presetRows(startingSplit(splits, defaults?.paymentPreset ?? 'default')?.id ?? defaults?.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: now, propertyType: lead.propertyType }), splits)   // (REG-538) the Payments library
   await db.insert(quotePayments).values(rows.map((r, position) => ({ id: randomUUID(), quoteId: id, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt, createdAt: now, updatedAt: now })))
   touch(leadId); return id
 }
 
 /** (REG-538) A template's working columns as the Items table stores them (null = the table's own default). */
-const columnsJson = (cols: ColumnKey[] | null): string | null =>
-  cols ? JSON.stringify({ details: DEFAULT_COLUMNS.details, columns: COLUMN_KEYS.map((key) => ({ key, on: cols.includes(key) })) } satisfies ColumnSettings) : null
+/** (UAT round 2026-11-01 — item 6a, row 502) …and the columns it tints with the kit's Light or Band. */
+const columnsJson = (cols: ColumnKey[] | null, tints?: ColumnTints | null): string | null => {
+  const t = tints && Object.keys(tints).length ? parseTints(tints) : null
+  if (!cols && !t) return null
+  return JSON.stringify({ details: DEFAULT_COLUMNS.details, columns: cols ? COLUMN_KEYS.map((key) => ({ key, on: cols.includes(key) })) : DEFAULT_COLUMNS.columns, ...(t ? { tints: t } : {}) } satisfies ColumnSettings)
+}
 
 export type AppliedDefaults = {
   updatedAt: number; validUntil: number | null; gstEnabled: boolean; signatureRequired: boolean
   termsHtml: string | null; notesHtml: string | null; itemsColumns: string | null; itemsView: string
   payments: QuotePayment[]; items: QuoteItem[]
+  /** (UAT round 2026-11-01, wave C — item 1) the quote's two-grades offer after it (the template's *Offer two grades* takes the studio's), and the
+      second grade's total while the client chooses */
+  gradesJson?: string | null; amount2Minor?: number | null; amountMinor?: number
 }
 /**
  * (REG-538) Change template on a Draft, then "Apply defaults": the template's Defaults tab lands on the quote the way a
@@ -170,7 +189,9 @@ export async function applyTemplateDefaults(quoteId: string, templateId: string)
   const textOf = async (textId: string | null) => { if (!textId) return null; const [x] = await db.select().from(quoteTextTemplates).where(and(eq(quoteTextTemplates.id, textId), isNull(quoteTextTemplates.deletedAt))); return x ? resolveTokens(x.body, tokens) : null }   // (REG-581)
   const [termsHtml, notesHtml] = await Promise.all([textOf(defaults.termsTemplateId), textOf(defaults.notesTemplateId)])
   const now = new Date()
-  const rows = presetRows(defaults.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: q.createdAt, propertyType: q.propertyType ?? lead.propertyType }), await fetchPaymentSplits())
+  /* (UAT round 2026-11-01, row 414) the split a new quote of this total would start on: a payment template's rule, else the template's own */
+  const splits = await fetchPaymentSplits()
+  const rows = presetRows(wantedSplit(splits, await quoteTotalsFor(quoteId), defaults.paymentPreset ?? 'default')?.id ?? defaults.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: q.createdAt, propertyType: q.propertyType ?? lead.propertyType }), splits)
   /* (REG-589) With the schedule locked to Owners and Admins, a designer's Apply defaults leaves the milestones as they are. */
   const [rules, [meRole]] = await Promise.all([fetchQuoteRules(), db.select({ role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
   const keepPayments = !changesPayments(meRole?.role, rules.paymentLock)
@@ -199,10 +220,20 @@ export async function applyTemplateDefaults(quoteId: string, templateId: string)
   const registered = q.issuingEntity ? ((await (await import('@/lib/templates/queries')).fetchBrand()).details.entities.find((e) => e.name === q.issuingEntity)?.gstRegistered ?? true) : studio.gstRegistered
   const patch = {
     validUntil: new Date(now.getTime() + defaults.validityDays * 86_400_000), gstEnabled: registered && defaults.gstEnabled, clientSignatureRequired: defaults.signatureRequired,
-    termsHtml: termsHtml ?? q.termsHtml, notesHtml: notesHtml ?? q.notesHtml, itemsColumns: columnsJson(defaults.columns) ?? q.itemsColumns,
+    termsHtml: termsHtml ?? q.termsHtml, notesHtml: notesHtml ?? q.notesHtml, itemsColumns: columnsJson(defaults.columns, defaults.tints) ?? q.itemsColumns,
     itemsView: seedGroups ? 'none' : q.itemsView, updatedAt: now,
   }
   await db.update(quotes).set(patch).where(eq(quotes.id, quoteId))
+  /* (UAT round 2026-11-01, wave C — item 1) the template offers two grades: the quote takes the studio's offer (its graded lines get their second
+     price — the Items actions' own switch, refused on a variation order or once the client chose); a quote with no graded line yet keeps the
+     offer for when one comes in, as a new quote does. Apply defaults never takes two grades away — the Items card's switch does, with its Undo. */
+  if (defaults.twoGrades && !q.gradesJson && q.kind !== 'variation') {
+    const { setQuoteGrades } = await import('@/app/quotes/items-actions')
+    const { GRADES_NONE_RULE } = await import('@/lib/quotes/grades')
+    const r = await setQuoteGrades(quoteId, { on: true })
+    if ('error' in r && r.error === GRADES_NONE_RULE) { const offer = await offerFromDefaults(defaults); if (offer) await db.update(quotes).set({ gradesJson: offer }).where(eq(quotes.id, quoteId)) }
+  }
+  const [after] = await db.select({ gradesJson: quotes.gradesJson, amountMinor: quotes.amountMinor, amount2Minor: quotes.amount2Minor }).from(quotes).where(eq(quotes.id, quoteId))
   const [payments, items] = await Promise.all([
     db.select().from(quotePayments).where(eq(quotePayments.quoteId, quoteId)).orderBy(quotePayments.position),
     db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)).orderBy(quoteItems.position, quoteItems.createdAt),
@@ -211,7 +242,19 @@ export async function applyTemplateDefaults(quoteId: string, templateId: string)
   /* (pending modules S41b-1) the lines go back to the editor as this member may see them */
   const { linesFor, sightOf } = await import('@/lib/quotes/cost-sight')
   const { fetchViewer } = await import('@/lib/leads/visibility')
-  return { updatedAt: now.getTime(), validUntil: patch.validUntil.getTime(), gstEnabled: patch.gstEnabled, signatureRequired: patch.clientSignatureRequired, termsHtml: patch.termsHtml, notesHtml: patch.notesHtml, itemsColumns: patch.itemsColumns, itemsView: patch.itemsView, payments, items: linesFor(items, sightOf(await fetchViewer())) }
+  return { updatedAt: now.getTime(), validUntil: patch.validUntil.getTime(), gstEnabled: patch.gstEnabled, signatureRequired: patch.clientSignatureRequired, termsHtml: patch.termsHtml, notesHtml: patch.notesHtml, itemsColumns: patch.itemsColumns, itemsView: patch.itemsView, payments, items: linesFor(items, sightOf(await fetchViewer())),
+    gradesJson: after?.gradesJson ?? null, amount2Minor: after?.amount2Minor ?? null, ...(after ? { amountMinor: after.amountMinor } : {}) }   // (wave C — item 1)
+}
+
+/**
+ * (UAT round 2026-11-01, wave C — item 1) What a template's *Offer two grades* gives a quote: the studio's names and graded trades as they are now
+ * (Settings › Quotes & pricing › Two grades) — none while the studio's rule is off or not whole, or the template doesn't offer them.
+ */
+async function offerFromDefaults(defaults: TemplateDefaults | null): Promise<string | null> {
+  if (!defaults?.twoGrades) return null
+  const [{ fetchTwoGrades }, g] = await Promise.all([import('@/lib/quotes/grades-server'), import('@/lib/quotes/grades')])
+  const rule = await fetchTwoGrades()
+  return rule.on && !g.twoGradesProblem(rule) ? g.gradesJson(g.quoteGradesOf(rule)) : null
 }
 
 /** (REG-538) ⋯ › Duplicate and Edit: a Draft copy of the quote — lines, schedule, files, settings, template — with its own number, titled "(copy)". */
@@ -226,10 +269,13 @@ export async function duplicateQuote(quoteId: string): Promise<string | Refusal>
     sentAt: null, approvedAt: null, dueAt: null, archivedAt: null, deletedAt: null, validUntil: q.validUntil && q.validUntil > now ? q.validUntil : validUntil(now),
     /* (parity §8.2 · E-10, REG-624) A copy is a new quote: version 1, no client confirmation, no approval on its record. */
     version: 1, confirmedAt: null, confirmedBy: null, signedAt: null, approvedBy: null, submittedAt: null, submittedBy: null, reviewNote: null, reviewedBy: null, reviewedAt: null, clientSentAt: null,
+    approverId: null, submitNote: null,   // (UAT round 2026-11-01, item 7) nobody was asked to approve the copy
     /* (pending modules S04) its own links and none of the original's client record: a new confirmation token, no view-only link (the copied
        token broke the unique index — S02's link made every Duplicate fail), never opened, no kept preparer, not signed, nothing asked or declined */
     confirmToken: newShareToken(), viewToken: null, viewTokenAt: null, viewTokenBy: null, clientViewedAt: null, clientLastViewedAt: null, clientViewCount: 0,
     preparedJson: null, gstRule: null /* (S44O — C3) a new quote follows today's GST rule */, draftBrief: null, signedAmountMinor: null, changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, confirmedVia: null, confirmedMarkedBy: null,
+    /* (UAT round 2026-11-01, wave C — item 1) the copy offers the same two grades, its client not yet choosing — its amounts are set below */
+    gradePick: null, gradePickedAt: null, gradePickedBy: null, gradeMarkedBy: null,
   })
   const [items, payments, files] = await Promise.all([
     db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)).orderBy(quoteItems.position, quoteItems.createdAt),
@@ -240,6 +286,8 @@ export async function duplicateQuote(quoteId: string): Promise<string | Refusal>
   if (items.length) await db.insert(quoteItems).values(items.map((i) => ({ ...i, id: ids.get(i.id)!, quoteId: id, parentId: i.parentId ? ids.get(i.parentId) ?? null : null, clientChoice: null, createdAt: now, updatedAt: now })))
   if (payments.length) await db.insert(quotePayments).values(payments.map((p) => ({ ...p, id: randomUUID(), quoteId: id, createdAt: now, updatedAt: now })))
   if (files.length) await db.insert(quoteFiles).values(files.map((f) => ({ ...f, quoteId: id, createdAt: now })))
+  /* (wave C — item 1) an original whose client chose a grade carried the chosen grade's amount: the copy counts the first again, both shown */
+  if (q.gradesJson) { const { quoteAmounts } = await import('@/lib/quotes/grades-server'); await db.update(quotes).set(quoteAmounts({ ...q, gradePick: null }, items)).where(eq(quotes.id, id)) }
   touch(q.leadId); revalidatePath('/quotes')
   return id
 }
@@ -267,7 +315,9 @@ export async function createQuoteFromUpload(leadId: string, templateId: string |
   const { fillUploadFromBook } = await import('@/lib/quotes/book-fill')
   const { fetchViewer } = await import('@/lib/leads/visibility')
   const matched = await fillUploadFromBook(id, await fetchViewer())
-  if (matched) { const [q] = await db.select({ leadId: quotes.leadId }).from(quotes).where(eq(quotes.id, id)); if (q) touch(q.leadId); revalidatePath(`/quotes/${id}`) }
+  /* (UAT round 2026-11-01, row 414) its lines came at once: a payment template's rule for its total takes over the schedule it started on */
+  const moved = await fitScheduleToRule(id, await sessionMemberId())
+  if (matched || moved) { const [q] = await db.select({ leadId: quotes.leadId }).from(quotes).where(eq(quotes.id, id)); if (q) touch(q.leadId); revalidatePath(`/quotes/${id}`) }
   return { id, matched }
 }
 
@@ -298,11 +348,14 @@ export async function setQuoteStatus(quoteId: string, status: QuoteStatus): Prom
   if (!q) return
   const [meRow] = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))
   /* (REG-590) With approval required, Approved is an approver's word: an Owner, an Admin or the studio's backup approver. */
-  if (status === 'Approved' && (await fetchQuoteApproval()) === 'required') { if (!(await isApprover(meRow?.id, meRow?.role))) throw new Error('only an approver marks a quote Approved') }
+  if (status === 'Approved' && (await fetchQuoteApproval()) === 'required') { if (!(await isApprover(meRow?.id, meRow?.role)) && !(q.status === 'Sent for Approval' && !!q.approverId && q.approverId === meRow?.id)) throw new Error('only an approver marks a quote Approved') }   // (UAT round 2026-11-01, item 7) or the member it was sent to
   /* (UX audit Q3) Nothing reaches the client's statuses before an approver's OK (lib/quotes/policy.ts `statusBlock`). */
   const approval = await fetchQuoteApproval(), approver = await isApprover(meRow?.id, meRow?.role)
   const blocked = statusBlock({ target: status, current: q.status, approval, approver })
   if (blocked) throw new Error(blocked)
+  /* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades is confirmed or signed only once a grade is chosen — `markQuoteStatus` records
+     the pick first (the studio's hand-recorded yes); a direct call without one is refused with the rule */
+  if ((status === 'Confirmed' || status === 'Signed') && q.kind !== 'variation' && (await import('@/lib/quotes/grades')).awaitsPick(q)) throw new Error((await import('@/lib/quotes/grades')).PICK_RULE)
   const now = new Date()
   const patch: Partial<typeof quotes.$inferInsert> = { status, updatedAt: now }
   /* (S44Q — row 334) an approver marking their Draft (or one waiting) as with the client approves it, stamped as their Send stamps it (REG-624) */
@@ -311,6 +364,7 @@ export async function setQuoteStatus(quoteId: string, status: QuoteStatus): Prom
   if (status === 'Approved' && !q.approvedAt) { patch.approvedAt = now; patch.approvedBy = meRow?.id ?? null }   // (REG-624) on the record as who approved
   if (status === 'Sent for Approval' && q.status !== 'Sent for Approval') { patch.submittedAt = now; patch.submittedBy = meRow?.id ?? null }
   if (status === 'Sent to Client' && !q.clientSentAt) patch.clientSentAt = now
+  if (status === 'Sent to Client') patch.linkSentAt = now   // (UAT round 2026-11-01, rows 514 · 515) marked sent another way: its link is the client's again
   if (status === 'Sent to Client' || status === 'Confirmed' || status === 'Signed') patch.visibility = 'Shared'   // (REG-625) the client has it
   if (status === 'Signed' && !q.signedAt) patch.signedAt = now   // (REG-626) signed by hand — the date the lists and the Won step read
   if (status === 'Signed' && q.status !== 'Signed') patch.signedAmountMinor = q.amountMinor   // (pending modules S03 — 1.0 froze it at signing) the contract's value
@@ -371,7 +425,7 @@ export async function archiveQuote(quoteId: string, restore = false): Promise<vo
  * gone. The archived quotes on a lead (or, with null, on every lead the member sees), newest first; Unarchive puts them back. Archive
  * asks no role, so neither does Unarchive; Who sees leads decides which rows show.
  */
-export type ArchivedQuoteRow = { id: string; number: string; title: string; leadId: string; leadName: string; status: string; amountMinor: number; archivedAt: number }
+export type ArchivedQuoteRow = { id: string; number: string; title: string; leadId: string; leadName: string; status: string; amountMinor: number; archivedAt: number; /** (wave C — item 1) "E1 S$68,176.23 · E0 S$70,863.08" while the client chooses */ amountWords?: string }
 export async function listArchivedQuotes(leadId: string | null, kind: 'quote' | 'variation' = 'quote'): Promise<ArchivedQuoteRow[]> {
   if (await offDesk()) return []   // (S45C) the editors' role rule (S44Z): Marketing reads nothing here
   const seen = await visibleLeadIds(await fetchViewer())
@@ -379,7 +433,7 @@ export async function listArchivedQuotes(leadId: string | null, kind: 'quote' | 
     .where(and(isNotNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt), eq(quotes.kind, kind), leadId ? eq(quotes.leadId, leadId) : undefined))   // (fix-G, G-11) a variation order is never in a quote list (REG-1000)
   return rows.filter((r) => !seen || seen.has(r.q.leadId)).map((r) => ({
     id: r.q.id, number: r.q.number, title: r.q.title, leadId: r.q.leadId, leadName: r.leadName, status: r.q.status, amountMinor: r.q.amountMinor,
-    archivedAt: r.q.archivedAt!.getTime(),
+    archivedAt: r.q.archivedAt!.getTime(), amountWords: figureWords(r.q, money2),   // (UAT round 2026-11-01, wave C — item 1)
   })).sort((a, b) => b.archivedAt - a.archivedAt)
 }
 export async function unarchiveQuotes(quoteIds: string[]): Promise<{ restored: number } | Refusal> {
@@ -438,7 +492,7 @@ export async function deleteQuotes(quoteIds: string[]): Promise<{ deleted: numbe
 }
 
 /* ── (REG-625, parity Q-27) Deleted Quotes: the list, Restore, Delete forever, Empty Trash ── */
-export type DeletedQuoteRow = { id: string; number: string; title: string; leadId: string; leadName: string; status: string; amountMinor: number; deletedAt: number; mine: boolean; heldBy: string | null }
+export type DeletedQuoteRow = { id: string; number: string; title: string; leadId: string; leadName: string; status: string; amountMinor: number; deletedAt: number; mine: boolean; heldBy: string | null; /** (wave C — item 1) both grades' figures while the client chooses */ amountWords?: string }
 /** The deleted quotes on a lead (or, with null, on every lead the member sees), newest deletion first. */
 export async function listDeletedQuotes(leadId: string | null, kind: 'quote' | 'variation' = 'quote'): Promise<DeletedQuoteRow[]> {
   if (await offDesk()) return []   // (S45C) the editors' role rule (S44Z): Marketing reads nothing here
@@ -449,7 +503,7 @@ export async function listDeletedQuotes(leadId: string | null, kind: 'quote' | '
   const held = await contractHolds(rows.map((r) => r.q.id))
   return rows.filter((r) => !seen || seen.has(r.q.leadId)).map((r) => ({
     id: r.q.id, number: r.q.number, title: r.q.title, leadId: r.q.leadId, leadName: r.leadName, status: r.q.status, amountMinor: r.q.amountMinor,
-    deletedAt: r.q.deletedAt!.getTime(), mine: canDeleteQuote(viewer, r.q), heldBy: held.get(r.q.id) ?? null,
+    deletedAt: r.q.deletedAt!.getTime(), mine: canDeleteQuote(viewer, r.q), heldBy: held.get(r.q.id) ?? null, amountWords: figureWords(r.q, money2),   // (wave C — item 1)
   })).sort((a, b) => b.deletedAt - a.deletedAt)
 }
 /** A contract raised from a quote reads it (its chips, its totals): while one is live, the quote cannot go for good. */

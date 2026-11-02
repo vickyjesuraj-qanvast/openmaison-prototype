@@ -1,5 +1,6 @@
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
 import { and, asc, desc, eq, inArray, isNotNull, isNull, like, ne } from 'drizzle-orm'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { db } from '@/lib/db'
 import { contracts, leadAssignees, leadEvents, leadFileRenders, leadFiles, leads, members, portalBellReads, projectPayments, projects, questions, quotes, renderShareLinks } from '@/lib/db/schema'
 import { sharedFileKind } from './file-kinds'   // (parity map, CP-099)
@@ -23,6 +24,8 @@ import { attachHomePayments } from '@/lib/projects/payments-portal'
 import { holdOf } from '@/lib/projects/hold'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'   // (pending modules S04)
 import { quoteHoldsSigning } from '@/lib/contracts/policy'   // (S42F — S42 B-01's sibling)
+import { decisionsByLead } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import { closureOf, confirmClosureOf } from '@/lib/quotes/confirm'
 import { fetchQuoteApproval } from '@/lib/settings/queries'
 
 /*
@@ -62,8 +65,13 @@ export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.
   /* (S42F — S42 B-01's sibling) the quotes the agreements out for signature name, whatever their status: one being revised holds its signing
      (`quoteHoldsSigning`, the signing link's own rule) — read here so What needs you and Before work starts never offer that link */
   const named = [...new Set(cs.filter((c) => c.status === 'Sent to Client' && c.fromQuoteId).map((c) => c.fromQuoteId!))]
-  const [namedQs, approval] = named.length ? await Promise.all([db.select({ id: quotes.id, status: quotes.status, version: quotes.version, deletedAt: quotes.deletedAt }).from(quotes).where(inArray(quotes.id, named)), fetchQuoteApproval()]) : [[], 'not-required' as const]
+  const [namedQs, approval] = named.length ? await Promise.all([db.select({ id: quotes.id, leadId: quotes.leadId, kind: quotes.kind, status: quotes.status, version: quotes.version, deletedAt: quotes.deletedAt, linkSentAt: quotes.linkSentAt, clientSentAt: quotes.clientSentAt }).from(quotes).where(inArray(quotes.id, named)), fetchQuoteApproval()]) : [[], 'not-required' as const]
   const holds = new Set(namedQs.filter((q) => !q.deletedAt && quoteHoldsSigning(q, approval === 'required')).map((q) => q.id))
+  /* (UAT round 2026-11-01, rows 514 · 515) the links another quote on the lead closed — its confirmation link (a quote still waiting), and the
+     signing links of the agreements naming it: What needs you and Before work starts never offer a closed link; the documents say it is closed */
+  const decided = await decisionsByLead(ids)
+  const quoteClosed = new Set(qs.filter((q) => confirmClosureOf(q, decided.get(q.leadId) ?? [])).map((q) => q.id))
+  const signClosed = new Set(namedQs.filter((q) => !q.deletedAt && closureOf(q, decided.get(q.leadId) ?? [])).map((q) => q.id))
   /* (parity map, CP-099) what each shown file is — its folders' names (nearest first) and whether the Visualizer made it */
   const shownIds = files.filter((f) => !!f.shownAt).map((f) => f.id)
   const [folders, renders] = shownIds.length ? await Promise.all([
@@ -93,8 +101,8 @@ export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.
       group: sharedFileKind({ name: f.name, kind: f.kind, render: rendered.has(f.id), folders: trail(f.parentId) }) }))   // (parity map, CP-099)
     out.set(l.leadId, {
       homeId: l.linkId, slug,
-      quotes: qs.filter((q) => q.leadId === l.leadId).map((q) => ({ id: q.id, confirmToken: q.confirmToken || q.id, number: q.number, title: q.title, status: q.status, amountMinor: q.amountMinor, sentAt: (q.clientSentAt ?? q.sentAt)?.getTime() ?? null, confirmedAt: q.confirmedAt?.getTime() ?? null, signedAt: q.signedAt?.getTime() ?? null, kind: q.kind, declinedAt: q.declinedAt?.getTime() ?? null })),
-      contracts: cs.filter((c) => c.leadId === l.leadId).map((c) => ({ id: c.id, title: c.title, status: c.status, bundleId: c.bundleId, fromQuoteId: c.fromQuoteId, signToken: c.signToken || c.id, expiresAt: c.signExpiresAt?.getTime() ?? null, sentAt: c.sentAt?.getTime() ?? null, signedAt: c.signedAt?.getTime() ?? null, held: c.status === 'Sent to Client' && !!c.fromQuoteId && holds.has(c.fromQuoteId), handover: c.purpose === 'handover', toRead: c.toRead })),   // (S44R, C9)
+      quotes: qs.filter((q) => q.leadId === l.leadId).map((q) => ({ id: q.id, confirmToken: q.confirmToken || q.id, number: q.number, title: q.title, status: q.status, amountMinor: q.amountMinor, sentAt: (q.clientSentAt ?? q.sentAt)?.getTime() ?? null, confirmedAt: q.confirmedAt?.getTime() ?? null, signedAt: q.signedAt?.getTime() ?? null, kind: q.kind, declinedAt: q.declinedAt?.getTime() ?? null, closed: quoteClosed.has(q.id), countersign: q.countersignedAt ? q.countersignedAt.getTime() : awaitsCountersign(q) ? 'waiting' : null, gradesJson: q.gradesJson, gradePick: q.gradePick, amount2Minor: q.amount2Minor })),   // (rows 514 · 515) · (rows 621 · 623) · (UAT round 2026-11-01, wave C — item 1) its two grades until the client chooses
+      contracts: cs.filter((c) => c.leadId === l.leadId).map((c) => ({ id: c.id, title: c.title, status: c.status, bundleId: c.bundleId, fromQuoteId: c.fromQuoteId, signToken: c.signToken || c.id, expiresAt: c.signExpiresAt?.getTime() ?? null, sentAt: c.sentAt?.getTime() ?? null, signedAt: c.signedAt?.getTime() ?? null, held: c.status === 'Sent to Client' && !!c.fromQuoteId && holds.has(c.fromQuoteId), closed: c.status === 'Sent to Client' && !!c.fromQuoteId && signClosed.has(c.fromQuoteId), handover: c.purpose === 'handover', toRead: c.toRead, countersign: c.countersignedAt ? c.countersignedAt.getTime() : awaitsCountersign(c) ? 'waiting' : null })),   // (rows 514 · 515) closed   // (S44R, C9)
       questions: { asked: asked.length, open: asked.filter((q) => !q.answeredBy).length, askedAt: myAsks.length ? myAsks[myAsks.length - 1]!.at.getTime() : null },
       designs, files: shown, lastOpenedAt: l.lastOpenedAt, now, filesTotal: own.length,
       schedule: sched.get(l.leadId) ?? null, updates: ups.get(l.leadId) ?? null,
@@ -148,16 +156,18 @@ export type PortalData = {
   now: number
 }
 
+/** (UAT round 2026-11-01, rows 621 · 623) after "Signed 12 Aug": the studio's countersign — next, or its day *(invented copy)* */
+const countersignWords = (cs: 'waiting' | number | null | undefined, dayOf: (ms: number | null) => string) => (cs === 'waiting' ? ' · the studio countersigns next' : typeof cs === 'number' ? ` · countersigned ${dayOf(cs)}` : '')
 const docsOf = (f: HomeFacts): PortalDocument[] => {
   const dayOf = (ms: number | null) => (ms ? clientDay(ms, f.now) : '')   // (fix-F, F-29) the client's one way to say a day
   const out: PortalDocument[] = []
   for (const c of f.contracts) {
-    out.push({ key: `c:${c.id}`, group: 'agreements', title: c.title, icon: 'contract', line: c.status === 'Signed' ? `Signed ${dayOf(c.signedAt)}` : c.toRead ? `Sent to you ${dayOf(c.sentAt)}` : `Sent for your signature ${dayOf(c.sentAt)}`,   /* (S44R, C9) a letter to keep */ href: c.bundleId && c.status === 'Sent to Client' ? `/sign/bundle/${c.bundleId}` : `/sign/${c.signToken}`, previewHref: `/contracts/${c.id}/preview` })
+    out.push({ key: `c:${c.id}`, group: 'agreements', title: c.title, icon: 'contract', line: c.status === 'Signed' ? `Signed ${dayOf(c.signedAt)}${countersignWords(c.countersign, dayOf)}` : c.closed ? 'This link has been closed' : c.toRead ? `Sent to you ${dayOf(c.sentAt)}` : `Sent for your signature ${dayOf(c.sentAt)}`,   /* (S44R, C9) a letter to keep */ href: c.bundleId && c.status === 'Sent to Client' ? `/sign/bundle/${c.bundleId}` : `/sign/${c.signToken}`, previewHref: `/contracts/${c.id}/preview` })
   }
   for (const q of f.quotes) {
     const viaContract = f.contracts.find((c) => c.fromQuoteId === q.id)
     /* (Projects round 6) a variation order says so */
-    out.push({ key: `q:${q.id}`, group: q.kind === 'variation' ? 'variations' : 'quotes', title: `${q.kind === 'variation' ? 'Variation order' : 'Quote'} ${q.number} · ${q.title}`, icon: 'request_quote', line: q.status === 'Signed' ? `Signed ${dayOf(q.signedAt)}` : q.status === 'Confirmed' ? `Confirmed ${dayOf(q.confirmedAt)}` : q.declinedAt ? `You declined it ${dayOf(q.declinedAt)}` : `Sent ${dayOf(q.sentAt)}`, href: viaContract ? `/sign/${viaContract.signToken}/quote` : confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview` })
+    out.push({ key: `q:${q.id}`, group: q.kind === 'variation' ? 'variations' : 'quotes', title: `${q.kind === 'variation' ? 'Variation order' : 'Quote'} ${q.number} · ${q.title}`, icon: 'request_quote', line: q.status === 'Signed' ? `Signed ${dayOf(q.signedAt)}${countersignWords(q.countersign, dayOf)}` : q.status === 'Confirmed' ? `Confirmed ${dayOf(q.confirmedAt)}${countersignWords(q.countersign, dayOf)}` : q.declinedAt ? `You declined it ${dayOf(q.declinedAt)}` : q.closed ? 'This link has been closed' : `Sent ${dayOf(q.sentAt)}`, href: viaContract ? `/sign/${viaContract.signToken}/quote` : confirmPath(confirmKeyOf({ id: q.id, confirmToken: q.confirmToken })), previewHref: `/quotes/${q.id}/preview` })
   }
   return out
 }

@@ -18,6 +18,7 @@ import { displayDate, phoneDigits, phoneLocal } from '@/lib/format'
 import { ScreenBar } from './screen-bar'
 import { QuoteDocument, type Reading } from './document'
 import styles from './quote-screen.module.css'
+import { revName, usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
 /** The Quote screen's ⋮: the desk kebab's actions plus the ones the desk keeps on its cards (the template's). */
 export type ScreenMenuAction = HeaderMenuAction | 'changeTemplate' | 'editTemplate' | 'requestChanges'
@@ -49,7 +50,7 @@ export type ScreenFolds = {
  */
 export function QuoteScreen({
   number, title, version, status, variation, client, statusSlot, templateName, contract, amountText, lineCount, validUntil, gst,
-  next, onPrimary, primarySlot, onEdit, onBack, backLabel, onMenu, menu, reading, onAsPrinted, folds, onComments, totalMinor, inert = false,
+  next, onPrimary, primarySlot, onEdit, onBack, backLabel, onMenu, menu, reading, onAsPrinted, folds, onComments, totalMinor, inert = false, total2Minor,
 }: {
   number: string; title: string; version: number; status: string
   variation: { projectName: string } | null
@@ -77,6 +78,8 @@ export function QuoteScreen({
   folds: ScreenFolds
   onComments: () => void
   totalMinor: number
+  /** (UAT round 2026-11-01, wave C — item 1) the second grade's total while two grades are offered — the hero and the document read both */
+  total2Minor?: number
   /** While the section list or a section screen covers it (P-02). */
   inert?: boolean
 }) {
@@ -134,10 +137,10 @@ export function QuoteScreen({
         <section className={styles.hero} aria-label="Quote summary" data-testid="quote-hero">
           <div className={styles.heroTop}>
             {statusSlot}
-            <span className={styles.heroMeta}>v{version} · {templateName ?? 'Studio default'}</span>
+            <span className={styles.heroMeta}>{usesRNames(number, version) ? revName(version, true) : `v${version}`} · {templateName ?? 'Studio default'}</span>   {/* (UAT round 2026-11-01, wave A — item 5) R2 where the number carries it */}
             {variation ? <MetaChip icon="request_quote" color="yellow">Variation order</MetaChip> : null}
           </div>
-          <div className={styles.amount} data-testid="quote-amount">{amountText}</div>
+          <div className={styles.amount} data-testid="quote-amount" data-grades={typeof total2Minor === 'number' ? '' : undefined}>{amountText}</div>
           <div className={styles.heroLine}>{meta}</div>
           <div className={styles.client}>
             <span className={styles.avatar} aria-hidden>{initials}</span>
@@ -172,7 +175,7 @@ export function QuoteScreen({
             </Tooltip>
           ) : null}
         </section>
-        <QuoteDocument reading={reading} totalMinor={totalMinor} lineCount={lineCount} onAsPrinted={onAsPrinted} />
+        <QuoteDocument reading={reading} totalMinor={totalMinor} lineCount={lineCount} onAsPrinted={onAsPrinted} total2Minor={total2Minor} />
         {/* the rest of the record, folded: it reads here; Edit changes it */}
         <div className={styles.folds} data-testid="quote-folds">
           {folds.payments ? (

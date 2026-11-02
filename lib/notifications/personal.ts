@@ -38,7 +38,7 @@ export function parseMuted(v: unknown, known: readonly string[]): EventKey[] {
  * the AI tools stopped, a message that couldn't go.
  */
 export const URGENT_EVENTS: ReadonlySet<EventKey> = new Set<EventKey>([
-  'new_lead', 'quote_signed', 'contract_sent', 'quote_confirmed', 'quote_change_asked', 'quote_approval',
+  'new_lead', 'quote_signed', 'contract_sent', 'quote_confirmed', 'quote_change_asked', 'quote_approval', 'payment_change_asked', 'countersign_due', 'grade_chosen',
   'variation_approved', 'variation_declined', 'invoice_sent', 'payment_overdue', 'invoice_review', 'po_review', 'bill_review', 'po_answered', 'xero_failed',
   'stage_changes', 'choice_made', 'choice_declined', 'update_review', 'handover_review', 'schedule_ask',
   'task_assigned', 'task_due', 'task_due_soon', 'ticket_raised', 'ticket_client', 'ticket_assigned', 'ticket_escalated', 'chat_message', 'floor_plan_confirmed',
@@ -73,6 +73,9 @@ export const EVENT_PLACE: Record<EventKey, { area: NoticeArea; audience: Audienc
   quote_approval: A('quotes', 'approvers'), quote_approved: A('quotes', 'team'), quote_changes: A('quotes', 'team'), quote_confirmed: A('quotes', 'team'),
   quote_change_asked: A('quotes', 'team'), contract_sent: A('quotes', 'team'), quote_signed: A('quotes', 'team'),
   price_book_proposed: A('quotes', 'runners'), price_book_answered: A('quotes', 'team'),
+  payment_change_asked: A('quotes', 'runners'), payment_change_answered: A('quotes', 'team'),   // (UAT round 2026-11-01, rows 554 · 642)
+  countersign_due: A('quotes', 'team'),   // (UAT round 2026-11-01, rows 621 · 623) the preparer, or Owners and Admins
+  grade_chosen: A('quotes', 'team'),   // (UAT round 2026-11-01, wave C — item 1) the lead's members and whoever made the quote
   task_due: A('tasks', 'anyone'), task_assigned: A('tasks', 'anyone'), task_due_soon: A('tasks', 'anyone'), task_comment: A('tasks', 'anyone'), file_comment: A('tasks', 'team'),
   project_created: A('projects', 'team'), update_review: A('projects', 'reviewers'), update_approved: A('projects', 'team'), update_sent_back: A('projects', 'team'),
   update_published: A('projects', 'team'), milestone_due: A('projects', 'team'), milestone_late: A('projects', 'team'),

@@ -4,13 +4,15 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, eq, gte, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { leadEvents, members, notifications, projects, quoteItems, quotePayments, quoteVersions, quotes, leads } from '@/lib/db/schema'
+import { leadAssignees, leadEvents, members, notifications, projects, quoteItems, quotePayments, quoteVersions, quotes, leads } from '@/lib/db/schema'
+import { approvalRoute, approverIdOf, choiceBlock, defaultChoice, firstOf, mayApprove, PICK_RULE, type ApprovalChoice, type ApprovalRoute } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
-import { PROPERTY_TYPES } from '@/lib/leads/enums'
+import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { revalidateLead } from '@/lib/leads/queries'
 import { quoteStatuses, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { parseSections, serializeSections, type QuoteSectionState } from '@/lib/quotes/sections'
-import { fetchQuoteApproval, fetchQuoteRules, isApprover } from '@/lib/settings/queries'
+import { fetchNumbering, fetchQuoteApproval, fetchQuoteRules, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { changesPayments, revisionNumber } from '@/lib/settings/types'   // (UAT round 2026-11-01, rows 522 · 554)
 import { notify } from '@/lib/notifications/emit'
 import { leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { approverIds } from '@/lib/notifications/approvers'
@@ -33,6 +35,11 @@ import { quoteByConfirmKey } from '@/lib/quotes/client-quote'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 import type { Refusal } from '@/lib/company/template-rules'
+import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515) one decided quote per lead
+import { LINK_CLOSED_RULE } from '@/lib/quotes/confirm'
+import { awaitsPick, choseWords, gradesOf, PICK_RULE as GRADE_PICK_RULE } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
+import { gradeOf, pickAskOf, pickWasOf, recordGradePick, restoreGradePick, type PickAsk, type PickWas } from '@/lib/quotes/grade-pick-server'
+import { quoteAmounts, settleGrades } from '@/lib/quotes/grades-server'
 
 /* Quote editor (1271:40301). Autosave writes land here; the editor keeps its own state, so nothing here refreshes the
    route — the lead's pages are revalidated because the Quotes tab, the Overview card and Activity print these fields. */
@@ -68,6 +75,21 @@ async function whoAmI(): Promise<{ id: string | null; name: string; role: string
   const [m] = await db.select({ id: members.id, name: members.name, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))
   return { id: m?.id ?? null, name: m?.name ?? 'The studio', role: m?.role ?? null, approver: await isApprover(m?.id, m?.role) }
 }
+/** (UAT round 2026-11-01, item 7) Who approves this sender's quote, by the studio's rule (Settings › Quotes & pricing › Who approves) and the
+    lead's members as they stand — the dialog's own route, read again on the server. */
+async function routeOf(leadId: string, senderId: string | null): Promise<ApprovalRoute> {
+  const { approver } = await fetchQuoteRules()
+  if (approver !== 'lead') return { kind: 'studio' }
+  const [onLead, team] = await Promise.all([
+    db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId)),
+    db.select({ id: members.id, name: members.name, role: members.role, isActive: members.isActive }).from(members),
+  ])
+  return approvalRoute({ mode: 'lead', senderId, leadMemberIds: onLead.map((a) => a.memberId), members: team })
+}
+/** (item 7) A member's name by id — the refusals and the bell name who it was sent to. */
+const memberName = async (id: string | null | undefined) => (id ? (await db.select({ name: members.name }).from(members).where(eq(members.id, id)))[0]?.name ?? null : null)
+/** (item 7) The approval refusal in the rule's words: a quote sent to a member names them. */
+const approverRule = (named: string | null) => (named ? `It was sent to ${named}, so only ${firstOf(named)}, an Owner or an Admin approves it` : APPROVER_RULE)
 /**
  * (Bug fix, REG-1066 — F-07 · REG-1022) A variation order's approval moves the contract, so a status menu may only move it into or out of
  * approved by the rule *Mark as approved by the client* keeps (`markVariationApproved`): an Owner or an Admin, on a project that is not
@@ -124,7 +146,7 @@ export async function saveQuoteGeneral(quoteId: string, patch: GeneralPatch): Pr
   if (patch.nric !== undefined) set.nric = clean(patch.nric, 20)
   if (patch.customerId !== undefined) set.customerId = clean(patch.customerId, 60)
   if (patch.propertyType !== undefined) {
-    if (patch.propertyType !== '' && !(PROPERTY_TYPES as readonly string[]).includes(patch.propertyType)) throw new Error(`Unknown property type: ${patch.propertyType}`)
+    if (patch.propertyType !== '' && !isKnownPropertyType((await fetchPropertyTypes()).types, patch.propertyType, q.propertyType)) throw new Error(`Unknown property type: ${patch.propertyType}`)   // (UAT round 2026-11-02, row 655) the studio's own list, the quote's own kept
     set.propertyType = patch.propertyType || null
   }
   if (patch.siteAddress !== undefined) set.siteAddress = clean(patch.siteAddress, 300)
@@ -152,7 +174,8 @@ export async function saveQuoteSections(quoteId: string, sections: QuoteSectionS
  * Draft → Sent for Approval → Approved → Sent to Client → Signed, or Draft → Sent to Client → Signed). Only a Draft or an
  * Approved quote has somewhere to be sent; anything else is returned unchanged. The first send stamps Sent.
  */
-export async function sendQuote(quoteId: string): Promise<{ status: QuoteStatus; sentAt: number | null; updatedAt: number; /** (UX audit Q1) the Move stage link, when the lead is before Quote Sent */ moveTo?: string | null } | Refusal> {
+export async function sendQuote(quoteId: string, ask?: { /** (UAT round 2026-11-01, item 7) who approves it — the Send for approval dialog's pick */ choice?: ApprovalChoice | null; /** the sender's note to them */ note?: string | null }): Promise<{ status: QuoteStatus; sentAt: number | null; updatedAt: number; /** (UX audit Q1) the Move stage link, when the lead is before Quote Sent */ moveTo?: string | null
+  /** (item 7) who it went to for approval — null = the studio's approvers; `alone` = the sender approved it themselves, alone on the lead */ approver?: { id: string | null; name: string | null; alone: boolean } } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
@@ -166,15 +189,40 @@ export async function sendQuote(quoteId: string): Promise<{ status: QuoteStatus;
   /* (REG-624, parity Q-23) An approver's own send is the approval — 1.0's rule, and template approval's ("publishing is the approval"):
      the quote goes past Sent for Approval straight to the client, approved by them. */
   if (next === 'Sent for Approval' && me.approver) { next = 'Sent to Client'; set.approvedAt = q.approvedAt ?? now; set.approvedBy = me.id }
+  /* (UAT round 2026-11-01, item 7 — rows 618 · 651, Q-B5) Who approves it: the studio's rule and the lead's members, read again here — the
+     dialog's pick holds only if the route still offers it. Alone on the lead, "Approve it myself" approves it now, on the record as theirs and
+     alone (`approver_id` = the sender); everything else waits at Sent for Approval for the member named, or for the studio's approvers. */
+  let approverId: string | null = null
+  let alone = false
+  if (next === 'Sent for Approval') {
+    const route = await routeOf(q.leadId, me.id)
+    const choice: ApprovalChoice = ask?.choice ?? defaultChoice(route)
+    if (route.kind === 'pick' && !ask?.choice) return { error: PICK_RULE }
+    const block = choiceBlock(route, choice)
+    if (block) return { error: block }
+    approverId = approverIdOf(choice, me.id)
+    alone = choice.to === 'self'
+    set.approverId = approverId
+    set.submitNote = alone ? null : (clean(ask?.note ?? undefined, 300) ?? '').trim() || null
+    if (alone) { next = 'Approved'; set.approvedAt = now; set.approvedBy = me.id }
+  }
   set.status = next
   if (!q.sentAt) set.sentAt = now
   if (next === 'Sent to Client' && !q.clientSentAt) set.clientSentAt = now
+  if (next === 'Sent to Client') set.linkSentAt = now   // (UAT round 2026-11-01, rows 514 · 515) a send opens its client link again
   if (next === 'Sent to Client') set.visibility = 'Shared'   /* (REG-625, parity §8.2 · E-124) the client has it: the lists read Shared, not Private */
-  if (next === 'Sent for Approval') { set.submittedAt = now; set.submittedBy = me.id }   /* the approver's last note stays on the record; the editor shows it only while it is newer than the last send */
+  if (next === 'Sent for Approval' || alone) { set.submittedAt = now; set.submittedBy = me.id }   /* the approver's last note stays on the record; the editor shows it only while it is newer than the last send */
   await db.update(quotes).set(set).where(eq(quotes.id, quoteId))
-  if (next === 'Sent for Approval') { const l = await leadName(q.leadId); await notify('quote_approval', await approverIds(), { title: `Quote ${q.number} needs your approval`, body: l ? `For ${l}` : null, href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id }) }   /* (REG-604) */
+  const named = approverId && !alone ? await memberName(approverId) : null
+  if (next === 'Sent for Approval') {
+    const l = await leadName(q.leadId)
+    const note = set.submitNote ? ` — “${set.submitNote}”` : ''
+    /* (REG-604) the studio's approvers, or (item 7) the member it was sent to alone — Owners and Admins still see it waiting on its lists */
+    await notify('quote_approval', approverId ? [approverId] : await approverIds(), { title: `Quote ${q.number} needs your approval`, body: l ? `For ${l}${note}` : (note.slice(3) || null), href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })
+  }
   touch(q.leadId, quoteId)
-  return { status: next, sentAt: (set.sentAt ?? q.sentAt ?? null)?.getTime() ?? null, updatedAt: now.getTime(), moveTo: await moveOffer(q.leadId, quoteId, next) }
+  return { status: next, sentAt: (set.sentAt ?? q.sentAt ?? null)?.getTime() ?? null, updatedAt: now.getTime(), moveTo: await moveOffer(q.leadId, quoteId, next),
+    ...(current === 'Draft' && (next === 'Sent for Approval' || alone) ? { approver: { id: approverId, name: alone ? me.name : named, alone } } : {}) }
 }
 
 /**
@@ -187,8 +235,9 @@ export async function approveQuote(quoteId: string): Promise<{ status: QuoteStat
   if (!q) return { error: GONE_RULE }
   const me = await whoAmI()
   /* (S44Q — row 334) a refusal says its rule — it read "Couldn't approve the quote — please try again" */
-  if (!me.approver) return { error: APPROVER_RULE }
-  if (q.status !== 'Sent for Approval') return { error: notWaiting(q.status) }
+  if (q.status !== 'Sent for Approval') return { error: me.approver || q.approverId === me.id ? notWaiting(q.status) : APPROVER_RULE }
+  /* (UAT round 2026-11-01, item 7) the member it was sent to approves it too — and every Owner, Admin and the backup approver, as always */
+  if (!mayApprove({ id: me.id, approver: me.approver }, q)) return { error: approverRule(await memberName(q.approverId)) }
   const now = new Date()
   await db.update(quotes).set({ status: 'Approved', approvedAt: now, approvedBy: me.id, updatedAt: now }).where(eq(quotes.id, quoteId))
   const l = await leadName(q.leadId)
@@ -206,8 +255,9 @@ export async function requestQuoteChanges(quoteId: string, note: string): Promis
   const q = await load(quoteId)
   if (!q) return { error: GONE_RULE }
   const me = await whoAmI()
-  if (!me.approver) return { error: 'Only an Owner, an Admin or the backup approver sends a quote back' }   // (S44Q — row 334) the rule, said
   if (q.status !== 'Sent for Approval') return { error: notWaiting(q.status) }
+  /* (S44Q — row 334) the rule, said · (UAT round 2026-11-01, item 7) the member it was sent to sends it back too */
+  if (!mayApprove({ id: me.id, approver: me.approver }, q)) { const named = await memberName(q.approverId); return { error: named ? `It was sent to ${named}, so only ${firstOf(named)}, an Owner or an Admin sends it back` : 'Only an Owner, an Admin or the backup approver sends a quote back' } }
   const text = (clean(note, 300) ?? '').trim()
   if (!text) return { error: 'Say what to change — the note goes to whoever sent it' }
   const now = new Date()
@@ -246,9 +296,18 @@ export async function reviseQuote(quoteId: string, note?: string): Promise<{ ver
   const now = new Date()
   const versionId = randomUUID()
   await db.insert(quoteVersions).values({ id: versionId, quoteId, version: q.version, snapshotJson: JSON.stringify({ quote: q, items, payments }), note: clean(note, 200) ?? null, createdBy: me[0]?.id ?? null, createdAt: now })
+  /* (UAT round 2026-11-01, row 522 — Style ID's "SQ/RES/2506016R6"; 1.0's revise route) the new version carries the studio's revision mark on its
+     number (R1 = the second version); the kept version keeps the number it had. No mark set: the number stays, as it always has. */
+  const number = revisionNumber(q.number, q.version + 1, (await fetchNumbering()).revision)
   /* (parity §8.2 · E-100, REG-624) The new version starts clean: the client's confirmation, the approval and its notes belong to the kept one. */
-  await db.update(quotes).set({ version: q.version + 1, status: 'Draft', visibility: 'Private', sentAt: null, approvedAt: null, approvedBy: null, submittedAt: null, submittedBy: null, reviewNote: null, reviewedBy: null, reviewedAt: null, clientSentAt: null, confirmedAt: null, confirmedBy: null, confirmedVia: null, confirmedMarkedBy: null, signedAt: null, revisedAt: now, updatedAt: now, changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, preparedJson: null }).where(eq(quotes.id, quoteId))   // (pending modules S04) the next send keeps its preparer afresh · (S44F — NB-04) and its confirmation's how
+  await db.update(quotes).set({ number, version: q.version + 1, status: 'Draft', visibility: 'Private', sentAt: null, approvedAt: null, approvedBy: null, submittedAt: null, submittedBy: null, approverId: null, submitNote: null, reviewNote: null, reviewedBy: null, reviewedAt: null, clientSentAt: null, confirmedAt: null, confirmedBy: null, confirmedVia: null, confirmedMarkedBy: null, signedAt: null, revisedAt: now, updatedAt: now, changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, preparedJson: null, countersignDueAt: null, countersignedBy: null, countersignedAt: null }).where(eq(quotes.id, quoteId))   /* (UAT round 2026-11-01, rows 621 · 623) the countersign belongs to the kept version */   // (pending modules S04) the next send keeps its preparer afresh · (S44F — NB-04) and its confirmation's how
   await db.update(quoteItems).set({ clientChoice: null }).where(eq(quoteItems.quoteId, quoteId))   /* (REG-626) the client's optional picks answered the kept version */
+  /* (UAT round 2026-11-01, wave C — item 1) the client's grade answered the kept version too: the new one offers both again until they choose —
+     its amount the first grade's, its second total beside it (the project's contract stays what was signed: `signed_amount_minor`) */
+  if (q.gradePick != null) await restoreGradePick(quoteId, null)
+  /* (UAT round 2026-11-01, wave B — item 2) the new version is a Draft: its lines linked to the home's areas take the figures the areas give now —
+     "a quote the client already has keeps its figures until you revise it, and the revision then marks the quantity change" */
+  await (await import('@/lib/areas/queries')).followDrafts(q.leadId)
   touch(q.leadId, quoteId); revalidatePath(`/quotes/${quoteId}/preview`)
   if (!voApproved || !q.projectId) return { version: q.version + 1, updatedAt: now.getTime() }
   const raisedAt = Date.now()
@@ -285,12 +344,15 @@ export async function undoReviseQuote(undo: ReviseUndo): Promise<{ ok: true } | 
   const d = (x: unknown) => (typeof x === 'string' || typeof x === 'number' ? new Date(x) : null)
   const str = (x: unknown) => (typeof x === 'string' ? x : null)
   await db.update(quotes).set({
-    version: v.version, status: str(kept.status) ?? 'Confirmed', visibility: str(kept.visibility) ?? 'Shared', sentAt: d(kept.sentAt), approvedAt: d(kept.approvedAt), approvedBy: str(kept.approvedBy),
+    version: v.version, number: str(kept.number) ?? q.number,   // (UAT round 2026-11-01, row 522) the kept version's own number back
+    status: str(kept.status) ?? 'Confirmed', visibility: str(kept.visibility) ?? 'Shared', sentAt: d(kept.sentAt), approvedAt: d(kept.approvedAt), approvedBy: str(kept.approvedBy),
     submittedAt: d(kept.submittedAt), submittedBy: str(kept.submittedBy), clientSentAt: d(kept.clientSentAt), confirmedAt: d(kept.confirmedAt), confirmedBy: str(kept.confirmedBy),
     confirmedVia: str(kept.confirmedVia), confirmedMarkedBy: str(kept.confirmedMarkedBy),   // (S44F — NB-04) how it was approved, as kept
     revisedAt: d(kept.revisedAt), updatedAt: new Date(), preparedJson: str(kept.preparedJson),   // (pending modules S04) the preparer it went out with
     gstRule: str(kept.gstRule) ?? q.gstRule,   // (S44O — C3) and its GST rounding
+    countersignDueAt: d(kept.countersignDueAt), countersignedBy: str(kept.countersignedBy), countersignedAt: d(kept.countersignedAt),   // (UAT round 2026-11-01, rows 621 · 623) its countersign, as kept
   }).where(eq(quotes.id, q.id))
+  if (typeof kept.gradePick === 'number') await restoreGradePick(q.id, { pick: kept.gradePick, at: d(kept.gradePickedAt)?.getTime() ?? null, by: str(kept.gradePickedBy), markedBy: str(kept.gradeMarkedBy) })   // (wave C — item 1) its client's grade, as kept
   await syncPreparedSnapshot(q.id)
   await db.delete(quoteVersions).where(eq(quoteVersions.id, v.id))
   await restoreAmounts(q.projectId, Array.isArray(undo.amounts) ? undo.amounts : [])
@@ -315,11 +377,12 @@ export async function sendQuoteForConfirmation(quoteId: string): Promise<{ statu
   const me = await whoAmI()
   /* (REG-624, parity Q-23) An approver's own quote needs no one else's approval: from a Draft it goes to the client, approved by them. */
   const selfApproves = current === 'Draft' && approval === 'required' && me.approver
+  /* (UAT round 2026-11-01, rows 514 · 515) every send stamps `link_sent_at` (below): a link closed because another quote was confirmed or signed opens again */
   /* (S44Q — row 334) a refusal says its rule — it read "Couldn't send the quote — please try again" */
   if (!(current === 'Approved' || current === 'Sent to Client' || (current === 'Draft' && approval !== 'required') || selfApproves)) return { error: current === 'Draft' || current === 'Sent for Approval' ? 'It needs an approver’s OK first — send it for approval' : `It is ${current} — there is nothing to send for confirmation` }
   const now = new Date()
   const sentAt = q.sentAt ?? now
-  await db.update(quotes).set({ status: 'Sent to Client', sentAt, clientSentAt: q.clientSentAt ?? now, visibility: 'Shared', ...(selfApproves ? { approvedAt: q.approvedAt ?? now, approvedBy: me.id } : {}), changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, updatedAt: now }).where(eq(quotes.id, quoteId))   // (fix-D, D-33) sent again answers an ask
+  await db.update(quotes).set({ status: 'Sent to Client', sentAt, clientSentAt: q.clientSentAt ?? now, linkSentAt: now, visibility: 'Shared', ...(selfApproves ? { approvedAt: q.approvedAt ?? now, approvedBy: me.id } : {}), changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, updatedAt: now }).where(eq(quotes.id, quoteId))   // (fix-D, D-33) sent again answers an ask
   await syncPreparedSnapshot(quoteId)   // (pending modules S04) the paper keeps its preparer as it goes out
   await tellToAnswer({ kind: 'quote', id: quoteId })   // (gaps build H, H-Q17) a quote or a variation order out for the client's answer
   touch(q.leadId, quoteId); revalidateConfirm(q)
@@ -331,7 +394,7 @@ export async function sendQuoteForConfirmation(quoteId: string): Promise<{ statu
  * (REG-626, parity §8.2 · E-110) Only a quote the studio has sent (or approved for the client) is confirmed — a draft's link says it is still
  * being prepared. (Q-32) With it, the client's answer on every optional line: the ones ticked are wanted, the others skipped.
  */
-export async function confirmQuoteOnline(token: string, name: string, picks: string[] = []): Promise<{ confirmedAt: number; by: string }> {
+export async function confirmQuoteOnline(token: string, name: string, picks: string[] = [], /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, on a quote offering two */ grade?: number | null): Promise<{ confirmedAt: number; by: string } | { error: string }> {
   /* (pending modules S04) a public endpoint keyed by the link's token, never the quote's id */
   const q = await byConfirmKey(token)
   if (!q) throw new Error('quote not found')
@@ -339,8 +402,14 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
   if (q.status === 'Confirmed' || q.status === 'Signed') return { confirmedAt: (q.confirmedAt ?? new Date()).getTime(), by: q.confirmedBy ?? name }
   if (q.status !== 'Approved' && q.status !== 'Sent to Client') throw new Error('not sent yet')
   if (q.kind === 'variation' && q.declinedAt) throw new Error('declined')   // (gaps build D, item 2) a declined order waits for its new version
+  if (await confirmClosure(q.id)) throw new Error(LINK_CLOSED_RULE)   // (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was decided since — one choice per lead
   const who = (clean(name, 80) ?? '').trim()
   if (!who) throw new Error('name')
+  /* (UAT round 2026-11-01, wave C — item 1, his answer: "the pick is required when a quote offers two grades") a quote offering two grades is
+     confirmed with the grade the client chose — never without one */
+  const offers = q.kind !== 'variation' && awaitsPick(q)
+  const pick = offers ? gradeOf(grade) : null
+  if (offers && !pick) return { error: GRADE_PICK_RULE }
   const now = new Date()
   /* (S44Q — triage §12.2 · row 357) The client answers only the optional works the page offered them to pick: the ones it lists (not hidden from
      the client, not out of the quote), while the quote's client view prints optional works and Settings lets the client pick. Nothing offered,
@@ -351,10 +420,15 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
   const wanted = new Set((Array.isArray(picks) ? picks : []).filter((id) => optional.some((o) => o.id === id)))
   await db.update(quotes).set({ status: 'Confirmed', confirmedAt: now, confirmedBy: who, confirmedVia: 'link', confirmedMarkedBy: null, sentAt: q.sentAt ?? now, clientSentAt: q.clientSentAt ?? now, visibility: 'Shared', updatedAt: now }).where(eq(quotes.id, quoteId))   // (S44F — NB-04) on its link, by the client
   for (const o of optional) await db.update(quoteItems).set({ clientChoice: wanted.has(o.id) ? 'want' : 'skip', updatedAt: now }).where(eq(quoteItems.id, o.id))
+  /* (wave C — item 1) the pick becomes the quote: its amount the chosen grade's from now on (the confirmation's own notice says what was chosen) */
+  const chose = pick ? await recordGradePick(quoteId, pick, { by: who, markedBy: null, at: now, tell: false }) : null
   await syncPreparedSnapshot(quoteId)   // (S04) confirmed without a send on the record — the paper keeps its preparer now
+  await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) the studio's countersign waits, when it signs after
   await closeQuoteFollowUps(quoteId)   // (the Dashboard redesigned, P-14) the client said yes: the due date's follow-up is done
   const picked = optional.filter((o) => wanted.has(o.id)).map((o) => o.name)
-  const body = optional.length ? `${picked.length ? `Wants ${picked.length} of ${optional.length} optional works — ${picked.join(', ')}` : `Passed on the ${optional.length} optional ${optional.length === 1 ? 'work' : 'works'}`}. Next: add the T&Cs and send for signature` : 'Next: add the T&Cs and send for signature'
+  const g = gradesOf(q)
+  const choseLine = pick && g && chose ? `${choseWords(who.split(/\s+/)[0] ?? who, g, pick)} · ${money2(chose.amountMinor)} with GST. ` : ''   // (wave C — item 1) "Vivien chose E0 board"
+  const body = choseLine + (optional.length ? `${picked.length ? `Wants ${picked.length} of ${optional.length} optional works — ${picked.join(', ')}` : `Passed on the ${optional.length} optional ${optional.length === 1 ? 'work' : 'works'}`}. Next: add the T&Cs and send for signature` : 'Next: add the T&Cs and send for signature')
   /* (UX audit Q1, the confirmation's bell line) A confirmation on a lead still before Quote Sent opens the Move stage window at Quote Sent with this
      quote picked — the pipeline catches up first, then the quote goes for signature. */
   const moveTo = await moveOffer(q.leadId, quoteId, 'Confirmed')
@@ -370,7 +444,7 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
  * replace the Draft's own (1.0's restore, which could not complete). Only a Draft takes one back — a quote the client has is revised
  * first — and the kept version stays in the history as it was. The quote's number, status, dates, client details and template stay.
  */
-export async function restoreQuoteVersion(quoteId: string, version: number): Promise<{ updatedAt: number; amountMinor: number } | Refusal> {
+export async function restoreQuoteVersion(quoteId: string, version: number): Promise<{ updatedAt: number; amountMinor: number; /** (UAT rows 554 · 642) the lock kept the schedule */ paymentsKept?: boolean } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
@@ -382,20 +456,30 @@ export async function restoreQuoteVersion(quoteId: string, version: number): Pro
   const k = snap.quote
   const pricing = { additionalDiscountMode: k.additionalDiscountMode === 'amount' ? 'amount' : 'pct', additionalDiscountValue: Number(k.additionalDiscountValue) || 0, gstEnabled: k.gstEnabled !== false, discountsJson: k.discountsJson ?? null }
   const totals = quoteTotals(snap.items, { ...pricing, discounts: parseDiscounts(pricing.discountsJson), gstRule: q.gstRule })   // (S44O — C3) the quote's own GST rounding
+  /* (UAT round 2026-11-01, rows 554 · 642) while the studio locks the payment schedule, a member it keeps out brings back the lines and the
+     words — the schedule stays as an Owner or an Admin left it (`paymentsKept` says so) */
+  const [{ paymentLock }, [mine]] = await Promise.all([fetchQuoteRules(), db.select({ role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
+  const keepPayments = !changesPayments(mine?.role, paymentLock)
   await db.transaction(async (tx) => {
     await tx.delete(quoteItems).where(eq(quoteItems.quoteId, quoteId))
-    await tx.delete(quotePayments).where(eq(quotePayments.quoteId, quoteId))
+    if (!keepPayments) await tx.delete(quotePayments).where(eq(quotePayments.quoteId, quoteId))
     for (let at = 0; at < snap.items.length; at += 50) await tx.insert(quoteItems).values(snap.items.slice(at, at + 50).map((i) => ({ ...i, quoteId, updatedAt: now })))
-    if (snap.payments.length) await tx.insert(quotePayments).values(snap.payments.map((p) => ({ ...p, quoteId, updatedAt: now })))
+    if (snap.payments.length && !keepPayments) await tx.insert(quotePayments).values(snap.payments.map((p) => ({ ...p, quoteId, updatedAt: now })))
     await tx.update(quotes).set({
       title: k.title || q.title, ...pricing, issuingEntity: k.issuingEntity ?? null,
       termsHtml: k.termsHtml ?? null, notesHtml: k.notesHtml ?? null, termsVisible: k.termsVisible !== false, notesVisible: k.notesVisible !== false,
       clientSignatureRequired: k.clientSignatureRequired !== false, filesVisible: k.filesVisible !== false,
       amountMinor: totals.totalMinor, updatedAt: now,
+      /* (UAT round 2026-11-01, wave C — item 1) the version's own offer of two grades comes back with its lines (a Draft: nobody has chosen) */
+      gradesJson: typeof k.gradesJson === 'string' ? k.gradesJson : null, gradePick: null, gradePickedAt: null, gradePickedBy: null, gradeMarkedBy: null,
     }).where(eq(quotes.id, quoteId))
   })
+  /* (wave C — item 1) its lines kept in step with the graded trades, and its two amounts — the first grade's and the second's */
+  const [after] = await db.select().from(quotes).where(eq(quotes.id, quoteId))
+  const amounts = after ? quoteAmounts(after, await settleGrades(after, await db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)).orderBy(asc(quoteItems.position)))) : { amountMinor: totals.totalMinor, amount2Minor: null }
+  await db.update(quotes).set(amounts).where(eq(quotes.id, quoteId))
   touch(q.leadId, quoteId); revalidatePath(`/quotes/${quoteId}/preview`)
-  return { updatedAt: now.getTime(), amountMinor: totals.totalMinor }
+  return { updatedAt: now.getTime(), amountMinor: amounts.amountMinor, ...(keepPayments ? { paymentsKept: true } : {}) }
 }
 
 /**
@@ -408,6 +492,7 @@ export async function askQuoteChange(token: string, ask: { name: string; note: s
   const noun = q?.kind === 'variation' ? 'variation order' : 'quote'   // (REG-1055) a variation order is named as one
   if (!q || q.deletedAt) return { error: `This ${noun} is no longer available` }
   if (q.status !== 'Approved' && q.status !== 'Sent to Client') return { error: `This ${noun} can’t take a change request now` }
+  if (await confirmClosure(q.id)) return { error: LINK_CLOSED_RULE }   // (UAT round 2026-11-01, rows 514 · 515)
   const who = (clean(ask?.name, 80) ?? '').trim() || (await leadName(q.leadId)) || 'The client'
   const note = (clean(ask?.note, 500) ?? '').trim()
   const quoteId = q.id
@@ -431,6 +516,10 @@ export type StatusUndo = {
   confirmedVia?: string | null; confirmedMarkedBy?: string | null
   /** (the Dashboard redesigned, P-14) the due-date follow-ups a mark to Confirmed or Signed closed — its Undo opens them again */
   followUps?: string[]
+  /** (UAT round 2026-11-01, wave C — item 1) the client's grade before the mark — a mark to Confirmed or Signed records the one they chose; its Undo puts this back */
+  grade?: PickWas | null
+  /** (wave C) when the mark recorded the grade — its Undo takes the bell row it raised back out */
+  gradeAt?: number
 }
 const ms = (d: Date | null) => (d ? d.getTime() : null)
 
@@ -441,14 +530,15 @@ const ms = (d: Date | null) => (d ? d.getTime() : null)
  * approval required, wait for an approver's OK (`statusBlock`). A refusal answers `{ error }` in the rule's words; a mark answers what
  * Undo needs and — for a quote now with the client on a lead before Quote Sent — the Move stage link (Q1).
  */
-export async function markQuoteStatus(quoteId: string, status: string): Promise<{ status: QuoteStatus; number: string; undo: StatusUndo; told: number; moveTo: string | null } | { error: string }> {
+export async function markQuoteStatus(quoteId: string, status: string, /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, when a quote offering two grades is marked Confirmed or Signed by hand */ grade?: number | null): Promise<{ status: QuoteStatus; number: string; undo: StatusUndo; told: number; moveTo: string | null } | { error: string; /** (wave C) the grades to ask about — the dialog asks, then marks again with the grade */ pick?: PickAsk }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   if (!isQuoteStatus(status)) return { error: 'That isn’t a quote status' }
   const q = await load(quoteId)
   if (!q) return { error: 'The quote is gone — it was deleted' }
   const me = await whoAmI()
   const approval = await fetchQuoteApproval()
-  if (status === 'Approved' && approval === 'required' && !me.approver) return { error: 'Only an Owner, an Admin or the backup approver approves a quote' }
+  /* (UAT round 2026-11-01, item 7) the member a waiting quote was sent to marks it Approved too — the approval bar's own rule */
+  if (status === 'Approved' && approval === 'required' && !mayApprove({ id: me.id, approver: me.approver }, q)) return { error: q.approverId ? approverRule(await memberName(q.approverId)) : 'Only an Owner, an Admin or the backup approver approves a quote' }
   const blocked = statusBlock({ target: status, current: q.status, approval, approver: me.approver })
   if (blocked) return { error: blocked }
   if (status !== q.status) { const vo = await variationStatusBlock(q, status, me.role); if (vo) return { error: vo } }   // (REG-1066)
@@ -458,14 +548,30 @@ export async function markQuoteStatus(quoteId: string, status: string): Promise<
     confirmedVia: q.confirmedVia, confirmedMarkedBy: q.confirmedMarkedBy,   // (S44F — NB-04)
   }
   if (status === q.status) return { status, number: q.number, undo, told: 0, moveTo: null }
+  /* (UAT round 2026-11-01, wave C — item 1) "the studio can record the pick by hand when the client says yes off the link": a quote offering two
+     grades is marked Confirmed or Signed with the grade the client chose — required, never assumed. Recorded before the status, so a mark to Signed
+     freezes the chosen grade's total. */
+  const yes = (status === 'Confirmed' || status === 'Signed') && q.kind !== 'variation' && awaitsPick(q)
+  if (yes) {
+    const pick = gradeOf(grade)
+    const client = (await leadName(q.leadId)) ?? 'The client'
+    if (!pick) { const ask = await pickAskOf(q, client); return ask ? { error: GRADE_PICK_RULE, pick: ask } : { error: GRADE_PICK_RULE } }
+    undo.grade = pickWasOf(q); undo.gradeAt = Date.now()
+    await recordGradePick(quoteId, pick, { by: client, markedBy: me.id })
+  }
   const before = Date.now()
   if (settlesFollowUp(status)) undo.followUps = await openQuoteFollowUps(quoteId)   // (P-14) what `setQuoteStatus` closes (the status moves: the same one returned above)
   await setQuoteStatus(quoteId, status)
+  if (status === 'Confirmed' || status === 'Signed') await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   let told = 0
   if (status === 'Sent for Approval') {
     undo.raisedAt = before
     const l = await leadName(q.leadId)
-    told = await notify('quote_approval', await approverIds(), { title: `Quote ${q.number} needs your approval`, body: l ? `For ${l}` : null, href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })   /* (REG-604) as the editor's Send */
+    /* (UAT round 2026-11-01, item 7) a status menu has no dialog: the route's own choice — the one other member on the lead, else the studio's
+       approvers (never a pick made for the sender, never a self-approval, which needs the warning) */
+    const approverId = approverIdOf(defaultChoice(await routeOf(q.leadId, me.id)), me.id)
+    await db.update(quotes).set({ approverId, submitNote: null }).where(eq(quotes.id, quoteId))
+    told = await notify('quote_approval', approverId ? [approverId] : await approverIds(), { title: `Quote ${q.number} needs your approval`, body: l ? `For ${l}` : null, href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })   /* (REG-604) as the editor's Send */
   }
   revalidatePath(`/quotes/${quoteId}`); revalidatePath('/quotes')
   /* (Projects round 5) a variation order marked approved (or no longer approved) from the status menu: the contract and the Drafts follow */
@@ -491,9 +597,11 @@ export async function undoQuoteStatus(quoteId: string, undo: StatusUndo): Promis
     submittedAt: d(undo.submittedAt), submittedBy: s(undo.submittedBy), confirmedAt: d(undo.confirmedAt), confirmedBy: s(undo.confirmedBy), signedAt: d(undo.signedAt), updatedAt: new Date(),
     ...(undo.signedAmountMinor !== undefined ? { signedAmountMinor: typeof undo.signedAmountMinor === 'number' && Number.isFinite(undo.signedAmountMinor) ? Math.round(undo.signedAmountMinor) : null } : {}),   // (pending modules S03)
     ...(undo.confirmedVia !== undefined ? { confirmedVia: s(undo.confirmedVia ?? null)?.slice(0, 20) ?? null, confirmedMarkedBy: s(undo.confirmedMarkedBy ?? null)?.slice(0, 64) ?? null } : {}),   // (S44F — NB-04) how it was confirmed, as it was
+    ...(undo.status !== 'Confirmed' && undo.status !== 'Signed' ? { countersignDueAt: null, countersignedBy: null, countersignedAt: null } : {}),   // (UAT round 2026-11-01, rows 621 · 623) back before the client's yes: nothing waits
   }).where(eq(quotes.id, quoteId))
   if (typeof undo.raisedAt === 'number') await db.delete(notifications).where(and(eq(notifications.quoteId, quoteId), eq(notifications.kind, 'quote_approval'), gte(notifications.createdAt, new Date(undo.raisedAt - 1000))))
   await reopenQuoteFollowUps(quoteId, undo.followUps)   // (the Dashboard redesigned, P-14) the follow-ups the mark closed are open again — exactly those
+  if (undo.grade !== undefined) await restoreGradePick(quoteId, undo.grade ?? null, typeof undo.gradeAt === 'number' ? undo.gradeAt : undefined)   // (UAT round 2026-11-01, wave C — item 1) the client's grade as it was before the mark — and its bell row gone
   if (q.kind === 'variation' && isApprovedVariation(undo.status) !== isApprovedVariation(q.status)) { await onVariationReverted(quoteId); revalidatePath('/projects', 'layout') }   // (Projects round 5)
   await syncPreparedSnapshot(quoteId)   // (pending modules S04) back before the client: the preparer reads live again
   touch(q.leadId, quoteId); revalidatePath('/quotes')

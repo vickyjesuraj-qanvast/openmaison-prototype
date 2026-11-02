@@ -246,7 +246,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(500)
     await page.getByRole('tab', { name: 'Quick filters' }).click(); await page.waitForTimeout(300)
     const rows = await page.$$eval('[data-testid^="quick-"]', (els) => els.map((e) => ({ h: e.getBoundingClientRect().height, two: e.querySelectorAll('[class*="rowName"], [class*="rowRole"]').length === 2 })))
-    ok('b-quickfilters 1440 the rows are the two-line row too', rows.length === 3 && rows.every((r) => r.two && r.h >= 64), JSON.stringify(rows.map((r) => Math.round(r.h))))
+    /* (the Leads round 2026-11-02, a deliberate change — row 458) a fourth quick filter, Untouched for 90 days */
+    ok('b-quickfilters 1440 the rows are the two-line row too', rows.length === 4 && rows.every((r) => r.two && r.h >= 64), JSON.stringify(rows.map((r) => Math.round(r.h))))
     await shot(page, 'b-quickfilters-1440', { x: 400, y: 180, width: 640, height: 660 })
     await page.getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(300)
   })
@@ -256,7 +257,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     await page.goto(`${BASE}/leads`); await ready(page)
     await page.getByRole('button', { name: 'New lead' }).click()   // (the calm UI build 2026-10-27, a deliberate change) B2 2-33 · W-475: New lead ▾ › Import a file
     await page.getByRole('menuitem', { name: 'Import a file' }).click(); await page.waitForTimeout(600)
-    await page.setInputFiles('input[type="file"][accept=".csv,.xlsx,.pdf"]', path.join(process.cwd(), 'public/uat-files/new-leads.xlsx'))
+    /* (the Leads round 2026-11-02, a deliberate change — row 607) Import also reads pictures now, so its box accepts them after the three files */
+    await page.setInputFiles('input[type="file"][accept^=".csv,.xlsx,.pdf"]', path.join(process.cwd(), 'public/uat-files/new-leads.xlsx'))
     await page.waitForTimeout(1500)
     await page.getByRole('button', { name: 'Next', exact: true }).click(); await page.waitForTimeout(800)
     await page.getByRole('button', { name: 'Next', exact: true }).click(); await page.waitForTimeout(1000)

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import type { PaperCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import type { BrandKit, StudioDetails } from '@/lib/templates/model'
@@ -21,7 +22,7 @@ import styles from './contract-screen.module.css'
  * read on the last card's head ("Signatures · Studio · Client — placed"). Signed, the copy kept at signing is what the cards read. An
  * uploaded PDF is its card. "As printed" opens the Preview's paper viewer.
  */
-export function ContractDocument({ html, values, brand, studio, studioSignature, client, letterhead, uploaded, pdf, pdfHelp, blank, onAsPrinted }: {
+export function ContractDocument({ html, values, brand, studio, studioSignature, client, letterhead, uploaded, pdf, pdfHelp, blank, onAsPrinted, countersign = null }: {
   html: string
   values: TokenValues
   brand: BrandKit
@@ -34,12 +35,14 @@ export function ContractDocument({ html, values, brand, studio, studioSignature,
   pdfHelp?: string
   blank: boolean
   onAsPrinted: () => void
+  /** (UAT round 2026-11-01, rows 621 · 623) the studio's box when it signs after the client */
+  countersign?: PaperCountersign | null
 }) {
   const issuer = letterhead?.name || values['studio.name'] || studio.name
   const split = useMemo(() => {
     if (uploaded || blank) return { lead: '', clauses: [] }
-    return clausesOf(renderSignFields(tightenPunctuation(resolveTokens(sanitizeContractHtml(html), values)), { studio: studioSignature, client, studioName: issuer }))   // (4-45)
-  }, [uploaded, blank, html, values, studioSignature, client, issuer])
+    return clausesOf(renderSignFields(tightenPunctuation(resolveTokens(sanitizeContractHtml(html), values)), { studio: studioSignature, client, studioName: issuer, countersign }))   // (4-45) · (rows 621 · 623)
+  }, [uploaded, blank, html, values, studioSignature, client, issuer, countersign])
   const [open, setOpen] = useState<Set<number>>(() => new Set([split.lead ? -1 : split.clauses[0]?.index ?? -1]))
   const toggle = (i: number) => setOpen((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const n = split.clauses.length

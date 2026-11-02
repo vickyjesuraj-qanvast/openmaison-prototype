@@ -91,3 +91,6 @@
 }
 /* the foot's Send ▾ opens UPWARD and right-aligned on a tablet through the Dropdown's own `side` / `align` (K5's props on SendButton,
    passed by quote-editor.tsx); ≤767 it is a sheet. No override here any more (the first cut's `!important` block is gone). */
+/* (UAT round 2026-11-01, wave C — item 1) the hero's two totals while two grades are offered — a size down so both stand on a 390 phone; doubled to
+   hold over `.amount`'s own type whatever the sheets' order */
+.amount.amount[data-grades] { font: var(--om-type-heading-h4); }

@@ -2,7 +2,7 @@
  * "What your client sees" (REG-490, the Houzz preview panel done our way): the client-facing switches a quote can turn
  * per quote, seeded from its template. Cost and markup are never among them. Client-safe.
  */
-import { ITEM_COLUMN_KEYS, type ItemsBlock, type ItemsColumnKey, type TemplateDesign } from './model'
+import { changeMarkOf, ITEM_COLUMN_KEYS, type ItemsBlock, type ItemsColumnKey, type TemplateDesign } from './model'
 
 export type ClientView = {
   columns: Record<ItemsColumnKey, boolean>
@@ -39,7 +39,10 @@ export function clientViewFromDesign(design: TemplateDesign): ClientView {
     approvePerLine: false, branding: true,
     amounts: items?.lumpSum ? 'sections' : 'lines',
     changes: true,
-    changesSince: 'last',   // (S44F — NB-01) today's default
+    /* (S44F — NB-01) today's default · (UAT round 2026-11-01, wave A — item 5) a template that marks changes with revision numbers prints every
+       revision's mark with the key of them all at the top (Urban Home's Q-N7: "Keep the R1, R2, R3 dates and labels at the top"); a quote can
+       still say "Since the last version" in What your client sees */
+    changesSince: changeMarkOf(items) === 'numbers' ? 'all' : 'last',
   }
 }
 

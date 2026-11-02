@@ -47,6 +47,7 @@ import { PickLeadDialog } from '@/components/contracts/pick-lead-dialog'
 import { NewContractSheet, type NewContractKind } from '@/components/contracts/new-contract-sheet'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from '@/components/quotes/list/quotes-workspace.module.css'
+import { usePaperDownload } from '@/components/om/use-paper-download'   // (UAT round 2026-11-01, row 612)
 
 type Pending = { kind: 'blank' } | { kind: 'template'; templateId: string | null } | ({ kind: 'import' } & ImportPick)   /* (pending modules S03) the PDF itself — (S46D) or a file of the lead's Files */
 
@@ -73,7 +74,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
   const defs = useMemo(() => contractColumnDefs(true), [])
   const columnPrefs = useTableColumns('studio-contracts', defs, phone, touchTablet)
   /* (C4 — P-07) the quote a contract signs: its number and amount on the phone card */
-  const quoteOf = useCallback((c: Contract) => { const q = c.fromQuoteId ? data.quotes[c.fromQuoteId] : null; return q ? { number: q.number, amountMinor: q.amountMinor } : null }, [data.quotes])
+  const quoteOf = useCallback((c: Contract) => { const q = c.fromQuoteId ? data.quotes[c.fromQuoteId] : null; return q ? { number: q.number, amountMinor: q.amountMinor, closed: q.closed ?? null } : null }, [data.quotes])   // (UAT round 2026-11-01, rows 514 · 515)
   /* (C4 — P-09 · A-10) New contract on a phone: who first — the leads with the newest contract activity lead the list — then the kind; the
      picker and Import then make it for that lead without the desk's lead question. */
   const [whoOpen, setWhoOpen] = useState(false)
@@ -100,6 +101,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
   const [creating, setCreating] = useState(false)   /* (Dane UAT 8.02) the lead question reads "Creating…" until the editor takes over */
   const [unsign, setUnsign] = useState<{ contract: Contract; to: 'Draft' | 'Sent to Client' } | null>(null)   /* (REG-631, parity Q-04) */
   const [marking, setMarking] = useState<Contract | null>(null)   /* (sweep S2 #3) Signed from a list asks for its date and copy */
+  const [markPick, setMarkPick] = useState<import('@/lib/quotes/grade-pick-server').PickAsk | null>(null)   // (UAT round 2026-11-01, wave C — item 1)
   const [archivedOpen, setArchivedOpen] = useState(false)   /* (sweep S2 · U-07) */
   const loadArchived = useCallback(() => listArchivedContracts(null), [])
   /* (REG-634, parity E-125) Send together from the studio list: the lead first (those with two or more documents to sign), then the tab's dialog. */
@@ -128,6 +130,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
   const statusBlock = useCallback((c: Contract, to: ContractStatus) => (to !== 'Signed' && c.status === 'Signed' ? unsignBlock(c, data.viewer) : null), [data.viewer])
   const deleteBlock = useCallback((c: Contract) => (canDeleteContract(data.viewer, c) ? null : CONTRACT_DELETE_RULE), [data.viewer])   /* (REG-634, parity Q-21) */
   const from = '/contracts'
+  const paperPdf = usePaperDownload(from)   // (UAT round 2026-11-01, row 612)
   const openEditor = (id: string) => router.push(withFrom(`/contracts/${id}`, from))
 
   /* New Contract: the kind first, then the lead, then the editor. (Dane UAT 8.02, REG-659) The lead question stays, reading "Creating…", until
@@ -195,7 +198,8 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
     else if (action === 'signed') setMarking(c)
     else if (action === 'stop') stop(c)
     else if (action === 'signedCopy') openSignedCopy(c)
-    else if (action === 'pdf' || action === 'print') router.push(withFrom(`/contracts/${c.id}/preview?print=1`, from))
+    else if (action === 'pdf') paperPdf({ path: `/contracts/${c.id}/preview`, id: c.id, name: c.title })   /* (UAT round 2026-11-01, row 612) the paper without opening it, as the quote lists — Print still opens it */
+    else if (action === 'print') router.push(withFrom(`/contracts/${c.id}/preview?print=1`, from))
     else if (action === 'archive') void run('archive the contract', () => archiveContract(c.id), { message: 'Contract archived', actionLabel: 'Undo', onAction: () => { void run('restore the contract', () => archiveContract(c.id, true), 'Contract restored') } })
     else setDeleting([c.id])
   }
@@ -233,13 +237,16 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
                           }} />
         <ArchivedContractsSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Tools / Contracts" showLead
                               onUnarchive={async (ids) => { const r = await orThrow(unarchiveContracts(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} contracts unarchived` : 'Contract unarchived' }); refresh() }} />
-      <MarkSignedDialog open={!!marking} onClose={() => setMarking(null)} today={new Date(now)}
+      <MarkSignedDialog open={!!marking} onClose={() => { setMarking(null); setMarkPick(null) }} today={new Date(now)} pick={markPick}
                         onSave={async (o) => { const m = marking; if (!m) return
+                          /* (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades: the dialog asks which one the client chose */
+                          let asked = false
                           /* (S44R — UAT row 358, call C7) a signature that started the project says so, with the way there; else Move to Won as before */
                           const ok = await run('mark the contract signed', async () => { const r = await markContractSigned(m.id, o)
+                            if (r && 'pick' in r && r.pick && !o.grade) { setMarkPick(r.pick); asked = true; return }
                             if (r && 'started' in r) snackbar({ message: `${m.title} marked Signed — ${r.started.words}`, actionLabel: 'Open project', onAction: () => router.push(`/projects/${r.started.projectId}`) })
                             else if (!(r && 'error' in r)) snackbar({ message: `${m.title} marked Signed`, ...wonNext(m) })
-                            return r }, undefined, { refresh: true }); if (ok) setMarking(null) }} />
+                            return r }, undefined, { refresh: true }); if (ok && !asked) { setMarking(null); setMarkPick(null) } }} />
       {/* (UX audit C5) Send a reminder: the Send dialog with the same link and a nudge — WhatsApp opens on the press */}
       <SendContractDialog open={!!remind?.open} onClose={closeRemind} title={reminding && awaitingLine(reminding, now)?.expired ? 'Send the link again' : 'Send a reminder'}
                           subtitle={reminding ? `${reminding.title} is still waiting for a signature. Send on WhatsApp opens your chat with the client, the same link in the message — it opens for ${data.linkDays} days from now.` : ''}

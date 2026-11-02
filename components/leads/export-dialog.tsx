@@ -9,6 +9,8 @@ import { EXPORT_FORMATS, LEAD_STATEMENT, downloadLeads, downloadStatement, listi
 import { parseDMY } from '@/lib/leads/filters'
 import { startOfDay } from '@/lib/format'
 import type { LeadRow } from '@/lib/leads/queries'
+import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655) the company and UEN columns follow the studio's commercial types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import styles from './export-dialog.module.css'
 
 /**
@@ -32,7 +34,7 @@ const PERIODS: { key: Period; label: string }[] = [
 ]
 const COLUMN_SETS = ['Everything', 'As the list shows'] as const
 
-export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selected, listingColumns, statement: statementSpec, now, onClose, onDone, title = 'Export Leads', download, scope: counts, option }: {
+export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selected, listingColumns, statement: statementSpec, now, onClose, onDone, title = 'Export Leads', download, scope: counts, option, initialFormat }: {
   open: boolean; rows?: LeadRow[]; onClose: () => void; onDone: (fileName: string, format: ExportFormat, count?: number) => void
   /** The statement's two sets — every row, and what the list shows — plus the listing's visible column keys, in order. */
   all?: R[]; shown?: R[]; listingColumns?: string[]
@@ -49,6 +51,8 @@ export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selecte
   scope?: { all: number; shown: number; noun: string }
   /** (Dane UAT 3.11) One tick under the sets, the caller's to read in its `download` (My Items: "Include proposed items"). */
   option?: { label: string; checked: boolean; onChange: (on: boolean) => void }
+  /** (UAT round 2026-11-01, row 612) the format each opening starts on — a list's Download as Excel opens on XLSX; absent, the last one picked */
+  initialFormat?: ExportFormat
 }) {
   const spec = (statementSpec ?? LEAD_STATEMENT) as StatementSpec<R>   // a caller with no statement of its own lists leads
   const [format, setFormat] = useState<ExportFormat>('CSV')
@@ -61,7 +65,7 @@ export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selecte
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) {   // every opening starts from the statement's defaults
     setWasOpen(open)
-    if (open) { setScope(selected ? 'selected' : 'all'); setPeriod('all'); setFrom(''); setTo(''); setColumnSet(COLUMN_SETS[0]) }
+    if (open) { setScope(selected ? 'selected' : 'all'); setPeriod('all'); setFrom(''); setTo(''); setColumnSet(COLUMN_SETS[0]); if (initialFormat) setFormat(initialFormat) }
   }
   const statement = !!all && !!shown
   const clock = now ?? mountedAt
@@ -85,10 +89,13 @@ export function ExportDialog<R = LeadRow>({ open, rows = [], all, shown, selecte
     return out
   }, [statement, rows, scope, all, shown, selected, period, from, to, clock, spec])
   const keys = columnSet === 'As the list shows' && listingColumns ? listingKeys(spec, listingColumns) : null
+  /* (row 655) a lead's company and UEN are written while its type is commercial work — the studio's word for the type (`commercialOf`) */
+  const propertyTypes = usePropertyTypes()
+  const withKind = <T,>(rs: readonly T[]): T[] => rs.map((r) => (r && typeof r === 'object' && 'propertyType' in r ? { ...r, commercial: isCommercialType((r as { propertyType?: string | null }).propertyType, propertyTypes) } : r))
   const exportNow = () => {
     if (rangeBad || (statement && picked.length === 0) || (counts && (scope === 'all' ? counts.all : counts.shown) === 0)) return
     const name = download ? download(format, scope === 'selected' ? 'shown' : scope)
-      : statement ? downloadStatement(spec, picked as R[], format, new Date(clock), keys) : downloadLeads(picked as LeadRow[], format, new Date(clock), keys)
+      : statement ? downloadStatement(spec, withKind(picked as R[]), format, new Date(clock), keys) : downloadLeads(withKind(picked as LeadRow[]), format, new Date(clock), keys)
     onDone(name, format, counts ? (scope === 'all' ? counts.all : counts.shown) : picked.length)
     onClose()
   }

@@ -63,6 +63,7 @@ import { useProjectEnding } from './ending/use-project-ending'   // (Projects ro
 import { HandoverBar } from './ending/handover-bar'
 import { isAccounting, opensPath, opensProjectView, projectsHome } from '@/lib/settings/roles'   // (parity map, PR-022) · (pending modules S07) where its crumb and Back lead
 import styles from './project-frame.module.css'
+import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
 /** (simplify S-03) A group's tab opens its first view this viewer may open — Money only for whoever sees money (F-17), and on its own address
     over its refusal (fix-G, G-37). */
@@ -454,6 +455,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               lead={{ ...d.record.lead, name: lead.name }} team={d.studio} portal={d.record.portal}
               teamChatHref={href('messages', 'channel=team')}   /* (pending modules S26) the Team conversation's door, the lead's twin */
               customFields={d.record.customFields} customValues={d.record.customValues}
+              home={d.record.home ?? null}   /* (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only — the same key, for the site team */
               project={{ number: p.number, stage: `${STAGE_LABEL[p.stage]}${p.hold ? ' · On hold' : ''}`, projectType: p.projectType, scope: p.scope?.length ? scopeWords(p.scope) : null, start: p.startDate, end: p.targetEndDate,
                          documents: projectInfoDocuments(d, { from: href(''), fileHref: (id) => href(`files/${id}`) }) }}   /* (simplify S-01) the signed quote, the contract and a direct project's other documents — Key documents' rows, now Project info's */
               onEdit={editRecord}
@@ -521,7 +523,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
       <AssignPopover open={!!assign} team={d.studio} value={d.team.map((m) => m.id)} anchor={assign?.el} position={assign}
                      assignable={d.assignable} hint={d.assignHint} requireOne onClose={() => setAssign(null)}
                      suggestion={d.team.length ? null : suggestMember({ propertyType: d.record.lead.propertyType, budgetMinor: d.record.lead.budgetMinor, style: d.record.lead.style, area: d.record.lead.area }, d.studio, d.record.memberStats)}
-                     onApply={(ids) => { setAssign(null); void run('update the members', () => assignMembers(lead.id, ids), 'Members updated', { refresh: true }) }} />
+                     onApply={(ids) => { setAssign(null); void run('update the members', () => assignMembers(lead.id, ids), MEMBERS_SAVED, { refresh: true }) }} />
       <ClientAccessPanel open={access} leadId={lead.id} project onClose={() => setAccess(false)} />
       {/* (gaps build, package A) On hold (M-01) · the client and the property, the project type and the scope · the Contract step */}
       <HoldProjectDialog open={holdOpen} name={p.name} client={lead.name} hold={p.hold ?? null} today={today} projectId={p.id} onClose={() => setHoldOpen(false)}

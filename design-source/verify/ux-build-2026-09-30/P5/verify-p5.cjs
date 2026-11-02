@@ -236,6 +236,10 @@ const idFromUrl = (u) => (u.match(/\/contracts\/([0-9a-f-]{36})/) || [])[1]
     await page.getByRole('menuitem', { name: 'Mark as signed…' }).click()
     const dlg = page.getByRole('dialog', { name: 'Mark as signed' }); await dlg.waitFor()
     await dlg.getByRole('button', { name: 'Mark as signed' }).click()
+    /* (the Leads round's landing 2026-11-02, a deliberate change) the base carries wave C's demo (R193): Vivien's quote offers two grades, so the
+       first press asks which one the client chose — pick the first, then mark */
+    const gradeAsk = dlg.getByTestId('mark-signed-grade-1')
+    if (await gradeAsk.waitFor({ timeout: 3000 }).then(() => true, () => false)) { await gradeAsk.click(); await page.waitForTimeout(300); await dlg.getByRole('button', { name: 'Mark as signed' }).click() }
     const t = await snack(page, /marked Signed/)
     const title = sql(`select title from contracts where id = '${C}'`)
     ok('C9 · C1 the row’s Mark as signed… answers with the next step', t.includes(`${title} marked Signed`) && /Move to Won/.test(t), t)

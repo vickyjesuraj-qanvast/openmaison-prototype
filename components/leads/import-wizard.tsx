@@ -27,6 +27,7 @@ import { useMediaQuery } from '@/lib/breakpoint'
 import { useSheetLayout } from '@/components/om/sheet'
 import { fileGlyph } from '@/lib/leads/file-model'
 import { phoneLocal } from '@/lib/format'
+import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
 
 export const TEMPLATE_HREF = '/templates/leads-import-template.csv'
 
@@ -41,8 +42,17 @@ const FROM_FILE = 'As in the file'
 /** How many of the last step's changes are listed before "and n more". */
 const CHANGES_SHOWN = 6
 const NO_SOURCES: readonly string[] = []
+const NO_TEAM: readonly { name: string; email?: string | null; phone?: string | null }[] = []
 
-type Parsed = { name: string; headers: string[]; rows: string[][] }
+/** `read` (UAT round 2026-11-02, row 607): one lead read from an enquiry — a picture (`picture`), or a PDF that isn't a lead sheet */
+type Parsed = { name: string; headers: string[]; rows: string[][]; read?: 'picture' | 'document' }
+
+/** (row 607) A lead read from an enquiry, as the one-row sheet the mapping step reads — the import's own field names, so every column auto-matches. */
+const FILL_TO_IMPORT: Record<string, string> = {
+  name: 'Lead Name', phone: 'Lead Phone Number', email: 'Lead Email', source: 'Lead Source', propertyType: 'Property Type',
+  propertyAddress: 'Property Address', district: 'District', budget: 'Estimated Budget (S$)', notes: 'Remarks',
+}
+const PICTURE_FILE = /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i
 
 /** (Leads on the move, L3 — P-09) The phone model: a phone, or a tablet held upright (Q-01) — the steps read as lists there; a tablet held sideways
  *  and the desk keep the mock's tables. */
@@ -93,8 +103,11 @@ function FieldSelect({
 }
 
 export function ImportWizard({
-  open, onClose, onImport, onDone, sources = NO_SOURCES, batchSources = NO_SOURCES, onAssign, onReview,
+  open, onClose, onImport, onDone, sources = NO_SOURCES, batchSources = NO_SOURCES, onAssign, onReview, team = NO_TEAM,
 }: {
+  /** (UAT round 2026-11-02, row 607) the studio's members — an enquiry read from a picture or a PDF never takes their name, email or number for the
+      client's */
+  team?: readonly { name: string; email?: string | null; phone?: string | null }[]
   open: boolean
   onClose: () => void
   onImport: (payload: ImportPayload) => Promise<ImportResult | null>
@@ -108,11 +121,12 @@ export function ImportWizard({
   onAssign?: (leadIds: string[]) => void
   onReview?: () => void
 }) {
+  const propertyTypes = usePropertyTypes()   // (row 655) the Review step reads a type as the server lands it
   useScrollLock(open)   // the page never scrolls behind this surface
   const snackbar = useSnackbar()
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
   const [parsed, setParsed] = useState<Parsed | null>(null)
-  const [toast, setToast] = useState<{ name: string; state: 'uploading' | 'done' } | null>(null)
+  const [toast, setToast] = useState<{ name: string; state: 'uploading' | 'reading' | 'done' } | null>(null)
   const [toastCollapsed, setToastCollapsed] = useState(false)
   const [over, setOver] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
@@ -186,10 +200,25 @@ export function ImportWizard({
   useDialogFocus(open, panelRef)
   const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
 
+  /* (UAT round 2026-11-02 — Urban Home's row 607: "Enable lead import from email/PDF/screenshots — it was not allowed for Urban Home when tried to
+     upload a pdf"; 1.0's import took a CSV alone) An enquiry is read, not refused: a screenshot or a photo of one, or a PDF that isn't a lead
+     sheet (an email saved as a PDF, a form, a scan), is read as Add lead's Fill from a document reads it (lib/leads/document-fill.ts and the
+     picture reader) and comes in as ONE lead to check through the same steps. What it couldn't read is said, never guessed. */
+  const readEnquiry = async (file: File, picture: boolean): Promise<{ grid: string[][]; read: 'picture' | 'document' } | null> => {
+    setToast({ name: file.name, state: 'reading' }); setToastCollapsed(false); setParsed(null)
+    const { readLeadDocument, unreadWords } = await import('@/lib/leads/document-fill')
+    const r = await readLeadDocument(file, { sources, ownEmails: team.map((m) => m.email ?? '').filter(Boolean), ownPhones: team.map((m) => phoneLocal(m.phone ?? '')).filter(Boolean), memberNames: team.map((m) => m.name), types: propertyTypes })
+    setToast(null)
+    if (!r.ok) { snackbar({ message: r.reason === 'nothing' ? `Couldn’t find a client’s details in ${file.name} — a lead sheet (CSV, Excel or PDF) or an enquiry` : unreadWords(r, file.name) }); return null }
+    if (!r.fill.name) { snackbar({ message: `Couldn’t find a client’s name in ${file.name} — add this one with Add lead, where it fills what it can` }); return null }
+    const keys = Object.keys(r.fill).filter((k) => FILL_TO_IMPORT[k] && r.fill[k as keyof typeof r.fill])
+    return { grid: [keys.map((k) => FILL_TO_IMPORT[k]!), keys.map((k) => r.fill[k as keyof typeof r.fill] ?? '')], read: picture || r.fromPicture ? 'picture' : 'document' }
+  }
   const acceptFile = async (file: File) => {
     const ext = file.name.split('.').pop()?.toLowerCase()
     /* (REG-603) CSV, XLSX and a lead-sheet PDF (Homematch's export): each becomes the same grid the mapping step reads. */
     let grid: string[][] = []
+    let read: Parsed['read']
     try {
       if (ext === 'csv') grid = parseCsv(await file.text())
       else if (ext === 'xlsx') grid = await parseXlsx(await file.arrayBuffer())
@@ -197,10 +226,19 @@ export function ImportWizard({
       else if (ext === 'pdf') {
         const { pdfLines } = await import('@/lib/pdf-text')
         const sheet = parseLeadSheet(await pdfLines(await file.arrayBuffer()))
-        if (!sheet.rows.length) { snackbar({ message: 'Couldn’t find leads in this PDF — a Homematch lead sheet, or export it as CSV or XLSX' }); return }
-        grid = [sheet.headers, ...sheet.rows]
-      } else { snackbar({ message: 'Upload a CSV, an XLSX or a lead-sheet PDF' }); return }
-    } catch { snackbar({ message: 'Couldn’t read that file — please try another export' }); return }
+        if (sheet.rows.length) grid = [sheet.headers, ...sheet.rows]
+        else {
+          /* (row 607) not a lead sheet: an enquiry, read as one lead */
+          const one = await readEnquiry(file, false)
+          if (!one) return
+          grid = one.grid; read = one.read
+        }
+      } else if (PICTURE_FILE.test(file.name) || file.type.startsWith('image/')) {
+        const one = await readEnquiry(file, true)   // (row 607) a screenshot or a photo of an enquiry
+        if (!one) return
+        grid = one.grid; read = one.read
+      } else { snackbar({ message: 'Upload a CSV, an XLSX, a PDF or a screenshot of an enquiry' }); return }
+    } catch { setToast(null); snackbar({ message: 'Couldn’t read that file — please try another export' }); return }
     if (grid.length < 2) {
       snackbar({ message: 'That file has no lead rows to import' })
       return
@@ -215,7 +253,7 @@ export function ImportWizard({
     timer.current = setTimeout(() => {
       timer.current = null
       setToast({ name: file.name, state: 'done' })
-      setParsed({ name: file.name, headers, rows })
+      setParsed({ name: file.name, headers, rows, read })
       const m = autoMap(headers)
       setMapping(m)
       setAutoMapped(m)
@@ -277,8 +315,8 @@ export function ImportWizard({
   /* (UX audit L4) Each row read the way the server will read it (lib/leads/import-values.ts, the one reader): its typed cells, and the
      cells that won't land as typed — Review marks those with what they become. Rows with no Lead Name are skipped, so they mark nothing. */
   const readRows = useMemo(() => (step === 3 && parsed
-    ? parsed.rows.map((row) => { const typed = toRecord(parsed.headers, mapping, row); return { typed, ...readImportRecord(typed, sources, batchSource) } })
-    : []), [step, parsed, mapping, sources, batchSource])
+    ? parsed.rows.map((row) => { const typed = toRecord(parsed.headers, mapping, row); return { typed, ...readImportRecord(typed, sources, batchSource, propertyTypes) } })
+    : []), [step, parsed, mapping, sources, batchSource, propertyTypes])
   const changeCount = readRows.reduce((n, r) => n + (r.typed['Lead Name'] ? r.changes.length : 0), 0)
   const previewValue = (i: number, field: ImportField) => {
     const r = readRows[i]
@@ -366,7 +404,7 @@ export function ImportWizard({
                       </div>
                       <div className={styles.uploadCol}>
                         <span className={styles.uploadTitle}>Your file</span>
-                        <input ref={fileRef} type="file" accept=".csv,.xlsx,.pdf" className={styles.hiddenInput}
+                        <input ref={fileRef} type="file" accept=".csv,.xlsx,.pdf,.png,.jpg,.jpeg,.webp,.heic,.heif,image/*" className={styles.hiddenInput}
                                onChange={(e) => { const f = e.target.files?.[0]; if (f) void acceptFile(f); e.target.value = '' }} />
                         {parsed ? (
                           <div className={styles.dropSuccess}>
@@ -374,7 +412,9 @@ export function ImportWizard({
                               <span className={styles.successCheck}><Icon name="check_circle" size={20} fill weight={300} /></span>
                               <span className={styles.successTitle}>Success!</span>
                               <span className={styles.successSub}>
-                                Found {parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'}. Next, match your file’s columns to OpenMaison’s fields.
+                                {/* (UAT round 2026-11-02, row 607 — invented copy) one lead read from an enquiry says so, and a picture's asks to be checked */}
+                                {parsed.read ? `Read 1 lead from it${parsed.read === 'picture' ? ' — from the picture, so check it' : ''}. Next, check how its details match OpenMaison’s fields.`
+                                  : `Found ${parsed.rows.length} row${parsed.rows.length === 1 ? '' : 's'}. Next, match your file’s columns to OpenMaison’s fields.`}
                               </span>
                             </div>
                             <div className={styles.successGroup}>
@@ -383,12 +423,12 @@ export function ImportWizard({
                               <button type="button" className={styles.reupload} onClick={() => fileRef.current?.click()}>Choose another file</button>
                             </div>
                           </div>
-                        ) : sheetLayout && toast?.state === 'uploading' ? (
+                        ) : sheetLayout && (toast?.state === 'uploading' || toast?.state === 'reading') ? (
                           /* (Leads on the move, L3 — A-21) on a phone the upload's status is the column's own row, never a card over the success card */
                           <div className={styles.uploadRow} role="status" data-testid="import-upload-row">
                             <FileBadge name={toast.name} />
                             <span className={styles.toastFile}>{toast.name}</span>
-                            <span className={styles.toastStatus}>Uploading…</span>
+                            <span className={styles.toastStatus}>{toast.state === 'reading' ? 'Reading…' : 'Uploading…'}</span>
                             <span className={`${styles.toastIcon} ${styles.spin}`}><Icon name="progress_activity" size={20} /></span>
                           </div>
                         ) : (
@@ -399,7 +439,7 @@ export function ImportWizard({
                                onDragLeave={() => setOver(false)}
                                onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f) void acceptFile(f) }}>
                             <span className={styles.dropMain}>Drop your file or <u>browse</u></span>
-                            <span className={styles.dropSub}>CSV, Excel or a PDF lead sheet</span>   {/* (REG-603) · (the calm UI build — W-619) not an insider's name */}
+                            <span className={styles.dropSub}>CSV, Excel or a PDF lead sheet — or a screenshot or PDF of one enquiry</span>   {/* (REG-603) · (the calm UI build — W-619) not an insider's name · (UAT 2026-11-02, row 607) an enquiry too */}
                           </div>
                         )}
                       </div>
@@ -601,7 +641,7 @@ export function ImportWizard({
                   <motion.div className={styles.toast} data-collapsed={toastCollapsed || undefined} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
                               transition={{ duration: duration.snackbar, ease: ease.decelerate }} role="status">
                     <div className={styles.toastHead}>
-                      <span className={styles.toastTitle}>Uploading 1 file</span>
+                      <span className={styles.toastTitle}>{toast.state === 'reading' ? 'Reading 1 file' : 'Uploading 1 file'}</span>
                       <Tooltip label={toastCollapsed ? 'Expand' : 'Collapse'} side="top">
                         <button type="button" className={styles.toastBtn} aria-label={toastCollapsed ? 'Expand' : 'Collapse'} aria-expanded={!toastCollapsed}
                                 onClick={() => setToastCollapsed((c) => !c)}>
@@ -616,9 +656,9 @@ export function ImportWizard({
                     <div className={styles.toastRow}>
                       <FileBadge name={toast.name} />
                       <span className={styles.toastFile}>{toast.name}</span>
-                      {toast.state === 'uploading' ? <span className={styles.toastStatus}>Uploading...</span> : null}
-                      <span className={`${styles.toastIcon} ${toast.state === 'uploading' ? styles.spin : ''}`}>
-                        <Icon name={toast.state === 'uploading' ? 'progress_activity' : 'check_circle'} size={20} fill={toast.state === 'done'} />
+                      {toast.state === 'uploading' ? <span className={styles.toastStatus}>Uploading...</span> : toast.state === 'reading' ? <span className={styles.toastStatus}>Reading...</span> : null}
+                      <span className={`${styles.toastIcon} ${toast.state !== 'done' ? styles.spin : ''}`}>
+                        <Icon name={toast.state !== 'done' ? 'progress_activity' : 'check_circle'} size={20} fill={toast.state === 'done'} />
                       </span>
                     </div>
                     )}

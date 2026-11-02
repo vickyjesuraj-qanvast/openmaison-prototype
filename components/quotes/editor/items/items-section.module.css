@@ -222,3 +222,25 @@
 /* (P-07, C-15) The touch grid's caption under its head: which of the columns on screen never print for the client — the head's eye said it
    only in a native tooltip, which a finger never sees. */
 .internalNote { position: sticky; left: 0; width: 100%; display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 32px; padding: 0 var(--om-spacing-4); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); border-top: var(--om-border-1) solid var(--om-color-surface-variant); background: var(--om-color-surface-default); }
+/* (UAT round 2026-11-01, wave C — item 1) Two grades: the head's chip and its words (the drawing's "TWO GRADES · E1 / E0 · Graded: Carpentry"), and
+   Change grades' form */
+.gradesNote { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+.gradesWhat { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gradesForm { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.gradesNames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--om-spacing-4); align-items: start; }
+.gradesHelp { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.gradesError { margin: 0; font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); }
+@media (max-width: 767px) { .gradesNames { grid-template-columns: minmax(0, 1fr); } }
+/* (UAT round 2026-11-01, wave C — item 1, the drawing's "With E1 · With E0") the totals card's two columns, one per grade; the chosen one marked;
+   the card widens by one figure — doubled to hold over `.totals`' own width whatever the sheets' order */
+.totals.totals[data-grades] { width: 520px; }
+.tvalues { flex: 1 1 260px; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--om-spacing-4); justify-items: end; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; }
+.tvalues[data-heads] { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); text-transform: uppercase; }
+.tvalues > [data-picked] { color: var(--om-color-primary-default); }
+.totals[data-touch][data-grades] { width: 100%; }
+.below:has(> .totals[data-grades]) { grid-template-columns: minmax(0, 1fr) 520px; }
+/* the grades row on a phone: the chip and its words take what the link leaves, clipped, never past the screen — doubled over the phone's print-note
+   grid whatever the sheets' order */
+.gradesRow.gradesRow[data-compact] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.gradesRow .gradesNote { overflow: hidden; }
+.gradesRow.gradesRow[data-compact] .printNoteLink { grid-column: auto; }

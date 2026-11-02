@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+import { animate } from 'motion/react'
 import { Tooltip } from '@/components/om/tooltip'
-import { MOBILE } from '@/lib/breakpoint'
-import { isAskKey, keyboardHeldElsewhere } from '@/lib/maison-ai'
+import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { FAB_MOVES, isAskKey, keyboardHeldElsewhere, saveFabPlace, useFabHidden, useFabPlaces, useFabPresence, useOpenRequest, type FabClass } from '@/lib/maison-ai'
 import { markUsed } from '@/lib/keys/store'
+import { spring } from '@/lib/motion'
 import styles from './maison-fab.module.css'
 
 /**
@@ -18,21 +20,161 @@ export function MaisonFab({ onPress, raised = false, className, quietTop = false
       button starts tucked and stays tucked at the top — it comes back as the page scrolls up mid-way or stops at its end. */
   quietTop?: boolean }) {
   const wrap = useRef<HTMLDivElement>(null)
+  /* (Projects on the move 2026-11-02, P-01 — row 628) under a finger the member drags the button to either edge (`useDragToEdge`) and may hide
+     it for the session (the sheet's foot). An app frame that places its own button (`className` — the AI Visualizer's clear spot above its
+     stage) keeps that spot: it is hidden like any other, never moved. The desk never sees any of it (`FAB_MOVES`). */
+  const movable = useMediaQuery(FAB_MOVES) && !className
+  const phone = useMediaQuery(MOBILE)
+  const cls: FabClass = phone ? 'phone' : 'tablet'
+  const place = useFabPlaces()[cls]
+  const left = movable && place?.side === 'left'
+  const hidden = useFabHidden()
+  useFabPresence()
   useTuckOnScroll(wrap, quietTop)
   useStepAside(wrap)
   useAskKey(onPress)
+  useOpenRequest(() => onPress?.())   // (P-01) More › Maison AI and search's row, while the button is hidden
+  useLift(wrap, movable ? place?.y ?? 0 : 0, phone)
+  useLeftEdge(wrap, movable && !phone)
+  const drag = useDragToEdge(wrap, movable, cls, phone)
   return (
-    <div ref={wrap} className={`${styles.wrap} ${className ?? ''}`} data-raised={raised || undefined} data-maison-fab="">
-      <Tooltip label="Maison AI" side="left" shortcut="maison">
-        <button type="button" className={styles.button} aria-label="Maison AI" onClick={onPress}>
+    <div ref={wrap} className={`${styles.wrap} ${className ?? ''}`} data-raised={raised || undefined} data-maison-fab="" data-side={left ? 'left' : undefined} data-hidden={hidden || undefined}>
+      <Tooltip label="Maison AI" side={left ? 'right' : 'left'} shortcut="maison">
+        <button type="button" className={styles.button} aria-label="Maison AI" onClick={() => { if (drag.consumeClick()) return; onPress?.() }} onPointerDown={drag.onPointerDown}>
           <span className={styles.glyph}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/figma-assets/maison-ai-fab.svg" alt="" />
+            <img src="/figma-assets/maison-ai-fab.svg" alt="" draggable={false} />
           </span>
         </button>
       </Tooltip>
     </div>
   )
+}
+
+/* ── (Projects on the move 2026-11-02, P-01 — Urban Home's row 628) Drag to either edge. A press that travels more than 8 px drags the button
+   (a press that doesn't is a tap and opens Maison AI, as always); it follows the finger and, let go, settles 16 in from the nearer side (24 on a
+   tablet, the safe area added — the stylesheet's `data-side`) at the height it was dropped: `y` px above its resting floor (the dock, a bar, a
+   sticky foot — whatever the stylesheet's rules rest it on, so every step-over keeps its bottom), never above the top bar + 16. A drop within
+   24 of the floor rests on the floor. The settle is the house spring (`spring.settle`); reduced motion lands it at once. ── */
+const DRAG_START = 8
+const SNAP_FLOOR = 24
+/** A CSS length as px, read the way the stylesheet would lay it (the top bar's token carries env() and is 0 off a level-1 page). */
+const cssPx = (expr: string): number => {
+  const probe = document.createElement('div')
+  probe.style.cssText = `position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;height:${expr}`
+  document.body.appendChild(probe)
+  const h = probe.getBoundingClientRect().height
+  probe.remove()
+  return h
+}
+/** The highest the button may rest: 16 under the phone's top bar, 16 under a tablet's top edge (the safe area added on both). */
+const topLimit = (phone: boolean) => cssPx(phone ? 'var(--app-mobile-bar-height, 0px)' : 'env(safe-area-inset-top, 0px)') + 16
+/** The most the button may be lifted off its floor right now. */
+const maxLift = (el: HTMLElement, phone: boolean) => {
+  const floor = parseFloat(getComputedStyle(el).bottom) || 0
+  return Math.max(0, window.innerHeight - topLimit(phone) - (el.offsetHeight || 48) - floor)
+}
+const setLift = (el: HTMLElement, y: number) => {
+  if (y > 0) { el.style.setProperty('--fab-lift', `${Math.round(y)}px`); el.setAttribute('data-lifted', '') }
+  else { el.style.removeProperty('--fab-lift'); el.removeAttribute('data-lifted') }
+}
+/** The member's height, kept inside the screen as it turns, as a bar steps the floor up, as the window changes. Written on the element (the
+    stylesheet's `margin-bottom: var(--fab-lift)` under the touch rule) — never in render, it is measured. */
+function useLift(wrap: RefObject<HTMLDivElement | null>, y: number, phone: boolean) {
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    if (y <= 0) { setLift(el, 0); return }
+    let frame = 0
+    const fit = () => { frame = 0; setLift(el, Math.min(y, maxLift(el, phone))) }
+    const later = () => { if (!frame) frame = requestAnimationFrame(fit) }
+    fit()
+    window.addEventListener('resize', later)
+    const mo = new MutationObserver(later)
+    mo.observe(document.body, { attributes: true })
+    /* no clear on the way out: the next height (or none) is written by the next run, so a drop's spring never loses its place mid-flight */
+    return () => { window.removeEventListener('resize', later); mo.disconnect(); if (frame) cancelAnimationFrame(frame) }
+  }, [wrap, y, phone])
+}
+/** A tablet's left edge is the rail's (the shell's 52 — 216 pinned — beside the page; an editor has none): the button rests 24 in from it, as it
+    rests 24 in from the right. Written as `--fab-edge` for the stylesheet's `data-side="left"`, measured, never in render. */
+const RAIL = 'nav[aria-label="Workspace"]'
+function useLeftEdge(wrap: RefObject<HTMLDivElement | null>, on: boolean) {
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    if (!on) { el.style.removeProperty('--fab-edge'); return }
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const rail = document.querySelector<HTMLElement>(RAIL)
+      const r = rail?.getBoundingClientRect()
+      el.style.setProperty('--fab-edge', `${Math.round(r && r.width > 0 ? r.right : cssPx('env(safe-area-inset-left, 0px)'))}px`)
+    }
+    const later = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    measure()
+    window.addEventListener('resize', later)
+    const ro = new ResizeObserver(later)
+    const rail = document.querySelector<HTMLElement>(RAIL)
+    if (rail) ro.observe(rail)
+    return () => { window.removeEventListener('resize', later); ro.disconnect(); if (frame) cancelAnimationFrame(frame) }
+  }, [wrap, on])
+}
+function useDragToEdge(wrap: RefObject<HTMLDivElement | null>, on: boolean, cls: FabClass, phone: boolean) {
+  const dragged = useRef(false)
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const el = wrap.current
+    if (!on || !el || e.button !== 0 || el.hasAttribute('data-dragging')) return
+    const id = e.pointerId, start = { x: e.clientX, y: e.clientY }, box = el.getBoundingClientRect(), btn = e.currentTarget
+    let moving = false
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return
+      const dx = ev.clientX - start.x, dy = ev.clientY - start.y
+      if (!moving) {
+        if (Math.hypot(dx, dy) <= DRAG_START) return
+        moving = true
+        el.setAttribute('data-dragging', '')
+        try { btn.setPointerCapture(id) } catch { /* the window still hears it */ }
+      }
+      /* the finger leads; the button never leaves the screen */
+      const x = Math.min(Math.max(dx, -box.left), window.innerWidth - box.right)
+      const y = Math.min(Math.max(dy, -box.top), window.innerHeight - box.bottom)
+      el.style.transform = `translate(${x}px, ${y}px)`
+    }
+    const done = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', done); window.removeEventListener('pointercancel', done)
+      if (!moving) return
+      dragged.current = true   // the click this press makes is the drop, not a press
+      window.setTimeout(() => { dragged.current = false }, 400)
+      if (ev.type === 'pointercancel') { el.style.transform = ''; el.removeAttribute('data-dragging'); return }
+      settle(el, cls, phone)
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', done); window.addEventListener('pointercancel', done)
+  }
+  return { onPointerDown, consumeClick: () => { if (!dragged.current) return false; dragged.current = false; return true } }
+}
+/** Where a drop lands: the nearer side, the height it was let go at (off the floor, under the top), then the spring from there to the place. */
+function settle(el: HTMLDivElement, cls: FabClass, phone: boolean) {
+  const before = el.getBoundingClientRect()
+  const side = before.left + before.width / 2 < window.innerWidth / 2 ? 'left' : 'right'
+  el.style.transform = ''
+  if (side === 'left') el.setAttribute('data-side', 'left'); else el.removeAttribute('data-side')
+  setLift(el, 0)
+  const floor = parseFloat(getComputedStyle(el).bottom) || 0
+  const lifted = Math.min(Math.max(0, window.innerHeight - before.bottom - floor), maxLift(el, phone))
+  const y = lifted < SNAP_FLOOR ? 0 : Math.round(lifted)
+  setLift(el, y)
+  const after = el.getBoundingClientRect()
+  saveFabPlace(cls, { side, y })
+  const fx = before.left - after.left, fy = before.top - after.top
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || (Math.abs(fx) < 1 && Math.abs(fy) < 1)) { el.removeAttribute('data-dragging'); el.dispatchEvent(new Event('fab:placed')); return }
+  el.style.transform = `translate(${fx}px, ${fy}px)`
+  void animate(0, 1, { ...spring.settle, onUpdate: (t) => { el.style.transform = `translate(${fx * (1 - t)}px, ${fy * (1 - t)}px)` } }).then(() => {
+    el.style.transform = ''
+    el.removeAttribute('data-dragging')
+    el.dispatchEvent(new Event('fab:placed'))
+  })
 }
 
 /**
@@ -73,6 +215,12 @@ function useAskKey(onPress?: () => void) {
  * the page (a sheet, a menu, the snackbar) is never "the page under it".
  * (the restore 2026-10-31 — R-16) The desk's `fade` is off: at a desk the button rests in sight in its corner, as before; only a finger's `pass`
  * remains.
+ * (Projects on the move 2026-11-02, P-02 — PM-01: at rest on a phone it sat on Decline, Mark done, Zoom in, Add an option, Send, Not received, a
+ * row's ⋮ — text and outlined buttons, links, chips, which a tap under it never reached) Under a finger **any** control under its resting place
+ * counts, as a filled button did: on a phone it **tucks** (`tuck` — the scroll-down slide, `data-tucked`'s own) and comes back when nothing is
+ * under it, or the moment the page scrolls up mid-way (the member reaching for it — it stays until the page scrolls down again); a touch
+ * tablet, which already keeps it out of sight until the page's end, lets the tap through (`pass`), as before. Its resting place is read from
+ * where it rests now — either edge, at the member's height (P-01).
  */
 const NEAR = 120
 /** a filled button — the one a thumb must reach (the DS Button's filled appearance) */
@@ -81,19 +229,25 @@ const FILLED = '[data-appearance="filled"]'
 const CONVERSATION = '[data-testid="project-conversation"]'
 const OVERLAY = '[role="dialog"], [aria-modal="true"], [data-om-menu], [data-om-snackbar], [data-maison-fab]'
 const CONTROL = 'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [contenteditable="true"]'
+/** Below this movement a resting finger's jitter is not a scroll. */
+const SCROLL_DEADZONE = 6
 function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const desk = window.matchMedia('(hover: hover) and (min-width: 1025px)')
+    const desk = window.matchMedia('(hover: hover) and (min-width: 1025px)'), phone = window.matchMedia(MOBILE)
     let pointer: { x: number; y: number } | null = null
     let frame = 0
-    /* where the button rests — read from its own place (right · bottom), not from its box, which a tuck or a step aside moves */
+    /* (P-02) the member scrolled up mid-page — reaching for the button: it shows over what is under it until the page scrolls down again; and
+       (P-01) where the member just dropped it, it stays in sight over whatever is there until the page next scrolls */
+    let lastY = window.scrollY, reaching = false, dropped = false
+    /* where the button rests — read from its own place (left · top, laid out by the stylesheet: either edge, the member's height), not from its
+       box, which a tuck, a step aside or a drop's spring moves */
     const rest = () => {
       const cs = getComputedStyle(el)
       const w = el.offsetWidth || 48, h = el.offsetHeight || 48
-      const right = parseFloat(cs.right) || 24, bottom = parseFloat(cs.bottom) || 24
-      return { left: window.innerWidth - right - w, top: window.innerHeight - bottom - h, w, h }
+      const left = parseFloat(cs.left), top = parseFloat(cs.top)
+      return { left: Number.isFinite(left) ? left : window.innerWidth - 24 - w, top: Number.isFinite(top) ? top : window.innerHeight - 24 - h, w, h }
     }
     const textUnder = (node: Element, box: { left: number; top: number; w: number; h: number }) => {
       for (const c of Array.from(node.childNodes)) {
@@ -103,6 +257,16 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
       }
       return false
     }
+    /* (the Leads round's landing 2026-11-02 — P-02 as PM-01 meant it) a control counts under a finger when the button hides a real share of it
+       (a quarter or more): a row's ⋮, a Decline, an Edit. A whole card or a line's row whose corner it rests on stays reachable everywhere else,
+       so it never hides the button — at 320 the phone's lead cards kept it out of sight at the listing's top. */
+    const hides = (ctl: Element, box: { left: number; top: number; w: number; h: number }) => {
+      const r = ctl.getBoundingClientRect()
+      const area = r.width * r.height
+      if (area <= 0) return false
+      const w = Math.min(r.right, box.left + box.w) - Math.max(r.left, box.left), h = Math.min(r.bottom, box.top + box.h) - Math.max(r.top, box.top)
+      return w > 0 && h > 0 && (w * h) / area >= 0.25
+    }
     const covers = (): boolean => {
       const box = rest()
       const pad = 4
@@ -111,7 +275,8 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
         const top = document.elementsFromPoint(x, y).find((n) => !el.contains(n))
         if (!top || top === document.documentElement || top === document.body) continue
         if (top.closest(OVERLAY)) return false   // something over the page is where the button is — the page isn't under it
-        if (!desk.matches) { if (top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }   // under a finger: a filled button (6-28), an open conversation's composer (1-43)
+        /* under a finger: a control it would hide (P-02), a filled button (6-28), an open conversation's composer (1-43) */
+        if (!desk.matches) { const ctl = top.closest(CONTROL); if ((ctl && hides(ctl, box)) || top.closest(FILLED) || top.closest(CONVERSATION)) return true; continue }
         if (top.closest(CONTROL)) return true
         if (top.tagName === 'IMG' || textUnder(top, box)) return true
       }
@@ -120,18 +285,29 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
     const near = () => { if (!pointer) return false; const b = rest(); return pointer.x > b.left - NEAR && pointer.y > b.top - NEAR }
     const apply = () => {
       frame = 0
+      if (el.hasAttribute('data-dragging')) return   // (P-01) a finger is carrying it — what was under its old place no longer counts
       /* (the restore 2026-10-31 — R-16) at a desk the button is in sight at rest, always, as before the calm UI build's fade (5-50 · 1-43): it
-         never steps aside there; under a finger it still lets a tap through to a filled button or an open conversation's composer (6-28) */
+         never steps aside there; under a finger any control under it (P-02) — a phone tucks it, a touch tablet lets the tap through */
       if (desk.matches || document.body.hasAttribute('data-om-no-fab-aside')) { el.removeAttribute('data-aside'); return }
-      if (near() || !covers()) el.removeAttribute('data-aside'); else el.setAttribute('data-aside', desk.matches ? 'fade' : 'pass')
+      if (near() || dropped || !covers() || (phone.matches && reaching)) el.removeAttribute('data-aside')
+      else el.setAttribute('data-aside', phone.matches ? 'tuck' : 'pass')
     }
     const later = () => { if (!frame) frame = requestAnimationFrame(apply) }
+    const onScroll = () => {
+      const y = window.scrollY, d = y - lastY
+      if (Math.abs(d) >= SCROLL_DEADZONE) dropped = false
+      if (y <= 0) { reaching = false; lastY = y }
+      else if (Math.abs(d) >= SCROLL_DEADZONE) { reaching = d < 0; lastY = y }
+      later()
+    }
+    const placed = () => { dropped = true; lastY = window.scrollY; later() }
     const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const was = near(); pointer = { x: e.clientX, y: e.clientY }; if (near() !== was) later() }
     const tick = window.setInterval(later, 1000)
-    window.addEventListener('scroll', later, { passive: true }); window.addEventListener('resize', later)
+    window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', later)
     window.addEventListener('pointermove', onMove, { passive: true })
+    el.addEventListener('fab:placed', placed)   // (P-01) dropped somewhere new: it stays where the member put it until the page scrolls
     later()
-    return () => { window.clearInterval(tick); window.removeEventListener('scroll', later); window.removeEventListener('resize', later); window.removeEventListener('pointermove', onMove); if (frame) cancelAnimationFrame(frame); el.removeAttribute('data-aside') }
+    return () => { window.clearInterval(tick); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', later); window.removeEventListener('pointermove', onMove); el.removeEventListener('fab:placed', placed); if (frame) cancelAnimationFrame(frame); el.removeAttribute('data-aside') }
   }, [wrap])
 }
 
@@ -168,6 +344,7 @@ function useTuckOnScroll(wrap: RefObject<HTMLDivElement | null>, quietTop: boole
     const apply = () => {
       frame = 0
       const y = window.scrollY
+      if (el.hasAttribute('data-dragging')) { last = y; return }   // (P-01) a finger is carrying it
       const max = document.documentElement.scrollHeight - window.innerHeight
       if (atEndOnly()) { last = y; if (y >= max - 2) show(); else tuck(); return }
       if (!phone.matches) { last = y; show(); return }

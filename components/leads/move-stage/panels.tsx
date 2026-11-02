@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { Checkbox, Tag } from '@/components/ds'
 import { ReadOnlyScope, useReadOnly } from '@/components/om/read-only'
 import { Icon } from '@/components/om/icon'
@@ -18,6 +19,7 @@ import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI b
 import type { ContactLog, MeetingLog, StageErrors, WizardData } from './types'
 import styles from './wizard.module.css'
 import fieldStyles from './fields.module.css'
+import textLink from '@/components/om/text-link.module.css'
 import { pickable } from '@/lib/leads/assign-policy'
 import { isPdfRefusal, readPickedPdf } from '@/components/contracts/read-pdf'
 import { PhotoOrFile, useTouchPick } from '@/components/contracts/photo-or-file'
@@ -128,8 +130,10 @@ export function NewPanel({
  *  The read-only scope is per log (user 2026-08-29: after Add Log only the new log is open; older logs stay read-only until their own Edit).
  *  Header controls sit outside the scope so they stay live while the body is disabled. */
 function LogShell({
-  index, collapsed, onToggle, readOnly, onAutoFill, onEdit, onDelete, note = null, children,
+  index, collapsed, onToggle, readOnly, onAutoFill, onEdit, onDelete, note = null, readBox = null, children,
 }: {
+  /** (UAT round 2026-11-02, row 369) the screenshot box — the first thing in an open log */
+  readBox?: ReactNode
   index: number
   /** (the calm UI build 2026-10-27 — 2-30) how many logs the step holds: "Log 1" only names a log among two or more */
   count: number
@@ -167,16 +171,35 @@ function LogShell({
       </div>
       {!collapsed ? (
         <ReadOnlyScope readOnly={readOnly}>
-          <div className={styles.logBody}>{note && !readOnly ? <AutoFillNote text={note} /> : null}{children}</div>
+          <div className={styles.logBody}>{readOnly ? null : readBox}{note && !readOnly ? <AutoFillNote text={note} /> : null}{children}</div>
         </ReadOnlyScope>
       ) : null}
     </div>
   )
 }
 
+/**
+ * (REG-320, user 2026-09-02) Where a log lives afterwards — (UAT round 2026-11-02, Urban Home's row 393: "the note that to go to the notes is written
+ * in such small fonts and in grey … put a button to see old logs and directly move to notes from that page") "Notes & logs" is the house text link:
+ * it opens the lead's Notes & logs on THIS log where it is already kept (`?open=`), else on the tab; the window's unsaved edits are asked about
+ * first (the house LeaveGuard the window carries). A read-only log keeps it — a link is not a field.
+ */
+function SavedToNotes({ href }: { href?: string }) {
+  return (
+    <p className={fieldStyles.callout}>
+      <Icon name="info" size={16} weight={300} />
+      <span>Saved to {href ? <Link href={href} className={`${textLink.link} ${fieldStyles.calloutLink}`} data-testid="log-notes-link">Notes &amp; logs</Link> : 'Notes & logs'}.</span>
+    </p>
+  )
+}
+
 function LogCard({
-  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, askNextStep = false, onAttach, fileOf, note = null,
+  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, askNextStep = false, onAttach, fileOf, note = null, readBox = null, notesHref,
 }: {
+  /** (UAT round 2026-11-02, row 369) the screenshot box at the top of the open log */
+  readBox?: ReactNode
+  /** (row 393) the lead's Notes & logs, on this log */
+  notesHref?: string
   count: number
   /** (S43B · F1-01) what Auto Fill read for this log */
   note?: string | null
@@ -197,13 +220,10 @@ function LogCard({
   const err = (f: string) => errors[`logs.${index}.${f}`]
   return (
     <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
-              readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note}>
+              readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
       {/* (REG-320, user 2026-09-02) Where this log lives afterwards — only here, the Notes tab is already that place. (the calm UI build
-          2026-10-27 — 2-30) in the tab's own name, once: there is no screen called "Lead Details". */}
-      <p className={fieldStyles.callout}>
-        <Icon name="info" size={16} weight={300} />
-        <span>Saved to Notes &amp; logs.</span>
-      </p>
+          2026-10-27 — 2-30) in the tab's own name, once: there is no screen called "Lead Details". (row 393) a link to it. */}
+      <SavedToNotes href={notesHref} />
       {/* (the calm UI build 2026-10-27 — T-01 · 2-08) the log sheet's words at every width: How · When · How it went (chips, as the phone has
           them); the stored values unchanged (`channelLabel`) */}
       <ChoiceChips label="How" required options={CONTACT_CHANNELS_SHOWN} value={log.channel} render={channelLabel}
@@ -211,7 +231,7 @@ function LogCard({
       <div className={styles.fieldPair}>
         {/* (UX audit 2026-09-30, L9) a day picked without a time takes the time it is now, never a silent 10:00 AM. (2-24) A locked log reads
             the house date, not the field's input form "4/9/2026, 1:45 PM" — nothing can be typed while it is read-only. */}
-        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow
+        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow max="now"   /* (UAT 2026-11-02, rows 390 · 433 · 442) never ahead of now */
                        onChange={(v) => onChange({ when: v })} error={err('when')} />
       </div>
       <ChoiceChips label="How it went" required options={OUTCOMES} value={log.outcome || null}
@@ -254,8 +274,12 @@ function LogCard({
 }
 
 export function ContactedPanel({
-  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, askNextStep = false, onAttach, fileOf, fillNote, move,
+  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, askNextStep = false, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
 }: {
+  /** (UAT round 2026-11-02, row 369) log `i`'s screenshot box */
+  readBoxFor?: (i: number) => ReactNode
+  /** (row 393) log `i` in the lead's Notes & logs */
+  notesHrefFor?: (i: number) => string
   /** (S43B · F1-01) what Auto Fill read for log `i` */
   fillNote?: (i: number) => string | null
   /** (pending modules S05) a log's Attach — the window opens the lead's files for log `i` */
@@ -294,6 +318,7 @@ export function ContactedPanel({
     <>
       {data.logs.map((log, i) => (
         <LogCard key={i} index={i} count={data.logs.length} log={log} errors={errors} today={today} askNextStep={askNextStep && !lockedLog?.(i)} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
+                 readBox={readBoxFor?.(i) ?? null} notesHref={notesHrefFor?.(i)}
                  readOnly={!!lockedLog?.(i)} onEdit={onEditLog ? () => onEditLog(i) : undefined}
                  onDelete={onDeleteLog && data.logs.length > 1 ? () => onDeleteLog(i) : undefined}
                  onChange={(p) => setLog(i, p)} onAutoFill={() => onAutoFill(i)} />
@@ -304,8 +329,12 @@ export function ContactedPanel({
 
 /** Met (780:90234, updated 2026-09-04): the same log list — Where · Date & Time / Remarks / rule / meeting documents (REG-325). */
 function MeetingCard({
-  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, onAttach, fileOf, note = null,
+  index, count, log, onChange, onAutoFill, onEdit, onDelete, readOnly, errors, today, onAttach, fileOf, note = null, readBox = null, notesHref,
 }: {
+  /** (UAT round 2026-11-02, row 369) the screenshot box at the top of the open log */
+  readBox?: ReactNode
+  /** (row 393) the lead's Notes & logs, on this meeting log */
+  notesHref?: string
   count: number
   /** (S43B · F1-01) what Auto Fill read for this log */
   note?: string | null
@@ -323,11 +352,13 @@ function MeetingCard({
   const err = (f: string) => errors[`meetings.${index}.${f}`]
   return (
     <LogShell index={index} count={count} collapsed={!!log.collapsed} onToggle={() => onChange({ collapsed: !log.collapsed })}
-              readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note}>
+              readOnly={readOnly} onAutoFill={onAutoFill} onEdit={onEdit} onDelete={onDelete} note={note} readBox={readBox}>
+      {/* (UAT round 2026-11-02, row 393 — generic) a meeting log lives in Notes & logs too (T3): the same line and link as a contact log's */}
+      <SavedToNotes href={notesHref} />
       <div className={styles.fieldPair}>
         <TextField label="Where" required value={log.where} mode="select" options={['In person', 'Video call', 'Showroom']}
                    onChange={(v) => onChange({ where: v })} error={err('where')} />
-        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow   /* (UX audit 2026-09-30, L9) · (2-24) */
+        <DateTimeField label="When" value={readOnly ? shownWhen(log.when) : log.when} required today={today} defaultNow max="now"   /* (UX audit 2026-09-30, L9) · (2-24) · (UAT 2026-11-02, row 390) never ahead of now */
                        onChange={(v) => onChange({ when: v })} error={err('when')} />
       </div>
       {/* (REG-325, 780:90234 updated) Remarks before the rule; the Attach row is the log's last section, its link "Attach". */}
@@ -347,8 +378,12 @@ function MeetingCard({
 }
 
 export function MetPanel({
-  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, onAttach, fileOf, fillNote, move,
+  data, update, onAutoFill, onEditLog, onDeleteLog, lockedLog, errors, today, onAttach, fileOf, fillNote, move, readBoxFor, notesHrefFor,
 }: {
+  /** (UAT round 2026-11-02, row 369) meeting log `i`'s screenshot box */
+  readBoxFor?: (i: number) => ReactNode
+  /** (row 393) meeting log `i` in the lead's Notes & logs */
+  notesHrefFor?: (i: number) => string
   /** (S43B · F1-01) what Auto Fill read for meeting log `i` */
   fillNote?: (i: number) => string | null
   onAttach?: (i: number) => void
@@ -382,6 +417,7 @@ export function MetPanel({
     <>
       {data.meetings.map((m, i) => (
         <MeetingCard key={i} index={i} count={data.meetings.length} log={m} errors={errors} today={today} onAttach={onAttach ? () => onAttach(i) : undefined} fileOf={fileOf} note={fillNote?.(i) ?? null}
+                     readBox={readBoxFor?.(i) ?? null} notesHref={notesHrefFor?.(i)}
                      readOnly={!!lockedLog?.(i)} onEdit={onEditLog ? () => onEditLog(i) : undefined}
                      onDelete={onDeleteLog && data.meetings.length > 1 ? () => onDeleteLog(i) : undefined}
                      onChange={(p) => setLog(i, p)} onAutoFill={() => onAutoFill(i)} />
@@ -826,12 +862,14 @@ export function WonPanel({
           split for an upload alone), so the step says so in one line instead of an editor whose numbers were ignored. */}
       {uploadedQuote ? (
         <div className={styles.stack12}>
-          {/* 780:92850 / 92852: "Payment milestone" · Reset to default · the DS green outlined Tag with the split's total */}
+          {/* 780:92850 / 92852: "Payment milestone" · Reset to default · the DS green outlined Tag with the split's total — (UAT round 2026-11-02,
+              Urban Home's row 447: "If milestones add up to 110%, the total badge stays green. The error only shows after Save") green only at 100%;
+              otherwise red, saying "n of 100%" as the phone's checklist does */}
           <SectionRow label="Payment milestone"
                       action={
                         <span className={fieldStyles.rowActions}>
                           <LinkButton onClick={() => update({ milestones: uploadSplit() })}>Reset to default</LinkButton>
-                          <Tag color="green" appearance="outlined">{`${totalPct}%`}</Tag>
+                          <Tag color={totalPct === 100 ? 'green' : 'red'} appearance="outlined" data-testid="won-split-total">{totalPct === 100 ? '100%' : `${totalPct} of 100%`}</Tag>
                         </span>
                       } />
           {splitEditor}

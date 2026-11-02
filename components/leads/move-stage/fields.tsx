@@ -5,6 +5,10 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { useReadOnly } from '@/components/om/read-only'
+import { usePlatform } from '@/components/om/keys'
+import { keysPlain } from '@/lib/keys/spec'
+import { useMediaQuery } from '@/lib/breakpoint'
+import { CONTACT_ACCEPT } from '@/lib/leads/contact-fill'
 import styles from './fields.module.css'
 
 export { PortalMenu } from '@/components/om/portal-menu'
@@ -139,8 +143,11 @@ export function NotesArea({ value, onChange }: { value: string; onChange: (v: st
  * `variant="notes"` = Notes › Auto Fill (931:45344, spec 02): 552×168, the helper 237 wide and centred.
  * Keyboard: the box is a real tab stop; Enter / Space open the file picker (audit 2026-08-30).
  */
-export function Dropzone({ title, helper, onPick, onPickMany, uploading, accept, variant, onBrowse, label = 'Upload file' }: {
+export function Dropzone({ title, helper, onPick, onPickMany, uploading, accept, variant, onBrowse, label = 'Upload file', busyTitle, busyHelper, testId }: {
   title: ReactNode; helper?: string; onPick: (file?: File) => void; uploading?: boolean; accept?: string
+  /** (UAT round 2026-11-02, row 369) what the box says while `uploading` when it is busy with something else — reading a picture */
+  busyTitle?: ReactNode; busyHelper?: string
+  testId?: string
   /** (UX audit 2026-09-30, T2) Several files per pick and per drop — given, the picker takes many and every file goes here (not `onPick`). */
   onPickMany?: (files: File[]) => void
   /** (sweep S3) What the box uploads, for a screen reader — two dropzones side by side must not both be "Upload file". */
@@ -156,9 +163,9 @@ export function Dropzone({ title, helper, onPick, onPickMany, uploading, accept,
   if (ro) return null
   if (uploading) {
     return (
-      <div className={styles.dropzone} data-uploading="true" data-variant={variant} role="status" aria-live="polite">
-        <span className={styles.dropTitle}>Uploading...</span>
-        <span className={styles.dropHelper}>Please wait as your file is being uploaded!</span>
+      <div className={styles.dropzone} data-uploading="true" data-variant={variant} role="status" aria-live="polite" data-testid={testId}>
+        <span className={styles.dropTitle}>{busyTitle ?? 'Uploading...'}</span>
+        <span className={styles.dropHelper}>{busyHelper ?? 'Please wait as your file is being uploaded!'}</span>
       </div>
     )
   }
@@ -175,12 +182,39 @@ export function Dropzone({ title, helper, onPick, onPickMany, uploading, accept,
       role="button"
       tabIndex={0}
       aria-label={label}
+      data-testid={testId}
     >
       <span className={styles.dropTitle}>{title}</span>
       {helper ? <span className={styles.dropHelper}>{helper}</span> : null}
       <input ref={inputRef} type="file" accept={accept} className={styles.fileInput} tabIndex={-1} aria-hidden multiple={!!onPickMany}
              onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (!list.length) return; if (onPickMany) onPickMany(list); else onPick(list[0]) }} />
     </div>
+  )
+}
+
+/**
+ * (UAT round 2026-11-02 — Urban Home's row 369, his pick: "Put the screenshot capture at the very top of the contact log as the easiest way to log
+ * a contact") The first thing in an open log: a screenshot or a photo dropped here (or picked, or pasted with ⌘V — 1.0's own three ways) is READ
+ * and fills what it plainly says (lib/leads/contact-fill.ts through the picture reader), and is attached to the log; Auto fill in the log's head
+ * stays the way for a chat export, an email or call notes. The house drop box at its compact height; while it reads it says so. A log that is
+ * read-only shows none (the box hides itself there). *(invented copy: the title, the helper, "Reading … — a few seconds")*
+ */
+export function ReadPictureBox({ onPick, reading = null, kind = 'contact', testId = 'log-read-box' }: {
+  onPick: (file: File) => void
+  /** the file being read, while it is */
+  reading?: string | null
+  kind?: 'contact' | 'meeting'
+  testId?: string
+}) {
+  const platform = usePlatform()
+  const finger = useMediaQuery('(hover: none)')   // no ⌘V to offer under a finger
+  const paste = finger ? '' : ` — or paste one with ${keysPlain('mod+v', platform)}`
+  return (
+    <Dropzone variant="compact" accept={CONTACT_ACCEPT} label="Read a screenshot or photo into the log" testId={testId}
+              uploading={!!reading} busyTitle={<>Reading <b>{reading}</b>…</>} busyHelper="A few seconds — it fills the log when it’s done."
+              title={<>Drop a screenshot or photo, or <b>browse</b></>}
+              helper={`We’ll read it and fill the ${kind === 'meeting' ? 'meeting log' : 'log'}${paste}.`}
+              onPick={(f) => { if (f) onPick(f) }} />
   )
 }
 

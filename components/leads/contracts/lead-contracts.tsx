@@ -44,6 +44,7 @@ import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { useTableColumns } from '@/components/om/table-columns'
 import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './lead-contracts.module.css'
+import { usePaperDownload } from '@/components/om/use-paper-download'   // (UAT round 2026-11-01, row 612)
 
 /**
  * Lead Details › Contracts (section 931-38609: 111 empty 931:38610 · 112 listing 931:38666): the tab's state — toolbar,
@@ -63,6 +64,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
   const comingSoon = useComingSoon()
   const { run, fail, refresh } = useRun()
   const from = `/leads/${leadId}/contracts`
+  const paperPdf = usePaperDownload(from)   // (UAT round 2026-11-01, row 612)
 
   /* ── list state ── */
   const [query, setQuery] = useState('')
@@ -74,7 +76,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
   const defs = useMemo(() => contractColumnDefs(false), [])
   const columnPrefs = useTableColumns('lead-contracts', defs, phone, touchTablet)
   /* (C4 — P-07) the quote a contract signs: its number and amount on the phone card */
-  const quoteOf = useCallback((c: Contract) => { const q = c.fromQuoteId ? data.quotes[c.fromQuoteId] : null; return q ? { number: q.number, amountMinor: q.amountMinor } : null }, [data.quotes])
+  const quoteOf = useCallback((c: Contract) => { const q = c.fromQuoteId ? data.quotes[c.fromQuoteId] : null; return q ? { number: q.number, amountMinor: q.amountMinor, closed: q.closed ?? null } : null }, [data.quotes])   // (UAT round 2026-11-01, rows 514 · 515)
   const filterCount = activeContractFilterCount(filters)
   /* (pending modules S03) a head's own order — ONE sort with Filters' (the projects table's rule) */
   const [headSort, setHeadSort] = useState<ContractHeadSort>(null)
@@ -114,6 +116,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
   const [creating, setCreating] = useState(false)
   const [unsign, setUnsign] = useState<{ contract: Contract; to: 'Draft' | 'Sent to Client' } | null>(null)   /* (REG-631, parity Q-04) */
   const [marking, setMarking] = useState<Contract | null>(null)   /* (sweep S2 #3) Signed from a list asks for its date and copy */
+  const [markPick, setMarkPick] = useState<import('@/lib/quotes/grade-pick-server').PickAsk | null>(null)   // (UAT round 2026-11-01, wave C — item 1)
   const [archivedOpen, setArchivedOpen] = useState(false)   /* (sweep S2 · U-07) */
   const loadArchived = useCallback(() => listArchivedContracts(leadId), [leadId])
   const statusBlock = useCallback((c: Contract, to: ContractStatus) => (to !== 'Signed' && c.status === 'Signed' ? unsignBlock(c, data.viewer) : null), [data.viewer])
@@ -188,7 +191,8 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
     else if (action === 'stop') stop(contract)
     else if (action === 'signedCopy') openSignedCopy(contract)
     else if (action === 'signed') setMarking(contract)
-    else if (action === 'pdf' || action === 'print') router.push(withFrom(`/contracts/${contract.id}/preview?print=1`, from))
+    else if (action === 'pdf') paperPdf({ path: `/contracts/${contract.id}/preview`, id: contract.id, name: contract.title })   /* (UAT round 2026-11-01, row 612) the paper without opening it, as the quote lists — Print still opens it */
+    else if (action === 'print') router.push(withFrom(`/contracts/${contract.id}/preview?print=1`, from))
     else if (action === 'archive') {
       // The Undo snackbar rides with the success (RACE-03): a failed archive shows only "Couldn’t archive the contract".
       void run('archive the contract', () => archiveContract(contract.id), { message: 'Contract archived', actionLabel: 'Undo', onAction: () => { void run('restore the contract', () => archiveContract(contract.id, true), 'Contract restored') } })
@@ -224,13 +228,16 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
       <DetailBulkBar count={phone ? selected.size : 0} actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting([...selected]) }]} onClear={() => setSelected(new Set())} />
       <ArchivedContractsSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb={`${data.lead.name} / Contracts`}
                               onUnarchive={async (ids) => { const r = await orThrow(unarchiveContracts(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} contracts unarchived` : 'Contract unarchived' }); refresh() }} />
-      <MarkSignedDialog open={!!marking} onClose={() => setMarking(null)} today={new Date(now)}
+      <MarkSignedDialog open={!!marking} onClose={() => { setMarking(null); setMarkPick(null) }} today={new Date(now)} pick={markPick}
                         onSave={async (o) => { const m = marking; if (!m) return
+                          /* (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades: the dialog asks which one the client chose */
+                          let asked = false
                           /* (S44R — UAT row 358, call C7) a signature that started the project says so, with the way there; else Move to Won as before */
                           const ok = await run('mark the contract signed', async () => { const r = await markContractSigned(m.id, o)
+                            if (r && 'pick' in r && r.pick && !o.grade) { setMarkPick(r.pick); asked = true; return }
                             if (r && 'started' in r) snackbar({ message: `${m.title} marked Signed — ${r.started.words}`, actionLabel: 'Open project', onAction: () => router.push(`/projects/${r.started.projectId}`) })
                             else if (!(r && 'error' in r)) snackbar({ message: `${m.title} marked Signed`, ...wonNext(m) })
-                            return r }, undefined, { refresh: true }); if (ok) setMarking(null) }} />
+                            return r }, undefined, { refresh: true }); if (ok && !asked) { setMarking(null); setMarkPick(null) } }} />
       {/* (UX audit C5) Send a reminder: the Send dialog with the same link and a nudge — WhatsApp opens on the press */}
       <SendContractDialog open={!!remind?.open} onClose={closeRemind} title={reminding && awaitingLine(reminding, now)?.expired ? 'Send the link again' : 'Send a reminder'}
                           subtitle={reminding ? `${reminding.title} is still waiting for a signature. Send on WhatsApp opens your chat with the client, the same link in the message — it opens for ${data.linkDays} days from now.` : ''}

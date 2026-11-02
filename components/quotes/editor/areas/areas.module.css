@@ -1,0 +1,58 @@
+/* (UAT round 2026-11-01, wave B — item 2) Home & areas — the quote editor's section of the home's rooms and measures. The desk's table is the
+   listing's core (components/om/table-core.module.css, REG-727: frame, head, head cells, cells) at the payment schedule's 48 rows — the editor's
+   other table typed into in place; its boxes are the Items table's own (`.input`, REG-417). ≤1024 the rooms are cards and a room opens in the
+   house form sheet. Tokens only. */
+
+.body { display: flex; flex-direction: column; gap: var(--om-spacing-4); padding: var(--om-spacing-6); }
+
+/* ── the desk's table ── */
+.frame { composes: frame scroller from '../../../om/table-core.module.css'; overscroll-behavior-x: contain; }   /* always its own sideways scroller (a home with named measures runs wide) */
+.grid { composes: card from '../../../om/table-core.module.css'; min-width: max-content; }
+.head { composes: head from '../../../om/table-core.module.css'; }
+.hCell { composes: hCell from '../../../om/table-core.module.css'; }
+.hNum { composes: hCell from '../../../om/table-core.module.css'; justify-content: flex-end; }
+.hLabel { composes: hLabel from '../../../om/table-core.module.css'; }
+.hMenu { display: inline-flex; flex: none; }   /* a measure's ⋮ follows its first column's name */
+.row { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; min-height: 48px; position: relative; }
+.cell { composes: cell from '../../../om/table-core.module.css'; padding-top: var(--om-spacing-2); padding-bottom: var(--om-spacing-2); }
+.cName { font: var(--om-type-subheading-m); }   /* the drawing's room name, 14/600 */
+.cNum { justify-content: flex-end; padding-right: var(--om-spacing-4); font-variant-numeric: tabular-nums; }
+/* the drawing's rule between the measures (Floor | Wall | Ceiling): the first column of each measure after the first */
+.hNum[data-measure-start], .cNum[data-measure-start] { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant); }
+.cKebab { position: relative; justify-content: flex-end; }
+.kebab { display: inline-flex; opacity: .45; transition: opacity var(--motion-hover); }
+.row:hover .kebab, .kebab[data-open], .kebab:focus-within { opacity: 1; }
+.word.word { font: inherit; }
+.fig.fig { text-align: right; font-variant-numeric: tabular-nums; }
+.used { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: var(--om-type-body-m); cursor: pointer; white-space: nowrap; }
+.muted { color: var(--om-color-on-surface-secondary); }
+.foot { margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+
+/* ── ≤1024: the rooms as cards (the drawing's phone) ── */
+.cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.card { position: relative; display: flex; flex-direction: column; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); }
+.cardBtn {
+  display: flex; flex-direction: column; gap: var(--om-spacing-1); width: 100%; min-height: 72px; padding: var(--om-spacing-3) 56px var(--om-spacing-3) var(--om-spacing-3);
+  border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: var(--om-radius-2);
+}
+.cardBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
+.cardName { font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.cardLevel { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.cardLine { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
+.cardLine[data-empty] { color: var(--om-color-on-surface-disabled); }
+.cardUsed { composes: link from '../../../om/text-link.module.css'; align-self: flex-start; min-height: 44px; margin: calc(-1 * var(--om-spacing-3)) 0 0; padding: 0 var(--om-spacing-3); border: 0; background: none; font: var(--om-type-body-m); cursor: pointer; }
+.cardMenu { position: absolute; top: var(--om-spacing-2); right: var(--om-spacing-2); }
+.cardMenu .kebab { opacity: 1; }
+.addRow { display: flex; }
+
+/* ── the room's sheet and the measure dialog ── */
+.sheet { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.measureRow { display: flex; align-items: flex-start; gap: var(--om-spacing-2); }
+.measureRow > :first-child { flex: 1 1 auto; min-width: 0; }
+.units { display: inline-flex; padding-top: var(--om-spacing-2); flex: none; }
+.hiddenRow { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); }
+
+@media (max-width: 767px) {
+  .body { padding: var(--om-spacing-4); }
+  .addRow > * { width: 100%; }
+}

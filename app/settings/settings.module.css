@@ -57,6 +57,11 @@
 }
 
 /* (REG-599) Lead sources: the trades' chips with a count; a retired source reads muted. */
+/* (UAT round 2026-11-02, row 655) A list's token in a ghost: the page's own token box — its padding, its words, its count and its 24 control —
+   in the bone colour, every letter hidden, so a ghost's tokens wrap where the page's do (Lead sources, Property types) */
+.tokenGhost.tokenGhost { background: var(--om-color-surface-variant); border-color: transparent; color: transparent; user-select: none; }
+.tokenGhost.tokenGhost .sourceCount { background: transparent; color: transparent; }
+.tokenGhostIcon { inline-size: var(--om-spacing-6); block-size: var(--om-spacing-6); flex-shrink: 0; }
 .sourceCount { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--om-radius-full); background: var(--om-color-surface-bg); font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
 .trade[data-retired] { color: var(--om-color-on-surface-secondary); border-style: dashed; }
 .trade[data-retired] > span:first-child, .trade[data-retired] > .chipName { text-decoration: line-through; }
@@ -217,3 +222,12 @@
 .wordingList { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 /* (the calm UI build, 5-05) a door in a module head — Notifications' Sent messages: the house text link's face, for its ghost's words */
 .headDoor { font: var(--om-type-subheading-m); color: var(--om-color-primary-default); }
+
+/* (UAT round 2026-11-01, row 522) The year and month's own choices, indented under its switch while it is on. */
+.subSwitches { display: flex; flex-direction: column; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-1) 0 var(--om-spacing-2) var(--om-spacing-10); }
+@media (max-width: 767px) {
+  .subSwitches { padding-left: var(--om-spacing-4); }
+}
+/* (UAT round 2026-11-01, wave C — item 1) Two grades: the trades' chips under their caption, and the line a save without one says */
+.gradeTrades { display: flex; flex-direction: column; align-items: flex-start; gap: var(--om-spacing-2); }
+.gradeError { font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); }

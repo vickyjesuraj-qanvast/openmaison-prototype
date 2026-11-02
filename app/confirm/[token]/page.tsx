@@ -6,6 +6,7 @@ import { clientQuoteOf, quoteByConfirmKey, withoutContent } from '@/lib/quotes/c
 import { confirmPath } from '@/lib/quotes/confirm'
 import { LinkGone } from '@/components/contracts/sign/link-gone'
 import { linkMetadata } from '@/lib/link-cards/meta'
+import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
 
 export const dynamic = 'force-dynamic'
 
@@ -29,9 +30,18 @@ export default async function ConfirmQuotePage({ params }: { params: Promise<{ t
     const brand = await fetchBrand()
     return <LinkGone studio={brand.details.name} brand={brand.kit} phone={brand.details.phone} />   /* (K4 — A-23) the way to ask for a new link */
   }
+  /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out: the link is closed — the
+     studio's letterhead and the notice, nothing of the quote (a client page never receives what it doesn't show) */
+  const closed = await confirmClosure(data.quote.id)
+  if (closed) {
+    const brand = await fetchBrand()
+    return <LinkGone studio={brand.details.name} brand={brand.kit} phone={extras.designer.phone || brand.details.phone} closed={closed} />
+  }
   const client = clientQuoteOf(data)
   const shows = extras.open || data.quote.status === 'Confirmed' || data.quote.status === 'Signed' || !!data.quote.confirmedAt
   /* (S04) not sent yet: nothing of the draft reaches the browser — the stage stays empty and the card says so (sweep S1's rule, now on the wire too) */
   const safe = shows ? client : { ...client, data: withoutContent(client.data) }   // (S44F — NB-03) its sums too
-  return <ConfirmPage token={token} data={safe} extras={shows ? extras : { ...extras, optional: [], files: [] }} />
+  /* (UAT round 2026-11-01, wave C — item 1) the grades' own sums only where the client view prints sums; nothing of them before the quote shows */
+  const grades = shows && extras.grades ? { ...extras.grades, graded: client.view.amounts === 'total' ? null : extras.grades.graded } : null
+  return <ConfirmPage token={token} data={safe} extras={shows ? { ...extras, grades } : { ...extras, optional: [], files: [], grades: null }} />
 }

@@ -10,6 +10,8 @@ import { leadClosed } from '@/lib/visualizer/queries'
 import { fetchQuoteApproval } from '@/lib/settings/queries'
 import { isViewToken, offersViewLink, viewShows } from './view-link'
 import { clientSafe, withoutContent } from './client-quote'
+import { confirmClosure } from './confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
+import type { LinkClosure } from './confirm'
 
 /*
  * (pending modules S02) The view-only link's records: which quote a token names, what the page shows, and the stamp the open page polls.
@@ -25,6 +27,25 @@ export async function quoteByViewToken(token: string): Promise<{ quoteId: string
   if (!q || q.deletedAt || q.archivedAt || !offersViewLink(q.kind)) return null
   if (await leadClosed(q.leadId)) return null
   return { quoteId: q.id, leadId: q.leadId }
+}
+
+/**
+ * (UAT round 2026-11-01, wave A — his answer 3 to QS2's question: "the view-only quote link closes too, with the same notice and the same reopen
+ * on a send") The view-only link follows the one rule of a quote's client links (rows 514 · 515, lib/quotes/confirm-close.ts): once another quote
+ * on the lead was confirmed or signed after this one last went to the client, it is closed — the page says "This link has been closed" and
+ * carries nothing of the quote. A decided quote's own look never closes (it is the client's record). Any send opens it again — the quote's
+ * Send, Ask to confirm, Mark as sent, an agreement's send, and this link's own Copy link or Send via WhatsApp (`noteQuoteViewShared`).
+ * `phone` = who "Message …" writes to: whoever prepared the quote, else the studio.
+ */
+export async function viewLinkClosure(token: string): Promise<{ closed: LinkClosure; phone: string } | null> {
+  const hit = await quoteByViewToken(token)
+  if (!hit) return null
+  const closed = await confirmClosure(hit.quoteId)
+  if (!closed) return null
+  const [q] = await db.select({ preparedBy: quotes.preparedBy, createdBy: quotes.createdBy }).from(quotes).where(eq(quotes.id, hit.quoteId))
+  const who = q?.preparedBy ?? q?.createdBy
+  const [m] = who ? await db.select({ phone: members.phone }).from(members).where(eq(members.id, who)) : []
+  return { closed, phone: (m?.phone ?? '').trim() }
 }
 
 /** What changed last: the quote's own stamp, its lines' and its payment rows' (`at`) — and, in `stamp`, how many of each too, so a removed

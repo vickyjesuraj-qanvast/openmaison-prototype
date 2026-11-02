@@ -3,6 +3,7 @@
  * and its fingerprint. Pure (Node's crypto; no database): the queries read the records and call these, and so does the demo repair
  * (R50), so a copy kept at signing is made one way everywhere. Server and scripts only — the browser never needs a hash.
  */
+import { bothFigures } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { createHash } from 'node:crypto'
 import type { Contract } from '@/lib/db/schema'
 import type { StudioDetails } from '@/lib/templates/model'
@@ -16,9 +17,12 @@ import { appliedSignatureOf } from '@/lib/quotes/signature'
 import { commercialOf } from '@/lib/leads/enums'   // (S42 B-05)
 
 export type ContractLead = { id: string; name: string; phone: string; email: string | null; propertyType: string; propertyAddress: string | null; leadAddress: string | null; /** (pending modules S05) a commercial client's */ companyName?: string | null; companyUen?: string | null
+  /** (UAT round 2026-11-02, row 655) commercial work by the studio's own word, where the reader knows it */ commercial?: boolean
   /** (S44R — UAT row 359, call C9) the lead's project, for the Handover fields */ project?: { number: string; completedAt: Date | null } | null }
 export type ContractQuote = { id: string; number: string; title: string; amountMinor: number; validUntil: Date | null; projectRef: string | null; status: string
-  /** (S44R — UAT row 358, call C7) its first payment stage's amount — the Deposit field */ depositMinor?: number | null }
+  /** (S44R — UAT row 358, call C7) its first payment stage's amount — the Deposit field */ depositMinor?: number | null
+  /** (UAT round 2026-11-01, wave C — item 1) two grades offered: the offer, the client's pick, the second grade's total until they pick */
+  gradesJson?: string | null; gradePick?: number | null; amount2Minor?: number | null; kind?: string | null }
 /** (S44R, C9) A day plus whole months, as a defects period ends: 15 Oct + 12 months = 15 Oct next year (a 31st falls back to the month's last day). */
 export function addMonths(d: Date, months: number): Date {
   const out = new Date(d.getFullYear(), d.getMonth() + months, 1, d.getHours(), d.getMinutes())
@@ -47,7 +51,7 @@ export function tokenValuesFor(c: Contract, lead: ContractLead, studio: StudioDe
     'studio.uen': issuer.uen,
     'studio.gst': issuer.gstReg,
     'quote.number': quote?.number ?? '',
-    'quote.total': quote ? money2(quote.amountMinor) : '',
+    'quote.total': quote ? bothFigures(quote, money2) ?? money2(quote.amountMinor) : '',   // (UAT round 2026-11-01, wave C — item 1) "E1 S$68,176.23 · E0 S$69,952.93" until the client chooses — the kept copy prints the one they chose
     'quote.validUntil': quote?.validUntil ? longDate(quote.validUntil) : '',
     'quote.deposit': quote?.depositMinor ? money2(quote.depositMinor) : '',   // (S44R, C7)
     ...handoverValues(c, lead),   // (S44R, C9)

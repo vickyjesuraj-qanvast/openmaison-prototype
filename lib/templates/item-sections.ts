@@ -15,12 +15,21 @@ import { printAsWord, UNLABELLED } from '@/lib/quotes/items-model'
 
 /** (S44I — M17, UAT row 323) `underWord`: the line sits in a section that prints a word in place of its amount — it prints no amounts of its own
     (the section's band carries the word) and counts nowhere; `underWordText` is that word, for the client's phone cards. */
-export type Line = DocItem & { noPrice: boolean; underWord?: boolean; underWordText?: string }
+export type Line = DocItem & { noPrice: boolean; underWord?: boolean; underWordText?: string
+  /** (UAT round 2026-11-01, wave A — his answer 2) a line hidden from the client that the print leaves out: it rides through the layout only to
+      land in its section's sum, then leaves before anything is drawn — never printed, never a section of its own */
+  ghost?: boolean
+  /** (UAT round 2026-11-01 — item 4, rows 511 · 281; REG-3920) a sub-line: the line it prints under, unnumbered, aligned with that line's name —
+      it counts in its section's sum as any line, never in its line's own amount */
+  subOf?: string }
 /** A run of lines under a label — a room under a trade, or (REG-558) a sub-section with its own note and highlight. (S44I — M17) `word`: the
     sub-section's own word in place of its amount. */
 export type Area = { label: string; lines: Line[]; sub?: boolean; note?: string | null; noteHtml?: string | null; highlight?: string | null; word?: string | null }
 export type Section = { id: string; label: string; note: string | null; noteHtml?: string | null; areas: Area[]; lines: Line[]; totalMinor: number; /** (REG-555, T-3) the word beside the sub-total */ subLabel?: string | null; highlight?: string | null
-  /** (S44I — M17) the section's word, printed in its band's amount place — sub-totals on or off */ word?: string | null }
+  /** (S44I — M17) the section's word, printed in its band's amount place — sub-totals on or off */ word?: string | null
+  /** (UAT round 2026-11-01 — rows 519 · 546) Printed by room, the lines in no room: their trade as a plain heading (the room and sub-section
+      names' style, no band) in their place — never an "Unassigned" band with the trade repeated under it. */
+  plain?: boolean }
 
 /**
  * (S44F — NB-03) The sums a client page prints, worked out on the server from the full lines: each section's sum (by `<block id>:<section id>`)
@@ -43,20 +52,38 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   const groups = items.filter((i) => i.kind === 'group')
   const declinedGroups = new Set(groups.filter((g) => g.status === 'Declined').map((g) => g.id))
   const underDeclined = (i: DocItem): boolean => { let cur = i.parentId; const seen = new Set<string>(); while (cur && !seen.has(cur)) { if (declinedGroups.has(cur)) return true; seen.add(cur); cur = items.find((x) => x.id === cur)?.parentId ?? null } return false }
+  /* (UAT round 2026-11-01, wave A — his answer 2 to QP1's Q-3: "a line whose price isn't printed, or a hidden line, counts in its section's sum,
+     so sub-totals and the Summary add up to the total") A line hidden from the client that the print leaves out comes along as a `ghost`: it is
+     placed exactly where it would print — so the server's sums and a client page's (which gets the hidden line's place, never its words) land
+     on the same sections — counted in its section's sum, then taken out before anything is drawn. */
+  const ghostOf = (i: DocItem) => i.visibility === 'hidden' && view.hiddenItems !== 'no-price'
+  /* (UAT round 2026-11-01 — item 4) a sub-line belongs to its line: it prints under it, and goes where it goes — hidden with it, declined with it */
+  const byIdAll = new Map(items.map((i) => [i.id, i]))
+  const lineAbove = (i: DocItem) => { const p = i.parentId ? byIdAll.get(i.parentId) : undefined; return p && p.kind === 'item' ? p : null }
   const rawLines: Line[] = items
-    .filter((i) => i.kind === 'item' && i.status !== 'Declined' && !underDeclined(i))
-    .filter((i) => i.visibility !== 'hidden' || view.hiddenItems === 'no-price')
-    .filter((i) => showsRemoved(i, view, version))   // (REG-595) the removed lines print only while the quote shows its changes · (S44F — NB-01) and which ones
+    .filter((i) => i.kind === 'item' && i.status !== 'Declined' && !underDeclined(i) && !(lineAbove(i) && lineAbove(i)!.status === 'Declined'))
+    .filter((i) => showsRemoved(i, view, version) && !(i.change === 'removed' && b.removedLines === 'off'))   // (REG-595) the removed lines print only while the quote shows its changes · (S44F — NB-01) and which ones · (UAT round 2026-11-01, wave A — item 5) never where the template leaves them off
+    .filter((i) => !ghostOf(i) || i.change !== 'removed')   // a hidden line a revision removed is in no sum
     .map((i): Line => {
+      const above = lineAbove(i)
+      const sub = above ? { subOf: above.id } : {}   // (item 4)
+      const ghost = ghostOf(i) || (above && ghostOf(above)) ? { ghost: true } : {}
       /* (S44I — M17) a line in a section that prints a word: with the quote's own sections printed, the band says the word and the line no
          amount; filed by a label instead (the section isn't printed), the line carries the word itself */
       const sw = sectionWordOf(items, i)
-      if (!sw) return { ...i, noPrice: i.visibility !== 'visible' }
-      if (b.groupBy !== 'none') return { ...i, printAs: sw.printAs, printAsText: sw.printAsText, noPrice: i.visibility !== 'visible' }
-      return { ...i, noPrice: true, underWord: true, underWordText: printAsWord(sw) }
+      if (!sw) return { ...i, noPrice: i.visibility !== 'visible', ...ghost, ...sub }
+      if (b.groupBy !== 'none') return { ...i, printAs: sw.printAs, printAsText: sw.printAsText, noPrice: i.visibility !== 'visible', ...ghost, ...sub }
+      return { ...i, noPrice: true, underWord: true, underWordText: printAsWord(sw), ...ghost, ...sub }
     })
+    /* (item 4) a sub-line whose line the print leaves out (removed and not shown) goes with it */
+    .filter((l, _k, all) => !l.subOf || all.some((x) => x.id === l.subOf))
+  /* (answer 2) What a line adds to its section's sum: every line the quote's total counts — its price printed or not (shown without its price,
+     hidden from the client) — never one that prints a word, sits under a section's word, is optional or was removed by a revision. */
+  const sumOf = (ls: Line[]) => ls.reduce((sum, l) => sum + (l.underWord || printsWord(l) || l.change === 'removed' || l.optional ? 0 : lineTotalMinor(l)), 0)
   /* (REG-585) A section that prints as one line: its lines fold into one priced line — the section's name, its description, its sum —
      at the section's own place; the studio keeps every line inside. A folded section inside a folded one folds with it. */
+  /* (item 4) a line, then the sub-lines that print under it, in their order — wherever the line files */
+  function withSubs(ls: Line[], pool: Line[]): Line[] { return ls.flatMap((l) => (l.subOf ? [] : [l, ...pool.filter((x) => x.subOf === l.id).sort((a, c) => a.position - c.position)])) }
   const parentOf = new Map(items.map((i) => [i.id, i.parentId ?? null]))
   const chain = (id: string): string[] => { const out: string[] = []; let cur = parentOf.get(id) ?? null; const seen = new Set<string>(); while (cur && !seen.has(cur)) { out.push(cur); seen.add(cur); cur = parentOf.get(cur) ?? null } return out }
   const rolled = groups.filter((g) => g.printOneLine && g.status !== 'Declined' && !underDeclined(g))
@@ -64,16 +91,19 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   const underRolled = (id: string) => chain(id).some((a) => rolledIds.has(a))
   const rollup = (g: DocItem): Line => {
     const under = rawLines.filter((l) => !l.optional && l.change !== 'removed' && chain(l.id).includes(g.id))
-    /* (S44F — NB-03) a client page: the server's folded sum — its lines came without their prices */
-    const total = sums ? sums.rolled[g.id] ?? 0 : under.reduce((s, l) => s + (l.noPrice || printsWord(l) ? 0 : lineTotalMinor(l)), 0)
+    /* (S44F — NB-03) a client page: the server's folded sum — its lines came without their prices · (wave A, answer 2) every line the total counts */
+    const total = sums ? sums.rolled[g.id] ?? 0 : sumOf(under)
     const cost = sums ? 0 : under.reduce((s, l) => s + lineCostMinor(l), 0)
     /* (S44I — M17) a section printed as one line that prints a word: its one line prints the word */
     return { ...g, kind: 'item', qty: 1, unit: null, costMinor: cost, markupMinor: total - cost, discountPct: 0, gstPct: 9, visibility: 'visible', optional: false, printAs: printsWord(g) ? g.printAs : null, printAsText: printsWord(g) ? g.printAsText : null, noNumber: false, noPrice: false }
   }
   const lines: Line[] = [...rawLines.filter((l) => !underRolled(l.id)), ...rolled.filter((g) => !underRolled(g.id)).map(rollup)]
-  const optional = inPlace ? [] : lines.filter((l) => l.optional)
+  /* (item 4) an optional sub-line stays under its line — "(optional, not in the total)" — never in the Optional works section; an optional line's
+     sub-lines go with it (optional with it, rollUp) */
+  const optLine = (l: Line) => !!l.subOf && !!lines.find((x) => x.id === l.subOf)?.optional
+  const optional = inPlace ? [] : withSubs(lines.filter((l) => l.optional && !l.ghost && !l.subOf), lines)
   const afterIds = afterContractIds(items)   // (S44T — call C1) estimates print after the main items
-  const pricedAll = lines.filter((l) => !l.optional || (inPlace && view.optionalWorks))
+  const pricedAll = lines.filter((l) => !l.optional || ((inPlace || (!!l.subOf && !optLine(l))) && view.optionalWorks))
   const priced = pricedAll.filter((l) => !afterIds.has(l.id)), pricedLater = pricedAll.filter((l) => afterIds.has(l.id))
   const byPos = (a: DocItem, c: DocItem) => a.position - c.position
   /* (S44T — UAT row 284) A bucket's lines in the grid's own order: by position alone, lines from two sections interleaved in one trade. */
@@ -100,15 +130,15 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
         let run: Line[] = []
         const flushRun = () => { if (run.length) { areas.push({ label: '', lines: run }); run = [] } }
         for (const k of kids) {
-          if (k.kind === 'group' && !k.printOneLine) { if (k.status === 'Declined') continue; flushRun(); const sl = pool.filter((l) => l.parentId === k.id).sort(byPos); if (sl.length) areas.push({ label: k.name, lines: sl, sub: true, note: b.groupNotes ? k.description : null, noteHtml: b.groupNotes ? k.descriptionHtml : null, highlight: k.highlight, word: printsWord(k) && !printsWord(t) ? printAsWord(k) : null }) }
-          else { const l = pool.find((x) => x.id === k.id); if (l) { run.push(l); own.push(l) } }
+          if (k.kind === 'group' && !k.printOneLine) { if (k.status === 'Declined') continue; flushRun(); const sl = withSubs(pool.filter((l) => l.parentId === k.id).sort(byPos), pool); if (sl.length) areas.push({ label: k.name, lines: sl, sub: true, note: b.groupNotes ? k.description : null, noteHtml: b.groupNotes ? k.descriptionHtml : null, highlight: k.highlight, word: printsWord(k) && !printsWord(t) ? printAsWord(k) : null }) }
+          else { const l = pool.find((x) => x.id === k.id); if (l) for (const x of withSubs([l], pool)) { run.push(x); own.push(x) } }   // (item 4) its sub-lines under it
         }
         flushRun()
         const hasSubs = areas.some((a) => a.sub)
         const all = areas.flatMap((a) => a.lines)
         out.push({ id: t.id, label: t.name, note: b.groupNotes ? (ownNote(t) ? t.description : tradeNote(t.name)) : null, noteHtml: b.groupNotes && ownNote(t) ? t.descriptionHtml : null, areas: hasSubs ? areas : [], lines: hasSubs ? all : own, totalMinor: 0, subLabel: printsWord(t) ? null : t.printAsText, highlight: t.highlight, word: printsWord(t) ? printAsWord(t) : null })
       }
-      else { const l = pool.find((x) => x.id === t.id); if (l) loose.push(l) }
+      else { const l = pool.find((x) => x.id === t.id); if (l) loose.push(...withSubs([l], pool)) }   // (item 4)
     }
     flushLoose()
     return out
@@ -116,23 +146,45 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   if (b.groupBy === 'none') main = ownSections(items.filter((i) => !i.parentId && !afterIds.has(i.id)).sort(byPos), priced, 'loose')
   else {
     const field = b.groupBy
-    const labelOf = (l: Line) => (l[field] ?? items.find((g) => g.id === l.parentId)?.[field] ?? UNLABELLED[field])
+    const parentOf = (l: Line) => items.find((g) => g.id === l.parentId)
+    const own = (l: Line) => l[field] ?? parentOf(l)?.[field] ?? null
+    const labelOf = (l: Line) => own(l) ?? UNLABELLED[field]
+    /* (UAT round 2026-11-01 — rows 519 · 546, Style ID's area-first quote; 1.0's "Lines with no area (Preliminaries, Aircon) stay as their own
+       plain headings") Printed by room, a line in no room files under its trade — the line's, else its section's trade, else its section's
+       name — as a plain heading in its place among the rooms (a line with none of the three prints in place with no heading). Keys keep a room
+       and a trade of the same name apart. */
+    const byTrade = field === 'room'
+    const tradeOf = (l: Line) => l.category?.trim() || parentOf(l)?.category?.trim() || parentOf(l)?.name?.trim() || ''   // nothing to name it by: its lines print in place with no heading
+    const keyOf0 = (l: Line) => (byTrade && !own(l) ? `t:${tradeOf(l)}` : `k:${labelOf(l)}`)
+    /* (item 4) a sub-line files where its line files, right under it (the grid's order keeps them together) */
+    const keyOf = (l: Line) => { const up = l.subOf ? priced.find((x) => x.id === l.subOf) : undefined; return keyOf0(up ?? l) }
     const ordered = [...priced].sort(byGrid)   // (S44T, row 284)
     const order: string[] = []
-    for (const l of ordered) { const k = labelOf(l); if (!order.includes(k)) order.push(k) }
+    for (const l of ordered) { const k = keyOf(l); if (!l.ghost && !order.includes(k)) order.push(k) }   // (wave A) a hidden line never opens a heading of its own
     // A label bucket that matches one of the quote's sections by name carries that section's note, sub-total label and highlight (REG-555 · REG-556).
-    main = order.map((label, i) => ({ id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes && ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : null, areas: [], lines: ordered.filter((l) => labelOf(l) === label), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null }))
+    main = order.map((key, i) => { const label = key.slice(2); return { id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes && ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : null, areas: [], lines: ordered.filter((l) => keyOf(l) === key), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null, ...(key.startsWith('t:') ? { plain: true } : {}) } })
   }
   /* (S44T — call C1) The sections priced after the contract, in the grid's order — always the quote's own sections. */
   const after = afterIds.size ? ownSections(items.filter((i) => !i.parentId && afterIds.has(i.id)).sort(byPos), pricedLater, 'later') : []
   for (const s of [...main, ...after]) {
-    const own = s.lines.reduce((sum, l) => sum + (l.noPrice || printsWord(l) || l.change === 'removed' || l.optional ? 0 : lineTotalMinor(l)), 0)   // an optional line printed in place never counts (REG-492)
+    const own = sumOf(s.lines)   // an optional line printed in place never counts (REG-492) · (wave A, answer 2) a line printed without its price, or hidden, does
     s.totalMinor = sums ? sums.sections[`${b.id}:${s.id}`] ?? 0 : own   // (S44F — NB-03) a client page: the server's sum
+    /* (answer 2) counted, the hidden lines leave — a run or a sub-section of hidden lines only goes with them */
+    if (s.lines.some((l) => l.ghost)) {
+      s.lines = s.lines.filter((l) => !l.ghost)
+      s.areas = s.areas.map((a) => ({ ...a, lines: a.lines.filter((l) => !l.ghost) })).filter((a) => a.lines.length)
+      if (!s.areas.some((a) => a.sub)) s.areas = []
+    }
     if (b.subGroupBy !== 'none' && !s.areas.length) {
       const f = b.subGroupBy
+      /* (UAT round 2026-11-01 — item 4) a sub-line files under its line's room (or label), never one of its own */
+      const valOf = (l: Line) => ((l.subOf ? s.lines.find((x) => x.id === l.subOf) ?? l : l)[f] ?? '')
       const order: string[] = []
-      for (const l of s.lines) { const k = l[f] ?? ''; if (!order.includes(k)) order.push(k) }
-      s.areas = order.map((label) => ({ label, lines: s.lines.filter((l) => (l[f] ?? '') === label) }))
+      for (const l of s.lines) { const k = valOf(l); if (!order.includes(k)) order.push(k) }
+      /* (UAT round 2026-11-01 — row 546, 1.0's "a subsection equal to its section no longer prints twice") a sub-heading that repeats its
+         section's own name prints once — Aircon Works under AIRCON WORKS is one heading */
+      const same = (x: string) => x.trim().toLowerCase() === s.label.trim().toLowerCase()
+      s.areas = order.map((label) => ({ label: same(label) ? '' : label, lines: s.lines.filter((l) => valOf(l) === label) }))
     }
   }
   return { main: main.filter((s) => s.lines.length), optional, after: after.filter((s) => s.lines.length) }

@@ -12,7 +12,7 @@ import styles from '@/components/quotes/editor/template-bar.module.css'
  * the contract's words. Out for signature: the document still edits, and says what an edit does to the client's open page. Signed: this
  * is the copy kept at signing; a client's online signature stays, a studio-marked one can be moved back by an Owner or an Admin.
  */
-export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, now, viewedAt = null, onRecord, leadStage, onMoveWon, expiresAt = null, onResend, onSignedCopy, toRead = false }: {
+export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, now, viewedAt = null, onRecord, leadStage, onMoveWon, expiresAt = null, onResend, onSignedCopy, toRead = false, closed = null }: {
   status: string; recipient: string; sentAt: number | null; signedAt: number | null; signedBy: string | null; now: number
   /** (REG-633, parity Q-17) the client's first open of the link */ viewedAt?: number | null
   /** (REG-633, parity Q-19) opens the signing record */ onRecord?: () => void
@@ -23,6 +23,7 @@ export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, 
   /** (pending modules S03) the signed copy attached on Mark as signed (or the signed PDF), opened in Files */
   onSignedCopy?: () => void
   /** (S44R — UAT row 359, call C9) a letter sent to read and keep — nothing to sign */ toRead?: boolean
+  /** (UAT round 2026-11-01, rows 514 · 515) its link is closed — another quote on the lead was confirmed or signed since */ closed?: { number: string; word: string } | null
 }) {
   if (status === 'Sent to Client' && toRead) {
     return (
@@ -34,12 +35,13 @@ export function ContractBanner({ status, recipient, sentAt, signedAt, signedBy, 
   }
   if (status === 'Sent to Client') {
     const life = linkLife({ status, signExpiresAt: expiresAt ? new Date(expiresAt) : null }, now)
-    const expired = life?.state === 'expired'
+    const expired = life?.state === 'expired' || !!closed   // (rows 514 · 515) a closed link reads as one that waits on a send
     return (
       <div className={styles.banner} role="status" data-testid="contract-banner" data-tone={expired ? 'changes' : 'sent'} data-life={life?.state}>
-        <span className={styles.bannerIcon}><Icon name={expired ? 'schedule' : 'send'} size={20} weight={300} /></span>
+        <span className={styles.bannerIcon}><Icon name={closed ? 'lock' : expired ? 'schedule' : 'send'} size={20} weight={300} /></span>
         <span className={styles.bannerText}>With <b>{recipient}</b> for signature{sentAt ? `, sent ${ago(sentAt, now)}` : ''}{viewedAt ? ` — opened ${ago(viewedAt, now)}` : ' — not opened yet'}.{' '}
-          {expired ? <><b data-testid="contract-link-life">{life.text}</b> — the client can’t sign until you send it again.</>
+          {closed ? <><b data-testid="link-closed">Its link is closed</b> — {closed.number} was {closed.word}, and the client sees a notice. Send it again to open it.</>
+            : expired && life ? <><b data-testid="contract-link-life">{life.text}</b> — the client can’t sign until you send it again.</>
             : <>{life ? <span data-testid="contract-link-life">{life.text}. </span> : null}Edits reach their page when it next opens; if it is open, they are asked to read the new text before they can sign.</>}</span>
         {expired && onResend ? <span className={styles.bannerActions}><Button variant="secondary" appearance="outlined" onPress={onResend} data-testid="contract-resend">Send again</Button></span> : null}   {/* (the calm UI build 2026-10-27, T-03) the header's Send is the one filled press */}
       </div>

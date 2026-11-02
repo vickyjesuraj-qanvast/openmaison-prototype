@@ -352,7 +352,7 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     ok(/"labelBold":true/.test(draft), 'M5: a press on Label in bold is kept in the template\'s draft')
     ok(!/onerror|<script/i.test(draft) && /Probe words/.test(draft), 'the draft is saved with its Text block through the allowlist')
     await insp.getByRole('button', { name: 'Insert a field' }).first().click(); await settle(d, 300)
-    ok(await d.getByRole('menuitem', { name: 'Signed date' }).count() === 1 && await d.getByRole('menuitem', { name: 'Remarks' }).count() === 1, 'rows 331 · 321: Insert a field offers Signed date and Remarks')
+    ok(await d.getByRole('menuitem', { name: 'Signed date', exact: true }).count() === 1 && await d.getByRole('menuitem', { name: 'Remarks', exact: true }).count() === 1, 'rows 331 · 321: Insert a field offers Signed date and Remarks')   // (UAT round 2026-11-01, a deliberate change: wave A's countersign adds "Countersigned date" — the pick reads the exact name)
     await d.keyboard.press('Escape')
     await shot(d, 'tpl-details-1440')
 

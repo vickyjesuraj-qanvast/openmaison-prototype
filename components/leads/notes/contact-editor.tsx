@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { AutoFillNote, ChoiceChips, Divider, LinkButton, NotesArea, SectionRow } from '@/components/leads/move-stage/fields'
 import { DateTimeField } from '@/components/om/date-field'
 import { TextField } from '@/components/om/text-field'
@@ -27,8 +28,10 @@ import styles from './contact-editor.module.css'
  * and the editor footer, frame 165, both moved there — the host renders them beside the formatting).
  */
 export function ContactEditor({
-  draft, onChange, onAttach, errors, editing, autoFocus = true, today, meeting = false, fillNote = null,
+  draft, onChange, onAttach, errors, editing, autoFocus = true, today, meeting = false, fillNote = null, readBox = null,
 }: {
+  /** (UAT round 2026-11-02 — Urban Home's row 369) the screenshot box: the first thing in a log being written, as in the Move stage window */
+  readBox?: ReactNode
   /** (S43B · F1-01) what Auto Fill read for this log — said at the top while it is being edited */
   fillNote?: string | null
   /** (UX audit 2026-09-30, T3) A Met-stage meeting log, view only: Where · Date & Time · Remarks (no outcome, no schedule). */
@@ -52,6 +55,7 @@ export function ContactEditor({
       <div className={styles.fields}>
         {editing ? (
           <>
+            {readBox}
             {fillNote ? <AutoFillNote text={fillNote} /> : null}
             {/* (the calm UI build 2026-10-27 — T-01 · 2-08) one contact-log vocabulary, the log sheet's: How · When · How it went, the outcome as
                 chips at every width (it was a select here), the stored values unchanged (lib/leads/enums.ts `channelLabel`). Opens focused on the
@@ -59,7 +63,7 @@ export function ContactEditor({
             <ChoiceChips label="How" required options={CONTACT_CHANNELS_SHOWN} value={draft.channel} render={channelLabel} autoFocus={autoFocus && !draft.channel}
                          onChange={(v) => onChange({ channel: v })} error={errors.channel} />
             <div className={styles.fieldPair}>
-              <DateTimeField label="When" value={draft.when} required today={today} defaultNow   /* (UX audit 2026-09-30, L9) */
+              <DateTimeField label="When" value={draft.when} required today={today} defaultNow max="now"   /* (UX audit 2026-09-30, L9) · (UAT 2026-11-02, rows 390 · 433) never ahead of now */
                              onChange={(v) => onChange({ when: v })} error={errors.when} />
             </div>
             <ChoiceChips label="How it went" required options={OUTCOMES} value={draft.outcome || null} autoFocus={autoFocus && !!draft.channel}

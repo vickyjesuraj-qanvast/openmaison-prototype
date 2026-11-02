@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { MetaChip } from '@/components/om/meta-chip'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -23,7 +24,12 @@ import { dayWords, durationWords, spanWords } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { BLANK } from '@/lib/leads/row-text'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
-import { DEFAULT_RANGE, INSIGHTS_SHAPE, LEGS, MEDIANS_NOTE, RANGES, insightsReport, insightsSheet, rangeLabel, rangeParam, tatGrade, type MemberRow, type Range } from '@/lib/leads/tat'
+import { DEFAULT_RANGE, INSIGHTS_SHAPE, LEGS, MEDIANS_NOTE, RANGES, insightsReport, insightsSheet, periodLabel, periodWords, tatGrade, type MemberRow, type Period, type Range, type Span } from '@/lib/leads/tat'
+import { customStart, filtersLine, narrowLeads, narrowTeam, readReportView, reportFilterCount, spanOf, writeReportView, type ReportFilters, type ReportView } from '@/lib/leads/report-view'   // (UAT round 2026-11-02, rows 597 · 608)
+import { DateField } from '@/components/om/date-field'
+import { FiltersModal } from '@/components/leads/filters-modal'
+import { EMPTY_FILTERS } from '@/lib/leads/filters'
+import { MSG } from '@/lib/forms'
 import { setCountPref, setFlagPref } from '@/lib/prefs'
 import type { InsightsData } from '@/lib/leads/insights'
 import { LEAD_REPORTS, QUIET_DAYS, defaultGranularity, pctWords, readLeadReport, salesReport, salesSheet, type Granularity, type LeadReportKey, type SalesData } from '@/lib/leads/sales'
@@ -40,6 +46,10 @@ import styles from './insights-view.module.css'
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 /** (REG-1361) Where this page lives — what a link from it carries as `from`. */
 const HERE = '/company/reports/leads'
+/** (UAT round 2026-11-02, rows 597 · 608) the period's fifth chip, and the Filters' groups a report narrows by (invented copy: "Custom" is the
+    listing's Dates chip's own word) */
+export const CUSTOM_LABEL = 'Custom'
+const REPORT_FILTER_GROUPS = ['assignees', 'sources', 'propertyTypes'] as const
 
 const MEMBER_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'member', label: 'Member', track: 'minmax(220px, 220fr)', locked: true },
@@ -59,29 +69,71 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
   /** (pending modules S45A — H-UHD-1) the Sales report's facts — an Owner's or an Admin's; null for anyone else (they read Response time alone, no chips) */ sales?: SalesData | null
   /** (S45A) the address's `?report=` */ initialReport?: string | null }) {
   const [range, setRange] = useState<Range>(initialRange)   // (parity P-31 · Q-16) both reports open on 90 days — (pending modules S39) or on the address's range
+  /* (UAT round 2026-11-02 — rows 597 · 608, Urban Home) the period's fifth chip, Custom — from one day to another — and Filters (members ·
+     sources · property types) narrowing both reports, every section, Maison AI's answers and the Export; all of it in the address */
+  const params = useSearchParams()
+  const [opened] = useState<ReportView>(() => readReportView(params))
+  const [custom, setCustom] = useState(opened.range === 'custom')
+  const [start, setStart] = useState(opened.start)
+  const [end, setEnd] = useState(opened.end)
+  const [goodSpan, setGoodSpan] = useState<Span | null>(() => spanOf(opened.start, opened.end))
+  const [filters, setFilters] = useState<ReportFilters>(opened.filters)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  /* the custom span shown: the two days picked, else the last good pair (an inverted pair waits — its field says why); none yet = the range */
+  const period: Period = custom && goodSpan ? goodSpan : range
+  const narrowed = reportFilterCount(filters) > 0
   /* (S45A) the tab's two reports — Response time (REG-611) and Sales (1.0's six) — as Reports › Finance picks its reports: chips, the address keeping the pick */
   const [kind, setKind] = useState<LeadReportKey>(sales ? readLeadReport(initialReport) : 'response')
   const [granularity, setGranularity] = useState<Granularity | null>(null)   // the flow's own pick, else the range's default
-  const report = useMemo(() => (data ? insightsReport(data.facts, data.team, data.now, range) : null), [data, range])
-  const sold = useMemo(() => (sales && kind === 'sales' ? salesReport(sales, range, granularity ?? defaultGranularity(range)) : null), [sales, kind, range, granularity])
-  /* (S45A) the report and the range ride in the address (Studio health's rule), so a reload and Back land on the same view */
-  const remember = (k: LeadReportKey, r: Range) => {
+  const report = useMemo(() => (data ? insightsReport(narrowLeads(data.facts, filters), narrowTeam(data.team, filters), data.now, period) : null), [data, period, filters])
+  const sold = useMemo(() => (sales && kind === 'sales' ? salesReport({ ...sales, facts: narrowLeads(sales.facts, filters), team: narrowTeam(sales.team, filters) }, period, granularity ?? defaultGranularity(period)) : null), [sales, kind, period, granularity, filters])
+  /* (S45A) the report and the range ride in the address (Studio health's rule), so a reload and Back land on the same view — (rows 597 · 608)
+     with the custom span and the Filters, in the listing's own keys */
+  const viewOf = (o: Partial<{ range: Range; custom: boolean; start: string; end: string; filters: ReportFilters }> = {}): ReportView => {
+    const c = o.custom ?? custom
+    return { range: c ? 'custom' : o.range !== undefined ? o.range : range, start: o.start ?? start, end: o.end ?? end, filters: o.filters ?? filters }
+  }
+  const remember = (k: LeadReportKey, v: ReportView = viewOf()) => {
     try {
       const u = new URL(window.location.href)
       if (k === 'sales') u.searchParams.set('report', 'sales'); else u.searchParams.delete('report')
-      u.searchParams.set('range', rangeParam(r))
+      u.search = writeReportView(v, u.searchParams)
       window.history.replaceState(window.history.state, '', u.toString())
     } catch { /* the address is a convenience */ }
   }
-  const pickRange = (r: Range) => { setRange(r); remember(kind, r) }
+  const pickRange = (r: Range) => { setRange(r); setCustom(false); remember(kind, viewOf({ range: r, custom: false })) }
+  /* Custom opens on the period on screen (its start to today), so the figures don't jump; the two fields move it */
+  const first = useMemo(() => (data?.facts.length ? Math.min(...data.facts.map((f) => f.createdAt)) : null), [data])
+  const pickCustom = () => {
+    if (custom || !data) return
+    const s0 = start && end && spanOf(start, end) ? { start, end } : customStart(range, data.now, first)
+    setCustom(true); setStart(s0.start); setEnd(s0.end); setGoodSpan(spanOf(s0.start, s0.end))
+    remember(kind, viewOf({ custom: true, start: s0.start, end: s0.end }))
+  }
+  const pickDay = (which: 'start' | 'end', v: string) => {
+    const a = which === 'start' ? v : start, b = which === 'end' ? v : end
+    if (which === 'start') setStart(v); else setEnd(v)
+    const sp = spanOf(a, b)
+    if (sp) setGoodSpan(sp)
+    remember(kind, viewOf({ custom: true, start: a, end: b }))
+  }
+  const rangeBad = custom && !!start && !!end && !spanOf(start, end)
+  const applyFilters = (f: typeof EMPTY_FILTERS) => {
+    const next: ReportFilters = { members: f.assignees, sources: f.sources, propertyTypes: f.propertyTypes }
+    setFilters(next); remember(kind, viewOf({ filters: next }))
+  }
+  const filterCount = reportFilterCount(filters)
+  const filterLabel = filterCount ? `Filters (${filterCount} active)` : 'Filters'
+  const nameOf = (id: string) => data?.team.find((m) => m.id === id)?.name ?? id
+  const typesOnLeads = useMemo(() => [...new Set((data?.facts ?? []).map((f) => f.propertyType ?? '').filter(Boolean))], [data])
   /* (S45A · REG-708 · REG-817) the ghost's blocks next time: what Response time drew on the range it opens on */
   useEffect(() => {
-    if (!report || range !== DEFAULT_RANGE) return
+    if (!report || period !== DEFAULT_RANGE || narrowed) return   // (rows 597 · 608) the ghost draws the page as it opens — never a narrowed one
     for (const { key } of LEGS) setFlagPref(INSIGHTS_SHAPE.delta(key), report.legs[key].delta !== null)
     setFlagPref(INSIGHTS_SHAPE.assign, report.awaitingAssignment > 0); setFlagPref(INSIGHTS_SHAPE.outreach, report.awaitingOutreach > 0)
     setCountPref(INSIGHTS_SHAPE.members, report.members.length)
-  }, [report, range])
-  const pickReport = (k: LeadReportKey) => { setKind(k); remember(k, range) }
+  }, [report, period, narrowed])
+  const pickReport = (k: LeadReportKey) => { setKind(k); remember(k) }
   const mobile = useMediaQuery(MOBILE)
   const [columnsOpen, setColumnsOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -91,7 +143,7 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
      "Coming soon" though the page held every number. Nothing metered (Q-30). Invented copy. */
   const ai = useMemo<MaisonSuggestion[]>(() => {
     if (!report || !data) return []
-    const span = rangeLabel(range).toLowerCase()
+    const span = periodWords(period)
     const slow = report.members.filter((m) => m.outreachMedian !== null).sort((a, b) => b.outreachMedian! - a.outreachMedian!)
     return [
       { label: 'Who is slowest to make first contact?', answer: {
@@ -107,17 +159,19 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
         text: `${plural(report.inRange, 'lead')} added in this period.`,
         rows: LEGS.map(({ key, label }) => { const s = report.legs[key]; return { id: key, label, meta: s.count ? `usually ${durationWords(s.median)} · ${onAverage(s.mean)} · ${plural(s.count, 'lead')}` : 'None yet' } }) } },
     ]
-  }, [report, data, range])
+  }, [report, data, period])
+  const salesQuery = writeReportView(viewOf(), 'report=sales')
   /* (S45A) Sales answers from its own report — who is quiet, where leads stop, which sources pay; each lead row opens the lead (invented copy) */
   const salesAi = useMemo<MaisonSuggestion[]>(() => {
     if (!sold) return []
-    const span = rangeLabel(range).toLowerCase()
+    const span = periodWords(period)
+    const here = `${HERE}?${salesQuery}`   // (rows 597 · 608) a lead opened from an answer comes back to this view
     const quiet = sold.quietest.filter((l) => l.days > QUIET_DAYS)
     return [
       { label: 'Which leads are going quiet?', answer: {
         title: quiet.length ? `${plural(quiet.length, 'lead')} with no contact for over ${QUIET_DAYS} days` : `No open lead has gone ${QUIET_DAYS} days without a contact`,
         text: quiet.length ? 'Open one to log a contact or move it on.' : sold.quietest.length ? 'The open leads, longest without a contact first.' : undefined,
-        rows: (quiet.length ? quiet : sold.quietest).slice(0, 12).map((l) => ({ id: l.id, label: l.name, meta: `${l.stage} · ${l.contacted ? `last contact ${dayWords(l.days)} ago` : `never contacted · added ${dayWords(l.days)} ago`}${l.members.length ? ` · ${l.members.join(', ')}` : ''}`, href: withFrom(`/leads/${l.id}`, `${HERE}?report=sales&range=${rangeParam(range)}`) })) } },
+        rows: (quiet.length ? quiet : sold.quietest).slice(0, 12).map((l) => ({ id: l.id, label: l.name, meta: `${l.stage} · ${l.contacted ? `last contact ${dayWords(l.days)} ago` : `never contacted · added ${dayWords(l.days)} ago`}${l.members.length ? ` · ${l.members.join(', ')}` : ''}`, href: withFrom(`/leads/${l.id}`, here) })) } },
       { label: 'Where do leads stop?', answer: {
         title: sold.leak ? `Most leads stop before ${sold.leak.label}` : 'No drop between the steps yet',
         text: `Each step counts the leads added ${span} that reached at least that far.`,
@@ -127,18 +181,20 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
         text: `Won value before GST, leads added ${span}.`,
         rows: sold.sources.map((x) => ({ id: x.id, label: x.source, meta: `${x.won} of ${plural(x.leads, 'lead')} won${x.valueMinor ? ` · ${money2(x.valueMinor)}` : ''}` })) } },
     ]
-  }, [sold, range])
+  }, [sold, period, salesQuery])
   useMaisonAi(kind === 'sales' ? salesAi : ai)
   /* (parity Q-20) the house Export, as Finance's reports have it — the page's numbers as one sheet; (S45A) the report on screen */
   const download = (format: ExportFormat) => {
+    const line = filtersLine(filters, nameOf)   // (row 608) the Export says what the Filters narrowed it to
+    const slug = periodLabel(period).toLowerCase().replace(/[^a-z0-9]+/g, '-')
     if (sold) {
-      const sheet = salesSheet(sold)
-      return downloadBlob(buildTable(`Sales report — ${rangeLabel(range)}`, sheet.head, sheet.body, format), `sales-report-${rangeLabel(range).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${format.toLowerCase()}`)
+      const sheet = salesSheet(sold, line)
+      return downloadBlob(buildTable(`Sales report — ${periodLabel(period)}`, sheet.head, sheet.body, format), `sales-report-${slug}.${format.toLowerCase()}`)
     }
     if (!report) return ''
-    const sheet = insightsSheet(report)
-    const name = `leads-report-${rangeLabel(range).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${format.toLowerCase()}`
-    return downloadBlob(buildTable(`Leads report — ${rangeLabel(range)}`, sheet.head, sheet.body, format), name)
+    const sheet = insightsSheet(report, line)
+    const name = `leads-report-${slug}.${format.toLowerCase()}`
+    return downloadBlob(buildTable(`Leads report — ${periodLabel(period)}`, sheet.head, sheet.body, format), name)
   }
   const exportTitle = sold ? 'Sales report' : 'Leads report'
 
@@ -164,16 +220,32 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
               <div className={styles.bar}>
                 <ChipRail label="Range">
                   {/* (REG-614) The house chips (components/om/chips) — a radio group, as the Move stage window's ChoiceChips. */}
-                  <Chips label="Range" testId="insights-range-chips" options={RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label }))} value={range === null ? 'all' : String(range)} onChange={(v) => pickRange(v === 'all' ? null : (Number(v) as Range))} />
+                  {/* (UAT round 2026-11-02, row 597) Custom, the fifth chip — from one day to another, the two fields under the bar */}
+                  <Chips label="Range" testId="insights-range-chips" options={[...RANGES.map((r) => ({ value: r.key === null ? 'all' : String(r.key), label: r.label })), { value: 'custom', label: CUSTOM_LABEL }]}
+                         value={custom ? 'custom' : range === null ? 'all' : String(range)} onChange={(v) => (v === 'custom' ? pickCustom() : pickRange(v === 'all' ? null : (Number(v) as Range)))} />
                 </ChipRail>
                 <span className={styles.barEnd}>
                   <span className={styles.caption} data-testid="insights-range">Filtering on lead created date · {plural(report.inRange, 'lead')} in range</span>
+                  {/* (UAT round 2026-11-02, row 608) the listing's Filters — Members · Source · Property type — its badge the groups in use */}
+                  <span className={styles.filterWrap}>
+                    <Tooltip label={filterLabel} shortcut="filters">
+                      <IconButton icon="filter_list" label={filterLabel} onClick={() => setFiltersOpen(true)} selected={filterCount > 0} data-testid="insights-filters" data-kb="filters" data-kb-label="Filters" />
+                    </Tooltip>
+                    {filterCount > 0 ? <span className={styles.filterBadge} aria-hidden>{filterCount}</span> : null}
+                  </span>
                   {/* (parity Q-20) the house Export — Finance's reports' button */}
                   <Button variant="secondary" appearance="outlined" iconStart={<Icon name="download" size={20} />} onPress={() => setExporting(true)} data-testid="insights-export">Export</Button>
                 </span>
               </div>
 
-              {sold ? <SalesReportBody report={sold} range={range} onGranularity={setGranularity} /> : <>
+              {custom ? (
+                <div className={styles.custom} data-testid="insights-custom">
+                  <DateField label="From date" value={start} today={new Date(data.now)} max={new Date(data.now)} error={rangeBad || undefined} onChange={(v) => pickDay('start', v)} />
+                  <DateField label="To date" value={end} today={new Date(data.now)} max={new Date(data.now)} error={rangeBad ? MSG.dateRange : undefined} onChange={(v) => pickDay('end', v)} />
+                </div>
+              ) : null}
+
+              {sold ? <SalesReportBody report={sold} range={period} narrowed={narrowed} onGranularity={setGranularity} /> : <>
               {/* The three legs: the median as the headline (robust to one long job), avg · count under it, the change vs the prior window —
                   (parity P-30) on the house tile row. */}
               <StatTiles className={styles.tiles} testId="insights-tiles">
@@ -230,6 +302,12 @@ export function InsightsView({ data, sales = null, initialRange = DEFAULT_RANGE,
             </>
           )}
       <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />
+      {data ? (
+        /* (UAT round 2026-11-02, row 608) the Leads listing's own Filters, given the three groups a report narrows by — applied live (REG-464) */
+        <FiltersModal open={filtersOpen} value={{ ...EMPTY_FILTERS, assignees: filters.members, sources: filters.sources, propertyTypes: filters.propertyTypes }}
+                      team={data.team.map((m) => ({ id: m.id, name: m.name, color: m.color, role: m.role, isYou: false }))} sources={data.sources ?? []} propertyTypes={typesOnLeads}
+                      now={data.now} withSort={false} only={REPORT_FILTER_GROUPS} resultCount={report?.inRange} onApply={applyFilters} onClose={() => setFiltersOpen(false)} />
+      ) : null}
       <ExportDialog open={exporting} title={`Export ${exportTitle}`} onClose={() => setExporting(false)} download={(format) => download(format)}
                     onDone={(name, format) => snackbar({ message: `Exported ${exportTitle} as ${format} · ${name}` })} />
     </>

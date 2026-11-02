@@ -3,7 +3,9 @@ import { and, asc, eq, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadFiles, members, quoteFiles, quoteItems, quotes } from '@/lib/db/schema'
 import { fetchBrand } from '@/lib/templates/queries'
-import { lineTotalMinor } from './math'
+import { countedLines, lineTotalMinor } from './math'
+import { gradesOf, hasSecond, inGrade, pickOf, type GradeNo } from './grades'   // (UAT round 2026-11-01, wave C — item 1)
+import { quoteAmounts } from './grades-server'
 import { projects } from '@/lib/db/schema'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
 import { isApprovedVariation } from '@/lib/projects/money'
@@ -29,6 +31,25 @@ export type ConfirmExtras = {
   variation?: { before: number; after: number
     /** (gaps build D, item 2 — M-07) the client declined it on this page: when, their reason, the name they typed */
     declined?: { at: number; note: string | null; by: string | null } | null } | null
+  /** (UAT round 2026-11-01, wave C — item 1) Two grades offered: the names, what they grade, the graded trades; each grade's grand total with GST
+      (`amounts`), and the graded trades' own sum in each before GST (`graded` — null where the client view prints neither line nor section sums,
+      the page strips it); the grade the client chose and who chose it once they have. Optional lines never count in any of them. */
+  grades?: ConfirmGrades | null
+}
+export type ConfirmGrades = { names: [string, string]; noun: string; trades: string[]; amounts: [number, number]; graded: [number, number] | null; picked: GradeNo | null; pickedBy: string | null }
+
+/** (wave C — item 1) A quote's grades as a client page offers them — worked out on the server from its full lines. */
+export async function confirmGradesOf(q: typeof quotes.$inferSelect): Promise<ConfirmGrades | null> {
+  const g = gradesOf(q)
+  if (!g) return null
+  const lines = await db.select().from(quoteItems).where(eq(quoteItems.quoteId, q.id)).orderBy(asc(quoteItems.position))
+  const sumOf = (ls: typeof lines) => countedLines(ls).filter(hasSecond).reduce((s, l) => s + lineTotalMinor(l), 0)
+  return {
+    names: g.names, noun: g.noun, trades: g.trades,
+    amounts: [quoteAmounts({ ...q, gradePick: 1 }, lines).amountMinor, quoteAmounts({ ...q, gradePick: 2 }, lines).amountMinor],
+    graded: [sumOf(lines), sumOf(inGrade(lines, 2))],
+    picked: pickOf(q), pickedBy: q.gradePickedBy ?? null,
+  }
 }
 
 /** (REG-626 · S44Q, triage §12.2) The optional lines the confirmation page lists — the ones the client can answer: optional, not hidden from the
@@ -58,6 +79,7 @@ export async function fetchConfirmExtras(quoteId: string): Promise<ConfirmExtras
   }
   return {
     variation,
+    grades: q.kind === 'variation' ? null : await confirmGradesOf(q),   // (wave C — item 1)
     open: isConfirmable(q.status),
     picks: rules.clientPicksOptional,
     optional: items.map((i) => ({ id: i.id, name: i.name, description: i.description, minor: Math.round(lineTotalMinor(i) * (1 + (q.gstEnabled && i.printAs !== 'behalf' ? i.gstPct / 100 : 0))), choice: i.clientChoice === 'want' || i.clientChoice === 'skip' ? i.clientChoice : null })),

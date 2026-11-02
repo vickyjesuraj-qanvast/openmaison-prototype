@@ -129,7 +129,9 @@ export const matchable = (l: LineIn) => (l.kind ?? 'item') === 'item' && !l.pric
 /** Every matchable line against the book — each with its best item, or none. */
 export function matchLines(lines: readonly LineIn[], book: readonly BookEntry[]): LineMatch[] {
   const ix = indexOf(book)
-  return lines.filter(matchable).map((l) => best(l, ix))
+  /* (UAT round 2026-11-01 — item 3) a line built from parts is never matched: its cost and markup are its parts' sums, an item's would not hold */
+  const built = new Set(lines.flatMap((l) => { const p = (l as { parentId?: string | null }).parentId; return l.kind === 'part' && p ? [p] : [] }))
+  return lines.filter((l) => matchable(l) && !built.has(l.id)).map((l) => best(l, ix))
 }
 
 /** Whether the price is far enough off the item's to be said (1.0's 15 %). */

@@ -33,6 +33,9 @@ export const FILES_READ_RULE = 'Accounting reads a project’s files — its tea
 
 /** What a money paper's entry is, from its page's address (`/projects/<id>/<kind>/<id>`) — the words its rule says. */
 export function paperKindOf(paper: string): string {
+  const top = paper.split('?')[0]!.split('/')[1]
+  if (top === 'quotes') return 'quote'   // (UAT round 2026-11-01, rows 621 · 623) a countersigned quote's copy
+  if (top === 'contracts') return 'contract'   // …and a countersigned contract's
   const k = paper.split('?')[0]!.split('/')[3]
   return k === 'invoices' ? 'invoice' : k === 'receipts' ? 'receipt' : k === 'credit-notes' ? 'credit note' : k === 'selection-receipts' ? 'selection receipt' : 'paper'
 }

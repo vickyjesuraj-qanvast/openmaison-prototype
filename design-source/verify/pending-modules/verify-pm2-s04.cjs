@@ -301,7 +301,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     const head = (k) => p.locator(`[role="columnheader"][data-col="${k}"]`)
     ok(await head('title').getByRole('button').count() === 0 && await head('creator').getByRole('button').count() === 0 && await head('client').getByRole('button').count() === 0, 'Title, Client and Creator stay names (no sort)')
     await head('total').getByRole('button').click(); await settle(p, 500)
-    const totals = async () => (await p.locator('[data-kb-row] [data-col="total"]').allInnerTexts()).map((t) => Number(t.replace(/[^\d.]/g, '')))
+    /* (the Leads round's landing 2026-11-02, a deliberate change) the base carries wave C's demo (R193): a quote whose client chooses between two
+       grades shows each grade's total by its name ("E1 S$68,176.23 · E0 S$70,863.08") and sorts by the first — read the first S$ figure */
+    const totals = async () => (await p.locator('[data-kb-row] [data-col="total"]').allInnerTexts()).map((t) => Number((t.match(/S\$\s*([\d,]+(?:\.\d+)?)/) || [, ''])[1].replace(/,/g, '')))
     const asc = await totals()
     ok(await head('total').getAttribute('aria-sort') === 'ascending' && asc.every((v, i) => i === 0 || asc[i - 1] <= v), 'Total sorts lowest first (aria-sort ascending)')
     await head('total').getByRole('button').click(); await settle(p, 500)

@@ -12,7 +12,9 @@ import { detailsBlock } from '@/lib/company/member-rules'
 import { currentPhotoId, isOwnPicture, photoColumns, storeMemberPhoto } from '@/lib/company/member-photo-store'
 import { ABOUT_PHOTO_DATA_MAX, BIO_MAX, TITLE_MAX } from '@/lib/portal/about-model'
 import { CAPTION_MAX, PICTURES_MAX, PLACE_MAX, WORK_DESC_MAX, WORK_MAX, WORK_TITLE_MAX, YEARS_MAX, clip } from '@/lib/portfolio/model'
-import { PROPERTY_TYPES, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { STYLE_OPTIONS } from '@/lib/leads/enums'
+import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { fetchPropertyTypes } from '@/lib/settings/queries'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 
 /*
@@ -92,7 +94,7 @@ export type PictureInput = { data: string; caption?: string | null; sourceFileId
 async function workFields(input: WorkInput): Promise<Omit<typeof memberPortfolioProjects.$inferInsert, 'id' | 'memberId' | 'createdAt' | 'updatedAt'> | Refusal> {
   const title = clip(input?.title, WORK_TITLE_MAX)
   if (!title) return { error: 'Give the work a name' }
-  const propertyType = typeof input?.propertyType === 'string' && (PROPERTY_TYPES as readonly string[]).includes(input.propertyType) ? input.propertyType : null
+  const propertyType = typeof input?.propertyType === 'string' && isKnownPropertyType((await fetchPropertyTypes()).types, input.propertyType) ? input.propertyType : null   // (UAT round 2026-11-02, row 655) the studio's own list
   const style = typeof input?.style === 'string' && (STYLE_OPTIONS as readonly string[]).includes(input.style) ? input.style : null
   const description = clip(input?.description, WORK_DESC_MAX + 200)
   if (description && description.length > WORK_DESC_MAX) return { error: `Keep it to ${WORK_DESC_MAX} characters` }

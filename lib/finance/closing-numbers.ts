@@ -6,6 +6,7 @@ import { fetchViewer } from '@/lib/leads/visibility'
 import { seesProfit } from '@/lib/settings/cost-visibility'
 import { isApprovedVariation } from '@/lib/projects/money'
 import { parseDiscounts, quoteTotals } from '@/lib/quotes/math'
+import { asQuoted } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { profitsFor } from './books'
 import { closingNumbersOf, type ClosingNumbers } from './profit'
 
@@ -36,6 +37,6 @@ export async function closingNumbers(projectId: string): Promise<ClosingNumbers 
   const vos = await db.select().from(quotes).where(and(eq(quotes.projectId, p.id), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt)))
   const planned = [...(p.quoteId ? await db.select().from(quotes).where(eq(quotes.id, p.quoteId)).limit(1) : []), ...vos.filter((v) => isApprovedVariation(v.status))]
   const lines = planned.length ? await db.select().from(quoteItems).where(inArray(quoteItems.quoteId, planned.map((q) => q.id))) : []
-  const plan = planned.map((q) => quoteTotals(lines.filter((l) => l.quoteId === q.id), { ...q, discounts: parseDiscounts(q.discountsJson) }))
+  const plan = planned.map((q) => quoteTotals(asQuoted(q, lines.filter((l) => l.quoteId === q.id)), { ...q, discounts: parseDiscounts(q.discountsJson) }))   // (UAT round 2026-11-01, wave C — item 1) the grade the client chose
   return closingNumbersOf(profit, plan.map((t) => ({ netMinor: t.totalMinor - t.gstMinor, costMinor: t.costMinor })))
 }

@@ -147,7 +147,9 @@ const sectionKids = (id) => Number(sql(`select count(*) from quote_items where p
     const first = ['Item name', 'Quantity', 'Unit', 'Unit price (S$)', 'Kind']
     for (const l of first) ok(await sheet.getByLabel(l, { exact: true }).first().isVisible(), `layer 1 shows ${l}`)
     ok(await sheet.getByTestId('line-total').isVisible(), 'layer 1 shows the live Total')
-    ok((await sheet.getByLabel('Cost (S$)').count()) === 0 && (await sheet.getByLabel('Website Link').count()) === 0, 'cost, markup and the link wait under More')
+    /* (UAT round 2026-11-01, a deliberate change — item 6, the proposal's phone drawing) the sheet keeps the table's two groups: Cost and Markup lead
+       in "Internal · never printed" (when their columns are on); the link still waits under More */
+    ok((await sheet.getByLabel('Website Link').count()) === 0 && ((await sheet.getByLabel('Cost (S$)').count()) === 0 || (await sheet.getByTestId('sheet-internal').getByLabel('Cost (S$)').count()) === 1), 'the link waits under More; cost and markup sit in the internal group')
     ok(await sheet.getByLabel('Quantity').evaluate((el) => el.getAttribute('inputmode') === 'decimal') && await sheet.getByLabel('Unit price (S$)').evaluate((el) => el.getAttribute('inputmode') === 'decimal'), 'the quantity and the price open the number keypad')
     const qF = await fontOf(sheet.getByLabel('Quantity'))
     ok(qF.size >= 14, `the boxes type at ${qF.size} (≥ 14; 16 on iOS)`)

@@ -820,6 +820,34 @@
       "when": 1793429494200,
       "tag": "0116_xray_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "6",
+      "when": 1793549937565,
+      "tag": "0117_uat_quotes_round1",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "6",
+      "when": 1793559108209,
+      "tag": "0118_uat_quotes_wave_a",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "6",
+      "when": 1793569709331,
+      "tag": "0119_uat_quotes_wave_b",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "6",
+      "when": 1793576732932,
+      "tag": "0120_uat_quotes_wave_c",
+      "breakpoints": true
     }
   ]
 }

@@ -127,7 +127,20 @@ export function emptyWizardData(assignees: string[]): WizardData {
 export type StageErrors = Partial<Record<string, string>>
 /** (pending modules S05 — Manage Stages) What the studio set a step to ask for (Settings › Lead management › Lead stages); absent = the defaults. */
 export type StageAsks = { contactNextStep?: boolean; wonContract?: boolean }
-export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {}): StageErrors {
+/**
+ * (UAT round 2026-11-02 — Urban Home's rows 390 · 433 · 442: "Leads → Met → Log 1 — allowing to key in future date"; "Contact can be logged with a
+ * future date"; the move to Met then failed with an unclear "try again") A log is something that happened: its When is never after now. The
+ * pickers hold it there (`DateTimeField max="now"`, the log sheet's When); this is the rule the window and the server both check — the server
+ * with five minutes' grace for a device whose clock runs ahead. One rule for the Move stage window, Notes › Contact log, the log sheet and a
+ * meeting written up.
+ */
+export const LOG_CLOCK_GRACE_MS = 5 * 60_000
+export function aheadOfNow(when: string | Date | null | undefined, now: Date, graceMs = 0): boolean {
+  const d = when instanceof Date ? when : when ? parseInputDateTime(when) : null
+  return !!d && d.getTime() > now.getTime() + graceMs
+}
+/** `now` (rows 390 · 433 · 442): given, a log's When after it is refused (`MSG.notFuture`); the window passes its clock, the server its own with grace. */
+export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {}, now?: Date, graceMs = 0): StageErrors {
   const e: StageErrors = {}
   switch (stage) {
     case 'New': if (d.assignees.length === 0) e.assignees = MSG.assignee; break   // New is complete only once someone owns the lead (user 2026-08-29)
@@ -136,6 +149,7 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {})
         const k = (f: string) => `logs.${i}.${f}`
         if (!l.channel) e[k('channel')] = MSG.choose
         if (!l.when) e[k('when')] = MSG.required; else if (!parseInputDateTime(l.when)) e[k('when')] = MSG.dateTime
+        else if (now && aheadOfNow(l.when, now, graceMs)) e[k('when')] = MSG.notFuture   // (rows 390 · 433)
         if (!l.outcome) e[k('outcome')] = MSG.required
         // (REG-319, mock 781:58313) The schedule pair is optional for every outcome; a date that IS entered must parse.
         if (l.nextStepWhen && !parseInputDateTime(l.nextStepWhen)) e[k('nextStepWhen')] = MSG.dateTime
@@ -152,6 +166,7 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {})
         const k = (f: string) => `meetings.${i}.${f}`
         if (!m.where) e[k('where')] = MSG.required
         if (!m.when) e[k('when')] = MSG.required; else if (!parseInputDateTime(m.when)) e[k('when')] = MSG.dateTime
+        else if (now && aheadOfNow(m.when, now, graceMs)) e[k('when')] = MSG.notFuture   // (rows 390 · 442)
         // (REG-543) Meeting documents are optional — a meeting is logged by where and when (tester feedback 2026-09-15).
       })
       break

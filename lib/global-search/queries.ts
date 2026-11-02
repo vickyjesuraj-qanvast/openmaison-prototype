@@ -10,7 +10,11 @@ import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { isAccounting, isMarketing, opensPath } from '@/lib/settings/roles'
 import { itemVisible } from '@/lib/company/price-book-rules'
 import { displayDate, displayDue, moneySGD, phoneTyped } from '@/lib/format'
+import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (UAT round 2026-11-01, row 463) a state as the lists say it, never the stored word
+import { contractStatusLabel } from '@/lib/contracts/status-words'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623) a paper waiting for the studio's countersign says so, and opens on it
 import { ACCOUNTING_KINDS, MARKETING_KINDS, ALL_LIMIT, KIND_LABEL, KIND_ORDER, SCOPE_LIMIT, SCOPES, rankOf, termsOf, type SearchGroup, type SearchHit, type SearchKind, type SearchResult, type SearchScope } from './model'
+import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 
 /**
  * (REG-709) The global search on the server: every kind the scope holds, each read once with the query's longest word as a LIKE on the text
@@ -20,6 +24,8 @@ import { ACCOUNTING_KINDS, MARKETING_KINDS, ALL_LIMIT, KIND_LABEL, KIND_ORDER, S
  */
 const strip = (html: string | null | undefined) => (html ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 const pct = (t: string) => `%${t}%`   // a `%` or `_` typed only widens the LIKE; the rank below is exact
+/** (UAT round 2026-11-01, rows 463 · 551) a Price book item's state as its own page says it: one waiting for approval, or a member's own */
+const bookChip = (status: string) => (status === 'proposed' ? 'Waiting for approval' : status === 'personal' ? 'Personal' : null)
 
 export async function searchStudio(query: string, scope: SearchScope): Promise<SearchResult> {
   const q = query.trim().slice(0, 80)
@@ -58,7 +64,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     for (const l of rows) {
       if (!seesLead(l.id)) continue
       push({ kind: 'lead', id: l.id, title: l.name, sub: [phoneTyped(l.phone), l.propertyType, l.source].filter(Boolean).join(' · '), chip: l.stage, href: `/leads/${l.id}`, icon: 'person' },
-        [l.email, l.propertyAddress, l.leadAddress, l.area, l.customerId], [l.phone])
+        [l.email, l.propertyAddress, l.leadAddress, l.area, l.customerId, l.areaRooms > 0 ? 'home areas rooms floor area' : null], [l.phone])   // (UAT round 2026-11-01, wave B — item 2) "Vivien areas" finds the lead whose home has its rooms
     }
   })())
 
@@ -116,7 +122,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     const rows = await db.select().from(quotes).where(and(isNull(quotes.deletedAt), eq(quotes.kind, 'quote'), or(anyLike(quotes.title, quotes.number, quotes.projectRef, quotes.client2Name), byLead(quotes.leadId))))
     for (const r of rows) {
       const lead = leadById.get(r.leadId); if (!lead) continue
-      push({ kind: 'quote', id: r.id, title: r.title, sub: [r.number, lead.name, r.amountMinor ? moneySGD(r.amountMinor) : null].filter(Boolean).join(' · '), chip: r.status, href: `/quotes/${r.id}`, icon: 'request_quote' }, [r.projectRef, r.client2Name])
+      push({ kind: 'quote', id: r.id, title: r.title, sub: [r.number, lead.name, r.amountMinor ? figureWords(r, moneySGD) : null].filter(Boolean).join(' · '), chip: awaitsCountersign(r) ? `${quoteStatusLabel(r.status)} · To countersign` : quoteStatusLabel(r.status), href: awaitsCountersign(r) ? `/quotes/${r.id}?countersign=1` : `/quotes/${r.id}`, icon: 'request_quote' }, [r.projectRef, r.client2Name])   // (UAT round 2026-11-01, row 463) "With client", never "Sent to Client"
     }
   })())
 
@@ -130,11 +136,11 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
   })())
 
   if (kinds.has('contract')) jobs.push((async () => {
-    const rows = await db.select({ id: contracts.id, leadId: contracts.leadId, title: contracts.title, status: contracts.status, recipientName: contracts.recipientName, updatedAt: contracts.updatedAt }).from(contracts)
+    const rows = await db.select({ id: contracts.id, leadId: contracts.leadId, title: contracts.title, status: contracts.status, recipientName: contracts.recipientName, updatedAt: contracts.updatedAt, countersignDueAt: contracts.countersignDueAt, countersignedAt: contracts.countersignedAt }).from(contracts)
       .where(and(isNull(contracts.deletedAt), or(anyLike(contracts.title, contracts.recipientName), byLead(contracts.leadId))))
     for (const r of rows) {
       const lead = leadById.get(r.leadId); if (!lead) continue
-      push({ kind: 'contract', id: r.id, title: r.title, sub: [lead.name, r.updatedAt ? `updated ${displayDate(r.updatedAt)}` : null].filter(Boolean).join(' · '), chip: r.status, href: `/contracts/${r.id}`, icon: 'contract' }, [r.recipientName])
+      push({ kind: 'contract', id: r.id, title: r.title, sub: [lead.name, r.updatedAt ? `updated ${displayDate(r.updatedAt)}` : null].filter(Boolean).join(' · '), chip: awaitsCountersign(r) ? `${contractStatusLabel(r.status)} · To countersign` : contractStatusLabel(r.status), href: awaitsCountersign(r) ? `/contracts/${r.id}?countersign=1` : `/contracts/${r.id}`, icon: 'contract' }, [r.recipientName])   // (row 463) "Waiting for signature"
     }
   })())
 
@@ -246,7 +252,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
       db.select({ id: quoteTextTemplates.id, title: quoteTextTemplates.title, kind: quoteTextTemplates.kind }).from(quoteTextTemplates).where(and(isNull(quoteTextTemplates.deletedAt), anyLike(quoteTextTemplates.title))),
       db.select({ id: paymentTemplates.id, name: paymentTemplates.name }).from(paymentTemplates).where(and(isNull(paymentTemplates.deletedAt), anyLike(paymentTemplates.name))),
     ])
-    for (const t of qt) push({ kind: 'template', id: t.id, title: t.name, sub: `Quote template · ${t.status === 'published' ? `Published v${t.version}` : t.status === 'draft' ? 'Draft' : t.status === 'pending' ? 'Awaiting approval' : 'Archived'}`, href: `/templates/${t.id}`, icon: 'request_quote' })
+    for (const t of qt) push({ kind: 'template', id: t.id, title: t.name, sub: `Quote template · ${t.status === 'published' ? `Published v${t.version}` : t.status === 'draft' ? 'Draft' : t.status === 'pending' ? 'Waiting for approval' : 'Archived'}`, href: `/templates/${t.id}`, icon: 'request_quote' })
     for (const t of ct) push({ kind: 'template', id: t.id, title: t.title, sub: 'Contract template', href: `/templates/contracts/${t.id}`, icon: 'contract' })
     for (const t of tt) push({ kind: 'template', id: t.id, title: t.name, sub: 'Task template', href: `/templates/tasks/${t.id}`, icon: 'task' })
     for (const t of xt) push({ kind: 'template', id: t.id, title: t.title, sub: t.kind === 'notes' ? 'Notes template' : 'Terms template', href: `/templates/terms/${t.id}`, icon: 'gavel' })
@@ -260,7 +266,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     ])
     for (const i of items) {
       if (!itemVisible(viewer, i)) continue
-      push({ kind: 'book', id: i.id, title: i.name, sub: ['Items', i.category, i.vendor].filter(Boolean).join(' · '), chip: i.status === 'proposed' ? 'Proposed' : null, href: `/company/price-book?open=${i.id}`, icon: 'list_alt' }, [strip(i.description)])
+      push({ kind: 'book', id: i.id, title: i.name, sub: ['Items', i.category, i.vendor].filter(Boolean).join(' · '), chip: bookChip(i.status), href: `/company/price-book?open=${i.id}`, icon: 'list_alt' }, [strip(i.description)])
     }
     for (const s of sections) push({ kind: 'book', id: s.id, title: s.name, sub: 'Sections', href: `/company/price-book/sections?open=${s.id}`, icon: 'format_list_bulleted' }, [strip(s.description), s.tags])
   })())

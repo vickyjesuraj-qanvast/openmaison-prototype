@@ -100,24 +100,68 @@ export function parseTemplateApproval(v: unknown): TemplateApproval {
  * the designer's initials and the year-month when switched on, then the running number. New quotes follow it; the numbers
  * already given stay. Unset (`next` 0, the default prefix, nothing switched on) = the seed's "OM-" + the highest existing + 1.
  */
-/** (REG-586) A second sequence for commercial work — its own prefix and running number; the family comes from the lead's property type. */
-export type CommercialSequence = { on: boolean; prefix: string; next: number }
-export type Numbering = { prefix: string; initials: boolean; yearMonth: boolean; next: number; digits: number; commercial: CommercialSequence }
-export const DEFAULT_NUMBERING: Numbering = { prefix: 'OM', initials: false, yearMonth: false, next: 0, digits: 0, commercial: { on: false, prefix: 'COM', next: 0 } }
-const cleanPrefix = (v: unknown, fallback: string) => { const p = typeof v === 'string' ? v.trim().replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase() : fallback; return p || fallback }
+/** (REG-586) A second sequence for commercial work — its own prefix and running number; the family comes from the lead's property type.
+    (UAT row 522) `nextMonth`: the month (YYYYMM) its `next` was set for, when the running number starts again each month. */
+export type CommercialSequence = { on: boolean; prefix: string; next: number; nextMonth?: string | null }
+/**
+ * (UAT round 2026-11-01, row 522 — Style ID's "SQ/RES/2506016R6"; 1.0's per-studio reference format, port/styleid-uat-2026-10-26
+ * `quote-number-format.ts`) The pattern's own parts, each a studio choice that defaults to the number 2.0 always gave:
+ * `separator` between the parts ("-", "/", ".", or none) · `shortYear` the date as YYMM instead of YYYYMM · `joinDate` the running number
+ * straight after the date, with no separator ("2610004") · `monthly` the running number starts again at 1 each month (only with the date in
+ * the number — without it the numbers would repeat) and `nextMonth` the month its Next number was set for · `revision` a revision's mark on
+ * the number (R1 = the second version, as 1.0's studios count it): none (the number stays, the print says its version), "R1" or "-R1".
+ */
+export type NumberSeparator = '-' | '/' | '.' | ''
+export type RevisionMark = 'none' | 'R' | '-R'
+export type Numbering = { prefix: string; initials: boolean; yearMonth: boolean; next: number; digits: number; commercial: CommercialSequence
+  separator: NumberSeparator; shortYear: boolean; joinDate: boolean; monthly: boolean; nextMonth: string | null; revision: RevisionMark }
+export const DEFAULT_NUMBERING: Numbering = { prefix: 'OM', initials: false, yearMonth: false, next: 0, digits: 0, commercial: { on: false, prefix: 'COM', next: 0, nextMonth: null },
+  separator: '-', shortYear: false, joinDate: false, monthly: false, nextMonth: null, revision: 'none' }
+/** (UAT row 522) The separators a studio picks from (invented copy: the labels). */
+export const NUMBER_SEPARATORS: { key: NumberSeparator; label: string }[] = [{ key: '-', label: '- (dash)' }, { key: '/', label: '/ (slash)' }, { key: '.', label: '. (dot)' }, { key: '', label: 'None' }]
+const isSeparator = (v: unknown): v is NumberSeparator => v === '-' || v === '/' || v === '.' || v === ''
+/** (UAT row 522) A prefix takes letters, digits and the separators inside it ("SQ/RES"), up to 12; never a separator at either end. */
+const cleanPrefix = (v: unknown, fallback: string) => { const p = typeof v === 'string' ? v.trim().replace(/[^A-Za-z0-9/.-]/g, '').replace(/^[/.-]+|[/.-]+$/g, '').replace(/([/.-])[/.-]+/g, '$1').slice(0, 12).toUpperCase() : fallback; return p || fallback }
 const cleanNext = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
+const cleanMonth = (v: unknown) => (typeof v === 'string' && /^\d{6}$/.test(v) ? v : null)
 export function parseNumbering(v: unknown): Numbering {
   const r = (v ?? {}) as Partial<Record<keyof Numbering, unknown>>
   const c = (r.commercial ?? {}) as Partial<Record<keyof CommercialSequence, unknown>>
+  const yearMonth = r.yearMonth === true
+  const monthly = yearMonth && r.monthly === true   // a running number that starts again each month needs the month in the number
   return {
-    prefix: cleanPrefix(r.prefix, DEFAULT_NUMBERING.prefix), initials: r.initials === true, yearMonth: r.yearMonth === true,
+    prefix: cleanPrefix(r.prefix, DEFAULT_NUMBERING.prefix), initials: r.initials === true, yearMonth,
     next: cleanNext(r.next),
     digits: typeof r.digits === 'number' && Number.isFinite(r.digits) ? Math.min(6, Math.max(0, Math.floor(r.digits))) : 0,
-    commercial: { on: c.on === true, prefix: cleanPrefix(c.prefix, DEFAULT_NUMBERING.commercial.prefix), next: cleanNext(c.next) },
+    commercial: { on: c.on === true, prefix: cleanPrefix(c.prefix, DEFAULT_NUMBERING.commercial.prefix), next: cleanNext(c.next), nextMonth: monthly ? cleanMonth(c.nextMonth) : null },
+    separator: isSeparator(r.separator) ? r.separator : '-', shortYear: yearMonth && r.shortYear === true, joinDate: yearMonth && r.joinDate === true,
+    monthly, nextMonth: monthly ? cleanMonth(r.nextMonth) : null,
+    revision: r.revision === 'R' || r.revision === '-R' ? r.revision : 'none',
   }
 }
-/** True while the studio has not set a pattern of its own — the legacy "OM-10001" numbering applies. */
-export const isDefaultNumbering = (n: Numbering) => n.prefix === DEFAULT_NUMBERING.prefix && !n.initials && !n.yearMonth && n.next === 0 && n.digits === 0 && !n.commercial.on
+/** True while the studio has not set a pattern of its own — the legacy "OM-10001" numbering applies. (UAT row 522) A revision mark alone
+    leaves the number itself as it was, so it doesn't count; a separator other than the dash does. */
+export const isDefaultNumbering = (n: Numbering) => n.prefix === DEFAULT_NUMBERING.prefix && !n.initials && !n.yearMonth && n.next === 0 && n.digits === 0 && !n.commercial.on && n.separator === '-'
+/** (UAT row 522) The month a date gives the number: "202610", or "2610" as YYMM. */
+export const monthPart = (d: Date, short: boolean) => `${short ? String(d.getFullYear()).slice(2) : d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`
+/** (UAT row 522) The month a Next number belongs to (always YYYYMM) — the running number that starts again each month compares it. */
+export const monthStamp = (d: Date) => monthPart(d, false)
+/** (UAT row 522) A number without its revision mark: "SQ/RES/2610004R1" → "SQ/RES/2610004", "VO-1-R2" → "VO-1". A base number always ends in
+    its running number, so an "R" and digits after a digit can only be a mark. */
+export const baseNumber = (number: string) => number.replace(/(\d)-?R\d+$/, '$1')
+/** (UAT row 522) The number a version carries: the base number, then the studio's mark for a revision (R1 = the second version). With no
+    mark the number is left as it is. */
+export function revisionNumber(number: string, version: number, mark: RevisionMark): string {
+  if (mark === 'none') return number
+  const base = baseNumber(number)
+  return version > 1 ? `${base}${mark === 'R' ? 'R' : '-R'}${version - 1}` : base
+}
+/** (UAT row 522) The revision choices — short enough for a phone's box; the card's example line shows the studio's own (invented copy). */
+export const REVISION_MARKS: { key: RevisionMark; label: string; help: string }[] = [
+  { key: 'none', label: 'Keep the number', help: 'The number stays; the quote prints its version' },
+  { key: 'R', label: 'Add R1, R2 …', help: 'R1 is the second version' },
+  { key: '-R', label: 'Add -R1, -R2 …', help: 'R1 is the second version' },
+]
 /** "DT" from "Dane Tan" — the designer's initials the pattern prints. */
 export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join('').slice(0, 3)
 /**
@@ -127,7 +171,7 @@ export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).ma
  */
 export function defaultNextNumber(numbers: string[]): string {
   if (!numbers.length) return 'OM-10001'
-  const max = numbers.reduce((m, n) => { const v = Number.parseInt(n.slice(3), 10); return Math.max(m, Number.isFinite(v) ? v : 0) }, Number.NEGATIVE_INFINITY)
+  const max = numbers.reduce((m, n) => { const v = Number.parseInt(baseNumber(n).slice(3), 10); return Math.max(m, Number.isFinite(v) ? v : 0) }, Number.NEGATIVE_INFINITY)   // (UAT row 522) a revision's mark is not the number
   return `OM-${max + 1}`
 }
 export function nextSequence(numbers: string[], prefix: string, next: number): number {
@@ -135,14 +179,42 @@ export function nextSequence(numbers: string[], prefix: string, next: number): n
   const highest = numbers.filter((q) => q.startsWith(`${prefix}-`)).reduce((m, q) => Math.max(m, tail(q)), 0)
   return Math.max(next || 1, highest + 1)
 }
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')
+/**
+ * (UAT row 522 — 1.0's `nextFormattedQuoteNumber`) The next running number for the pattern, from every number already given (their revision
+ * marks set aside): the highest number in the pattern's own shape — this month's only, when it starts again each month — then today's rule
+ * as well while the running number neither restarts nor sits against the date: the trailing digits of every number under the prefix and its
+ * separator. Never below the studio's Next number (a monthly Next number counts in the month it was set for only).
+ */
+export function sequenceAfter(numbers: string[], n: Numbering, o: { date: Date; commercial?: boolean }): number {
+  const commercial = !!o.commercial && n.commercial.on
+  const prefix = commercial ? n.commercial.prefix : n.prefix
+  const next = commercial ? n.commercial.next : n.next
+  const nextMonth = commercial ? n.commercial.nextMonth ?? null : n.nextMonth
+  const S = escapeRe(n.separator)
+  let re = escapeRe(prefix)
+  if (n.initials) re += `(?:${S}[A-Z]{1,3})?`
+  if (n.yearMonth) re += `${S}${n.monthly ? monthPart(o.date, n.shortYear) : n.shortYear ? '\\d{4}' : '\\d{6}'}${n.joinDate ? '' : S}`
+  else re += S
+  const shape = new RegExp(`^${re}(\\d+)$`)
+  let highest = 0
+  for (const raw of numbers) { const m = shape.exec(baseNumber(raw.trim())); if (m) highest = Math.max(highest, Number(m[1])) }
+  if (!n.monthly && !(n.yearMonth && n.joinDate)) {
+    const lead = `${prefix}${n.separator}`
+    for (const raw of numbers) { const b = baseNumber(raw.trim()); if (!b.startsWith(lead)) continue; const t = /(\d+)$/.exec(b); if (t) highest = Math.max(highest, Number(t[1])) }
+  }
+  const floor = n.monthly ? (nextMonth === monthStamp(o.date) ? next || 1 : 1) : next || 1
+  return Math.max(floor, highest + 1)
+}
 
-/** The number a pattern gives: "OM-DT-202609-0012". */
+/** The number a pattern gives: "OM-DT-202609-0012" — (UAT row 522) or, the studio's way, "SQ/RES/2610004". */
 export function formatQuoteNumber(n: Numbering, seq: number, o: { initials?: string; date?: Date; /** (REG-586) a commercial job takes the second sequence's prefix */ commercial?: boolean } = {}): string {
   const parts = [o.commercial && n.commercial.on ? n.commercial.prefix : n.prefix]
   if (n.initials && o.initials) parts.push(o.initials)
-  if (n.yearMonth) { const d = o.date ?? new Date(); parts.push(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`) }
-  parts.push(n.digits ? String(seq).padStart(n.digits, '0') : String(seq))
-  return parts.join('-')
+  const running = n.digits ? String(seq).padStart(n.digits, '0') : String(seq)
+  if (n.yearMonth) { const month = monthPart(o.date ?? new Date(), n.shortYear); if (n.joinDate) parts.push(`${month}${running}`); else parts.push(month, running) }
+  else parts.push(running)
+  return parts.join(n.separator)
 }
 
 /** (REG-561) The studio's trades (Settings › Quotes): the Category column's base list and what the templates group by. Unset = the trades in use on the quotes. */
@@ -168,18 +240,53 @@ export const ROUND_STEP_OPTIONS: { key: RoundStep; label: string }[] = [{ key: 0
 export type QuoteRules = { roundStep: RoundStep; paymentLock: boolean; backupApproverId: string | null; /** (REG-618, parity Q-25) what `{prepared_by}` prints */ preparedBy: PreparedByMode
   /** (S44Q — row 357, his UAT ask 2026-10-15) the confirmation link lets the client tick the optional works they want (on — as it always has);
       off, the link lists them with their prices, read-only, and the client asks the designer to add one */
-  clientPicksOptional: boolean }
+  clientPicksOptional: boolean
+  /** (UAT round 2026-11-01, row 494 — Urban Home's "keep the unit and qty blank"; 1.0's `blank_item_defaults`) what a line the designer adds
+      starts with: a quantity of 1 (as 2.0 always has) or none — a blank quantity is 0 in the sums until one is typed. Its unit starts blank either
+      way (a Price book item brings its own). */
+  newLineQty: NewLineQty
+  /** (UAT round 2026-11-01, item 7 — rows 618 · 651, Urban Home's Q-B5; his call d) who approves a quote while approval is required: the
+      Owners and Admins (and the backup approver), as always, or another member on the quote's lead — Owners and Admins still approve any quote */
+  approver: QuoteApprover
+  /** (item 7) the margin under which Send and the approval bar flag a line, and the quote's overall margin — 15 % to start (1.0's margin
+      panel warned under 15 % overall) */
+  marginFloorPct: number }
+/** (item 7) Who approves a quote: 'studio' — the Owners, the Admins and the backup approver (today's rule); 'lead' — another member on the lead. */
+export type QuoteApprover = 'studio' | 'lead'
+/** (item 7) The choice's words — his answer d names the second one (invented copy: the help lines). */
+export const QUOTE_APPROVER_OPTIONS: { key: QuoteApprover; title: string; help: string }[] = [
+  { key: 'studio', title: 'Owners and Admins', help: 'A quote waits for an Owner, an Admin or the backup approver.' },
+  { key: 'lead', title: 'Another member on the lead', help: 'The other member on the quote’s lead approves it; with three or more, whoever sends it picks. Alone on a lead, a member approves it themselves after a warning, or sends it to an Owner or an Admin. Owners and Admins can approve any quote.' },
+]
+export const DEFAULT_MARGIN_FLOOR_PCT = 15
+/** (item 7) Settings › Quotes & pricing › Checks before sending — the card's words, the page's and its ghost's (invented copy). */
+export const SEND_CHECKS_WORDS = {
+  title: 'Checks before sending',
+  help: 'Send and the approval bar point out lines with no price, lines priced at their cost and lines under this margin, with the quote’s overall margin. They warn; nothing stops a quote going out. Costs and margins show only to members who see costs.',
+  field: 'Flag a margin under (%)', helper: '15% to start', approver: 'Who approves',
+} as const
+/** (item 7) A margin floor as the studio may set it: 0–90 %, one decimal; anything else is the 15 % it starts at. */
+export const cleanMarginFloor = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 90 ? Math.round(v * 10) / 10 : DEFAULT_MARGIN_FLOOR_PCT)
+export type NewLineQty = 'one' | 'blank'
+/** (UAT row 494) The choice's words (invented copy). */
+export const NEW_LINE_QTY_OPTIONS: { key: NewLineQty; label: string }[] = [{ key: 'one', label: 'A quantity of 1' }, { key: 'blank', label: 'No quantity — typed in each time' }]
+/** (UAT row 494) The quantity a new line starts with — 0 is the blank one. */
+export const newLineQtyOf = (rules: Pick<QuoteRules, 'newLineQty'>): number => (rules.newLineQty === 'blank' ? 0 : 1)
 /** (REG-590) Who approves a quote or publishes a template under approval: an Owner, an Admin, or the backup approver. Pure — `isApprover` and Settings' roles table read it. */
 export const approves = (role: string | null | undefined, memberId: string | null | undefined, backupApproverId: string | null) =>
   role === 'Owner' || role === 'Admin' || (!!memberId && backupApproverId !== null && backupApproverId === memberId)
 /** (REG-589) Who changes a quote's payment schedule: everyone, or only Owners and Admins while the studio locks it. */
 export const changesPayments = (role: string | null | undefined, paymentLock: boolean) => !paymentLock || role === 'Owner' || role === 'Admin'
-export const DEFAULT_QUOTE_RULES: QuoteRules = { roundStep: 0, paymentLock: false, backupApproverId: null, preparedBy: 'member', clientPicksOptional: true }
+/** (UAT round 2026-11-01, row 554 · 642) While the studio locks the schedule, who answers an ask to change it: the ones who may change it. */
+export const answersPaymentAsks = (role: string | null | undefined) => role === 'Owner' || role === 'Admin'
+export const DEFAULT_QUOTE_RULES: QuoteRules = { roundStep: 0, paymentLock: false, backupApproverId: null, preparedBy: 'member', clientPicksOptional: true, newLineQty: 'one', approver: 'studio', marginFloorPct: DEFAULT_MARGIN_FLOOR_PCT }
 export const PREPARED_BY_OPTIONS: { key: PreparedByMode; label: string }[] = [{ key: 'member', label: 'The member who prepared the quote' }, { key: 'team', label: 'Every member on the lead' }, { key: 'studio', label: 'The studio’s name' }]
 export function parseQuoteRules(v: unknown): QuoteRules {
   const r = (v ?? {}) as Partial<Record<keyof QuoteRules, unknown>>
   return { roundStep: r.roundStep === 1 || r.roundStep === 5 || r.roundStep === 10 ? r.roundStep : 0, paymentLock: r.paymentLock === true, backupApproverId: typeof r.backupApproverId === 'string' && r.backupApproverId ? r.backupApproverId : null,
-    preparedBy: r.preparedBy === 'team' || r.preparedBy === 'studio' ? r.preparedBy : 'member', clientPicksOptional: r.clientPicksOptional !== false }
+    preparedBy: r.preparedBy === 'team' || r.preparedBy === 'studio' ? r.preparedBy : 'member', clientPicksOptional: r.clientPicksOptional !== false,
+    newLineQty: r.newLineQty === 'blank' ? 'blank' : 'one',   // (UAT row 494)
+    approver: r.approver === 'lead' ? 'lead' : 'studio', marginFloorPct: cleanMarginFloor(r.marginFloorPct) }   // (item 7)
 }
 /** (REG-651, price book parity Q-02) A unit whose price is a rate per area or length — rounding it to a whole step moves every line priced by it. */
 export const isRateUnit = (unit: string | null | undefined): boolean => !!unit && /\b(sq\.?\s*ft|sqft|sq\.?\s*m|sqm|m2|m²|ft\s*run|m\s*run|ft|m|metres?|meters?|feet|foot)\b/i.test(unit.trim())

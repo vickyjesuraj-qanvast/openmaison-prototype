@@ -12,16 +12,18 @@ import { fetchQuoteRules } from '@/lib/settings/queries'
 import { changesPayments } from '@/lib/settings/types'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { deskRefusal, keepOffDesk, offDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
+import { PAYMENT_LOCK_RULE } from '@/lib/quotes/payment-changes'
 
 /* Payment Schedule (1238:29290, REG-418). Every write stamps the quote's `updatedAt` — the header's "Saved …" follows it —
    and revalidates the lead (its Activity feed derives a row from these records, lib/leads/activity.ts). */
 
 /** (REG-626, quote editor parity §8.2 · E-88) The payment lock (Settings › Quotes) holds on the server too: with it on, only Owners and
-    Admins change a schedule — the editor already shows it read-only to everyone else. */
-async function assertMayEditPayments(): Promise<void> {
+    Admins change a schedule — the editor already shows it read-only to everyone else. (UAT round 2026-11-01, rows 554 · 642) the refusal answers
+    its rule, which names the two ways that are left — a studio schedule (`applyPaymentSplit`) or an ask (`askPaymentChange`). */
+async function paymentsBlock(): Promise<string | null> {
   const { paymentLock } = await fetchQuoteRules()
-  if (!paymentLock) return
-  if (!changesPayments((await fetchViewer()).role, paymentLock)) throw new Error('only Owners and Admins change the payment schedule')   // (REG-645) the rule Settings' roles table states
+  if (!paymentLock) return null
+  return changesPayments((await fetchViewer()).role, paymentLock) ? null : PAYMENT_LOCK_RULE   // (REG-645) the rule Settings' roles table states
 }
 async function quoteOf(quoteId: string) {
   await keepOffDesk()   // (S44Z) the role first — nothing is read for Marketing
@@ -91,7 +93,7 @@ function clean(p: PaymentPatch, current?: Pick<QuotePayment, 'dueKind' | 'dueAt'
 /** Presets, Add Payments with AI and undo write the whole schedule at once — validated first, then one transaction. */
 export async function replaceQuotePayments(quoteId: string, rows: PaymentInput[]): Promise<{ updatedAt: number; rows: QuotePayment[] } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  await assertMayEditPayments()
+  { const why = await paymentsBlock(); if (why) return { error: why } }   // (UAT rows 554 · 642) the rule, answered
   await quoteOf(quoteId)
   const now = new Date()
   /* (parity map, MI-021) the % · S$ switch, its Undo and a preset all write here — a fixed fee is checked first */
@@ -113,7 +115,7 @@ export async function replaceQuotePayments(quoteId: string, rows: PaymentInput[]
 /** An inline edit (name · description · % · amount-as-% · due) on one row. */
 export async function updateQuotePayment(id: string, patch: PaymentPatch): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  await assertMayEditPayments()
+  { const why = await paymentsBlock(); if (why) return { error: why } }   // (UAT rows 554 · 642) the rule, answered
   const r = await rowOf(id)
   /* (parity map, MI-021) a fixed fee's own amount, typed in its Amount cell — the first row only, under the studio's rule */
   if (patch.fixedMinor !== undefined && patch.fixedMinor !== null) {
@@ -131,7 +133,7 @@ export async function updateQuotePayment(id: string, patch: PaymentPatch): Promi
 /** "Add a Payment": a new row at the end of the schedule. */
 export async function createQuotePayment(quoteId: string, input: PaymentInput): Promise<{ updatedAt: number; row: QuotePayment } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  await assertMayEditPayments()
+  { const why = await paymentsBlock(); if (why) return { error: why } }   // (UAT rows 554 · 642) the rule, answered
   await quoteOf(quoteId)
   const rows = await list(quoteId)
   const set = clean(input)
@@ -145,7 +147,7 @@ export async function createQuotePayment(quoteId: string, input: PaymentInput): 
 /** The row's delete (hover, 1271:39003). */
 export async function deleteQuotePayment(id: string): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  await assertMayEditPayments()
+  { const why = await paymentsBlock(); if (why) return { error: why } }   // (UAT rows 554 · 642) the rule, answered
   const r = await rowOf(id)
   await db.delete(quotePayments).where(eq(quotePayments.id, id))
   const rest = await list(r.quoteId)
@@ -156,7 +158,7 @@ export async function deleteQuotePayment(id: string): Promise<{ updatedAt: numbe
 /** The handle's drag: the whole order in one write. */
 export async function reorderQuotePayments(quoteId: string, orderedIds: string[]): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  await assertMayEditPayments()
+  { const why = await paymentsBlock(); if (why) return { error: why } }   // (UAT rows 554 · 642) the rule, answered
   const rows = await list(quoteId)
   const known = new Set(rows.map((r) => r.id))
   const order = orderedIds.filter((id) => known.has(id))

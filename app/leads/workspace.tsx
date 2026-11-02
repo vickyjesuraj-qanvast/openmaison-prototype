@@ -19,8 +19,9 @@ import { Button } from '@/components/ds'
 import { LeadsToolbar } from '@/components/leads/toolbar'
 import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, isSortableColumn, type ColumnConfig, type LeadSort } from '@/components/leads/table'
 import { readListing, writeListing } from '@/lib/leads/listing-url'
-import { PROPERTY_TYPES } from '@/lib/leads/enums'   // (pending modules S05) a landing's property type, read against the list   // (parity P-18)
-import { assignableIds, assignHint, runsStudio, type Viewer } from '@/lib/leads/assign-policy'
+import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655) the studio's own types
+import { livePropertyTypes } from '@/lib/leads/property-types'
+import { MEMBERS_SAVED, assignableIds, assignHint, runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { LeadCards } from '@/components/leads/lead-cards'
 import { useShortcut } from '@/lib/keys/store'
 import { MOBILE, TABLET_DOWN, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
@@ -31,6 +32,7 @@ import { suggestMember, type MemberStats } from '@/lib/leads/suggest'
 import type { CustomFieldDef } from '@/lib/leads/custom-fields-model'
 import { withFrom } from '@/lib/nav'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (Projects round 7, Q-27)
+import { useTaskTick } from '@/components/leads/tasks/use-task-tick'   // (UAT round 2026-11-02 — row 388)
 import { uploadPicked } from '@/components/leads/files/upload-picture'   // (gaps build E, item 1)
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { resetColumnPrefs, saveColumnPrefs, useColumnPrefs } from '@/lib/column-prefs'
@@ -61,10 +63,12 @@ import { filterByQuery, phoneNeedles } from '@/lib/search'
 import { type Stage } from '@/lib/leads/enums'
 import { isMarketing, runsLeadSetup } from '@/lib/settings/roles'   // (S44O — call C6)
 import { blockedReason, detailHref, isActiveStage, isCompletedFor, journeyIdx, nextStageOf, resumeStageOf, stageIntent } from '@/lib/leads/stage-policy'
+import { NO_SKIP, PARK_VERB, noneLine, parkSubtitle, parkedLine, undoneLine, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
+import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — rows 631 · 365)
 import { liveReasonNames, type LeadReasons, type StageMovement } from '@/lib/settings/types'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { ExportDialog } from '@/components/leads/export-dialog'
-import { addLeadMembers, addTask, approveImportRows, assignMembers, completeTask, countLiveSigningLinks, createLead, deleteForever, deleteLeads, emptyTrash, importLeads, markLeadSeen, mergeImportRow, moveStage, quickMoveStage, rejectImportRows, restoreLeads, setTaskDue, undoStageMove, updateLead, updateStageDetails } from './actions'
+import { addLeadMembers, addTask, approveImportRows, assignMembers, countLiveSigningLinks, createLead, deleteForever, deleteLeads, emptyTrash, importLeads, markLeadSeen, mergeImportRow, moveStage, parkLeads, quickMoveStage, rejectImportRows, restoreLeads, setTaskDue, undoParkLeads, undoStageMove, updateLead, updateStageDetails } from './actions'
 import type { DeletedLead, LeadRow, ReviewRow } from '@/lib/leads/queries'
 import type { KeptLead } from '@/lib/leads/purge'   // (fix-E, E-09)
 import type { LeadFile, Member } from '@/lib/db/schema'
@@ -93,6 +97,7 @@ const offscreen = (el: HTMLElement) => { const r = el.getBoundingClientRect(); r
 
 function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stageMovement, sources, liveSources, importSources, viewer, leadReasons, customFields, memberStats }: { /** (REG-612) the studio's active custom fields · what the suggestion scores members on */ customFields: CustomFieldDef[]; memberStats: MemberStats; rows: LeadRow[]; team: Member[]; now: number; deleted: DeletedLead[]; review: ReviewRow[]; urlView: ListingView | null; stageMovement: StageMovement; /** (REG-599) every source to filter by · the live ones the form offers */ sources: string[]; liveSources: string[]; /** (UX audit L4) every name on the studio's source list, retired ones too — what the import reads a Lead Source cell against */ importSources: string[]; /** (REG-601) who is looking, for the assignment rules */ viewer: Viewer; /** (REG-607) the studio's Lost and On Hold reasons for the two dialogs */ leadReasons: LeadReasons }) {
   const assignable = assignableIds(viewer, team)   /* (REG-601) */
+  const studioTypes = usePropertyTypes()   // (row 655) a landing's property type, read against the studio's own list
   const assignHintText = assignHint(viewer)
   /* (REG-607) The studio's reasons for the two dialogs, "Others" last; only Owners and Admins delete (parity Q-41). */
   const holdOptions = liveReasonNames(leadReasons.hold)
@@ -104,6 +109,10 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens
   const snackbar = useSnackbar()
   const router = useRouter()
+  const tick = useTaskTick()   // (UAT round 2026-11-02 — row 388) the Tasks popover's tick, with Undo
+  /* (UAT round 2026-11-02 — rows 631 · 365) the listing reads its leads again when you come back to it — a teammate's new lead, a move made
+     elsewhere — never while you work on it (the house hook, throttled) */
+  useRefreshOnReturn()
 
   /* (parity P-18, B-01 — Projects' model, REG-926) The listing's view lives in its address: the pill's scope, the search, the Filters groups and
      the head sort are read from it once, here, and written back below as they change (lib/leads/listing-url.ts); every lead it opens carries
@@ -344,6 +353,47 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   const liveSelected = useMemo(() => new Set([...selected].filter((id) => filtered.some((r) => r.id === id))), [selected, filtered])
   const toggleSelect = (id: string) => setSelected((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const toggleSelectAll = () => setSelected((prev) => (filtered.length > 0 && filtered.every((r) => prev.has(r.id)) ? new Set() : new Set(filtered.map((r) => r.id))))
+  /* (UAT round 2026-11-02 — row 458, Urban Home: "All 2000+ leads are appearing under New. Either apply an auto-filter or archive old leads")
+     The bulk bar parks the selection: Put on hold · Mark as lost open the two dialogs a single move opens, once for every selected lead, saying
+     how many move ("Moving 12 leads to Lost"); the leads the stage rule keeps where they are (already there, or a live project that keeps them
+     Won — the single move's `stageIntent`) are counted, never moved. One Undo puts every one back. */
+  const [bulkPark, setBulkPark] = useState<{ stage: ParkStage; ids: string[]; skip: ParkSkipped } | null>(null)
+  const [bulkHoldFrom, setBulkHoldFrom] = useState<Date | null>(null)
+  const openBulkPark = (stage: ParkStage, holdFrom: Date | null = null) => {
+    const ids: string[] = [], skip: ParkSkipped = { ...NO_SKIP }
+    for (const r of effectiveRows) {
+      if (!liveSelected.has(r.id)) continue
+      const it = stageIntent(r, stage, stageMovement, viewer.role)
+      if (it.kind === (stage === 'On Hold' ? 'hold' : 'lost')) ids.push(r.id)
+      else if (it.kind === 'none') skip.already++
+      else if (it.kind === 'blocked' && r.project) skip.project++
+      else skip.other++
+    }
+    if (!ids.length) { snackbar({ message: noneLine(skip, stage), key: REFUSED_KEY }); return }
+    if (stage === 'On Hold') { setHoldReason(''); setHoldOpenedAt(Date.now()); setBulkHoldFrom(holdFrom) } else setLostReason('')
+    setBulkPark({ stage, ids, skip })
+  }
+  const saveBulkPark = (payload: Record<string, unknown>) => {
+    const park = bulkPark
+    setBulkPark(null)
+    if (!park) return
+    void run('move the leads', async () => {
+      const r = await parkLeads({ leadIds: park.ids, toStage: park.stage, payload })
+      if ('error' in r) { snackbar({ message: couldnt('move the leads', refusalOf(r.error)) }); return }
+      const skip: ParkSkipped = { already: r.skipped.already + park.skip.already, project: r.skipped.project + park.skip.project, other: r.skipped.other + park.skip.other }
+      if (!r.moved) { snackbar({ message: noneLine(skip, park.stage), key: REFUSED_KEY }); return }
+      setSelected(new Set())
+      const back = r.undo
+      snackbar({ message: parkedLine(r.moved, park.stage, skip), key: STAGE_MOVE_KEY, actionLabel: 'Undo', onAction: () => {
+        void run('undo the move', async () => {
+          const u = await undoParkLeads(back)
+          if ('error' in u) { snackbar({ message: couldnt('undo the move', refusalOf(u.error)) }); return }
+          const line = undoneLine(u.back, u.of)
+          if (line) snackbar({ message: line })
+        })
+      } })
+    })
+  }
   /* (REG-610, parity L-16 · REG-713) 1.0's "C" opens New Lead — now through the shared keyboard (components/shell/shortcuts), which
      answers it only when nothing is typed into and no dialog or menu is open, and obeys the single-key switch. */
   const openCreate = useCallback(() => setLeadForm({ mode: 'create' }), [])
@@ -356,7 +406,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     const pick = (v: string | null, list: readonly string[]) => (v && list.includes(v) ? v : '')
     return {
       name: (q.get('client') ?? '').slice(0, 80), phone: (q.get('phone') ?? '').replace(/\D/g, '').slice(-8),
-      propertyType: pick(q.get('ptype'), PROPERTY_TYPES), source: pick(q.get('source'), liveSources), email: (q.get('email') ?? '').slice(0, 120),
+      propertyType: pick(q.get('ptype'), livePropertyTypes(studioTypes)), source: pick(q.get('source'), liveSources), email: (q.get('email') ?? '').slice(0, 120),
       budget: num ? Number(num).toLocaleString('en-SG') : '',
     }
   }
@@ -431,7 +481,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
     setAssign(null)
     try {
       await assignMembers(leadId, memberIds)
-      snackbar({ message: 'Members saved' })   // (the calm UI build — 2-34) the house's past tense
+      snackbar({ message: MEMBERS_SAVED })   // (the calm UI build — 2-34) the house's past tense
       /* (A-06) the move the stage sheet was asked for, now that the lead has its member */
       const lead = rows.find((r) => r.id === leadId)
       if (then && lead && memberIds.length > 0) requestStageChange({ ...lead, assignees: team.filter((m) => memberIds.includes(m.id)) }, then.stage)
@@ -597,6 +647,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 onStageClick={(row, anchor) => setStageMenu((m) => (m?.id === row.id ? null : { id: row.id, el: anchor, ...stagePos(anchor) }))}   /* toggles on its own cell (REG-153 / REG-332) */
                 onTaskClick={openTasks}
                 onAssignClick={(row, anchor) => setAssign((a) => (a?.id === row.id ? null : { id: row.id, ...anchorRect(anchor) }))}
+                selected={liveSelected} onToggleSelect={(row) => toggleSelect(row.id)}   /* (UAT round 2026-11-02 — row 458) hold to select, the bulk bar on a phone */
               />
             ) : view === 'kanban' ? (
               <KanbanBoard
@@ -701,10 +752,13 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           (parity P-25, B-16) From the bulk bar, the statement opens on the selected leads. */}
       <ExportDialog open={exportOpen} rows={rows} all={rows} shown={filtered} selected={exportPicked ?? undefined} listingColumns={columns.filter((c) => c.visible).map((c) => c.key)} now={nowTick} onClose={() => { setExportOpen(false); setExportPicked(null) }}
                     onDone={(name, format, count) => snackbar({ message: `Exported ${count ?? rows.length} lead${(count ?? rows.length) === 1 ? '' : 's'} as ${format} · ${name}` })} />
-      {view === 'table' && !mobile ? (
+      {mobile || view === 'table' ? (   /* (UAT round 2026-11-02 — row 458) a phone's held cards carry the same bar */
         <BulkBar count={liveSelected.size} onClear={() => setSelected(new Set())}
                  actions={[
                    ...(assignHintText ? [] : [{ label: 'Assign', onClick: (e: React.MouseEvent<HTMLButtonElement>) => { setBulkIds(null); setAssign({ id: BULK, ...anchorRect(e.currentTarget) }) } }]),
+                   /* (UAT round 2026-11-02 — row 458) park the selection — the dialogs' own verbs */
+                   { label: PARK_VERB['On Hold'], onClick: () => openBulkPark('On Hold') },
+                   { label: PARK_VERB.Lost, onClick: () => openBulkPark('Lost') },
                    /* (parity P-25, B-16) Projects' bar has it: the selection as the statement's "Selected leads" — anyone who sees the list exports it */
                    { label: 'Export', onClick: () => { setNowTick(Date.now()); setExportPicked(filtered.filter((r) => liveSelected.has(r.id))); setExportOpen(true) } },
                    ...(canDelete ? [{ label: 'Delete', tone: 'danger' as const, kb: 'delete', onClick: () => openDelete([...liveSelected]) }] : []),
@@ -744,7 +798,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                is answered back to it and said in its foot, the step as typed; only a landed save closes it (and settles a kanban drop) */
             onUpdate={async ({ stage, data }) => {
               try {
-                if (stage === 'New') { await assignMembers(lead.id, data.assignees); setWizard(null); setPendingDrop(null); snackbar({ message: 'Members saved' }) }   // (REG-334) New's details are its members
+                if (stage === 'New') { await assignMembers(lead.id, data.assignees); setWizard(null); setPendingDrop(null); snackbar({ message: MEMBERS_SAVED }) }   // (REG-334) New's details are its members
                 else {
                   const r = await updateStageDetails({ leadId: lead.id, stage, data })
                   if ('error' in r) return couldnt('update the details', refusalOf(r.error))   // (S43B · F1-07) the server's own check
@@ -843,6 +897,29 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         }}
         leadName={rows.find((r) => r.id === lost)?.name}   /* (Leads on the move, P-04) */
       />
+      {/* (UAT round 2026-11-02 — row 458) the bulk bar's two parking moves: the same dialogs, once for the whole selection — the line under the title
+          says how many move and what stays; no lead's contact count or X-Ray hint (there are several); Lost's "Put on hold instead" opens the bulk hold */}
+      <OnHoldDialog
+        open={bulkPark?.stage === 'On Hold'}
+        onClose={() => setBulkPark(null)}
+        reason={holdReason} setReason={setHoldReason}
+        openedAt={holdOpenedAt}
+        followUpOn={bulkHoldFrom}
+        options={holdOptions}
+        subtitle={bulkPark ? parkSubtitle(bulkPark.ids.length, 'On Hold', bulkPark.skip) : undefined}
+        leadName={bulkPark ? parkSubtitle(bulkPark.ids.length, 'On Hold', bulkPark.skip) : undefined}   /* the phone's sheet says it under its title */
+        onSave={(otherReason, followUpAt, duration) => saveBulkPark({ reason: otherReason ? `Others: ${otherReason}` : holdReason, duration, followUpAt })}
+      />
+      <LostDialog
+        open={bulkPark?.stage === 'Lost'}
+        onClose={() => setBulkPark(null)}
+        reason={lostReason} setReason={setLostReason}
+        options={lostOptions} reasons={leadReasons.lost} contactCount={null} today={new Date(initialNow)}
+        subtitle={bulkPark ? parkSubtitle(bulkPark.ids.length, 'Lost', bulkPark.skip) : undefined}
+        leadName={bulkPark ? parkSubtitle(bulkPark.ids.length, 'Lost', bulkPark.skip) : undefined}
+        onHoldInstead={(restart) => { setBulkPark(null); openBulkPark('On Hold', restart) }}
+        onSave={(d) => saveBulkPark({ reason: d.otherReason ? `Others: ${d.otherReason}` : lostReason, ...(d.competitor ? { competitor: d.competitor } : {}), ...(d.restartAt ? { restartAt: d.restartAt } : {}) })}
+      />
       <AssignPopover
         open={!!assign}
         team={team}
@@ -870,10 +947,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
           try { await addTask(lead.id, title, dueAt ? dueAt.getTime() : null); return true }   /* (leads on the move, A-09) a finger's due preset */
           catch { snackbar({ message: 'Couldn’t add the task — please try again' }); return false }
         }}
-        onCompleteTask={async (_lead, task) => {
-          try { await completeTask(task.id); return true }
-          catch { snackbar({ message: 'Couldn’t complete the task — please try again' }); return false }
-        }}
+        onToggleTask={(_lead, task, done) => tick(task.id, done)}   /* (UAT round 2026-11-02 — row 388) the tick toggles; "Task completed" with Undo, as the Tasks tab */
         onSetDue={async (_lead, task, due) => {
           try { await setTaskDue(task.id, due); return true }
           catch { snackbar({ message: 'Couldn’t set the due date — please try again' }); return false }
@@ -998,6 +1072,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         open={importOpen}
         onClose={() => setImportOpen(false)}
         sources={importSources} batchSources={liveSources}   /* (UX audit L4) what a Lead Source cell is read against · step 2's one source */
+        team={team.map((m) => ({ name: m.name, email: m.email, phone: m.phone }))}   /* (UAT round 2026-11-02, row 607) a read enquiry never takes a member's own details for the client's */
         onAssign={canAssignImports ? openImportAssign : undefined}   /* (UX audit L5) "Assign these n" */
         onReview={openReviewFromImport}   /* (UX audit L5) "Review n duplicates" */
         onImport={async (payload) => {

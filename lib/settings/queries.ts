@@ -1,4 +1,6 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
+import { cache } from 'react'
+import { DEFAULT_PROPERTY_TYPES, parsePropertyTypes, type PropertyTypeEntry } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { planAllowsNow } from '@/lib/credits/plan-gate'
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -120,6 +122,32 @@ export async function fetchLeadSources(): Promise<{ sources: LeadSourceEntry[]; 
   try { return { sources: parseLeadSources(JSON.parse(row.value)), managed: true } } catch { return { sources: DEFAULT_LEAD_SOURCES, managed: false } }
 }
 
+export const PROPERTY_TYPES_KEY = 'property_types'
+/** (UAT round 2026-11-02, row 655) The studio's property types — Settings › Lead management › Property types; `managed` false = the house
+    list, nothing saved yet. Read once a request (`cache`): the shell hands it to every picker, the server checks every write against it. */
+export const fetchPropertyTypes = cache(async (): Promise<{ types: PropertyTypeEntry[]; managed: boolean }> => {
+  const [row] = await db.select().from(settings).where(eq(settings.key, PROPERTY_TYPES_KEY)).limit(1)
+  if (!row) return { types: DEFAULT_PROPERTY_TYPES, managed: false }
+  try { return { types: parsePropertyTypes(JSON.parse(row.value)), managed: true } } catch { return { types: DEFAULT_PROPERTY_TYPES, managed: false } }
+})
+
+/** (row 655) How many records carry each name — every lead (a deleted one can come back), quote, Price book section and portfolio work: a
+    type any of them carries is retired, never removed (Settings' card offers Stop offering; the setter refuses the remove). */
+export async function fetchPropertyTypeUsage(): Promise<Record<string, number>> {
+  const { leads, quotes, priceBookSections, memberPortfolioProjects } = await import('@/lib/db/schema')
+  const { sql } = await import('drizzle-orm')
+  const out: Record<string, number> = {}
+  const add = (rows: { t: string | null; n: number }[]) => { for (const r of rows) if (r.t) out[r.t] = (out[r.t] ?? 0) + Number(r.n) }
+  const [a, b, c, d] = await Promise.all([
+    db.select({ t: leads.propertyType, n: sql<number>`count(*)` }).from(leads).groupBy(leads.propertyType),
+    db.select({ t: quotes.propertyType, n: sql<number>`count(*)` }).from(quotes).groupBy(quotes.propertyType),
+    db.select({ t: priceBookSections.propertyType, n: sql<number>`count(*)` }).from(priceBookSections).groupBy(priceBookSections.propertyType),
+    db.select({ t: memberPortfolioProjects.propertyType, n: sql<number>`count(*)` }).from(memberPortfolioProjects).groupBy(memberPortfolioProjects.propertyType),
+  ])
+  for (const rows of [a, b, c, d]) add(rows)
+  return out
+}
+
 export const LEAD_VISIBILITY_KEY = 'lead_visibility'
 /** (REG-601) Who sees which leads. */
 export async function fetchLeadVisibility(): Promise<LeadVisibility> {
@@ -164,6 +192,8 @@ export type NewQuoteDefaults = {
   studioGst: boolean
   signatureRequired: boolean
   split: { name: string; rows: { name: string; pct: number }[] } | null
+  /** (UAT round 2026-11-01, row 414) the payment templates a quote's total picks — "under S$10,000 before GST" — lowest line first */
+  ruleSplits: { name: string; words: string; rows: { name: string; pct: number }[] }[]
   terms: string | null
   notes: string | null
   starterGroups: string[]
@@ -172,7 +202,7 @@ export async function fetchNewQuoteDefaults(): Promise<NewQuoteDefaults> {
   const { quoteTemplates, quoteTextTemplates } = await import('@/lib/db/schema')
   const { parseDefaults, DEFAULT_DEFAULTS } = await import('@/lib/templates/model')
   const { fetchPaymentSplits } = await import('@/lib/company/payment-templates')
-  const { DEFAULT_SPLIT_ID, findSplit } = await import('@/lib/quotes/payments')
+  const { DEFAULT_SPLIT_ID, findSplit, ruleWords } = await import('@/lib/quotes/payments')
   const [[row], studio, splits, texts] = await Promise.all([
     db.select({ id: quoteTemplates.id, name: quoteTemplates.name, defaultsJson: quoteTemplates.defaultsJson }).from(quoteTemplates)
       .where(and(eq(quoteTemplates.isDefault, true), eq(quoteTemplates.status, 'published'), isNull(quoteTemplates.deletedAt))).limit(1),
@@ -186,6 +216,7 @@ export async function fetchNewQuoteDefaults(): Promise<NewQuoteDefaults> {
     template: row ? { id: row.id, name: row.name } : null,
     validityDays: d.validityDays, gstEnabled: d.gstEnabled, studioGst: studio.gstRegistered, signatureRequired: d.signatureRequired,
     split: split ? { name: split.name, rows: split.rows.map((r) => ({ name: r.name, pct: r.pct })) } : null,
+    ruleSplits: splits.filter((x) => x.rule).sort((a, b) => a.rule!.underMinor - b.rule!.underMinor).map((x) => ({ name: x.name, words: ruleWords(x.rule!), rows: x.rows.map((r) => ({ name: r.name, pct: r.pct })) })),
     terms: title(d.termsTemplateId), notes: title(d.notesTemplateId),
     starterGroups: d.starterGroups.map((g) => g.trim()).filter(Boolean),
   }

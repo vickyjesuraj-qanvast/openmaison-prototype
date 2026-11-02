@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { BLOCK_LABEL, ELEMENT_LABEL, mm, MM_PX, resolveColor, SOCIAL_LABEL, type BrandKit, type CanvasBlock, type CanvasElement, type KVRow, type KvLines, type SignatureColumn, type SocialKey, type TextStyle } from '@/lib/templates/model'
-import { isEmptyResolved, isVariationDoc, resolveFields, variationHeading } from '@/lib/templates/fields'
-import { stampSvg } from '@/lib/templates/assets'
+import { BLOCK_LABEL, ELEMENT_LABEL, mm, MM_PX, resolveColor, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, SOCIAL_LABEL, type BrandKit, type CanvasBlock, type CanvasElement, type KVRow, type KvLines, type SignatureColumn, type SignatureLook, type SocialKey, type TextStyle } from '@/lib/templates/model'
+import { isEmptyResolved, isVariationDoc, resolveFields, signedAtLine, variationHeading } from '@/lib/templates/fields'
+import { countersignedLine, signsAfterLine, stampOf } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { docLetterhead, type DocData } from '@/lib/templates/data'
 import { textCss, pt } from './styles'
+import { chipHtml, readChips } from './field-chips'
+import chips from './field-chips.module.css'
 import styles from './document.module.css'
 
 export type Selection = { blockId: string; elementId?: string } | null
@@ -22,14 +24,18 @@ export type RenderCtx = { brand: BrandKit; data: DocData; values: Record<string,
 export function SignatureMark({ image, ctx, height }: { image: SignatureColumn['image']; ctx: RenderCtx; height: number }) {
   const { data, brand } = ctx
   if (image === 'none') return null
+  /* (UAT round 2026-11-01, rows 621 · 623) the studio signs after the client: its mark and its stamp wait for the countersign */
+  const cs = data.countersign ?? null
+  if (cs?.state === 'after' && (image === 'member' || image === 'stamp')) return <span style={{ height }} data-sig-waits />
   if (image === 'stamp') {
-    const head = docLetterhead(data)   // (REG-618) a quote raised under another entity stamps with that entity's name and UEN
-    return <img className={styles.sigImg} style={{ height }} src={brand.stamp ?? stampSvg(head.name, head.uen)} alt="" draggable={false} />
+    /* (REG-618) a quote raised under another entity stamps with that entity's — (rows 621 · 623) its own uploaded stamp first, the brand kit's
+       as the fallback, else the drawn stamp with its name and UEN */
+    return <img className={styles.sigImg} style={{ height }} src={stampOf(data.studio, brand, data.quote.issuingEntity)} alt="" draggable={false} />
   }
   if (image === 'member') {
-    const s = data.memberSignature
+    const s = cs?.state === 'done' ? cs.signature ?? data.memberSignature : data.memberSignature   // (rows 621 · 623) the countersigner's kept mark
     if (!s) return <span style={{ height }} />
-    if (s.kind === 'draw' && s.data) return <svg className={styles.sigImg} style={{ height }} viewBox="0 0 752 140" aria-hidden><path d={s.data} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    if (s.kind === 'draw' && s.data) return <svg className={styles.sigImg} style={{ height }} viewBox="0 0 752 140" preserveAspectRatio={height > mm(SIGNATURE_MM) + 0.5 ? 'xMinYMax meet' : undefined} aria-hidden><path d={s.data} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
     // eslint-disable-next-line @next/next/no-img-element
     if (s.kind === 'image' && s.data) return <img className={styles.sigImg} style={{ height }} src={s.data} alt="" draggable={false} />   /* (Dane UAT 6.23) an uploaded signature prints where a drawn one does */
     return <span className={styles.sigTyped} style={{ height, fontSize: height * 0.55 }}>{s.name}</span>
@@ -38,20 +44,39 @@ export function SignatureMark({ image, ctx, height }: { image: SignatureColumn['
   return c ? <span className={styles.sigTyped} style={{ height, fontSize: height * 0.55 }}>{c.name}</span> : <span style={{ height }} />
 }
 
-/** The signature columns (canvas element and flow block alike). */
-export function SignatureColumns({ columns, style, headingStyle, lineWeight, lineColor, preamble, ctx }: { columns: SignatureColumn[]; style: TextStyle; headingStyle: TextStyle; lineWeight: number; lineColor: string; preamble?: string; ctx: RenderCtx }) {
+/** (UAT round 2026-11-01 — rows 558 · 620) A Signature's marks' height in mm: the template's own, held to the range; unset = 11, as always. */
+export const signatureMm = (look: SignatureLook) => (look.markHeight ? Math.min(SIGNATURE_MM_MAX, Math.max(SIGNATURE_MM_MIN, look.markHeight)) : SIGNATURE_MM)
+
+/** The signature columns (canvas element and flow block alike). (UAT round 2026-11-01 — rows 558 · 620 · 621) Every mark in the row is one
+    height — the template's size — so the lines under them sit on one level whatever each column holds; under the client's signature, once
+    they said yes, the day and time they did. */
+export function SignatureColumns({ columns, style, headingStyle, lineWeight, lineColor, preamble, ctx, markHeight, signedAtLine: withWhen }: { columns: SignatureColumn[]; style: TextStyle; headingStyle: TextStyle; lineWeight: number; lineColor: string; preamble?: string; ctx: RenderCtx } & SignatureLook) {
   const { brand, values } = ctx
+  const markMm = signatureMm({ markHeight })
+  const sized = markMm !== SIGNATURE_MM
+  const when = withWhen ? signedAtLine(ctx.data, values) : null
+  /* (UAT round 2026-11-01, rows 621 · 623) the studio's column — its member's mark, else its stamp — carries the countersign's line */
+  const cs = ctx.data.countersign ?? null
+  const studioCol = columns.find((x) => x.image === 'member') ?? columns.find((x) => x.image === 'stamp') ?? null
+  const stampCol = columns.some((x) => x.image === 'stamp')
+  const smallBold = textCss({ ...style, size: (style.size ?? brand.fonts[style.role ?? 'body'].size) - 1, weight: 700 }, brand)
   return (
     <div className={styles.sig}>
       {preamble ? <div className={styles.sigPreamble} style={textCss(style, brand)}>{resolveFields(preamble, values)}</div> : null}
       <div className={styles.sigCols} style={{ gridTemplateColumns: `repeat(${Math.max(1, columns.length)}, 1fr)` }}>
         {columns.map((c) => (
           <div key={c.id} className={styles.sigCol}>
-            <div className={styles.sigMark}><SignatureMark image={c.image} ctx={ctx} height={mm(11)} /></div>
-            <div className={styles.sigLine} style={{ borderTopWidth: pt(lineWeight), borderTopColor: resolveColor(lineColor, brand) }} />
+            <div className={styles.sigMark} data-sig-mark style={sized ? { height: Math.round(mm(markMm) + 2.4) } : undefined}><SignatureMark image={c.image} ctx={ctx} height={mm(markMm)} />
+              {/* (UAT round 2026-11-01, rows 621 · 623) countersigned with no stamp column of its own: the company's stamp goes on beside the signature */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {cs?.state === 'done' && c === studioCol && c.image === 'member' && !stampCol ? <img className={styles.sigImg} style={{ height: mm(markMm) }} src={stampOf(ctx.data.studio, brand, ctx.data.quote.issuingEntity)} alt="" draggable={false} data-sig-stamp /> : null}</div>
+            <div className={styles.sigLine} data-sig-line style={{ borderTopWidth: pt(lineWeight), borderTopColor: resolveColor(lineColor, brand) }} />
             {c.heading ? <div style={textCss(headingStyle, brand)}>{resolveFields(c.heading, values)}</div> : null}
             {c.lines.map((l, i) => <div key={i} style={textCss(style, brand)}>{resolveFields(l, values)}</div>)}
-            {c.caption ? <div className={styles.sigCaption} style={textCss({ ...style, size: (style.size ?? brand.fonts[style.role ?? 'body'].size) - 1, weight: 700 }, brand)}>{resolveFields(c.caption, values)}</div> : null}
+            {c.image === 'client' && when ? <div className={styles.sigWhen} data-sig-when style={smallBold}>{when}</div> : null}
+            {/* (rows 621 · 623) under the studio's line: "Demo Studio signs after you" while it waits, "Countersigned 13 Aug ’26 · 10:00 AM" once done */}
+            {cs && c === studioCol ? <div className={styles.sigWhen} data-sig-countersign={cs.state} style={smallBold}>{cs.state === 'after' ? signsAfterLine(cs.studio) : countersignedLine(cs.name, cs.at)}</div> : null}
+            {c.caption ? <div className={styles.sigCaption} style={smallBold}>{resolveFields(c.caption, values)}</div> : null}
           </div>
         ))}
       </div>
@@ -127,10 +152,13 @@ function Element({ el, block, ctx, width, shift = 0 }: { el: CanvasElement; bloc
       if (!editing && el.hideIfEmpty && isEmptyResolved(el.text, values)) return null
       /* (fix-D, D-08 · G-12) a variation order's heading names the order and its contract, never the template's "Sales Contract" */
       const text = editing ? el.text : isVariationDoc(values) && el.style?.role === 'heading' ? variationHeading(resolveFields(el.text, values), values) : resolveFields(el.text, values)
+      /* (UAT round 2026-11-01 — row 479) typed straight onto the page, its fields read as chips with their plain names, as in the pane */
       inner = editing ? (
-        <div ref={editRef} className={styles.text} style={textCss(el.style, brand)} contentEditable suppressContentEditableWarning
-             onBlur={(e) => { setEditing(false); interactive?.onEditText(block.id, el.id, 'text', e.currentTarget.innerText) }}
-             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } }}>{el.text}</div>
+        <div ref={editRef} className={`${styles.text} ${chips.onPage}`} style={textCss(el.style, brand)} contentEditable suppressContentEditableWarning
+             dangerouslySetInnerHTML={{ __html: chipHtml(el.text) }}
+             onBlur={(e) => { setEditing(false); interactive?.onEditText(block.id, el.id, 'text', readChips(e.currentTarget)) }}
+             onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }}
+             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); (e.currentTarget as HTMLElement).blur() } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); document.execCommand('insertLineBreak') } }} />
       ) : <div className={styles.text} style={textCss(el.style, brand)}>{text}</div>
       break
     }
@@ -148,7 +176,7 @@ function Element({ el, block, ctx, width, shift = 0 }: { el: CanvasElement; bloc
       break
     case 'rule': inner = <div className={styles.rule} style={{ borderTopWidth: pt(el.weight), borderTopColor: resolveColor(el.color, brand) }} />; break
     case 'box': inner = <div className={styles.box} style={{ background: el.fill ? resolveColor(el.fill, brand) : 'transparent', border: el.stroke ? `${pt(el.weight ?? 0.5)}px solid ${resolveColor(el.stroke, brand)}` : undefined }} />; break
-    case 'signature': inner = <SignatureColumns columns={el.columns} style={el.style} headingStyle={el.headingStyle} lineWeight={el.lineWeight} lineColor={el.lineColor} preamble={el.preamble} ctx={ctx} />; break
+    case 'signature': inner = <SignatureColumns columns={el.columns} style={el.style} headingStyle={el.headingStyle} lineWeight={el.lineWeight} lineColor={el.lineColor} preamble={el.preamble} ctx={ctx} markHeight={el.markHeight} signedAtLine={el.signedAtLine} />; break
     case 'badges': {
       const items = el.items.length ? el.items : brand.badges
       inner = <div className={styles.badges} style={{ justifyContent: el.align === 'center' ? 'center' : el.align === 'right' ? 'flex-end' : 'flex-start', gap: mm(el.gap), height: el.h !== undefined ? mm(el.h) : undefined }}>{items.map((b, i) => <img key={i} src={b} alt="" draggable={false} />)}</div>

@@ -47,7 +47,7 @@ export async function orderFromQuoteLines(projectId: string): Promise<OrderFromQ
   const [q] = await db.select({ id: quotes.id, number: quotes.number }).from(quotes).where(and(eq(quotes.id, c.p.quoteId), isNull(quotes.deletedAt))).limit(1)
   if (!q) return { quote: null, groups: [], unassigned: 0 }
   const [rows, dir, onPos] = await Promise.all([
-    db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, q.id), eq(quoteItems.kind, 'item'))).orderBy(asc(quoteItems.position)),
+    db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, q.id), inArray(quoteItems.kind, ['item', 'part']))).orderBy(asc(quoteItems.position)).then(buyable),   // (UAT round 2026-11-01 — item 3) parts are what is bought
     db.select({ id: vendors.id, name: vendors.name, isActive: vendors.isActive, mergedInto: vendors.mergedInto }).from(vendors),
     db.select({ quoteItemId: purchaseOrderLines.quoteItemId, number: purchaseOrders.number, status: purchaseOrders.status }).from(purchaseOrderLines)
       .innerJoin(purchaseOrders, eq(purchaseOrders.id, purchaseOrderLines.poId))
@@ -77,6 +77,14 @@ export async function orderFromQuoteLines(projectId: string): Promise<OrderFromQ
 
 export type OrderUndo = { poIds: string[] }
 
+/** (UAT round 2026-11-01 — item 3; the proposal: "parts are what you buy, so each part becomes a purchase-order line with its vendor") A quote's
+    rows a vendor is paid for: its lines and its parts — never a line built from parts (its parts are bought), never a part of a line the client
+    passed on or left optional. */
+function buyable<T extends { id: string; parentId: string | null; kind: string; status: string; optional: boolean }>(rows: T[]): T[] {
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  const built = new Set(rows.filter((r) => r.kind === 'part' && r.parentId).map((r) => r.parentId!))
+  return rows.filter((r) => !(r.kind === 'item' && built.has(r.id))).map((r) => { const up = r.kind === 'part' && r.parentId ? byId.get(r.parentId) : undefined; return up ? { ...r, status: up.status === 'Declined' ? 'Declined' : r.status, optional: r.optional || up.optional } : r })
+}
 /** One Draft PO per ticked vendor, its ticked lines at their cost. Answers the sentence and the Undo. */
 export async function orderFromQuote(projectId: string, o: { orders: { vendorId: string; lineIds: string[] }[] }): Promise<{ sentence: string; made: { id: string; number: string }[]; undo: OrderUndo } | Refusal> {
   const c = await forCosts(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
@@ -87,7 +95,7 @@ export async function orderFromQuote(projectId: string, o: { orders: { vendorId:
   const orders = (Array.isArray(o?.orders) ? o.orders : []).filter((x) => typeof x?.vendorId === 'string' && Array.isArray(x.lineIds) && x.lineIds.length).slice(0, 30)
   if (!orders.length) return { error: 'Tick the lines to order' }
   const ids = [...new Set(orders.flatMap((x) => x.lineIds.filter((id) => typeof id === 'string')))]
-  const lines = await db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, c.p.quoteId), eq(quoteItems.kind, 'item'), inArray(quoteItems.id, ids)))
+  const lines = await db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, c.p.quoteId), inArray(quoteItems.kind, ['item', 'part']), inArray(quoteItems.id, ids)))   // (item 3) a part is ordered as a line is
   const [rules, studio, dir, waste] = await Promise.all([fetchCostRules(), fetchStudio(), db.select().from(vendors).where(inArray(vendors.id, orders.map((x) => x.vendorId))), wasteOf(lines.map((l) => l.priceBookItemId))])
   const gstRate = studio.gstRegistered === false ? 0 : studio.gstPct
   const made: { id: string; number: string }[] = []

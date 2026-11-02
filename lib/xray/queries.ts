@@ -110,5 +110,6 @@ export async function fetchDeletedComparisons(leadId: string | null): Promise<De
 
 /** (REG-638, parity Q-02) A studio quote's lines as the comparison reads them — the quote's own count, in its order (lib/xray/lines.ts). */
 export async function loadYourLines(quoteId: string): Promise<YourLine[]> {
-  return yourLinesFrom(await db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)))
+  const [q] = await db.select({ gradesJson: quotes.gradesJson, gradePick: quotes.gradePick, kind: quotes.kind }).from(quotes).where(eq(quotes.id, quoteId)).limit(1)
+  return yourLinesFrom(await db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)), q ?? null)   // (UAT round 2026-11-01, wave C — item 1) the grade the client chose, else the first
 }

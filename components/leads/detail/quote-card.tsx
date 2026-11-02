@@ -9,6 +9,7 @@ import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI b
 import type { QuoteApproval } from '@/lib/settings/types'
 import { Card, CardEmpty } from './card'
 import styles from './quote-card.module.css'
+import { gradeFigures } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1)
 
 /**
  * QUOTES card (858:25057 · empty 858:24272): amount row, the quote's state in one sentence, over the quote's progress track.
@@ -108,7 +109,9 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
             <div className={styles.amountRow}>
               <div className={styles.amountText}>
                 {/* "S$ 70,500" — the house money on a card (moneyCard) */}
-                <span className={styles.amount}>{moneyCard(quote.amountMinor)}</span>
+                {/* (UAT round 2026-11-01, wave C — item 1) offering two grades, before the client picks: each grade's total by its name */}
+                {gradeFigures(quote)?.map((f) => <span key={f.name} className={styles.gradeFigure} data-testid="quote-card-grade"><span className={styles.gradeName}>{f.name}</span><span className={styles.amount}>{moneyCard(f.minor)}</span></span>)
+                  ?? <span className={styles.amount}>{moneyCard(quote.amountMinor)}</span>}
                 {/* number · visibility wrap as ONE unit — as four siblings the row could break after the "·", ending a line on a lone separator. */}
                 <span className={styles.meta}>
                   <span className={styles.sub}>{quote.number}</span>

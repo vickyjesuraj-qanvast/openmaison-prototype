@@ -284,10 +284,13 @@ const viewAs = async (page, who) => {
     await page.goto(`${BASE}/leads/${VIVIEN}`); await ready(page)
     const cell = page.getByTestId('lead-nric')
     ok('x-nric the info column shows it masked, with Show for the Owner', (await cell.innerText()).startsWith('•••••567D') && (await cell.getByRole('button', { name: 'Show NRIC / FIN' }).count()) === 1, await cell.innerText())
-    await shot(page, 'x-nric-masked-owner', await cell.boundingBox().then((b) => ({ x: 0, y: b.y - 220, width: 380, height: 300 })))
+    /* (the Leads round's landing 2026-11-02, a deliberate change) the base carries wave B's demo (R191 · R192): Vivien's home lists its rooms above
+       the details, so the row sits below the first screen — bring it into view before the clip */
+    await page.evaluate((el) => el.scrollIntoView({ block: 'center' }), await cell.elementHandle()); await page.waitForTimeout(300)
+    await shot(page, 'x-nric-masked-owner', await cell.boundingBox().then((b) => ({ x: 0, y: Math.max(0, b.y - 220), width: 380, height: 300 })))
     await cell.getByRole('button', { name: 'Show NRIC / FIN' }).click()
     ok('x-nric Show reveals it for this view', (await cell.innerText()).trim() === 'S1234567D')
-    await shot(page, 'x-nric-shown-owner', await cell.boundingBox().then((b) => ({ x: 0, y: b.y - 220, width: 380, height: 300 })))
+    await shot(page, 'x-nric-shown-owner', await cell.boundingBox().then((b) => ({ x: 0, y: Math.max(0, b.y - 220), width: 380, height: 300 })))
     await page.goto(`${BASE}/leads/${VIVIEN}/activity`); await ready(page)
     const body = await page.locator('main').innerText()
     ok('x-nric Activity’s edit line shows it masked (an older full one too)', /NRIC \/ FIN: — → •••••567D/.test(body) && !/S1234567D/.test(body))
@@ -304,7 +307,8 @@ const viewAs = async (page, who) => {
     await viewAs(page, 'Sarah')
     await page.goto(`${BASE}/leads/${VIVIEN}`); await ready(page)
     ok('x-nric a Designer sees it masked, with no Show', (await cell.innerText()).trim() === '•••••321J' && (await cell.getByRole('button').count()) === 0, await cell.innerText())
-    await shot(page, 'x-nric-masked-designer', await cell.boundingBox().then((b) => ({ x: 0, y: b.y - 220, width: 380, height: 300 })))
+    await page.evaluate((el) => el.scrollIntoView({ block: 'center' }), await cell.elementHandle()); await page.waitForTimeout(300)   // (the Leads round's landing 2026-11-02, a deliberate change) as above
+    await shot(page, 'x-nric-masked-designer', await cell.boundingBox().then((b) => ({ x: 0, y: Math.max(0, b.y - 220), width: 380, height: 300 })))
     await viewAs(page, 'Dane')
   })
 

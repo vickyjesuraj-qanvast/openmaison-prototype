@@ -6,6 +6,7 @@ import type { TemplateDefaults } from '@/lib/templates/model'
 import { Num, Sel, Sw, Txt } from './inspector-controls'
 import controls from './inspector.module.css'
 import styles from './defaults-pane.module.css'
+import { ColumnTintPicker } from '@/components/quotes/editor/items/column-settings-drawer'   // (UAT round 2026-11-01 — item 6a, row 502)
 
 type Props = {
   defaults: TemplateDefaults
@@ -15,6 +16,11 @@ type Props = {
   /** (REG-578) Published at least once, and whether the working copy differs from what is published — the "Not published yet" line. */
   published: boolean
   unpublished: boolean
+  /** (UAT round 2026-11-01 — item 6a) the kit's colours — the tint's swatches */
+  brandColors?: Record<string, string>
+  /** (UAT round 2026-11-01, wave C — item 1) the studio's Two grades rule while it is on (Settings › Quotes & pricing) — the *Offer two grades*
+      switch shows with it; null = off (a template that already offers them keeps its switch, to turn it off) */
+  twoGrades?: { names: [string, string]; noun: string; trades: string[] } | null
 }
 
 /** The Items table's own default set (lib/quotes/items-model.ts DEFAULT_COLUMNS) — what "the editor's default" means here. */
@@ -26,7 +32,7 @@ const TABLE_DEFAULT: ColumnKey[] = ['qty', 'unit', 'cost', 'markup', 'unitPrice'
  * columns its Items table opens with. The quote editor can change any of them after. The "Introduction on every quote"
  * field is gone (REG-538): nothing printed it — the introduction is the Title & intro block's own text in the Structure tab.
  */
-export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onChange, published, unpublished }: Props) {
+export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onChange, published, unpublished, brandColors, twoGrades = null }: Props) {
   const terms = textTemplates.filter((t) => t.kind === 'terms'), notes = textTemplates.filter((t) => t.kind === 'notes')
   const NONE = '__none__'
   const columns = d.columns ?? TABLE_DEFAULT
@@ -50,6 +56,16 @@ export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onCha
           <Sw label="GST on" value={d.gstEnabled} onChange={(v) => onChange({ gstEnabled: v })} />
           <Sw label="Client signs online" value={d.signatureRequired} onChange={(v) => onChange({ signatureRequired: v })} />   {/* (REG-578) what it does, not "required": off = the client signs the printed quote */}
           <span className={`${styles.intro} ${styles.full}`}>Off: the client signs the printed quote. The signature lines themselves are on the Page tab.</span>
+          {/* (UAT round 2026-11-01, wave C — item 1, his answer a: two grades are the studio's rule) a new quote offers the studio's two grades — shown
+              while the rule is on, or while this template already offers them (invented copy) */}
+          {twoGrades || d.twoGrades ? (
+            <>
+              <Sw label="Offer two grades" value={!!d.twoGrades} onChange={(v) => onChange({ twoGrades: v })} />
+              <span className={`${styles.intro} ${styles.full}`} data-testid="defaults-two-grades">{twoGrades
+                ? `A new quote offers ${twoGrades.names[0]} and ${twoGrades.names[1]} on its ${twoGrades.trades.join(', ')} lines — two totals, and your client picks one.`
+                : 'Two grades are off for the studio — new quotes offer one price until an Owner or an Admin switches them on in Settings › Quotes & pricing.'}</span>
+            </>
+          ) : null}
           <Txt label="Starts with these sections (one per line)" value={d.starterGroups.join('\n')} multiline fields={false} onChange={(v) => onChange({ starterGroups: v.split('\n') }, 'groups')} />
           <span className={`${styles.intro} ${styles.full}`}>A new quote opens with these as empty groups in its Items table. Empty groups never print.</span>
         </div>
@@ -65,6 +81,10 @@ export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onCha
             ))}
           </div>
           <span className={styles.intro}>The studio’s working columns in the quote editor. What the client sees is the Items table on the Page tab.</span>   {/* (Dane UAT 3.30) the tab is Page since REG-569 */}
+          {/* (UAT round 2026-11-01 — item 6a, row 502 "highlight the sell and total sell column … by default … save this as a default") */}
+          <span className={styles.columnsLabel}>Tinted columns</span>
+          <ColumnTintPicker value={d.tints ?? {}} keys={[...columns, 'total']} brandColors={brandColors} onChange={(tints) => onChange({ tints })} />
+          <span className={styles.intro}>Only your studio sees the tints — in the quote editor’s Items table, never on the client’s quote.</span>
         </div>
       </div>
     </div>

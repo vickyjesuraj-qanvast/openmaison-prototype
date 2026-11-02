@@ -57,7 +57,7 @@
 }
 .head .cell { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
 /* The column-resize handle sits on the head's right edge (REG-427): the head cell is positioned — the frozen heads already are (sticky), the rest go relative. */
-.head .cell:not(.colSel):not(.colNum):not(.colItem):not(.colTotal) { position: relative; }
+.head .cell:not(.colSel):not(.colNum):not(.colItem):not(.colTotal):not(.colRev) { position: relative; }   /* (UAT round 2026-11-01, wave A — item 5) the Revision column is frozen, as # is */
 .colSel { width: var(--sel-w); gap: var(--om-spacing-1); color: var(--om-color-on-surface-secondary); overflow: visible; }
 .head .colSel { justify-content: flex-end; padding-right: 11px; }   /* the row's checkbox sits after handle · gap · plus · gap = 64 from the cell's edge, 4px into the padding; 11 (the head cell's 1px rule counts) puts the head's box on the same x (owner 2026-09-16, REG-461) */
 .colNum { width: var(--num-w); font: var(--om-type-caption-s); text-transform: uppercase; }
@@ -370,6 +370,9 @@
 /* ── The Excel benchmark, phases 2 · 3 (REG-476 / REG-477) ── */
 /* Drag-fill: the square at a focused box's corner (Excel's fill handle), the frame it needs, and the outline over the cells a drag will fill. */
 .row .cell[data-col] { position: relative; }
+/* (the wave B landing, REG-4040) a box focused in a cell scrolls in with the cell's own padding (the fill corner sits in its right one) — the
+   scroller's scroll-padding (the frozen blocks' widths, items-table.tsx) then keeps the whole cell clear of the frozen Item and ⋮ / Total */
+.row .cell[data-col] [data-edit] { scroll-margin-inline: var(--om-spacing-4); }
 .fillHandle { display: none; position: absolute; right: 4px; bottom: 14px; width: 8px; height: 8px; box-sizing: border-box; background: var(--om-color-primary-default); border: 1px solid var(--om-color-surface-default); border-radius: 1px; cursor: crosshair; z-index: 1; touch-action: none; }
 .row[data-active] .cell:focus-within .fillHandle { display: block; }
 .cell[data-fill] { box-shadow: inset 0 0 0 2px var(--om-color-primary-default); }
@@ -586,3 +589,77 @@
 .ownRate { flex-basis: 100%; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; outline: none; }
 .ownRate:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .row[data-active] .ownRate { display: none; }   /* the box stands alone while the row is active, as the markup's "(x%)" does */
+
+/* ── (UAT round 2026-11-01, wave A — item 5: revision marks, Urban Home's row 570) On a revision the frozen block takes one Revision column after
+   # (revision-marks.tsx): every revision's tags on a line, empty on the other rows. It sits in the frozen block like # does, so the Item column
+   moves along by its width; its fills follow the row's as #'s do (a section, a selection, a bucket, this revision's tint). ── */
+.wrap { --rev-w: 0px; }
+.wrap[data-rev] { --rev-w: 96px; }
+.colRev { width: var(--rev-w); flex-shrink: 0; position: sticky; z-index: 1; left: calc(var(--sel-w) + var(--num-w)); white-space: normal; }
+.wrap[data-rev] .colItem { left: calc(var(--sel-w) + var(--num-w) + var(--rev-w)); }
+.wrap[data-rev] .addNum { width: calc(var(--sel-w) + var(--num-w) + var(--rev-w)); }
+.head .colRev, .row .colRev, .band .colRev { background: var(--om-color-surface-default); }
+.row[data-group] .colRev { background: var(--om-color-tertiary-blue-variant2); }
+.row[data-selected] .colRev { background: var(--om-color-primary-variant); }
+.bucket .colRev { background: var(--om-color-surface-bg); }
+.row[data-change]:not([data-selected]) .colRev { background: var(--om-color-tertiary-yellow-variant2); }
+/* ── (UAT round 2026-11-01 — item 6a, rows 498 · 574 · 609 · 502; the proposal's drawing, his "Go with all your recommendations") The table in two
+   blocks: what the quote prints first, under "Your client sees", the Total ending it; then "Internal · never printed" on the light grey after a
+   2px rule; the row's ⋮ stays frozen at the right edge. A column may wear the kit's Light or Band. ── */
+.band { display: flex; align-items: stretch; height: 32px; min-width: max-content; }
+.band .cell { padding-top: 0; padding-bottom: 0; border-right-color: transparent; font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); overflow: visible; }
+.band .colSel, .band .colNum, .band .colItem { background: var(--om-color-surface-default); }
+.band .colSel { z-index: 3; }   /* its name runs on over the # and Item cells of the frozen block */
+.band .colItem { border-right-color: var(--om-color-surface-variant); }
+.bandName { position: relative; white-space: nowrap; }   /* over the later cells of its own block, under the frozen ones (the client's rides its frozen cell's z 3) */
+.colClientQty { width: 110px; }
+.colCostGst { width: 132px; }
+.colTotalIn { width: 140px; justify-content: flex-end; text-align: right; }
+.colTotalIn .total { padding-right: 0; }
+/* the frozen end holds the row's ⋮ only: 72 = 24 in + the 36 button + 12 */
+.colTotal.colTotal[data-actions] { width: 72px; padding: 0; border-left-width: 0; }
+/* the internal block's light grey — on every row; a selected row, a run and a column's tint still read over it */
+.head .cell[data-internal], .band .cell[data-internal], .row:not([data-selected]) .cell[data-internal]:not([data-run]), .sumRow .cell[data-internal], .footRow .cell[data-internal], .dividerRow .cell[data-internal] { background-color: var(--om-color-surface-bg); }
+.wrap[data-internal-block] .row:not([data-selected]) .colTotal[data-actions], .wrap[data-internal-block] .head .colTotal[data-actions], .wrap[data-internal-block] .band .colTotal[data-actions], .wrap[data-internal-block] .footRow .colTotal[data-actions] { background-color: var(--om-color-surface-bg); }
+.cell.cell[data-split] { border-left: var(--om-border-2) solid var(--om-color-on-surface-border); }
+.head .cell[data-tint], .band .cell[data-tint], .row:not([data-selected]) .cell[data-tint]:not([data-run]), .sumRow .cell[data-tint], .footRow .cell[data-tint], .bucket .cell[data-tint] { background-color: var(--tint); }   /* the kit's own fill — it is a light one by design (Light · Band) */
+/* (item 6b) the Markup cell: its line's own markup in bold when it isn't its default's (item 7's checker sees it); "trade default" under a line on
+   its default; a section's "default 33% · trade ▾" opens its own markup */
+.markupBox { display: inline-flex; min-width: 0; }
+.markupBox[data-own] .input { font: var(--om-type-subheading-m); }   /* a line's own markup, bold — 14 semibold, the type scale's bold body */
+.markupFrom { flex-basis: 100%; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.row[data-active] .markupFrom { display: none; }
+.markupFromBtn { flex-basis: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 0; padding: 0; border: 0; background: none; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; cursor: pointer; border-radius: var(--om-radius-0-5); }
+.markupFromBtn[data-own] { color: var(--om-color-on-surface-default); font: var(--om-type-subtitle-s); }
+.markupFromBtn:hover { color: var(--om-color-primary-default); }
+.markupFromBtn:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.markupHint { padding: var(--om-spacing-1) var(--om-spacing-3) var(--om-spacing-2); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.markupHint[data-quiet] { padding-top: var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.input[data-qty-text]::placeholder { color: var(--om-color-on-surface-secondary); }
+.cell [data-loss] { color: var(--om-color-tertiary-red-default); }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .markupFromBtn { min-height: 44px; }
+}
+.markupBox { flex-shrink: 0; }
+.markupNote { margin: var(--om-spacing-3) 0 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: normal; }
+
+/* ── (UAT round 2026-11-01 — items 3 · 4, REG-3915 · 3916; the proposal's drawings) A line that holds lines ──────────────────────────────────
+   A line's parts and sub-lines hang one level under it on the tree's guides — 28 a level, so a line in a sub-section's hang at the third (96);
+   a line that holds them leads with its fold, as a section does (a top-level one at 12, its fold over the guide). A part says "part" where the
+   number stands; a built-up line's cost, markup and unit price read "from parts" under the figure, and its total is bold. */
+.row[data-holds]:not([data-child]) .colItem { padding-left: var(--om-spacing-3); }
+.row[data-depth='3'] .colItem, .footRow[data-depth='3'] .colItem { padding-left: calc(var(--om-spacing-15) + var(--om-spacing-9)); }
+.gPass[data-level='3'], .gBranch[data-level='3'], .gStem[data-level='3'] { left: 81px; }
+.partMark { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); text-transform: none; }   /* the drawing's lower-case "part" — the # column's caps are for its head */
+.fromParts { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.fromPartsWord { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.total[data-built] { font: var(--om-type-subheading-m); }   /* the sum's weight from the type scale */
+/* the touch grid carries a line's number and fold inside its Item cell, so a part or a sub-line steps in past both — under its line's name, as drawn
+   ("the tablet grid shows them indented"); doubled to sit over the depth rules whatever the sheets' order (responsive.md › Load order) */
+.wrap[data-touch-grid] .row.row[data-part] .colItem, .wrap[data-touch-grid] .row.row[data-sub-line] .colItem { padding-left: calc(var(--om-spacing-15) + var(--om-spacing-9)); }
+/* (UAT round 2026-11-01, wave C — item 1, the drawing) Two grades: a second-grade cell on a row that reads the same in both says "Same", quietly;
+   the frozen Total (no client block) holds both grades side by side, wider by one figure — doubled to hold over `.colTotal`'s own width whatever
+   the sheets' order */
+.gradeSame { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.gradeTotals { display: inline-grid; grid-template-columns: 1fr 1fr; column-gap: var(--om-spacing-4); width: 100%; justify-items: end; align-items: center; }
+.colTotal.colTotal[data-grades] { width: 304px; }

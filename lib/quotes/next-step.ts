@@ -6,8 +6,9 @@
  * words (it is approved on its link, never signed — REG-1066). Everything else lives behind ⋮.
  */
 import { ago } from '@/lib/templates/ago'
+import { versionPhrase } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
-export type NextPrimary = 'send' | 'approve' | 'remind' | 'signature' | 'contract' | 'won' | 'revise'
+export type NextPrimary = 'send' | 'approve' | 'remind' | 'signature' | 'contract' | 'won' | 'revise' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export type NextStep = {
   /** The one filled button — null when nothing is this member's to do (someone else approves, the lead is Won). */
   primary: NextPrimary | null
@@ -27,6 +28,8 @@ export type QuoteFacts = {
   status: string
   variation: boolean
   version: number
+  /** (UAT round 2026-11-01, wave A — item 5) the quote names its versions R1, R2 … (its number carries the studio's mark) */
+  r?: boolean
   approval: string
   canApprove: boolean
   /** The client's first name. */
@@ -37,8 +40,13 @@ export type QuoteFacts = {
   at: number | null
   /** The client opened their link since it went out (pending modules S04). */
   opened: { at: number; count: number } | null
-  /** Waiting for approval: who sent it and when. */
-  waiting: { by: string | null; at: number | null } | null
+  /** Waiting for approval: who sent it and when — (UAT round 2026-11-01, item 7) and the member it was sent to (`toMe` = this viewer). */
+  waiting: { by: string | null; at: number | null; to?: string | null; toMe?: boolean } | null
+  /** (item 7) Before it is sent: who checks it, by the studio's rule and the lead's members ("Alex, the other member on …, checks it");
+      null = the studio's approvers. */
+  checker?: string | null
+  /** (item 7) How many of the checks are to look at — the approver's line says so; Approve opens them first. */
+  checks?: number
   /** Sent back with a note, until the next send (REG-624). */
   changes: { by: string | null; at: number; note: string } | null
   confirmedBy: string | null
@@ -50,6 +58,10 @@ export type QuoteFacts = {
   leadStage: string | null
   /** The total as signed, when today's edits moved the total away from it (pending modules S03). */
   signedTotal: string | null
+  /** (UAT round 2026-11-01, rows 514 · 515) its link is closed — another quote on the lead was confirmed or signed since it went out */
+  closed?: { number: string; word: string } | null
+  /** (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign: when, and how they said it */
+  countersign?: { at: number | null; word: string } | null
 }
 
 /** "sent 3d ago" · "sent on 12 Sep ’26" — a date reads "on …", a span "… ago" (fix-G, G-13). */
@@ -70,14 +82,22 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
       const by = f.changes.by ?? 'The approver'
       return { primary: 'send', label: 'Send', lead: 'Next', icon: 'edit', text: `${by} asked for changes${when(f.changes.at, now)} — “${f.changes.note}”. Send it again when it’s ready.`, more: null }
     }
-    if (needsApprover) return { primary: 'send', label: 'Send', lead: 'Next', icon: 'send', text: `send it for approval — an Owner or an Admin checks it before it goes to ${first}.`, more: null }
-    return { primary: 'send', label: 'Send', lead: 'Next', icon: 'send', text: f.version > 1 ? `version ${f.version} is a draft again — ${clientWays}` : clientWays, more: null }
+    if (needsApprover) return { primary: 'send', label: 'Send', lead: 'Next', icon: 'send', text: `send it for approval — ${f.checker ?? 'an Owner or an Admin checks it'} before it goes to ${first}.`, more: null }
+    return { primary: 'send', label: 'Send', lead: 'Next', icon: 'send', text: f.version > 1 ? `${versionPhrase(f.version, !!f.r)} is a draft again — ${clientWays}` : clientWays, more: null }
   }
   if (f.status === 'Sent for Approval') {
     const by = f.waiting?.by ?? 'A designer'
-    const sent = `${by} sent it for approval${when(f.waiting?.at ?? null, now)}.`
-    if (f.canApprove) return { primary: 'approve', label: 'Approve', lead: 'Next', icon: 'approval', text: `${sent} Approve it, or request changes from ⋮.`, more: null }
-    return { primary: null, label: null, lead: null, icon: 'approval', text: `${sent} Waiting for an Owner, an Admin or the backup approver.`, more: null }
+    /* (UAT round 2026-11-01, item 7) the member it was sent to is named — "to you" for them */
+    const to = f.waiting?.toMe ? ' to you' : f.waiting?.to ? ` to ${f.waiting.to}` : ''
+    const sent = `${by} sent it${to} for approval${when(f.waiting?.at ?? null, now)}.`
+    const look = f.checks ? ` ${f.checks} ${f.checks === 1 ? 'check' : 'checks'} to look at first.` : ''
+    if (f.canApprove) return { primary: 'approve', label: 'Approve', lead: 'Next', icon: 'approval', text: `${sent}${look} Approve it, or request changes from ⋮.`, more: null }
+    return { primary: null, label: null, lead: null, icon: 'approval', text: `${sent} Waiting for ${f.waiting?.to ?? 'an Owner, an Admin or the backup approver'}.`, more: null }
+  }
+  /* (UAT round 2026-11-01, rows 621 · 623) the client signed first: the studio's countersign is what they wait on — the signed copy goes with it.
+     It holds nothing up (the lead, the project), so the state's own next step follows it on ⋮ and in the desk's banners. *(invented copy)* */
+  if (f.countersign && (f.status === 'Confirmed' || f.status === 'Signed')) {
+    return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${first} ${f.countersign.word}${when(f.countersign.at, now)}. Your signature and the company’s stamp go on, and ${first} gets the signed copy.`, more: `The client signed first, as the studio signs after the client (Settings › Quotes & pricing › When the studio signs).` }
   }
   /* (landing fix 2026-10-22, REG-2601 — the Contracts audit's C-21) a contract raised from this quote and already with the client for
      signature is the live path: the line says where it stands and the primary opens it — never a second "Send for signature" while the
@@ -86,20 +106,22 @@ export function nextStep(f: QuoteFacts, now: number): NextStep {
     return { primary: 'contract', label: 'Open contract', lead: 'Next', icon: 'draw', text: `${f.contract.title} is with ${first} for signature — open it to see whether it was opened, or to remind.`, more: `The quote is ${f.status.toLowerCase()}; the agreement carries the signing now. Sending for signature again would raise a second contract.` }
   }
   if (f.status === 'Approved') return { primary: 'send', label: 'Send', lead: 'Next', icon: 'send', text: `approved — ${clientWays}`, more: null }
+  /* (UAT round 2026-11-01, rows 514 · 515) the client went with another quote: this one's link is closed until it goes out again */
+  if (f.closed && !f.variation && (f.status === 'Sent to Client' || f.status === 'Approved')) return { primary: 'send', label: 'Send', lead: 'Next', icon: 'lock', text: `its link is closed — ${f.closed.number} was ${f.closed.word}. Send it again if ${first} should still see it.`, more: `${first} sees a notice on its link that it has been closed. Sending it again opens it.` }
   if (f.status === 'Sent to Client') {
     const seen = f.opened ? `, opened ${timesWord(f.opened.count)} (last ${ago(f.opened.at, now)})` : ''
-    const more = `${first} has version ${f.version} on their link. Edits here change what they see; to change the ${noun} and keep what they saw, revise it from ⋮.`
+    const more = `${first} has ${versionPhrase(f.version, !!f.r)} on their link. Edits here change what they see; to change the ${noun} and keep what they saw, revise it from ⋮.`
     if (f.validityEnded) return { primary: 'revise', label: 'Revise', lead: 'Next', icon: 'event', text: `its validity ended on ${f.validityEnded} while ${first} has it — revise it, or extend Valid until if the price still stands.`, more }
     return { primary: 'remind', label: 'Remind', lead: 'Next', icon: 'hourglass_top', text: `sent${when(f.at, now)}${seen} — waiting for ${first} to ${f.variation ? 'approve the change' : 'confirm'}. A reminder goes on WhatsApp.`, more }
   }
   if (f.status === 'Confirmed') {
     const did = f.variation ? 'approved' : 'confirmed'
-    const who = f.markedBy ? `Marked ${did} by ${f.markedBy}` : `${f.confirmedBy ?? first} ${did} version ${f.version}`
+    const who = f.markedBy ? `Marked ${did} by ${f.markedBy}` : `${f.confirmedBy ?? first} ${did} ${versionPhrase(f.version, !!f.r)}`
     if (f.variation) return { primary: null, label: null, lead: null, icon: 'task_alt', text: `${who}${when(f.at, now)} — the contract value has moved.`, more: `To change it, revise from ⋮ — this version stays as it was approved.` }
     return { primary: 'signature', label: 'Send for signature', lead: 'Next', icon: 'draw', text: `${who}${when(f.at, now)} — send the agreement with the T&Cs for signature.`, more: `To change the quote, revise from ⋮ — this version stays as they confirmed it.` }
   }
   if (f.status === 'Signed') {
-    const signed = `signed${when(f.at, now)} — version ${f.version} is the agreed quote`
+    const signed = `signed${when(f.at, now)} — ${versionPhrase(f.version, !!f.r)} is the agreed quote`
     const more = f.signedTotal ? `The client signed for ${f.signedTotal} — edits here don’t change the contract; a change after signing is a variation order.` : 'To change it, revise from ⋮ — this version stays as signed.'
     if (f.contract) return { primary: 'contract', label: 'Open contract', lead: 'Next', icon: 'contract', text: `${signed}. The signed copy is on ${f.contract.title}.`, more }
     if (f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost') return { primary: 'won', label: 'Move to Won', lead: 'Next', icon: 'task_alt', text: `${signed}. Move ${first}’s lead to Won to start the project.`, more }

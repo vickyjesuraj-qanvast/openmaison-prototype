@@ -6,7 +6,7 @@
  */
 import type { QuoteItem } from '@/lib/db/schema'
 import { cleanLink, ITEM_KINDS, ITEM_KIND_LABEL, UNITS } from './items-model'
-import { countedLines, flattenItems, groupTotals, lineCostMinor, lineTotalMinor, numberItems, unitPriceMinor } from './math'
+import { countedLines, flattenItems, groupTotals, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, numberItems, PART, rollUp, unitPriceMinor } from './math'
 
 /* ── in: a pasted block ── */
 
@@ -74,6 +74,7 @@ const norm = (s: string) => s.toLowerCase().replace(/\(s\$\)|s\$|\$/g, '').repla
 function fieldForHeader(cell: string): PasteField | null {
   const n = norm(cell)
   if (!n) return null
+  if (n === 'client qty') return 'skip'   // (UAT round 2026-11-01 — item 6a) the sheet's own Client qty column is words, never the quantity
   for (const [f, list] of Object.entries(ALIASES) as [Exclude<PasteField, 'skip'>, string[]][]) if (list.includes(n)) return f
   for (const [f, list] of Object.entries(ALIASES) as [Exclude<PasteField, 'skip'>, string[]][]) if (list.some((a) => n.startsWith(`${a} `) || n.endsWith(` ${a}`))) return f
   return null
@@ -182,7 +183,7 @@ export function toLines(rows: string[][], map: PasteField[], header: boolean, un
 /* ── out: a selection or the whole table ── */
 
 export type SheetCell = string | number | null
-export const EXPORT_HEAD = ['#', 'Item', 'Description', 'Qty', 'Unit', 'Cost', 'Markup', 'Unit Price', 'Discount (%)', 'GST (%)', 'Room', 'Category', 'Section label', 'Vendor/Sub', 'Website Link', 'Total'] as const
+export const EXPORT_HEAD = ['#', 'Item', 'Description', 'Qty', 'Unit', 'Cost', 'Markup', 'Unit Price', 'Discount (%)', 'GST (%)', 'Room', 'Category', 'Section label', 'Vendor/Sub', 'Website Link', 'Total', /* (UAT round 2026-11-01 — item 6a) at the end, so every column before keeps its place */ 'Client qty'] as const
 /** The money columns in EXPORT_HEAD: they print with two decimals. */
 export const EXPORT_MONEY_COLS = [5, 6, 7, 15]
 const dollars = (minor: number) => Math.round(minor) / 100
@@ -195,16 +196,17 @@ export function exportCells<T>(row: readonly T[], costs: boolean): T[] {
 
 /** Every line in table order (a group before its children, with its sums), or only the ids given, as sheet cells. */
 export function exportRows(items: QuoteItem[], only?: Set<string>): SheetCell[][] {
+  items = rollUp(items)   // (UAT round 2026-11-01 — item 3) a built-up line's figures are its parts'
   const numbers = numberItems(items)
   const out: SheetCell[][] = []
   for (const i of flattenItems(items)) {
     if (only && !only.has(i.id)) continue
-    const n = numbers.get(i.id) ?? ''
+    const n = i.kind === PART ? 'part' : numbers.get(i.id) ?? ''   // (item 3) a part says so where the number stands; a sub-line has none (item 4)
     if (i.kind === 'group') {
       const s = groupTotals(items, i.id)
-      out.push([n, i.name, i.description ?? '', null, null, dollars(s.costMinor), dollars(s.markupMinor), dollars(s.unitPriceMinor), null, null, i.room ?? '', i.category ?? '', i.section ?? '', '', '', dollars(s.totalMinor)])
+      out.push([n, i.name, i.description ?? '', null, null, dollars(s.costMinor), dollars(s.markupMinor), dollars(s.unitPriceMinor), null, null, i.room ?? '', i.category ?? '', i.section ?? '', '', '', dollars(s.totalMinor), ''])
     } else {
-      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), dollars(i.markupMinor), dollars(unitPriceMinor(i)), i.discountPct, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i))])
+      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), dollars(i.markupMinor), dollars(unitPriceMinor(i)), i.discountPct, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i)), i.qtyText ?? ''])
     }
   }
   return out
@@ -216,8 +218,8 @@ export function sumLines(items: QuoteItem[]) {
     count: lines.length,
     qty: lines.reduce((s, l) => s + l.qty, 0),
     costMinor: lines.reduce((s, l) => s + lineCostMinor(l), 0),
-    markupMinor: lines.reduce((s, l) => s + Math.round(l.qty * l.markupMinor), 0),
-    unitPriceMinor: lines.reduce((s, l) => s + Math.round(l.qty * unitPriceMinor(l)), 0),
+    markupMinor: lines.reduce((s, l) => s + lineMarkupMinor(l), 0),   // (item 3) a built-up line's: its parts'
+    unitPriceMinor: lines.reduce((s, l) => s + lineGrossMinor(l), 0),
     totalMinor: lines.reduce((s, l) => s + lineTotalMinor(l), 0),
   }
 }

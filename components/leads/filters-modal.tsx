@@ -8,7 +8,9 @@ import { Chips } from '@/components/om/chips'
 import { useOverflow } from '@/components/om/use-overflow'
 import { Avatar } from '@/components/om/avatar'
 import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
-import { PROPERTY_TYPE_GROUPS, SOURCES } from '@/lib/leads/enums'
+import { SOURCES } from '@/lib/leads/enums'
+import { propertyTypeGroups } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own types, in the mock's groups
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import { EMPTY_FILTERS, QUICK_FILTERS, activeGroups, parseDMY, type DatePreset, type LeadFilters, type QuickFilter } from '@/lib/leads/filters'
 import { DateField } from '@/components/om/date-field'
 import type { Member } from '@/lib/db/schema'
@@ -19,7 +21,8 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { MSG } from '@/lib/forms'
 import { SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
 
-type Tab = 'sort' | 'quick' | 'propertyTypes' | 'sources' | 'assignees' | 'date'
+export type FilterGroup = 'sort' | 'quick' | 'propertyTypes' | 'sources' | 'assignees' | 'date'
+type Tab = FilterGroup
 const TABS: { key: Tab; label: string }[] = [
   { key: 'sort', label: 'Sort' },
   { key: 'quick', label: 'Quick filters' },   /* (REG-608) 1.0's smart views */
@@ -37,7 +40,7 @@ const PRESETS: { key: DatePreset; label: string }[] = [
  * a tick at the end, the whole row the press. One pane for every Filters modal that filters by people (this one, Projects › Filters), so the
  * two can't drift: it is this modal's own markup and classes, lifted out unchanged (REG-290).
  */
-export function MembersPane({ team, value, onToggle }: { team: readonly Pick<Member, 'id' | 'name' | 'color' | 'role' | 'isYou'>[]; value: readonly string[]; onToggle: (id: string) => void }) {
+export function MembersPane({ team, value, onToggle }: { team: readonly FilterMember[]; value: readonly string[]; onToggle: (id: string) => void }) {
   return (
     <>
       <span className={styles.sectionTitle}>Members</span>
@@ -60,8 +63,18 @@ export function MembersPane({ team, value, onToggle }: { team: readonly Pick<Mem
   )
 }
 
+/** A member as the Members pane lists them. */
+export type FilterMember = Pick<Member, 'id' | 'name' | 'color' | 'role' | 'isYou'>
+
 export function FiltersModal({
-  open, value, team, onClose, onApply, now, sources = SOURCES, resultCount, withSort = true,}: {
+  open, value, team, onClose, onApply, now, sources = SOURCES, resultCount, withSort = true, only, propertyTypes: extraTypes = [], noun = 'lead',}: {
+  /** (UAT round 2026-11-02, rows 597 · 608) The groups to offer — Reports › Leads narrows by Property type · Source · Members alone (its range
+   *  is the page's own chips); every group when left out, as the listing has it. */
+  only?: readonly FilterGroup[]
+  /** (row 655) Property types the records carry that the studio's list doesn't name (an old import) — offered after the list's own. */
+  propertyTypes?: readonly string[]
+  /** What Done counts on a phone — "Show 9 leads" (the reports count leads too). */
+  noun?: string
   /** (the calm UI build 2026-10-27 — audit 2-43, T-04) The table's heads sort, so its Filters drop the Sort tab; the kanban and the phone's cards,
    *  which have no heads, keep it (Newest / Oldest at the top) */
   withSort?: boolean
@@ -71,7 +84,7 @@ export function FiltersModal({
   sources?: readonly string[]
   open: boolean
   value: LeadFilters
-  team: Member[]
+  team: readonly FilterMember[]
   onClose: () => void
   onApply: (f: LeadFilters) => void
   /** Day-granular clock for the pickers' "today" ring. */
@@ -89,8 +102,18 @@ export function FiltersModal({
   /* (REG-353) ≤767 this is the canvas' Filters bottom sheet (1g, 2o): it rises off the bottom edge and the
      160px category rail lies down as a scrolling tab strip over the options. */
   const sheet = useSheetLayout()
-  const firstTab: Tab = withSort ? 'sort' : 'quick'
-  const tabs = withSort ? TABS : TABS.filter((t) => t.key !== 'sort')
+  const shows = (g: Tab) => (!only || only.includes(g)) && (g !== 'sort' || withSort)
+  const tabs = TABS.filter((t) => shows(t.key))
+  const firstTab: Tab = tabs[0]?.key ?? 'propertyTypes'
+  /* (UAT round 2026-11-02, row 655) the studio's property types — offered and retired (a retired one is still on leads to filter by) — in the
+     mock's groups, then any the records carry that the list doesn't name */
+  const studioTypes = usePropertyTypes()
+  const typeGroups = useMemo(() => {
+    const groups = propertyTypeGroups(studioTypes)
+    const named = new Set(groups.flat())
+    const extra = [...new Set(extraTypes.filter((t) => t && !named.has(t)))]
+    return extra.length ? [...groups, extra] : groups
+  }, [studioTypes, extraTypes])
   const [tab, setTab] = useState<Tab>(firstTab)
   const [draft, setDraft] = useState<LeadFilters>(value)
   const [q, setQ] = useState('')
@@ -139,30 +162,39 @@ export function FiltersModal({
                  with the tab) gone. The same draft, applied live (REG-464). The To do scopes live on the pill (Quick filters show here only while one
                  is on, so it can be let go). */
               <div ref={scrollRef} className={styles.sheetBody} data-testid="lead-filters-sheet">
+                {!only || shows('sort') ? (
                 <section className={styles.sheetGroup} aria-label="Sort by">
                   <span className={styles.sectionTitle}>Sort by</span>
                   <Chips label="Sort by" options={[{ value: 'newest', label: 'Newest at the top' }, { value: 'oldest', label: 'Oldest at the top' }]} value={draft.sort}
                          onChange={(v) => setDraft((d) => ({ ...d, sort: v as LeadFilters['sort'] }))} />
                 </section>
-                {draft.quick.length ? (
+                ) : null}
+                {draft.quick.length && shows('quick') ? (
                   <section className={styles.sheetGroup} aria-label="Quick filters">
                     <span className={styles.sectionTitle}>Quick filters</span>
                     <Chips multiple label="Quick filters" options={QUICK_FILTERS.map((f) => ({ value: f.key, label: f.label }))} value={draft.quick}
                            onChange={(v) => setDraft((d) => ({ ...d, quick: v as QuickFilter[] }))} />
                   </section>
                 ) : null}
+                {shows('propertyTypes') ? (
                 <section className={styles.sheetGroup} aria-label="Property type">
                   <span className={styles.sectionTitle}>Property type</span>
-                  <Chips multiple label="Property type" options={PROPERTY_TYPE_GROUPS.flat()} value={draft.propertyTypes}
+                  <Chips multiple label="Property type" options={typeGroups.flat()} value={draft.propertyTypes}
                          onChange={(v) => setDraft((d) => ({ ...d, propertyTypes: v }))} />
                 </section>
+                ) : null}
+                {shows('sources') ? (
                 <section className={styles.sheetGroup} aria-label="Source">
                   <span className={styles.sectionTitle}>Source</span>
                   <Chips multiple label="Source" options={sources} value={draft.sources} onChange={(v) => setDraft((d) => ({ ...d, sources: v }))} />
                 </section>
+                ) : null}
+                {shows('assignees') ? (
                 <section className={styles.sheetGroup} aria-label="Members">
                   <MembersPane team={team} value={draft.assignees} onToggle={(id) => toggle('assignees', id)} />
                 </section>
+                ) : null}
+                {shows('date') ? (
                 <section className={styles.sheetGroup} aria-label="Dates">
                   <span className={styles.sectionTitle}>Dates</span>
                   <Chips label="Dates" options={PRESETS.map((p) => ({ value: p.key, label: p.label }))} value={draft.datePreset}
@@ -179,6 +211,7 @@ export function FiltersModal({
                     </div>
                   ) : null}
                 </section>
+                ) : null}
               </div>
             ) : (
             <div className={styles.body}>
@@ -225,12 +258,12 @@ export function FiltersModal({
                     {searchBox}
                     <span className={styles.sectionTitle}>Property types</span>
                     <div className={styles.list}>
-                      {PROPERTY_TYPE_GROUPS.map((group, gi) => {
+                      {typeGroups.map((group, gi) => {
                         const items = group.filter(matches)
                         if (items.length === 0) return null
                         return (
                           <div key={gi}>
-                            {gi > 0 && PROPERTY_TYPE_GROUPS.slice(0, gi).some((g) => g.some(matches)) ? <div className={styles.groupRule} /> : null}
+                            {gi > 0 && typeGroups.slice(0, gi).some((g) => g.some(matches)) ? <div className={styles.groupRule} /> : null}
                             {items.map((p) => (
                               <div key={p} className={styles.row} role="button" tabIndex={0} onClick={() => toggle('propertyTypes', p)}
                                    onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle('propertyTypes', p) } }}>
@@ -243,7 +276,7 @@ export function FiltersModal({
                           </div>
                         )
                       })}
-                      {!PROPERTY_TYPE_GROUPS.flat().some(matches) ? <span className={styles.noMatch}>No property types match “{q}”.</span> : null}
+                      {!typeGroups.flat().some(matches) ? <span className={styles.noMatch}>No property types match “{q}”.</span> : null}
                     </div>
                   </>
                 ) : tab === 'sources' ? (
@@ -288,7 +321,7 @@ export function FiltersModal({
             <SurfaceFoot shadow={bodyScrolls}>
               <Button variant="secondary" appearance="outlined" onPress={() => setDraft(EMPTY_FILTERS)}>Clear</Button>
               {/* (REG-464) The draft is already applied — Done only closes. (Leads on the move, A-11) On a phone it says what the list now holds. */}
-              <Button onPress={onClose} data-testid="filters-done">{sheet && resultCount !== undefined ? `Show ${resultCount} lead${resultCount === 1 ? '' : 's'}` : 'Done'}</Button>
+              <Button onPress={onClose} data-testid="filters-done">{sheet && resultCount !== undefined ? `Show ${resultCount} ${noun}${resultCount === 1 ? '' : 's'}` : 'Done'}</Button>
             </SurfaceFoot>
           </motion.div>
         </motion.div>

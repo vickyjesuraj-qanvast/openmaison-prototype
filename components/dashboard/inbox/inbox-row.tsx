@@ -99,7 +99,7 @@ export function InboxRowView({ r, busy, fresh, current, onPress, onNotToday }: {
   const reviewKey = isReview(other) && !isReview(main) ? (
     <button type="button" tabIndex={-1} aria-hidden className={styles.keyOnly} data-kb="list.review" onClick={() => onPress(r, other!)}>Review</button>
   ) : null
-  const money = r.amountMinor ? rowMoney(r.amountMinor) : null
+  const money = r.amountWords ?? (r.amountMinor ? rowMoney(r.amountMinor) : null)   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
   const words = r.caption ?? ''
   /* the money stands in its column beside the words; in a narrow card (a phone, a tablet held sideways — the list's container query) it
      leads the caption instead, so the words keep their width (the first pass's phone rule, now by the card's width) */

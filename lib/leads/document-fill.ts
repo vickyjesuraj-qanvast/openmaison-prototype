@@ -9,12 +9,16 @@
  *     that is an address, a home named with its size;
  *   · values through the import's readers (`readPropertyType` · `readDistrict` · `readAmount` · `readSource`) — a value they can't place is
  *     left out, never guessed; two candidates for one field are left out too.
- * A photo or a scanned page has no words (said so); a sheet of several leads belongs to Import leads (said so); nothing found is said plainly.
+ * (UAT round 2026-11-02 — Urban Home's row 607, his pick) A screenshot or a photo of an enquiry is READ now: its words come from the picture
+ * reader (`lib/pictures/read.ts`) and go through these same rules (`lib/leads/picture-fill.ts` — a chat with someone new reads its header and the
+ * client's own messages); a scanned PDF's pages are read the same way. A picture with no words the reader can make out says so; a sheet of
+ * several leads belongs to Import leads (said so); nothing found is said plainly.
  * Pure but for `readLeadDocument`'s file reading; no server imports.
  */
 import { autoMap } from './import-fields'
 import { leadSheetField, parseLeadSheet } from './homematch'
 import { readAmount, readDistrict, readPropertyType, readSource } from './import-values'
+import type { PropertyTypeEntry } from './property-types'
 import { groupDigits, isSgPhone } from '@/lib/format'
 
 /** The form's fields a document can fill, in the form's order. */
@@ -29,13 +33,16 @@ export const FILL_WORD: Record<FillField, string> = {
   district: 'district', budget: 'budget', notes: 'remarks',
 }
 export type DocumentRead =
-  | { ok: true; fill: LeadFill }
-  | { ok: false; reason: 'scan' | 'nothing' | 'unreadable' | 'many'; count?: number }
+  | { ok: true; fill: LeadFill; /** (row 607) the words came off a picture — the line after it asks to check them */ fromPicture?: boolean }
+  /* (row 607) 'picture' = a picture with no words the reader could make out · 'unavailable' = the reader couldn't run in this browser */
+  | { ok: false; reason: 'scan' | 'nothing' | 'unreadable' | 'many' | 'picture' | 'unavailable'; count?: number }
 /** What the read must not take for the client's: the studio's own members' emails and numbers; the studio's lead sources for a Source line. */
-export type FillContext = { sources: readonly string[]; ownEmails: readonly string[]; ownPhones: readonly string[] }
+export type FillContext = { sources: readonly string[]; ownEmails: readonly string[]; ownPhones: readonly string[]
+  /** (UAT round 2026-11-02, row 655) the studio's own property types — without them the house list */
+  types?: readonly PropertyTypeEntry[] | null }
 
-/** What the form's picker offers — a photo is not offered (it has no words to read by rule); dropped anyway, it is said so. */
-export const DOCUMENT_ACCEPT = '.pdf,.xlsx,.csv,.txt'
+/** What the form's picker offers — (row 607) a screenshot or a photo of an enquiry too: it is read. */
+export const DOCUMENT_ACCEPT = '.pdf,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp,.heic,.heif,image/*'
 
 /* ── the import's field names → the form's ── */
 const BY_IMPORT: Record<string, FillField> = {
@@ -98,7 +105,7 @@ function valueFor(field: FillField, raw: string, ctx: FillContext): string | nul
     case 'name': return /[A-Za-z]/.test(v) && !/@|\d{4}/.test(v) ? v.slice(0, 80) : null
     case 'phone': { const p = phonesIn(v, ctx); return p.length === 1 ? p[0]! : null }
     case 'email': { const e = emailsIn(v, ctx); return e.length === 1 ? e[0]! : null }
-    case 'propertyType': return readPropertyType(v)
+    case 'propertyType': return readPropertyType(v, ctx.types)
     case 'propertyAddress': return v.slice(0, 200)
     case 'district': return readDistrict(v)
     case 'budget': { const a = readAmount(v).value; return a && a > 0 ? groupDigits(String(a)) : null }
@@ -165,7 +172,7 @@ export function readLeadText(lines: readonly string[], ctx: FillContext): Docume
   }
   if (!fill.propertyType) {
     const kinds = new Set<string>()
-    for (const l of lines) for (const m of l.matchAll(HOME_PHRASE)) { const t = readPropertyType(m[0]); if (t) kinds.add(t) }
+    for (const l of lines) for (const m of l.matchAll(HOME_PHRASE)) { const t = readPropertyType(m[0], ctx.types); if (t) kinds.add(t) }
     if (kinds.size === 1) fill.propertyType = [...kinds][0]
   }
   return Object.keys(fill).length ? { ok: true, fill } : { ok: false, reason: 'nothing' }
@@ -191,18 +198,33 @@ export function readLeadGrid(grid: readonly (readonly string[])[], ctx: FillCont
   return readLeadText(rows.map((r) => (r.length >= 2 && labelField(r[0]!) ? `${r[0]}: ${r.slice(1).filter(Boolean).join(' ')}` : r.filter(Boolean).join('  '))), ctx)
 }
 
-/** The picked file, read by its kind. */
-export async function readLeadDocument(file: File, ctx: FillContext): Promise<DocumentRead> {
+/** The picked file, read by its kind. (row 607) `memberNames` — a chat's header that is one of the studio's own is never the client. */
+export async function readLeadDocument(file: File, ctx: FillContext & { memberNames?: readonly string[] }): Promise<DocumentRead> {
   try {
     const name = file.name.toLowerCase()
-    if (/\.(png|jpe?g|webp|gif|heic|heif)$/.test(name) || file.type.startsWith('image/')) return { ok: false, reason: 'scan' }
+    if (/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(name) || file.type.startsWith('image/')) {
+      const { readPictureText, isPictureRefusal } = await import('@/lib/pictures/read')
+      const page = await readPictureText(file)
+      if (isPictureRefusal(page)) return { ok: false, reason: page.error === 'unavailable' ? 'unavailable' : 'unreadable' }
+      const { readLeadPicture } = await import('./picture-fill')
+      return readLeadPicture(page, ctx, new Date())
+    }
     if (name.endsWith('.csv')) { const { parseCsv } = await import('@/lib/csv'); return readLeadGrid(parseCsv(await file.text()), ctx) }
     if (name.endsWith('.xlsx')) { const { parseXlsx } = await import('@/lib/xlsx'); return readLeadGrid(await parseXlsx(await file.arrayBuffer()), ctx) }
     if (name.endsWith('.txt') || file.type === 'text/plain') return readLeadText((await file.text()).split(/\r?\n/), ctx)
     if (name.endsWith('.pdf') || file.type === 'application/pdf') {
+      const buf = await file.arrayBuffer()
       const { pdfLines } = await import('@/lib/pdf-text')
-      const lines = await pdfLines(await file.arrayBuffer())
-      if (!lines.some((l) => /[a-z]{3}/i.test(l))) return { ok: false, reason: 'scan' }   // pictures of pages, no words
+      const lines = await pdfLines(buf.slice(0))
+      if (!lines.some((l) => /[a-z]{3}/i.test(l))) {
+        /* (row 607) pictures of pages: their words read off the pictures, as a photo's are */
+        const { readScanText, isPictureRefusal } = await import('@/lib/pictures/read')
+        const page = await readScanText(buf)
+        if (isPictureRefusal(page)) return { ok: false, reason: page.error === 'unavailable' ? 'unavailable' : 'scan' }
+        const { readLeadPicture } = await import('./picture-fill')
+        const r = readLeadPicture(page, ctx, new Date())
+        return !r.ok && r.reason === 'picture' ? { ok: false, reason: 'scan' } : r
+      }
       return readLeadText(lines, ctx)
     }
     return { ok: false, reason: 'unreadable' }   // an old .xls, a Word file…
@@ -218,8 +240,11 @@ export const fieldList = (fields: readonly FillField[]): string => {
 }
 /** Why nothing filled, in a sentence — under the drop zone, the dialog kept open. */
 export function unreadWords(r: Extract<DocumentRead, { ok: false }>, file: string): string {
-  if (r.reason === 'scan') return `${file} has no words to read — a photo or a scanned page. Type the details in, or pick a PDF, a spreadsheet or a text file.`
+  /* (UAT round 2026-11-02, row 607) a picture and a scan are read now — what is said when they give nothing (invented copy) */
+  if (r.reason === 'picture') return `We couldn’t make out any words in ${file}. Type the details in, or try a clearer picture.`
+  if (r.reason === 'scan') return `${file} is a scanned page and we couldn’t make out its words. Type the details in, or try a clearer copy.`
+  if (r.reason === 'unavailable') return `This browser couldn’t read ${file}. Type the details in, or pick a PDF, a spreadsheet or a text file.`
   if (r.reason === 'many') return `${file} holds ${r.count ?? 'several'} leads — bring them in with Import leads.`
-  if (r.reason === 'unreadable') return `Couldn’t read ${file} — pick a PDF, a spreadsheet (XLSX · CSV) or a text file.`
+  if (r.reason === 'unreadable') return `Couldn’t read ${file} — pick a PDF, a spreadsheet (XLSX · CSV), a text file or a picture.`
   return `Nothing in ${file} looks like a client’s details. Type them in, or try another file.`
 }

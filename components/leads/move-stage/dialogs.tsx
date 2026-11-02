@@ -16,6 +16,7 @@ import styles from './wizard.module.css'
 import { Chips } from '@/components/om/chips'
 import { fetchCompetitorNames } from '@/app/settings/meetings-actions'   // (pending modules S23) the studio's competitors, for Lost
 import { CONTACT_ACCEPT, type ContactKind } from '@/lib/leads/contact-fill'   // (S43B · F1-01)
+import { pastedPicture } from '@/lib/pictures/read'   // (UAT 2026-11-02, row 369)
 
 // The dialog shell and the destructive button are generic primitives (components/om/dialog); re-exported here so the
 // screens that reached for them through this module keep working (audit 2026-08-30).
@@ -26,8 +27,9 @@ export type SharedDialogVariant = 'wizard' | 'notes'
 
 /**
  * Auto Fill's upload (REG-319). (S43B · F1-01 — his "fix all the pending things" 2026-10-15) The picked file is READ by rule
- * (`lib/leads/contact-fill.ts`, the host's `onUpload`): a chat export, an email or call notes fill what they plainly say; a picture is attached
- * and said so — never the mock's scripted values. The drop zone and Upload open the picker; while it reads, "Reading {file}…".
+ * (`lib/leads/contact-fill.ts`, the host's `onUpload`): a chat export, an email or call notes fill what they plainly say — never the mock's
+ * scripted values. The drop zone and Upload open the picker; while it reads, "Reading {file}…". (UAT round 2026-11-02, row 369) A screenshot or a
+ * photo is read too (the picture reader), and a picture pasted with ⌘V while the dialog is open is taken as a pick (1.0's own dialog took a paste).
  */
 export function AutoFillDialog({
   open, onClose, onUpload, title = 'Auto fill', width = 400, variant = 'wizard', kind = 'contact', layered = false,
@@ -51,6 +53,14 @@ export function AutoFillDialog({
     setBusy(file.name)
     try { await onUpload(file) } finally { setBusy(null) }
   }
+  const pickRef = useRef(pick)
+  useEffect(() => { pickRef.current = pick })
+  useEffect(() => {
+    if (!open) return
+    const onPaste = (e: ClipboardEvent) => { const f = pastedPicture(e); if (!f) return; e.preventDefault(); e.stopImmediatePropagation(); void pickRef.current(f) }
+    document.addEventListener('paste', onPaste, true)   // capture: before the window's own paste, which reads into the open log
+    return () => document.removeEventListener('paste', onPaste, true)
+  }, [open])
   return (
     <Dialog open={open} onClose={onClose} title={title} width={width} size={notes ? 'modal' : 'compact'} nested={!notes || layered}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={!!busy} className={styles.touchBtn}>Cancel</Button>
@@ -58,8 +68,8 @@ export function AutoFillDialog({
       <Dropzone
         title={busy ? <>Reading <b>{busy}</b>…</> : <>Drop in the conversation or <b>browse</b></>}
         helper={kind === 'meeting'
-          ? 'Meeting notes, or the chat that set the meeting up — where and when they plainly say fill the log’s empty fields, and the file is attached. Photos are attached too; pictures can’t be read yet.'
-          : 'A chat export (WhatsApp › Export chat), an email saved as a PDF, or your call notes — what they plainly say fills the log’s empty fields, and the file is attached. Screenshots are attached too; pictures can’t be read yet.'}
+          ? 'Meeting notes, a photo of them, or the chat that set the meeting up — where and when they plainly say fill the log’s empty fields, and the file is attached.'
+          : 'A screenshot of the chat, a chat export (WhatsApp › Export chat), an email saved as a PDF, or your call notes — what they plainly say fills the log’s empty fields, and the file is attached.'}
         onBrowse={() => { if (!busy) input.current?.click() }}
         onPick={(f) => { void pick(f) }}
         label="Choose the conversation"
@@ -181,10 +191,13 @@ function ReasonChips({ options, value, onChange, error, hint }: { options: reado
 }
 
 export function OnHoldDialog({
-  open, onClose, onSave, reason, setReason, openedAt, options = DEFAULT_HOLD_REASONS.map((r) => r.name), followUpOn = null, leadName,
+  open, onClose, onSave, reason, setReason, openedAt, options = DEFAULT_HOLD_REASONS.map((r) => r.name), followUpOn = null, leadName, subtitle,
 }: {
   /** (Leads on the move, P-04) the lead's name — the sheet on the move says whose hold it is */
   leadName?: string
+  /** (UAT round 2026-11-02 — row 458) the desk dialog's line under its title in place of "Moving to On Hold" — the listing's bulk bar says how
+      many leads move ("Moving 12 leads to On Hold") */
+  subtitle?: string
   open: boolean; onClose: () => void
   /** `followUpAt` is the ISO date the dialog shows; `duration` the preset it matches or "Until …" — store both (REG-286 / REG-453). */
   onSave: (otherReason: string | undefined, followUpAt: string, duration: string) => void
@@ -243,7 +256,7 @@ export function OnHoldDialog({
      2026-10-27 — 2-29) the button says what happens, as Lost's twin does. */
   return (
     <Dialog open={open} onClose={close} title="Put on hold" width={400} size="form"
-            subtitle={<span className={styles.subtitle}>Moving to On Hold</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move */
+            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to On Hold'}</span>}   /* (the restore 2026-10-31 — R-66) it still says it is a stage move · (row 458) how many */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Put on hold</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"
@@ -269,18 +282,20 @@ export type LostDetail = { otherReason?: string; competitor?: string; restartAt?
  * block (the owner's call, 2026-09-24): Save never waits on it.
  */
 export function LostDialog({
-  open, onClose, onSave, reason, setReason, options = DEFAULT_LOST_REASONS.map((r) => r.name), reasons = DEFAULT_LOST_REASONS, contactCount = 0, today, competitorHint = null, onHoldInstead, leadName,
+  open, onClose, onSave, reason, setReason, options = DEFAULT_LOST_REASONS.map((r) => r.name), reasons = DEFAULT_LOST_REASONS, contactCount = 0, today, competitorHint = null, onHoldInstead, leadName, subtitle,
 }: {
   /** (Leads on the move, P-04) the lead's name — the sheet on the move says whose it is */
   leadName?: string
+  /** (UAT round 2026-11-02 — row 458) as On Hold's: "Moving 12 leads to Lost" in place of "Moving to Lost" */
+  subtitle?: string
   open: boolean; onClose: () => void; onSave: (detail: LostDetail) => void
   reason: string; setReason: (v: string) => void
   /** The live reason names the select offers. */
   options?: readonly string[]
   /** The studio's Lost reasons with their contact gates, for the hint. */
   reasons?: LeadReason[]
-  /** The lead's logged contacts — the stage window's and the Notes tab's. */
-  contactCount?: number
+  /** The lead's logged contacts — the stage window's and the Notes tab's. (UAT round 2026-11-02 — row 458) null = several leads: no count to hint at. */
+  contactCount?: number | null
   /** The host's clock, for the restart date picker (never Date.now() in render). */
   today: Date
   /** (REG-640, X-Ray parity Q-18) The lead's latest Quote X-Ray — the competitor starts as its other studio, editable. */
@@ -312,7 +327,7 @@ export function LostDialog({
   }
   const invalid = Object.values(errors).some(Boolean)
   const gate = reasons.find((r) => r.name === reason)?.minContacts ?? 0
-  const contactHint = gate > 0
+  const contactHint = gate > 0 && contactCount !== null
     ? contactCount >= gate ? `${contactCount} ${contactCount === 1 ? 'contact' : 'contacts'} logged` : `${contactCount} of ${gate} contacts logged — this reason usually follows ${gate}`
     : undefined
   const soon = restartDate ? (startOfDay(restartDate) - startOfDay(today)) / 86_400_000 < 182 : false   // 1.0's nudge: under six months, hold instead
@@ -363,7 +378,7 @@ export function LostDialog({
   /* (the calm UI build 2026-10-27 — 2-29) On Hold's twin: titled for what it does, the button the same verb — (the restore — R-66) its subtitle again */
   return (
     <Dialog open={open} onClose={close} title="Mark as lost" width={400}
-            subtitle={<span className={styles.subtitle}>Moving to Lost</span>}   /* (the restore 2026-10-31 — R-66) */
+            subtitle={<span className={styles.subtitle}>{subtitle ?? 'Moving to Lost'}</span>}   /* (the restore 2026-10-31 — R-66) · (row 458) how many */
             footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button>
                      <Button onPress={save}>Mark as lost</Button></>}>
       <TextField label="Reason" required value={reason} onChange={setReason} mode="select"

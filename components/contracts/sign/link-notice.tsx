@@ -1,6 +1,7 @@
 import { Icon } from '@/components/om/icon'
 import type { LinkState } from '@/lib/contracts/policy'
 import { NoticeMessage } from './notice-message'
+import { closedLinkWords, type LinkClosure } from '@/lib/quotes/confirm'
 import styles from './signing-page.module.css'
 
 /**
@@ -13,9 +14,22 @@ import styles from './signing-page.module.css'
    again once the quote is back with the client. `set` — a set of documents' page says "these documents". */
 /* (Quotes on the move, K4 — A-23) `contact` — the studio's WhatsApp number on record: a notice that says "ask the studio" carries the way to
    ask, "Message {studio}", opening WhatsApp on the press with the link's address in the draft. Absent, the notice reads as before. */
-export function LinkNotice({ state, studio, set = false, contact = null }: { state: Extract<LinkState, 'not-sent' | 'inactive' | 'expired' | 'quote-updating'>; studio: string; set?: boolean
-  contact?: { phone: string } | null }) {
+/* (UAT round 2026-11-01, rows 514 · 515) `closed` — another quote on the lead was confirmed or signed since this one went out: "This link has
+   been closed", which quote's turn it was not, and the way to ask for it again. `what` names it: a quote's page, an agreement, a set. */
+export function LinkNotice({ state, studio, set = false, contact = null, closed = null, what }: { state: Extract<LinkState, 'not-sent' | 'inactive' | 'expired' | 'quote-updating' | 'closed'>; studio: string; set?: boolean
+  contact?: { phone: string } | null; closed?: Pick<LinkClosure, 'word'> | null; what?: 'quote' | 'agreement' | 'set' }) {
   const to = (contact?.phone ?? '').replace(/\D/g, '')
+  if (state === 'closed') {
+    const w = closedLinkWords(closed ?? { word: 'confirmed' }, studio, what ?? (set ? 'set' : 'agreement'))
+    return (
+      <div className={styles.notice} role="status" data-testid="link-notice" data-state={state}>
+        <span className={styles.uploadedGlyph}><Icon name="lock" size={32} /></span>
+        <h1 className={styles.noticeTitle}>{w.title}</h1>
+        <p className={styles.uploadedHelp}>{w.body}</p>
+        {to && contact ? <span className={styles.noticeAction}><NoticeMessage studio={studio} phone={contact.phone} closed /></span> : null}
+      </div>
+    )
+  }
   return (
     <div className={styles.notice} role="status" data-testid="link-notice" data-state={state}>
       <span className={styles.uploadedGlyph}><Icon name={state === 'inactive' ? 'lock' : state === 'expired' ? 'schedule' : 'hourglass_top'} size={32} /></span>

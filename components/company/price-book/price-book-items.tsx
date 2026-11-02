@@ -9,7 +9,7 @@ import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { money2 } from '@/lib/quotes/math'
-import { BOOK_RULE, itemChangeBlock } from '@/lib/company/price-book-rules'
+import { BOOK_RULE, PERSONAL_SHORT, isPersonal, itemChangeBlock } from '@/lib/company/price-book-rules'
 import { ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, type ItemKind } from '@/lib/quotes/items-model'
 import { PRICE_BOOK_KINDS, PRICE_BOOK_TABS } from '@/lib/company/sections'
 import type { PriceBookData, PriceBookItemRow } from '@/lib/company/price-book'
@@ -69,7 +69,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
   /* (REG-709) `?open=<id>` — an item the global search found — opens its dialog on arrival */
   const opening = useSearchParams().get('open')
   /* (Dane UAT 3.03) `folderId` = the folder open when New item was pressed — the new item is filed there (audit F118: what's new lands there) */
-  const [edit, setEdit] = useState<{ open: boolean; item: PriceBookItemRow | null; folderId?: string | null }>(() => { const it = opening ? items.find((i) => i.id === opening) ?? null : null; return { open: !!it, item: it } })
+  const [edit, setEdit] = useState<{ open: boolean; item: PriceBookItemRow | null; folderId?: string | null; /** (UAT round 2026-11-01, row 551) a new personal item */ personal?: boolean }>(() => { const it = opening ? items.find((i) => i.id === opening) ?? null : null; return { open: !!it, item: it } })
   /* (Dane UAT 3.10) the open item as the book holds it now — a Bring back (or its Undo) changes it under the open dialog */
   const editItem = edit.item ? items.find((i) => i.id === edit.item!.id) ?? edit.item : null
   /* (UX audit V11) a bell notice pressed while this page is already open changes only `?open=` — the item it names opens then too */
@@ -92,7 +92,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
     const head = ['Item', 'Kind', 'Description', 'Unit', ...(costs ? ['Cost', 'Markup'] : []), 'Unit price', 'Waste %', 'Category', 'Vendor', 'Website link', 'Used by', ...(withProposed ? ['Status'] : [])]   // (sweep S5 #29) the dialog's names; the import reads them back (Status it leaves aside)
     const d2 = (m: number) => (m / 100).toFixed(2)
     const list = exportable(scope === 'shown' && exportShown ? exportShown : items)
-    const body = list.map((i) => [i.name, ITEM_KIND_LABEL[kindOf(i)], i.description ?? '', i.unit, ...(costs ? [d2(i.costMinor), d2(i.markupMinor)] : []), d2(unitPrice(i)), String(i.wastePct ?? 0), i.category ?? '', i.vendor ?? '', i.link ?? '', String(i.usedBy), ...(withProposed ? [i.status === 'proposed' ? 'Proposed' : 'Approved'] : [])])
+    const body = list.map((i) => [i.name, ITEM_KIND_LABEL[kindOf(i)], i.description ?? '', i.unit, ...(costs ? [d2(i.costMinor), d2(i.markupMinor)] : []), d2(unitPrice(i)), String(i.wastePct ?? 0), i.category ?? '', i.vendor ?? '', i.link ?? '', String(i.usedBy), ...(withProposed ? [i.status === 'proposed' ? 'Proposed' : isPersonal(i) ? 'Personal' : 'Approved'] : [])])   // (row 551) a personal item says so
     return downloadBlob(buildTable('OpenMaison — Price book items', head, body, format), `price-book-items.${format.toLowerCase()}`)
   }
   /* (REG-653, price book parity Q-15) The list's bulk changes: Set category · Set vendor · Set markup · Delete — the Owners' and Admins'. */
@@ -102,6 +102,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
   const categories = useMemo(() => oneSpelling(data.trades, items.map((i) => i.category)), [data.trades, items])
   const kindsPresent = useMemo(() => ITEM_KINDS.filter((k) => items.some((i) => kindOf(i) === k)), [items])
   const proposedCount = items.filter((i) => i.status === 'proposed').length
+  const personalCount = items.filter(isPersonal).length   // (UAT round 2026-11-01, row 551) the viewer's own — no one else's ever reaches this page
   /* (the calm UI build 2026-10-27 — the closing regression) the reveal's ghost draws the to-do chip the page draws ("n approvals"), and the
      loader remembers it for next time */
   const shell = useMemo(() => ({ ...SHELL, skeleton: <PriceBookItemsGhost todo={proposedCount} /> }), [proposedCount])
@@ -118,7 +119,8 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
        instead (the folder gone meanwhile), why */
     const asked = cur ? null : edit.folderId ?? null
     const landed: { folderId: string | null; refused: string | null } = { folderId: null, refused: null }
-    const ok = await run(cur ? 'save the item' : runsBook ? 'add the item' : 'propose the item', async () => {   /* (wave E, E7) a refusal is said, the dialog stays */
+    const mine = !cur && !!edit.personal   // (row 551)
+    const ok = await run(cur ? 'save the item' : mine ? 'save the personal item' : runsBook ? 'add the item' : 'propose the item', async () => {   /* (wave E, E7) a refusal is said, the dialog stays */
       if (cur) await settle(updatePriceBookItem(cur.id, input))
       else { const r = (await settle(createPriceBookItem({ ...input, folderId: asked }))) as PriceBookItem & { refused: string | null }; landed.folderId = r.folderId ?? null; landed.refused = r.refused ?? null }
       router.refresh()
@@ -127,7 +129,8 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
     if (!cur) {
       const place = folderName(landed.folderId) ?? LIBRARY_ROOT['book-items']
       const missed = asked && !landed.folderId ? ` — ${lowerRule(landed.refused ?? 'That folder is gone')}` : ''
-      snackbar({ message: runsBook ? `${input.name} added to ${place}${missed}`
+      snackbar({ message: mine ? `${input.name} saved as your personal item${landed.folderId ? ` in ${place}` : ''}${missed} — only you see it`   /* (row 551) */
+        : runsBook ? `${input.name} added to ${place}${missed}`
         : missed ? `${input.name} proposed in ${place}${missed}`
         : landed.folderId ? `${input.name} proposed in ${place} — it’s on your quotes now; an Owner or an Admin approves it for the studio` : `${input.name} proposed — it’s on your quotes now; an Owner or an Admin approves it for the studio` })
     }
@@ -148,11 +151,22 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
     if (ok) setEdit({ open: false, item: null })
   }
   const askSendBack = (t: PriceBookItemRow) => { setEdit({ open: false, item: null }); setSendBack(t) }
+  /* (UAT round 2026-11-01, row 551) whose it is, changed by its maker: a personal item offered to the studio (an Owner's or an Admin's joins the book,
+     anyone else's is proposed), or one's own proposal kept for oneself — with Undo */
+  const moveTo = (t: PriceBookItemRow, personal: boolean) => run(personal ? 'keep the item for yourself' : 'offer the item to the studio', async () => { await settle(updatePriceBookItem(t.id, { personal })); router.refresh() },
+    { message: personal ? `${t.name} is your personal item now — only you see it` : runsBook ? `${t.name} added to the studio’s Price book` : `${t.name} proposed to the studio — an Owner or an Admin approves it`,
+      /* an Owner's or an Admin's item that joined the book is the studio's now — taken out like any other, from Delete; the rest undo here */
+      ...(!personal && runsBook ? {} : { actionLabel: 'Undo', onAction: () => { void run('undo the change', async () => { await settle(updatePriceBookItem(t.id, { personal: !personal })); router.refresh() }, 'Change undone') } }) })
+  const moveRows = (t: PriceBookItemRow) => (t.createdBy !== viewer.id ? []
+    : isPersonal(t) ? [{ label: runsBook ? 'Add to the studio’s Price book' : 'Propose to the studio', onSelect: () => { void moveTo(t, false) } }]
+    : t.status === 'proposed' ? [{ label: 'Keep it for myself', onSelect: () => { void moveTo(t, true) } }] : [])
   return (
     <LibraryGallery<Row> kind={PRICE_BOOK_KINDS.items} shell={shell} noun={{ one: 'item', many: 'items' }} nameLabel="Item" deletedLabel="Deleted items"
       from={from} folders={{ library: 'book-items', list: folders, block: folderBlock(data.viewer) }} items={items.map(toRow)} deleted={deletedItems.map(toDeletedRow)} keepReason={inUseReason} now={now} ariaLabel="Items" tableKey="price-book-items"
       newMenu={(close, place) => (<>
         <DropdownItem onSelect={() => { close(); setEdit({ open: true, item: null, folderId: place.folderId }) }}>{runsBook ? 'New item' : 'Propose an item'}</DropdownItem>
+        {/* (UAT round 2026-11-01, row 551 — Style ID) any member keeps items of their own: on their quotes, never in the studio's book */}
+        <DropdownItem onSelect={() => { close(); setEdit({ open: true, item: null, folderId: place.folderId, personal: true }) }} help={PERSONAL_SHORT}><span data-testid="new-personal-item">New personal item</span></DropdownItem>
         <DropdownDivider />
         <DropdownItem onSelect={() => { close(); setImportOpen(true) }} disabled={!runsBook} help={runsBook ? undefined : BOOK_RULE}>Import from a spreadsheet…</DropdownItem>   {/* (REG-728) the reason in the row, not a native title */}
       </>)}
@@ -167,14 +181,14 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         ...(costs ? [{ label: 'Set markup', onClick: () => setBulkEdit({ kind: 'markup', ids, clear }) }] : []),
         { label: 'Delete', tone: 'danger', onClick: () => setBulkDelete({ ids, clear }) },
       ] : undefined}
-      filters={[...(imported && imported.size ? [{ key: 'imported', label: 'Just imported', test: (t: Row) => imported.has(t.id), attention: (n: number) => `${n} just imported`, icon: 'upload_file' }] : []), ...(proposedCount ? [{ key: 'proposed', label: 'Waiting for approval', test: (t: Row) => t.status === 'proposed', attention: (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}` }] : []), ...kindsPresent.map((k) => ({ key: k, label: ITEM_KIND_LABEL[k], test: (t: Row) => t.status !== 'proposed' && kindOf(t) === k }))]}
+      filters={[...(imported && imported.size ? [{ key: 'imported', label: 'Just imported', test: (t: Row) => imported.has(t.id), attention: (n: number) => `${n} just imported`, icon: 'upload_file' }] : []), ...(proposedCount ? [{ key: 'proposed', label: 'Waiting for approval', test: (t: Row) => t.status === 'proposed', attention: (n: number) => `${n} ${n === 1 ? 'approval' : 'approvals'}` }] : []), ...(personalCount ? [{ key: 'personal', label: 'Personal', test: (t: Row) => isPersonal(t) }] : []), ...kindsPresent.map((k) => ({ key: k, label: ITEM_KIND_LABEL[k], test: (t: Row) => t.status !== 'proposed' && !isPersonal(t) && kindOf(t) === k }))]}   /* (row 551) a personal item counts once, under Personal — the kinds still add up to All */
       focusFilter={focus} defaultView="list"   /* (UX audit S8) a member who never picked a view gets the list — the listing's table model */
       filterLabel="Type"   /* (the calm UI build 2026-10-27, W-536) the quote’s Items table calls the field Type. (REG-666) a proposal counts once — under Proposed, the to-do — so the kinds add up to All */
-      chips={(t) => (t.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : null)}
+      chips={(t) => (t.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : isPersonal(t) ? <MetaChip>Personal</MetaChip> : null)}   /* (row 551) */
       listChips={() => null}   /* (REG-820) the list says it in its Status column — the chip in the name cell cut "Skirting, PVC 80 mm" to "Skirting, PVC 8…" (the restore 2026-10-31, R-236: the column is a default again, so the name cell's chip left) */
-      byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={() => (runsBook ? null : BOOK_RULE)}
+      byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={(t) => (isPersonal(t) ? block(t) : runsBook ? null : BOOK_RULE)}   /* (row 551) a personal item's maker copies it */
       restoreBlock={block} purgeBlock={runsBook ? null : BOOK_RULE}
-      kebab={(t) => (runsBook && t.status === 'proposed' ? [{ label: 'Approve', onSelect: () => { void approve(t) } }, { label: 'Send back…', onSelect: () => askSendBack(t) }] : [])}
+      kebab={(t) => (runsBook && t.status === 'proposed' ? [{ label: 'Approve', onSelect: () => { void approve(t) } }, { label: 'Send back…', onSelect: () => askSendBack(t) }] : moveRows(t))}
       searchText={(t) => [t.description, t.category, t.vendor, ITEM_KIND_LABEL[kindOf(t)]].filter(Boolean).join(' ')}
       thumb={(t) => (
         <span className={styles.itemThumb} data-kind={kindOf(t)}>
@@ -192,8 +206,8 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       columns={[
         /* (REG-820) Status, as Templates › Quotes lists it (the status word and its note): 1.0's words — an item is Approved unless it waits */
         /* (the restore 2026-10-31, R-236) a default column again, with the proposer's name, as before the calm build */
-        { key: 'status', label: 'Status', track: '150px', sortable: (t) => (t.status === 'proposed' ? 0 : 1),
-          cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : null}</span> },
+        { key: 'status', label: 'Status', track: '150px', sortable: (t) => (t.status === 'proposed' ? 0 : isPersonal(t) ? 1 : 2),
+          cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : isPersonal(t) ? 'Personal' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : isPersonal(t) ? <span className={table.statusNote}>Only you</span> : null}</span> },   /* (UAT round 2026-11-01, row 551) */
         { key: 'kind', label: 'Type', track: '110px', cell: (t) => <span>{ITEM_KIND_LABEL[kindOf(t)]}</span> },
         { key: 'unit', label: 'Unit', track: '96px', cell: (t) => <span className={styles.oneLine}>{t.unit}</span> },
         ...(costs ? [
@@ -223,8 +237,8 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         start: (place) => (runsBook
           ? { primary: { label: 'Import from a spreadsheet', icon: 'upload_file', onPress: () => setImportOpen(true) }, secondary: { label: 'New item', icon: 'add', onPress: () => setEdit({ open: true, item: null, folderId: place.folderId }) } }
           : { primary: { label: 'Propose an item', icon: 'add', onPress: () => setEdit({ open: true, item: null, folderId: place.folderId }) } }) }}>   {/* (sweep S5 #22) the help offers what this member can do */}
-      <ItemDialog open={edit.open} item={editItem} onClose={() => setEdit({ open: false, item: null })} onSave={save} trades={data.trades} units={data.units} now={now} costs={costs} canAddTrade={runsBook} canAddUnit={runsBook}
-                  proposing={!runsBook} readOnly={editItem ? block(editItem) : null}
+      <ItemDialog open={edit.open} item={editItem} onClose={() => setEdit({ open: false, item: null })} onSave={save} trades={data.trades} units={data.units} now={now} costs={costs} canAddTrade={runsBook} canAddUnit={runsBook} tradeMarkups={data.tradeMarkups}
+                  proposing={!runsBook} personal={!!edit.personal} readOnly={editItem ? block(editItem) : null}
                   onBringBack={editItem && !block(editItem) ? (h) => bringBack(editItem, h) : undefined}
                   proposal={editItem && editItem.status === 'proposed' ? { by: editItem.proposer, at: editItem.createdAt.getTime(), canReview: runsBook, onApprove: (edited) => { if (editItem) return approve(editItem, edited) }, onSendBack: () => { if (editItem) askSendBack(editItem) } } : null} />
       {/* (REG-652, price book parity Q-04) Sending a proposal back needs its reason — it reaches the proposer in the bell and stays in the item's History. */}

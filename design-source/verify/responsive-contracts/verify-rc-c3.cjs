@@ -386,7 +386,7 @@ const SENT = 'probec3sent0000000001', EXPIRED = 'probec3expired00000001', BUNDLE
     const dd = await dpad.locator('path').getAttribute('d')
     ok(!!dd && Math.abs(pathRatio(dd) - 1) < 0.12, `the desk’s pad stores a square as a square too (${pathRatio(dd || '').toFixed(2)}) — the shared pad`)
     await go(dp, `/sign/${AISHA}`)
-    ok(await dp.locator('[data-testid="signing-record"]').isVisible() && await dp.getByRole('button', { name: 'Download a copy' }).isVisible() && await dp.getByTestId('signed-card').count() === 0, 'the desk’s signed page keeps its record under the paper and Download a copy')
+    ok(await dp.getByTestId('signing-record-fold').isVisible() && await dp.locator('[data-testid="signing-record"]').count() >= 1 && await dp.getByRole('button', { name: 'Download a copy' }).isVisible() && await dp.getByTestId('signed-card').count() === 0, 'the desk’s signed page keeps its record under the paper — folded to one "Signing record" line (UAT round 2026-11-01, a deliberate change: row 620) — and Download a copy')
     await go(dp, `/sign/${EXPIRED}`)
     ok(await dp.getByTestId('link-notice-message').isVisible(), 'the desk’s dead link carries Message {studio} too (A-25: all widths)')
     /* the chat card */

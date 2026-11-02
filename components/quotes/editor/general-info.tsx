@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { DateField } from '@/components/om/date-field'
 import { TextField } from '@/components/om/text-field'
 import type { Member } from '@/lib/db/schema'
-import { PROPERTY_TYPES } from '@/lib/leads/enums'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import type { EditorLead } from '@/lib/quotes/editor'
 import styles from './general-info.module.css'
 import { useEffect, useState } from 'react'
@@ -55,6 +56,7 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
   const names = pickable(members, value.preparedBy ? [value.preparedBy] : []).map((m) => m.name)   // (REG-646) active members, and the one already named
   const preparedName = members.find((m) => m.id === value.preparedBy)?.name ?? ''
   const [second, setSecond] = useState(!!(value.client2Name || value.client2Nric))   /* (REG-588) */
+  const propertyTypes = usePropertyTypes()   // (row 655)
   /* (sweep S1 #33) An NRIC is checked like the lead form's (REG-607): the message shows once the box has been left, and clears as it is put right. */
   const [left, setLeft] = useState<{ nric?: boolean; client2Nric?: boolean }>({})
   const nricError = (k: 'nric' | 'client2Nric') => (left[k] && value[k].trim() && !isNric(value[k]) ? MSG.nric : undefined)
@@ -70,7 +72,7 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
                      onOpen={() => { window.open(`/leads/${lead.id}`, '_blank', 'noopener') }} />
           {second ? null : <span className={styles.stackAction}><Button appearance="text" onPress={() => setSecond(true)}>Add a second client</Button></span>}
         </div>
-        <TextField label="Property type" value={value.propertyType} mode="select" options={PROPERTY_TYPES}
+        <TextField label="Property type" value={value.propertyType} mode="select" options={livePropertyTypes(propertyTypes, value.propertyType)}
                    onChange={(v) => onChange({ propertyType: v })} />
       </div>
       {/* Row 2 */}

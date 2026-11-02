@@ -30,11 +30,16 @@ import { moneyTyped } from '@/lib/format'
 import { TRADES_RULE } from '@/lib/settings/trades'
 import { NewCategoryDialog } from './new-category-dialog'
 import { NewUnitDialog } from './new-unit-dialog'   // (S44I — M9)
+import { Switch } from '@/components/ds'
+import { tradeKey } from '@/lib/settings/types'
+import { markupFromPct, markupPctText } from '@/lib/quotes/markup'   // (UAT round 2026-11-01 — item 6b)
 import { HowItWorks } from './how-it-works'
 import { UNITS_RULE } from '@/lib/settings/units'
+import { PERSONAL_LINE } from '@/lib/company/price-book-rules'   // (UAT round 2026-11-01, row 551)
 
-type Draft = { name: string; description: string; html: string; kind: string; unit: string; cost: string; markup: string; /** (S44P, M8) the unit price as typed — cost + markup */ price: string; category: string; vendor: string; link: string; thumb: string | null; waste: string }
-const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '' })
+type Draft = { name: string; description: string; html: string; kind: string; unit: string; cost: string; markup: string; /** (S44P, M8) the unit price as typed — cost + markup */ price: string; category: string; vendor: string; link: string; thumb: string | null; waste: string
+  /** (UAT round 2026-11-01 — item 6b) on a quote it takes its trade's default markup */ follows: boolean }
+const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '', follows: !!i?.markupFollowsTrade })
 const toMinor = (s: string) => { const n = Number(s.replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }   // (REG-651) dollars and cents, as typed
 const fmt = (minor: number) => (minor / 100).toFixed(2)
 /** (S44P, M8 — rows 346 · 347) A markup as typed may carry a minus — an item sold under its cost; dollars and cents after it (REG-651). */
@@ -74,7 +79,9 @@ const differs = (item: PriceBookItem, h: ItemChange) => Object.entries(h.changes
  * orders on top of the quoted quantity (lib/company/price-book-waste.ts) — offered for a Purchase, and on any item that already carries one.
  */
 const NO_CATEGORY = 'No trade'   // (the calm UI build 2026-10-27, the UI audit's 4-01) the item's grouping is its Trade on screen; the stored field stays `category`
-export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing = false, readOnly = null, proposal = null, now, onBringBack, costs = true, canAddTrade = false, units: studioUnits = UNITS, canAddUnit = false }: {
+export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing = false, personal = false, readOnly = null, proposal = null, now, onBringBack, costs = true, canAddTrade = false, units: studioUnits = UNITS, canAddUnit = false, tradeMarkups = {} }: {
+  /** (UAT round 2026-11-01 — item 6b) each trade's default markup (Settings › Trades) — the item may follow its trade's */
+  tradeMarkups?: Record<string, number>
   /** (pending modules S41b-1 — 1.0's Cost & Margin Visibility) the member sees costs — else one Unit price box in place of Cost and Markup: the
       item came with its cost folded into its price, so its mark-up box IS its price, and the server keeps the stored cost on the save */
   costs?: boolean
@@ -86,6 +93,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   /** (S44P, row 319) the viewer may add a trade — an Owner or an Admin: the Category list's "New category…" makes one; else it says why */
   canAddTrade?: boolean
   /** A new item from someone who doesn't run the book: it is proposed. */ proposing?: boolean
+  /** (UAT round 2026-11-01, row 551) a new personal item — its maker's alone, never the studio's book */ personal?: boolean
   /** Why the viewer may only read this item, else null. */ readOnly?: string | null
   /** A proposed item: who proposed it, whether the viewer reviews it, and the two answers. */
   proposal?: { by: string | null; at: number; canReview: boolean; onApprove: (edited: PriceBookItemInput | null) => void | Promise<unknown>; onSendBack: () => void } | null
@@ -142,7 +150,11 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
      its cost (a markup below zero), never below S$0 (the markup goes no lower than minus the cost — the server's own floor, row()). */
   const costM = toMinor(d.cost), markupM = toMinor(d.markup)
   const priceOf = (cost: string, markup: string) => (cost.trim() === '' && markup.trim() === '' ? '' : fmt(Math.max(0, toMinor(cost) + toMinor(markup))))
-  const onCost = (v: string) => setD((x) => ({ ...x, cost: v, price: priceOf(v, x.markup) }))
+  /* (UAT round 2026-11-01 — item 6b) the item's trade's default markup, when it has one; following it, the markup is worked from the cost */
+  const tradePct = costs ? tradeMarkups[tradeKey(d.category)] : undefined
+  const following = d.follows && typeof tradePct === 'number'
+  const withTrade = (x: Draft, cost: string): Draft => (x.follows && typeof tradePct === 'number' && cost.trim() !== '' ? { ...x, markup: fmt(markupFromPct(toMinor(cost), tradePct)), price: priceOf(cost, fmt(markupFromPct(toMinor(cost), tradePct))) } : x)
+  const onCost = (v: string) => setD((x) => withTrade({ ...x, cost: v, price: priceOf(v, x.markup) }, v))
   const onMarkup = (v: string) => { const m = signedMoney(v); setD((x) => ({ ...x, markup: m, price: priceOf(x.cost, m) })) }
   const onPrice = (v: string) => setD((x) => ({ ...x, price: v, markup: v.trim() === '' && x.cost.trim() === '' ? '' : fmt(toMinor(v) - toMinor(x.cost)) }))
   /* the grid's floor, said once the box is left: a markup below minus the cost reads as the cost's minus (a price of S$0) */
@@ -158,20 +170,22 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   const draftInput = (): PriceBookItemInput | null => {
     setTouched(true); if (!nameOk || !linkOk || !wasteOk) return null
     const kept = keptText(d.html, isBlankHtml(d.html))
-    return { name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN) }
+    return { ...(personal && !item ? { personal: true } : {}), name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN), ...(costs ? { markupFollowsTrade: following } : {}) }   // (item 6b)
   }
   const dirty = !!item && JSON.stringify(d) !== JSON.stringify(toDraft(item))
   const save = async () => { const v = draftInput(); if (!v || busy) return; setBusy(true); try { await onSave(v) } finally { setBusy(false) } }
   const approveNow = async () => { const v = dirty ? draftInput() : null; if ((dirty && !v) || busy || !proposal) return; setBusy(true); try { await proposal.onApprove(v) } finally { setBusy(false) } }
   const bringBack = async (h: ItemChange) => { if (!onBringBack || bringing) return; setBringing(h.id); try { await onBringBack(h) } finally { setBringing(null) } }
-  const title = readOnly ? 'Item details' : item ? 'Edit item' : proposing ? 'Propose an item' : 'New item'
-  const subtitle = readOnly ? undefined : item ? 'Quotes that already use this item keep their prices.'
-    : proposing ? 'It’s on your quotes at once; an Owner or an Admin approves it before the rest of the studio uses it.' : 'What a quote line starts with when this item is picked.'
+  /* (UAT round 2026-11-01, row 551) a personal item says whose it is — at its making and at every edit */
+  const mine = personal && !item, isOwn = item?.status === 'personal'
+  const title = readOnly ? 'Item details' : item ? (isOwn ? 'Edit personal item' : 'Edit item') : mine ? 'New personal item' : proposing ? 'Propose an item' : 'New item'
+  const subtitle = readOnly ? undefined : isOwn ? `${PERSONAL_LINE}. Quotes that already use it keep their prices.` : item ? 'Quotes that already use this item keep their prices.'
+    : mine ? `${PERSONAL_LINE}.` : proposing ? 'It’s on your quotes at once; an Owner or an Admin approves it before the rest of the studio uses it.' : 'What a quote line starts with when this item is picked.'
   return (
     /* (Dane UAT 3.10) An item's History sits beside its form, in its own column — the dialog takes the house l (800); a phone keeps it below */
     <Dialog open={open} onClose={onClose} title={title} size="modal" width={item ? 800 : 600} subtitle={subtitle}
             footer={readOnly ? <Button variant="secondary" appearance="outlined" onPress={onClose}>Close</Button>
-              : <><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={busy || (!nameOk && touched)} onPress={() => { void save() }}>{busy ? 'Saving…' : item ? 'Save' : proposing ? 'Propose' : 'Add to Price book'}</Button></>}>
+              : <><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button isDisabled={busy || (!nameOk && touched)} onPress={() => { void save() }}>{busy ? 'Saving…' : item ? 'Save' : mine ? 'Save for me' : proposing ? 'Propose' : 'Add to Price book'}</Button></>}>
       <div className={item ? styles.withHistory : styles.fields} data-testid="item-dialog">
       <div className={styles.fields}>
         {proposal ? <ProposalBar by={proposal.by} at={proposal.at} now={now} canReview={proposal.canReview} onApprove={() => { void approveNow() }} onSendBack={proposal.onSendBack} /> : null}
@@ -194,7 +208,15 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
               <TextField label="Markup (S$)" inputMode="decimal" value={d.markup} onChange={onMarkup} onBlur={settleMarkup} helper={markupHelp} />
               <TextField label="Unit price (S$)" numeric="money" value={d.price} onChange={onPrice} helper="What a quote line starts at" />   {/* (the restore 2026-10-31, R-237) */}
             </div>
-          ) : (
+          ) : null}
+          {/* (UAT round 2026-11-01 — item 6b, the proposal: "an item can follow the trade or keep its own markup") */}
+          {costs && typeof tradePct === 'number' ? (
+            <label className={styles.followRow} data-testid="book-follows-trade">
+              <Switch size="sm" isSelected={d.follows} onChange={(on: boolean) => setD((x) => (on ? withTrade({ ...x, follows: true }, x.cost) : { ...x, follows: false }))} aria-label={`Follow the ${d.category} markup`} />
+              <span>{`Follow the ${d.category} markup · ${markupPctText(tradePct)}`}<span className={styles.followHelp}>{following ? 'On a quote it starts at the trade’s markup — a section or the line can still change it' : 'On a quote it keeps its own markup'}</span></span>
+            </label>
+          ) : null}
+          {costs ? null : (
             <div className={styles.pair}>
               <TextField label="Unit price (S$)" numeric="money" value={d.markup} onChange={set('markup')} helper="What a quote line starts at" />
             </div>

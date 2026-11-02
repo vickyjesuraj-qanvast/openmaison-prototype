@@ -1,13 +1,14 @@
 'use client'
 
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Switch } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle } from '@/lib/templates/model'
+import { CHANGE_MARKS, changeMarkOf, removedInkOf, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
+import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, CONTINUED_WORD, PACKAGE_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, headingStyleOf, PHOTO_MM, type PhotoAt, type TotalBand, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle, defaultGapMm, DIVIDER_PT_MAX, PAID_LABEL, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, type ColorKey, type SignatureLook } from '@/lib/templates/model'
 import type { Selection } from '@/components/templates/render/canvas'
 import { readFileAsDataUrl } from '@/lib/templates/files'
 import { COVER_LOOKS, coverLook, type CoverLookKey } from '@/lib/templates/covers'
@@ -30,6 +31,9 @@ const ALIGN_OPTS: { value: Align; label: string; icon: string }[] = [{ value: 'l
 const KV_LINES: { value: KvLines; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'under', label: 'A line under each value' }, { value: 'boxed', label: 'Boxed' }]
 const CURRENCIES: { value: Currency; label: string }[] = [{ value: 'S$', label: 'S$' }, { value: '$ ', label: '$ with a space' }, { value: 'none', label: 'Figures only' }]
 const PCT_AT: { value: 'inline' | 'column' | 'none'; label: string }[] = [{ value: 'inline', label: 'Before the words' }, { value: 'column', label: 'In its own column' }, { value: 'none', label: 'Not printed' }]
+/* (UAT round 2026-11-01, QP1) the new choices' words — the band's in the section headings' and the column headings' own words */
+const TOTAL_BANDS: { value: TotalBand | 'plain'; label: string }[] = [{ value: 'plain', label: 'Plain words' }, { value: 'grey', label: 'On a grey band' }, { value: 'accent', label: 'On an accent band' }, { value: 'second', label: 'On a second accent band' }, { value: 'black', label: 'On a black band' }]   // (UAT round 2026-11-01, wave A — answer 5) + the kit's second accent
+const PHOTO_AT: { value: PhotoAt; label: string }[] = [{ value: 'left', label: 'Before the name' }, { value: 'right', label: 'After the name' }, { value: 'column', label: 'In a column of their own' }]
 const ELEMENT_KINDS: CanvasElement['kind'][] = ['text', 'image', 'kv', 'rule', 'box', 'signature', 'badges', 'pageno', 'social']
 const ELEMENT_ICON: Record<CanvasElement['kind'], string> = { text: 'text_fields', image: 'image', kv: 'list_alt', rule: 'horizontal_rule', box: 'rectangle', signature: 'draw', badges: 'verified', pageno: 'tab', social: 'share' }
 const elementText = (e: CanvasElement) => e.kind === 'text' ? e.text.split('\n')[0] : e.kind === 'kv' ? e.rows.map((r) => r.label).filter(Boolean).join(' · ') : e.kind === 'image' ? (e.src === 'logo' || e.src === 'logo-dark' ? 'Logo' : e.src === 'stamp' ? 'Stamp' : e.src ? 'Picture' : 'no picture chosen yet') : e.kind === 'pageno' ? '' : e.kind === 'signature' ? `${e.columns.length} columns` : e.kind === 'social' ? e.networks.map((k) => SOCIAL_LABEL[k]).join(' · ') : ''
@@ -77,6 +81,7 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
   const at = flow.findIndex((x) => x.id === b.id)
   const canvas = isCanvas(b)
   const singleton = SINGLETON_KINDS.includes(b.kind)
+  const firstOfPage = flow.find((x) => !x.hidden)?.id === b.id   // (row 481) the page's first part keeps no gap above it
   return (
     <div className={styles.inspector} data-testid="inspector">
       <div className={styles.head}>
@@ -92,6 +97,7 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
           <Tooltip label="Remove from the page"><IconButton icon="delete" label="Remove from the page" size={36} variant="bare" iconSize={20} onClick={() => { if (onDelete) onDelete(b.id); else { onSelect(null); onDesign((d) => removeBlock(d, b.id)) } }} /></Tooltip>
         </span>
       </div>
+      <FirstOnPage.Provider value={firstOfPage}>
       <div className={styles.body}>
         <div className={styles.grid}>
           {canvas ? <CanvasFields block={b} design={design} brand={brand} upd={upd} onDesign={onDesign} onSelect={onSelect} onReset={onReset} sample={sample} onCoverLook={onCoverLook} /> : null}
@@ -112,7 +118,7 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
           </> : null}
           {b.kind === 'items' ? <ItemsFields b={b} upd={upd} style={style} onReset={onReset} rs={rs} trades={trades} brand={brand}
                                              /* (S44T — M2) the Items table's Currency: the totals and the payment schedule print it too (each can print its own after) */
-                                             onCurrency={(v) => onDesign((d) => ({ ...d, blocks: d.blocks.map((x) => (x.id === b.id || x.kind === 'totals' || x.kind === 'payments' ? { ...x, currency: v } as Block : x)) }))} /> : null}
+                                             onCurrency={(v) => onDesign((d) => ({ ...d, blocks: d.blocks.map((x) => (x.id === b.id || x.kind === 'totals' || x.kind === 'payments' || x.kind === 'summary' ? { ...x, currency: v } as Block : x)) }))} /> : null}
           {b.kind === 'totals' ? <>
             <div className={styles.list} role="group" aria-label="Lines">
               {b.lines.map((l, i) => (
@@ -127,7 +133,24 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             {b.layout === 'right' ? <Num label="Width" unit="mm" value={b.width} min={40} max={200} onChange={(v) => upd({ width: v })} wide /> : null}
             <Sel label="Lines" value={b.rules} options={[{ value: 'none', label: 'None' }, { value: 'top', label: 'A line above the total' }, { value: 'double', label: 'A double line under the total' }, { value: 'grid', label: 'Boxed' }]} onChange={(v) => upd({ rules: v })} />
             <Sel label="Currency" value={b.currency ?? 'S$'} options={CURRENCIES} onChange={(v) => upd({ currency: v })} />   {/* (S44T — M2, rows 253 · 300) */}
-            <Group title="More options"><Sub>Text styles</Sub>{style('style', 'Lines')}{style('totalStyle', 'Grand total')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
+            <Group title="More options">
+              {/* (UAT round 2026-11-01 — row 529) Style ID's black bar with white words */}
+              <Sub>Grand total</Sub><Sel label="Grand total sits" value={b.totalBand ?? 'plain'} options={TOTAL_BANDS} onChange={(v) => upd({ totalBand: v === 'plain' ? undefined : v })} />
+              <Sub>Text styles</Sub>{style('style', 'Lines')}{style('totalStyle', 'Grand total')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
+          </> : null}
+          {/* (UAT round 2026-11-01 — row 520) the Summary: its title, its look and its grand total; the words of its two columns under More options */}
+          {b.kind === 'summary' ? <>
+            <Txt label="Title" value={b.title} onChange={(v) => upd({ title: v }, 'title')} values={values} {...rs('title')} />
+            <Sel label="Lines" value={b.lines} options={[{ value: 'boxed', label: 'Boxed' }, { value: 'under', label: 'A line under each row' }, { value: 'none', label: 'None' }]} onChange={(v) => upd({ lines: v })} />
+            <Txt label="Grand total reads" value={b.totalLabel} fields={false} onChange={(v) => upd({ totalLabel: v }, 'totalLabel')} {...rs('totalLabel')} />
+            <Sel label="Grand total sits" value={b.totalBand ?? 'plain'} options={TOTAL_BANDS} onChange={(v) => upd({ totalBand: v === 'plain' ? undefined : v })} />
+            <span className={styles.note}>One row for each section the Items table prints, with the sum it prints for it — then the discounts and GST, and the grand total.</span>
+            <Group title="More options">
+              <Sub>Column headings</Sub>
+              <Txt label="Over the names" value={b.nameHead} fields={false} onChange={(v) => upd({ nameHead: v }, 'nameHead')} {...rs('nameHead')} />
+              <Txt label="Over the amounts" value={b.amountHead} fields={false} onChange={(v) => upd({ amountHead: v }, 'amountHead')} {...rs('amountHead')} />
+              <Sel label="Currency" value={b.currency ?? 'S$'} options={CURRENCIES} onChange={(v) => upd({ currency: v })} />
+              <Sub>Text styles</Sub>{style('style', 'Rows')}{style('titleStyle', 'Title')}{style('totalStyle', 'Grand total')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'payments' ? <>
             <Txt label="Title" value={b.title} onChange={(v) => upd({ title: v }, 'title')} values={values} {...rs('title')} />
@@ -145,20 +168,39 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             {b.qr ? <Num label="QR size" unit="mm" value={b.qrWidth ?? 26} min={12} max={60} onChange={(v) => upd({ qrWidth: v })} /> : null}
             <Sw label="Total line under the milestones" value={!!b.showTotal} onChange={(v) => upd({ showTotal: v })} hint="The percentages' sum and, with amounts on, the quote total" />   {/* (REG-560, T-2) */}
             <Txt label="Footnote under the schedule" value={b.footnote ?? ''} multiline onChange={(v) => upd({ footnote: v || undefined }, 'footnote')} values={values} />   {/* (REG-618, parity Q-16) */}
-            <Group title="More options"><Sw label="Title as a black band" value={b.band} onChange={(v) => upd({ band: v })} /><Sub>Text styles</Sub>{style('style', 'Rows')}{style('titleStyle', 'Title')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
+            <Group title="More options"><Sw label="Title as a black band" value={b.band} onChange={(v) => upd({ band: v })} />
+              {/* (UAT round 2026-11-01 — rows 406 · 486 · 580) a blank before each stage, ticked off by hand on the printed paper */}
+              <Sub>To tick off by hand</Sub>
+              <Sw label="“Paid: ……” before each stage" value={!!b.paid} onChange={(v) => upd({ paid: v || undefined })} hint="Prints “Paid: ……… – stage – amount”: a blank to fill in by hand when the client pays that stage" />
+              {b.paid ? <Txt label="The blank reads" value={b.paidLabel ?? PAID_LABEL} fields={false} onChange={(v) => upd({ paidLabel: v }, 'paidLabel')} reset={PAID_LABEL} onReset={() => upd({ paidLabel: undefined })} /> : null}
+              <Sub>Text styles</Sub>{style('style', 'Rows')}{style('titleStyle', 'Title')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'bank' ? <>
             <Txt label="Title" value={b.title} onChange={(v) => upd({ title: v }, 'title')} values={values} {...rs('title')} />
-            <Seg label="PayNow QR sits" value={b.layout} options={[{ value: 'row', label: 'Beside the details' }, { value: 'stacked', label: 'Below them' }]} onChange={(v) => upd({ layout: v })} />
+            {/* (UAT round 2026-11-01 — row 580) the QR above the details too — three choices are a select: the segments no longer fit the pane (REG-542) */}
+            <Sel label="PayNow QR sits" value={b.layout} options={[{ value: 'row', label: 'Beside the details' }, { value: 'stacked', label: 'Below them' }, { value: 'above', label: 'Above them' }]} onChange={(v) => upd({ layout: v })} />
             <Sw label="PayNow QR" value={b.qr} onChange={(v) => upd({ qr: v })} hint="Prints when the issuing entity has a QR uploaded in Company › Profile" />
             {b.qr ? <Num label="QR size" unit="mm" value={b.qrWidth} min={12} max={60} onChange={(v) => upd({ qrWidth: v })} /> : null}
             <Sel label="Box" value={b.box} options={[{ value: 'none', label: 'None' }, { value: 'tint', label: 'Tinted' }, { value: 'outline', label: 'Outlined' }]} onChange={(v) => upd({ box: v })} />
+            {b.box === 'tint' ? <BoxFill value={b.fill} onChange={(fill) => upd({ fill })} brand={brand} /> : null}   {/* (row 482) */}
             <span className={styles.note}>The bank, account, SWIFT and PayNow come from Company › Profile › Issuing entities; the quote’s Issuing Entity picks which one prints.</span>
             <Group title="More options">
-              {/* (REG-618, parity Q-24) The studio's own words for each row. */}
-              <Sub>Row labels</Sub>
-              {BANK_ROWS.map((k) => <Txt key={k} label={BANK_ROW_LABEL[k]} value={b.labels?.[k] ?? BANK_ROW_LABEL[k]} fields={false} onChange={(v) => upd({ labels: { ...(b.labels ?? {}), [k]: v } }, `label-${k}`)}
-                                         reset={BANK_ROW_LABEL[k]} onReset={() => upd({ labels: { ...(b.labels ?? {}), [k]: BANK_ROW_LABEL[k] } })} />)}
+              {/* (REG-618, parity Q-24) The studio's own words for each row. (UAT round 2026-11-01 — row 580) Each row prints or not, and the
+                  rows that print can run as one line — "DBS Acc No: 0720195019"; a word left empty prints none. */}
+              <Sub>Rows</Sub>
+              <Sw label="Print the rows as one line" value={!!b.oneLine} onChange={(v) => upd({ oneLine: v || undefined })} hint="Each row’s word, then its value — “DBS Acc No: 0720195019” — in bold unless the Rows style sets a weight. Empty a word to print the value alone." />
+              <div className={styles.list} role="group" aria-label="Rows">
+                {BANK_ROWS.map((k) => {
+                  const on = b.rows?.[k] !== false
+                  return (
+                    <div key={k} className={styles.row} data-off={!on || undefined} data-testid="bank-row">
+                      <Switch size="sm" isSelected={on} onChange={(v: boolean) => upd({ rows: { ...(b.rows ?? {}), [k]: v ? undefined : false } })} aria-label={`Print ${BANK_ROW_LABEL[k]}`} />
+                      <span className={styles.rowField}><Txt label={BANK_ROW_LABEL[k]} value={b.labels?.[k] ?? BANK_ROW_LABEL[k]} fields={false} onChange={(v) => upd({ labels: { ...(b.labels ?? {}), [k]: v } }, `label-${k}`)}
+                                                             reset={BANK_ROW_LABEL[k]} onReset={() => upd({ labels: { ...(b.labels ?? {}), [k]: BANK_ROW_LABEL[k] } })} /></span>
+                    </div>
+                  )
+                })}
+              </div>
               <Sub>Text styles</Sub>{style('style', 'Rows')}{style('titleStyle', 'Title')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'terms' || b.kind === 'notes' ? <>
@@ -173,12 +215,13 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             <Num label="Line thickness" unit="pt" value={b.lineWeight} min={0} max={4} step={0.25} onChange={(v) => upd({ lineWeight: v })} />
             <ColorPick label="Line colour" value={b.lineColor} onChange={(c) => upd({ lineColor: c ?? 'ink' })} brand={brand} />
             <Txt label="Sentence above the signatures" value={b.preamble ?? ''} onChange={(v) => upd({ preamble: v || undefined }, 'preamble')} values={values} />
-            <Group title="More options"><Sub>Text styles</Sub>{style('style', 'Lines')}{style('headingStyle', 'Names')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
+            <Group title="More options"><SignatureLookFields look={b} upd={upd} /><Sub>Text styles</Sub>{style('style', 'Lines')}{style('headingStyle', 'Names')}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'text' ? <>
             {/* (S44G — NB-08) the block's words formatted with the house rich editor: b · i · u · lists · the kit's colours · links; Insert a field at the caret */}
             <RichTxt key={b.id} label="Text" value={b.html} onChange={(html, step) => upd({ html }, step ? undefined : 'html')} brand={brand} values={values} help placeholder="Type the words this part prints" />
             <Seg label="Box around it" value={b.box} options={[{ value: 'none', label: 'None' }, { value: 'tint', label: 'Tinted' }, { value: 'outline', label: 'Outlined' }]} onChange={(v) => upd({ box: v })} />
+            {b.box === 'tint' ? <BoxFill value={b.fill} onChange={(fill) => upd({ fill })} brand={brand} /> : null}   {/* (UAT round 2026-11-01 — row 482) */}
             <Group title="More options"><Sub>Text styles</Sub>{style('style', 'Text', true)}<Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'image' ? <>
@@ -189,9 +232,13 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
             <Group title="More options"><Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'divider' ? <>
-            <Num label="Thickness" unit="pt" value={b.weight} min={0.25} max={6} step={0.25} onChange={(v) => upd({ weight: v })} wide />
+            {/* (UAT round 2026-11-01 — row 481) thick enough to be a colour band: up to 60 pt (about 21 mm) */}
+            <Num label="Thickness" unit="pt" value={b.weight} min={0.25} max={DIVIDER_PT_MAX} step={0.25} onChange={(v) => upd({ weight: v })} wide />
             <ColorPick label="Colour" value={b.color} onChange={(c) => upd({ color: c ?? 'ink' })} brand={brand} wide />
-            <Group title="More options"><Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
+            <Group title="More options">
+              <Sub>Width</Sub>
+              <Sel label="It runs" value={b.width ?? 'margins'} options={[{ value: 'margins', label: 'Between the page’s margins' }, { value: 'page', label: 'The paper’s full width, edge to edge' }]} onChange={(v) => upd({ width: v === 'page' ? v : undefined })} />
+              <Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group>
           </> : null}
           {b.kind === 'spacer' ? <><Num label="Height" unit="mm" value={b.height} min={1} max={200} onChange={(v) => upd({ height: v })} wide /><Group title="More options"><Sub>Placement</Sub><BlockOptions b={b} upd={upd} onReset={onReset} /></Group></> : null}
           {b.kind === 'pagebreak' ? <span className={styles.note}>Everything after this point starts on a new page.</span> : null}
@@ -203,20 +250,43 @@ function BlockInspector({ block: b, design, brand, onDesign, onSelect, onDelete,
           </> : null}
         </div>
       </div>
+      </FirstOnPage.Provider>
     </div>
   )
 }
 
 /** Start on a new page · keep with next · space before / after · hidden (every flow block) — and (REG-618) Reset this block. */
+/** (UAT round 2026-11-01 — row 481) The gap a block keeps above itself when its Space before is unset: none for the page's first part, else the
+    print's own (`defaultGapMm`) — what the box shows, so 0 means no gap at all. The block inspector knows which part is first. */
+const FirstOnPage = createContext(false)
+
 function BlockOptions({ b, upd, onReset }: { b: Block; upd: (patch: Record<string, unknown>) => void; onReset?: (id: string) => void }) {
+  const first = useContext(FirstOnPage)
   if (isCanvas(b)) return null
+  const gap = first ? 0 : defaultGapMm(b.kind)
   return (
     <>
       <Sw label="Start on a new page" value={!!b.startNewPage} onChange={(v) => upd({ startNewPage: v || undefined })} />
       <Sw label="Keep together with what follows" value={!!b.keepWithNext} onChange={(v) => upd({ keepWithNext: v || undefined })} hint="Moves to the next page together with the part after it" />
-      <Num label="Space before" unit="mm" value={b.spaceBefore ?? 0} min={0} max={100} onChange={(v) => upd({ spaceBefore: v || undefined })} />
-      <Num label="Space after" unit="mm" value={b.spaceAfter ?? 0} min={0} max={100} onChange={(v) => upd({ spaceAfter: v || undefined })} />
+      <Num label="Space before" unit="mm" value={b.spaceBefore ?? gap} min={0} max={100} step={0.5} onChange={(v) => upd({ spaceBefore: v === gap ? undefined : v })} />
+      <Num label="Space after" unit="mm" value={b.spaceAfter ?? 0} min={0} max={100} step={0.5} onChange={(v) => upd({ spaceAfter: v || undefined })} />
       {onReset ? <ResetBlock onReset={() => onReset(b.id)} /> : null}
+    </>
+  )
+}
+
+/** (UAT round 2026-11-01 — row 482, call C2) A Tinted box's fill: one of the brand kit's colours, never a free hex; unset = the Table band. */
+function BoxFill({ value, onChange, brand }: { value: ColorKey | undefined; onChange: (c: ColorKey | undefined) => void; brand: BrandKit }) {
+  return <ColorPick label="Fill — from your brand kit" value={value ?? 'band'} onChange={(c) => onChange(c && c !== 'band' ? (c as ColorKey) : undefined)} brand={brand} wide kitOnly />
+}
+
+/** (UAT round 2026-11-01 — rows 558 · 620 · 621) A Signature's marks: one height for the whole row, and the day and time under the client's. */
+function SignatureLookFields({ look, upd }: { look: SignatureLook; upd: (patch: Record<string, unknown>) => void }) {
+  return (
+    <>
+      <Sub>Signatures</Sub>
+      <Num label="Signature height" unit="mm" value={look.markHeight ?? SIGNATURE_MM} min={SIGNATURE_MM_MIN} max={SIGNATURE_MM_MAX} step={0.5} onChange={(v) => upd({ markHeight: v === SIGNATURE_MM ? undefined : v })} wide />
+      <Sw label="Date and time under the client’s signature" value={!!look.signedAtLine} onChange={(v) => upd({ signedAtLine: v || undefined })} hint="Prints once the client signs or confirms online — “Signed 21 Oct ’26 · 3:42 PM”" />
     </>
   )
 }
@@ -335,7 +405,7 @@ function ElementInspector({ block: b, element: e, brand, onDesign, onSelect, onD
             <Num label="Line thickness" unit="pt" value={e.lineWeight} min={0} max={4} step={0.25} onChange={(v) => upd({ lineWeight: v })} />
             <ColorPick label="Line colour" value={e.lineColor} onChange={(c) => upd({ lineColor: c ?? 'ink' })} brand={brand} />
             <Txt label="Sentence above the signatures" value={e.preamble ?? ''} onChange={(v) => upd({ preamble: v || undefined }, 'preamble')} values={values} />
-            <Group title="More options"><Sub>Text styles</Sub>{style('style', 'Lines')}{style('headingStyle', 'Names')}</Group>
+            <Group title="More options"><SignatureLookFields look={e} upd={upd} /><Sub>Text styles</Sub>{style('style', 'Lines')}{style('headingStyle', 'Names')}</Group>
           </> : null}
           {e.kind === 'badges' ? <>
             <Seg label="Sit on the" value={e.align} options={ALIGN_OPTS} onChange={(v) => upd({ align: v })} wide={false} />
@@ -445,7 +515,7 @@ function ImageSource({ value, onChange, dark }: { value: string; onChange: (src:
 
 function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: { b: ItemsBlock; upd: (p: Record<string, unknown>, c?: string) => void; style: (key: string, label: string, more?: boolean) => ReactNode; onReset?: (id: string) => void; rs: ResetFor; trades: string[]; brand: BrandKit; onCurrency: (v: Currency) => void }) {
   const space = (k: (typeof ITEMS_SPACE_KEYS)[number], v: number) => upd({ spacing: { ...(b.spacing ?? {}), [k]: v || undefined } }, `space-${k}`)
-  const bandFill = b.bandStyle === 'grey' || b.bandStyle === 'accent' || b.bandStyle === 'black'
+  const bandFill = b.bandStyle === 'grey' || b.bandStyle === 'accent' || b.bandStyle === 'second' || b.bandStyle === 'black'
   const col = (i: number, patch: Partial<ItemsBlock['columns'][number]>) => upd({ columns: b.columns.map((c, j) => (j === i ? { ...c, ...patch } : c)) }, `col-${i}`)
   const nextAlign = (a: Align): Align => (a === 'left' ? 'center' : a === 'center' ? 'right' : 'left')
   const ALIGN_WORD: Record<Align, string> = { left: 'left', center: 'centre', right: 'right' }
@@ -459,7 +529,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
       <Sel label="Then split each by" value={b.subGroupBy} options={[{ value: 'none', label: 'Nothing' }, { value: 'room', label: 'Room' }, { value: 'category', label: 'Trade' }]} onChange={(v) => upd({ subGroupBy: v })} />
       <Seg label="Sections are marked" value={b.sectionLabel} options={[{ value: 'letters', label: 'A · B · C' }, { value: 'numbers', label: '1 · 2 · 3' }, { value: 'none', label: 'Not at all' }]} onChange={(v) => upd({ sectionLabel: v })} />
       <Sel label="Item numbers" value={b.numbering} options={[{ value: 'group', label: 'Start again in each section' }, { value: 'area', label: 'Start again in each room' }, { value: 'continuous', label: 'Run through the whole quote' }, { value: 'lettered', label: 'A1 · A2 · B1' }, { value: 'nested', label: '1 · 1.1 · a b c' }, { value: 'rooms', label: 'B · 1 Kitchen · 1.1' }, { value: 'roman', label: '1 · a · i' }, { value: 'none', label: 'None' }]} onChange={pickNumbering} />
-      <Sel label="Section headings" value={b.bandStyle} options={[{ value: 'grey', label: 'Grey band' }, { value: 'accent', label: 'Accent band' }, { value: 'black', label: 'Black band' }, { value: 'underlined', label: 'Underlined words' }, { value: 'inline', label: 'In the description column' }]} onChange={(v) => upd({ bandStyle: v })} />
+      <Sel label="Section headings" value={b.bandStyle} options={[{ value: 'grey', label: 'Grey band' }, { value: 'accent', label: 'Accent band' }, { value: 'second', label: 'Second accent band' }, { value: 'black', label: 'Black band' }, { value: 'underlined', label: 'Underlined words' }, { value: 'inline', label: 'In the description column' }]} onChange={(v) => upd({ bandStyle: v })} />
       <Field label="Columns" wide>
         <div className={styles.list}>
           {b.columns.map((c, i) => (
@@ -491,11 +561,18 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
       <Group title="More options">
         <Sub>Table look</Sub>
         <Sel label="Column headings" value={b.headerRow} options={[{ value: 'plain', label: 'Plain words' }, { value: 'ruled', label: 'With a line under them' }, { value: 'band', label: 'On a grey band' }, { value: 'black', label: 'On a black band' }, { value: 'none', label: 'No headings' }]} onChange={(v) => upd({ headerRow: v })} />
+        {/* (UAT round 2026-11-01 — row 493) Urban Home's column names in every section's band */}
+        <Sw label="Column names in each section heading" value={!!b.headsInBand} onChange={(v) => upd({ headsInBand: v || undefined })} hint="Qty, Unit, Rate… print inside every section’s heading band, in its colours — the row of headings at the top then steps back" />
         <Sel label="Row height" value={b.density} options={[{ value: 'compact', label: 'Compact' }, { value: 'normal', label: 'Normal' }, { value: 'relaxed', label: 'Roomy' }]} onChange={(v) => upd({ density: v })} />
         {/* (S44T — M1, row 252) the section heading band's own height */}
         <Sel label="Section heading height" value={b.headingHeight ?? 'rows'} options={[{ value: 'rows', label: 'As the rows' }, { value: 'compact', label: 'Compact' }, { value: 'normal', label: 'Normal' }, { value: 'relaxed', label: 'Roomy' }]} onChange={(v) => upd({ headingHeight: v === 'rows' ? undefined : v })} />
         <Sel label="Descriptions" value={b.descriptions} options={[{ value: 'none', label: 'Not printed' }, { value: 'first', label: 'First line only' }, { value: 'full', label: 'Every line' }, { value: 'bullets', label: 'As bullet points' }]} onChange={(v) => upd({ descriptions: v })} />
         <Sw label="Item photos" value={b.photos} onChange={(v) => upd({ photos: v })} />
+        {/* (UAT round 2026-11-01 — rows 518 · 619) where the photo sits and its size */}
+        {b.photos ? <>
+          <Sel label="Photos sit" value={b.photoAt ?? 'left'} options={PHOTO_AT} onChange={(v) => upd({ photoAt: v === 'left' ? undefined : v })} helper={(b.photoAt ?? 'left') === 'column' ? 'Right after the Item column. On the client’s link a photo opens larger.' : 'On the client’s link a photo opens larger.'} />
+          <Num label="Photo size" unit="mm" value={b.photoSize ?? PHOTO_MM} min={6} max={60} onChange={(v) => upd({ photoSize: v === PHOTO_MM ? undefined : v })} />
+        </> : null}
         <Sw label="Grid lines" value={b.grid} onChange={(v) => upd({ grid: v })} />
         {/* (S44T — UAT row 363) none · between rows (the table's last row bare) · under every row — a stored template keeps its "under each row" */}
         {!b.grid ? <Sel label="Lines between rows" value={rowLinesOf(b)} options={[{ value: 'none', label: 'None' }, { value: 'between', label: 'Between rows' }, { value: 'under', label: 'Under every row' }]} onChange={(v) => upd({ rowLines: v, ruled: v !== 'none' })} /> : null}
@@ -505,6 +582,11 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Sel label="A zero quantity prints" value={b.zeroQty ?? 'blank'} options={[{ value: 'blank', label: 'Nothing' }, { value: 'dash', label: 'A dash (–)' }]} onChange={(v) => upd({ zeroQty: v === 'blank' ? undefined : v })} />   {/* (S44T — row 324) */}
         <Sel label="A line that costs nothing prints" value={b.zeroAmount} options={[{ value: 'FOC', label: 'FOC' }, { value: 'Inclusive', label: 'Inclusive' }, { value: '0.00', label: '0.00' }, { value: 'blank', label: 'Nothing' }]} onChange={(v) => upd({ zeroAmount: v })} />
         <Sel label="Items hidden from the client" value={b.hiddenItems} options={[{ value: 'omit', label: 'Left out' }, { value: 'no-price', label: 'Shown without a price' }]} onChange={(v) => upd({ hiddenItems: v })} helper="Lines you hid from the client in the quote editor." />
+        {/* (UAT round 2026-11-01 — row 521) a line shown without its price: the dash, as always, or nothing */}
+        <Sel label="A line shown without its price prints" value={b.noPriceMark ?? 'dash'} options={[{ value: 'dash', label: 'A dash (—)' }, { value: 'blank', label: 'Nothing' }]} onChange={(v) => upd({ noPriceMark: v === 'dash' ? undefined : v })} />
+        {/* (UAT row 521, wave A — his answer 1) a line marked Print as › A package ends with this row, its amount boxed */}
+        <Txt label="A package’s total reads" value={b.packageLabel ?? PACKAGE_LABEL} fields={false} onChange={(v) => upd({ packageLabel: v }, 'packageLabel')} reset={PACKAGE_LABEL} onReset={() => upd({ packageLabel: undefined })} />
+        <span className={styles.note}>{'{trade}'} is the line’s trade, else its section’s name. A line prints as a package from its ⋮ › Print as in the quote.</span>
         <Sw label="Sub-total under each section" value={b.subtotals} onChange={(v) => upd({ subtotals: v })} />
         {/* (REG-617, parity Q-21) Where the sub-total sits: after the items, in the section's heading, or both. */}
         {b.subtotals ? <Seg label="Sub-total sits" value={b.subtotalAt ?? 'row'} options={[{ value: 'row', label: 'After the items' }, { value: 'band', label: 'In the heading' }, { value: 'both', label: 'Both' }]} onChange={(v) => upd({ subtotalAt: v })} /> : null}
@@ -525,16 +607,26 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
             {b.optionalSection ? <Txt label="That section is called" value={b.optionalTitle} fields={false} onChange={(v) => upd({ optionalTitle: v }, 'optionalTitle')} {...rs('optionalTitle')} /> : null}
           </>}
         <Sw label="Keep a section on one page" value={b.keepGroups} onChange={(v) => upd({ keepGroups: v })} />
+        {/* (UAT round 2026-11-01 — row 540) Style ID's "COMMON BATHROOM AREA (cont’d)" */}
+        <Sw label="Repeat a section’s heading on the next page" value={!!b.repeatHeading} onChange={(v) => upd({ repeatHeading: v || undefined })} hint="A section that runs onto a new page prints its heading again at the top of that page" />
+        {b.repeatHeading ? <Txt label="The repeated heading ends with" value={b.continuedWord ?? CONTINUED_WORD} fields={false} onChange={(v) => upd({ continuedWord: v }, 'continuedWord')} reset={CONTINUED_WORD} onReset={() => upd({ continuedWord: undefined })} /> : null}
         <Sw label="Each section on a new page" value={b.groupNewPage} onChange={(v) => upd({ groupNewPage: v })} />
         <Sw label="Fill the page with empty rows" value={b.fillPage} onChange={(v) => upd({ fillPage: v })} />
         {/* (S44T — call C1) the part a quote's sections priced after the contract print in */}
         <Txt label="Work priced after the contract is headed" value={b.afterTitle ?? AFTER_TITLE} fields={false} onChange={(v) => upd({ afterTitle: v }, 'afterTitle')} reset={AFTER_TITLE} onReset={() => upd({ afterTitle: undefined })} />
+        {/* (UAT round 2026-11-01, wave A — item 5: revision marks, rows 526 · 564 · 570 · 617) how a revised quote prints what changed */}
+        <ChangesFields b={b} upd={upd} brand={brand} />
         {/* (S44T — M1, rows 257 · 265 · 266 · 267 · 303) space inside the table; 0 = none */}
         <Sub>Spacing</Sub>
         {ITEMS_SPACE_KEYS.map((k) => <Num key={k} label={ITEMS_SPACE_LABEL[k]} unit="mm" value={b.spacing?.[k] ?? 0} min={0} max={20} step={0.5} onChange={(v) => space(k, v)} wide />)}   {/* a whole row each: a half column cut "Before a section" to "Before a secti…" */}
         <Sub>Text styles</Sub>
         {/* (S44T — M3 · M2) the Items styles open with Line height; the sub-total rows have a style of their own */}
-        {style('style', 'Rows', true)}{style('headerStyle', 'Column headings', true)}{style('areaStyle', 'Section and room names', true)}{style('groupNoteStyle', 'Section notes', true)}{style('descriptionStyle', 'Descriptions', true)}
+        {style('style', 'Rows', true)}{style('headerStyle', 'Column headings', true)}
+        {/* (UAT round 2026-11-01 — row 546) the section headings have a style of their own: capitals on them never cap the trade or room under them.
+            Unset, they print in the rooms' style as always; changing the rooms' style first keeps the headings as they were. */}
+        <StyleEditor label="Section headings" value={headingStyleOf(b)} onChange={(st) => upd({ headingStyle: st })} brand={brand} more />
+        <StyleEditor label="Rooms and sub-sections" value={b.areaStyle} onChange={(st) => upd(b.headingStyle ? { areaStyle: st } : { areaStyle: st, headingStyle: b.areaStyle })} brand={brand} more />
+        {style('groupNoteStyle', 'Section notes', true)}{style('descriptionStyle', 'Descriptions', true)}
         <StyleEditor label="Sub-totals" value={subtotalStyleOf(b)} onChange={(st) => upd({ subtotalStyle: st })} brand={brand} more />
         <Sub>Placement</Sub>
         <BlockOptions b={b} upd={upd} onReset={onReset} />
@@ -543,3 +635,33 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
   )
 }
 
+
+/**
+ * (UAT round 2026-11-01, wave A — item 5: revision marks, his pick "as recommended" on the proposal page's item 5) Items table › More options ›
+ * Changes: how a revised quote prints what changed — Words (as always) · Revision numbers (Urban Home's Q-N7: R1 / R2 in the margin, the line's #
+ * shaded, the revisions' dates and reasons above the table, no colour) · One colour (Style ID's row 526) — whether a removed line stays on the
+ * print and the kit colour it is struck in, and (row 617) the colours by kind of line. Every colour is the brand kit's (his call C2).
+ */
+function ChangesFields({ b, upd, brand }: { b: ItemsBlock; upd: (p: Record<string, unknown>, c?: string) => void; brand: BrandKit }) {
+  const look = changeMarkOf(b)
+  const ownRemoved = look === 'numbers' ? 'ink' : 'red'   // the look's own colour for a removed line (`removedInkOf`)
+  /* (invented copy) what each look prints, in one line under the choice */
+  const LOOK_HELP: Record<ChangeMark, string> = {
+    words: 'A new line says “New”; a changed figure prints with the old one struck beside it.',
+    numbers: 'Each changed line is marked with its revision in the margin — R1, or v2 where your quote numbers don’t add R1 — its number shaded, with the revisions’ dates and reasons above the table. No colour.',
+    ink: 'What changed — a new line, a new name, a new description line, a new amount — prints in one colour. No tags, no old figures.',
+  }
+  return (
+    <>
+      <Sub>Changes</Sub>
+      {/* a select, not the drawing's three chips: "Revision numbers" and "One colour" don't fit three to a 280 pane */}
+      <Sel label="Mark changes as" value={look} options={CHANGE_MARKS} onChange={(v) => upd({ changeMark: v === 'words' ? undefined : v })} helper={LOOK_HELP[look]} />
+      {look === 'ink' ? <ColorPick label="Changes print in" value={b.changeInk ?? 'accent'} onChange={(v) => upd({ changeInk: !v || v === 'accent' ? undefined : v })} brand={brand} kitOnly wide /> : null}
+      <Sw label="Removed lines stay on the print, struck through" value={b.removedLines !== 'off'} onChange={(v) => upd({ removedLines: v ? undefined : 'off' })} />
+      {b.removedLines !== 'off' ? <ColorPick label="Struck in" value={removedInkOf(b)} onChange={(v) => upd({ removedInk: !v || v === ownRemoved ? undefined : v })} brand={brand} kitOnly wide /> : null}
+      {/* (row 617 — Urban Home: "Red for struck-through/omitted, Blue for optional, Green for goodwill discounts") none = as always */}
+      <ColorPick label="Optional lines print in" value={b.optionalInk} onChange={(v) => upd({ optionalInk: v })} brand={brand} none kitOnly wide />
+      <ColorPick label="Discount lines print in" value={b.discountInk} onChange={(v) => upd({ discountInk: v })} brand={brand} none kitOnly wide />
+    </>
+  )
+}

@@ -121,3 +121,5 @@
   .ghostCards { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
   .ghostCardText { display: flex; flex-direction: column; gap: var(--om-spacing-2); flex: 1; min-width: 0; }
 }
+/* (UAT round 2026-11-01, wave C — item 1) the grade to choose, before the paper, on the phone model — the confirmation link's card */
+.gradeCard { display: flex; flex-direction: column; gap: var(--om-spacing-3); margin-bottom: var(--om-spacing-4); padding: var(--om-spacing-4); background: var(--om-color-surface-default); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); box-shadow: var(--om-elevation-level-1); scroll-margin-top: 72px; }

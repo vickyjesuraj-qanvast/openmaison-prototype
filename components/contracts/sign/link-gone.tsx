@@ -1,5 +1,6 @@
 import type { BrandKit } from '@/lib/templates/model'
 import { LinkNotice } from './link-notice'
+import type { LinkClosure } from '@/lib/quotes/confirm'
 import styles from './signing-page.module.css'
 
 /**
@@ -7,9 +8,11 @@ import styles from './signing-page.module.css'
  * longer works — Next's bare 404 was all a client saw. No document, nothing about the lead.
  */
 /* (Quotes on the move, K4 — A-23) `phone` — the studio's number on record: the notice then carries "Message {studio}" (the quote links pass it). */
-export function LinkGone({ studio, brand, phone = null }: { studio: string; brand: BrandKit; phone?: string | null }) {
+/* (UAT round 2026-11-01, rows 514 · 515) `closed` — a quote's confirmation link closed because another quote on the lead was confirmed or signed:
+   the same letterhead bar, the closed notice in place of "no longer active". */
+export function LinkGone({ studio, brand, phone = null, closed = null }: { studio: string; brand: BrandKit; phone?: string | null; closed?: Pick<LinkClosure, 'word'> | null }) {
   return (
-    <div className={styles.page} data-testid="signing-page" data-state="inactive">
+    <div className={styles.page} data-testid="signing-page" data-state={closed ? 'closed' : 'inactive'}>
       <header className={styles.top}>
         <span className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -17,7 +20,7 @@ export function LinkGone({ studio, brand, phone = null }: { studio: string; bran
           <span className={styles.studio}>{studio}</span>
         </span>
       </header>
-      <LinkNotice state="inactive" studio={studio} contact={phone ? { phone } : null} />
+      <LinkNotice state={closed ? 'closed' : 'inactive'} studio={studio} contact={phone ? { phone } : null} closed={closed} what="quote" />
     </div>
   )
 }

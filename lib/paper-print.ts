@@ -41,3 +41,52 @@ export function printPaper(): void {
   }
   window.print()
 }
+
+/**
+ * (UAT round 2026-11-01, row 612 — Urban Home: "direct PDF and Excel download buttons directly on the quotation list view without forcing users
+ * to open the quote first") A paper's Download PDF from a LIST: the paper is never opened. With a renderer plugged in, its file downloads (the
+ * same GET /papers/pdf as the page's own button). On the prototype, the paper's page loads out of sight (`?print=1`, as the page's Download does)
+ * and the browser's print opens over the list — Print › Save as PDF; the list never moves. Resolves once the print is done (or the file asked
+ * for); rejects when the page never reached its print (it was refused, or didn't load). A touch device prints only what it shows, so its
+ * callers open the paper instead (`?print=1`, Back returns).
+ */
+export const PRINT_FRAME_ID = 'om-paper-print-frame'
+export function printPaperAway(path: string, o: { onPrinting?: () => void } = {}): Promise<void> {
+  const clean = paperPath(path)
+  if (!clean || typeof document === 'undefined') return Promise.reject(new Error('not a paper'))
+  if (PDF_DOWNLOADS) {
+    const a = document.createElement('a')
+    a.href = `/papers/pdf?path=${encodeURIComponent(clean)}`
+    a.download = ''
+    document.body.appendChild(a); a.click(); a.remove()
+    o.onPrinting?.()
+    return Promise.resolve()
+  }
+  document.getElementById(PRINT_FRAME_ID)?.remove()   // one paper at a time — a second press replaces the first
+  return new Promise<void>((resolve, reject) => {
+    const f = document.createElement('iframe')
+    f.id = PRINT_FRAME_ID
+    f.title = 'Preparing the PDF'
+    f.tabIndex = -1
+    f.setAttribute('aria-hidden', 'true')
+    /* laid out at a desk's width, out of sight: the paper measures and paginates as on screen, and prints as the Preview prints */
+    Object.assign(f.style, { position: 'fixed', left: '-10000px', top: '0', width: '1280px', height: '1600px', border: '0', opacity: '0', pointerEvents: 'none' })
+    let settled = false
+    let wait = 0
+    const end = (ok: boolean) => { if (settled) return; settled = true; window.clearTimeout(wait); window.setTimeout(() => f.remove(), 0); if (ok) resolve(); else reject(new Error('the paper did not print')) }
+    /* the page's own print starts once its pages are measured and its fonts are in; past this, it never reached it */
+    const arm = (ms: number) => { window.clearTimeout(wait); wait = window.setTimeout(() => end(false), ms) }
+    f.addEventListener('load', () => {
+      try {
+        const w = f.contentWindow
+        if (!w) { end(false); return }
+        w.addEventListener('beforeprint', () => { window.clearTimeout(wait); o.onPrinting?.() })
+        w.addEventListener('afterprint', () => end(true))
+        arm(20_000)
+      } catch { end(false) }
+    })
+    arm(45_000)
+    f.src = `${clean}${clean.includes('?') ? '&' : '?'}print=1`
+    document.body.appendChild(f)
+  })
+}

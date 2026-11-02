@@ -11,6 +11,7 @@ import { logLeadEvent } from '@/lib/leads/events'
 import { actingMember, afterSent, afterSigned, freshContract } from './automation'
 import { newSignToken, windowFrom } from './link-server'
 import { approveNamedQuote, contractSender } from './approve-named'
+import { sweepCountersignDue } from './countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
 
 /**
  * (REG-631, contracts parity Q-04 · Q-05) The one way a contract changes status by hand — the editor's pill and every list's status cell.
@@ -23,16 +24,18 @@ export async function applyContractStatus(c: Contract, status: 'Draft' | 'Sent t
   const now = new Date()
   if (status === 'Signed') {
     { const held = await namedQuoteHold(c); if (held) throw new Error(quoteHoldsSigningRule(held)) }   // (S42 B-01) a list's Signed waits for the revised quote
+    { const toPick = await (await import('@/lib/quotes/sign')).quoteGradeToSign(c); if (toPick) throw new Error((await import('@/lib/quotes/sign')).gradeToSignRule(toPick)) }   // (UAT round 2026-11-01, wave C — item 1) a list can't ask which grade the client chose — the contract's Mark as signed does
     const signedAt = c.signedAt ?? now
     await db.update(contracts).set({ status, sentAt: c.sentAt ?? now, signedAt, signedCopy: c.signedCopy ?? `${c.title}.pdf`, markedBy: await actingMember(), ...await signedSnapshot(c, signedAt), updatedAt: now }).where(eq(contracts.id, c.id))
     await signQuoteThrough(c, signedAt)   // (REG-626, parity Q-31)
+    await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) signed while the studio signs after: it waits for the countersign
     const fresh = await freshContract(c.id); if (fresh) await afterSigned(fresh, signedAt, { marked: true })   // (REG-634, Q-23 · Q-25)
     return
   }
   if (c.status === 'Signed') { const why = unsignBlock(c, await fetchViewer()); if (why) throw new Error(why) }
   const who = status === 'Sent to Client' && c.status === 'Draft' ? await contractSender() : null   // (S44Q — row 334) an approver's move approves the named quote
   if (status === 'Sent to Client' && c.status === 'Draft') { const why = sendBlock(c) ?? await namedQuoteBlock(c, who?.approver); if (why) throw new Error(why) }   // (sweep S2 #3) a list's status menu keeps Send's checks — (UX audit C2) the named quote's too
-  const set: Partial<typeof contracts.$inferInsert> = { status, updatedAt: now, ...(c.status === 'Signed' ? UNSIGNED : {}) }
+  const set: Partial<typeof contracts.$inferInsert> = { status, updatedAt: now, ...(c.status === 'Signed' ? { ...UNSIGNED, countersignDueAt: null, countersignedBy: null, countersignedAt: null } : {}) }   // (UAT round 2026-11-01, rows 621 · 623) the countersign goes with the signature
   if (status === 'Sent to Client' && !c.sentAt) { set.sentAt = now; set.sentBy = await actingMember() }
   /* (pending modules S03) out for signature opens the link's window; back to Draft ends the link — a new token, so the address the client
      has stays dead (the screens offer this as Stop the link, with Undo — stopSigningLink) */

@@ -1,0 +1,18 @@
+/* (UAT round 2026-11-01 — row 479) A field inside a template's words: a chip with the field's plain name, the house's lavender as the contract
+   editor's Smart Text chips wear it (contract-editor.module.css `.om-token`), taken whole by a Backspace. In the pane it reads at the box's
+   size; on the page, at the words' own. */
+.chip {
+  display: inline-block;
+  padding: 0 var(--om-spacing-1);
+  margin: 0 1px;
+  border-radius: var(--om-radius-1);
+  background: var(--om-color-primary-variant);
+  color: var(--om-color-on-primary-variant);
+  font: var(--om-type-subtitle-m);
+  white-space: nowrap;
+  vertical-align: baseline;
+  user-select: all;
+  cursor: default;
+}
+/* on the page the chip takes the words' own size and face, so the line holds its height while it is typed in */
+.onPage .chip { font: inherit; }

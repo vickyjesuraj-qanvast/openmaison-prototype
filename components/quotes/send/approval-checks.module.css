@@ -1,0 +1,55 @@
+/* (UAT round 2026-11-01, item 7) Send for approval, the approval bar's fold and the Quote screen's sheet — the proposal's drawing on the house
+   tokens: a part is a caption over its content; a check is a row under a rule — the glyph in its tone, the title in ink, the detail in grey, Show
+   lines at its end (under the words on a phone). */
+.body { display: flex; flex-direction: column; gap: var(--om-spacing-5); }
+.part { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; }
+.caption { font: var(--om-type-subheading-s); color: var(--om-color-on-surface-secondary); }
+.cards { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.alt { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.who { display: flex; align-items: flex-start; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-4); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); }
+.whoGlyph { display: inline-flex; color: var(--om-color-on-surface-secondary); padding-top: 2px; }
+/* the alone warning: red, as 618 asks ("a clear red warning") */
+.warning { margin: 0; display: flex; align-items: flex-start; gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-4); border-radius: var(--om-radius-1); background: var(--om-color-tertiary-red-variant2); color: var(--om-color-on-tertiary-red-variant); font: var(--om-type-body-m); }
+.warning > :first-child { color: var(--om-color-tertiary-red-default); flex-shrink: 0; padding-top: 2px; }
+
+.rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+.row { display: flex; align-items: flex-start; gap: var(--om-spacing-3); padding: var(--om-spacing-3) 0; border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.glyph { display: inline-flex; flex-shrink: 0; padding-top: 2px; }
+.row[data-tone='error'] .glyph { color: var(--om-color-tertiary-red-default); }
+.row[data-tone='warn'] .glyph { color: var(--om-color-tertiary-yellow-default); }
+.row[data-tone='info'] .glyph { color: var(--om-color-tertiary-yellow-default); }
+.row[data-tone='ok'] .glyph { color: var(--om-color-tertiary-green-default); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.title { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.detail { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.show { flex-shrink: 0; margin-top: calc(-1 * var(--om-spacing-1)); }
+
+/* the approval bar's fold — a line under the bar on the page's own surface, the counts in their tones */
+.toggle { display: inline-flex; flex-shrink: 0; }
+.chev { display: inline-flex; transition: transform var(--motion-toggle); }
+.chev[data-open] { transform: rotate(180deg); }
+.strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-5); padding: var(--om-spacing-2) var(--om-spacing-6); background: var(--om-color-surface-default); box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.stripItem { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.stripItem { cursor: pointer; border-radius: var(--om-radius-0-5); }
+button.stripItem:hover { color: var(--om-color-primary-default); text-decoration: underline; }
+button.stripItem:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.stripItem b[data-tone='error'], .stripItem[data-tone='error'] b { color: var(--om-color-tertiary-red-default); }
+.stripItem[data-tone='warn'] b, .stripItem[data-tone='info'] b { color: var(--om-color-tertiary-yellow-default); }
+
+/* the Quote screen's sheet */
+.sheetBody { display: flex; flex-direction: column; }
+.sheetFoot { display: flex; gap: var(--om-spacing-2); width: 100%; }
+.sheetFoot > * { flex: 1; }
+
+@media (max-width: 767px) {
+  .row { flex-wrap: wrap; }
+  .show { flex-basis: 100%; margin: 0 0 0 calc(20px + var(--om-spacing-3)); }
+  .strip { padding: var(--om-spacing-2) var(--om-spacing-4); }
+}
+/* touch (REG-273): a row's Show lines and the strip's doors take 44 boxes */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .show button, .alt button { min-height: 44px; }
+  button.stripItem { min-height: 44px; }
+  .title, .caption { font: var(--om-type-subheading-m); }   /* (quotes on the move, P-08) never 12 on a phone or a touch tablet */
+  .detail, .alt { font: var(--om-type-body-m); }
+}

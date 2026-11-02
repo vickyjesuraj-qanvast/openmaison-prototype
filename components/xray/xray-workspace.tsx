@@ -18,6 +18,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
+import { isRefusal } from '@/lib/company/template-rules'
 import { Dropzone, FieldError } from '@/components/leads/move-stage/fields'
 import { useFlagPref } from '@/lib/prefs'
 import { fromLabel, withFrom } from '@/lib/nav'
@@ -236,7 +237,8 @@ export function XrayWorkspace({ data, leadId: initialLead, quoteId: initialQuote
     snackbar({ message: done('restored' in r ? r.restored : r.deleted) }); router.refresh()
   }
   const sheetLead = scoped?.id ?? null
-  const loadDeleted = useCallback(() => listDeletedComparisons(sheetLead), [sheetLead])
+  /* (wave B landing, REG-4041) a refusal (the workspace's role rule) says its words and lists nothing */
+  const loadDeleted = useCallback(async () => { const r = await listDeletedComparisons(sheetLead); if (isRefusal(r)) { snackbar({ message: r.error }); return [] } return r }, [sheetLead, snackbar])
   const openTrash = () => { if (xrayLock.locked) { xrayLock.open(); return } setDeletedOpen(true) }
   /* the arrival mark goes once the sheet closes, so a reload doesn't open it again */
   const closeTrash = () => { setDeletedOpen(false); if (openDeleted) router.replace(here, { scroll: false }) }

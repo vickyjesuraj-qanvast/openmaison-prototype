@@ -10,6 +10,7 @@ import type { ClientQuote } from '@/lib/quotes/client-quote'
 import { readingLineCount } from '@/components/quotes/confirm/quote-stage'
 import shell from './signing-page.module.css'
 import cp from '@/components/quotes/confirm/confirm-page.module.css'
+import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5) a number that carries R2 names the version itself
 
 /**
  * (Contracts on the move, C3 — A-16) The quote an agreement signs, on the phone model: the confirmation page's TOTAL card (K4, P-12) over
@@ -21,7 +22,7 @@ export function QuoteTotalCard({ data, onPrinted }: { data: ClientQuote; onPrint
   const lines = useMemo(() => readingLineCount(data.design, data.data, data.view), [data])
   return (
     <section className={cp.totalCard} aria-label="This quote" data-testid="sign-quote-total">
-      <span className={shell.eyebrow}>{data.quote.number}{data.quote.version > 1 ? ` · version ${data.quote.version}` : ''}</span>
+      <span className={shell.eyebrow}>{data.quote.number}{data.quote.version > 1 && !usesRNames(data.quote.number, data.quote.version) ? ` · version ${data.quote.version}` : ''}</span>
       <span className={cp.bigLabel}>Total</span>
       <strong className={cp.bigAmount}>{money2(totals.totalMinor)}</strong>
       <span className={cp.totalLine}>

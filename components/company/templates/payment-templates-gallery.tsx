@@ -6,7 +6,7 @@ import { DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
 import { useRun } from '@/components/leads/tasks/use-run'
 import { MetaChip } from '@/components/om/meta-chip'
 import { templateKind } from '@/lib/company/sections'
-import { DEFAULT_SPLIT_ID, splitWord, sumPct } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, ruleWords, splitWord, sumPct } from '@/lib/quotes/payments'
 import type { PaymentTemplateRow, PaymentTemplatesData } from '@/lib/company/payment-templates'
 import { createPaymentTemplate, deletePaymentTemplate, deletePaymentTemplatesForever, duplicatePaymentTemplate, emptyPaymentTemplateTrash, renamePaymentTemplate, restorePaymentTemplates } from '@/app/company/payment-templates-actions'
 import { LibraryGallery, newIdOf, reasonOf, type LibraryItem } from './library-gallery'
@@ -56,7 +56,8 @@ export function PaymentTemplatesGallery({ data, from, folders = [] }: { data: Pa
       glyph={(t) => <span className={styles.glyphSplit}>{t.rows.map((r, i) => <span key={i} style={{ flex: `${Math.max(r.pct, 1)} 0 0` }} />)}</span>}
       /* (the calm UI build 2026-10-27, the UI audit's 4-36 · W-262) the one fact that tells the cards apart — the split, or the count of payments
          where the name already is the split */
-      meta={(t) => [t.title === splitWord(t.rows) ? `${t.rows.length} ${t.rows.length === 1 ? 'payment' : 'payments'}` : splitWord(t.rows), balanced(t) ? null : `adds up to ${sumPct(t.rows)}%`].filter(Boolean).join(' · ')}
+      meta={(t) => [t.title === splitWord(t.rows) ? `${t.rows.length} ${t.rows.length === 1 ? 'payment' : 'payments'}` : splitWord(t.rows), balanced(t) ? null : `adds up to ${sumPct(t.rows)}%`,
+        t.rule ? `for quotes ${ruleWords(t.rule)}` : null].filter(Boolean).join(' · ')}   /* (UAT round 2026-11-01, row 414) its rule, its basis said */
       usage={(t) => (t.usedBy === 0 ? 'Not a default anywhere' : usedLine(t))}
       /* (the restore 2026-10-31, R-227 · R-228) the card's foot is the gallery's own again — its usage ("Not a default anywhere" too) · edited … by … */
       usageWord={(t) => (t.usedBy === 0 ? '--' : `${t.usedBy} quote template${t.usedBy === 1 ? '' : 's'}`)}

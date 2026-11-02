@@ -18,6 +18,7 @@ import { QuoteStage, readingLineCount } from '@/components/quotes/confirm/quote-
 import { useClientPhoneModel, waNumber } from '@/components/quotes/confirm/client-layout'
 import shell from '@/components/contracts/sign/signing-page.module.css'
 import confirm from '@/components/quotes/confirm/confirm-page.module.css'
+import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5) a number that carries R2 names the version itself
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
@@ -77,7 +78,7 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
       <div className={`${shell.body} ${confirm.pageBody}`}>
         {/* (K4 — P-12) the phone model's total card, before the reading — drawn there only */}
         <section className={confirm.totalCard} aria-label="About this quote" data-testid="quote-view-total-card">
-          <span className={shell.eyebrow}>{q.number} · Version {q.version}</span>
+          <span className={shell.eyebrow}>{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`}</span>
           <span className={confirm.bigLabel}>{data.ready ? (q.title || `Quote ${q.number}`) : 'Not ready yet'}</span>
           {data.ready ? <strong className={confirm.bigAmount}>{money2(totals.totalMinor)}</strong> : null}
           <span className={confirm.totalLine}>{data.ready ? `${lines ? `${lines} ${lines === 1 ? 'item' : 'items'}` : 'view only'}${data.data.quote.validUntil ? ` · valid until ${displayDate(data.data.quote.validUntil)}` : ''} · last changed ${changedWords}` : words}</span>
@@ -86,7 +87,7 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
         {/* (S02) while the quote waits for the studio's approval (a revision on its way) the stage stays empty and the card says so */}
         <QuoteStage design={data.design} brand={data.brand} data={data.data} view={data.view} totalMinor={totals.totalMinor} show={data.ready} printed={printed} onPrinted={setPrinted} onPages={setPages} />
         <aside className={`${shell.card} ${confirm.card}`} aria-label="About this quote" data-testid="quote-view-card">
-          <span className={shell.eyebrow}>{q.number} · Version {q.version}{data.ready && pages > 1 ? ` · ${pages} pages` : ''}</span>
+          <span className={shell.eyebrow}>{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`}{data.ready && pages > 1 ? ` · ${pages} pages` : ''}</span>
           {data.ready ? (
             <>
               <h2 className={shell.cardTitle}>{q.title || `Quote ${q.number}`}</h2>

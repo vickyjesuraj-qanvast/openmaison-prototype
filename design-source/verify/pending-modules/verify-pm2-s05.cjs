@@ -170,10 +170,11 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await w.getByRole('button', { name: 'Auto Fill' }).first().click(); await settle(p, 400)
       const af = p.locator('[role="dialog"]').filter({ hasText: 'Drop in the conversation' }).last()
       await af.getByTestId('auto-fill-input').setInputFiles(pngPath); await settle(p, 2500)   // (S43B · F1-01) the dialog's own picker
+      await p.waitForFunction(() => /probe-s05-chat\.png/.test(document.querySelector('[data-testid="auto-fill-note"]')?.textContent ?? ''), null, { timeout: 30000 }).catch(() => {})   // (UAT round 2026-11-02, a deliberate change: a picture is read now — its line comes once the reader is done)
       ok(await w.getByText('probe-s05-chat.png', { exact: true }).count() === 1, 'the picked screenshot is the log’s attachment — never the mock’s Q-101')   // (S43B) exact: Auto Fill's line names it too
       /* (S43B · F1-01, a deliberate change of this rule) a picture is attached and fills nothing; call notes fill what they say — no moment of
          their own, so the upload's (testers' L-6), and the next step "tomorrow 7pm" */
-      ok(/We can’t read pictures yet/.test(await w.getByTestId('auto-fill-note').innerText().catch(() => '')), 'a picture fills nothing and says so (S43B)')
+      ok(/We couldn’t make out any words in it/.test(await w.getByTestId('auto-fill-note').innerText().catch(() => '')), 'a picture with no words fills nothing and says so (S43B · UAT round 2026-11-02, a deliberate change: pictures are read, row 369)')
       await w.getByRole('button', { name: 'Auto Fill' }).first().click(); await settle(p, 400)
       await p.locator('[role="dialog"]').filter({ hasText: 'Drop in the conversation' }).last().getByTestId('auto-fill-input').setInputFiles(notesPath); await settle(p, 2500)
       ok(Number(sql(`select count(*) from lead_files where lead_id = '${NUR}' and name = 'probe-s05-chat.png' and deleted_at is null`)) === 1 && Number(sql(`select count(*) from lead_file_images i join lead_files f on f.id = i.file_id where f.lead_id = '${NUR}' and f.name = 'probe-s05-chat.png'`)) === 1, '…uploaded to the lead’s Files with its bytes')

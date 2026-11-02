@@ -14,6 +14,8 @@
 .tabs { display: flex; height: 45px; padding: 0 var(--om-spacing-2); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .tab { flex: 1; display: flex; align-items: center; justify-content: center; }
 .setup { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 var(--om-spacing-4); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+/* (UAT round 2026-11-01 — row 491) the Find box over the outline (structure-pane.module.css `.find`) */
+.find { padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-1); }
 .row { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-4) var(--om-spacing-1) 36px; }
 .rowText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .stage { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: var(--om-spacing-8); min-width: 0; }

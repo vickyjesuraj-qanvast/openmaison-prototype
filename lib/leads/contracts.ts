@@ -36,6 +36,7 @@ export type LeadContractsData = {
 }
 
 export async function fetchLeadContracts(leadId: string): Promise<LeadContractsData> {
+  await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) a yes given since waits at once, marked on its row
   const [rows, [lead], brand, viewer, approval, leadQuotes] = await Promise.all([
     db.select().from(contracts)
       .where(and(eq(contracts.leadId, leadId), isNull(contracts.archivedAt), isNull(contracts.deletedAt)))

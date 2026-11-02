@@ -27,15 +27,24 @@ export const PROPERTY_TYPE_GROUPS: ReadonlyArray<readonly string[]> = [
   ['Commercial — Office', 'Commercial — Retail'],
   ['Others'],
 ]
+/** The house list — the seed of every studio's own (Settings › Lead management › Property types, lib/leads/property-types.ts, row 655) and
+    the list Qanvast's own pages and the trial keep. A studio's pickers read its list (`usePropertyTypes`), its server writes `fetchPropertyTypes`. */
 export const PROPERTY_TYPES = PROPERTY_TYPE_GROUPS.flat()
 export type PropertyType = string
 /** (pending modules S05 — testers' L-3) A commercial client's property (an office, a shop): the lead form asks for the company and its UEN, not
     an NRIC — the lead's name is the contact person. The quote numbers' commercial sequence reads the same family (REG-586, `propertyFamily`). */
-export const isCommercialType = (propertyType: string | null | undefined) => (propertyType ?? '').trim().toLowerCase().startsWith('commercial')
+/* (UAT round 2026-11-02, row 655) …and since the studio keeps its own property types, each says whether it is commercial work: `types` = the
+   studio's list (lib/leads/property-types.ts) — a type it names is read by its kind, any other by the house rule (the name's "Commercial"). */
+export const isCommercialType = (propertyType: string | null | undefined, types?: readonly { name: string; kind: string }[] | null) => {
+  const t = (propertyType ?? '').trim()
+  const hit = types?.find((x) => x.name === t)
+  return hit ? hit.kind === 'commercial' : t.toLowerCase().startsWith('commercial')
+}
 /** (S42 B-05) The company and UEN as a paper prints them: the record keeps them when the property type goes back to a home (nothing is lost),
-    and they print — on quotes, contracts and the export — only while the lead is commercial, as the lead's own page shows them. */
-export const commercialOf = (l: { propertyType?: string | null; companyName?: string | null; companyUen?: string | null }): { company: string; uen: string } =>
-  isCommercialType(l.propertyType) ? { company: l.companyName ?? '', uen: l.companyUen ?? '' } : { company: '', uen: '' }
+    and they print — on quotes, contracts and the export — only while the lead is commercial, as the lead's own page shows them.
+    (row 655) `commercial` — the studio's own word for the lead's type, set where the record is read (else the house rule). */
+export const commercialOf = (l: { propertyType?: string | null; companyName?: string | null; companyUen?: string | null; commercial?: boolean }, types?: readonly { name: string; kind: string }[] | null): { company: string; uen: string } =>
+  (l.commercial ?? isCommercialType(l.propertyType, types)) ? { company: l.companyName ?? '', uen: l.companyUen ?? '' } : { company: '', uen: '' }
 
 /** Canonical team — "Filter - all assignees" after the designer's dedupe. */
 export const TEAM = [

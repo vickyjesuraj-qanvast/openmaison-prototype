@@ -12,7 +12,10 @@
 .marks[data-hit] [data-mark] { cursor: pointer; }
 .marks[data-hit] [pointer-events='all'], .marks[data-hit] [pointer-events='stroke'] { pointer-events: auto; }
 
-.zoom { composes: toolbar from '../../visualizer/editor/stage.module.css'; left: auto; right: var(--om-spacing-3); bottom: var(--om-spacing-3); translate: none; }
+.zoom { composes: toolbar from '../../visualizer/editor/stage.module.css'; }
+/* (the wave B landing) its place over the toolbar it composes, order-proof by a doubled class — at the composed class's own weight it held only
+   while stage.module.css loaded first (css-order-scan: B34's own build put the zoom bar at the bottom centre) */
+.zoom.zoom { left: auto; right: var(--om-spacing-3); bottom: var(--om-spacing-3); translate: none; }
 .zoomLabel { composes: zoomLabel from '../../visualizer/editor/stage.module.css'; }
 
 /* a pin's or a label's words, in a card where it goes */
@@ -27,6 +30,6 @@
 /* (responsive audit 2026-10-23, W3-08) the zoom bar's "100%" fits the plan — under a finger it is a 44 press like its − and + (it was 52 × 36) */
 @media (hover: none) and (max-width: 1024px) { .zoomLabel { min-height: 44px; } }
 @media (max-width: 767px) {
-  .zoom { right: var(--om-spacing-2); bottom: var(--om-spacing-2); }
+  .zoom.zoom { right: var(--om-spacing-2); bottom: var(--om-spacing-2); }
   .scale { padding: var(--om-spacing-3); }
 }

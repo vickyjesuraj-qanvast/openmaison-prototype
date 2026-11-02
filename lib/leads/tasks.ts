@@ -230,12 +230,14 @@ export const countApprovalsWaiting = cache(async (): Promise<number> => {
 /** (UX audit Q4) The quotes waiting for this approver (Who sees leads applied) — the rail's Tools count. (the Dashboard redesigned, P-13)
     exported: Maison AI's "quotes waiting for your approval" reads it, so the answer never counts quotes the rail doesn't. */
 export async function countQuotesToApprove(): Promise<number> {
-  const { fetchQuoteApproval, isApprover } = await import('@/lib/settings/queries')
+  const { fetchQuoteApproval } = await import('@/lib/settings/queries')
   const { quotes } = await import('@/lib/db/schema')
+  const { approvalViewerOf, waitingOn } = await import('@/lib/quotes/approval-route-server')   // (UAT round 2026-11-01, item 7) a quote sent to a member waits on them alone
   const viewer = await fetchViewer()
-  if ((await fetchQuoteApproval()) !== 'required' || !(await isApprover(viewer.id, viewer.role))) return 0
+  const waits = (await fetchQuoteApproval()) === 'required' ? waitingOn(await approvalViewerOf(viewer)) : null
+  if (!waits) return 0
   const rows = await db.select({ leadId: quotes.leadId }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
-    .where(and(eq(quotes.status, 'Sent for Approval'), eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt)))   // (fix-G, G-41) Tools › Quotes lists quotes only
+    .where(and(waits, eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt)))   // (fix-G, G-41) Tools › Quotes lists quotes only
   const seen = await visibleLeadIds(viewer)
   return seen ? rows.filter((r) => seen.has(r.leadId)).length : rows.length
 }

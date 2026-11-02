@@ -50,3 +50,6 @@
   .labels[data-compact] .stepLabel:not([data-current]) { height: 0; overflow: hidden; }
   .labels[data-compact] .stepLabel[data-current] { white-space: nowrap; overflow-wrap: normal; transform: translateX(calc(-1 * var(--shift, 0px))); }
 }
+/* (UAT round 2026-11-01, wave C — item 1) two grades before the client picks: each total by its grade's short name, quiet before the figure */
+.gradeFigure { display: inline-flex; align-items: baseline; gap: var(--om-spacing-1); }
+.gradeName { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }

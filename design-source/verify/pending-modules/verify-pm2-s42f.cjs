@@ -304,7 +304,7 @@ console.log(JSON.stringify([doc([c({})]), doc([c({ held: true })]), doc([c({ exp
       await form.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 600)
 
       form = await openForm()
-      for (const [f, re, what] of [[INVOICE, /Nothing in electricity-bill\.pdf looks like a client’s details/, 'a PDF with no client details'], [PICTURE, /has no words to read — a photo or a scanned page/, 'a picture'], [SHEET, /holds \d+ leads — bring them in with Import leads/, 'a sheet of several leads']]) {
+      for (const [f, re, what] of [[INVOICE, /Nothing in electricity-bill\.pdf looks like a client’s details/, 'a PDF with no client details'], [PICTURE, /We couldn’t make out any words in whatsapp-screenshot\.png/, 'a picture with no words (UAT round 2026-11-02, a deliberate change: pictures are read, row 607)'], [SHEET, /holds \d+ leads — bring them in with Import leads/, 'a sheet of several leads']]) {
         await pick(form, f)
         const err = fillDlg.locator('[data-testid="fill-document-error"]')
         ok(await fillDlg.isVisible() && re.test(await text(err)), `${what}: the dialog stays open and says so — “${await text(err)}”`)

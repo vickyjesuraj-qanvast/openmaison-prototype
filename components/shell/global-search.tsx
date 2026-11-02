@@ -19,6 +19,7 @@ import { withFrom } from '@/lib/nav'
 import { Keys } from '@/components/om/keys'
 import { useFlagPref } from '@/lib/prefs'
 import { hasHandler, markUsed, openShortcuts, runHandler, SINGLE_KEYS } from '@/lib/keys/store'
+import { openMaisonAi } from '@/lib/maison-ai'
 import { ACCOUNTING_JUMP_TO, CREATE, JUMP_TO, MARKETING_JUMP_TO, PAGES, SCOPES, accountingPage, createHits, marketingPage, marks, pageHits, scopeOf, scopesFor, type SearchHit, type SearchResult, type SearchScope } from '@/lib/global-search/model'
 import { isVisible, layerOpen, marked, press } from '@/components/shell/shortcuts/dom'
 import styles from './global-search.module.css'
@@ -236,6 +237,7 @@ export function GlobalSearch({ member = false, accounting = false, marketing = f
     const { hit } = item
     /* (REG-715, Q-03) Go to › Keyboard shortcuts opens the ? panel over the page you are on */
     if (hit.kind === 'page' && hit.href === '#shortcuts') { setOpen(false); openShortcuts(); return }
+    if (hit.kind === 'page' && hit.href === '#maison-ai') { setOpen(false); openMaisonAi(); return }   // (Projects on the move, P-01 — row 628) the button's way back while it is hidden
     /* (S42 audit A-08) Go to › Sign out: the studio menu's own leave — unsaved edits ask first, then the session ends and sign-in opens */
     if (hit.kind === 'page' && hit.href === '#sign-out') {
       setOpen(false)

@@ -1,6 +1,8 @@
 import { displayDate, displayDateLong, startOfDay } from '@/lib/format'
 import { clientValidityPassed, isQuoteOverdue, sentToClientOf, viewedSince, waitingOnClient, type QuoteListRow } from '@/lib/leads/quote-filters'
+import { isDecidedStatus } from '@/lib/quotes/confirm'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 
 /*
  * (Quotes on the move, K4 — P-06 · A-07 · A-08, the owner's "please go ahead" 2026-10-22) The phone card's third line, pure: a READ-ONLY
@@ -23,6 +25,8 @@ export function whenWord(d: Date, now: number): string {
 
 /** The chip: the status, in the house tag's tones — went out = blue, done = green, expired = yellow, the rest plain. */
 export function cardChip(q: QuoteListRow, now: number): CardChip {
+  /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out — its link is closed */
+  if (q.linkClosed && !isDecidedStatus(q.status)) return { label: 'Link closed', color: 'yellow', expired: false }
   if (clientValidityPassed(q, now) && q.validUntil) return { label: `Expired ${displayDate(q.validUntil)}`, color: 'yellow', expired: true }
   /* (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen — With client, Waiting for approval */
   if (q.status === 'Confirmed' || q.status === 'Signed') return { label: quoteStatusLabel(q.status), color: 'green', expired: false }
@@ -36,8 +40,11 @@ export function sinceWords(q: QuoteListRow, now: number): SinceWord[] {
   const sent = sentToClientOf(q), seen = viewedSince(q)
   const expired = clientValidityPassed(q, now)
   /* (the calm UI build 2026-10-27, W-376) the chip already says Signed / Confirmed — the line says the day, once */
-  if (q.status === 'Signed') { out.push({ text: displayDate(q.signedAt ?? q.updatedAt ?? q.createdAt) }); return out }
-  if (q.status === 'Confirmed') { out.push({ text: displayDate(q.confirmedAt ?? q.updatedAt ?? q.createdAt) }); return out }
+  /* (UAT round 2026-11-01, rows 621 · 623) the client said yes first — it waits for the studio's countersign: said after the day */
+  const cs = awaitsCountersign(q) ? [{ text: 'to countersign' }] : []
+  if (q.status === 'Signed') { out.push({ text: displayDate(q.signedAt ?? q.updatedAt ?? q.createdAt) }, ...cs); return out }
+  if (q.status === 'Confirmed') { out.push({ text: displayDate(q.confirmedAt ?? q.updatedAt ?? q.createdAt) }, ...cs); return out }
+  if (q.linkClosed) { out.push({ text: `${q.linkClosed.number} ${q.linkClosed.word}` }); return out }   // (rows 514 · 515) which quote closed it
   if (q.status === 'Draft') out.push({ text: `edited ${whenWord(q.updatedAt ?? q.createdAt, now)}` })
   else if (q.status === 'Sent for Approval') out.push({ text: `since ${displayDate(q.submittedAt ?? q.sentAt ?? q.updatedAt ?? q.createdAt)}` })
   else if (waitingOnClient(q) && sent) {

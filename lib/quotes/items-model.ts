@@ -46,7 +46,8 @@ export const DENSITY_LABEL: Record<ItemsDensity, string> = { single: 'Single', d
 export const isDensity = (s: string): s is ItemsDensity => (DENSITIES as readonly string[]).includes(s)
 
 /** Column settings (1271:41169): the mocked catalogue in its order — plus Section, which the Section view needs (REG-415) — the mocked ON set is the table's default. */
-export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'discount', 'gst', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', 'rebate'] as const
+/* (UAT round 2026-11-01 — item 6a; REG-3870…) Client qty after Unit; the internal workspace's worked figures after Unit price — the drawing's order */
+export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'clientQty', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', 'rebate'] as const
 export type ColumnKey = (typeof COLUMN_KEYS)[number]
 export const COLUMN_LABEL: Record<ColumnKey, string> = {
   /* (the calm UI build 2026-10-27 — 4-01 · 4-25 · W-019 · W-356 · W-422 · T-13) Trade, Print group, Unit price, Vendor — the Price book's and
@@ -55,12 +56,27 @@ export const COLUMN_LABEL: Record<ColumnKey, string> = {
   unitPrice: 'Unit price', discount: 'Discount', gst: 'GST (%)', room: 'Room', color: 'Colour', dimensions: 'Dimensions', materials: 'Materials',
   shipping: 'Shipping', shippingMarkup: 'Shipping markup', taxable: 'Taxable', vendor: 'Vendor', website: 'Website link',
   rebate: 'Rebate',   // (REG-596) Owners only — a vendor rebate on the line, counted in the owner's margin, never printed
+  /* (UAT round 2026-11-01 — item 6a, rows 498 · 509 · 568 · 593) the client's quantity in words, and Urban Home's internal figures (invented copy) */
+  clientQty: 'Client qty', totalCost: 'Total cost', costGst: 'GST on cost', costAfterGst: 'Total cost after GST', profit: 'Profit', profitPct: 'Profit %',
 }
 /** Columns the table can actually render today (the rest are in the catalogue, off, and answer coming soon when switched on). */
 /** (pending modules S41b-1) The columns drawn from a line's cost — left out for a member who doesn't see costs (Settings › Roles & access). */
-export const COST_COLUMNS: ColumnKey[] = ['cost', 'markup', 'margin']
-export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'cost', 'markup', 'unitPrice', 'discount', 'gst', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website']   // (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn
-export type ColumnSettings = { details: { description: boolean; images: boolean; autonumber: boolean }; columns: { key: ColumnKey; on: boolean }[] }
+export const COST_COLUMNS: ColumnKey[] = ['cost', 'markup', 'margin', /* (UAT round 2026-11-01 — item 6a) worked from the cost too */ 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct']
+export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'clientQty', 'cost', 'markup', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website']   // (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn · (item 6a) Client qty and the five internal figures, off until wanted
+/** (UAT round 2026-11-01 — item 6a, rows 502 · 574 · 609) A column's tint in the studio's workspace: the brand kit's Light or Band fill — never a
+    free colour. Saved per quote with its columns, and as the template's New quotes default. `total` is the Total column. */
+export const COLUMN_TINTS = ['light', 'band'] as const
+export type ColumnTint = (typeof COLUMN_TINTS)[number]
+export const COLUMN_TINT_LABEL: Record<ColumnTint, string> = { light: 'Light', band: 'Band' }
+export type TintKey = ColumnKey | 'total'
+export type ColumnTints = Partial<Record<TintKey, ColumnTint>>
+export function parseTints(raw: unknown): ColumnTints {
+  const out: ColumnTints = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) if ((k === 'total' || (COLUMN_KEYS as readonly string[]).includes(k)) && (COLUMN_TINTS as readonly unknown[]).includes(v)) out[k as TintKey] = v as ColumnTint
+  return out
+}
+export type ColumnSettings = { details: { description: boolean; images: boolean; autonumber: boolean }; columns: { key: ColumnKey; on: boolean }[]; /** (item 6a) */ tints?: ColumnTints }
 /** The table as mocked (1260:31209, updated 2026-09-15 — the STATUS column left the default set, REG-426, then the catalogue
     too, REG-435): Qty · Unit · Cost · Markup · Unit Price · Discount · GST (%). A stored 'status' entry is dropped on read. */
 export const DEFAULT_COLUMNS: ColumnSettings = {
@@ -86,10 +102,31 @@ export function parseColumns(json: string | null | undefined, base: ColumnSettin
   for (const c of Array.isArray(r.columns) ? r.columns : []) {
     if (c && (COLUMN_KEYS as readonly string[]).includes(c.key) && !seen.has(c.key)) { seen.add(c.key); columns.push({ key: c.key, on: !!c.on }) }
   }
-  for (const d of base.columns) if (!seen.has(d.key)) columns.push({ ...d })
+  /* (UAT round 2026-11-01 — item 6a) a column the stored set predates joins after its neighbour in the catalogue (Client qty after Unit), not at the end */
+  for (const d of base.columns) {
+    if (seen.has(d.key)) continue
+    const k = COLUMN_KEYS.indexOf(d.key)
+    const prev = k > 0 ? COLUMN_KEYS.slice(0, k).reverse().find((x) => columns.some((c) => c.key === x)) : undefined
+    const at = prev ? columns.findIndex((c) => c.key === prev) + 1 : columns.length
+    columns.splice(at, 0, { ...d })
+  }
   const d = r.details ?? base.details
-  return { details: { description: d.description !== false, images: d.images !== false, autonumber: d.autonumber !== false }, columns }
+  const tints = parseTints(r.tints)
+  return { details: { description: d.description !== false, images: d.images !== false, autonumber: d.autonumber !== false }, columns, ...(Object.keys(tints).length ? { tints } : {}) }
 }
+
+/* ── (UAT round 2026-11-01 — item 6a, rows 509 · 568 · 593; Urban Home: "Client-side qty column allows free text like 5+1 … internal qty and
+   client-facing qty aren't supposed to [be] connected") A line's "Client qty": words that print in place of its quantity, or a dash for
+   nothing; the number keeps the maths. ── */
+export const NO_QTY = '—'
+/** A typed client qty as it is kept: trimmed, at most 40 characters; a lone dash (any of - – —) is "print nothing"; empty is none (null). */
+export function cleanQtyText(v: string | null | undefined): string | null {
+  const t = (v ?? '').trim().slice(0, 40)
+  if (!t) return null
+  return /^[-–—]+$/.test(t) ? NO_QTY : t
+}
+/** What the paper prints for a line's quantity: its words, '' for a dash, or null — the number prints as it always has. */
+export const clientQtyWords = (l: { qtyText?: string | null }): string | null => { const t = cleanQtyText(l.qtyText); return t === null ? null : t === NO_QTY ? '' : t }
 
 /** The labels the studio added on this quote; (REG-623) `vendors` = the vendors typed here that My Items does not list.
  *  (Dane UAT, Figma 1549:34 pt 4) `categoryOrder` = the order View by › Category shows its buckets in, once they were dragged — per quote,
@@ -142,6 +179,8 @@ export function shortLink(v: string | null | undefined): string {
 export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addFromBook' | /** (sweep S1) */ 'subtotalClear' | 'duplicate' | 'copyName' | 'group' | 'showFull' | 'optional' | 'addAbove' | 'addBelow' | 'moveUp' | 'moveDown' | 'remove' | 'noNumber' | 'ungroup' | 'saveSection' | 'subtotalLabel' | 'description' | 'oneLine' | 'comment' | /** (S44T — call C1) */ 'pricedAfter'
   | /** (S44I, B3 · B5) */ 'addSub' | 'addFromBookHere' | 'pasteHere'
   | /** (Quotes on the move — P-03) a phone card's ⋮ › Edit…: the card opens its own sheet; the section never sees it */ 'edit'
+  | /** (UAT round 2026-11-01, row 551) the line saved as the member's own personal item */ 'libraryPersonal'
+  | /** (items 3 · 4, REG-3910…) the row's + › Add a part · Add a line under this one; ⋮ › Break into parts */ 'addPart' | 'addSubLine' | 'breakParts'
 
 /**
  * (REG-555) Print as — what a line prints in place of its amount, and whether it counts (1.0's FOC / Inclusive / KIV words,
@@ -151,26 +190,32 @@ export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addF
  *   kiv        Keep in view — to be confirmed later; the word prints, nothing counts.
  *   client     (REG-623, parity Q-07) By client — the client buys or supplies it; the word prints, nothing counts, the studio bears no cost.
  *   behalf     Paid on the client's behalf — the amount prints with the note, counts in the subtotal, carries no GST.
+ *   package    (UAT row 521, wave A — his answer 1) A package: its description prints as the scope, then a bold "Total {trade} Cost:" row with its
+ *              quantity and unit ("1 package") and its amount in a box — the amount prints and counts, as any line's. A line, never a section.
  *   packaged   Priced within a package line — the word prints, the line leaves the totals; its cost counts against the margin.
  *   custom     The studio's own word (`printAsText`, e.g. "Waived", "By owner") — prints in place of the amount, nothing counts.
  */
-export const PRINT_AS = ['foc', 'inclusive', 'kiv', 'client', 'behalf', 'packaged', 'custom'] as const
+export const PRINT_AS = ['foc', 'inclusive', 'kiv', 'client', 'behalf', 'package', 'packaged', 'custom'] as const
 export type PrintAs = (typeof PRINT_AS)[number]
 export const isPrintAs = (s: unknown): s is PrintAs => typeof s === 'string' && (PRINT_AS as readonly string[]).includes(s)
-export const PRINT_AS_LABEL: Record<PrintAs, string> = { foc: 'FOC', inclusive: 'Inclusive', kiv: 'KIV', client: 'By client', behalf: 'On behalf', packaged: 'Packaged', custom: 'Custom word…' }
+export const PRINT_AS_LABEL: Record<PrintAs, string> = { foc: 'FOC', inclusive: 'Inclusive', kiv: 'KIV', client: 'By client', behalf: 'On behalf', package: 'A package', packaged: 'Packaged', custom: 'Custom word…' }
 export const PRINT_AS_HELP: Record<PrintAs, string> = {
   foc: 'Free of charge — prints “FOC”, not counted',
   inclusive: 'Included in another line — prints “Inclusive”, not counted',
   kiv: 'To be confirmed — prints “KIV”, not counted',
   client: 'The client supplies it — prints “By client”, not counted',   // (REG-623, parity Q-07) 1.0's by_client price type
   behalf: 'Paid on the client’s behalf — the amount prints and counts, no GST',
+  package: 'Its description prints as the scope, then its total in a box — counted',   // (UAT row 521, wave A) (invented copy)
   packaged: 'Priced in a package line — prints “Packaged”, not counted',
   custom: 'Your own word in place of the amount, not counted',
 }
-/** The word a line prints in place of its amount; '' = the amount itself. */
+/** (UAT row 521, wave A) A line the studio marked as a package — explicit, never guessed from its name (1.0 matched the name to its heading). */
+export const isPackageLine = (l: { kind?: string; printAs?: string | null }) => l.printAs === 'package' && (l.kind === undefined || l.kind === 'item')
+/** The word a line prints in place of its amount; '' = the amount itself. (UAT row 521) A package prints its amount — no word. */
 export function printAsWord(l: { printAs?: string | null; printAsText?: string | null }): string {
   const p = l.printAs
   if (!isPrintAs(p)) return ''
+  if (p === 'package') return ''
   if (p === 'custom') return (l.printAsText ?? '').trim() || 'Custom'
   if (p === 'behalf') return 'On behalf'
   return PRINT_AS_LABEL[p]
@@ -180,11 +225,12 @@ export function printAsWord(l: { printAs?: string | null; printAsText?: string |
  * (REG-556) Highlight — one of the brand kit's colours on a whole line or section: the three inks colour the words, the two
  * light colours fill the row. The kit decides what "accent" is, so a template change never leaves a stray colour behind.
  */
-export const HIGHLIGHTS = ['accent', 'red', 'grey', 'light', 'band'] as const
+/* (UAT round 2026-11-01, wave A — answer 5) + the kit's Second accent, as words */
+export const HIGHLIGHTS = ['accent', 'second', 'red', 'grey', 'light', 'band'] as const
 export type Highlight = (typeof HIGHLIGHTS)[number]
 export const isHighlight = (s: unknown): s is Highlight => typeof s === 'string' && (HIGHLIGHTS as readonly string[]).includes(s)
-export const HIGHLIGHT_LABEL: Record<Highlight, string> = { accent: 'Accent text', red: 'Red text', grey: 'Grey text', light: 'Light fill', band: 'Band fill' }
-export const HIGHLIGHT_KIND: Record<Highlight, 'text' | 'fill'> = { accent: 'text', red: 'text', grey: 'text', light: 'fill', band: 'fill' }
+export const HIGHLIGHT_LABEL: Record<Highlight, string> = { accent: 'Accent text', second: 'Second accent text', red: 'Red text', grey: 'Grey text', light: 'Light fill', band: 'Band fill' }
+export const HIGHLIGHT_KIND: Record<Highlight, 'text' | 'fill'> = { accent: 'text', second: 'text', red: 'text', grey: 'text', light: 'fill', band: 'fill' }
 
 /**
  * (REG-566) A section saved to My Items: the group's name and note, its lines and — one level down — its sub-sections with theirs.
@@ -195,7 +241,11 @@ export type SavedLine = { name: string; description: string | null; descriptionH
    *  (out of every sum), no number, the owner's rebate, its photo, and the My Items entry it came from. */
   visibility?: Visibility; optional?: boolean; noNumber?: boolean; rebateMinor?: number; thumb?: string | null; thumbCount?: number; priceBookItemId?: string | null
   /** (S44I — call C2) the name's emphasis, breaks and kit colours travel with it */
-  nameHtml?: string | null }
+  nameHtml?: string | null
+  /** (UAT round 2026-11-01 — item 6) the client's quantity in words, the markup's rule (a held % and where it comes from) and the supplier's GST */
+  qtyText?: string | null; markupPct?: number | null; markupFrom?: string | null; costGst?: string | null
+  /** (items 3 · 4, REG-3910…) a line saved with what hangs under it: its parts (its build-up) and its sub-lines — inserting it brings them back */
+  partLines?: SavedLine[]; subLines?: SavedLine[] }
 /** (REG-653, Q-10) A saved section's own marks, and each sub-section's: printed as one line, the word beside its sub-total, its highlight, its visibility. */
 export type SavedGroupMarks = { printOneLine?: boolean; printAsText?: string | null; highlight?: string | null; visibility?: Visibility }
 export type SavedSection = SavedGroupMarks & { name: string; description: string | null; descriptionHtml: string | null; lines: SavedLine[]; subs: (SavedGroupMarks & { name: string; description: string | null; descriptionHtml: string | null; lines: SavedLine[] })[] }
@@ -213,7 +263,35 @@ export const cleanSectionTags = (tags: string[]): string[] => [...new Map(tags.m
 export function parseSavedSection(json: string): SavedSection | null {
   try {
     const r = JSON.parse(json) as Partial<SavedSection>
+    return { ...parsedSection(r) }
+  } catch { return null }
+}
+/** (items 3 · 4) What hangs under a saved line — its parts and its sub-lines, one level (a saved one carries none of its own). */
+const underOf = (l: Partial<SavedLine>, line: (x: Partial<SavedLine>) => SavedLine): Pick<SavedLine, 'partLines' | 'subLines'> => {
+  const list = (v: unknown) => (Array.isArray(v) ? v.slice(0, 100).map((x) => { const s = line((x ?? {}) as Partial<SavedLine>); delete s.partLines; delete s.subLines; return s }) : [])
+  const partLines = list(l.partLines), subLines = list(l.subLines)
+  return { ...(partLines.length ? { partLines } : {}), ...(subLines.length ? { subLines } : {}) }
+}
+/** (items 3 · 4, REG-3910…) A line as a Price book item keeps it (`price_book_items.lines_json`): what hangs under it. Null when nothing does. */
+export type SavedUnder = Pick<SavedLine, 'partLines' | 'subLines'>
+export function parseSavedUnder(json: string | null | undefined): SavedUnder | null {
+  if (!json) return null
+  try {
+    const r = JSON.parse(json) as Partial<SavedLine>
+    const s = parsedSection({ lines: [{ ...r, name: 'x' } as SavedLine] }).lines[0]
+    return s && (s.partLines?.length || s.subLines?.length) ? { ...(s.partLines?.length ? { partLines: s.partLines } : {}), ...(s.subLines?.length ? { subLines: s.subLines } : {}) } : null
+  } catch { return null }
+}
+/** How a saved line's build-up reads in a picker: "3 parts" · "2 lines under" (invented copy). */
+export function savedUnderWords(u: SavedUnder | null | undefined): string | null {
+  if (!u) return null
+  const n = u.partLines?.length ?? 0, m = u.subLines?.length ?? 0
+  return [n ? `${n} ${n === 1 ? 'part' : 'parts'}` : null, m ? `${m} ${m === 1 ? 'line' : 'lines'} under` : null].filter(Boolean).join(' · ') || null
+}
+function parsedSection(r: Partial<SavedSection>): SavedSection {
+  {
     const line = (l: Partial<SavedLine>): SavedLine => ({
+      ...underOf(l, line),   // (items 3 · 4) its parts and its sub-lines
       name: typeof l.name === 'string' ? l.name : 'Item', description: typeof l.description === 'string' ? l.description : null, descriptionHtml: typeof l.descriptionHtml === 'string' ? l.descriptionHtml : null,
       qty: typeof l.qty === 'number' ? l.qty : 1, unit: typeof l.unit === 'string' ? l.unit : null, costMinor: typeof l.costMinor === 'number' ? l.costMinor : 0, markupMinor: typeof l.markupMinor === 'number' ? l.markupMinor : 0,
       discountPct: typeof l.discountPct === 'number' ? l.discountPct : 0, gstPct: typeof l.gstPct === 'number' ? l.gstPct : 9, room: typeof l.room === 'string' ? l.room : null, category: typeof l.category === 'string' ? l.category : null,
@@ -225,6 +303,9 @@ export function parseSavedSection(json: string): SavedSection | null {
       thumb: typeof l.thumb === 'string' ? l.thumb : null, thumbCount: typeof l.thumbCount === 'number' ? l.thumbCount : typeof l.thumb === 'string' ? 1 : 0,
       priceBookItemId: typeof l.priceBookItemId === 'string' ? l.priceBookItemId : null,
       nameHtml: typeof l.nameHtml === 'string' ? l.nameHtml : null,   // (S44I — C2) cleaned again where it lands
+      /* (UAT round 2026-11-01 — item 6) older saved sections carry none: the number prints, the markup is the amount, GST from the vendor */
+      qtyText: typeof l.qtyText === 'string' ? cleanQtyText(l.qtyText) : null, markupPct: typeof l.markupPct === 'number' && Number.isFinite(l.markupPct) ? l.markupPct : null,
+      markupFrom: typeof l.markupFrom === 'string' ? l.markupFrom : null, costGst: typeof l.costGst === 'string' ? l.costGst : null,
     })
     return {
       name: typeof r.name === 'string' ? r.name : 'Section', description: typeof r.description === 'string' ? r.description : null, descriptionHtml: typeof r.descriptionHtml === 'string' ? r.descriptionHtml : null,
@@ -232,7 +313,7 @@ export function parseSavedSection(json: string): SavedSection | null {
       lines: Array.isArray(r.lines) ? r.lines.map((l) => line(l ?? {})) : [],
       subs: Array.isArray(r.subs) ? r.subs.map((g) => ({ name: typeof g?.name === 'string' ? g.name : 'Section', description: typeof g?.description === 'string' ? g.description : null, descriptionHtml: typeof g?.descriptionHtml === 'string' ? g.descriptionHtml : null, ...groupMarks(g), lines: Array.isArray(g?.lines) ? g.lines.map((l) => line(l ?? {})) : [] })) : [],
     }
-  } catch { return null }
+  }
 }
 /** The lines a saved section holds, sub-sections included — the popover's "n items". */
 export const savedSectionCount = (s: SavedSection) => s.lines.length + s.subs.reduce((n, g) => n + g.lines.length, 0)
@@ -264,7 +345,7 @@ export function keptText(html: string, blank: boolean): { text: string; html: st
    A line's name may carry bold, italic, underline, strike and line breaks, and a run in a brand-kit colour (`<span data-kit="KEY">`, a kit
    key — never a free hex; REG-556's kit-only rule kept). It passes the house allowlist (lib/rich-html.ts, S44Q) and is then narrowed to
    those marks; the plain name stays the line's `name` for search, the X-Ray and exports. */
-export const NAME_TEXT_COLORS = ['ink', 'accent', 'red', 'grey'] as const
+export const NAME_TEXT_COLORS = ['ink', 'accent', 'second', 'red', 'grey'] as const   // (UAT round 2026-11-01, wave A — answer 5) + the Second accent
 const NAME_TAGS = /^(b|strong|i|em|u|s|strike|br|span)$/i
 /** A sanitised name body narrowed to the marks a name keeps: blocks become line breaks, lists / links / pictures their words, a span keeps its
     kit key only. Null when it says no more than its plain words. */

@@ -11,7 +11,9 @@ import { leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { assignableIds } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
-import { DISTRICTS, PROPERTY_TYPES, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { DISTRICTS, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { fetchPropertyTypes } from '@/lib/settings/queries'
 import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
 import { EMAIL_RE } from '@/lib/forms'
 import { parseSplitRows } from '@/lib/quotes/payments'
@@ -143,7 +145,7 @@ export async function createDirectProject(input: NewProjectInput): Promise<{ id:
   if (!client) return { error: 'Enter the client’s name' }
   if (!isSgPhone(phone)) return { error: 'Enter a valid 8-digit Singapore number' }
   if (email && !EMAIL_RE.test(email)) return { error: 'Enter a valid email address' }
-  if (!(PROPERTY_TYPES as readonly string[]).includes(input.propertyType)) return { error: 'Choose the property type' }
+  if (!isKnownPropertyType((await fetchPropertyTypes()).types, input.propertyType)) return { error: 'Choose the property type' }   // (UAT round 2026-11-02, row 655) the studio's own list
   if (!(PROJECT_TYPES as readonly string[]).includes(input.projectType)) return { error: 'Choose the project type' }
   const value = Math.round(Number(input.value.replace(/,/g, '')) * 100)
   if (!Number.isFinite(value) || value <= 0) return { error: 'Enter the agreed value' }
@@ -553,9 +555,9 @@ export async function editProjectDetails(projectId: string, input: ProjectDetail
     if (!name) return { error: 'Enter the client’s name' }
     if (!isSgPhone(phone)) return { error: 'Enter a valid 8-digit Singapore number' }
     if (email && !EMAIL_RE.test(email)) return { error: 'Enter a valid email address' }
-    if (!(PROPERTY_TYPES as readonly string[]).includes(c.propertyType)) return { error: 'Choose the property type' }
+    if (!isKnownPropertyType((await fetchPropertyTypes()).types, c.propertyType, lead.propertyType)) return { error: 'Choose the property type' }   // (row 655) the studio's own list, the lead's own kept
     cols = { name, phone, email: email || null, propertyType: c.propertyType, propertyAddress: (c.propertyAddress ?? '').trim().slice(0, 200) || null,
-      area: (DISTRICTS as readonly string[]).includes(c.district) ? c.district : null, areaSqft: cleanArea(c.areaSqft), style: cleanStyle(c.style) }
+      area: (DISTRICTS as readonly string[]).includes(c.district) ? c.district : null, areaSqft: lead.areaRooms > 0 ? lead.areaSqft : cleanArea(c.areaSqft), style: cleanStyle(c.style) }   // (UAT round 2026-11-01, wave B — item 2) the rooms' floor total stays
   }
   const was = lead as unknown as Record<string, unknown>
   const clientFields = cols ? Object.keys(CLIENT_LABELS).filter((k) => k in cols! && String(was[k] ?? '') !== String((cols as Record<string, unknown>)[k] ?? ''))

@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Chips, type ChipOption } from '@/components/om/chips'
 import { DatePicker } from '@/components/om/date-picker'
+import { heldMoment } from '@/components/om/date-field'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
@@ -85,8 +86,9 @@ export function WhenRow({ value, onChange, now, openedAt, error, label = 'When' 
         <span className={styles.whenValue}>{text}</span>
       </span>
       {ro ? null : <button type="button" className={styles.link} onClick={() => setOpen(true)} aria-label={`Change when — ${text}`} data-testid="log-when-change">Change</button>}
+      {/* (UAT round 2026-11-02, rows 390 · 433 · 442) the day was capped at today; the time is too — a time picked past now is now */}
       <DatePicker open={open} anchorRef={anchor} value={d} today={today} max={today} label="When it was" withTime defaultNow
-                  onSelect={(x) => onChange(formatInputDateTime(x))} onClose={() => setOpen(false)} />
+                  onSelect={(x) => onChange(formatInputDateTime(heldMoment(x, null, 'now')))} onClose={() => setOpen(false)} />
       {error ? <span className={styles.error} role="alert">{error}</span> : null}
     </div>
   )

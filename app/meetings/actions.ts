@@ -14,9 +14,11 @@ import { logLeadEvent, diffFields } from '@/lib/leads/events'
 import { notify } from '@/lib/notifications/emit'
 import { spendCredits, refundCredits, currentSubscription } from '@/lib/credits/ledger'
 import { trustedRole } from '@/lib/credits/policy'
-import { isWizardPayload } from '@/lib/leads/stage-data'
+import { isWizardPayload, LOG_CLOCK_GRACE_MS } from '@/lib/leads/stage-data'   // (UAT 2026-11-02, row 390) the grace for a clock that runs ahead
 import { formatInputDateTime, titleCaseName } from '@/lib/format'
-import { KEY_COLLECTION_OPTIONS, PROPERTY_TYPES, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { KEY_COLLECTION_OPTIONS, STYLE_OPTIONS } from '@/lib/leads/enums'
+import { placeOnList } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { fetchPropertyTypes } from '@/lib/settings/queries'
 import { fetchBrand } from '@/lib/templates/queries'
 import { siteConfig } from '@/lib/config'
 import { deliver } from '@/lib/notifications/delivery'
@@ -136,6 +138,7 @@ export async function updateMeetingPlan(id: string, o: Omit<PlanInput, 'leadId'>
   if (m.status === 'cancelled') return { error: 'This meeting is cancelled — plan it again first' }
   const plan = planOf({ ...o, leadId: m.leadId })
   if ('error' in plan) return plan
+  if (m.status === 'held' && plan.startsAt.getTime() > Date.now() + LOG_CLOCK_GRACE_MS) return { error: 'A held meeting can’t be in the future — choose when it happened' }   // (UAT round 2026-11-02, row 390) its Met log's When too
   const people = await teamIds(o.memberIds)
   const memberIds = people.length ? people : idsOf(m.memberIds)
   const lead = await leadOf(m.leadId)
@@ -462,6 +465,7 @@ export async function writeUpMeeting(o: { leadId: string; meetingId?: string | n
   if (!isWhere(o.whereKind)) return { error: 'Pick where it was' }
   const at = Number(o.startsAt)
   if (!Number.isFinite(at) || at <= 0) return { error: 'Pick when it was' }
+  if (at > Date.now() + LOG_CLOCK_GRACE_MS) return { error: 'When can’t be in the future — choose when it happened' }   // (UAT round 2026-11-02, row 390) a meeting written up already happened
   if (o.recording && !o.consent) return { error: `Tick “${RECORDING_CONSENT}” first` }
   let recordingFileId: string | null = null
   if (o.recording) {
@@ -533,8 +537,8 @@ export async function saveBriefToLead(id: string, o: { fields: BriefFields; foll
   if (!lead) return { error: 'This lead is gone' }
   const f = o?.fields ?? {}
   const cols: Record<string, unknown> = {}
-  if (typeof f.propertyType === 'string' && PROPERTY_TYPES.includes(f.propertyType)) cols.propertyType = f.propertyType
-  if (Number.isFinite(f.areaSqft) && f.areaSqft! >= 100 && f.areaSqft! <= 50_000) cols.areaSqft = Math.round(f.areaSqft!)
+  { const pt = typeof f.propertyType === 'string' ? placeOnList((await fetchPropertyTypes()).types, f.propertyType) : null; if (pt) cols.propertyType = pt }   // (UAT round 2026-11-02, row 655) the words' type on the studio's own list
+  if (Number.isFinite(f.areaSqft) && f.areaSqft! >= 100 && f.areaSqft! <= 50_000 && !(lead.areaRooms > 0)) cols.areaSqft = Math.round(f.areaSqft!)   // (UAT round 2026-11-01, wave B — item 2) a home with rooms keeps their total
   if (Number.isFinite(f.budgetMinor) && f.budgetMinor! > 0 && f.budgetMinor! <= 1_000_000_000) cols.budgetMinor = Math.round(f.budgetMinor!)
   if (typeof f.style === 'string' && (STYLE_OPTIONS as readonly string[]).includes(f.style)) cols.style = f.style
   if (typeof f.keyCollection === 'string' && (KEY_COLLECTION_OPTIONS as readonly string[]).includes(f.keyCollection)) cols.keyCollection = f.keyCollection

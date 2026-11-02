@@ -16,11 +16,30 @@ import { quoteStatuses, type QuoteStatus } from '@/lib/leads/quote-filters'
 import type { QuoteApproval } from '@/lib/settings/types'
 import type { Readiness, ReadinessIssue } from '@/lib/templates/readiness'
 import { useContractFromQuote } from './contract-from-quote'
+import { ApprovalDialog } from './approval-checks'   // (UAT round 2026-11-01, item 7)
+import type { ApprovalChoice, ApprovalRoute } from '@/lib/quotes/approval-route'
+import type { SendCheck, SendChecks } from '@/lib/quotes/send-checks'
 import { DEFAULT_FOLLOW_UP, FollowUpChip, followUpDate } from './follow-up-chip'
 import type { SendKind, SendMode } from './send-button'
 
 /** What a send changed, for the host to hold: the status, when, and the stamps its banners read. */
-export type SendChange = { status: QuoteStatus; updatedAt: number; sentAt?: number | null; clientSentAt?: number | null; submittedAt?: number | null }
+export type SendChange = { status: QuoteStatus; updatedAt: number; sentAt?: number | null; clientSentAt?: number | null; submittedAt?: number | null
+  /** (UAT round 2026-11-01, item 7) who it went to for approval (null = the studio's approvers), the sender's note, and a self-approval alone on the lead */
+  approval?: { approverId: string | null; note: string | null; alone: boolean } }
+
+/** (item 7) What Send for approval needs to ask: who approves it, by the studio's rule and the lead's members, and the checks. */
+export type ApprovalAsk = {
+  route: ApprovalRoute
+  /** "Dane or Hui Min" */
+  studioNames: string
+  /** "Harpreet Kaur’s lead" */
+  where: string
+  /** a variation order's members are its project's */
+  place: 'lead' | 'project'
+  checks: SendChecks
+  /** Show lines — the Items table shows only a check's lines */
+  onShowLines: (c: SendCheck) => void
+}
 
 /**
  * (UX audit Q1 · Q2 · Q11) The quote's Send — every path in one place, for the editor's header and Preview's bar alike: the readiness check
@@ -47,6 +66,9 @@ export function useQuoteSend(o: {
   variation?: { change: string } | null
   /** (S44F — NB-02 (b)) On a revision: what changed since the last version, in the client's words — the confirmation's message carries it. */
   changes?: string | null
+  /** (UAT round 2026-11-01, item 7) Send for approval opens its dialog — who approves it, the checks, a note — when given; the checks also join the
+      client send's "Before it goes" while the quote goes out without an approver's OK */
+  approvalAsk?: ApprovalAsk | null
 }): { kind: SendKind; canSend: boolean; hint: string; send: (mode: SendMode) => void; openContract: () => void; dialogs: ReactNode } {
   const { quote, status } = o
   const router = useRouter()
@@ -55,6 +77,8 @@ export function useQuoteSend(o: {
   const contract = useContractFromQuote(o.contractFrom)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [followUp, setFollowUp] = useState(DEFAULT_FOLLOW_UP)
+  const [askOpen, setAskOpen] = useState(false)   // (item 7) Send for approval's dialog
+  const [askBusy, setAskBusy] = useState(false)
 
   const steps = quoteStatuses(o.approval)
   const nextStep: QuoteStatus | null = status === 'Draft' ? (steps[1] ?? null) : status === 'Approved' ? 'Sent to Client' : null
@@ -86,12 +110,30 @@ export function useQuoteSend(o: {
     if (mode === 'confirmation') { void flush(); setFollowUp(DEFAULT_FOLLOW_UP); setConfirmOpen(true); return }
     if (mode === 'other') { markSent(); return }   /* (the restore 2026-10-31, R-192) one press again — the calm UI build's 4-22 had asked first */
     if (!nextStep) return
+    /* (UAT round 2026-11-01, item 7) Send for approval asks who approves it and shows the checks first */
+    if (nextStep === 'Sent for Approval' && kind === 'approval' && o.approvalAsk) { void flush(); setAskOpen(true); return }
     void run(`send the ${noun}`, async () => {
       await flush()
       const r = await orThrow(sendQuote(quote.id))   // (S44Z) a refusal into run()'s own failure line
       o.onChange({ status: r.status, updatedAt: r.updatedAt, sentAt: r.sentAt, ...(r.status === 'Sent for Approval' ? { submittedAt: r.updatedAt } : {}), ...(r.status === 'Sent to Client' ? { clientSentAt: r.updatedAt } : {}) })
       snackbar(r.status === 'Sent for Approval' ? { message: `${Noun} ${quote.number} sent for approval — the approvers are told` } : { message: `${Noun} ${quote.number} marked “${quoteStatusLabel(r.status)}”`, ...moveAction(r.moveTo) })
     }, undefined, { guard: 'send' })
+  }
+  /* (UAT round 2026-11-01, item 7) The dialog's Send for approval: to the member named, to the studio's approvers, or — alone on the lead —
+     approved by the sender, on the record as theirs and alone. The words name who it went to. */
+  const sendForApproval = (choice: ApprovalChoice, note: string) => {
+    const ask = o.approvalAsk
+    setAskBusy(true)
+    void run(`send the ${noun} for approval`, async () => {
+      await flush()
+      const r = await sendQuote(quote.id, { choice, note })
+      if ('error' in r) return r
+      setAskOpen(false)
+      const approver = r.approver ?? null
+      o.onChange({ status: r.status, updatedAt: r.updatedAt, sentAt: r.sentAt, submittedAt: r.updatedAt, approval: { approverId: approver?.id ?? null, note: approver?.alone ? null : note || null, alone: !!approver?.alone } })
+      snackbar({ message: approver?.alone ? `${Noun} ${quote.number} approved by you, alone on the ${ask?.place ?? 'lead'} — send it to the client when you’re ready`
+        : approver?.name ? `${Noun} ${quote.number} sent to ${approver.name} for approval` : `${Noun} ${quote.number} sent for approval — the approvers are told` })
+    }, undefined, { guard: 'send' }).finally(() => setAskBusy(false))
   }
   /* (Q2) "Mark as sent" — the old Mark as sent, then "Sent it another way": the client has it, the record says so; nothing goes out.
      (The restore 2026-10-31, R-192 · R-193 — the calm UI build's 4-22 had asked first and kept Undo in place of the move) one press, and the
@@ -132,7 +174,9 @@ export function useQuoteSend(o: {
     }, undefined, { guard: 'send' })
   }
 
-  const notes = (o.readiness?.issues ?? []).filter((i) => !i.blocking).map((i) => i.label)
+  const notes = [...(o.readiness?.issues ?? []).filter((i) => !i.blocking).map((i) => i.label),
+    /* (UAT round 2026-11-01, item 7 — Q-B5c "system verification") a Draft that goes to the client with no approver in between: the checks, here */
+    ...(status === 'Draft' && o.approvalAsk ? o.approvalAsk.checks.checks.filter((c) => c.tone !== 'ok').map((c) => c.title) : [])]
   const dialogs = (
     <>
       {/* (REG-587) Send for confirmation: the contract's send dialog with the quote's words — name, number, the WhatsApp draft, the confirmation link. */}
@@ -143,6 +187,8 @@ export function useQuoteSend(o: {
                           extra={<FollowUpChip days={followUp} onChange={setFollowUp} noun={noun} />}
                           onSend={sendForConfirmation} onCopy={onCopy} />
       {contract.dialog}
+      {o.approvalAsk ? <ApprovalDialog open={askOpen} onClose={() => setAskOpen(false)} route={o.approvalAsk.route} studioNames={o.approvalAsk.studioNames} where={o.approvalAsk.where} place={o.approvalAsk.place}
+                                        checks={o.approvalAsk.checks} busy={askBusy} onShowLines={o.approvalAsk.onShowLines} onSend={sendForApproval} /> : null}
     </>
   )
   return { kind, canSend: kind !== 'done', hint: o.variation && status === 'Confirmed' ? 'Approved by the client — the contract value has moved' : `${Noun} is “${quoteStatusLabel(status)}”`, send, openContract, dialogs }

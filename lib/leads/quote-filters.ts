@@ -1,7 +1,9 @@
 import type { Quote } from '@/lib/db/schema'
 import { displayDate, displayDateLong, money, parseInputDate, startOfDay } from '@/lib/format'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { filterByQuery } from '@/lib/search'
 import type { QuoteApproval } from '@/lib/settings/types'   // types only — safe to import from a client component
+import { waitsOn, type ApprovalViewer } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7) pure, client-safe
 
 /* Lead Details › Quotes (910-36240) — pure model shared by the table, the status menu and the Filters modal. */
 
@@ -76,7 +78,9 @@ export const activeQuoteFilterCount = (f: QuoteFilters) => Object.values(activeQ
 /* ── (UX audit Q4 · Q5) What needs the studio today: the to-do chips over the Quotes lists ── */
 
 /** A Quotes row: the quote, and — worked out by the loaders — the day it went to the client (the "Sent to client" column). */
-export type QuoteListRow = Quote & { sentToClientAt?: Date | null }
+export type QuoteListRow = Quote & { sentToClientAt?: Date | null
+  /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it went out */
+  linkClosed?: { number: string; word: 'confirmed' | 'signed' } | null }
 /**
  * (Q5) The day the quote went to the client: `client_sent_at` (REG-624), else — a quote the client confirmed or signed before that stamp
  * existed — its first send; a loader may know more (an Approved quote its lead's Quote Sent step sent, lib/leads/quotes.ts).
@@ -86,7 +90,8 @@ export function sentToClientOf(q: Pick<QuoteListRow, 'status' | 'sentAt' | 'clie
   return q.clientSentAt ?? (q.status === 'Confirmed' || q.status === 'Signed' ? q.sentAt : null)
 }
 /** (Q5) Out with the client and not yet answered: it went to them, and it is neither confirmed nor signed. */
-export const waitingOnClient = (q: QuoteListRow) => (q.status === 'Sent to Client' || q.status === 'Approved') && !!sentToClientOf(q)
+/* (UAT round 2026-11-01, rows 514 · 515) a quote whose link another quote closed waits on nobody — the studio sends it again, or lets it rest */
+export const waitingOnClient = (q: QuoteListRow) => (q.status === 'Sent to Client' || q.status === 'Approved') && !!sentToClientOf(q) && !q.linkClosed
 const DAY = 86_400_000
 /** (Q5) Its Valid until falls today or in the six days after. */
 export const validThisWeek = (q: Pick<Quote, 'validUntil'>, now: number) => { if (!q.validUntil) return false; const t = q.validUntil.getTime(), today = startOfDay(new Date(now)); return t >= today && t < today + 7 * DAY }
@@ -98,24 +103,30 @@ export const expiringThisWeek = (q: QuoteListRow, now: number) => q.status !== '
 export const clientValidityPassed = (q: QuoteListRow, now: number) => waitingOnClient(q) && validPassed(q, now)
 
 /** (Q4 · Q5) The to-do chips: each narrows the list to what waits on it; a second press lets go (REG-666). */
-export type QuoteQuick = '' | 'approval' | 'waiting' | 'expiring'
+export type QuoteQuick = '' | 'approval' | 'waiting' | 'expiring' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export const QUOTE_TODOS: { key: Exclude<QuoteQuick, ''>; label: (n: number) => string; icon: string; approversOnly?: boolean }[] = [
   { key: 'approval', label: (n) => `Waiting for my approval · ${n}`, icon: 'approval', approversOnly: true },
   { key: 'waiting', label: (n) => `With client · ${n}`, icon: 'hourglass_top' },   // (the calm UI build 2026-10-27 — 4-04) the status's own words
   { key: 'expiring', label: (n) => `Expiring this week · ${n}`, icon: 'event' },
+  { key: 'countersign', label: (n) => `To countersign · ${n}`, icon: 'signature' },   // (UAT round 2026-11-01, rows 621 · 623) the client signed first
 ]
-/** (Q4 · Q5) How many wait on each to-do — the approvals only for a member who approves, while the studio asks for approval. */
-export function quoteTodoCounts(quotes: QuoteListRow[], now: number, approves: boolean): Record<Exclude<QuoteQuick, ''>, number> {
+/** (Q4 · Q5) How many wait on each to-do — the approvals only for a member who approves, while the studio asks for approval. (UAT round
+    2026-11-01, item 7) `approves` may be the viewer — then the approvals are what waits on them (`waitsOn`): a quote sent to a member counts
+    for that member alone; `true` keeps the old reading, every quote waiting for approval; `false`, none. */
+export function quoteTodoCounts(quotes: QuoteListRow[], now: number, approves: boolean | ApprovalViewer): Record<Exclude<QuoteQuick, ''>, number> {
   return {
-    approval: approves ? quotes.filter((q) => q.status === 'Sent for Approval').length : 0,
+    approval: approves === false ? 0 : quotes.filter((q) => (approves === true ? q.status === 'Sent for Approval' : waitsOn(approves, q))).length,
     waiting: quotes.filter(waitingOnClient).length,
     expiring: quotes.filter((q) => expiringThisWeek(q, now)).length,
+    countersign: quotes.filter(awaitsCountersign).length,   // (rows 621 · 623)
   }
 }
-export function quickMatch(q: QuoteListRow, quick: QuoteQuick, now: number): boolean {
-  if (quick === 'approval') return q.status === 'Sent for Approval'
+/** (item 7) `viewer` — the chip lists what its count counts: the quotes waiting on this viewer. */
+export function quickMatch(q: QuoteListRow, quick: QuoteQuick, now: number, viewer?: ApprovalViewer | null): boolean {
+  if (quick === 'approval') return viewer ? waitsOn(viewer, q) : q.status === 'Sent for Approval'
   if (quick === 'waiting') return waitingOnClient(q)
   if (quick === 'expiring') return expiringThisWeek(q, now)
+  if (quick === 'countersign') return awaitsCountersign(q)   // (rows 621 · 623)
   return true
 }
 

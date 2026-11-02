@@ -71,7 +71,7 @@ export function clientColumnsOf(design: TemplateDesign): Set<string> {
   const items = design.blocks.find((b): b is ItemsBlock => b.kind === 'items')
   const on = new Set((items?.columns ?? []).filter((c) => c.on).map((c) => c.key))
   const out = new Set<string>()
-  if (on.has('qty') || on.has('qtyUnit')) out.add('qty')
+  if (on.has('qty') || on.has('qtyUnit')) { out.add('qty'); out.add('clientQty') }   // (UAT round 2026-11-01 — item 6a) Client qty prints in the quantity's place
   if (on.has('unit') || on.has('qtyUnit')) out.add('unit')
   if (on.has('unitPrice')) out.add('unitPrice')
   if (on.has('discount')) out.add('discount')

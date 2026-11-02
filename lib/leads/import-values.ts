@@ -8,6 +8,7 @@
  * does not land exactly as typed is reported as a change — shown in Review, counted at the end, noted on the import's history.
  */
 import { ALL_STAGES, DISTRICTS, PROPERTY_TYPES } from '@/lib/leads/enums'
+import { othersOf, placeOnList, type PropertyTypeEntry } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import type { ImportField } from '@/lib/leads/import-fields'
 
 /** A cell that won't land as typed: what the file said and what the lead gets ('' = left blank). */
@@ -57,9 +58,19 @@ const numberWords: Record<string, string> = { one: '1', two: '2', three: '3', fo
  * "Condo 3br" · "3 bedroom condo" → Condo 3-bedder; "EC" → Executive Condo; "Semi-D" · "Terrace" · "Bungalow" → Landed — …;
  * "Office" · "Shophouse" → Commercial — …. Null when it can't be told ("Landed" alone: which landed?) — the lead gets Others.
  */
-export function readPropertyType(raw: string): string | null {
+export function readPropertyType(raw: string, /** (UAT round 2026-11-02, row 655) the studio's own list — its names first, then the house rules placed on it */ types?: readonly PropertyTypeEntry[] | null): string | null {
   const s = raw.trim()
   if (!s) return null
+  if (types) {
+    const own = types.find((t) => norm(t.name) === norm(s))
+    if (own) return own.name
+    const house = readHouseType(s)
+    return house ? placeOnList(types, house) : null
+  }
+  return readHouseType(s)
+}
+/** The house rules alone — the mock's list, as a sheet or a message names it. */
+function readHouseType(s: string): string | null {
   const exact = PROPERTY_TYPES.find((t) => norm(t) === norm(s))
   if (exact) return exact
   let low = ` ${s.toLowerCase().replace(/[-_/,.()]/g, ' ').replace(/\s+/g, ' ')} `
@@ -189,7 +200,7 @@ const amountText = (n: number) => n.toLocaleString('en-SG')
  * d/m/yyyy), and each cell that won't land as typed. `batchSource` (step 2's "one lead source for the whole file") gives every row that
  * source; it is the reader's own choice, so it is not a change.
  */
-export function readImportRecord(rec: Record<string, string>, sources: readonly string[], batchSource?: string | null): { record: Record<string, string>; changes: ImportChange[] } {
+export function readImportRecord(rec: Record<string, string>, sources: readonly string[], batchSource?: string | null, /** (row 655) the studio's property types */ types?: readonly PropertyTypeEntry[] | null): { record: Record<string, string>; changes: ImportChange[] } {
   const out: Record<string, string> = { ...rec }
   const changes: ImportChange[] = []
   const note = (field: ImportField, typed: string, landed: string) => changes.push({ field, typed, landed })
@@ -202,9 +213,10 @@ export function readImportRecord(rec: Record<string, string>, sources: readonly 
   }
   if ('Property Type' in rec) {
     const typed = (rec['Property Type'] ?? '').trim()
-    const hit = readPropertyType(typed)
-    out['Property Type'] = hit ?? (typed ? 'Others' : '')
-    if (typed && norm(hit ?? 'Others') !== norm(typed)) note('Property Type', typed, hit ?? 'Others')
+    const hit = readPropertyType(typed, types)
+    const others = (types ? othersOf(types) : null) ?? 'Others'   // (row 655) the studio's catch-all, if it renamed Others
+    out['Property Type'] = hit ?? (typed ? others : '')
+    if (typed && norm(hit ?? others) !== norm(typed)) note('Property Type', typed, hit ?? others)
   }
   if (batchSource) out['Lead Source'] = batchSource
   else if ('Lead Source' in rec) {

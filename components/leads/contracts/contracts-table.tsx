@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ds'   // (the restore 2026-10-31, R-220) the row's hover View
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
@@ -46,7 +47,7 @@ export type ContractsTableProps = {
   /** (REG-534) Tools › Contracts: the lead each row belongs to, as a link to its Contracts tab. */
   leadOf?: (contract: Contract) => { name: string; href: string } | null
   /** (Contracts on the move, C4 — P-07) The quote a contract signs — its number and amount for the phone card's first and second lines. */
-  quoteOf?: (contract: Contract) => { number: string; amountMinor: number } | null
+  quoteOf?: (contract: Contract) => { number: string; amountMinor: number; /** (UAT round 2026-11-01, rows 514 · 515) its signing link is closed */ closed?: { number: string; word: string } | null } | null
   columns: readonly TableColumn[]
   /** A head dropped in a new place — the visible keys in their new order (useTableColumns.reorder). */
   onReorder: (keys: string[]) => void
@@ -177,7 +178,7 @@ function ContractRowView({
   contract: Contract
   lead: { name: string; href: string } | null
   showLead: boolean
-  quote: { number: string; amountMinor: number } | null
+  quote: { number: string; amountMinor: number; closed?: { number: string; word: string } | null } | null
   /** (P-07) ≤767: the row is a card — the whole card a press, the ⋮ the phone's rows. */
   phone: boolean
   /** A finger drives the table (a phone or a touch tablet): Open leads the row's menu, since the title is the only other way in; PDF and Print are one Share PDF (A-13). */
@@ -201,7 +202,11 @@ function ContractRowView({
   now?: number
 }) {
   /* (UX audit C5) how long it has waited, and whether the client opened it */
-  const waiting = contract.status === 'Sent to Client' && now ? awaitingLine(contract, now) : null
+  /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since the one it signs went out: its link is closed —
+     said where the waiting line is, and the reminder offers to send it again (a send opens it) */
+  const closedBy = contract.status === 'Sent to Client' ? quote?.closed ?? null : null
+  const waiting = closedBy ? { short: 'Link closed', full: `Link closed — ${closedBy.number} was ${closedBy.word}`, expired: true } : contract.status === 'Sent to Client' && now ? awaitingLine(contract, now)
+    : awaitsCountersign(contract) ? { short: 'To countersign', full: 'To countersign — the client signed first', expired: false } : null   // (UAT round 2026-11-01, rows 621 · 623; invented copy)
   const pick = (action: ContractRowAction) => () => { onMenuClose(); onRowMenu(contract, action) }
   const noDelete = deleteBlock?.(contract) ?? null
   const pickStatus = (status: ContractStatus) => () => { onStatusClose(); onStatus(contract, status) }

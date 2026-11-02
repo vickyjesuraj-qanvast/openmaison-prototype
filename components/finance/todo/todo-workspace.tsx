@@ -43,6 +43,7 @@ import money from '@/components/projects/money/money.module.css'
 import plan from '@/components/company/plan/plan.module.css'
 import fin from '../finance.module.css'
 import t from './todo.module.css'
+import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 
 /**
  * (simplify S-10 · Q-07 · S-14, his "build everything" 2026-10-09 — F1 §6.3, the report's concept screen 07) Company › Finance › **To do**, where
@@ -109,6 +110,7 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
   const s = f.summary
   const runs = f.viewer.runs
   const router = useRouter()
+  useRefreshOnReturn()   // (UAT round 2026-11-02, row 631) what other members did shows when you come back
   const phone = useSheetLayout()
   const { run } = useRun()
   const snackbar = useSnackbar()

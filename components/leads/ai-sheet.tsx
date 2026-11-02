@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Icon } from '@/components/om/icon'
 import { duration, spring } from '@/lib/motion'
 import { Sheet, useSheetLayout } from '@/components/om/sheet'
+import { useSnackbar } from '@/components/om/snackbar'
 import { useResetPrototype } from '@/components/maison-ai/reset-prototype'
+import { useMediaQuery } from '@/lib/breakpoint'
+import { FAB_MOVES, setFabHidden, useFabHidden, useFabMounted, useSheetOpenMark } from '@/lib/maison-ai'
 import styles from './ai-sheet.module.css'
 
 /**
@@ -81,6 +84,50 @@ export function AiSheet({
     return () => { document.removeEventListener('keydown', onKey); clearTimeout(t); document.removeEventListener('pointerdown', onDown, true) }
   }, [open, onClose, confirmReset, anchorRef, phone])
 
+  /* (Projects on the move 2026-11-02, P-01 — row 628) under a finger, while there is a button on the page, the foot offers to hide it for this
+     session — the house snackbar's Undo puts it back — and, while hidden, to show it again (opened meanwhile from More › Maison AI or search).
+     The desk keeps its corner and its foot as it was. */
+  useSheetOpenMark(open)
+  const snackbar = useSnackbar()
+  const moves = useMediaQuery(FAB_MOVES)
+  const fabHere = useFabMounted()
+  const hidden = useFabHidden()
+  const hideRow = moves && fabHere ? (
+    hidden ? (
+      <button type="button" className={styles.reset} onClick={() => { setFabHidden(false); onClose() }} data-testid="maison-fab-show">
+        <Icon name="visibility" size={18} />
+        Show the button
+      </button>
+    ) : (
+      <button type="button" className={styles.reset} onClick={() => {
+        setFabHidden(true); onClose()
+        snackbar({ key: 'maison-fab-hidden', message: 'Maison AI button hidden', actionLabel: 'Undo', onAction: () => setFabHidden(false) })
+      }} data-testid="maison-fab-hide">
+        <Icon name="visibility_off" size={18} />
+        Hide this button
+      </button>
+    )
+  ) : null
+  /* (P-01) a tablet's card opens beside the button wherever the member put it — its edge, above it (below it when it was dropped near the
+     top). The button at its mock corner leaves the card where the stylesheet puts it. */
+  useLayoutEffect(() => {
+    const card = ref.current
+    if (!open || phone || !card) return
+    const fab = document.querySelector<HTMLElement>('[data-maison-fab]')
+    const left = fab?.getAttribute('data-side') === 'left', lifted = !!fab?.hasAttribute('data-lifted')
+    if (!fab || !fab.offsetWidth || (!left && !lifted)) return
+    const cs = getComputedStyle(fab)
+    const fx = parseFloat(cs.left), fy = parseFloat(cs.top), fh = fab.offsetHeight
+    if (left && Number.isFinite(fx)) { card.style.left = `${fx}px`; card.style.right = 'auto' }
+    let below = false
+    if (lifted && Number.isFinite(fy)) {
+      below = fy < 320
+      if (below) { card.style.top = `${fy + fh + 12}px`; card.style.bottom = 'auto'; card.style.maxHeight = `${Math.max(160, window.innerHeight - fy - fh - 36)}px` }
+      else { card.style.bottom = `${window.innerHeight - fy + 12}px`; card.style.maxHeight = `${fy - 36}px` }
+    }
+    card.style.transformOrigin = `${below ? 'top' : 'bottom'} ${left ? 'left' : 'right'}`
+  }, [open, phone])
+
   const resetRow = (
     <button type="button" className={styles.reset} onClick={askReset}>
       <Icon name="restart_alt" size={18} />
@@ -91,7 +138,7 @@ export function AiSheet({
   if (phone) {
     return (
       <>
-        <Sheet open={open} onClose={onClose} title="Maison AI" label="Maison AI suggestions" footer={resetRow}>
+        <Sheet open={open} onClose={onClose} title="Maison AI" label="Maison AI suggestions" footer={hideRow ? <>{hideRow}{resetRow}</> : resetRow}>
           <div className={styles.sheetMiddle} data-testid="maison-sheet">
             {ask}
             {panel ? panel : suggestions.length > 0 ? <div className={styles.body}>
@@ -144,7 +191,7 @@ export function AiSheet({
           </div> : null}
           {panel ? null : recent}
           </div>
-          <div className={styles.foot}>{resetRow}</div>
+          <div className={styles.foot}>{hideRow}{resetRow}</div>
         </motion.div>
       ) : null}
       {confirm}

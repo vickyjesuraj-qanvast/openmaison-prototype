@@ -3,7 +3,7 @@ import { fetchCustomFields } from '@/lib/company/custom-fields'
 import { db } from '@/lib/db'
 import { members, quotes } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'
-import { fetchCostVisibility, fetchLeadStageRules } from '@/lib/settings/queries'   // (pending modules S05) · (pending modules S41b-1) Who sees costs and margins
+import { fetchCostVisibility, fetchLeadStageRules, fetchPropertyTypes, fetchPropertyTypeUsage } from '@/lib/settings/queries'   // (pending modules S05) · (pending modules S41b-1) Who sees costs and margins
 import { fetchLeadReasons, fetchLeadSources, fetchLeadVisibility, fetchNewQuoteDefaults, fetchNumbering, fetchStudio, fetchQuoteApproval, fetchQuoteRules, fetchStageMovement, fetchTemplateApproval, fetchTradeNotes, fetchTrades, fetchUnits } from '@/lib/settings/queries'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { leads, stageLogs } from '@/lib/db/schema'
@@ -42,7 +42,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [stageMovement, quoteApproval, templateApproval, numbering, trades, sp, rules, team, leadSources, counts, leadVisibility, studio, notificationRules, messageTemplates, brand, numbers] = await Promise.all([
     fetchStageMovement(), fetchQuoteApproval(), fetchTemplateApproval(), fetchNumbering(), fetchTrades(), searchParams,
     fetchQuoteRules(), db.select({ id: members.id, name: members.name, role: members.role, color: members.color, managerId: members.managerId, isActive: members.isActive }).from(members).then(withYou),   // (pending modules S43A) "you" = this browser's member
-    fetchLeadSources(), db.select({ id: leads.id, source: leads.source, stage: leads.stage }).from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false))),   /* (REG-599) · (S42 B-04) counted below for the viewer */
+    fetchLeadSources(), db.select({ id: leads.id, source: leads.source, stage: leads.stage, propertyType: leads.propertyType }).from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false))),   /* (REG-599) · (S42 B-04) counted below for the viewer · (row 655) and each type's */
     fetchLeadVisibility(),   /* (REG-601) */
     fetchStudio(),   /* (one-home N-03) Lead capture and its arrivals are read by Company › Integrations alone */
     fetchNotificationRules(), fetchMessageTemplates(),   /* (REG-604) */
@@ -60,6 +60,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ])
   const units = await fetchUnits()   /* (S44I — M9) Settings › Quotes & pricing › Units */
   const projectUpdateReview = await fetchUpdateReview()   /* (REG-949) Settings › Projects › Updates */
+  /* (UAT round 2026-11-01 — item 6b) each trade's default markup — for a member who sees costs (a default % beside a price gives a cost away) */
+  const tradeMarkups = (await import('@/lib/settings/cost-visibility')).seesCost(viewer) ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : undefined
   const projectUpdateReviewers = await fetchUpdateReviewers()   /* (gaps build D, item 10) — (one-home N-07) CaseTrust is read on Company › Profile, not here */
   const [invoiceRules, invoiceNumbering, invoiceNumbers] = await Promise.all([fetchInvoiceRules(), fetchInvoiceNumbering(), fetchInvoiceNumbers()])   /* (Projects round 5) Settings › Projects › Invoices */
   const [invoicePaper, entityNumbering] = await Promise.all([fetchInvoicePaper(), fetchEntityNumbering()])   /* (gaps build B, items 12 · 14) */
@@ -78,6 +80,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const seen = counts.filter((l) => sees(l.id))
   const stageRows = Object.entries(tally(seen.map((l) => l.stage))).map(([stage, n]) => ({ stage, n }))
   const sourceRows = Object.entries(tally(seen.map((l) => l.source))).map(([source, n]) => ({ source, n }))
+  /* (UAT round 2026-11-02, row 655) Property types: the list, each type's live leads as the viewer sees them, and what carries each (every record) */
+  const [typeList, typeUsed] = await Promise.all([fetchPropertyTypes(), fetchPropertyTypeUsage()])
+  const propertyTypes = { types: typeList.types, managed: typeList.managed, counts: tally(seen.map((l) => l.propertyType)), used: typeUsed }
   const reasonCounts = { lost: tally(reasonRows.filter((r) => r.toStage === 'Lost' && sees(r.leadId)).map((r) => r.reason)), hold: tally(reasonRows.filter((r) => r.toStage !== 'Lost' && sees(r.leadId)).map((r) => r.reason)) }
   const me = team.find((m) => m.isYou)
   /* (pending modules S08) Settings › Studio opens on Set up your studio while it shows for this Owner or Admin; ⌘K's "Set up your studio"
@@ -88,10 +93,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const setup = openModule === 'studio' ? await fetchStudioSetup({ asked: sp.setup === '1' }) : null
   const meetings = openModule === 'meetings' ? await readMeetingsSettings() : null   /* (pending modules S23) read only when the module is open */
   /* (one-home N-06) Settings › Studio no longer lists the issuing entities — Company › Profile holds them. */
-  return <SettingsView stageMovement={stageMovement} quoteApproval={quoteApproval} templateApproval={templateApproval} numbering={numbering} trades={trades.trades} tradesManaged={trades.managed} units={units.units} unitsManaged={units.managed} tradeNotes={tradeNotes} meName={me?.name ?? ''}
+  return <SettingsView stageMovement={stageMovement} quoteApproval={quoteApproval} templateApproval={templateApproval} numbering={numbering} trades={trades.trades} tradesManaged={trades.managed} units={units.units} unitsManaged={units.managed} tradeNotes={tradeNotes} tradeMarkups={tradeMarkups} meName={me?.name ?? ''}
                        section={openModule} setup={setup} onlyBooks={isAccounting(viewer.role)} onlyLeads={desk} from={readFrom(sp.from)} rules={rules} team={team} studio={studio} quoteNumbers={desk ? [] : numbers.map((q) => q.number)}
                        leadReasons={reasonList.reasons} reasonsManaged={reasonList.managed} reasonCounts={reasonCounts} canManage={desk ? runsLeadSetup(viewer.role) : runsStudio(viewer.role)} customFields={customFields}
-                       leadSources={leadSources.sources} sourcesManaged={leadSources.managed} sourceCounts={Object.fromEntries(sourceRows.map((c) => [c.source, Number(c.n)]))} leadVisibility={leadVisibility}
+                       leadSources={leadSources.sources} sourcesManaged={leadSources.managed} sourceCounts={Object.fromEntries(sourceRows.map((c) => [c.source, Number(c.n)]))} propertyTypes={propertyTypes} leadVisibility={leadVisibility}
                        studioName={studio.name}
                        notificationRules={notificationRules} messageTemplates={messageTemplates} newQuoteDefaults={newQuoteDefaults} projectNumbering={projectNumbering} projectNumbers={projectNumbers}
                        projectUpdateReview={projectUpdateReview} projectUpdateReviewers={projectUpdateReviewers} projectInvoices={desk ? undefined : { rules: invoiceRules, numbering: invoiceNumbering, numbers: invoiceNumbers,
@@ -103,6 +108,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                        projectTickets={desk ? undefined : { categories: ticketCategories, counts: ticketCounts }} clientMessages={desk ? undefined : clientMessages}
                        projectsI={{ capacity: await (await import('@/lib/projects/workload-queries')).fetchDefaultCapacity(), starterTasks: await (await import('@/lib/compliance/queries')).fetchStarterTasksOn() }}
                        contractRules={await (await import('@/lib/contracts/link-server')).fetchContractRules()}
+                       countersignRule={await (await import('@/lib/contracts/countersign-server')).fetchCountersignRule()}
                        leadStages={{ rules: leadStageRules, counts: Object.fromEntries(stageRows.map((r) => [r.stage, Number(r.n)])) }} meetings={meetings}
-                       costVisibility={await fetchCostVisibility()} />
+                       costVisibility={await fetchCostVisibility()}
+                       twoGrades={desk ? undefined : await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()} />   // (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades
 }

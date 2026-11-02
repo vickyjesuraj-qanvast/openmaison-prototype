@@ -32,8 +32,10 @@ function destination(e: MouseEvent): string | null {
   return `${url.pathname}${url.search}${url.hash}`
 }
 
-export function LeaveGuard({ dirty, what, onSave, onDiscard }: {
+export function LeaveGuard({ dirty, what, onSave, onDiscard, nested = false }: {
   dirty: boolean
+  /** (UAT round 2026-11-02, row 393) the lighter scrim when the question sits over an open window (the Move stage window's) */
+  nested?: boolean
   /** What holds the edits, as the question reads it: "the company details", "the brand kit", "the quote numbers". */
   what: string
   /** Saves the edits; true when they landed (a refusal or a field's error keeps the member on the page). */
@@ -78,7 +80,7 @@ export function LeaveGuard({ dirty, what, onSave, onDiscard }: {
     if (ok) p.go()   // a save that didn't land says why on the page (its snackbar, its fields) and the member stays
   }
   return (
-    <Dialog open={!!pending} onClose={keep} title="Save your changes?" width={400} alert
+    <Dialog open={!!pending} onClose={keep} title="Save your changes?" width={400} alert nested={nested}
             footer={<>
               <FootStart><Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={busy}>Discard</Button></FootStart>
               <Button variant="secondary" appearance="outlined" onPress={keep} isDisabled={busy}>Keep editing</Button>

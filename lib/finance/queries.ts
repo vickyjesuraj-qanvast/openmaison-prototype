@@ -169,7 +169,10 @@ async function quotePicks(quoteId: string | null): Promise<QuotePick[]> {
 /** The signed quotes' lines a PO may take, for several quotes in one read (Finance's lists — simplify S-10). */
 async function quotePicksOf(quoteIds: string[]): Promise<QuotePick[]> {
   if (!quoteIds.length) return []
-  const rows = await db.select().from(quoteItems).where(and(inArray(quoteItems.quoteId, quoteIds), eq(quoteItems.kind, 'item'))).orderBy(asc(quoteItems.position))
+  /* (UAT round 2026-11-01 — item 3) parts are what a PO buys: a built-up line's parts in its place, each at its own cost */
+  const all = await db.select().from(quoteItems).where(and(inArray(quoteItems.quoteId, quoteIds), inArray(quoteItems.kind, ['item', 'part']))).orderBy(asc(quoteItems.position))
+  const built = new Set(all.filter((r) => r.kind === 'part' && r.parentId).map((r) => r.parentId!))
+  const rows = all.filter((r) => !(r.kind === 'item' && built.has(r.id)))
   const waste = await wasteOf(rows.map((r) => r.priceBookItemId))
   return rows.filter((r) => r.status !== 'Declined' && !r.optional).map((r) => ({
     id: r.id, name: r.name, category: r.category, vendor: r.vendor, section: r.section, qty: r.qty, unit: r.unit, costMinor: r.costMinor,

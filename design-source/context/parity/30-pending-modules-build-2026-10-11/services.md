@@ -377,6 +377,19 @@ connected); Maison AI, writing help, the X-Ray, the bill reader and the planner 
 - **Replaces 1.0's:** src/app/(main)/tools/floorplan-3d-isometric/page.tsx · src/lib/render/floorplan-pipeline.ts (detectInventory · generateWithGate · LOCKED_ISO_PROMPT · PHOTO_TOPDOWN_PROMPT) · floorplan-inventory.ts · src/app/api/render/floorplan-3d-sandbox/route.ts · docs/features/floorplan-3d/spec.md
 - **Note:** 1.0’s models: google/gemini-3-flash-preview reads the rooms, google/gemini-3.1-flash-image draws (about US$0.07 a render, US$0.15 with the retry); 1.0 charged no AI credits and 2.0 keeps that. The browser’s half (deskew, paper finder, clean, crop) is 2.0’s own already (lib/planner/straighten*.ts, REG-1929); the page sends the straightened plan.
 
+### `picture-reader` — Reading a screenshot or a photo
+*Leads › the contact log · Add lead · Import · a real service, behind a slot · slot `picture-reader`* (UAT round 2026-11-02, rows 369 · 607)
+
+- **Today (the stand-in):** tesseract.js reads the picture’s words in the browser (self-hosted under public/tesseract/, loaded only when a picture is picked); the rule readers fill the log or the lead from them and say it was read from the picture. A picture with no words it can make out is said so; nothing is guessed.
+- **In:** read(file) — a picture (a HEIC already turned into a JPEG).
+- **Out:** PicturePage — { text, confidence 0–100, width, height, lines: { text, conf, x0, y0, x1, y1 }[] } in the picture’s pixels; readScanText draws a scanned PDF’s first pages and reads them through the same reader.
+- **When it fails:** A throw: the log, the form or the import says the picture couldn’t be read here and keeps it attached; a confidence under 45 is read as no words.
+- **Swap:** `setPictureReader({ name, read })` — `lib/pictures/read.ts` — in the browser, from a client module the shell loads
+- **1.0's env:** `OPENROUTER_API_KEY`
+- **A studio sees it:** The log’s screenshot box and Auto fill · Fill from a document · Import leads (“It was read from the picture — check it”)
+- **Replaces 1.0's:** src/lib/leads/ai-screenshot-parse.ts · src/app/api/lead-outreach-attempts/parse-preview/route.ts (the contact log’s “Drop in the conversation”) · src/app/api/leads/parse-document/route.ts + src/lib/lead-document-parser.ts (New Lead’s “Fill from a document”)
+- **Note:** 1.0’s model (google/gemini-2.5-flash) answered fields straight from the picture — the channel, a summary, a date, suggested tasks; 2.0 keeps the words-then-rules split, so a model plugged in here answers the words (and their boxes) and the same rules read them (lib/pictures/chat.ts, lib/leads/picture-fill.ts). Credits: 0 in 1.0 (lead_screenshot_parse), 0 here.
+
 ### `ai-ask` — Maison AI’s answers
 *Maison AI · by rule where 1.0 asked a model*
 

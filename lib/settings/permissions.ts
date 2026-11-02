@@ -10,8 +10,9 @@
 import { assignableIds, canSeeLead, runsStudio } from '@/lib/leads/assign-policy'
 import { canDeleteQuote } from '@/lib/quotes/policy'
 import { canDeleteContract, unsignBlock } from '@/lib/contracts/policy'
+import { mayCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import { canDeleteComparison } from '@/lib/xray/policy'
-import { approves, changesPayments, type LeadVisibility, type QuoteApproval, type TemplateApproval } from '@/lib/settings/types'
+import { answersPaymentAsks, approves, changesPayments, type LeadVisibility, type QuoteApproval, type QuoteApprover, type TemplateApproval } from '@/lib/settings/types'
 import type { Member } from '@/lib/db/schema'
 import { addBlock, detailsBlock, payNowBlock } from '@/lib/company/member-rules'
 import { runsBook } from '@/lib/company/price-book-rules'
@@ -27,7 +28,7 @@ import { mayReviewUpdate, publishesAtOnce } from '@/lib/projects/updates-model'
 import { completesAnyway, completesAtOnce, deletesProject, reopensProject, reviewsHandover } from '@/lib/projects/handover-model'
 import { recordsPayments, reversesPayments } from '@/lib/projects/payments-model'   // (Projects round 6)
 import { answersSchedule, asksForTime, doneAtOnce, sharesAtOnce } from '@/lib/projects/schedule-rules'   // (gaps build, package C)
-import { isAccounting, isMarketing, runsLeadSetup, runsMoney, seesBooks } from '@/lib/settings/roles'   // (parity map, FB-114) · (S44O — C6)
+import { isAccounting, isMarketing, onLeads, runsLeadSetup, runsMoney, seesBooks } from '@/lib/settings/roles'   // (parity map, FB-114) · (S44O — C6)
 import { seesMoney } from '@/lib/projects/policy'
 import { DEFAULT_INVOICE_RULES, preparesInvoices, sendsAtOnce } from '@/lib/projects/invoices-model'
 import { changesVendor, expenseWaits, paysOut, recordsBill, seesCostFigures } from '@/lib/finance/rules'
@@ -46,17 +47,19 @@ export type Reach = 'yes' | 'no' | 'own' | 'team' | 'backup' | 'submit'
   | 'submit-team' | 'submit-own'
   /** (parity map, PR-022) Accounting: a project opened for its Money and its Files only · a project's files, never a lead's */ | 'money' | 'project'
   /** (S44O — call C6) Marketing: a lead's, never a project's */ | 'lead'
+  /** (UAT round 2026-11-01, item 7) "Another member on the lead": a quote on their lead, when it is sent to them */ | 'peer'
 export const REACH_LABEL: Record<Reach, string> = { yes: 'Yes', no: 'No', own: 'Their own', team: 'Their team’s', backup: 'If the backup approver', submit: 'Submits for approval', 'submit-team': 'Submits for approval — their team’s', 'submit-own': 'Submits for approval — their own',
-  money: 'Its Money and Files', project: 'A project’s', lead: 'A lead’s' }   // (parity map, FB-114) invented copy · (S44O — C6) "A lead’s"
+  money: 'Its Money and Files', project: 'A project’s', lead: 'A lead’s', peer: 'When sent to them' }   // (item 7) invented copy   // (parity map, FB-114) invented copy · (S44O — C6) "A lead’s"
 
 export type StudioRules = { /** (gaps build F1) Settings › Finance › Costs: POs over the limit · expenses need approval (unset = on) */ poApproval?: boolean; expenseApproval?: boolean
-  visibility: LeadVisibility; quoteApproval: QuoteApproval; templateApproval: TemplateApproval; paymentLock: boolean; /** (Projects round 5) Invoices need approval (simplify S-20: switched on Settings › Projects › What waits for an Owner or an Admin); unset = on */ invoiceApproval?: boolean
+  visibility: LeadVisibility; quoteApproval: QuoteApproval; templateApproval: TemplateApproval; paymentLock: boolean; /** (UAT round 2026-11-01, item 7) Quote approval › Who approves (unset = Owners and Admins) */ quoteApprover?: QuoteApprover; /** (Projects round 5) Invoices need approval (simplify S-20: switched on Settings › Projects › What waits for an Owner or an Admin); unset = on */ invoiceApproval?: boolean
   /** (Projects round 7) Settings › Projects › Updates need review (unset = on) · Handover needs an owner's review (unset = off) */
   updateReview?: boolean; handoverReview?: boolean
   /** (Projects round 6) Client payments (simplify S-15: Settings › Finance): who confirms a client's payment; unset = the assigned designer */ paymentConfirmer?: 'designer' | 'owner' | 'member'
   /** (gaps build, package C) Settings › Projects › Schedule: Milestone completion needs approval · Schedule changes need approval (unset = off) */
   completionApproval?: boolean; shareApproval?: boolean
-  /** (pending modules S41b-1) Roles & access › Who sees costs and margins (unset = every role on, 1.0's default) */ costVisibility?: CostVisibility }
+  /** (pending modules S41b-1) Roles & access › Who sees costs and margins (unset = every role on, 1.0's default) */ costVisibility?: CostVisibility
+  /** (UAT round 2026-11-01, rows 621 · 623) Quotes & pricing › When the studio signs — the Countersign row shows while the studio signs after the client */ countersign?: { when: 'before' | 'after'; who: 'preparer' | 'runs-studio' } }
 
 /**
  * (Dane UAT 2.23 · 10.08) Where a row's rule is set — Who may do what links each row a studio can change to that place: a Settings card by
@@ -82,7 +85,9 @@ export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   approve: { href: '/settings?section=quotes#quote-approval', label: 'Quotes & pricing › Quote approval' },
   publish: { href: '/settings?section=quotes#template-approval', label: 'Quotes & pricing › Template approval' },
   payments: { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' },
-  'price-book': BOOK, 'price-book-approve': BOOK,
+  'payments-pick': { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' }, 'payments-approve': { href: '/settings?section=quotes#payment-lock', label: 'Quotes & pricing › Payment schedule' },   // (UAT rows 554 · 642)
+  countersign: { href: '/settings?section=quotes#countersign', label: 'Quotes & pricing › When the studio signs' },   // (UAT round 2026-11-01, rows 621 · 623)
+  'price-book': BOOK, 'price-book-approve': BOOK, 'price-book-personal': BOOK,   // (UAT round 2026-11-01, row 551)
   'price-book-sections': { href: '/company/price-book/sections', label: 'Company › Price book › Sections' },   // (the calm UI build, 4-39) the tab's name
   'ai-use': PLAN, 'ai-buy': PLAN, 'ai-amounts': PLAN, 'ai-plan': PLAN, 'ai-usage': PLAN,
   'portal-setup': { href: '/company/portal', label: 'Company › Client portal' },   // (Projects r4a)
@@ -133,8 +138,8 @@ const AREA_OF: Record<string, PermissionArea> = {
   'project-reopen': 'Projects', 'project-remake': 'Projects', 'project-delete': 'Projects',
   'portal-setup': 'Client portal', 'portal-access': 'Client portal', 'client-messages': 'Client portal', 'about-page': 'Client portal',
   'cost-line': 'Quotes and contracts',   // (pending modules S41b-1)
-  approve: 'Quotes and contracts', payments: 'Quotes and contracts', 'delete-quote': 'Quotes and contracts', 'delete-contract': 'Quotes and contracts', unsign: 'Quotes and contracts', 'delete-xray': 'Quotes and contracts',
-  publish: 'Templates and the price book', 'price-book': 'Templates and the price book', 'price-book-approve': 'Templates and the price book', 'price-book-sections': 'Templates and the price book', folders: 'Templates and the price book', 'file-template': 'Templates and the price book',
+  approve: 'Quotes and contracts', payments: 'Quotes and contracts', 'payments-pick': 'Quotes and contracts', 'payments-approve': 'Quotes and contracts', 'delete-quote': 'Quotes and contracts', 'delete-contract': 'Quotes and contracts', unsign: 'Quotes and contracts', countersign: 'Quotes and contracts', 'delete-xray': 'Quotes and contracts',
+  publish: 'Templates and the price book', 'price-book': 'Templates and the price book', 'price-book-approve': 'Templates and the price book', 'price-book-personal': 'Templates and the price book', 'price-book-sections': 'Templates and the price book', folders: 'Templates and the price book', 'file-template': 'Templates and the price book',
   'project-money': 'Money in', 'project-vo': 'Money in', 'invoice-send': 'Money in', 'invoice-void': 'Money in', 'vo-approved': 'Money in', 'payment-record': 'Money in', 'payment-confirm': 'Money in', 'payment-reverse': 'Money in', 'credit-issue': 'Money in',
   'cost-see': 'Money out', 'cost-figures': 'Money out', 'po-prepare': 'Money out', 'po-send': 'Money out', 'po-approve': 'Money out', 'bill-record': 'Money out', 'bill-approve': 'Money out', 'expense-log': 'Money out', 'expense-approve': 'Money out', 'pay-out': 'Money out', 'vendor-add': 'Money out', 'vendor-change': 'Money out',
   'profit-see': 'Profit and commission', 'commission-see': 'Profit and commission', 'commission-ask': 'Profit and commission', 'commission-run': 'Profit and commission', 'commission-pay': 'Profit and commission', xero: 'Profit and commission',
@@ -192,19 +197,30 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     /* (S44O — call C6) the lead set-up: Settings › Lead management and Company › Integrations' lead capture */
     row('lead-setup', 'Change Settings › Lead management and Company › Integrations’ lead capture', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),
   ]
-  if (rules.quoteApproval === 'required') rows.push(row('approve', 'Approve a quote', (r) => (approves(r, ME, null) ? 'yes' : approves(r, ME, ME) ? 'backup' : 'no')))
+  /* (UAT round 2026-11-01, item 7) "Another member on the lead": a Manager or a Designer approves a quote sent to them; Owners and Admins any
+     quote; the backup approver any quote too (they approve beside the Owners and Admins) */
+  if (rules.quoteApproval === 'required') rows.push(row('approve', 'Approve a quote', (r) => (approves(r, ME, null) ? 'yes' : rules.quoteApprover === 'lead' && onLeads(r) ? 'peer' : approves(r, ME, ME) ? 'backup' : 'no')))
   rows.push(
     row('publish', 'Publish a quote template', (r) => (rules.templateApproval === 'not-required' || approves(r, ME, null) ? 'yes' : 'submit')),   // the backup approver publishes too — the card's footnote says so
-    row('payments', 'Change a quote’s payment schedule', (r) => (changesPayments(r, rules.paymentLock) ? 'yes' : 'no')),
+    /* (UAT round 2026-11-01, rows 554 · 642) locked, everyone else asks — an Owner or an Admin approves — and picks one of the studio's schedules */
+    row('payments', 'Change a quote’s payment schedule', (r) => (changesPayments(r, rules.paymentLock) ? 'yes' : 'submit')),
+    ...(rules.paymentLock ? [
+      row('payments-pick', 'Pick one of the studio’s payment schedules on a quote', () => 'yes'),
+      row('payments-approve', 'Approve or send back a change to a quote’s payment schedule', (r) => (answersPaymentAsks(r) ? 'yes' : 'no')),
+    ] : []),
     /* (pending modules S41b-1 — 1.0's Cost & Margin Visibility) the Owner's switch per role */
     row('cost-line', 'See a quote line’s cost, mark-up and margin, and the price book’s costs', (r) => (seesCostsAs(r, costs) ? 'yes' : 'no')),
     row('delete-quote', 'Delete a quote', (r) => own(canDeleteQuote({ id: ME, role: r }, { createdBy: OTHER }), canDeleteQuote({ id: ME, role: r }, { createdBy: ME }))),
     row('delete-contract', 'Delete a contract', (r) => own(canDeleteContract({ id: ME, role: r }, { createdBy: OTHER }), canDeleteContract({ id: ME, role: r }, { createdBy: ME }))),
     row('unsign', 'Move a studio-signed contract back', (r) => (unsignBlock({ status: 'Signed', signedBy: null }, { id: ME, role: r }) === null ? 'yes' : 'no')),
+    /* (UAT round 2026-11-01, rows 621 · 623) while the studio signs after the client: the countersign — by the rule's member, Owners and Admins always */
+    ...(rules.countersign?.when === 'after' ? [row('countersign', 'Countersign a quote or contract the client signed', (r) => (mayCountersign({ id: ME, role: r }, rules.countersign!, OTHER) ? 'yes' : mayCountersign({ id: ME, role: r }, rules.countersign!, ME) ? 'own' : 'no'))] : []),
     row('delete-xray', 'Delete a Quote X-Ray comparison', (r) => own(canDeleteComparison({ id: ME, role: r }, OTHER), canDeleteComparison({ id: ME, role: r }, ME))),
     /* (REG-652, price book parity Q-03 · Q-04) The price book: Owners and Admins change it; anyone else proposes an item for approval. */
     row('price-book', 'Add or change items in the price book', (r) => (runsBook({ id: ME, role: r }) ? 'yes' : 'submit')),
     row('price-book-approve', 'Approve a proposed price book item', (r) => (runsBook({ id: ME, role: r }) ? 'yes' : 'no')),
+    /* (UAT round 2026-11-01, row 551) any member keeps personal items — theirs alone, never in the studio's book */
+    row('price-book-personal', 'Keep personal items of their own, outside the studio’s price book', () => 'yes'),
     row('price-book-sections', 'Save or change the price book’s sections', (r) => (runsBook({ id: ME, role: r }) ? 'yes' : 'no')),
     /* (REG-664) Folders in Templates and the Price book: Owners and Admins make, rename, move and delete them; an entry is filed by whoever
        may rename it — a template by its author (a quote template, which keeps no author, by an Owner or an Admin). */

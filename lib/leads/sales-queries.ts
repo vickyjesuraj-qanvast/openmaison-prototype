@@ -64,5 +64,5 @@ export async function fetchSales(o: { rows?: LeadRow[]; insights?: InsightsData 
       won, open, lastContactAt: row?.lastContact?.at.getTime() ?? null,
     }
   })
-  return { facts, team: ins.team.map((m) => ({ id: m.id, name: m.name, role: m.role, color: m.color })), now: ins.now }
+  return { facts, team: ins.team.map((m) => ({ id: m.id, name: m.name, role: m.role, color: m.color, active: m.active })), now: ins.now }
 }

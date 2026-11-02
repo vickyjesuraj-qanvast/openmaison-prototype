@@ -93,3 +93,9 @@
    `--section-top-h` on the card, so the column heads under it know where to hold (a wrapping toolbar makes it taller than 69). */
 .top[data-sticky] { position: sticky; top: var(--editor-sticky, 124px); z-index: 11; background: var(--om-color-surface-default); border-radius: calc(var(--om-radius-2) - var(--om-border-1)) calc(var(--om-radius-2) - var(--om-border-1)) 0 0; }
 .top[data-sticky][data-stuck] { border-radius: 0; box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant), var(--om-elevation-level-1); }
+
+/* (UAT round 2026-11-01, wave B — item 2) A quiet line after the title (Home & areas' "6 rooms · floor 72.10 m² · …, kept with Vivien Lee's home"): one
+   line that gives way to the section's own tools — the card's other heads have none. */
+.note { min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label:has(> .note) { flex: 1 1 auto; }   /* the head's label gives way only through its note — the title keeps its width (4-41) */
+.label:has(> .note) > .toggle { flex-shrink: 0; }

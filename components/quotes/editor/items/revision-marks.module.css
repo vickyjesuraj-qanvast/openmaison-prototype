@@ -1,0 +1,13 @@
+/* (UAT round 2026-11-01, wave A — item 5: revision marks, row 570) The Revision column's tags and the All · R1 · R2 chips over the table. */
+.chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1); }
+.chip { display: inline-flex; border-radius: var(--om-radius-1); }
+.chip:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* the chips row: one line over the table — its words, the chips, and while one revision shows, what it did and Show all */
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2) var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-6); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.label { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.showing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* while one revision shows: what moved on a line, in its description's place */
+.moves { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) {
+  .filter { padding: var(--om-spacing-3) var(--om-spacing-4); }
+}

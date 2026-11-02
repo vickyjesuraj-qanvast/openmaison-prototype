@@ -1,0 +1,4 @@
+/* (UAT round 2026-11-01, rows 621 · 623) the countersign's one line on the client's pages — the card's own text, a glyph before it */
+.line { display: flex; align-items: flex-start; gap: var(--om-spacing-2); margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); text-align: left; }
+.icon { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+.line[data-state='done'] .icon { color: var(--om-color-primary-default); }

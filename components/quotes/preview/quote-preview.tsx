@@ -15,8 +15,8 @@ import { TextField } from '@/components/om/text-field'
 import { useCopy } from '@/components/om/use-copy'
 import { useSnackbar } from '@/components/om/snackbar'
 import { withFrom } from '@/lib/nav'
-import { mm, PAPER_MM } from '@/lib/templates/model'
-import { docTotals } from '@/lib/templates/data'
+import { changeMarkOf, mm, PAPER_MM, type ItemsBlock } from '@/lib/templates/model'
+import { docOffersTwo, docTotals, docTotalsOf } from '@/lib/templates/data'
 import { money2, pct } from '@/lib/quotes/math'
 import { displayDate } from '@/lib/format'
 import { readiness, type ReadinessIssue, type ReadinessSection } from '@/lib/templates/readiness'
@@ -35,11 +35,14 @@ import { Dropdown, DropdownDivider, DropdownItem, MENU_WIDTH } from '@/component
 import { TemplatePicker, defaultPick } from '@/components/templates/template-picker'
 import { SendButton } from '@/components/quotes/send/send-button'
 import { useQuoteSend } from '@/components/quotes/send/use-quote-send'
+import { approvalRoute, studioApproverNames, type ApprovalAskInput } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
+import { sendChecks } from '@/lib/quotes/send-checks'
 import { ReadingCards } from '@/components/quotes/confirm/reading-cards'
 import { PaperViewer } from '@/components/quotes/confirm/paper-viewer'   // (K3) the house "As printed" viewer — the client's page's (K4), shared
 import { readingSections } from '@/components/templates/render/slices'
 import type { QuoteStatus } from '@/lib/leads/quote-filters'
 import type { QuoteApproval } from '@/lib/settings/types'
+import { usesRNames, versionPhrase, versionTitle } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 import header from '@/components/quotes/editor/editor-header.module.css'
 import { TemplateDocument, type Paginated } from '@/components/templates/render/document'
 import { PageReveal } from '@/components/shell/page-reveal'
@@ -71,11 +74,14 @@ const useMounted = () => useSyncExternalStore(noop, () => true, () => false)
 export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false }: { data: QuotePreviewData; from?: string; print: boolean;
   /** (S44I — row 352) `?panel=client`: arrive with What your client sees open (the Items' Column settings link here) */ openPanel?: boolean;
   /** (K3 — P-05) `?paper=1`: a phone arrives on the paper viewer (the Quote screen's "As printed") */ paper?: boolean;
-  /** (pending modules S41b-1) the member sees costs — else no Internal copy (its cost and margin): the lines came without them */ costs?: boolean; /** (UX audit Q2) what the quote's Send needs: the studio's approval rule and whether this member approves */ send: { approval: QuoteApproval; canApprove: boolean }
+  /** (pending modules S41b-1) the member sees costs — else no Internal copy (its cost and margin): the lines came without them */ costs?: boolean; /** (UX audit Q2) what the quote's Send needs: the studio's approval rule and whether this member approves */ send: { approval: QuoteApproval; canApprove: boolean; /** (UAT round 2026-11-01, item 7) who approves it, the margin floor */ ask?: ApprovalAskInput }
   /** (pending modules S06 — the Accounting role's open question 9, as recommended) a viewer who reads it only (Accounting, from a project's
       Money): Back returns to Money, the crumbs lead only where they open, and nothing changes or sends the quote — Copy link and Download PDF stay */
   readOnly?: boolean }) {
   const { quote, template, brand, baseView, kept } = data   /* (REG-565) `kept` = an earlier version, read-only */
+  /* (UAT round 2026-11-01, wave A — item 5, his answer c) one name for a version: R1, R2 … where the quote's number carries the studio's mark */
+  const rNames = usesRNames(quote.number, quote.version)
+  const vT = (v: number) => versionTitle(v, rNames), vP = (v: number) => versionPhrase(v, rNames)
   const compare = data.compare ?? null   /* (S44F — NB-02 (c)) a version compared with an earlier one: read-only, the marks always on */
   const fixed = !!kept || !!compare   // nothing here changes the quote or sends it
   const router = useRouter()
@@ -114,6 +120,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const [busy, setBusy] = useState(false)
   const ready =useMemo(() => readiness(data.data, design, view), [data.data, design, view])
   const totals = useMemo(() => docTotals(data.data), [data.data])
+  /* (UAT round 2026-11-01, wave C — item 1) two grades offered: the second grade's totals — the cards' and the internal strip's second figures */
+  const totals2 = useMemo(() => (docOffersTwo(data.data) ? docTotalsOf(data.data, 2) : null), [data.data])
+  const gradeNames = docOffersTwo(data.data) ? data.data.grades!.names : null
   const versionQuery = [kept ? `version=${kept.version}` : '', compare ? `against=${compare.against}` : ''].filter(Boolean).join('&')
   const link = typeof window === 'undefined' ? '' : `${window.location.origin}/quotes/${quote.id}/preview${versionQuery ? `?${versionQuery}` : ''}`
   /* (S44F — NB-02 (c)) the comparison draws the marks against its version whatever the quote's own client view says */
@@ -121,7 +130,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const compareHref = (against: number | null) => { const q = [kept ? `version=${kept.version}` : '', against ? `against=${against}` : ''].filter(Boolean).join('&'); return withFrom(`/quotes/${quote.id}/preview${q ? `?${q}` : ''}`, from) }
   const { copied, copy } = useCopy(link, { done: 'Preview link copied' })
   /* (K3 — P-05) the phone's reading cards: the print's own sections (as the confirmation page reads them); null = the template prints no Items block */
-  const reading = useMemo(() => (phone ? readingSections(design, data.data, shownView) : null), [phone, design, data.data, shownView])
+  const reading = useMemo(() => (phone ? readingSections(design, data.data, shownView, brand) : null), [phone, design, data.data, shownView, brand])   // (UAT round 2026-11-01, wave A — item 5)
   const lineCount = reading ? reading.sections.reduce((n, s) => n + s.lines.length, 0) : 0
   /* the phone's viewer: over the cards, after hydration (a portal); a template with no Items block to read draws its paper in the column instead */
   const viewerOpen = phone && !!reading && paper && mounted
@@ -152,7 +161,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
       if (isRefusal(r)) { snackbar({ message: couldnt('change what your client sees', refusalOf(r.error)) }); try { setView(JSON.parse(saved.current) as ClientView) } catch { /* the page's own read follows */ } router.refresh(); return }
       saved.current = json
     }, () => snackbar({ message: 'Couldn’t save the client view — please try again' }))
-  }, [quote.id, snackbar, router])
+  }, [quote.id, snackbar, router, setView])   // (the wave's landing) the compiler reads the refusal's put-back as a dependency
   useEffect(() => {
     const json = JSON.stringify(view)
     if (json === saved.current) { pendingView.current = null; return }
@@ -210,7 +219,23 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const openIssue = (i: ReadinessIssue) => router.push(i.href ? withFrom(i.href, here) : `${back}${back.includes('?') ? '&' : '?'}section=${SECTION_ANCHOR[i.section]}`)
   /* (UX audit Q2, extends REG-657) Preview's main button is the editor's Send ▾ — the same menu, the same dialogs; "Mark as sent" is its
      last row now, "Sent it another way". */
+  /* (UAT round 2026-11-01, item 7) Preview's Send for approval is the editor's: who approves it, the checks on the lines as printed for this
+     member (cost sight), a note; Show lines opens the editor at its Items, where the approval bar's checks filter the table */
+  const ask = sendCtx.ask
+  const approvalAsk = useMemo(() => {
+    if (!ask) return null
+    const place: 'lead' | 'project' = quote.kind === 'variation' ? 'project' : 'lead'
+    const q = data.data.quote
+    return {
+      route: approvalRoute({ mode: ask.mode, senderId: ask.meId, leadMemberIds: ask.leadMemberIds, members: ask.members }),
+      studioNames: studioApproverNames(ask.members, ask.backupApproverId),
+      where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${data.data.client.name}’s lead`, place,
+      checks: sendChecks(data.data.items, { costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
+      onShowLines: () => router.push(`${back}${back.includes('?') ? '&' : '?'}section=items`),
+    }
+  }, [ask, quote.kind, quote.project?.name, data.data, costs, router, back])
   const quoteSend = useQuoteSend({
+    approvalAsk,
     quote: { id: quote.id, number: quote.number, leadId: quote.leadId, version: quote.version, confirmToken: quote.confirmToken }, status: status as QuoteStatus,
     lead: { name: data.data.client.name, phone: data.data.client.phone }, studioName: data.data.studio.name,
     approval: sendCtx.approval, canApprove: sendCtx.canApprove, readiness: ready, onShowIssue: openIssue,
@@ -226,10 +251,10 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const counts = all ? data.chain ?? null : data.changes
   const changesRows = quote.version > 1 ? (
     <>
-      <label className={styles.row}><span className={styles.rowText}><span>Show changes from version {all ? 1 : quote.version - 1}</span><span className={styles.rowHelp}>{counts ? `${counts.added} added · ${counts.removed} removed · ${counts.changed} changed` : 'Removed lines struck through, new lines marked'}</span></span><Switch size="sm" isDisabled={viewKept} isSelected={view.changes} onChange={(v: boolean) => { if (!viewKept) setView((x) => ({ ...x, changes: v })) }} aria-label="Show changes from the last version" /></label>
+      <label className={styles.row}><span className={styles.rowText}><span>Show changes from {vP(all ? 1 : quote.version - 1)}</span><span className={styles.rowHelp}>{counts ? `${counts.added} added · ${counts.removed} removed · ${counts.changed} changed` : 'Removed lines struck through, new lines marked'}</span></span><Switch size="sm" isDisabled={viewKept} isSelected={view.changes} onChange={(v: boolean) => { if (!viewKept) setView((x) => ({ ...x, changes: v })) }} aria-label="Show changes from the last version" /></label>
       {quote.version > 2 && view.changes ? (
         <div className={styles.hidden}>
-          <TextField label="Changes" mode="select" disabled={viewKept} value={CHANGES_SINCE[view.changesSince === 'all' ? 'all' : 'last']} options={Object.values(CHANGES_SINCE)} helper="Every version: each version’s marks in its own colour, with a key"
+          <TextField label="Changes" mode="select" disabled={viewKept} value={CHANGES_SINCE[view.changesSince === 'all' ? 'all' : 'last']} options={Object.values(CHANGES_SINCE)} helper={changeMarkOf(design.blocks.find((b): b is ItemsBlock => b.kind === 'items' && !b.hidden)) === 'numbers' ? 'Every version: each revision’s mark, with all of them listed at the top' : 'Every version: each version’s marks in its own colour, with a key'}   /* (item 5 — invented copy for Revision numbers) */
                      onChange={(v) => setView((x) => ({ ...x, changesSince: v === CHANGES_SINCE.all ? 'all' : 'last' }))} />
         </div>
       ) : null}
@@ -272,13 +297,13 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         {costs ? <DropdownItem role="menuitemcheckbox" checked={internal} onSelect={() => { setMenuOpen(false); setInternal((v) => !v) }} help="Cost and margin on the page — never printed for the client">Internal copy</DropdownItem> : null}
         {!fixed && !readOnly ? <DropdownItem onSelect={() => { setMenuOpen(false); setPanel(true) }} help={viewKept ? SIGNED_VIEW_RULE : changed ? `${changed} setting${changed === 1 ? '' : 's'} differ from the template` : 'Columns, descriptions, the schedule, the terms'}>What your client sees</DropdownItem> : null}
         {picks ? <DropdownItem onSelect={() => { setMenuOpen(false); openPicker() }} help={template ? `${template.name} · v${template.version}` : 'Studio default'}>Change template</DropdownItem> : null}
-        {fixed && !readOnly && !(compare && !kept) ? <DropdownItem onSelect={() => { setMenuOpen(false); router.push(withFrom(`/quotes/${quote.id}/preview`, from)) }} help={kept ? `This is version ${kept.version} of ${kept.current}` : undefined}>Open the current version</DropdownItem> : null}
+        {fixed && !readOnly && !(compare && !kept) ? <DropdownItem onSelect={() => { setMenuOpen(false); router.push(withFrom(`/quotes/${quote.id}/preview`, from)) }} help={kept ? `This is ${vP(kept.version)} of ${kept.current}` : undefined}>Open the current version</DropdownItem> : null}
       </Dropdown>
     </span>
   )
   const backLabel = readOnly ? 'Back' : 'Back to the quote'
-  const barTitle = kept ? `Version ${kept.version}` : compare ? `Version ${compare.version}` : 'Preview'
-  const barSub = kept ? `Read-only · ${quote.number}` : compare ? `Compared with version ${compare.against}` : [quote.number, status, pages ? `${pages} page${pages === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')
+  const barTitle = kept ? vT(kept.version) : compare ? vT(compare.version) : 'Preview'
+  const barSub = kept ? `Read-only · ${quote.number}` : compare ? `Compared with ${vP(compare.against)}` : [quote.number, status, pages ? `${pages} page${pages === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')
   /* the quote's Send ▾ — in the bar on a tablet, in the foot on a phone (the thumb's reach, as the Quote screen's) */
   const sendSlot = readOnly || (compare && !kept) ? null /* (S44F) comparing the current version: the card's Stop comparing is the way back */ : fixed ? <Button onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Current version</Button>
     /* (sweep S1) this press sends nothing — no link, no WhatsApp — it records that the quote went out; the editor's Send ▾ sends */
@@ -302,12 +327,12 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <section className={styles.readiness} aria-label="Kept version" data-testid="kept-version">
           <div className={styles.readyHead}>
             <Icon name="history" size={20} weight={300} />
-            <span className={styles.readyTitle}>Version {kept.version} of {kept.current} — read-only</span>
+            <span className={styles.readyTitle}>{vT(kept.version)} of {kept.current} — read-only</span>
           </div>
           <ul className={styles.issues}>
             <li className={styles.issue}>
-              <span className={styles.issueText}><b>Kept on {displayDate(kept.at)}{kept.by ? ` by ${kept.by.name}` : ''}</b> <span className={styles.issueDetail}>It was “{quoteStatusLabel(kept.status)}” at {money2(kept.amountMinor)}{kept.note ? ` · the client’s request: ${kept.note}` : ''}. Version {kept.current} is the one being worked on.</span></span>
-              <Button appearance="text" onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Open version {kept.current}</Button>
+              <span className={styles.issueText}><b>Kept on {displayDate(kept.at)}{kept.by ? ` by ${kept.by.name}` : ''}</b> <span className={styles.issueDetail}>It was “{quoteStatusLabel(kept.status)}” at {money2(kept.amountMinor)}{kept.note ? ` · the client’s request: ${kept.note}` : ''}. {vT(kept.current)} is the one being worked on.</span></span>
+              <Button appearance="text" onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Open {vP(kept.current)}</Button>
             </li>
           </ul>
         </section>
@@ -317,15 +342,15 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <section className={styles.readiness} aria-label="Comparison" data-testid="compare-version">
           <div className={styles.readyHead}>
             <Icon name="compare" size={20} weight={300} />
-            <span className={styles.readyTitle}>Version {compare.version} compared with version {compare.against}</span>
+            <span className={styles.readyTitle}>{vT(compare.version)} compared with {vP(compare.against)}</span>
           </div>
           <ul className={styles.issues}>
             <li className={`${styles.issue} ${styles.compareRow}`}>
               <span className={styles.issueText}><b data-testid="compare-counts">{compare.counts.added} added · {compare.counts.removed} removed · {compare.counts.changed} changed{compare.counts.schedule ? ` · ${compare.counts.schedule} in the payment schedule` : ''}</b> <span className={styles.issueDetail}>Removed lines are struck through, new and changed ones marked — here only. Your client sees the quote as What your client sees says.</span></span>
               {compare.options.length > 1 ? (
                 <span className={styles.compareWith}>
-                  <TextField label="Compare with" mode="select" value={`Version ${compare.against}`} options={compare.options.map((v) => `Version ${v}`)}
-                             onChange={(v) => { const n = Number(v.replace(/\D+/g, '')); if (n && n !== compare.against) router.push(compareHref(n)) }} />
+                  <TextField label="Compare with" mode="select" value={vT(compare.against)} options={compare.options.map((v) => vT(v))}
+                             onChange={(v) => { const n = compare.options.find((o) => vT(o) === v); if (n && n !== compare.against) router.push(compareHref(n)) }} />   {/* (item 5) a name back to its version, never its digits — "R1" is version 2 */}
                 </span>
               ) : null}
               <Button appearance="text" onPress={() => router.push(compareHref(null))} data-testid="stop-comparing">Stop comparing</Button>
@@ -353,9 +378,10 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <section className={styles.internalCard} aria-label="Internal summary">
           <span className={styles.internalEyebrow}>Internal — never printed for the client</span>
           <div className={styles.internalGrid}>
-            <span><span className={styles.internalLabel}>Cost</span><span className={styles.internalValue}>{money2(totals.costMinor)}</span></span>
-            <span><span className={styles.internalLabel}>Selling</span><span className={styles.internalValue}>{money2(totals.subtotalMinor - totals.additionalMinor)}</span></span>
-            <span><span className={styles.internalLabel}>Margin</span><span className={styles.internalValue}>{money2(totals.marginMinor)} · {pct(Math.round(totals.marginPct))}</span></span>
+            {/* (wave C — item 1) two grades offered: each grade's cost, selling and margin — "E1 S$… · E0 S$…" */}
+            <span><span className={styles.internalLabel}>Cost</span><span className={styles.internalValue}>{totals2 && gradeNames ? `${gradeNames[0]} ${money2(totals.costMinor)} · ${gradeNames[1]} ${money2(totals2.costMinor)}` : money2(totals.costMinor)}</span></span>
+            <span><span className={styles.internalLabel}>Selling</span><span className={styles.internalValue}>{totals2 && gradeNames ? `${gradeNames[0]} ${money2(totals.subtotalMinor - totals.additionalMinor)} · ${gradeNames[1]} ${money2(totals2.subtotalMinor - totals2.additionalMinor)}` : money2(totals.subtotalMinor - totals.additionalMinor)}</span></span>
+            <span><span className={styles.internalLabel}>Margin</span><span className={styles.internalValue}>{totals2 && gradeNames ? `${gradeNames[0]} ${money2(totals.marginMinor)} · ${pct(Math.round(totals.marginPct))} · ${gradeNames[1]} ${money2(totals2.marginMinor)} · ${pct(Math.round(totals2.marginPct))}` : <>{money2(totals.marginMinor)} · {pct(Math.round(totals.marginPct))}</>}</span></span>
             <span><span className={styles.internalLabel}>Lines</span><span className={styles.internalValue}>{totals.itemCount}</span></span>
           </div>
         </section>
@@ -397,7 +423,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
                 <span className={styles.readCount}>{lineCount} {lineCount === 1 ? 'item' : 'items'}</span>
                 <Button appearance="text" iconStart={<Icon name="description" size={20} />} onPress={() => togglePaper(true)} data-testid="view-as-printed">See it as printed</Button>
               </div>
-              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totals.totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} />
+              <ReadingCards sections={reading.sections} optional={reading.optional} amounts={reading.amounts} totalMinor={totals.totalMinor} after={reading.after} afterTitle={reading.afterTitle} schedule={reading.schedule} revisions={reading.revisions} grades={reading.grades} total2Minor={totals2?.totalMinor} />   {/* (wave C — item 1) */}
             </div>
           ) : (
             <div ref={stageRef} className={styles.stage}>
@@ -423,7 +449,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
           <Crumbs className={styles.crumb} items={readOnly ? (quote.project ? [{ label: quote.project.name, href: moneyHref ?? undefined }, { label: 'Money', href: moneyHref ?? undefined }, { label: quote.number }] : [{ label: quote.number }])   /* (pending modules S06) only where they open */
             : quote.project ? [{ label: 'Projects', href: '/projects' }, { label: quote.project.name, href: `/projects/${quote.project.id}` }, { label: 'Money', href: `/projects/${quote.project.id}/money` }, { label: quote.number, href: back }] : [{ label: quote.leadName, href: `/leads/${quote.leadId}/quotes` }, { label: quote.number, href: back }]} />   {/* (REG-536); (fix-D, D-44) a variation order's trail is its project's, as in the editor */}
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{kept ? `Version ${kept.version}` : compare ? `Version ${compare.version}` : 'Preview'}</h1>
+            <h1 className={styles.title}>{kept ? vT(kept.version) : compare ? vT(compare.version) : 'Preview'}</h1>
             {/* (the calm UI build 2026-10-27, the UI audit's 4-08 · 4-11) One Preview bar for every paper: ← · {client} / {number} · Preview · ONE status
                 chip · Copy link · Download PDF · Send. The template and the page count are quiet words after the chip (the template still a press
                 that opens the picker); capitals are for the status. */}

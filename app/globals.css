@@ -256,15 +256,20 @@ label:has(input[type='checkbox']) svg { inline-size: 18px; block-size: 18px; mar
    too — on a phone the whole row was centred, pulled 10px out of its card and the switch's knob ran into its words. `:not(:has(label))`
    keeps the innermost label: the control keeps its 44 target, the row its place. */
 @media (hover: none) {
+  /* (Projects on the move 2026-11-02, P-03 — a bug fix, PM-04) The box's content starts at its start edge, 10 in — a bare 24 glyph still sits
+     centred in its 44 (10 + 24 + 10) and the -10 still gives the box back, so no row moves; a worded tick in a column (Mark done's "Show it on
+     Ryan's schedule as done", Start the project's "Invite Marcus…") stretched to the row and centred its tick and words, each at its own indent,
+     away from its help line. Now the tick sits where the desk draws it, its words beside it. */
   label:has(input[type='checkbox']):not(:has(label)) {
     min-inline-size: 44px; min-block-size: 44px;
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: flex-start;
+    padding-inline: 10px;
     margin: -10px;
   }
   /* (pending modules S15 — a bug fix) the DS Switch (sm, REG-460) draws a 40 × 20 track, not the checkbox's 24: given back as the checkbox's
      -10 its box laid out 24 wide, the track spilled 8px past both sides — over its row's edge and into its words. Its 44 target gives back
      what the track doesn't fill: 2 a side, 12 above and below. */
-  label:has(input[role='switch']):not(:has(label)) { margin: -12px -2px; }
+  label:has(input[role='switch']):not(:has(label)) { margin: -12px -2px; padding-inline: 2px; }   /* (P-03) the 2 it gives back a side is the 2 it pads */
   /* (responsive audit 2026-10-23, W6 — a bug fix, W4-26) The DS Radio's label (its 24 circle and its words — Export's "All invoices", the
      plans, a setting's choice) was a 24 line under a finger: it stands 44, given back as margin, so no row moves. Only the block axis — a radio
      carries its words, so it is wide already. */

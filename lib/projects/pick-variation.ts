@@ -29,7 +29,7 @@ export async function planPickVariation(selectionId: string, o: { choice: string
   if (!q) return null
   const block = voPickBlock({ number: q.number, status: q.status }, o.clientFirst)
   if (block) return { error: block }
-  const items = (await db.select().from(quoteItems).where(eq(quoteItems.quoteId, q.id))).filter((i) => i.kind !== 'group')
+  const items = (await db.select().from(quoteItems).where(eq(quoteItems.quoteId, q.id))).filter((i) => i.kind === 'item')   // (UAT round 2026-11-01 — item 3) a part is no line of its own
   const line = (o.from ? items.find((i) => i.name === lineName(o.choice, o.from!)) : undefined) ?? (items.length === 1 ? items[0] : undefined)
   const price = normPrice(o.to.priceMinor)
   if (price == null) {

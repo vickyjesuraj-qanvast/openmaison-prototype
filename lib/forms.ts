@@ -26,6 +26,9 @@ export const MSG = {
   folderTaken: 'A folder here already has this name',
   url: 'Enter a web address, e.g. hafary.com.sg/tiles',   // (sweep S5 #24) a product or spec page   // (REG-607, parity Q-35) the lead's IC, checked like the signing page's
   capacity: 'Enter a number from 1 to 20',   // (gaps build I, I-Q3) projects one person can run at once
+  /* (UAT round 2026-11-02, rows 390 · 433 · 442 — Urban Home: "it should not allow or prompt an error as we add a future date") a contact, a meeting
+     log or a meeting written up is something that happened (1.0: "Outreach time can't be in the future") */
+  notFuture: 'Can’t be in the future — choose when it happened',
 } as const
 
 /** (REG-607) The budget a studio can record on a lead — 1.0's bounds, in dollars. */

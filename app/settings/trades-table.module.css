@@ -1,0 +1,25 @@
+/* (UAT round 2026-11-01 — item 6b, rows 349 · 613; the proposal's drawing) Settings › Quotes & pricing › Trades as the card table: the trade, its
+   default markup (a small box), its note, its remove. Doubled class for the event table's own tracks (settings.module.css). */
+.table.table > * { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) 40px; }
+.table.table[data-no-markup] > * { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
+.name { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; padding: 0; border: 0; background: none; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); text-align: left; cursor: pointer; border-radius: var(--om-radius-1); overflow-wrap: anywhere; }
+.name:hover > span { text-decoration: underline; }
+.name:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.row[data-match] { background: var(--om-color-primary-variant); }
+.note { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note[data-on] { color: var(--om-color-on-surface-default); }
+.foot { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) {
+  /* a phone: the trade and its markup on one line, the note under them, the remove at the end */
+  .table.table > * { grid-template-columns: minmax(0, 1fr) 104px 44px; }
+  .table.table[data-no-markup] > * { grid-template-columns: minmax(0, 1fr) 44px; }
+  .noteHead { display: none; }
+  .noteCell { grid-column: 1 / -1; grid-row: 2; }
+  .noteCell[data-empty] { display: none; }   /* a phone says a note only where there is one */
+  .foot { font: var(--om-type-body-m); }
+}
+/* (UAT round 2026-11-01, wave A's landing) under a finger the trade's name — the press that renames, moves or notes it — stands 44, as the
+   chips' did (W4-07); the row keeps its drawn height and nothing moves */
+@media (max-width: 767px), (hover: none) and (max-width: 1199px) {
+  .name.name { padding-block: 12px; margin-block: -12px; min-width: 44px; }
+}

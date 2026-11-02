@@ -4,6 +4,7 @@ import { contractBaseOf } from '@/lib/quotes/contract-value'
 import { cache } from 'react'
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { asQuoted } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) the pick is the quote
 import { homeownerLeadLinks, leadAssignees, leadEvents, leads, members, paymentTemplates, projectInvoices, projectMilestones, projects, quoteItems, quotePayments, quotes, settings, type Project, type ProjectInvoice, type Quote, type QuoteItem } from '@/lib/db/schema'
 import { countedLines, parseDiscounts, quoteTotals } from '@/lib/quotes/math'   // (S43D, F2-04)
 import { parseSplitRows } from '@/lib/quotes/payments'
@@ -128,8 +129,9 @@ async function baseOf(p: Pick<Project, 'quoteId' | 'agreedValueMinor' | 'payment
 /** (S43D, F2-04 — 1.0's quotes/port Phase 9 §B.6, its `docs/rules/finance.md`) The GST inside a quote's own total, as a rate on its net: the
     studio's rate while every counted line carries it and none is "On behalf" (REG-555) — else the share its own lines give, so a bill of a slice
     of it splits out the GST the quote holds, never more. 0 with the quote's GST off. */
-function ownGstRate(q: Quote, lines: QuoteItem[], studioPct: number): number {
+function ownGstRate(q: Quote, lines0: QuoteItem[], studioPct: number): number {
   if (!q.gstEnabled) return 0
+  const lines = asQuoted(q, lines0)   // (UAT round 2026-11-01, wave C — item 1) the grade the client chose — else the first
   if (!countedLines(lines).some((l) => l.printAs === 'behalf' || Number(l.gstPct) !== studioPct)) return studioPct
   const t = quoteTotals(lines, { ...q, discounts: parseDiscounts(q.discountsJson) })
   const net = t.totalMinor - t.gstMinor

@@ -1,5 +1,5 @@
 import type { QuoteItem } from '@/lib/db/schema'
-import { belowCost, counts, lineCostMinor, lineTotalMinor, printsWord, unitPriceMinor } from './math'
+import { belowCost, counts, lineCostMinor, lineTotalMinor, printsWord, rollUp, unitPriceMinor } from './math'
 
 /**
  * (pending modules S04 — 1.0's quote insights `src/app/api/quotes/insights` and the drafter's `set_global_margin`; card held:quotes: "the
@@ -26,6 +26,7 @@ export function quoteHints(items: HintLine[]): QuoteHints {
   /* a line under a section the client passed on is out with it (math.ts's rule) */
   const passed = new Set(items.filter((i) => i.kind === 'group' && i.status === 'Declined').map((i) => i.id))
   const under = (i: HintLine) => { let p = i.parentId; const seen = new Set<string>(); while (p && !seen.has(p)) { if (passed.has(p)) return true; seen.add(p); p = items.find((x) => x.id === p)?.parentId ?? null } return false }
+  items = rollUp(items)   // (UAT round 2026-11-01 — item 3) a built-up line as its parts make it
   const live = items.filter((i) => counts({ ...i, optional: !!i.optional }) && !under(i))
   const hint = (i: HintLine): LineHint => ({ id: i.id, name: i.name.trim() || 'Untitled line', sellsMinor: lineTotalMinor(i), costMinor: lineCostMinor(i), marginPct: lineMarginPct(i) })
   const below = live.filter((i) => belowCost(i)).map(hint)

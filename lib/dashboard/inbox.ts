@@ -101,6 +101,9 @@ export type InboxRow = {
   caption?: string
   /** The money the row is about, as the record card writes it (moneyCard). */
   amountMinor?: number
+  /** (UAT round 2026-11-01, wave C — item 1) a quote offering two grades, before the client picks: both figures as one phrase — shown in the
+      amount's place ("E1 S$68,176 · E0 S$70,863") */
+  amountWords?: string
   /** Red only for what is past its day and ours (S-05). */
   tone: 'late' | 'approve' | 'neutral'
   /** The words' door — the place it lives, with the way back. */

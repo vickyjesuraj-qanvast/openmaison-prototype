@@ -13,7 +13,8 @@ import { newShareToken } from '@/lib/projects/invoices-token'
 import { leadClosed } from '@/lib/visualizer/queries'
 import { LEAD_CLOSED_SHARE } from '@/lib/visualizer/policy'
 import { isViewToken, offersViewLink, viewLinkBlock, viewPath } from '@/lib/quotes/view-link'
-import { quoteByViewToken, viewStampOf } from '@/lib/quotes/view-link-queries'
+import { quoteByViewToken, viewLinkClosure, viewStampOf } from '@/lib/quotes/view-link-queries'
+import { stampLinkSent } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
 import type { Refusal } from '@/lib/company/template-rules'
 import { deskRefusal } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 
@@ -70,6 +71,10 @@ export async function noteQuoteViewShared(quoteId: string, token: string): Promi
   const { q } = got
   if (!q.viewToken || q.viewToken !== token) return { error: 'This view-only link was stopped' }
   if (!(await sharedSince(q))) { await logLeadEvent(db, q.leadId, 'parity_s02_quote_view_shared', { id: q.id, title: q.number }); revalidateLead(q.leadId) }
+  /* (UAT round 2026-11-01, wave A — his answer 3) the look went to the client again: like every send, it opens the quote's client links that
+     another quote's decision closed (rows 514 · 515's one rule) */
+  await stampLinkSent([q.id])
+  touch(q, q.viewToken)
   return { ok: true }
 }
 /** (S42 B-23) The Share dialog closed before the link was copied or sent: a link this press made goes again — nothing was shared, nothing is said. */
@@ -108,5 +113,6 @@ export async function reopenQuoteView(quoteId: string, o: { token: string; at: n
 /** The open page's poll (no session — the token is the permission): the quote's stamp, or `gone` once the link no longer opens. */
 export async function readQuoteViewStamp(token: string): Promise<{ stamp: number; at: number } | { gone: true }> {
   const hit = await quoteByViewToken(String(token))
+  if (hit && (await viewLinkClosure(String(token)))) return { gone: true }   // (UAT round 2026-11-01, wave A) closed while open: the page reloads into its notice
   return hit ? await viewStampOf(hit.quoteId) : { gone: true }
 }

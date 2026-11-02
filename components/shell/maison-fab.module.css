@@ -33,7 +33,9 @@
    height; 52 is the one-line bar's own height, used until the measurement lands. */
 @media (max-width: 767px) {
   :global(body[data-om-bulk-bar]) .wrap {
-    bottom: calc(var(--app-mobile-dock-height) + var(--om-spacing-4) + var(--app-bulk-bar-height, 52px) + var(--om-spacing-3));
+    /* (UAT round 2026-11-02 — row 458) …and above the review banner too: the bar rides on `--bottom-dock` (the listing's docked "Review imported
+       leads" bar), so the button must count it as well, or it lands on the bar's last action (the listing's phone cards select since this round) */
+    bottom: calc(var(--app-mobile-dock-height) + var(--om-spacing-4) + var(--app-bulk-bar-height, 52px) + var(--om-spacing-3) + var(--bottom-dock, 0px));
   }
   /* (REG-381) The same step-over for the Notes tab's docked composer (canvas 3d), which fills that corner with
      its Save button. `components/leads/notes/lead-notes.tsx` publishes the flag and the measured height. */
@@ -89,3 +91,37 @@
   body:has([data-screen]) .wrap { display: none; }
 }
 
+
+/* ── (Projects on the move 2026-11-02, P-01 · P-02 — Urban Home's row 628) Under the house touch rule only (a phone, a touch tablet — a phone held
+   sideways is one; REG-307): the desk and a mouse at 768–1024 keep the mock's corner, untouched.
+   · Drag to move (maison-fab.tsx `useDragToEdge`): a finger on the button never pans the page; while it is carried, and while its drop settles on
+     the house spring, nothing transitions under it.
+   · `data-side="left"`: the member's edge — 16 in on a phone (the safe area added), 24 in on a tablet from the rail beside the page (from the
+     safe area where there is none), as the right edge has.
+   · `data-lifted` + `--fab-lift`: the member's height above its resting floor — a margin on top of whatever `bottom` the rules above give it (the
+     dock, the review banner, a bulk bar, the note composer, the file strip), so every step-over keeps its bottom.
+   · `data-hidden`: hidden for the session from the sheet's foot (More › Maison AI and search open it meanwhile). ── */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .button { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .wrap[data-dragging] { transition: none; }
+  .wrap[data-hidden] { display: none; }
+  .wrap[data-lifted] { margin-bottom: var(--fab-lift, 0px); }
+}
+@media (max-width: 767px) {
+  .wrap[data-side='left'] { right: auto; left: calc(16px + env(safe-area-inset-left, 0px)); }
+  /* (P-02) a control under its resting place: the phone's own tuck — out of sight, no press — until nothing is under it or the page scrolls
+     up (`data-aside="tuck"`); a button holding keyboard focus stays */
+  /* (the Leads round's landing 2026-11-02) …sliding out past its own edge, as a lifted one does: the scroll's slide down crossed what rests
+     under it — a meeting's foot, the Items screen's foot — with a box that still sat on their moves */
+  .wrap[data-aside='tuck']:not(:focus-within) { transform: translateX(calc(100% + 48px)); opacity: 0; pointer-events: none; }
+  .wrap[data-side='left'][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(-100% - 48px)); }
+  /* lifted off the floor, the tuck slides it out past its own edge — not down across the page */
+  .wrap[data-lifted][data-tucked]:not(:focus-within), .wrap[data-lifted][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(100% + 48px)); }
+  .wrap[data-lifted][data-side='left'][data-tucked]:not(:focus-within), .wrap[data-lifted][data-side='left'][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(-100% - 48px)); }
+}
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  /* a tablet's left edge is the rail's right (maison-fab.tsx writes `--fab-edge`: the rail, or the safe area where a page has none) */
+  .wrap[data-side='left'] { right: auto; left: calc(var(--fab-edge, 0px) + 24px); }
+  .wrap[data-lifted][data-tucked]:not(:focus-within) { transform: translateX(calc(100% + 56px)); }
+  .wrap[data-lifted][data-side='left'][data-tucked]:not(:focus-within) { transform: translateX(calc(-100% - 56px)); }
+}

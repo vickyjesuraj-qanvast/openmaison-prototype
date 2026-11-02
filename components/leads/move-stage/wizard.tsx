@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -32,7 +32,10 @@ import type { LeadFile, Member } from '@/lib/db/schema'
 import type { StageMovement } from '@/lib/settings/types'
 import { NewPanel, ContactedPanel, MetPanel, QuoteSentPanel, WonPanel, approvedQuoteRows, signedContractRows, signedQuoteRows, wonQuoteRows, type MoveStep, type SendRule } from './panels'
 import { AutoFillDialog, SuggestedTasksDialog } from './dialogs'
-import { LinkButton } from './fields'
+import { LinkButton, ReadPictureBox } from './fields'
+import { LeaveGuard } from '@/components/company/leave-guard'
+import { pastedPicture } from '@/lib/pictures/read'
+import { withFrom } from '@/lib/nav'
 import { defaultMilestones, emptyLog, emptyMeeting, emptyWizardData, validateStage, SYSTEM_CONTRACT, SYSTEM_QUOTE, type ContactLog, type MeetingLog, type StageAsks, type StageErrors, type WizardData } from './types'
 import { formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import styles from './wizard.module.css'
@@ -104,6 +107,10 @@ export function MoveStageWizard({
   useDialogFocus(true, panelRef)
   useSheetFootLift(screen, panelRef)   // (on the move) a snackbar raised from the step rests above its foot, never on Save & move
   const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)
+  /* (UAT round 2026-11-02, rows 390 · 433 · 442) the clock a log's When is checked against — the press's own, kept for the errors under it */
+  const [checkedAt, setCheckedAt] = useState(() => Date.now())
+  /* (row 393) something was typed, picked, read or attached here and not saved yet — the house LeaveGuard asks before the window is left */
+  const [touched, setTouched] = useState(false)
   /* (on the move, P-03's rule) a log being written now opens at now — Change picks another moment; read once, as the window opens */
   const [openedAt] = useState(() => Date.now())
   const nowStamp = formatInputDateTime(new Date(openedAt))
@@ -265,7 +272,7 @@ export function MoveStageWizard({
       () => { if (alive.current) setRefusal('Couldn’t move the lead — please try again') },
     ).finally(() => { if (alive.current) setPending(false) })
   }
-  const update = (patch: Partial<WizardData>) => { setData((d) => ({ ...d, ...patch })); setRefusal(null) }
+  const update = (patch: Partial<WizardData>) => { setData((d) => ({ ...d, ...patch })); setRefusal(null); setTouched(true); setCheckedAt(new Date().getTime()) }
   /* (UX audit 2026-09-30, Q1) A system quote the studio's approval still holds back can't be marked sent — the step says why. */
   const quoteHoldOf = (d: WizardData): string | null => {
     if (d.quoteTab !== 'system' || !docs) return null
@@ -274,11 +281,11 @@ export function MoveStageWizard({
   }
   /* (fix-A, A-15) Won: a quote not signed yet can't be the signed quote — the step says why, as Quote Sent's approval does */
   const wonHoldOf = (d: WizardData): string | null => (d.wonQuoteTab === 'system' && docs ? wonQuoteRows(docs).find((q) => q.name === d.wonQuote)?.hold ?? null : null)
-  const check = (stage: Stage, d: WizardData): StageErrors => {
+  const check = (stage: Stage, d: WizardData, at = checkedAt): StageErrors => {
     /* (pending modules S05) the studio's asks: the next call or meeting only when the lead is moving INTO Contacted — a correction of a
        stage it passed long ago never stops on a rule turned on since; the signed contract on every Won save */
     const asks: StageAsks = { wonContract: stageAsks.wonContract, contactNextStep: stage === 'Contacted' && STAGES.indexOf('Contacted') > fromIdx ? stageAsks.contactNextStep : false }
-    const e = validateStage(stage, d, asks)
+    const e = validateStage(stage, d, asks, new Date(at))   // (UAT 2026-11-02, rows 390 · 433 · 442) a log is never after now
     const hold = stage === 'Quote Sent' ? quoteHoldOf(d) : null
     const wonHold = stage === 'Won' ? wonHoldOf(d) : null
     const held = hold && !e.quote ? { ...e, quote: hold } : e
@@ -298,6 +305,7 @@ export function MoveStageWizard({
   // Removing a log shifts the later ones down — their unlock keys move with them.
   const deleteLog = (i: number) => {
     if (!logKey) return
+    setTouched(true)
     setData((d) => logKey === 'logs' ? { ...d, logs: d.logs.filter((_, j) => j !== i) } : { ...d, meetings: d.meetings.filter((_, j) => j !== i) })
     const shift = (k: string): string[] => {
       const m = new RegExp(`^${logKey}\\.(\\d+)$`).exec(k)
@@ -333,6 +341,7 @@ export function MoveStageWizard({
   /** (pending modules S05) Files picked for a step land on it: a log's names and ids together (an older log's bare names keep their place). */
   const attachTo = (t: AttachTarget, picked: LeadFile[]) => {
     if (!picked.length) return
+    setTouched(true)
     const names = picked.map((f) => f.name), ids = picked.map((f) => f.id)
     const add = <L extends { files: string[]; fileIds?: string[] }>(l: L): L => ({ ...l, files: [...l.files, ...names], fileIds: [...(l.fileIds ?? l.files.map(() => '')), ...ids] })
     setData((d) => t.kind === 'log' ? { ...d, logs: d.logs.map((l, i) => (i === t.index ? add(l) : l)) }
@@ -355,10 +364,14 @@ export function MoveStageWizard({
       if (r && !('error' in r)) { setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); attachTo({ kind, index }, [r]) }
       else snackbar({ message: couldnt(`upload ${file.name}`, r && 'error' in r ? r.error : null) })
     }, () => snackbar({ message: couldnt(`upload ${file.name}`, null) })).finally(() => step(-1))
+    /* (UAT round 2026-11-02, row 369 — "the phone's log sheet: already photo-first; now it is read") a screenshot of a call or a chat taken for a
+       contact log is read as it goes up; a site visit's photos and a meeting's documents are kept, not read (Auto fill reads them on request) */
+    if (kind === 'log' && data.logs[index]?.channel !== 'In person' && /\.(png|jpe?g|webp|gif|bmp|heic|heif|pdf|txt)$/i.test(file.name)) void readFileInto(index, file, { meeting: false, upload: false })
   }
   /** Add Log — the new log opens for capture, the others keep their lock (user 2026-08-29); on the move it opens at now. */
   const addLog = () => {
     if (!logKey) return
+    setTouched(true)
     unlock(`${logKey}.${logKey === 'logs' ? data.logs.length : data.meetings.length}`)
     const when = screen ? formatInputDateTime(new Date()) : ''
     setData((d) => logKey === 'logs'
@@ -368,19 +381,29 @@ export function MoveStageWizard({
 
   /* (S43B · F1-01 — his "fix all the pending things" 2026-10-15, as recommended; REG-319's scripted fill retired) Auto Fill READS the picked
      file by rule (lib/leads/contact-fill.ts): what it plainly says lands only where the log is still empty (what was entered is kept, and said
-     so); the file itself goes up to the lead's Files and onto the log, as before (S05) — a picture too, filling nothing; the line at the top of
-     the log says what filled and what wasn't found, or why the file couldn't be read. Save then works out the reminder from the logs (REG-319). */
-  const handleAutoFillUpload = async (file: File) => {
-    const target = autoFillFor
-    if (target === null) return
-    const meeting = active === 'Met'
+     so); the file itself goes up to the lead's Files and onto the log, as before (S05) — a picture too; the line at the top of the log says what
+     filled and what wasn't found, or why the file couldn't be read. Save then works out the reminder from the logs (REG-319).
+     (UAT round 2026-11-02 — Urban Home's row 369) One read for Auto fill, the log's screenshot box, a pasted picture and — on a phone — a picked
+     screenshot: a picture is READ now (the picture reader), the log saying "Reading …" meanwhile. `upload: false` = the file already went up. */
+  const [readingAt, setReadingAt] = useState<Record<string, string>>({})
+  const dataRef = useRef(data)
+  useEffect(() => { dataRef.current = data })
+  const readFileInto = async (target: number, file: File, o: { meeting?: boolean; upload?: boolean } = {}) => {
+    const meeting = o.meeting ?? active === 'Met'
     const kind = meeting ? 'meeting' : 'contact'
-    const read = await readContactFile(file, { kind, now: new Date(), members: team.map((m) => ({ name: m.name, email: m.email })) })
-    const into: AttachTarget = { kind: meeting ? 'meeting' : 'log', index: target }
-    void uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) { setLibrary((l) => [r, ...l]); attachTo(into, [r]) } else snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }) }, () => snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }))
+    const key = `${meeting ? 'meetings' : 'logs'}.${target}`
+    setTouched(true)
+    setReadingAt((r) => ({ ...r, [key]: file.name }))
+    if (o.upload !== false) {
+      const into: AttachTarget = { kind: meeting ? 'meeting' : 'log', index: target }
+      void uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) { setLibrary((l) => [r, ...l]); attachTo(into, [r]) } else snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }) }, () => snackbar({ message: `Couldn’t upload ${file.name} — please attach it again` }))
+    }
+    let read: Awaited<ReturnType<typeof readContactFile>>
+    try { read = await readContactFile(file, { kind, now: new Date(), members: team.map((m) => ({ name: m.name, email: m.email })) }) }
+    finally { setReadingAt((r) => { const n = { ...r }; delete n[key]; return n }) }
     const filled: (keyof ContactFill)[] = [], kept: (keyof ContactFill)[] = []
     if (read.ok) {
-      const cur = (meeting ? data.meetings[target] : data.logs[target]) as Record<string, unknown> | undefined
+      const cur = (meeting ? dataRef.current.meetings[target] : dataRef.current.logs[target]) as Record<string, unknown> | undefined
       /* (on the move) a log's opening moment is the window's default, not what was entered — the file's own moment takes its place */
       const blank = (k: string, v: unknown) => !String(v ?? '').trim() || (screen && k === 'when' && v === nowStamp)
       for (const k of FILL_ORDER) {
@@ -395,9 +418,36 @@ export function MoveStageWizard({
         ? { ...d, meetings: d.meetings.map((m, i) => (i === target ? { ...m, ...Object.fromEntries(Object.entries(patch).filter(([k]) => blank(k, (m as Record<string, unknown>)[k]))) } : m)) }
         : { ...d, logs: d.logs.map((l, i) => (i === target ? { ...l, ...Object.fromEntries(Object.entries(patch).filter(([k]) => blank(k, (l as Record<string, unknown>)[k]))) } : l)) })
     }
-    setFillNotes((n) => ({ ...n, [`${meeting ? 'meetings' : 'logs'}.${target}`]: fillWords({ file: file.name, kind, read, filled, kept }) }))
+    setFillNotes((n) => ({ ...n, [key]: fillWords({ file: file.name, kind, read, filled, kept }) }))
+  }
+  const handleAutoFillUpload = async (file: File) => {
+    const target = autoFillFor
+    if (target === null) return
+    await readFileInto(target, file)
     setAutoFillFor(null)
   }
+  /** (row 369) the log that takes a pasted picture: the last open one of the step being written */
+  const pasteTarget = (): number | null => {
+    if (active !== 'Contacted' && active !== 'Met') return null
+    const list: { collapsed?: boolean }[] = active === 'Met' ? data.meetings : data.logs
+    for (let i = list.length - 1; i >= 0; i--) if (!lockedLog(i) && !list[i]!.collapsed && !stageLocked) return i
+    return null
+  }
+  const pasteRef = useRef<{ target: () => number | null; read: typeof readFileInto; busy: boolean }>({ target: () => null, read: readFileInto, busy: false })
+  useEffect(() => { pasteRef.current = { target: pasteTarget, read: readFileInto, busy: autoFillOpen || suggestOpen || !!attachFor } })
+  useEffect(() => {
+    /* (row 369 — 1.0's "⌘V paste") a picture pasted while the window is open is read into the log being written */
+    const onPaste = (e: ClipboardEvent) => {
+      const at = pasteRef.current
+      const i = at.busy ? null : at.target()
+      const file = i === null ? null : pastedPicture(e)
+      if (i === null || !file) return
+      e.preventDefault()
+      void at.read(i, file)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
 
   /* (UX audit 2026-09-30, L2) A refused Save brings its first message into view — the attach row's sat below the fold, and only the
      foot said anything was wrong. Two frames: a collapsed log that holds the error opens in the first. */
@@ -406,7 +456,8 @@ export function MoveStageWizard({
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }))
   const save = () => {
-    const errs = check(active, data)
+    const at = new Date().getTime(); setCheckedAt(at)   // (UAT 2026-11-02, rows 390 · 433 · 442) the press's own clock
+    const errs = check(active, data, at)
     if (Object.keys(errs).length) {
       setShowErrors(true)
       revealError()
@@ -464,13 +515,53 @@ export function MoveStageWizard({
   const moveStep = (kind: 'log' | 'meeting'): MoveStep | undefined => (screen
     ? { openedAt, first, onPickFile: (i, f) => pickFileFor(kind, i, f), uploadingAt: (i) => (uploadingAt[`${kind}.${i}`] ?? 0) > 0, onAddLog: addLog }
     : undefined)
+  /* (UAT round 2026-11-02 — Urban Home's row 393) "Notes & logs" in a log opens the lead's Notes & logs on that log: a log first saved on the Notes
+     tab by its own id; a log this step already keeps by its place (`log:contacted:<n>` · `log:met:<n>`, lib/leads/note-model.ts `openNoteId`); a new
+     log the tab itself. From anywhere but the lead's own page the way back rides along (REG-465). */
+  const pathname = usePathname()
+  const search = useSearchParams()
+  const here = pathname && !pathname.startsWith(`/leads/${lead.id}`) ? `${pathname}${search?.toString() ? `?${search.toString()}` : ''}` : undefined
+  const savedCount = (k: 'logs' | 'meetings') => (Array.isArray(lead.stageData?.[k]) ? (lead.stageData[k] as unknown[]).length : 0)
+  const notesHrefFor = (kind: 'contacted' | 'met') => (i: number) => {
+    const noteId = kind === 'contacted' ? data.logs[i]?.noteId : undefined
+    const kept = editing && i < savedCount(kind === 'met' ? 'meetings' : 'logs')
+    const open = noteId ?? (kept ? `log:${kind}:${i}` : null)
+    return withFrom(`${detailHref(lead.id, 'notes')}${open ? `?open=${encodeURIComponent(open)}` : ''}`, here)
+  }
+  /* (row 369) the screenshot box — the first thing in each open log at the desk (the step screens read the photo a finger picks) */
+  function readBoxOf(meeting: boolean, i: number) {
+    return <ReadPictureBox kind={meeting ? 'meeting' : 'contact'} reading={readingAt[`${meeting ? 'meetings' : 'logs'}.${i}`] ?? null}
+                           onPick={(f) => { void readFileInto(i, f, { meeting }) }} testId={`log-read-box-${i}`} />
+  }
+  /* (row 393) the house LeaveGuard's Save: the step saved as Save would — the Contacted step's promised reminder with it (the suggestions are a
+     choice the Save button offers, not part of saving) — and true only once it landed */
+  const saveForLeave = async (): Promise<boolean> => {
+    const at = new Date().getTime(); setCheckedAt(at)
+    const errs = check(active, data, at)
+    if (Object.keys(errs).length) { setShowErrors(true); revealError(); return false }
+    setRefusal(null)
+    let tasks: MoveTask[] = []
+    if (!editing && active === 'Contacted') {
+      const last = [...data.logs].reverse().find((l) => l.nextStepWhen)
+      const reminder = last ? reminderTaskTitle(last.nextStepWhen, last.nextStepMode) : ''
+      if (reminder && !lead.tasks.some((t) => t.title === reminder)) tasks = [{ title: reminder, kind: 'Follow-up', dueAt: parseInputDateTime(last!.nextStepWhen)?.toISOString() ?? null, assignLeadMembers: true }]
+    }
+    try {
+      const r = editing ? await onUpdate({ stage: active, data }) : await onSave({ toStage: active, data, tasks, quoteNumber: signedQuoteNumber() })
+      if (typeof r === 'string' && r) { setRefusal(r); return false }
+      setTouched(false)
+      return true
+    } catch { setRefusal('Couldn’t move the lead — please try again'); return false }
+  }
   const panel = () => {
     switch (active) {
       case 'New': return <NewPanel team={team} data={data} update={update} editable={newOpen} error={errors.assignees} assignable={assignable} />
-      case 'Contacted': return <ContactedPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => fillNotes[`logs.${i}`] ?? null} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`logs.${i}`) : undefined} onDeleteLog={deleteLog}
+      case 'Contacted': return <ContactedPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`logs.${i}`] && screen ? `Reading ${readingAt[`logs.${i}`]}…` : fillNotes[`logs.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`logs.${i}`) : undefined} onDeleteLog={deleteLog}
+                                                readBoxFor={(i) => readBoxOf(false, i)} notesHrefFor={notesHrefFor('contacted')}
                                                 onAttach={(i) => setAttachFor({ kind: 'log', index: i })} fileOf={fileOf}
                                                 askNextStep={!!stageAsks.contactNextStep && STAGES.indexOf('Contacted') > fromIdx} move={moveStep('log')} />   // (pending modules S05) the studio's asks
-      case 'Met': return <MetPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => fillNotes[`meetings.${i}`] ?? null} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`meetings.${i}`) : undefined} onDeleteLog={deleteLog}
+      case 'Met': return <MetPanel data={data} update={update} errors={errors} today={today} onAutoFill={setAutoFillFor} fillNote={(i) => (readingAt[`meetings.${i}`] && screen ? `Reading ${readingAt[`meetings.${i}`]}…` : fillNotes[`meetings.${i}`] ?? null)} lockedLog={lockedLog} onEditLog={editing ? (i) => unlock(`meetings.${i}`) : undefined} onDeleteLog={deleteLog}
+                                    readBoxFor={(i) => readBoxOf(true, i)} notesHrefFor={notesHrefFor('met')}
                                     onAttach={(i) => setAttachFor({ kind: 'meeting', index: i })} fileOf={fileOf} move={moveStep('meeting')} />
       case 'Quote Sent': return <QuoteSentPanel data={data} update={update} errors={errors} docs={docs} rule={rule} onCreateQuote={createQuote}
                                                 onAttach={(w) => setAttachFor({ kind: w === 'meeting' ? 'quoteMeeting' : 'quoteRender' })} fileOf={fileOf} leadName={lead.name} />
@@ -484,6 +575,9 @@ export function MoveStageWizard({
   const nested = (
     <>
       <AutoFillDialog open={autoFillOpen} onClose={() => setAutoFillFor(null)} onUpload={handleAutoFillUpload} kind={active === 'Met' ? 'meeting' : 'contact'} />
+      {/* (UAT round 2026-11-02, row 393) the house unsaved-edits guard: leaving the window by a link — Notes & logs, the rail, a key — with what was
+          typed here not saved asks Save · Discard · Keep editing first */}
+      <LeaveGuard nested dirty={touched && anyOpen} what={`the ${active} details`} onSave={saveForLeave} onDiscard={() => setTouched(false)} />
       {/* (pending modules S05) the steps' Attach rows: the lead's own files, the Files tab's upload */}
       <AttachFilesModal open={!!attachFor} files={library} attached={attachedOf(attachFor)} onClose={() => setAttachFor(null)}
                         onAttach={(ids) => { const t = attachFor; setAttachFor(null); if (t) attachTo(t, ids.map((id) => fileOf(id)).filter((f): f is LeadFile => !!f)) }}

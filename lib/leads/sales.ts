@@ -21,7 +21,7 @@
 import { calendarDaysBetween, dayWords, durationWords } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
-import { countedMs, median, rangeLabel, type LeadFacts, type Range } from './tat'
+import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
 
 const DAY = 86_400_000
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -55,7 +55,7 @@ export type SalesFacts = LeadFacts & {
   /** The listing's Last contact (`lastContactOf`), null when nobody has contacted them */
   lastContactAt: number | null
 }
-export type SalesMember = { id: string; name: string; role: string; color: string }
+export type SalesMember = { id: string; name: string; role: string; color: string; /** (UAT round 2026-11-02, row 473) still with the studio — listed at zero */ active?: boolean }
 export type SalesData = { facts: SalesFacts[]; team: SalesMember[]; now: number }
 
 /* ── the report's shape: tiles and tables the page, its ghost and the export read ───────────────────────────────────────────── */
@@ -72,7 +72,8 @@ export type QuietLead = { id: string; name: string; stage: string; days: number;
 export type Granularity = 'week' | 'month'
 
 export type SalesReport = {
-  range: Range
+  /** (UAT round 2026-11-02, row 597) a range or a custom span of days */
+  range: Period
   inRange: number
   tiles: SalesTile[]
   members: MemberSales[]
@@ -104,8 +105,8 @@ const isOpen = (f: Pick<SalesFacts, 'stage'>) => !isClosed(f)
 /** Given a member at some point — its members now, its first assignment, or a step only a lead with a member can take (REG-334) */
 const assigned = (f: SalesFacts) => f.reached >= 1 || f.assignedAt !== null || f.assigneeIds.length > 0
 const quoted = (f: SalesFacts) => f.reached >= 3
-/** The leads ADDED in the range — Response time's window (`insightsReport`), so both reports read one population. */
-export const inRangeOf = <T extends { createdAt: number }>(all: T[], now: number, days: Range): T[] => (days === null ? all : all.filter((f) => f.createdAt >= now - days * DAY))
+/** The leads ADDED in the range — Response time's window (`insightsReport`), so both reports read one population. (row 597) Or in a custom span. */
+export const inRangeOf = <T extends { createdAt: number }>(all: T[], now: number, days: Period): T[] => all.filter((f) => inPeriod(f.createdAt, days, now))
 
 /** The funnel's steps — each counts the leads that reached at least that far. */
 export const FUNNEL = [
@@ -135,8 +136,8 @@ export const QUIET_DAYS = 30
 /** Days since a lead was last contacted — or, never contacted, since it was added (the listing's Last contact rule). */
 export const quietDays = (f: Pick<SalesFacts, 'lastContactAt' | 'createdAt'>, now: number) => Math.max(0, calendarDaysBetween(f.lastContactAt ?? f.createdAt, now))
 
-/** Flow's default by range: weeks for a month's range, months for anything longer. */
-export const defaultGranularity = (days: Range): Granularity => (days === 30 ? 'week' : 'month')
+/** Flow's default by range: weeks for a month's range, months for anything longer. (row 597) A custom span of up to 45 days reads by week. */
+export const defaultGranularity = (days: Period): Granularity => (isSpan(days) ? (days.to - days.from < 45 * DAY ? 'week' : 'month') : days === 30 ? 'week' : 'month')
 
 /** The start of the week (Monday, local) or month a moment falls in. */
 function periodStart(t: number, g: Granularity): number {
@@ -150,7 +151,7 @@ const periodLabel = (t: number, g: Granularity) => { const d = new Date(t); retu
 const periodShort = (t: number, g: Granularity) => { const d = new Date(t); return g === 'month' ? `${MONTHS[d.getMonth()]} ’${String(d.getFullYear()).slice(2)}` : `${d.getDate()} ${MONTHS[d.getMonth()]}` }
 
 /** The Sales report for one range (and the flow's granularity). */
-export function salesReport(data: SalesData, days: Range, granularity: Granularity = defaultGranularity(days)): SalesReport {
+export function salesReport(data: SalesData, days: Period, granularity: Granularity = defaultGranularity(days)): SalesReport {
   const { now } = data
   const cur = inRangeOf(data.facts, now, days)
   const won = cur.filter(isWon)
@@ -177,7 +178,7 @@ export function salesReport(data: SalesData, days: Range, granularity: Granulari
     const sum = v.reduce((s, f) => s + f.won!.minor, 0)
     const d = w.map((f) => (f.wonAt === null ? null : countedMs(f.createdAt, f.wonAt))).filter((x): x is number => x !== null)
     return { id: m.id, name: m.name, role: m.role, color: m.color, leads: mine.length, quoted: mine.filter(quoted).length, won: w.length, conversion: pct(w.length, mine.length), valueMinor: sum, averageMinor: v.length ? Math.round(sum / v.length) : null, daysToWon: median(d) }
-  }).filter((r) => r.leads > 0).sort((a, b) => b.valueMinor - a.valueMinor || b.won - a.won || b.leads - a.leads || a.name.localeCompare(b.name))
+  }).filter((r, i) => data.team[i]?.active !== false || r.leads > 0).sort((a, b) => b.valueMinor - a.valueMinor || b.won - a.won || b.leads - a.leads || a.name.localeCompare(b.name))   // (UAT round 2026-11-02, row 473) every active member, zeros shown
 
   /* the funnel — monotonic by construction (a later step implies the earlier ones), the biggest drop named */
   let prev: number | null = null
@@ -202,8 +203,10 @@ export function salesReport(data: SalesData, days: Range, granularity: Granulari
   /* lead flow — each period's leads added and how many of THEM were won (the cohort), and the wins that fell in it with their value */
   const flow: FlowRow[] = []
   if (cur.length) {
-    const from = days === null ? Math.min(...cur.map((f) => f.createdAt)) : now - days * DAY
-    for (let t = periodStart(from, granularity); t <= now; t = nextPeriod(t, granularity)) {
+    const { lo, hi } = periodBounds(days, now)
+    const from = lo ?? Math.min(...cur.map((f) => f.createdAt))
+    const until = hi === null ? now : Math.min(hi, now)   // (row 597) a custom span ends on its last day
+    for (let t = periodStart(from, granularity); t <= until; t = nextPeriod(t, granularity)) {
       const hi = nextPeriod(t, granularity)
       const added = cur.filter((f) => f.createdAt >= t && f.createdAt < hi)
       const wonHere = cur.filter((f) => isWon(f) && f.wonAt !== null && f.wonAt >= t && f.wonAt < hi)
@@ -310,7 +313,7 @@ export const SALES_COUNTS = { members: 'om.count.sales.members', sources: 'om.co
 
 /* ── the house Export: the page's numbers as one sheet, the screen's own words and figures ─────────────────────────────────── */
 const m2 = (v: number | null) => (v === null ? '--' : money2(v))
-export function salesSheet(r: SalesReport): { head: string[]; body: string[][] } {
+export function salesSheet(r: SalesReport, /** (UAT round 2026-11-02, row 608) what the Filters narrowed to, as its second head line */ filters = ''): { head: string[]; body: string[][] } {
   const body: string[][] = [[SALES_TITLE]]
   for (const t of r.tiles) body.push([t.label, t.value, t.help])
   body.push([], [SECTIONS.members.title], ['Member', 'Role', 'Leads', 'Quote sent', 'Won', 'Conversion', 'Won value', 'Average won', 'Days to Won'])
@@ -327,11 +330,11 @@ export function salesSheet(r: SalesReport): { head: string[]; body: string[][] }
   for (const b of r.quietBands) body.push([b.label, String(b.leads), money2(b.valueMinor)])
   body.push([], ['Member', 'Open leads', `Quiet over ${QUIET_DAYS} days`, 'Longest quiet'])
   for (const m of r.quietMembers) body.push([m.name, String(m.open), String(m.quiet), m.longest === null ? '--' : `${dayWords(m.longest)}${m.longestLead ? ` · ${m.longestLead}` : ''}`])
-  return { head: [`Sales · ${rangeLabel(r.range)} · ${plural(r.inRange, 'lead')} in range`], body }
+  return { head: [`Sales · ${reportPeriodLabel(r.range)} · ${plural(r.inRange, 'lead')} in range`, ...(filters ? [filters] : [])], body }
 }
 
 /** (S45A — H-UHD-3, 1.0's Sales Reports widget) The Dashboard's Sales tile: the report's own Won value and Won count on its range. */
 export function salesTile(r: SalesReport): { value: string; help: string } {
   const won = r.tiles.find((t) => t.key === 'won')!, value = r.tiles.find((t) => t.key === 'value')!
-  return { value: value.value, help: r.inRange ? `${won.value} of ${plural(r.inRange, 'lead')} won · ${rangeLabel(r.range).toLowerCase()}, before GST` : `No leads added · ${rangeLabel(r.range).toLowerCase()}` }
+  return { value: value.value, help: r.inRange ? `${won.value} of ${plural(r.inRange, 'lead')} won · ${periodWords(r.range)}, before GST` : `No leads added · ${periodWords(r.range)}` }
 }

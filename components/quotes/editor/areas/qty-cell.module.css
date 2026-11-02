@@ -1,0 +1,23 @@
+/* (UAT round 2026-11-01, wave B — item 2) The Items table's Qty cell with the home's areas: the link mark before a quantity that follows its areas,
+   the box widening over its neighbours while "=" builds the link (the drawing's 260-wide "= Living floor + Master bed… ×1.05"), and the list's
+   rows — the house suggest rows (items-table.module.css), the area's figure at the row's end. */
+.wrap { position: relative; display: flex; align-items: center; gap: var(--om-spacing-1); width: 100%; min-width: 0; }
+.mark { display: inline-flex; flex: none; color: var(--om-color-primary-default); }
+.mark[data-drift] { color: var(--om-color-on-surface-secondary); }   /* kept at another figure than its areas give (a sent quote, a version brought back) */
+.wrap > .input.input.input[data-expr][data-edit][data-money] {   /* over the Items table's active-row box rule (0,6,0) — order-proof by weight, never !important */
+  position: absolute; left: calc(-1 * var(--om-spacing-2)); top: 50%; transform: translateY(-50%); z-index: 6;   /* it grows to the right, over Unit and Total — the Item cell on its left is frozen and paints above it */
+  width: 320px; max-width: none; height: 36px; margin: 0; padding: 0 var(--om-spacing-2);
+  background: var(--om-color-surface-default); border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default), var(--om-elevation-level-2);
+  text-align: left;
+}
+.option { composes: suggestRow from '../items/items-table.module.css'; }
+.optionValue { composes: suggestHelp from '../items/items-table.module.css'; }
+/* (the wave B landing) the overrides of what they compose, order-proof by a doubled class — at the composed class's own weight they held only while
+   items-table's sheet loaded first (fragile-composes.cjs) */
+.option.option { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); }
+.optionValue.optionValue { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.unitPick { padding: 0 var(--om-spacing-3) var(--om-spacing-2); }
+.none { margin: 0; padding: var(--om-spacing-2) var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.keys { margin: var(--om-spacing-1) 0 0; padding: var(--om-spacing-2) var(--om-spacing-3); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); box-shadow: inset 0 var(--om-border-1) 0 var(--om-color-surface-variant); }
+/* the Qty cell lets the widened box out while "=" builds the link — the Items cell clips its content at rest (items-table.module.css `.cell`) */
+[role="cell"]:has(> .wrap > .input[data-expr]) { overflow: visible; position: relative; z-index: 7; }

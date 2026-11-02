@@ -43,7 +43,7 @@ function cleanAttr(tag: string, name: string, raw: string): string | null {
     case 'data-token': return /^[a-zA-Z.]{1,40}$/.test(v) ? v : null
     case 'data-sign': return /^[a-z-]{1,40}$/.test(v) ? v : null
     case 'contenteditable': return v === 'false' ? v : null
-    case 'data-kit': return /^(ink|grey|accent|light|band|red)$/.test(v) ? v : null   // (S44T) a kit colour's key only — never a free value
+    case 'data-kit': return /^(ink|grey|accent|second|light|band|red)$/.test(v) ? v : null   // (S44T) a kit colour's key only — never a free value · (UAT round 2026-11-01, wave A) + `second`
     case 'width': case 'height': return /^\d{1,4}(px|%)?$/.test(v) ? v : null
     case 'style': { const s = cleanStyle(v); return s || null }
     case 'alt': return v.slice(0, 200)

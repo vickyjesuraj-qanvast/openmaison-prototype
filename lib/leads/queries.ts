@@ -254,6 +254,12 @@ export async function fetchImports(): Promise<ImportBatch[]> {
   return db.select().from(imports).orderBy(desc(imports.createdAt))
 }
 
+/** (the Leads round's landing 2026-11-02, row 607) The studio's own names, emails and numbers, for the import wizard: an enquiry read from a picture
+    or a PDF never takes one of them for the client's. Every member, inactive too — an old member's number on a forwarded message is still the studio's. */
+export async function fetchImportTeam(): Promise<{ name: string; email: string | null; phone: string | null }[]> {
+  return db.select({ name: members.name, email: members.email, phone: members.phone }).from(members)
+}
+
 export async function fetchSkippedRows(importId: string): Promise<ImportRow[]> {
   return db.select().from(importRows)
     .where(and(eq(importRows.importId, importId), eq(importRows.status, 'skipped')))

@@ -25,7 +25,13 @@ export type Line = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'status' | 'qty'
   rebateMinor?: number
   /** (S44T — call C1) on a section: its work is priced after the contract — out of the quote's total, its split and its margin */
   pricedAfter?: boolean | null
+  /** (UAT round 2026-11-01 — item 3, REG-3910) On a line built from parts: its parts' sums (`rollUp` sets them). Its total is theirs and its
+      quantity never multiplies it again (row 419); its cost and markup are those sums per unit, for show. */
+  parts?: PartsSum | null
 }
+/** (item 3, REG-3910) What a built-up line's parts add up to: their cost (Σ Qty × Cost), their total (Σ each part's total — what the line sells
+    for, before its own discount), their rebates, and how many there are. */
+export type PartsSum = { costMinor: number; totalMinor: number; rebateMinor: number; count: number }
 export type NamedDiscount = { id: string; label: string; mode: 'pct' | 'amount'; value: number }
 export type QuotePricing = { additionalDiscountMode: string; additionalDiscountValue: number; gstEnabled: boolean; /** (REG-559) the named discounts after the additional one */ discounts?: NamedDiscount[]
   /** (S44O — call C3) how the quote's GST is rounded: the rule stamped on it when it first went to its client (`quotes.gst_rule`); null = a
@@ -57,15 +63,112 @@ export function parseDiscounts(json: string | null | undefined): NamedDiscount[]
 
 export const unitPriceMinor = (l: Pick<Line, 'costMinor' | 'markupMinor'>) => l.costMinor + l.markupMinor
 export const markupPct = (l: Pick<Line, 'costMinor' | 'markupMinor'>) => (l.costMinor > 0 ? (l.markupMinor / l.costMinor) * 100 : 0)
-/** Qty × Unit Price × (1 − Discount%), rounded to the cent. */
-export const lineTotalMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'>) =>
-  Math.round(l.qty * unitPriceMinor(l) * (1 - clampPct(l.discountPct) / 100))
-export const lineDiscountMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'>) =>
-  Math.round(l.qty * unitPriceMinor(l)) - lineTotalMinor(l)
-export const lineCostMinor = (l: Pick<Line, 'qty' | 'costMinor'>) => Math.round(l.qty * l.costMinor)
+type Rolled = { parts?: PartsSum | null }
+/** (item 3) A built-up line's sign: a variation order's omission (a minus quantity) credits the whole product; any other quantity — blank, 0,
+    1 or 8 — leaves its parts' total as it is (row 419: "the line's quantity never multiplies it again"). */
+const partsSign = (qty: number) => (qty < 0 ? -1 : 1)
+/** Qty × Unit Price, before the line's discount — (item 3) a built-up line's parts' total. */
+export const lineGrossMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * l.parts.totalMinor : Math.round(l.qty * unitPriceMinor(l)))
+/** Qty × Unit Price × (1 − Discount%), rounded to the cent. (item 3, row 419) A built-up line: its parts' total, less its own discount. */
+export const lineTotalMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled) =>
+  l.parts ? Math.round(partsSign(l.qty) * l.parts.totalMinor * (1 - clampPct(l.discountPct) / 100)) : Math.round(l.qty * unitPriceMinor(l) * (1 - clampPct(l.discountPct) / 100))
+export const lineDiscountMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled) =>
+  lineGrossMinor(l) - lineTotalMinor(l)
+export const lineCostMinor = (l: Pick<Line, 'qty' | 'costMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * l.parts.costMinor : Math.round(l.qty * l.costMinor))
+/** Qty × Markup — (item 3) a built-up line's: its parts' total less their cost. */
+export const lineMarkupMinor = (l: Pick<Line, 'qty' | 'markupMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * (l.parts.totalMinor - l.parts.costMinor) : Math.round(l.qty * l.markupMinor))
 const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p : 0))
+
+/* ── (UAT round 2026-11-01 — items 3 · 4, rows 510 · 643 · 419 · 600 · 565 · 511 · 281, Urban Home's Q-N3 · Q-N4; REG-3910…) A line that holds
+   lines, one level deep — "one structure, two uses" (the proposal's recommendation, built as he picked it):
+     · a PART (`kind: 'part'`, under a line): a product's build-up. The line's cost, markup and total are its parts' sums; the parts never print,
+       never count on their own and never reach a client page;
+     · a SUB-LINE (`kind: 'item'` whose parent is a line): a priced line that prints unnumbered under the line's name and counts in its section
+       and the quote's total — never in its parent's own amount.
+   Both fold, move, copy and go with their line. ── */
+export const PART = 'part'
+export const isPart = (l: { kind: string }) => l.kind === PART
+/** The words a refusal says when a part or a sub-line is asked to leave its line (invented copy). */
+export const UNDER_LINE_RULE = 'Parts and the lines under a line stay with their line'
+/** One level: a line under a line holds no lines of its own (invented copy). */
+export const ONE_LEVEL_RULE = 'A line under a line can’t hold lines of its own'
+type TreeRow = { id: string; parentId: string | null; kind: string }
+/** The row a line hangs under when that row is a line — a part's or a sub-line's line; null for anything in a section or at the top. */
+export function lineOf<T extends TreeRow>(items: readonly T[], row: T): T | null {
+  if (!row.parentId) return null
+  const p = items.find((i) => i.id === row.parentId)
+  return p && p.kind === 'item' ? p : null
+}
+/** A sub-line: a line whose parent is a line (item 4). */
+export const isSubLine = <T extends TreeRow>(items: readonly T[], row: T) => row.kind === 'item' && !!lineOf(items, row)
+/** A part or a sub-line — a row that hangs under a line. */
+export const isUnderLine = <T extends TreeRow>(items: readonly T[], row: T) => !!lineOf(items, row)
+/** A line's parts, in order. */
+export const partsOf = <T extends TreeRow & { position?: number }>(items: readonly T[], lineId: string): T[] => items.filter((i) => i.parentId === lineId && i.kind === PART).sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+/** A line's sub-lines, in order. */
+export const subLinesOf = <T extends TreeRow & { position?: number }>(items: readonly T[], lineId: string): T[] => items.filter((i) => i.parentId === lineId && i.kind === 'item').sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+/** What a list of parts adds up to (their own discounts and rebates taken). */
+export function partsSum(parts: readonly Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor'>[]): PartsSum {
+  let costMinor = 0, totalMinor = 0, rebateMinor = 0
+  for (const p of parts) { costMinor += lineCostMinor(p); totalMinor += lineTotalMinor(p); rebateMinor += Math.round(p.qty * (p.rebateMinor ?? 0)) }
+  return { costMinor, totalMinor, rebateMinor, count: parts.length }
+}
+/** (item 3) The per-unit figures a built-up line shows — its parts' sums ÷ its quantity, rounded to the cent only for show (a blank or zero
+    quantity reads as one, 1.0's `buildUpDivisor`). Its total never comes from these: `lineTotalMinor` reads the sums. */
+export function perUnitOfParts(sum: PartsSum, qty: number): { costMinor: number; markupMinor: number; rebateMinor: number } {
+  const div = Number.isFinite(qty) && qty !== 0 ? Math.abs(qty) : 1
+  const costMinor = Math.round(sum.costMinor / div)
+  return { costMinor, markupMinor: Math.round(sum.totalMinor / div) - costMinor, rebateMinor: Math.round(sum.rebateMinor / div) }
+}
+/**
+ * (item 3) Every built-up line as its parts make it: `parts` = their sums, and its cost, markup and rebate per unit for show. Parts stay in the
+ * list (they count nowhere: `counts` takes lines only). A line whose parts aren't in the list keeps what it carries — the stored figures, which
+ * the server keeps equal to its parts' (`settleParts`), or the sums an earlier roll set. Pure; the same list back when there's nothing to roll.
+ */
+export function rollUp<T extends TreeRow & Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor' | 'optional'> & { position?: number } & Rolled>(items: T[]): T[] {
+  const byLine = new Map<string, T[]>()
+  for (const i of items) if (i.kind === PART && i.parentId) { const l = byLine.get(i.parentId); if (l) l.push(i); else byLine.set(i.parentId, [i]) }
+  /* (item 4) a sub-line of an optional line is optional with it — out of every sum, as its line is */
+  const optional = new Set(items.filter((i) => i.kind === 'item' && i.optional).map((i) => i.id))
+  const optUnder = (i: T) => i.kind === 'item' && !i.optional && !!i.parentId && optional.has(i.parentId)
+  if (!byLine.size && !items.some(optUnder)) return items
+  return items.map((i) => {
+    if (optUnder(i)) return { ...i, optional: true }
+    const ps = i.kind === 'item' ? byLine.get(i.id) : undefined
+    if (!ps?.length) return i
+    const sum = partsSum(ps)
+    return { ...i, parts: sum, ...perUnitOfParts(sum, i.qty) }
+  })
+}
+/** (item 3) The lines a client may receive: every part left out — the built-up lines keep their sums. */
+export const withoutParts = <T extends { kind: string }>(items: T[]): T[] => (items.some(isPart) ? items.filter((i) => !isPart(i)) : items)
+/**
+ * (items 3 · 4) The rows' shape made legal, pure: a part sits under a line that is no line's child; a sub-line likewise; a section never hangs
+ * under a line. A row that breaks it — its line gone, or a line under a line under a line — steps up: a part becomes a line where its line
+ * stood, a deeper row joins its line's parent. Returns only what changes (by id) — the server writes them; the repair rule R191 does the same.
+ */
+export function treeFixes<T extends TreeRow>(items: readonly T[]): Map<string, { parentId: string | null; kind?: string }> {
+  const byId = new Map(items.map((i) => [i.id, i]))
+  const out = new Map<string, { parentId: string | null; kind?: string }>()
+  /** a line that itself hangs under a line (a sub-line) — it may hold nothing */
+  const subLine = (x: T) => x.kind === 'item' && !!x.parentId && byId.get(x.parentId)?.kind === 'item'
+  for (const r of items) {
+    const p = r.parentId ? byId.get(r.parentId) : undefined
+    if (r.kind === PART) {
+      if (!p) out.set(r.id, { parentId: null, kind: 'item' })   // its line is gone: a line, at the top
+      else if (p.kind === 'group') out.set(r.id, { parentId: p.id, kind: 'item' })   // in a section: a line there
+      else if (p.kind === PART) out.set(r.id, { parentId: p.parentId })   // a part of a part: a part of that line
+      else if (subLine(p)) out.set(r.id, { parentId: p.parentId, kind: 'item' })   // a part of a sub-line: a sub-line beside it
+      continue
+    }
+    if (!p || p.kind === 'group') continue
+    if (r.kind === 'group') out.set(r.id, { parentId: p.kind === PART ? byId.get(p.parentId ?? '')?.parentId ?? null : p.parentId ?? null })   // a section under a line: beside the line
+    else if (p.kind === PART || subLine(p)) out.set(r.id, { parentId: p.parentId })   // a line under a part or a sub-line: a sub-line of that line
+  }
+  return out
+}
 /** (REG-555) A line whose word replaces its amount — every Print as but "On behalf". */
-export const printsWord = (l: Pick<Line, 'printAs'>) => isPrintAs(l.printAs) && l.printAs !== 'behalf'
+export const printsWord = (l: Pick<Line, 'printAs'>) => isPrintAs(l.printAs) && l.printAs !== 'behalf' && l.printAs !== 'package'   // (UAT row 521, wave A) a package prints its amount
 /** (REG-555) Work the studio still pays for though the client reads a word: FOC · Inclusive · Packaged. */
 export const bearsCost = (l: Pick<Line, 'kind' | 'status' | 'optional' | 'printAs'>) => l.kind === 'item' && l.status !== 'Declined' && !l.optional && (l.printAs === 'foc' || l.printAs === 'inclusive' || l.printAs === 'packaged')
 /** A Declined line stays on the table but leaves every total; so does an optional line and a line that prints a word. */
@@ -113,6 +216,7 @@ export function carried<T extends Pick<Line, 'id' | 'parentId'>>(items: T[], ids
     (they share a sub-section already — sections go two levels deep). Lines from several places make a section at the top. */
 export function groupLevel<T extends Pick<Line, 'id' | 'parentId' | 'kind'>>(items: T[], ids: Iterable<string>): 'section' | 'sub-section' | { refused: string } {
   const want = new Set(ids)
+  if (items.some((i) => want.has(i.id) && isUnderLine(items, i))) return { refused: UNDER_LINE_RULE }   // (items 3 · 4) a part or a sub-line stays with its line
   const lines = items.filter((i) => want.has(i.id) && i.kind === 'item')
   const parents = new Set(lines.map((l) => l.parentId ?? null))
   if (parents.size !== 1) return 'section'
@@ -125,7 +229,7 @@ export function groupLevel<T extends Pick<Line, 'id' | 'parentId' | 'kind'>>(ite
     and only while it holds no sub-sections (REG-558's two levels); a section every ticked row already sits in is left out. */
 export function moveTargets<T extends Pick<Line, 'id' | 'parentId' | 'kind'> & { position: number; pricedAfter?: boolean | null }>(items: T[], ids: Iterable<string>): T[] {
   const rows = carried(items, ids).map((id) => items.find((i) => i.id === id)!).filter(Boolean)
-  if (!rows.length) return []
+  if (!rows.length || rows.some((r) => isUnderLine(items, r))) return []   // (items 3 · 4) a part or a sub-line moves only with its line
   const blocks = descendantIds(items, rows.filter((r) => r.kind === 'group').map((r) => r.id))
   const sectionMoves = rows.some((r) => r.kind === 'group')
   const withSubs = rows.some((r) => r.kind === 'group' && (items.some((x) => x.parentId === r.id && x.kind === 'group') || !!r.pricedAfter))   // (S44T, C1) a priced-after section stays at the top too
@@ -136,9 +240,10 @@ export function moveTargets<T extends Pick<Line, 'id' | 'parentId' | 'kind'> & {
 
 /** (REG-596) A vendor rebate lowers the line's true cost — a rebate per unit, never past the line's cost. The owner's figures count it. */
 /** (fix-D, D-07) Sign-aware: an omission (a minus quantity on a variation order) credits its cost as well as its price, its rebate with it. */
-export const trueCostMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'rebateMinor'>) => {
+export const trueCostMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'rebateMinor'> & Rolled) => {
   const cost = lineCostMinor(l)
-  return cost - Math.sign(cost) * Math.min(Math.abs(cost), Math.abs(Math.round(l.qty * (l.rebateMinor ?? 0))))
+  const rebate = l.parts ? partsSign(l.qty) * l.parts.rebateMinor : Math.round(l.qty * (l.rebateMinor ?? 0))   // (item 3) a built-up line: its parts' rebates
+  return cost - Math.sign(cost) * Math.min(Math.abs(cost), Math.abs(rebate))
 }
 
 /** (S44T — call C1, UAT rows 277 · 278 · 280 · 281 · 317 · 318) Every row under a section priced after the contract (the sections included):
@@ -158,7 +263,7 @@ export function withSectionWords<T extends Pick<Line, 'id' | 'parentId' | 'kind'
   if (!words.size) return items
   const byId = new Map(items.map((i) => [i.id, i]))
   return items.map((i) => {
-    if (i.kind !== 'item' || isPrintAs(i.printAs)) return i
+    if (i.kind !== 'item' || (isPrintAs(i.printAs) && i.printAs !== 'package')) return i   // (UAT row 521, wave A) a package in a section that prints a word takes the word
     let p = i.parentId
     const seen = new Set<string>()
     while (p && !seen.has(p)) { const g = words.get(p); if (g) return { ...i, printAs: g.printAs, printAsText: g.printAsText ?? null }; seen.add(p); p = byId.get(p)?.parentId ?? null }
@@ -167,7 +272,7 @@ export function withSectionWords<T extends Pick<Line, 'id' | 'parentId' | 'kind'
 }
 /** (S44I — M17) The section whose word a line prints under (the nearest one), when the line has none of its own. */
 export function sectionWordOf<T extends Pick<Line, 'id' | 'parentId' | 'kind' | 'printAs'>>(items: T[], line: T): T | null {
-  if (line.kind !== 'item' || isPrintAs(line.printAs)) return null
+  if (line.kind !== 'item' || (isPrintAs(line.printAs) && line.printAs !== 'package')) return null   // (UAT row 521, wave A)
   const byId = new Map(items.map((i) => [i.id, i]))
   let p = line.parentId
   const seen = new Set<string>()
@@ -177,23 +282,24 @@ export function sectionWordOf<T extends Pick<Line, 'id' | 'parentId' | 'kind' | 
 /** The lines that price: items the client has not declined, outside any group the client declined — and (S44T, C1) outside the sections
     priced after the contract. */
 export function countedLines<T extends Line>(items: T[]): T[] {
-  items = withSectionWords(items)   // (S44I — M17) a line in a section that prints a word counts as that word does
+  items = withSectionWords(rollUp(items))   // (S44I — M17) a line in a section that prints a word counts as that word does · (item 3) a built-up line counts its parts' total
   const declined = descendantIds(items, items.filter((i) => i.kind === 'group' && (i.status === 'Declined' || i.pricedAfter)).map((i) => i.id))
   return items.filter((i) => counts(i) && !declined.has(i.id))
 }
 
 /** The lines that price (items, not groups); a group's own figures are the sums of its children — sub-sections included. */
 export function groupTotals<T extends Line>(items: T[], groupId: string) {
-  items = withSectionWords(items, groupId)   // (S44I — M17) a sub-section that prints a word leaves its section's sum; the section's own word strikes its figure in the grid
+  items = withSectionWords(rollUp(items), groupId)   // (S44I — M17) a sub-section that prints a word leaves its section's sum; the section's own word strikes its figure in the grid · (item 3) a built-up line counts once, through its parts
   const group = items.find((i) => i.id === groupId)
   const under = descendantIds(items, [groupId])
   // An open group sums the lines that still count; a Declined group shows what the client passed on (its lines went with it).
+  /* (item 4) a sub-line is a line of its section: it counts here — never in its parent's own amount; (item 3) a part counts only through its line */
   const kids = items.filter((i) => i.id !== groupId && under.has(i.id) && i.kind === 'item' && !i.optional && !printsWord(i) && (group?.status === 'Declined' || i.status !== 'Declined'))
   return {
     count: kids.length,
     costMinor: kids.reduce((s, i) => s + lineCostMinor(i), 0),
-    markupMinor: kids.reduce((s, i) => s + Math.round(i.qty * i.markupMinor), 0),
-    unitPriceMinor: kids.reduce((s, i) => s + Math.round(i.qty * unitPriceMinor(i)), 0),
+    markupMinor: kids.reduce((s, i) => s + lineMarkupMinor(i), 0),
+    unitPriceMinor: kids.reduce((s, i) => s + lineGrossMinor(i), 0),
     totalMinor: kids.reduce((s, i) => s + lineTotalMinor(i), 0),
   }
 }
@@ -213,7 +319,7 @@ export type QuoteTotals = {
 }
 
 export function quoteTotals(items: Line[], q: QuotePricing): QuoteTotals {
-  items = withSectionWords(items)   // (S44I — M17)
+  items = withSectionWords(rollUp(items))   // (S44I — M17) · (item 3) a built-up line is its parts' total, once
   const lines = countedLines(items)
   const subtotalMinor = lines.reduce((s, l) => s + lineTotalMinor(l), 0)
   const discountMinor = lines.reduce((s, l) => s + lineDiscountMinor(l), 0)
@@ -265,7 +371,7 @@ export type CategoryShare = {
   costMinor: number; marginPct: number | null
 }
 export function categoryShares<T extends Line & { category: string | null }>(items: T[], unlabelled = 'Uncategorized'): CategoryShare[] {
-  items = withSectionWords(items)   // (S44I — M17)
+  items = withSectionWords(rollUp(items))   // (S44I — M17) · (item 3)
   const byId = new Map(items.map((i) => [i.id, i]))
   const labelOf = (l: T) => { let cur: T | undefined = l; while (cur) { if (cur.category) return cur.category; cur = cur.parentId ? byId.get(cur.parentId) : undefined } return unlabelled }
   const acc = new Map<string, CategoryShare>()
@@ -302,8 +408,10 @@ const rowOrder = (a: { parentId?: string | null; position?: number; pricedAfter?
   (!a.parentId && !b.parentId ? Number(!!a.pricedAfter) - Number(!!b.pricedAfter) : 0) || (a.position ?? 0) - (b.position ?? 0)
 
 /** (S44I — row 308, the triage's §12.5) Why a row the grid shows carries no number: the print passes over it, so the grid does too. */
-export type NoNumber = 'skip' | 'hidden' | 'empty'
+export type NoNumber = 'skip' | 'hidden' | 'empty' | /** (items 3 · 4) a part never prints; a sub-line prints under its line's number */ 'part' | 'sub'
 export function whyNoNumber<T extends Pick<Line, 'id' | 'parentId' | 'kind' | 'noNumber'> & { visibility?: string | null }>(items: T[], row: T): NoNumber | null {
+  if (row.kind === PART) return 'part'
+  if (row.kind === 'item' && lineOf(items, row)) return 'sub'
   if (row.kind === 'item') return row.noNumber ? 'skip' : row.visibility === 'hidden' ? 'hidden' : null
   return row.parentId && !items.some((c) => c.parentId === row.id && c.kind === 'item') ? 'empty' : null
 }
@@ -333,7 +441,8 @@ export function flattenItems<T extends Pick<Line, 'id' | 'parentId' | 'kind'> & 
   for (const i of items) { const k = i.parentId ?? null; if (!byParent.has(k)) byParent.set(k, []); byParent.get(k)!.push(i) }
   for (const list of byParent.values()) list.sort(rowOrder)
   const out: T[] = []
-  const walk = (parent: string | null) => { for (const i of byParent.get(parent) ?? []) { out.push(i); if (i.kind === 'group') walk(i.id) } }
+  /* (items 3 · 4) a line's parts and sub-lines come right after it, as a section's lines do */
+  const walk = (parent: string | null) => { for (const i of byParent.get(parent) ?? []) { out.push(i); if (byParent.has(i.id)) walk(i.id) } }
   walk(null)
   return out
 }

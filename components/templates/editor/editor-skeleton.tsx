@@ -34,6 +34,7 @@ export function TemplateEditorSkeleton() {
           <div className={styles.side}>
             <div className={styles.tabs}>{[36, 40, 100].map((w, i) => <span key={i} className={styles.tab}><Bone w={w} h={14} /></span>)}</div>
             <div className={styles.setup}><Line w={96} lh={20} h={14} /><Bone w={20} h={20} r={4} /></div>
+            <div className={styles.find}><Bone w="100%" h={36} r="var(--om-radius-1)" /></div>   {/* (UAT round 2026-11-01 — row 491) Find a part of the page */}
             {[0, 1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className={styles.row}>
                 <Bone w={20} h={20} r={4} />

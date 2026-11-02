@@ -13,7 +13,7 @@ const OPTIONS: { key: PrintAs | 'price'; label: string; help: string }[] = [
 
 /**
  * (REG-555) Print as for the ticked lines — the bulk bar's way to mark a whole run FOC, Inclusive, KIV, On behalf, Packaged or a
- * word of the studio's own. The form dialog shell (784:113420), as Set value.
+ * word of the studio's own. The form dialog shell (784:113420), as Set value. (UAT row 521, wave A) …or each as A package: its scope, then its total.
  */
 export function PrintAsDialog({ open, count, onClose, onApply, initial }: { open: boolean; count: number; onClose: () => void; onApply: (v: PrintAs | null, text: string | null) => void; /** (sweep S1) a row's Print as › Custom word opens on the word, with the line's own */ initial?: { key: PrintAs | 'price'; text?: string | null } }) {
   const [key, setKey] = useState<PrintAs | 'price'>('foc')

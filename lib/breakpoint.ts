@@ -28,6 +28,21 @@ export const TOUCH_TABLET = '(hover: none) and (max-width: 1024px)'
  *  tablet follows the phone. */
 export const TABLET_LANDSCAPE = '(min-width: 768px) and (max-width: 1024px) and (orientation: landscape)'
 
+/**
+ * (UAT round 2026-11-01, the wave's landing — REG-4030, a bug fix) A width the RENDER reads is the SCREEN's width. Printing re-lays a page at
+ * the paper's width (A4 ≈ 794px, upright) and every media query is asked again; a bare `(max-width: 1024px)` matched the paper, the page
+ * switched to its phone layout mid-print and unmounted what it was printing — the client's /confirm and /quote pages printed blank pages from
+ * a desk. Each comma-separated part that reads a width, a height, an orientation or an aspect ratio is asked of the screen only
+ * (`screen and …`), so a print keeps the layout the screen had. A part that already names a media type is left as written; CSS media queries
+ * are not touched (they style the print on purpose).
+ */
+export function screenOnly(query: string): string {
+  return query.split(',').map((part) => {
+    const p = part.trim()
+    return !p || /^(screen|print|all|not|only)\b/i.test(p) || !/(width|height|orientation|aspect-ratio)/i.test(p) ? p : `screen and ${p}`
+  }).join(', ')
+}
+
 /** One subscribe/getSnapshot pair per query, so `useSyncExternalStore` never re-subscribes on a re-render. */
 const cache = new Map<string, { subscribe: (cb: () => void) => () => void; get: () => boolean }>()
 
@@ -36,7 +51,7 @@ function api(query: string) {
   if (hit) return hit
   // `window` is only touched inside the two closures — they run on the client, never during the server render.
   let mql: MediaQueryList | null = null
-  const list = () => (mql ??= window.matchMedia(query))
+  const list = () => (mql ??= window.matchMedia(screenOnly(query)))   // (REG-4030) the screen's width, never the paper's
   const made = {
     subscribe: (cb: () => void) => {
       const m = list()

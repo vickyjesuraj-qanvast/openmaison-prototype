@@ -1,0 +1,2 @@
+/* (UAT round 2026-11-01 — item 6a, row 502) Column settings' and the New quotes tab's tint: the columns, then the kit's fill. */
+.tints { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-2) 0; }

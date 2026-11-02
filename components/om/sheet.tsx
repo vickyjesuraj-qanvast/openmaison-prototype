@@ -11,10 +11,10 @@ import { useSnackbarDismiss } from './snackbar'
 import { useOverflow } from './use-overflow'
 import { useScrollLock } from './use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from './surface'
-import { PHONE_SIDEWAYS } from '@/lib/breakpoint'
+import { PHONE_SIDEWAYS, screenOnly } from '@/lib/breakpoint'
 import styles from './sheet.module.css'
 
-const QUERY = '(max-width: 767px)'
+const QUERY = screenOnly('(max-width: 767px)')   // (REG-4030) a print keeps the layout the screen had
 /* (held calls 2026-10-24, K-9 — his "fix all of it") Where a sheet's or a step screen's foot lifts the snackbar: a phone, held either way — the
    sheets and step screens a phone held sideways takes (PortalMenu's and the Dropdown's, the Move stage window's step, the log and On Hold / Lost
    sheets) — lib/breakpoint.ts PHONE_SIDEWAYS. */

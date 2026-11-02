@@ -5,6 +5,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { leadEvents, leadTasks } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
 import { maskNric, phoneLocal } from '@/lib/format'
+import type { AreasEvent } from '@/lib/areas/words'   // (UAT round 2026-11-01, wave B — item 2)
 
 /*
  * (REG-613, parity Q-20) The lead event log — written by the actions whose work leaves no row behind (a removal, an edit, a
@@ -14,6 +15,8 @@ export type LeadEventKind = 'member_removed' | 'field_edited' | 'task_deleted' |
   | 'return_evidence_removed'   // (pending modules S05) a file taken off a return still with Qanvast (its Undo takes the line away)
   | `parity_${string}`   // (parity map 2026-10-10) each package's own lines, read in its region of lib/leads/activity.ts
   | 'contract_unsigned' | 'contract_archived' | 'contract_restored'   // (REG-634, contracts parity E-128) what a contract's own stamps can't show
+  | 'quote_comment_task'   // (UAT round 2026-11-01, row 512) a task made from a comment on a quote's line — `ref` the comment, `id` the task
+  | 'home_areas_changed'   // (UAT round 2026-11-01, wave B — item 2) the home's areas key changed — one line per sitting (`areas`), lib/areas/queries.ts
   | 'comparison_deleted'   // (REG-641, X-Ray parity Q-20) a Quote X-Ray reading removed — the trail stays; (C-08) it waits in Deleted comparisons now
   | 'comparison_restored' | 'comparison_purged'   // (the close-out round 2026-10-31, C-08) brought back (an Undo takes the delete's line away instead), or deleted forever
   | 'meeting_deleted'   // (pending modules S23) a meeting deleted — its row leaves the lists, the trail stays (a restore takes the line away)
@@ -122,6 +125,10 @@ export type LeadEventDetail = {
   id?: string; room?: string; n?: number; designId?: string; roomId?: string
   /** (UX audit 2026-09-30) members put on / taken off a task, by name as they were · the questions an ask named (T12) */
   names?: string[]; removed?: string[]; ids?: string[]
+  /** (UAT round 2026-11-01, row 512) the record a line was made from — a quote line's comment (`name` the line's, `number` the quote's) */
+  ref?: string; number?: string
+  /** (UAT round 2026-11-01, wave B — item 2) a sitting's changes to the home's areas key and the quote lines that moved with them */
+  areas?: AreasEvent
 }
 type Writer = Pick<typeof db, 'insert'>
 

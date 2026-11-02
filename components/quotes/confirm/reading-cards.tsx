@@ -1,7 +1,10 @@
 'use client'
 
+import type { CSSProperties, ReactNode } from 'react'
+import { Tag } from '@/components/ds'
 import { money2 } from '@/lib/quotes/math'
-import type { ReadingLine, ReadingSchedule, ReadingSection } from '@/components/templates/render/slices'
+import type { PhotoPick, ReadingGrades, ReadingLine, ReadingRevision, ReadingSchedule, ReadingSection } from '@/components/templates/render/slices'
+import type { GradeNo } from '@/lib/quotes/grades'
 import styles from './reading-cards.module.css'
 
 /**
@@ -11,48 +14,105 @@ import styles from './reading-cards.module.css'
  * client view's amounts decide what is priced (every line · one per section · the total only), a hidden line stays hidden, a line that
  * prints a word prints the word. "View as printed" (the page's) shows the A4.
  */
-export function ReadingCards({ sections, optional, amounts, totalMinor, optionalTitle = 'Optional works', after = [], afterTitle = 'Priced after the contract', schedule = null }: { sections: ReadingSection[]; optional: ReadingLine[]; amounts: 'lines' | 'sections' | 'total'; totalMinor: number; optionalTitle?: string
+export function ReadingCards({ sections, optional, amounts, totalMinor, optionalTitle = 'Optional works', after = [], afterTitle = 'Priced after the contract', schedule = null, onPhoto, revisions = null, grades = null, focus = null, total2Minor }: { sections: ReadingSection[]; optional: ReadingLine[]; amounts: 'lines' | 'sections' | 'total'; totalMinor: number; optionalTitle?: string
+  /** (UAT round 2026-11-01, wave C — item 1) Two grades offered (`readingSections`' `grades`): a graded line, section, stage and the total read both
+      figures — "E1 S$6,840.00" over "E0 S$7,560.00" — until the page holds one (`focus`, the grade the client is choosing on the confirmation
+      page): then that grade's figure, the other grade's under it in words (the proposal's phone drawing). `total2Minor` = the second grade's total. */
+  grades?: ReadingGrades; focus?: GradeNo | null; total2Minor?: number
+  /** (UAT round 2026-11-01, wave A — item 5) a Revision numbers quote's key — the cards open with it, as the print does */ revisions?: ReadingRevision[] | null
   /** (S44T — call C1) the sections priced after the contract: estimates, never in the total */ after?: ReadingSection[]; afterTitle?: string
-  /** (S44T — UAT row 332) the payment schedule the print shows — the cards end with it */ schedule?: ReadingSchedule | null }) {
-  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : money2(l.totalMinor))
-  const card = (l: ReadingLine) => (
-    <li key={l.id} className={styles.card} data-testid="reading-card">
-      <span className={styles.text}>
-        <span className={styles.name}>{l.name}</span>
-        {l.description ? <span className={styles.desc}>{l.description}</span> : null}
-        {amounts === 'lines' && !l.word && !l.noPrice ? <span className={styles.sub}>{`${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
-      </span>
-      {amounts === 'lines' ? <span className={styles.amount}>{lineAmount(l)}</span> : null}
+  /** (S44T — UAT row 332) the payment schedule the print shows — the cards end with it */ schedule?: ReadingSchedule | null
+  /** (UAT round 2026-11-01 — row 518) a client's page: a line's photo opens larger */ onPhoto?: (p: PhotoPick) => void }) {
+  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? (l.blank ? '' : '—') : money2(l.totalMinor))   // (UAT row 521) blank where the print is
+  /* (wave C — item 1) a figure that differs by grade: the grade the page holds, else both stacked, each named */
+  const two = !!grades
+  const nameOf = (n: GradeNo) => grades!.names[n - 1]!
+  const byGrade = (a: number, b: number): ReactNode => (focus ? money2(focus === 2 ? b : a) : <span className={styles.amountTwo} data-testid="reading-two"><span>{nameOf(1)} {money2(a)}</span><span>{nameOf(2)} {money2(b)}</span></span>)
+  const graded = (l: ReadingLine) => two && l.total2Minor !== undefined && !l.word && !l.noPrice
+  const amountOf = (l: ReadingLine): ReactNode => (graded(l) ? byGrade(l.totalMinor, l.total2Minor!) : lineAmount(l))
+  /** the card's figures line on a graded line: its quantity, and the other grade's figure while the page holds one ("18 ft run · E1 S$6,840.00") */
+  const gradedSub = (l: ReadingLine) => {
+    const q = l.qtyWords !== undefined ? l.qtyWords : `${l.qty} ${l.unit ?? ''}`.trim()
+    if (!focus) return q
+    const other: GradeNo = focus === 2 ? 1 : 2
+    return [q, `${nameOf(other)} ${money2(other === 2 ? l.total2Minor! : l.totalMinor)}`].filter(Boolean).join(' · ')
+  }
+  const sectionAmount = (s: ReadingSection): ReactNode => (two && s.total2Minor !== undefined ? byGrade(s.totalMinor, s.total2Minor) : money2(s.totalMinor))
+  /* (UAT round 2026-11-01 — rows 518 · 619) a line's photo where the print shows the photos: the house square at 40, a tap opens it larger */
+  const photo = (l: ReadingLine) => {
+    if (!l.photo) return null
+    // eslint-disable-next-line @next/next/no-img-element
+    const square = <span className={styles.photo}><img src={l.photo} alt="" /></span>
+    return onPhoto ? <button type="button" className={styles.photoBtn} onClick={() => onPhoto({ id: l.id, src: l.photo!, name: l.name })} aria-label={`See the photo of ${l.name || 'this line'} larger`} data-testid="reading-photo">{square}</button> : square   // (invented copy)
+  }
+  /* (UAT round 2026-11-01 — item 4, REG-3922; the proposal's phone drawing) a sub-line reads inside its line's card — its name, its amount, an
+     optional one says so — under a rule, never a card of its own */
+  const subRow = (l: ReadingLine) => (
+    <li key={l.id} className={styles.subLine} data-testid="reading-sub-line" data-removed={l.removed || undefined} data-optional={l.optional || undefined} style={l.ink ? { color: l.ink } : undefined}>
+      <span className={styles.subName}><RevisionTag mark={l.mark} />{l.name}{l.optional ? ' · Optional' : ''}</span>
+      {amounts === 'lines' ? <span className={styles.subAmount}>{amountOf(l)}</span> : null}
     </li>
   )
+  /** The lines as cards: each line with the sub-lines that follow it. */
+  const cards = (ls: ReadingLine[]) => {
+    const out: ReactNode[] = []
+    ls.forEach((l, k) => {
+      if (l.sub) return   // it rides in its line's card (the print keeps a sub-line right after its line)
+      const subs: ReadingLine[] = []
+      for (let j = k + 1; j < ls.length && ls[j]!.sub; j++) subs.push(ls[j]!)
+      out.push(card(l, subs))
+    })
+    return out
+  }
+  const card = (l: ReadingLine, subs: ReadingLine[] = []) => {
+    const ink: CSSProperties | undefined = l.ink ? { color: l.ink } : undefined   // (item 5) One colour: a new or changed line in the kit's colour
+    return (
+      <li key={l.id} className={styles.card} data-testid="reading-card" data-photo={l.photo ? '' : undefined} data-removed={l.removed || undefined} data-mark={l.mark || undefined}>
+        {photo(l)}
+        <span className={styles.text}>
+          <span className={styles.name} style={ink}><RevisionTag mark={l.mark} />{l.name}</span>
+          {l.removed ? <span className={styles.sub}>Removed</span> : null}   {/* (item 5 — the drawing's word) */}
+          {l.description && !l.removed ? <span className={styles.desc}>{l.description}</span> : null}
+          {/* (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, as the paper prints it — a dash prints the price alone */}
+          {amounts === 'lines' && !l.word && !l.noPrice && !l.removed ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{graded(l) ? gradedSub(l) : l.qtyWords !== undefined ? (l.qtyWords ? `${l.qtyWords} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : `${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
+        </span>
+        {amounts === 'lines' ? <span className={styles.amount} style={ink}>{amountOf(l)}</span> : null}
+        {subs.length ? <ul className={styles.subLines}>{subs.map(subRow)}</ul> : null}
+      </li>
+    )
+  }
   return (
     <div className={styles.list} data-testid="reading-cards">
+      {/* (UAT round 2026-11-01, wave A — item 5, Urban Home's Q-N7a) the revisions at the top — each one's name, day and why */}
+      {revisions?.length ? <RevisionsCard revisions={revisions} /> : null}
       {sections.map((s) => (
         <section key={s.id} className={styles.section} aria-label={s.label || 'Items'}>
           {s.label ? (
             <div className={styles.caption}>
               <span className={styles.captionName}>{s.label}</span>
-              {amounts !== 'total' ? <span className={styles.captionAmount}>{money2(s.totalMinor)}</span> : null}
+              {amounts !== 'total' ? <span className={styles.captionAmount}>{sectionAmount(s)}</span> : null}
             </div>
           ) : null}
-          <ul className={styles.cards}>{s.lines.map(card)}</ul>
+          <ul className={styles.cards}>{cards(s.lines)}</ul>
         </section>
       ))}
       {optional.length ? (
         <section className={styles.section} aria-label={optionalTitle}>
           <div className={styles.caption}><span className={styles.captionName}>{optionalTitle}</span><span className={styles.captionHint}>not in the total</span></div>
-          <ul className={styles.cards}>{optional.map(card)}</ul>
+          <ul className={styles.cards}>{cards(optional)}</ul>
         </section>
       ) : null}
-      <div className={styles.total}><span>Total</span><strong>{money2(totalMinor)}</strong></div>
+      {/* (wave C — item 1) the drawing's "Total with E0, GST included", or both totals while none is held */}
+      {two && typeof total2Minor === 'number' ? <div className={styles.total} data-testid="reading-total-two"><span>{focus ? `Total with ${nameOf(focus)}` : 'Total'}</span><strong>{byGrade(totalMinor, total2Minor)}</strong></div>
+        : <div className={styles.total}><span>Total</span><strong>{money2(totalMinor)}</strong></div>}
       {/* (S44T — call C1) the work priced after the contract, as the print names it: estimates, after the total, never in it */}
       {after.length ? (
         <section className={styles.section} aria-label={afterTitle} data-testid="reading-after">
           <div className={styles.caption}><span className={styles.captionName}>{afterTitle}</span><span className={styles.captionHint}>estimates · not in the total</span></div>
           {after.map((s) => (
             <div key={s.id} className={styles.section}>
-              {s.label ? <div className={styles.caption}><span className={styles.captionName}>{s.label}</span>{amounts !== 'total' ? <span className={styles.captionAmount}>{money2(s.totalMinor)}</span> : null}</div> : null}
-              <ul className={styles.cards}>{s.lines.map(card)}</ul>
+              {s.label ? <div className={styles.caption}><span className={styles.captionName}>{s.label}</span>{amounts !== 'total' ? <span className={styles.captionAmount}>{sectionAmount(s)}</span> : null}</div> : null}
+              <ul className={styles.cards}>{cards(s.lines)}</ul>
             </div>
           ))}
           <div className={styles.total}><span>Estimated total</span><strong>{money2(after.reduce((n, s) => n + s.totalMinor, 0))}</strong></div>
@@ -68,7 +128,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
                 <span className={styles.payMark} role="cell">{r.mark}</span>
                 <span className={styles.payWords} role="cell"><span className={styles.payLabel}>{r.label}</span>{r.due ? <span className={styles.sub}>{r.due}</span> : null}</span>
                 <span className={styles.payShare} role="cell">{r.share ?? ''}</span>
-                <span className={styles.payAmount} role="cell">{r.amountMinor !== null ? money2(r.amountMinor) : ''}</span>
+                <span className={styles.payAmount} role="cell">{r.amountMinor !== null ? (two && typeof r.amount2Minor === 'number' ? byGrade(r.amountMinor, r.amount2Minor) : money2(r.amountMinor)) : ''}</span>
               </div>
             ))}
             {schedule.total ? (
@@ -76,12 +136,31 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
                 <span className={styles.payMark} role="cell" />
                 <span className={styles.payWords} role="cell"><span className={styles.payLabel}>Total</span></span>
                 <span className={styles.payShare} role="cell">{schedule.total.share ?? ''}</span>
-                <span className={styles.payAmount} role="cell">{schedule.total.amountMinor !== null ? money2(schedule.total.amountMinor) : ''}</span>
+                <span className={styles.payAmount} role="cell">{schedule.total.amountMinor !== null ? (two && typeof schedule.total.amount2Minor === 'number' ? byGrade(schedule.total.amountMinor, schedule.total.amount2Minor) : money2(schedule.total.amountMinor)) : ''}</span>
               </div>
             ) : null}
           </div>
         </section>
       ) : null}
     </div>
+  )
+}
+
+/** (UAT round 2026-11-01, wave A — item 5) A line's revision mark on its card — "R1", or Words' "New" — before its name, as the print's margin
+    carries it. Shared by the client's cards and the studio's Quote screen. */
+export function RevisionTag({ mark }: { mark?: string }) {
+  if (!mark) return null
+  return <span className={styles.mark} data-testid="reading-mark"><Tag appearance="outlined">{mark}</Tag></span>
+}
+
+/** (item 5) "What changed": the revisions a Revision numbers quote lists at its top — "R1 · 12 Oct ’26 · Kitchen carpentry replaced …". */
+export function RevisionsCard({ revisions }: { revisions: ReadingRevision[] }) {
+  return (
+    <section className={styles.revisions} aria-label="What changed" data-testid="reading-revisions">
+      <span className={styles.revisionsTitle}>What changed</span>   {/* (invented copy — the drawing's words) */}
+      {revisions.map((r) => (
+        <p key={r.name} className={styles.revisionsRow}><b>{r.name}</b> · {r.day}{r.note ? ` · ${r.note}` : ''}</p>
+      ))}
+    </section>
   )
 }

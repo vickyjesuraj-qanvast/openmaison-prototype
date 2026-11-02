@@ -2,6 +2,7 @@
 
 import { seesCost } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { requirePlan } from '@/lib/credits/plan-gate'
+import { asQuoted } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) the pick is the quote
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
@@ -15,7 +16,7 @@ import { notify } from '@/lib/notifications/emit'
 import { moneyRunnerIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { fetchStudio } from '@/lib/settings/queries'
 import { insertVariationOrder } from '@/lib/projects/draft-variation'   // (simplify round 2, R2-A) the insert, drafted as a named member
-import { lineTotalMinor, money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
+import { lineTotalMinor, money2, parseDiscounts, quoteTotals, rollUp } from '@/lib/quotes/math'
 import { displayDate, titleCaseName } from '@/lib/format'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
 import { seesMoney } from '@/lib/projects/policy'
@@ -833,14 +834,16 @@ export async function contractLinesFor(voId: string): Promise<{ contract: string
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forVariation(voId); if (isRefusal(c)) return c
   if (!c.p.quoteId) return { contract: null, lines: [] }
-  const [base] = await db.select({ number: quotes.number }).from(quotes).where(eq(quotes.id, c.p.quoteId)).limit(1)
-  const [items, mine] = await Promise.all([
+  const [base] = await db.select().from(quotes).where(eq(quotes.id, c.p.quoteId)).limit(1)
+  const [items0, mine] = await Promise.all([
     db.select().from(quoteItems).where(eq(quoteItems.quoteId, c.p.quoteId)).orderBy(asc(quoteItems.position)),
     db.select({ omitsId: quoteItems.omitsId }).from(quoteItems).where(and(eq(quoteItems.quoteId, c.q.id), isNotNull(quoteItems.omitsId))),
   ])
+  const items = base ? asQuoted(base, items0) : items0   // (UAT round 2026-11-01, wave C — item 1) the contract is the grade the client chose
   const omitted = new Set(mine.map((m) => m.omitsId))
   const groupOf = (i: (typeof items)[number]) => (i.parentId ? items.find((g) => g.id === i.parentId)?.name : null) ?? i.category ?? 'Other lines'
-  const lines = items.filter((i) => i.kind === 'item' && i.qty > 0)
+  /* (UAT round 2026-11-01 — items 3 · 4) a built-up line at its parts' total; a sub-line can be omitted on its own; a part is its line's */
+  const lines = rollUp(items).filter((i) => i.kind === 'item' && i.qty > 0)
     .map((i) => ({ id: i.id, name: i.name, group: groupOf(i), qty: i.qty, unit: i.unit, amountMinor: lineTotalMinor(i), omitted: omitted.has(i.id) }))
   return { contract: base?.number ?? null, lines }
 }
@@ -852,10 +855,14 @@ export async function omitFromContract(voId: string, o: { ids: string[] }): Prom
   if (!c.p.quoteId) return { error: 'The project has no signed quote to omit from' }
   const ids = (Array.isArray(o?.ids) ? o.ids : []).filter((x): x is string => typeof x === 'string').slice(0, 200)
   if (!ids.length) return { error: 'Tick the lines being removed' }
-  const [items, mine] = await Promise.all([
+  const [items0, mine, [signedQ]] = await Promise.all([
     db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, c.p.quoteId), inArray(quoteItems.id, ids))),
     db.select().from(quoteItems).where(eq(quoteItems.quoteId, c.q.id)),
+    db.select().from(quotes).where(eq(quotes.id, c.p.quoteId)).limit(1),
   ])
+  /* (UAT round 2026-11-01, wave C — item 1) a credit is at the price the client signed — the grade they chose */
+  const asSigned = <T extends typeof items0[number]>(ls: T[]): T[] => (signedQ ? asQuoted(signedQ, ls) : ls)
+  const items = asSigned(items0)
   const taken = new Set(mine.map((m) => m.omitsId).filter(Boolean))
   const picked = items.filter((i) => i.kind === 'item' && i.qty > 0 && !taken.has(i.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
   if (!picked.length) return { error: 'Those lines are omitted already' }
@@ -875,6 +882,13 @@ export async function omitFromContract(voId: string, o: { ids: string[] }): Prom
     room: i.room, category: i.category, section: i.section, visibility: 'visible' as const, omitsId: i.id, createdAt: now, updatedAt: now,
   }))
   await db.insert(quoteItems).values(made)
+  /* (UAT round 2026-11-01 — item 3; the proposal: "a VO can omit or add a part") a built-up line is credited with its parts under the credit — its
+     total exactly theirs, signed by the minus quantity; take a part off the credit to keep that part. The client reads the line's name only. */
+  const baseParts = await db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, c.p.quoteId), inArray(quoteItems.parentId, picked.map((i) => i.id)), eq(quoteItems.kind, 'part')))
+  if (baseParts.length) await db.insert(quoteItems).values(asSigned(baseParts).map((pt) => {
+    const { id: _i, quoteId: _q, parentId, createdAt: _c, updatedAt: _u, ...rest } = pt
+    return { ...rest, id: randomUUID(), quoteId: c.q.id, parentId: made[picked.findIndex((x) => x.id === parentId)]!.id, createdAt: now, updatedAt: now, cost2Minor: null, markup2Minor: null, markup2Pct: null }   // (wave C — item 1) a variation order is priced in one grade
+  }))
   const amountMinor = await syncVariation(c.q.id)
   touch(c.p)
   return { ids: made.map((m) => m.id), amountMinor }

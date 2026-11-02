@@ -8,11 +8,12 @@ import { db } from '@/lib/db'
 import { priceBookChanges, priceBookItems, priceBookSections, quoteItems, quotes, type PriceBookItem, type PriceBookSection } from '@/lib/db/schema'
 import { cleanLink, cleanSectionTags, htmlToPlain, isItemKind, parseSavedSection, UNITS, type SavedSection } from '@/lib/quotes/items-model'
 import { cleanRichHtml, cleanSectionHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1) a section's every line through the allowlist too
-import { PROPERTY_TYPES } from '@/lib/leads/enums'
+import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { fetchPropertyTypes } from '@/lib/settings/queries'
 import type { PasteLine } from '@/lib/quotes/clipboard'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { members } from '@/lib/db/schema'
-import { BOOK_RULE, SECTION_RULE, itemChangeBlock, newItemStatus, runsBook } from '@/lib/company/price-book-rules'
+import { BOOK_RULE, PERSONAL, SECTION_RULE, isPersonal, itemChangeBlock, newItemStatus, runsBook } from '@/lib/company/price-book-rules'
 import { diffItem, fetchItemHistory, logBookChange } from '@/lib/company/price-book-history'
 import type { ItemChange } from '@/lib/company/price-book-changes'
 import { refuse, type Refusal } from '@/lib/company/template-rules'
@@ -39,9 +40,10 @@ const who = async () => { const v = await fetchViewer(); return { id: v.id, role
 async function runner(rule = BOOK_RULE) { const v = await who(); return { v, block: runsBook(v) ? null : rule } }
 async function changer(ids: string[]) {
   const v = await who()
-  if (runsBook(v)) return { v, block: null }
   const rows = ids.length ? await db.select({ status: priceBookItems.status, createdBy: priceBookItems.createdBy }).from(priceBookItems).where(inArray(priceBookItems.id, ids)) : []
-  return { v, block: rows.some((r) => itemChangeBlock(v, r)) ? BOOK_RULE : null }
+  /* (UAT round 2026-11-01, row 551) every row against the rule — an Owner's too: a personal item is its maker's alone */
+  const blocked = rows.map((r) => itemChangeBlock(v, r)).find((b) => !!b) ?? null
+  return { v, block: blocked }
 }
 const GONE = 'That item is gone from the price book'
 const SECTION_GONE = 'That section is gone from the Price book'
@@ -52,7 +54,11 @@ const minor = (v: number | undefined, fallback = 0) => (typeof v === 'number' &&
 export type PriceBookItemInput = { name: string; description?: string | null; kind?: string; unit?: string; costMinor?: number; markupMinor?: number; category?: string | null; vendor?: string | null
   /** (REG-653, price book parity Q-08) the formatted description (its plain text is `description`), a product or spec page, the photo */
   descriptionHtml?: string | null; link?: string | null; thumb?: string | null
-  /** (pending modules S12 — 1.0's waste_percent) the share a purchase order made from the quote adds on top: 0–50 */ wastePct?: number }
+  /** (pending modules S12 — 1.0's waste_percent) the share a purchase order made from the quote adds on top: 0–50 */ wastePct?: number
+  /** (UAT round 2026-11-01 — item 6b) on a quote, the item takes its trade's default markup (Settings › Trades) instead of its own */ markupFollowsTrade?: boolean
+  /** (UAT round 2026-11-01, row 551) who uses it: true = a personal item, its maker's alone; false = the studio's (an Owner's or an Admin's
+      joins the book, anyone else's is proposed). On an edit it moves only the maker's own personal item or proposal. */
+  personal?: boolean }
 
 /* (REG-653, Q-08) A formatted description goes through the house allowlist (the contracts' one); plain paragraphs need no HTML.
    A photo is the picture itself, downscaled in the browser (the brand kit's rule) — a data URL of an image, or a path the app serves. */
@@ -67,7 +73,7 @@ const row = (id: string, i: PriceBookItemInput, now: Date, createdAt = now) => {
   return {
     id, name: clean(i.name) ?? 'Item', description: html ? clean(htmlToPlain(html), 2000) : clean(i.description, 2000), descriptionHtml: html, kind: isItemKind(i.kind) ? i.kind : 'purchase', unit: clean(i.unit, 40) ?? 'Pieces',
     costMinor: Math.max(0, minor(i.costMinor)), markupMinor: Math.max(-Math.max(0, minor(i.costMinor)), minor(i.markupMinor)), category: clean(i.category, 60), thumb: cleanThumb(i.thumb), vendor: clean(i.vendor, 80),
-    link: cleanLink(i.link) ?? null, wastePct: cleanWaste(i.wastePct),
+    link: cleanLink(i.link) ?? null, wastePct: cleanWaste(i.wastePct), markupFollowsTrade: i.markupFollowsTrade === true,
     createdAt, updatedAt: now, deletedAt: null as Date | null,
   }
 }
@@ -84,7 +90,7 @@ export async function createPriceBookItem(input: PriceBookItemInput & { folderId
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const v = await who()
   const now = new Date(), id = randomUUID()
-  const status = newItemStatus(v)
+  const status = newItemStatus(v, input.personal === true)   // (UAT round 2026-11-01, row 551) kept for themselves, when asked
   /* (pending modules S41b-1) a member who doesn't see costs gives a price only: it sits in the cost, with no mark-up — a price-only row's
      convention (the import's, the paste's) — until an Owner or an Admin who sees costs sets them */
   if (!v.costs) input = { ...input, costMinor: Math.max(0, (input.costMinor ?? 0) + (input.markupMinor ?? 0)), markupMinor: 0 }
@@ -104,7 +110,21 @@ export async function updatePriceBookItem(id: string, patch: Partial<PriceBookIt
   const v = await who()
   const block = itemChangeBlock(v, cur)
   if (block) return refuse(block)
+  await movePersonal(cur, patch.personal, v)   // (UAT round 2026-11-01, row 551)
   return bookItemFor(await writeItem(cur, patch, note ?? null, v), sightOf(v))   // (pending modules S41b-1)
+}
+/** (UAT round 2026-11-01, row 551) Who uses it, changed by its maker: their personal item offered to the studio (an Owner's or an Admin's joins
+    the book, anyone else's is proposed — the reviewers hear of it), or their proposal kept for themselves (it leaves the reviewers' list). A
+    live item is the studio's and stays so; anyone else's item is never moved. History keeps the move. */
+async function movePersonal(cur: PriceBookItem, personal: boolean | undefined, v: { id: string; role: string }) {
+  if (personal === undefined || cur.createdBy !== v.id || (cur.status !== PERSONAL && cur.status !== 'proposed')) return
+  const next = personal ? PERSONAL : newItemStatus(v)
+  if (next === cur.status) return
+  const now = new Date()
+  await db.update(priceBookItems).set({ status: next, reviewedBy: null, reviewedAt: null, reviewNote: null, updatedAt: now, updatedBy: v.id }).where(eq(priceBookItems.id, cur.id))
+  await logBookChange(cur.id, 'edited', v.id, null, personal ? 'Kept as a personal item' : next === 'live' ? 'Added to the studio’s Price book' : 'Proposed to the studio', now)   // (invented copy)
+  if (next === 'proposed') await proposeNotice(cur.id, v.id)
+  cur.status = next
 }
 /** The edit itself, once the rule has let it through (import, bulk changes and their Undo check the rule once for every item). `logged`
     collects the History row it wrote (UX audit S7: an import's Undo puts those changes back). */
@@ -120,8 +140,8 @@ async function writeItem(cur: PriceBookItem, patch: Partial<PriceBookItemInput>,
   const keep = <K extends keyof PriceBookItemInput>(k: K, fallback: PriceBookItemInput[K]) => (patch[k] === undefined ? fallback : patch[k])
   /* a new plain description without its formatted copy drops the old formatting — the plain words are what was typed */
   const html = patch.descriptionHtml !== undefined ? patch.descriptionHtml : patch.description !== undefined ? null : cur.descriptionHtml
-  const next = row(id, { name: patch.name ?? cur.name, description: keep('description', cur.description), descriptionHtml: html, kind: patch.kind ?? cur.kind, unit: patch.unit ?? cur.unit, costMinor: patch.costMinor ?? cur.costMinor, markupMinor: patch.markupMinor ?? cur.markupMinor, category: keep('category', cur.category), vendor: keep('vendor', cur.vendor), link: keep('link', cur.link), thumb: keep('thumb', cur.thumb), wastePct: patch.wastePct ?? cur.wastePct }, new Date(), cur.createdAt)
-  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
+  const next = row(id, { name: patch.name ?? cur.name, description: keep('description', cur.description), descriptionHtml: html, kind: patch.kind ?? cur.kind, unit: patch.unit ?? cur.unit, costMinor: patch.costMinor ?? cur.costMinor, markupMinor: patch.markupMinor ?? cur.markupMinor, category: keep('category', cur.category), vendor: keep('vendor', cur.vendor), link: keep('link', cur.link), thumb: keep('thumb', cur.thumb), wastePct: patch.wastePct ?? cur.wastePct, markupFollowsTrade: v.costs === false ? cur.markupFollowsTrade : patch.markupFollowsTrade ?? cur.markupFollowsTrade }, new Date(), cur.createdAt)   // (item 6b) the rule is the cost's business
+  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, markupFollowsTrade: next.markupFollowsTrade, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
   const changeId = await logBookChange(id, 'edited', v.id, diffItem(cur, next), note, next.updatedAt)
   if (changeId && logged) logged.push(changeId)
   touch()
@@ -157,11 +177,14 @@ export async function renamePriceBookItem(id: string, name: string): Promise<voi
 
 export async function duplicatePriceBookItem(id: string): Promise<string | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const { v, block } = await runner(); if (block) return refuse(block)
   const [cur] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, id))
   if (!cur) return refuse(GONE)
+  /* (UAT round 2026-11-01, row 551) a personal item's copy is its maker's own personal item; the studio's book stays the Owners' and Admins' */
+  const v = await who()
+  const block = isPersonal(cur) ? itemChangeBlock(v, cur) : runsBook(v) ? null : BOOK_RULE
+  if (block) return refuse(block)
   const now = new Date(), nid = randomUUID()
-  await db.insert(priceBookItems).values({ ...row(nid, { ...cur, name: `${cur.name} (copy)` }, now), status: 'live', createdBy: v.id, updatedBy: v.id })
+  await db.insert(priceBookItems).values({ ...row(nid, { ...cur, name: `${cur.name} (copy)` }, now), status: isPersonal(cur) ? PERSONAL : 'live', createdBy: v.id, updatedBy: v.id })
   await logBookChange(nid, 'created', v.id, null, `Copied from ${cur.name}`, now)
   touch()
   return nid
@@ -275,7 +298,7 @@ export async function bulkUpdatePriceBookItems(ids: string[], change: { category
   /* (pending modules S12 — card held:price-book, "Bulk Set vendor … free text, not Finance › Vendors · revisit (one vendor list, N-16)") the
      vendor set on many items is spelt as Company › Finance › Vendors spells it — the item dialog's and the import's rule */
   if (typeof change.vendor === 'string') change = { ...change, vendor: spellVendor(await vendorDirectory(), change.vendor.trim().slice(0, 80)) }
-  const items = await db.select().from(priceBookItems).where(and(inArray(priceBookItems.id, ids), isNull(priceBookItems.deletedAt)))
+  const items = (await db.select().from(priceBookItems).where(and(inArray(priceBookItems.id, ids), isNull(priceBookItems.deletedAt)))).filter((it) => !itemChangeBlock(v, it))   // (row 551) never someone's personal item
   const pct = typeof change.markupPct === 'number' && Number.isFinite(change.markupPct) ? Math.min(1000, Math.max(-100, change.markupPct)) : null
   if (pct !== null && !v.costs) return refuse(COST_HIDDEN)   // (pending modules S41b-1) a markup is a share of the cost
   for (const it of items) {
@@ -295,7 +318,7 @@ export async function undoBulkPriceBook(prev: { id: string; category?: string | 
   let n = 0
   for (const p of prev.slice(0, 1000)) {
     const [cur] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, p.id))
-    if (!cur) continue   // deleted for good since — nothing to put back
+    if (!cur || itemChangeBlock(v, cur)) continue   // deleted for good since — nothing to put back · (row 551) never someone's personal item
     const patch: Partial<PriceBookItemInput> = {}
     if (p.category !== undefined) patch.category = p.category
     if (p.vendor !== undefined) patch.vendor = p.vendor
@@ -329,7 +352,11 @@ export async function restorePriceBookItems(ids: string[]): Promise<void | Refus
 /** Delete forever · Empty Trash: an Owner or an Admin, and never an item a live quote came from (REG-653, Q-11 — it waits to be restored). */
 export async function deletePriceBookItemsForever(ids: string[]): Promise<{ removed: number; kept: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const { block } = await runner(); if (block) return refuse(block)
+  /* (UAT round 2026-11-01, row 551) a personal item is deleted for good by its maker; everything else by an Owner or an Admin */
+  const v = await who()
+  const rows = ids.length ? await db.select({ id: priceBookItems.id, status: priceBookItems.status, createdBy: priceBookItems.createdBy }).from(priceBookItems).where(inArray(priceBookItems.id, ids)) : []
+  const block = rows.map((r) => (isPersonal(r) ? itemChangeBlock(v, r) : runsBook(v) ? null : BOOK_RULE)).find((b) => !!b) ?? null
+  if (block) return refuse(block)
   const used = await inUse(ids)
   const gone = ids.filter((id) => !used.has(id))
   if (gone.length) { await db.delete(priceBookItems).where(and(inArray(priceBookItems.id, gone), isNotNull(priceBookItems.deletedAt))); await db.delete(priceBookChanges).where(inArray(priceBookChanges.itemId, gone)) }
@@ -338,8 +365,9 @@ export async function deletePriceBookItemsForever(ids: string[]): Promise<{ remo
 }
 export async function emptyPriceBookItemTrash(): Promise<{ removed: number; kept: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const { block } = await runner(); if (block) return refuse(block)
-  const trash = (await db.select({ id: priceBookItems.id }).from(priceBookItems).where(isNotNull(priceBookItems.deletedAt))).map((r) => r.id)
+  const { v, block } = await runner(); if (block) return refuse(block)
+  /* (UAT round 2026-11-01, row 551) the studio's trash — never a member's personal items, which only they see */
+  const trash = (await db.select({ id: priceBookItems.id, status: priceBookItems.status, createdBy: priceBookItems.createdBy }).from(priceBookItems).where(isNotNull(priceBookItems.deletedAt))).filter((r) => !isPersonal(r) || r.createdBy === v.id).map((r) => r.id)
   return deletePriceBookItemsForever(trash)
 }
 
@@ -406,7 +434,7 @@ export async function updatePriceBookSection(id: string, input: SectionInput): P
   const description = html ? clean(htmlToPlain(html), 2000) : input.description === undefined ? cur.description : clean(input.description, 2000)
   const next: SavedSection = cleanSectionHtml({ ...body, name, description, descriptionHtml: html, lines: body.lines.slice(0, 200), subs: body.subs.slice(0, 50).map((s) => ({ ...s, descriptionHtml: s.descriptionHtml ? cleanHtml(s.descriptionHtml) : null, lines: s.lines.slice(0, 200) })) })   // (S44Q) its lines' words were stored as sent
   // (REG-619, parity Q-27) The property type is one of the leads' list (anything else reads as none); the tags are short words.
-  const propertyType = input.propertyType === undefined ? cur.propertyType : input.propertyType && (PROPERTY_TYPES as readonly string[]).includes(input.propertyType) ? input.propertyType : null
+  const propertyType = input.propertyType === undefined ? cur.propertyType : input.propertyType && isKnownPropertyType((await fetchPropertyTypes()).types, input.propertyType, cur.propertyType) ? input.propertyType : null   // (UAT round 2026-11-02, row 655) the studio's own list
   const tags = input.tags === undefined ? cur.tags : JSON.stringify(cleanSectionTags(input.tags))
   await db.update(priceBookSections).set({ name, description, linesJson: JSON.stringify(next), propertyType, tags, updatedAt: new Date(), updatedBy: v.id }).where(eq(priceBookSections.id, id))
   touch()

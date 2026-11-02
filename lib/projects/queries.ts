@@ -1,4 +1,6 @@
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
+import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
+import type { HomeAreas } from '@/lib/areas/model'
 import { contractBaseOf } from '@/lib/quotes/contract-value'   // (pending modules S03)
 import { poIdByNumber, vendorAnswersBy } from '@/lib/finance/attention'   // (gaps build F1)
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
@@ -385,6 +387,8 @@ export type ProjectRecord = {
   memberStats: MemberStats
   /** The studio's live lead sources with this lead's own — the lead form's Source list. */
   sources: string[]
+  /** (UAT round 2026-11-01, wave B — item 2) the home's rooms, read-only in Project info — the same key the lead and its quotes read */
+  home?: HomeAreas | null
 }
 
 /** (fix-A, A-10) A Status-card row: its words, a caption, and where it opens — an address, or one of the page's own dialogs. */
@@ -511,6 +515,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     unanswered: qRows.filter((q) => !q.answeredBy).map((q) => ({ id: q.id, text: q.text })),
     portal: portalLink, customFields, customValues, memberStats,
     sources: liveSourceNames(sourceList.sources, leadRow.source),
+    home: await fetchHomeAreas(l.id),   // (UAT round 2026-11-01, wave B — item 2)
   }
   /* (fix-A, A-02) a direct project's own documents, besides the signed quote and the contract the card already names */
   const [dq, dc] = l.direct ? await Promise.all([

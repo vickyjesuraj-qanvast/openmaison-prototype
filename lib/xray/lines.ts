@@ -1,7 +1,8 @@
-import { flattenItems, lineTotalMinor, printsWord, descendantIds, withSectionWords } from '@/lib/quotes/math'
+import { flattenItems, lineTotalMinor, printsWord, descendantIds, rollUp, withSectionWords } from '@/lib/quotes/math'
 import { htmlToPlain, printAsWord } from '@/lib/quotes/items-model'
 import type { QuoteItem } from '@/lib/db/schema'
 import type { YourLine } from './compare'
+import { asQuoted } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 
 /**
  * Quote X-Ray (REG-638, X-Ray parity Q-02) — a studio quote's lines as the comparison reads them, pure (the record's loader and
@@ -13,8 +14,9 @@ import type { YourLine } from './compare'
  */
 type Item = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'status' | 'position' | 'optional' | 'printAs' | 'printAsText' | 'name' | 'description' | 'category' | 'room' | 'qty' | 'unit' | 'costMinor' | 'markupMinor' | 'discountPct' | 'gstPct'>
 
-export function yourLinesFrom(items: Item[]): YourLine[] {
-  const ordered = flattenItems(withSectionWords(items))   // (S44I — M17) a line in a section that prints a word carries that word
+export function yourLinesFrom(items0: Item[], /** (UAT round 2026-11-01, wave C — item 1) the quote: offering two grades, the X-Ray reads the one the client chose — else the first (as stored) */ q: { gradesJson?: string | null; gradePick?: number | null; kind?: string | null } | null = null): YourLine[] {
+  const items = q ? asQuoted(q, items0 as (Item & { cost2Minor?: number | null; markup2Minor?: number | null })[]) : items0
+  const ordered = flattenItems(withSectionWords(rollUp(items)))   // (S44I — M17) a line in a section that prints a word carries that word · (UAT round 2026-11-01 — item 3) a built-up line reads its parts' total; a part is no line of its own (never counted twice); a sub-line is a line (item 4)
   const byId = new Map(items.map((i) => [i.id, i]))
   const declined = descendantIds(items, items.filter((i) => i.kind === 'group' && i.status === 'Declined').map((i) => i.id))
   const out: YourLine[] = []

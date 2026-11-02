@@ -5,7 +5,7 @@
    never scales, C-16); dots under the pages say where you are. */
 .viewer { position: fixed; inset: 0; z-index: 115; display: flex; flex-direction: column; background: var(--om-color-surface-bg); outline: none; padding-top: env(safe-area-inset-top, 0px); }
 .bar { flex-shrink: 0; background: var(--om-color-surface-default); }   /* the house head (SurfaceHead): 64, the rule inside it, the 20/24 title */
-.barBtn.barBtn { width: 44px; height: 44px; margin: -10px; }   /* the 24 glyph in a finger's 44, the extra paid back so the head keeps its measure (REG-312) */
+.barBtn.barBtn.barBtn { width: 44px; height: 44px; margin: -10px; }   /* the 24 glyph in a finger's 44, the extra paid back so the head keeps its measure (REG-312) · (UAT round 2026-11-01, the wave's landing) three classes: two only TIED the house IconButton's `.btn[data-size='24']` (0,2,0), and the combined build loaded that sheet last — the back arrow shrank to 24 */
 .body { position: relative; flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .body::-webkit-scrollbar { display: none; }
 .body[data-zoomed] { scroll-snap-type: none; }

@@ -2,11 +2,12 @@
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
 import { SettingsGhost } from './settings-ghost'
 import { CompanyShell } from '@/components/company/company-shell'
 import { ChoiceCard } from '@/components/om/choice-card'
+import { Chips } from '@/components/om/chips'   // (UAT round 2026-11-01, row 522) the month's two forms
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -15,8 +16,10 @@ import { Switch } from '@/components/ds'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dialog } from '@/components/om/dialog'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
-import { defaultNextNumber, DEFAULT_LEAD_REASONS, DEFAULT_LEAD_SOURCES, formatQuoteNumber, initialsOf, isDefaultNumbering, nextSequence, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
+import { defaultNextNumber, DEFAULT_LEAD_REASONS, DEFAULT_LEAD_SOURCES, formatQuoteNumber, initialsOf, isDefaultNumbering, sequenceAfter, monthPart, monthStamp, NEW_LINE_QTY_OPTIONS, NUMBER_SEPARATORS, REVISION_MARKS, revisionNumber, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
 import { CustomFieldsCard } from './custom-fields-card'
+import { PropertyTypesCard } from './property-types-card'   // (UAT round 2026-11-02, row 655)
+import type { PropertyTypeEntry } from '@/lib/leads/property-types'
 import { LeadStagesCard } from './lead-stages-card'   // (pending modules S05)
 import { DEFAULT_LEAD_STAGE_RULES, type LeadStageRules } from '@/lib/settings/types'
 import type { CustomFieldDef } from '@/lib/leads/custom-fields-model'
@@ -30,6 +33,8 @@ import { setNotificationRules } from '@/app/notifications/actions'
 import type { NewQuoteDefaults } from '@/lib/settings/queries'
 import { HelpLink } from '@/components/company/help-link'
 import { ContractsSettingsCard } from './contracts-settings-card'
+import { CountersignSettingsCard } from './countersign-settings-card'   // (UAT round 2026-11-01, rows 621 · 623)
+import { DEFAULT_COUNTERSIGN_RULE, type CountersignRule } from '@/lib/contracts/countersign'
 import { DEFAULT_CONTRACT_RULES, type ContractRules } from '@/lib/contracts/link'
 import { LeaveGuard, leaveThen } from '@/components/company/leave-guard'
 import { useHashLanding } from '@/components/company/use-hash-landing'
@@ -45,6 +50,9 @@ import { UnitsCard } from './units-card'   // (S44I — M9)
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { TRADES_FULL, TRADES_MAX, listedAs, listedMatch, mergeMessage, mergeTitle, mergedLine, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'   // (S44P, M14)
 import { mergeTrade, tradeUsage, undoMergeTrade } from './trades-actions'   // (S44P, row 340)
+import { TradesTable } from './trades-table'   // (UAT round 2026-11-01 — item 6b)
+import { TwoGradesCard } from './two-grades-card'   // (UAT round 2026-11-01, wave C — item 1)
+import type { TwoGradesRule } from '@/lib/quotes/grades'
 import { ProjectsSettings } from './projects-settings'
 import type { TicketCategoriesData } from '@/components/projects/tickets/ticket-categories-setting'   // (gaps build H)
 import type { ClientMessageRules } from '@/lib/portal/client-messages'
@@ -69,7 +77,9 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeMarkups, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades }: {
+  /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
+  twoGrades?: TwoGradesRule
   /** (REG-645, settings parity Q-01 · Q-02) The open module (`?section=`) and where the page was opened from (`?from=`, Back). */
   section?: SettingsModule; from?: string
   /** (pending modules S08) Settings › Studio's Set up your studio list for this member — null when it does not show for them */
@@ -87,6 +97,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   customFields: CustomFieldDef[]
   /** (REG-599) Settings › Leads › Lead sources: the list, whether it was ever saved, and how many live leads each source has. */
   leadSources: LeadSourceEntry[]; sourcesManaged: boolean; sourceCounts: Record<string, number>
+  /** (UAT round 2026-11-02, row 655) Settings › Lead management › Property types: the list, whether it was ever saved, the live leads per type
+      and every record per type (a type anything carries is retired, never removed) */
+  propertyTypes?: { types: PropertyTypeEntry[]; managed: boolean; counts: Record<string, number>; used: Record<string, number> }
   /** (REG-601) Who sees which leads. */
   leadVisibility: LeadVisibility
   /** (pending modules S41b-1) Roles & access › Who sees costs and margins */
@@ -103,6 +116,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   units?: string[]; unitsManaged?: boolean
   /** (REG-617, parity Q-08) A note per trade, keyed by the trade's name in lower case. */
   tradeNotes?: Record<string, string>
+  /** (UAT round 2026-11-01 — item 6b) each trade's default markup, keyed as the notes are — absent for a member who doesn't see costs */
+  tradeMarkups?: Record<string, number>
   /** (REG-584 · 589 · 590) The studio's quote rules and the members the backup approver is picked from. */
   rules: QuoteRules; team: TeamMember[]
   /** (UX audit S4) What a new quote starts with — the default template's New quotes settings, shown here read-only. */
@@ -125,6 +140,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   /** (gaps build H) Settings › Projects › Ticket categories (with how many tickets hold each) · Notifications › Messages to clients */ projectTickets?: TicketCategoriesData; clientMessages?: ClientMessageRules
   /** (gaps build I) Settings › Projects › Workload · Compliance */ projectsI?: { capacity: number; starterTasks: boolean }
   /** (pending modules S03) Settings › Quotes & pricing › Contracts — the signing links' window */ contractRules?: ContractRules
+  /** (UAT round 2026-11-01, rows 621 · 623) Settings › Quotes & pricing › When the studio signs */ countersignRule?: CountersignRule
   /** (pending modules S05) Settings › Lead management › Lead stages — what a step asks for, and the live leads in each stage */ leadStages?: { rules: LeadStageRules; counts: Record<string, number> }
   /** (pending modules S23) Settings › Meetings — the co-pilot's parts and weights, the checklists, the objection answers and the competitors (read only when it is open) */ meetings?: MeetingsSettingsData | null
 }) {
@@ -195,8 +211,14 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   const [numBusy, setNumBusy] = useState(false)
   const numDirty = JSON.stringify(num) !== JSON.stringify(savedNum)
   /* (REG-645, settings parity Q-15) The example is the number the next quote would really get — the creation rule over every number given. */
-  const example = isDefaultNumbering(num) ? defaultNextNumber(quoteNumbers) : formatQuoteNumber(num, nextSequence(quoteNumbers, num.prefix, num.next), { initials: initialsOf(meName || 'Dane Tan'), date: new Date() })
-  const exampleCom = num.commercial.on ? formatQuoteNumber(num, nextSequence(quoteNumbers, num.commercial.prefix, num.commercial.next), { initials: initialsOf(meName || 'Dane Tan'), date: new Date(), commercial: true }) : null   /* (REG-586) */
+  /* (UAT round 2026-11-01, row 522) the pattern's own sequence — its shape, a running number that starts again each month — as creation reads it */
+  const nextOf = (n: Numbering) => (isDefaultNumbering(n) ? defaultNextNumber(quoteNumbers) : formatQuoteNumber(n, sequenceAfter(quoteNumbers, n, { date: new Date() }), { initials: initialsOf(meName || 'Dane Tan'), date: new Date() }))
+  const example = nextOf(num)
+  const exampleCom = num.commercial.on ? formatQuoteNumber(num, sequenceAfter(quoteNumbers, num, { date: new Date(), commercial: true }), { initials: initialsOf(meName || 'Dane Tan'), date: new Date(), commercial: true }) : null   /* (REG-586) */
+  const exampleRev = num.revision !== 'none' ? revisionNumber(example, 2, num.revision) : null   // (row 522) the same quote's second version
+  /* (row 522) a monthly Next number shows only in the month it was set for — next month the number starts at 1, and the box says so by being empty */
+  const thisMonth = monthStamp(new Date())
+  const nextShown = num.monthly && num.nextMonth !== thisMonth && num.next === savedNum.next ? 0 : num.next
   /* (REG-645, settings parity Q-05) GST: the studio's registration writes at once; the rate has its own Save. */
   const [gst, setGst] = useState<Studio>(studio)
   const [gstRate, setGstRate] = useState(String(studio.gstPct))
@@ -220,21 +242,32 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   }
   const saveNumbering = async (): Promise<boolean> => {
     setNumBusy(true)
-    try { const clean = await setNumbering(num); setNum(clean); setSavedNum(clean); snackbar({ message: `The next quote will be ${isDefaultNumbering(clean) ? defaultNextNumber(quoteNumbers) : formatQuoteNumber(clean, nextSequence(quoteNumbers, clean.prefix, clean.next), { initials: initialsOf(meName || 'Dane Tan'), date: new Date() })}` }); return true }   /* (sweep S4 #12) the real next number, as the example shows it — never OM-0001 while the studio is past it */
+    try { const clean = await setNumbering(num); setNum(clean); setSavedNum(clean); snackbar({ message: `The next quote will be ${nextOf(clean)}` }); return true }   /* (sweep S4 #12) the real next number, as the example shows it — never OM-0001 while the studio is past it */
     catch { snackbar({ message: 'Couldn’t save the numbering — please try again' }); return false }
     finally { setNumBusy(false) }
   }
   /* (UX audit S2) The page's unsaved edits — the quote-number pattern and a GST rate typed but not saved — ask before any move inside the
      app (and a tab or a reload): Save writes both, Discard puts both back. */
   const rateEdited = gst.gstRegistered && gstRate.trim() !== String(gst.gstPct)
-  const leaveWhat = [numDirty ? 'the quote numbers' : null, rateEdited ? 'the GST rate' : null].filter(Boolean).join(' and ')
+  /* (UAT round 2026-11-01, item 7) Checks before sending: the margin floor, typed then saved (the GST rate's pattern); Undo or a reload brings the
+     box back to the rule (render-phase adjust) */
+  const [floor, setFloor] = useState(String(rules.marginFloorPct))
+  const [seenFloor, setSeenFloor] = useState(rulesState.marginFloorPct)
+  if (seenFloor !== rulesState.marginFloorPct) { setSeenFloor(rulesState.marginFloorPct); setFloor(String(rulesState.marginFloorPct)) }
+  const floorValue = Number(floor)
+  const floorValid = floor.trim() !== '' && Number.isFinite(floorValue) && floorValue >= 0 && floorValue <= 90
+  const floorEdited = floor.trim() !== String(rulesState.marginFloorPct)
+  const floorWords = (v: number) => `Lines under a ${Math.round(v * 10) / 10}% margin are flagged before a quote is sent`   // (item 7) invented copy
+  const saveFloor = async () => { if (!floorValid) return false; await writeRules({ marginFloorPct: Math.round(floorValue * 10) / 10 }, floorWords(floorValue)); return true }
+  const leaveWhat = [numDirty ? 'the quote numbers' : null, rateEdited ? 'the GST rate' : null, floorEdited ? 'the margin to flag' : null].filter(Boolean).join(' and ')
   const saveBeforeLeaving = async (): Promise<boolean> => {
     let ok = true
     if (numDirty) ok = (await saveNumbering()) && ok
     if (rateEdited) ok = (rateValid ? await writeGst({ gstPct: rateValue }, `New lines start at ${Math.round(rateValue * 10) / 10}% GST`) : false) && ok   // a rate out of range keeps its error and the page
+    if (floorEdited) ok = (await saveFloor()) && ok   // (item 7)
     return ok
   }
-  const discardBeforeLeaving = () => { setNum(savedNum); setGstRate(String(gst.gstPct)) }
+  const discardBeforeLeaving = () => { setNum(savedNum); setGstRate(String(gst.gstPct)); setFloor(String(rulesState.marginFloorPct)) }
 
   /* (one-home N-03) Lead capture's address, Copy, Simulate and ways in left with its card — Company › Integrations is their one home. */
   const router = useRouter()
@@ -485,11 +518,11 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   const tabs = SETTINGS_MODULES.map((m) => ({ label: m.label, href: settingsHref(m.key), soon: !m.live }))
   return (
     <CompanyShell title="Settings" tabs={onlyBooks || onlyLeads ? undefined : tabs} activeHref={settingsHref(section)} from={from} crumb="Settings" skeleton={<SettingsGhost />} onSoon={comingSoon}>
-          <LeaveGuard dirty={!readOnly && (numDirty || rateEdited)} what={leaveWhat} onSave={saveBeforeLeaving} onDiscard={discardBeforeLeaving} />
+          <LeaveGuard dirty={!readOnly && (numDirty || rateEdited || floorEdited)} what={leaveWhat} onSave={saveBeforeLeaving} onDiscard={discardBeforeLeaving} />
           {section === 'studio' ? (
             <StudioSettings studioName={short} team={team} backupName={team.find((m) => m.id === rulesState.backupApproverId)?.name ?? null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly}
                             setup={setup ? <StudioSetupCard data={setup} setFor={{ invoice: documentNumbers ? nextDocNumber(documentNumbers.numbering.invoice, documentNumbers.numbers.invoice, today) : null, stages: mode, approval }} /> : null}
-                            rules={{ visibility: vis, quoteApproval: approval, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis }} />
+                            rules={{ visibility: vis, quoteApproval: approval, quoteApprover: rulesState.approver /* (UAT round 2026-11-01, item 7) */, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis, countersign: countersignRule ?? DEFAULT_COUNTERSIGN_RULE }} />
           ) : section === 'projects' ? (
             /* (simplify S-20) the module opens on every approval together; (S-15) its money cards went to Finance */
             <ProjectsSettings numbering={projectNumbering} numbers={projectNumbers} studio={short} canManage={canManage} ending={projectEnding} tickets={projectTickets} gapsI={projectsI} startsWhen={projectStart}
@@ -558,6 +591,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                   <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={addSource} isDisabled={!newSource.trim() || !!taken(sources.map((x) => x.name), newSource)}>Add</Button>
                 </div> : null}
               </div>
+              {/* (UAT round 2026-11-02, row 655) Property types — Urban Home's "add their own options": the list the lead form, the import, the
+                  Filters, the reports and every property-type picker read, each type a home or commercial work */}
+              {propertyTypes ? <PropertyTypesCard types={propertyTypes.types} managed={propertyTypes.managed} counts={propertyTypes.counts} used={propertyTypes.used} canManage={canManage} locked={LOCKED} /> : null}
               {/* (REG-607, parity Q-05 · Q-07 · Q-38) Reasons — 1.0 lets a studio shape its close reasons and gate one behind logged contacts; the On Hold and Lost dialogs read these two lists. */}
               <CustomFieldsCard fields={customFields} canManage={canManage} />   {/* (REG-612) */}
               <div className={styles.setting} data-testid="lead-reasons">
@@ -631,6 +667,32 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                     <ChoiceCard key={o.key} title={o.title} help={o.help} selected={approval === o.key} onSelect={guardQ(() => { if (approvalsLock.locked) { approvalsLock.open(); return } void chooseApproval(o.key) })} />
                   ))}
                 </div>
+                {/* (UAT round 2026-11-01, item 7 — rows 618 · 651, Urban Home's Q-B5; his call d) while a quote is approved inside the studio: who
+                    approves it — the Owners and Admins, as always, or another member on the lead (Owners and Admins can still approve any quote) */}
+                {approval === 'required' ? (
+                  <div className={styles.switchGroup} data-testid="quote-approver" id="quote-approver">
+                    <span id="quote-approver-label" className={styles.reasonLabel}>{SEND_CHECKS_WORDS.approver}</span>
+                    <div className={styles.choices} role="radiogroup" aria-labelledby="quote-approver-label">
+                      {QUOTE_APPROVER_OPTIONS.map((o) => (
+                        <ChoiceCard key={o.key} title={o.title} help={o.help} selected={rulesState.approver === o.key} testId={`quote-approver-${o.key}`}
+                                    onSelect={guardQ(() => { if (approvalsLock.locked) { approvalsLock.open(); return } if (rulesState.approver !== o.key) void writeRules({ approver: o.key }, o.key === 'lead' ? 'Another member on the lead approves each quote now' : 'Owners and Admins approve quotes now') })} />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              {/* (item 7 — Q-B5: "flag an empty price anywhere, or CP = SP … the overall margin and low-margin products highlighted") what Send and
+                  the approval bar point out; the margin under which a line is flagged is the studio's (15% to start — 1.0's margin panel's) */}
+              <div className={styles.setting} data-testid="send-checks-setting" id="send-checks">
+                <div className={styles.settingHead}>
+                  <span className={styles.settingTitle}>{SEND_CHECKS_WORDS.title}</span>
+                  <span className={styles.settingHelp}>{SEND_CHECKS_WORDS.help}</span>
+                </div>
+                <div className={styles.gstRow}>
+                  <TextField label={SEND_CHECKS_WORDS.field} value={floor} inputMode="decimal" maxLength={4} onChange={(v) => setFloor(decimalTyped(v, 1))}
+                             error={floor.trim() && !floorValid ? 'Between 0 and 90' : undefined} helper={SEND_CHECKS_WORDS.helper} />
+                  {readOnly ? null : <Button variant="secondary" appearance="outlined" onPress={guardQ(() => { void saveFloor() })} isDisabled={!floorValid || !floorEdited} data-testid="send-checks-save">Save</Button>}
+                </div>
               </div>
               <div className={styles.setting} id="template-approval">
                 <div className={styles.settingHead}>
@@ -648,23 +710,42 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <NewQuoteDefaultsCard d={newQuoteDefaults} gst={gst} from={fromHere('quotes')} />
               {/* (pending modules S03) the Contracts list's "Contracts Settings" lands here (#contracts) */}
               <ContractsSettingsCard rules={contractRules ?? DEFAULT_CONTRACT_RULES} readOnly={readOnly} />
+              {/* (UAT round 2026-11-01, rows 621 · 623) the client signs first, the studio countersigns — quotes, contracts and sets alike */}
+              <CountersignSettingsCard rule={countersignRule ?? DEFAULT_COUNTERSIGN_RULE} readOnly={readOnly} />
               {/* (REG-561) Quote numbers — the testers' "our numbering convention": prefix · designer initials · year-month · running number. */}
-              <div className={styles.setting} data-testid="numbering">
+              <div className={styles.setting} data-testid="numbering" id="numbering">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Quote numbers</span>
                   <span className={styles.settingHelp}>The pattern new quotes are numbered with. Quotes already numbered keep their numbers.</span>
                 </div>
                 <div className={styles.numGrid}>
-                  <TextField label="Prefix" value={num.prefix} maxLength={8} onChange={(v) => setNum((n) => ({ ...n, prefix: v.toUpperCase().replace(/[^A-Z0-9]/g, '') }))} helper="Letters and digits, up to 8" />
-                  <TextField label="Next number" value={num.next ? String(num.next) : ''} numeric="digits" maxLength={6} onChange={(v) => setNum((n) => ({ ...n, next: v ? Number(v) : 0 }))} helper="Blank continues from the highest number given" />
+                  {/* (UAT round 2026-11-01, row 522) a prefix takes the separators inside it — Style ID's "SQ/RES" */}
+                  <TextField label="Prefix" value={num.prefix} maxLength={12} onChange={(v) => setNum((n) => ({ ...n, prefix: v.toUpperCase().replace(/[^A-Z0-9/.-]/g, '') }))} helper="Letters, digits and / - . — up to 12" />
+                  <TextField label="Next number" value={nextShown ? String(nextShown) : ''} numeric="digits" maxLength={6} onChange={(v) => setNum((n) => ({ ...n, next: v ? Number(v) : 0 }))} helper={num.monthly ? 'Blank continues from this month’s highest number' : 'Blank continues from the highest number given'} />
                   <TextField label="Digits" value={num.digits ? String(num.digits) : ''} numeric="digits" maxLength={1} onChange={(v) => setNum((n) => ({ ...n, digits: v ? Math.min(6, Number(v)) : 0 }))} helper="Pads the number: 4 prints 0012" />
+                </div>
+                {/* (UAT round 2026-11-01, row 522 — Style ID's "SQ/RES/2506016R6") what joins the parts, and a revision's mark on its number */}
+                <div className={styles.numGrid} data-testid="numbering-parts">
+                  <TextField label="Separator" mode="select" value={NUMBER_SEPARATORS.find((o) => o.key === num.separator)?.label ?? '- (dash)'} options={NUMBER_SEPARATORS.map((o) => o.label)}
+                             onChange={(v) => { const o = NUMBER_SEPARATORS.find((x) => x.label === v); if (o) setNum((n) => ({ ...n, separator: o.key })) }} helper="Between the parts of the number" />
+                  <TextField label="Revisions" mode="select" value={REVISION_MARKS.find((o) => o.key === num.revision)?.label ?? ''} options={REVISION_MARKS.map((o) => o.label)}
+                             onChange={(v) => { const o = REVISION_MARKS.find((x) => x.label === v); if (o) setNum((n) => ({ ...n, revision: o.key })) }} helper={REVISION_MARKS.find((o) => o.key === num.revision)?.help} />
                 </div>
                 {/* (Dane UAT 2.25) The switches are their own group under the fields, one under another — in the fields' grid each fell under a
                     field and read as that field's own. */}
                 <div className={styles.switchGroup} role="group" aria-labelledby="numbering-also" data-testid="numbering-switches">
                   <span id="numbering-also" className={styles.reasonLabel}>Also in the number</span>
                   <label className={styles.switchRow}><Switch size="sm" isSelected={num.initials} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, initials: v }))} aria-label="Designer’s initials" /><span>Designer’s initials <span className={styles.settingHelp}>· who creates the quote</span></span></label>
-                  <label className={styles.switchRow}><Switch size="sm" isSelected={num.yearMonth} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, yearMonth: v }))} aria-label="Year and month" /><span>Year and month <span className={styles.settingHelp}>· YYYYMM</span></span></label>
+                  <label className={styles.switchRow}><Switch size="sm" isSelected={num.yearMonth} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, yearMonth: v, ...(v ? {} : { shortYear: false, joinDate: false, monthly: false }) }))} aria-label="Year and month" /><span>Year and month <span className={styles.settingHelp}>· {num.shortYear ? 'YYMM' : 'YYYYMM'}</span></span></label>
+                  {/* (UAT round 2026-11-01, row 522) the month's own choices, under its switch while it is on (invented copy) */}
+                  {num.yearMonth ? (
+                    <div className={styles.subSwitches} data-testid="numbering-month">
+                      <Chips label="Year and month as" testId="numbering-month-form" value={num.shortYear ? 'yymm' : 'yyyymm'} onChange={(v) => setNum((n) => ({ ...n, shortYear: v === 'yymm' }))}
+                             options={[{ value: 'yyyymm', label: `YYYYMM · ${monthPart(new Date(), false)}` }, { value: 'yymm', label: `YYMM · ${monthPart(new Date(), true)}` }]} disabled={readOnly} />
+                      <label className={styles.switchRow}><Switch size="sm" isSelected={num.joinDate} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, joinDate: v }))} aria-label="The running number right after the month" /><span>The running number right after the month <span className={styles.settingHelp}>· {monthPart(new Date(), num.shortYear)}{num.digits ? '1'.padStart(num.digits, '0') : '1'}, no separator</span></span></label>
+                      <label className={styles.switchRow}><Switch size="sm" isSelected={num.monthly} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, monthly: v }))} aria-label="Start the running number again each month" /><span>Start the running number again each month <span className={styles.settingHelp}>· the first quote of a month is 1</span></span></label>
+                    </div>
+                  ) : null}
                   {/* (REG-586) Commercial work on its own sequence — the lead's property type decides (Commercial — Office / Retail). */}
                   <label className={styles.switchRow}><Switch size="sm" isSelected={num.commercial.on} isDisabled={readOnly} onChange={(v: boolean) => setNum((n) => ({ ...n, commercial: { ...n.commercial, on: v } }))} aria-label="A separate sequence for commercial work" /><span>Commercial work on its own sequence <span className={styles.settingHelp}>· offices and shops, by the lead’s property type</span></span></label>
                 </div>
@@ -674,7 +755,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                     <TextField label="Commercial next number" value={num.commercial.next ? String(num.commercial.next) : ''} numeric="digits" maxLength={6} onChange={(v) => setNum((n) => ({ ...n, commercial: { ...n.commercial, next: v ? Number(v) : 0 } }))} helper="Blank continues from the highest given" />
                   </div>
                 ) : null}
-                <div className={styles.example}><span className={styles.settingHelp}>Next quote:</span> <span className={styles.exampleNo} data-testid="number-example">{example}</span>{exampleCom ? <><span className={styles.settingHelp}>· commercial:</span> <span className={styles.exampleNo} data-testid="number-example-commercial">{exampleCom}</span></> : null}</div>
+                <div className={styles.example}><span className={styles.settingHelp}>Next quote:</span> <span className={styles.exampleNo} data-testid="number-example">{example}</span>{exampleCom ? <><span className={styles.settingHelp}>· commercial:</span> <span className={styles.exampleNo} data-testid="number-example-commercial">{exampleCom}</span></> : null}
+                  {exampleRev ? <><span className={styles.settingHelp}>· its revision:</span> <span className={styles.exampleNo} data-testid="number-example-revision">{exampleRev}</span></> : null}</div>
                 {readOnly ? null : <div className={styles.settingActions}>
                   <Button variant="secondary" appearance="outlined" onPress={() => setNum(savedNum)} isDisabled={!numDirty || numBusy}>Discard</Button>
                   <Button onPress={guardQ(() => { void saveNumbering() })} isDisabled={!numDirty || numBusy}>{numBusy ? 'Saving…' : 'Save'}</Button>   {/* (the calm UI build, 5-18 · W-017) one word for one verb */}
@@ -684,26 +766,11 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <div className={styles.setting} id="trades" data-testid="trades">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Trades</span>
-                  <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own. {managed ? '' : 'Not set yet — these are the trades your quotes and the Price book already use.'}</span>   {/* (the calm UI build, T-01 Trade) · (the restore 2026-10-31, R-289) the defaults' line back — "the Price book" for My Items (C-122) */}
+                  <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own.{tradeMarkups ? ' A default markup is where its new lines start.' : ''} {managed ? '' : 'Not set yet — these are the trades your quotes and the Price book already use.'}</span>   {/* (the calm UI build, T-01 Trade) · (the restore 2026-10-31, R-289) the defaults' line back — "the Price book" for My Items (C-122) */}
                 </div>
-                <ul className={styles.trades} aria-label="Trades">
-                  {list.map((t, i) => (
-                    <li key={t} className={styles.trade} data-noted={notes[tradeKey(t)] ? '' : undefined} data-match={tradeMatch === t || undefined} data-testid="trade">
-                      {readOnly ? (
-                        /* (REG-645, Q-08) Read-only: the name, and the note as its tooltip — every value shown, nothing to press. */
-                        notes[tradeKey(t)] ? <Tooltip label={notes[tradeKey(t)]!}><span className={styles.tradeName} tabIndex={0}><Icon name="sticky_note_2" size={16} weight={300} /><span>{t}</span></span></Tooltip> : <span>{t}</span>   /* (S42 audit C-10, its sibling) a reader's plain token: no pointer, no underline */
-                      ) : (
-                      <Tooltip label={`Edit ${t} — its name, place or note`}>
-                        <button type="button" className={styles.tradeName} onClick={() => { setTradeError(null); setNoteFor({ trade: t, text: notes[tradeKey(t)] ?? '', name: t, position: i + 1 }) }}>
-                          {notes[tradeKey(t)] ? <Icon name="sticky_note_2" size={16} weight={300} /> : null}<span>{t}</span>
-                        </button>
-                      </Tooltip>
-                      )}
-                      {canManage ? <Tooltip label={`Remove ${t}`}><IconButton icon="close" label={`Remove ${t}`} size={24} variant="bare" iconSize={16} onClick={() => removeTrade(t)} /></Tooltip> : null}
-                    </li>
-                  ))}
-                  {list.length === 0 ? <li className={styles.settingHelp}>No trades yet.</li> : null}
-                </ul>
+                {/* (UAT round 2026-11-01 — item 6b, rows 349 · 613; the proposal's drawing) the trades as the card table, each with its default markup */}
+                <TradesTable list={list} notes={notes} markups={tradeMarkups} readOnly={readOnly} canManage={canManage} match={tradeMatch}
+                             onEdit={(t, i) => { setTradeError(null); setNoteFor({ trade: t, text: notes[tradeKey(t)] ?? '', name: t, position: i + 1 }) }} onRemove={removeTrade} />
                 {canManage ? (
                   <div className={styles.addTrade}>
                     <TextField label="Add a trade" value={newTrade} onChange={setNewTrade} maxLength={40} error={tradeBlock} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTrade() } }} />
@@ -725,6 +792,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                                message={merging ? mergeMessage(merging.from, merging.into, merging.usage, merging.note) : undefined}
                                onConfirm={() => { void doMerge() }} onCancel={() => setMerging(null)} />
               </div>
+              {/* (UAT round 2026-11-01, wave C — item 1) Two grades — the trades they apply to are the list above */}
+              {twoGrades ? <TwoGradesCard rule={twoGrades} trades={list} canManage={canManage} /> : null}
               {/* (S44I — M9) Units — the Trades card's twin: every unit picker's list */}
               <UnitsCard units={units} managed={unitsManaged} canManage={canManage} />
               {/* (REG-645, settings parity Q-05) GST — 1.0 took it from the lead's country and the entity; 2.0's studio says it once.
@@ -754,11 +823,23 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                              onChange={guardQV((v: string) => { const o = ROUND_STEP_OPTIONS.find((x) => x.label === v); if (o) void writeRules({ roundStep: o.key }, o.key ? `Selling prices round to ${o.label.charAt(0).toLowerCase()}${o.label.slice(1)}` : 'Selling prices are not rounded') })} />
                 </div>
               </div>
+              {/* (UAT round 2026-11-01, row 494 — Urban Home's "keep the unit and qty blank … it's a pain to delete"; 1.0's blank_item_defaults) What a
+                  line someone adds starts with: a quantity of 1, as always, or none (invented copy). */}
+              <div className={styles.setting} data-testid="new-line-qty" id="new-lines">
+                <div className={styles.settingHead}>
+                  <span className={styles.settingTitle}>New lines</span>
+                  <span className={styles.settingHelp}>What a line you add to a quote starts with. A blank quantity counts as 0 until one is typed, and prints nothing. A new line’s unit starts blank either way — a Price book item brings its own.</span>
+                </div>
+                <div className={styles.numGrid}>
+                  <TextField label="A new line starts with" mode="select" value={NEW_LINE_QTY_OPTIONS.find((o) => o.key === rulesState.newLineQty)?.label ?? NEW_LINE_QTY_OPTIONS[0]!.label} options={NEW_LINE_QTY_OPTIONS.map((o) => o.label)}
+                             onChange={guardQV((v: string) => { const o = NEW_LINE_QTY_OPTIONS.find((x) => x.label === v); if (o) void writeRules({ newLineQty: o.key }, o.key === 'blank' ? 'New lines start with a blank quantity' : 'New lines start with a quantity of 1') })} />
+                </div>
+              </div>
               {/* (REG-589) The payment schedule kept to Owners and Admins — Mavid's "the owner fixes it; IDs cannot change it". */}
               <div className={styles.setting} data-testid="payment-lock" id="payment-lock">
                 <div className={styles.settingHead}>
                   <span className={styles.settingTitle}>Who may change the payment schedule</span>
-                  <span className={styles.settingHelp}>Locked, everyone but Owners and Admins sees a quote’s payments and cannot edit, reorder, add or replace them. The split a new quote starts with is under New quotes start with.</span>
+                  <span className={styles.settingHelp}>Locked, everyone but Owners and Admins sees a quote’s payments and cannot edit, reorder or add them: they pick one of the schedules an Owner or an Admin made, or ask for a change with a note — an Owner or an Admin approves it or sends it back. The split a new quote starts with is under New quotes start with.</span>   {/* (UAT round 2026-11-01, rows 554 · 642; invented copy) */}
                 </div>
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.paymentLock} isDisabled={readOnly} onChange={guardQV((v: boolean) => { void writeRules({ paymentLock: v }, v ? 'Only Owners and Admins change the payment schedule now' : 'Every member can change the payment schedule') })} aria-label="Only Owners and Admins can change the payment schedule" /><span>Only Owners and Admins can change it</span></label>
               </div>
@@ -822,6 +903,8 @@ function NewQuoteDefaultsCard({ d, gst, from }: { d: NewQuoteDefaults; gst: Stud
       <dl className={styles.defaults}>
         <dt>Valid for</dt><dd>{d.validityDays} {d.validityDays === 1 ? 'day' : 'days'}</dd>
         <dt>Payment schedule</dt><dd>{split}</dd>
+        {/* (UAT round 2026-11-01, row 414) each payment template's "use it under S$ X", its basis said plainly */}
+        {d.ruleSplits.map((r) => <Fragment key={r.name}><dt>{`Quotes ${r.words}`}</dt><dd>{`${r.name} — ${r.rows.map((x) => `${x.name} ${x.pct}%`).join(' · ')}`}</dd></Fragment>)}
         <dt>Terms and Conditions</dt><dd>{d.terms ?? 'None — written on the quote'}</dd>
         <dt>Additional Notes</dt><dd>{d.notes ?? 'None'}</dd>
         <dt>GST</dt><dd>{gstLine}</dd>

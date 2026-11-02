@@ -1,0 +1,4 @@
+/* (UAT round 2026-11-01 — row 479) The template pane's box with field chips: the house text field's frame (composed from
+   components/om/text-field.module.css in the component), its words free to wrap and grow, its chips a line's height. */
+.box { min-width: 0; }
+.words { min-height: 20px; cursor: text; }

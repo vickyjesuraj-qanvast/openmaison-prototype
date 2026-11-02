@@ -20,7 +20,7 @@ import styles from './items-table.module.css'
  * Escape (REG-417): `blur()` fires onBlur synchronously, before React commits the cleared draft, so the commit closure
  * still holds the typed text — a `cancelled` ref is read live and makes that commit a no-op.
  */
-function useCancel() {
+export function useCancel() {
   const cancelled = useRef(false)
   const cancel = (e: KeyboardEvent<HTMLInputElement>) => { e.preventDefault(); cancelled.current = true; e.currentTarget.blur() }
   const takeCancel = () => { const c = cancelled.current; cancelled.current = false; return c }
@@ -33,7 +33,7 @@ function useCancel() {
  * box shows its edit text (a frame after focus) and held through the press's own mouseup, which would otherwise drop the caret where the
  * pointer let go. A second press in a box that already has the focus places the caret as usual, so part of a figure can still be edited.
  */
-function useSelectOnPress() {
+export function useSelectOnPress() {
   const pressed = useRef(false)
   const select = (el: HTMLInputElement) => { if (document.activeElement === el) el.select() }
   return {
@@ -125,8 +125,12 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
 export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false }: { minor: number; onCommit: (minor: number) => void; ariaLabel: string; fit?: boolean; /** (sweep S1) a markup may be below zero — a line sold under its cost keeps its minus while typed */ signed?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null)
   const { cancel, takeCancel } = useCancel()
+  /* (UAT round 2026-11-01 — R6, a bug fix) what the box held when it took the focus: only typing changes the line. Tab from the Markup into Unit
+     price focused the box before the row re-rendered with the new markup, so its draft held the old price — and leaving it wrote that old price
+     back, undoing the markup just typed. */
+  const start = useRef<string | null>(null)
   const commit = () => {
-    if (!takeCancel() && draft !== null) { const n = Math.round(readNumber(draft) * 100); if (Number.isFinite(n) && (signed || n >= 0) && n !== minor) onCommit(n) }
+    if (!takeCancel() && draft !== null && draft !== start.current) { const n = Math.round(readNumber(draft) * 100); if (Number.isFinite(n) && (signed || n >= 0) && n !== minor) onCommit(n) }
     setDraft(null)
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') cancel(e) }
@@ -138,23 +142,26 @@ export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false }: {
            data-dirty={draft !== null && draft !== base ? '' : undefined}
            value={shown}
            onMouseDown={press.onMouseDown} onMouseUp={press.onMouseUp}
-           onFocus={(e) => { setDraft(base); press.onFocused(e) }}
+           onFocus={(e) => { setDraft(base); start.current = base; press.onFocused(e) }}
            onChange={(e) => { const v = e.target.value; setDraft(signed && /^\s*[-−–]/.test(v) && !v.trimStart().startsWith('=') ? `-${filterNumeric(v, ',')}` : filterNumeric(v, ',')) }}
            onBlur={commit} onKeyDown={onKey} />
   )
 }
 
 /** A number (qty, %): filtered as typed; `suffix` prints after the value at rest ("10%"). */
-export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_000_000, decimals = 2, signed = false }: {
+export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_000_000, decimals = 2, signed = false, blankZero = false }: {
   value: number; onCommit: (v: number) => void; ariaLabel: string; suffix?: string; max?: number; decimals?: number
   /** (Projects round 5) A variation order's quantity may be below zero — an omission keeps its minus while typed. */
   signed?: boolean
+  /** (UAT round 2026-11-01, row 494) a 0 reads as nothing — a blank quantity — at rest and in the box; leaving it blank is no edit */
+  blankZero?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const { cancel, takeCancel } = useCancel()
-  const shown = Number.isInteger(value) ? String(value) : value.toFixed(decimals).replace(/\.?0+$/, '')
+  const shown = blankZero && value === 0 ? '' : Number.isInteger(value) ? String(value) : value.toFixed(decimals).replace(/\.?0+$/, '')
+  const start = useRef<string | null>(null)   // (R6 bug fix — MoneyCell's note) only typing changes the line
   const commit = () => {
-    if (!takeCancel() && draft !== null) { const n = readNumber(draft); if (Number.isFinite(n) && (signed ? n >= -max : n >= 0) && n <= max && n !== value) onCommit(n) }
+    if (!takeCancel() && draft !== null && draft !== start.current) { const n = readNumber(draft); if (Number.isFinite(n) && (signed ? n >= -max : n >= 0) && n <= max && n !== value) onCommit(n) }
     setDraft(null)
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') cancel(e) }
@@ -162,9 +169,9 @@ export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_00
   return (
     <input className={styles.input} data-edit="" data-money inputMode={signed ? 'text' : 'decimal'} aria-label={ariaLabel}
            data-dirty={draft !== null && draft !== shown ? '' : undefined}
-           value={draft ?? `${shown}${suffix}`}
+           value={draft ?? (shown ? `${shown}${suffix}` : '')}
            onMouseDown={press.onMouseDown} onMouseUp={press.onMouseUp}
-           onFocus={(e) => { setDraft(shown); press.onFocused(e) }}
+           onFocus={(e) => { setDraft(shown); start.current = shown; press.onFocused(e) }}
            onChange={(e) => { const v = e.target.value; setDraft(signed && /^\s*[-−–]/.test(v) ? `-${filterNumeric(v)}` : filterNumeric(v)) }}
            onBlur={commit} onKeyDown={onKey} />
   )

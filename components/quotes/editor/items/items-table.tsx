@@ -2,7 +2,7 @@
 
 import { ProTag } from '@/components/credits/pro-tag'
 import { usePlanLock } from '@/components/credits/credits-client'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { useColumnDrag } from '@/components/om/column-drag'
 import { useStuck } from '@/components/om/use-stuck'
@@ -14,12 +14,16 @@ import { Tooltip } from '@/components/om/tooltip'
 import { useComingSoon } from '@/components/om/snackbar'
 import { isBlock, sumLines } from '@/lib/quotes/clipboard'
 import type { PriceBookItem, QuoteItem } from '@/lib/db/schema'
-import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, UNLABELLED, type ColumnKey, type ColumnSettings, type ItemsDensity, type ItemsView } from '@/lib/quotes/items-model'
-import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, lineCostMinor, lineTotalMinor, markupPct, money2, numberItems, pct, unitPriceMinor } from '@/lib/quotes/math'
+import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, UNLABELLED, type ColumnKey, type ColumnSettings, type ColumnTints, type ItemsDensity, type ItemsView } from '@/lib/quotes/items-model'
+import { costGstLabel, costGstOf, groupInternal, lineInternal, profitPctText, sumInternal, type VendorGst } from '@/lib/quotes/internal-figures'   // (UAT round 2026-11-01 — item 6a)
+import { useItemsCost } from './cost-context'
+import { gradeHead, SameCell, splitsByGrade, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
+import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, numberItems, pct, rollUp, unitPriceMinor } from '@/lib/quotes/math'
 import type { PriceBookSection } from '@/lib/db/schema'
-import { parseSavedSection, parseSectionTags, savedSectionCount } from '@/lib/quotes/items-model'
-import { ItemRow, COL_CLASS, Guides, type ColWidths, type RowHandlers, type RowLabels } from './item-row'
-import type { LineChanges } from './line-change'
+import { parseSavedSection, parseSavedUnder, parseSectionTags, savedSectionCount, savedUnderWords } from '@/lib/quotes/items-model'
+import { ItemRow, COL_CLASS, Guides, decoProps, decoStyle, type ColWidths, type Layout, type RowHandlers, type RowLabels, type Split } from './item-row'
+import { linesOfRevision, type LineChanges } from './line-change'
+import { RevisionCell, RevisionGridContext, RevisionHead, type RevisionGrid } from './revision-marks'   // (UAT round 2026-11-01, wave A — item 5, row 570)
 import { atEdge, focusCell, nextAcross, nextDown, rowOf, type Target } from './grid-keys'
 import { useRowDrag, type DragRow, type DropSlot } from './row-drag'
 import { ItemCards, LineFields, LinePane, type OpenLine } from './item-cards'
@@ -48,18 +52,32 @@ function measure(text: string, font: string): number {
 }
 /** The sum row's figure for a column (REG-477): quantities add up, the money columns sum the lines that price. (The restore 2026-10-31, R-182 —
     the calm UI build's 4-44 had blanked Qty and Unit price unless every line shared one unit) the sums at rest again, as the Excel benchmark had them. */
-function sumText(key: ColumnKey, sums: ReturnType<typeof sumLines>): string {
+function sumText(key: ColumnKey, sums: ReturnType<typeof sumLines>, inner?: ReturnType<typeof sumInternal>): string {
+  if (inner) { if (key === 'totalCost') return money2(inner.totalCostMinor); if (key === 'costAfterGst') return money2(inner.costAfterGstMinor); if (key === 'profit') return money2(inner.profitMinor); if (key === 'profitPct') return profitPctText(inner.profitPct) }   // (UAT round 2026-11-01 — item 6a)
   return key === 'qty' ? fmtNum(sums.qty) : key === 'cost' ? money2(sums.costMinor) : key === 'markup' ? money2(sums.markupMinor) : key === 'unitPrice' ? money2(sums.unitPriceMinor) : ''
 }
 /** What a column shows on every display row, as [text, extra px] — the extra is a glyph / chevron / chip chrome beside the text. */
-function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[]): [string, number][] {
+function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rate = 9, vendorGst?: VendorGst): [string, number][] {
   const out: [string, number][] = []
+  /* (UAT round 2026-11-01 — item 6a) the internal workspace's figures, as the cells print them */
+  if (key === 'totalCost' || key === 'costAfterGst' || key === 'profit' || key === 'profitPct' || key === 'costGst' || key === 'clientQty') {
+    for (const d of display) {
+      if (d.kind !== 'row') continue
+      const i = d.item, g = i.kind === 'group'
+      const f = g ? groupInternal(items, i.id, rate, vendorGst) : lineInternal(i, rate, vendorGst)
+      if (key === 'totalCost') out.push([money2(f.totalCostMinor), 0]); else if (key === 'costAfterGst') out.push([money2(f.costAfterGstMinor), 0])
+      else if (key === 'profit') out.push([money2(f.profitMinor), 0]); else if (key === 'profitPct') out.push([profitPctText(f.profitPct), 0])
+      else if (key === 'costGst' && !g) { const c = costGstOf(i, vendorGst); out.push([`${costGstLabel(c.mode, rate)}${c.fromVendor ? ' · vendor' : ''}`, 24]) }
+      else if (key === 'clientQty' && !g) out.push([i.qtyText ?? fmtNum(i.qty), 0])
+    }
+    return out
+  }
   const counted = new Set(countedLines(items).map((l) => l.id))
   for (const d of display) {
     if (d.kind === 'foot' || d.kind === 'divider') continue   // (S44I) a foot and the divider hold no figures
     if (d.kind === 'bucket') {
       const lines = d.lines.filter((l) => counted.has(l.id))
-      const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0), markup = lines.reduce((s, l) => s + Math.round(l.qty * l.markupMinor), 0), price = lines.reduce((s, l) => s + Math.round(l.qty * unitPriceMinor(l)), 0)
+      const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0), markup = lines.reduce((s, l) => s + lineMarkupMinor(l), 0), price = lines.reduce((s, l) => s + lineGrossMinor(l), 0)   // (item 3)
       if (key === 'cost') out.push([money2(cost), 0]); else if (key === 'markup') out.push([money2(markup), 0]); else if (key === 'unitPrice') out.push([money2(price), 0])
       continue
     }
@@ -67,7 +85,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[]): [s
     const isGroup = i.kind === 'group'
     const sums = isGroup ? groupTotals(items, i.id) : null
     switch (key) {
-      case 'qty': if (!isGroup) out.push([fmtNum(i.qty), 0]); break
+      case 'qty': if (!isGroup) out.push([fmtNum(i.qty), i.qtyRef ? 20 : 0]); break   // (UAT round 2026-11-01, wave B — item 2) a quantity from the home's areas wears its link mark (16 + 4)
       case 'unit': if (!isGroup) out.push([i.unit ?? 'Unit · e.g. sqft', 24]); break   // + the select's chevron 16 and gap (REG-560: the empty cell's hint)
       case 'cost': out.push([money2(isGroup ? sums!.costMinor : i.costMinor), 0]); break
       case 'markup': {
@@ -101,7 +119,9 @@ export type Tree = { guides: boolean[]; branch: 'tee' | 'elbow' | null; stem: bo
 export type Display =
   | { kind: 'row'; item: QuoteItem; number: string; bucket: string | null; tree?: Tree }
   | { kind: 'bucket'; key: string; name: string; number: string; ids: string[]; lines: QuoteItem[] }
-  | { kind: 'foot'; section: QuoteItem; depth: number; empty: boolean; top: boolean; bucket: string | null; tree?: Tree }
+  | { kind: 'foot'; section: QuoteItem; depth: number; empty: boolean; top: boolean; bucket: string | null; tree?: Tree
+      /** (UAT round 2026-11-01 — item 3, REG-3914) the foot after a built-up line's parts: "+ Add a part · Price book" — `section` is the line */
+      parts?: boolean }
   | { kind: 'divider'; count: number }
 
 /** (S44I, B3) Each open section (a sub-section too) ends with its foot row: right after the last row shown under it, before whatever follows. */
@@ -110,11 +130,13 @@ function withFeet(display: Display[], items: QuoteItem[]): Display[] {
   const under = (sectionId: string, row: QuoteItem) => { let p = row.parentId; const seen = new Set<string>(); while (p && !seen.has(p)) { if (p === sectionId) return true; seen.add(p); p = byId.get(p)?.parentId ?? null } return false }
   const out: Display[] = []
   const open: { g: QuoteItem; bucket: string | null }[] = []
-  const close = () => { const s = open.pop()!; out.push({ kind: 'foot', section: s.g, depth: depthOf(items, s.g.id) + 1, empty: !items.some((c) => c.parentId === s.g.id), top: !s.g.parentId, bucket: s.bucket }) }
+  const close = () => { const s = open.pop()!; out.push({ kind: 'foot', section: s.g, depth: depthOf(items, s.g.id) + 1, empty: !items.some((c) => c.parentId === s.g.id), top: !s.g.parentId, bucket: s.bucket, ...(s.g.kind === 'group' ? {} : { parts: true }) }) }
   for (const d of display) {
     if (d.kind === 'row') { while (open.length && !under(open[open.length - 1]!.g.id, d.item)) close() } else while (open.length) close()
     out.push(d)
     if (d.kind === 'row' && d.item.kind === 'group' && !d.item.collapsed) open.push({ g: d.item, bucket: d.bucket })
+    /* (item 3) an open built-up line ends with its parts' foot (a line with sub-lines only has none — its + adds them) */
+    else if (d.kind === 'row' && d.item.kind === 'item' && !d.item.collapsed && items.some((c) => c.parentId === d.item.id && isPart(c))) open.push({ g: d.item, bucket: d.bucket })
   }
   while (open.length) close()
   return out
@@ -126,7 +148,7 @@ export function withTree(display: Display[], items: QuoteItem[]): Display[] {
   display.forEach((d, i) => { const p = parentKey(d); if (p) last.set(p, i) })
   return display.map((d, i) => {
     if (d.kind !== 'row' && d.kind !== 'foot') return d
-    const stem = d.kind === 'row' && d.item.kind === 'group' && !d.item.collapsed && last.has(d.item.id)
+    const stem = d.kind === 'row' && (d.item.kind === 'group' || d.item.kind === 'item') && !d.item.collapsed && last.has(d.item.id)   // (items 3 · 4) a line's parts and sub-lines hang from its stem too
     const p = parentKey(d)
     if (!p) return stem ? { ...d, tree: { guides: [], branch: null, stem } } : d
     const chain = d.kind === 'row' ? ancestorIds(items, d.item.id) : [d.section.id, ...ancestorIds(items, d.section.id)]   // nearest first
@@ -140,7 +162,8 @@ export function withTree(display: Display[], items: QuoteItem[]): Display[] {
 /** Group the quote's lines the way "View by" asks: every top-level line (and a group's children with it) under its label. */
 export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string[], collapsedBuckets: Set<string>): Display[] {
   const flat = flattenItems(items)
-  const folded = new Set(items.filter((i) => i.kind === 'group' && i.collapsed).map((i) => i.id))
+  /* (items 3 · 4) a line folds its parts and sub-lines as a section folds its lines */
+  const folded = new Set(items.filter((i) => i.collapsed && (i.kind === 'group' || items.some((c) => c.parentId === i.id))).map((i) => i.id))
   /* (REG-558) A folded section hides everything under it, sub-sections included; the numbers are the maths' (1 · 1.1 · 1.1.1, a
      "no number" line blank). */
   const hidden = descendantIds(items, folded)
@@ -177,7 +200,7 @@ export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string
     rows.forEach((r, ri) => {
       const rn = `${bn}.${ri + 1}`
       out.push({ kind: 'row', item: r, number: rn, bucket: label })
-      if (r.kind !== 'group') return
+      if (r.kind !== 'group') { for (const c of flat.filter((x) => x.parentId === r.id)) if (!hidden.has(c.id)) out.push({ kind: 'row', item: c, number: '', bucket: label }); return }   // (items 3 · 4) a line's parts and sub-lines come with it
       // The section's own numbering under the bucket's: its lines and sub-sections in row order, a folded one hiding its rows.
       const inner = numberItems(items, r.id, `${rn}.`)
       for (const c of flat.filter((x) => x.id !== r.id && descendantIds(items, [r.id]).has(x.id))) if (!hidden.has(c.id)) out.push({ kind: 'row', item: c, number: inner.get(c.id) ?? '', bucket: label })
@@ -187,11 +210,15 @@ export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string
 }
 
 export function ItemsTable({
-  items, priceBook, priceBookSections, brandColors, view, density, columns, onReorder, details, labels, selected, collapsedBuckets, showFull, nextNumber, h, onDropRow, fresh,
+  items: rawItems, priceBook, priceBookSections, brandColors, view, density, columns, onReorder, details, labels, selected, collapsedBuckets, showFull, nextNumber, h, onDropRow, fresh,
   onSelectAll, onToggleBucket, onToggleAllBuckets, onCreate, onPickPriceBook, onPickSection, onViewPriceBook, onExport, addInputRef, addOpenTick, matchCount = 0, onMatch,
-  query, onPasteBlock, clientColumns, onAddColumn, propertyType = null, commentCounts = {}, changes, onAddToBucket, onMoveBucket, onDropMany, sectionsFold = null, chainId = null,
-  openLine = null, showCost, showMarkup,
+  query, only = null, onPasteBlock, clientColumns, onAddColumn, propertyType = null, commentCounts = {}, changes, onAddToBucket, onMoveBucket, onDropMany, sectionsFold = null, chainId = null,
+  openLine = null, showCost, showMarkup, revision = null, tints,
 }: {
+  /** (UAT round 2026-11-01, wave A — item 5, row 570) The All · R1 · R2 chips' pick: only that revision's lines, each under its section. */
+  revision?: number | null
+  /** (UAT round 2026-11-01 — item 6a, row 502) the columns the studio tints, with the kit's Light or Band */
+  tints?: ColumnTints
   /** (Quotes on the move — P-03 · P-07) The line to open now — an add press, the foot's Add item, ⋮ › Edit…: the phone's card opens its
    *  sheet, a tablet opens its pane (beside the cards, or the drawer over the grid). Once per `n`. */
   openLine?: OpenLine | null
@@ -252,6 +279,8 @@ export function ItemsTable({
   addOpenTick: number
   /** Find (REG-477): only the rows whose name or description carry this text. */
   query: string
+  /** (UAT round 2026-11-01, item 7) a check's Show lines: only these lines, under their sections — Find's own narrowing, by id */
+  only?: Set<string> | null
   /** A block copied from a spreadsheet was pasted (REG-476): the text and the row it landed on. */
   onPasteBlock: (text: string, anchorId: string | null) => void
   /** (S44I, B4) Several ticked rows dropped together: every id (the pressed row first), and where. */
@@ -262,11 +291,26 @@ export function ItemsTable({
   chainId?: string | null
 }) {
   const comingSoon = useComingSoon()
+  /* (UAT round 2026-11-01 — item 3, REG-3911) the rows as the table shows them: each built-up line with its parts' sums (its cost, markup and unit
+     price per unit for show, its total theirs) — the parts stay rows of their own under it */
+  const items = useMemo(() => rollUp(rawItems), [rawItems])
+  const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6a) the internal figures' rates
+  const grades = useItemsGrades()   // (UAT round 2026-11-01, wave C — item 1) two grades: the price columns and the Total split per grade
   /* (REG-597 · Quotes on the move — P-03 · P-07 · Q-03) ≤767 the lines are cards with a sheet each; a tablet held upright the cards with a pane
      beside them; a tablet held sideways the working grid with the rest of a line in a drawer; the desktop keeps the mocked grid. */
   const layout = useItemsLayout()
   const phone = layout === 'phone', cards = layout === 'cards', touchGrid = layout === 'grid'
   const autonumber = details.autonumber && !touchGrid   // the touch grid has no # column: the number rides in the Item cell
+  /* (UAT round 2026-11-01 — item 6a, rows 498 · 574 · 609; the proposal's drawing) Two blocks: what the quote's template prints first, under "Your
+     client sees", the Total ending it; then "Internal · never printed" on the light grey after a rule. What prints is the template's, so the split is
+     always true; with no template known — and on the touch tablet's client-first grid — the table is one run as before, Total frozen right. */
+  const split: Split | null = useMemo(() => (clientColumns && !touchGrid ? { client: columns.filter((c) => clientColumns.has(c)), internal: columns.filter((c) => !clientColumns.has(c)) } : null), [clientColumns, touchGrid, columns])
+  const blocks: Layout | undefined = useMemo(() => {
+    const tintOf = (k: string) => { const t = tints?.[k as keyof ColumnTints]; return t ? brandColors[t] : undefined }
+    if (!split && !tints) return undefined
+    return { split, deco: (k) => ({ internal: !!split && (k === 'add' ? split.internal.length > 0 : k !== 'total' && !split.client.includes(k)), split: !!split && k !== 'add' && k !== 'total' && split.internal[0] === k, tint: k === 'add' ? undefined : tintOf(k) }) }
+  }, [split, tints, brandColors])
+  const ordered = split ? [...split.client, ...split.internal] : columns
   const costOn = showCost ?? columns.includes('cost'), markupOn = showMarkup ?? columns.includes('markup')
   /* the line the pane holds (a tablet) — it closes with its line, and follows the next tap */
   const [paneId, setPaneId] = useState<string | null>(null)
@@ -297,7 +341,7 @@ export function ItemsTable({
   const [more, setMore] = useState(true)
   const [scrolled, setScrolled] = useState(false)
   const stored = useColumnWidths(ITEMS_TABLE)   // the widths the user dragged (REG-427)
-  const [fit, setFit] = useState<Partial<Record<ColumnKey, number>>>({})
+  const [fit, setFit] = useState<Partial<Record<ColumnKey | 'total', number>>>({})
   // The fit is measured in the cells' font: once the webfont has landed the measure runs again (first paint can be the fallback face).
   const [fontsReady, setFontsReady] = useState(false)
   useEffect(() => { let on = true; document.fonts?.ready.then(() => { if (on) setFontsReady(true) }); return () => { on = false } }, [])
@@ -339,24 +383,72 @@ export function ItemsTable({
   const fullDisplay = useMemo(() => buildDisplay(items.map((i) => (i.kind === 'group' && i.collapsed ? { ...i, collapsed: false } : i)), view, viewLabels, new Set()), [items, view, viewLabels])
   /* Find (REG-477): the rows whose name or description carry the text, each under its group (the band its number needs) and its bucket. */
   const q = query.trim().toLowerCase()
-  const found = useMemo(() => {
+  const foundQ = useMemo(() => {
+    if (only) {   // (item 7) the lines a check found, each under every section above it
+      const byId = new Map(items.map((i) => [i.id, i]))
+      const keep = new Set<string>()
+      for (const id of only) { let cur = byId.get(id); const seen = new Set<string>(); while (cur && !seen.has(cur.id)) { keep.add(cur.id); seen.add(cur.id); cur = cur.parentId ? byId.get(cur.parentId) : undefined } }
+      return keep
+    }
     if (!q) return null
     const hit = (i: QuoteItem) => i.name.toLowerCase().includes(q) || (i.description ?? '').toLowerCase().includes(q)
     const keep = new Set<string>()
-    for (const i of items) if (hit(i)) { keep.add(i.id); if (i.parentId) keep.add(i.parentId) }
+    for (const i of items) if (hit(i)) { keep.add(i.id); if (i.parentId) keep.add(i.parentId); if (isUnderLine(items, i)) { const up = items.find((x) => x.id === i.parentId)?.parentId; if (up) keep.add(up) } }   // (items 3 · 4) a part or a sub-line, under its line and that line's section
     return keep
-  }, [items, q])
+  }, [items, q, only])
+  /* (UAT round 2026-11-01, wave A — item 5, row 570) one revision's lines, under their sections — Find narrows them further, as it narrows the
+     table; the sections keep their full sums and say how many of their lines show */
+  const revKeep = useMemo(() => (revision ? linesOfRevision(changes, revision, items) : null), [changes, revision, items])
+  const found = useMemo(() => (foundQ && revKeep ? new Set([...foundQ].filter((id) => revKeep.has(id))) : foundQ ?? revKeep), [foundQ, revKeep])
+  const revGrid = useMemo<RevisionGrid>(() => {
+    const shownOf = revKeep ? new Map<string, number>() : null
+    const lineIds = new Set(items.filter((i) => i.kind === 'item').map((i) => i.id))
+    if (shownOf && found) for (const g of items) if (g.kind === 'group') shownOf.set(g.id, [...descendantIds(items, [g.id])].filter((id) => lineIds.has(id) && found.has(id)).length)
+    return { changes: changes ?? null, filter: revision, shownOf, column: !!changes?.revision && !touchGrid }
+  }, [changes, revision, revKeep, found, items, touchGrid])
   const shown = useMemo(() => {
     if (!found) return withTree(display, items)
     /* while Find is on there are no feet and no divider — only what matches, under its section and its bucket */
     const buckets = new Set(display.flatMap((d) => (d.kind === 'row' && found.has(d.item.id) ? [d.bucket] : [])))
     return withTree(display.filter((d) => (d.kind === 'row' ? found.has(d.item.id) : d.kind === 'bucket' ? buckets.has(d.key) : false)), items)
   }, [display, found, items])
-  /* (sweep S1) while Find is on, the Sum row adds up what it shows — never every line beside two rows */
-  const sums = useMemo(() => sumLines(found ? items.filter((i) => found.has(i.id)) : items), [items, found])
+  /* (sweep S1) while Find is on, the Sum row adds up what it shows — never every line beside two rows · (wave B landing, REG-4038) a built-up line
+     is summed as ALL its parts make it, whichever of them Find, Show lines or "Used by" kept: rolled up first, the parts then left out */
+  const foundRows = useMemo(() => (found ? rollUp(items).filter((i) => found.has(i.id) && !isPart(i)) : items), [items, found])
+  const sums = useMemo(() => sumLines(foundRows), [foundRows])
+  /* (wave C — item 1) the same lines summed in the second grade */
+  const sums2 = useMemo(() => { if (!grades.offer) return null; const ids = new Set(foundRows.map((r) => r.id)); return sumLines(grades.all2.filter((l) => ids.has(l.id))) }, [grades, foundRows])
+  const inner2 = useMemo(() => { if (!grades.offer) return undefined; const ids = new Set(foundRows.map((r) => r.id)); return sumInternal(countedLines(grades.all2).filter((l) => ids.has(l.id)), cost.gstRate, cost.vendorGst, grades.all2) }, [grades, foundRows, cost.gstRate, cost.vendorGst])
+  /* (UAT round 2026-11-01 — item 6a) the internal figures' sums over the lines the Sum row adds up (the counted ones) · (item 3) a built-up line's
+     from its parts, as its section's (`groupInternal`) */
+  const innerSums = useMemo(() => sumInternal(countedLines(foundRows), cost.gstRate, cost.vendorGst, items), [foundRows, items, cost.gstRate, cost.vendorGst])
   /* (wave E, desktop-6) "priced" means a line with a price: a counted line still at S$0 (a finish the Price book couldn't price, a floor
      waiting for its measured quantity) is counted but not priced — the row said "2 priced items" over a S$0.00 total. */
-  const priced = useMemo(() => { const lines = countedLines(found ? items.filter((i) => found.has(i.id)) : items); return { n: lines.filter((l) => lineTotalMinor(l) !== 0).length, of: lines.length } }, [items, found])
+  const priced = useMemo(() => { const lines = countedLines(foundRows); return { n: lines.filter((l) => lineTotalMinor(l) !== 0).length, of: lines.length } }, [foundRows])
+  /* (the wave B landing, REG-4040) The frozen blocks of a row — # · Item on the left, the Total (or the ⋮ alone when the table splits what the
+     client sees from the internal block, wave A item 6) on the right — sit over whatever column scrolls under them. A cell brought into view by
+     a press, a focus or the keys stops clear of both: the scroller's scroll-padding is their width (none where nothing is frozen, a phone),
+     and a box keeps its cell's padding as scroll-margin (the stylesheet) — so a run's fill corner is never under the ⋮, whichever column
+     sits next to it, and a box is never typed into under the Item. Measured again when the card's width moves the fluid Item column. */
+  const fitFrozen = useCallback(() => {
+    const s = scroller.current, itemCls = styles.colItem, totalCls = styles.colTotal
+    if (!s || !itemCls || !totalCls) return
+    const row = s.querySelector<HTMLElement>('[role="row"][data-item-id]')
+    const item = row?.querySelector<HTMLElement>(`.${CSS.escape(itemCls)}`) ?? null, end = row?.querySelector<HTMLElement>(`.${CSS.escape(totalCls)}`) ?? null
+    const stuck = (el: HTMLElement | null): el is HTMLElement => !!el && getComputedStyle(el).position === 'sticky'
+    const left = stuck(item) ? `${Math.max(0, Math.round(item.getBoundingClientRect().right - s.getBoundingClientRect().left))}px` : ''
+    const right = stuck(end) ? `${end.offsetWidth}px` : ''
+    if (s.style.scrollPaddingLeft !== left) s.style.scrollPaddingLeft = left
+    if (s.style.scrollPaddingRight !== right) s.style.scrollPaddingRight = right
+  }, [])
+  useLayoutEffect(() => { fitFrozen() })
+  useEffect(() => {
+    const s = scroller.current
+    if (!s || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => fitFrozen())
+    ro.observe(s)
+    return () => ro.disconnect()
+  }, [fitFrozen])
   // Content-fit, measured after layout in the cells' own fonts (the head's caption, the body's 14/400) — see columnTexts.
   useLayoutEffect(() => {
     const head = headRef.current
@@ -365,26 +457,35 @@ export function ItemsTable({
     const bodyCell = scroller.current?.querySelector<HTMLElement>('[role="row"][data-item-id] [role="cell"]') ?? null
     const fontOf = (el: HTMLElement | null, fallback: string) => { if (!el) return fallback; const cs = getComputedStyle(el); return `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}` }
     const headFont = fontOf(headCell, '500 12px Inter'), bodyFont = fontOf(bodyCell, '400 14px Inter')
-    const next: Partial<Record<ColumnKey, number>> = {}
+    const next: Partial<Record<ColumnKey | 'total', number>> = {}
     for (const c of columns) {
       let w = measure(COLUMN_LABEL[c].toUpperCase(), headFont)
-      for (const [text, extra] of columnTexts(c, fullDisplay, items)) w = Math.max(w, measure(text, bodyFont) + extra)
-      w = Math.max(w, measure(sumText(c, sums), bodyFont))   // the sum row's figure (REG-477)
+      for (const [text, extra] of columnTexts(c, fullDisplay, items, cost.gstRate, cost.vendorGst)) w = Math.max(w, measure(text, bodyFont) + extra)
+      w = Math.max(w, measure(sumText(c, sums, innerSums), bodyFont))   // the sum row's figure (REG-477)
       next[c] = Math.max(MIN_COL, Math.ceil(w) + 36)   // the cell's 32 of padding + the input's 2 of border + 2 of slack (the box rounds up past the canvas measure)
     }
-    setFit((cur) => (columns.every((c) => cur[c] === next[c]) && Object.keys(cur).length === columns.length ? cur : next))
-  }, [columns, fullDisplay, items, sums, fontsReady, touchGrid])
+    /* (UAT round 2026-11-01 — item 6a) split: the Total is a column of the client's block — as wide as its widest amount or its head */
+    if (split) {
+      let w = measure('TOTAL', headFont)
+      for (const d of fullDisplay) if (d.kind === 'row') w = Math.max(w, measure(money2(d.item.kind === 'group' ? groupTotals(items, d.item.id).totalMinor : lineTotalMinor(d.item)), bodyFont))
+      w = Math.max(w, measure(money2(sums.totalMinor), bodyFont))
+      next.total = Math.max(MIN_COL, Math.ceil(w) + 36)
+    }
+    const keys = Object.keys(next) as (ColumnKey | 'total')[]
+    setFit((cur) => (keys.every((c) => cur[c] === next[c]) && Object.keys(cur).length === keys.length ? cur : next))
+  }, [columns, fullDisplay, items, sums, innerSums, fontsReady, touchGrid, split, cost.gstRate, cost.vendorGst])
   // What every row lays its cells to: the user's width, else the fit, else the stylesheet's mocked width (item-row.tsx COL_CLASS).
   const colW: ColWidths = useMemo(() => {
     const w: ColWidths = {}
     if (touchGrid) return w   // (P-07) the stylesheet's tight widths; a dragged desktop width never reaches the tablet
     for (const c of columns) { const px = stored[c] ?? fit[c]; if (px) w[c] = px }
     if (stored.item) w.item = stored.item
+    if (split) { const px = stored.total ?? fit.total; if (px) w.total = px }   // (item 6a)
     return w
-  }, [columns, stored, fit, touchGrid])
+  }, [columns, stored, fit, touchGrid, split])
   const itemStyle: CSSProperties | undefined = colW.item ? { width: colW.item } : undefined
   const groups = items.filter((i) => i.kind === 'group')
-  const D = useColumnDrag(columns.map((key) => ({ key })), (keys) => onReorder(keys as ColumnKey[]))   /* drag a head to reorder (REG-462); the frozen blocks and Total are not in the list */
+  const D = useColumnDrag(ordered.map((key) => ({ key, pinned: split ? split.internal.includes(key) : undefined })), (keys) => onReorder(keys as ColumnKey[]))   /* drag a head to reorder (REG-462); the frozen blocks and Total are not in the list · (item 6a) a head moves inside its own block */
   const allIds = items.map((i) => i.id)
   const allOn = allIds.length > 0 && allIds.every((id) => selected.has(id))
   /* (REG-571) The pointer drag over the rows as shown — what the slot rules need per row, refreshed after every render. */
@@ -395,8 +496,8 @@ export function ItemsTable({
   /* (S44T — call C1, S44I) the rows that belong to a section priced after the contract */
   const afterIds = useMemo(() => afterContractIds(items), [items])
   useEffect(() => {
-    dragRows.current = shown.flatMap((d): DragRow[] => (d.kind === 'row' ? [{ id: d.item.id, parentId: d.item.parentId ?? null, kind: d.item.kind === 'group' ? 'group' as const : 'item' as const, bucket: d.bucket, open: d.item.kind === 'group' && !d.item.collapsed, hasSubs: d.item.kind === 'group' && items.some((x) => x.parentId === d.item.id && x.kind === 'group'), after: afterIds.has(d.item.id) }]
-      : d.kind === 'foot' ? [{ id: `foot:${d.section.id}`, parentId: d.section.id, kind: 'foot' as const, bucket: d.bucket, open: false, hasSubs: false, after: afterIds.has(d.section.id) }]   // (S44I, B4) a drop on a foot = the end of its section
+    dragRows.current = shown.flatMap((d): DragRow[] => (d.kind === 'row' ? [{ id: d.item.id, parentId: d.item.parentId ?? null, kind: d.item.kind === 'group' ? 'group' as const : 'item' as const, bucket: d.bucket, open: d.item.kind === 'group' && !d.item.collapsed, hasSubs: d.item.kind === 'group' && items.some((x) => x.parentId === d.item.id && x.kind === 'group'), after: afterIds.has(d.item.id), ...(isUnderLine(items, d.item) ? { under: true } : {}) }]   // (items 3 · 4)
+      : d.kind === 'foot' ? [{ id: `foot:${d.section.id}`, parentId: d.section.id, kind: 'foot' as const, bucket: d.bucket, open: false, hasSubs: false, after: afterIds.has(d.section.id), ...(d.parts ? { under: true } : {}) }]   // (S44I, B4) a drop on a foot = the end of its section · (item 3) a parts' foot = the end of its line's parts
       : d.kind === 'bucket' && byCategory ? [{ id: `bucket:${d.key}`, parentId: null, kind: 'bucket' as const, bucket: d.key, open: !collapsedBuckets.has(d.key), hasSubs: false, fixed: d.key === UNLABELLED.category }] : []))
   })
   const R = useRowDrag({ root: wrap, rowsRef: dragRows, crossBucket: byCategory, onDrop: (id, slot, carriedIds) => {
@@ -426,7 +527,7 @@ export function ItemsTable({
   /* Drag-fill (REG-477): from the handle's press to the pointer's release the rows under the pointer join the range; on release the
      source cell's value goes into every row in it (the section applies it under one snapshot). A group joins only for a label column. */
   const fillRows = useMemo(() => {
-    const lines = shown.flatMap((d) => (d.kind === 'row' && d.item.kind === 'item' ? [d.item.id] : []))
+    const lines = shown.flatMap((d) => (d.kind === 'row' && (d.item.kind === 'item' || isPart(d.item)) ? [d.item.id] : []))   // (item 3) a part takes a fill as a line does
     const all = shown.flatMap((d) => (d.kind === 'row' ? [d.item.id] : []))
     return (col: string) => (col === 'room' || col === 'category' || col === 'section' ? all : lines)
   }, [shown])
@@ -578,7 +679,7 @@ export function ItemsTable({
 
   /* the fields of the line a tablet's pane holds — the same handlers the cards and the grid write through */
   const paneFields = paneItem ? {
-    labels, brandColors, showCost: costOn, showMarkup: markupOn,
+    labels, brandColors, showCost: costOn, showMarkup: markupOn, all: items,   // (UAT round 2026-11-01 — item 6b) a line's default comes from its section or trade
     onPatch: (p: Parameters<typeof h.onPatch>[1]) => h.onPatch(paneItem.id, p), onAddLabel: h.onAddLabel, onNote: h.onNote, onUploadImage: () => h.onUploadImage(paneItem),
     total: paneItem.kind === 'group' ? groupTotals(items, paneItem.id).totalMinor : lineTotalMinor(paneItem),
   } : null
@@ -592,9 +693,10 @@ export function ItemsTable({
   if (phone || cards) {
     /* (P-03 · P-07) the cards; the adds live in the section's pinned foot (items-touch-foot.tsx), so the Add Item box and its links are gone here */
     return (
+      <RevisionGridContext.Provider value={revGrid}>
       <div ref={wrap} className={styles.cardsWrap} data-testid="items-cards" data-pane={paneItem && inlinePane ? '' : undefined} onPaste={onPaste}>
         <ItemCards rows={shown.map((d) => (d.kind === 'row' ? { kind: 'row' as const, item: d.item, number: details.autonumber ? d.number : '' } : d.kind === 'bucket' ? { kind: 'bucket' as const, key: d.key, name: d.name, number: d.number, lines: d.lines }
-          : d.kind === 'foot' ? { kind: 'foot' as const, section: d.section, empty: d.empty, top: d.top } : { kind: 'divider' as const, count: d.count }))}
+          : d.kind === 'foot' ? { kind: 'foot' as const, section: d.section, empty: d.empty, top: d.top, ...(d.parts ? { parts: true } : {}) } : { kind: 'divider' as const, count: d.count }))}
                    items={items} selected={selected} groups={groups} labels={labels} brandColors={brandColors} h={h} collapsedBuckets={collapsedBuckets} onToggleBucket={onToggleBucket} showCost={costOn} showMarkup={markupOn} commentCounts={commentCounts} changes={changes}
                    openLine={openLine} openId={cards ? paneId : null} onOpenLine={cards ? openInPane : undefined} />
         {inlinePane && paneItem && paneFields ? (
@@ -602,16 +704,51 @@ export function ItemsTable({
         ) : null}
         {paneDrawer}
       </div>
+      </RevisionGridContext.Provider>
     )
   }
+  /* a column's head: its name, the eye where it prints (no band), its resize handle and its drag — (item 6a) its block's marks and tint */
+  const headCell = (c: ColumnKey) => {
+    const g2 = splitsByGrade(grades, c) && grades.offer ? grades.offer : null   // (UAT round 2026-11-01, wave C — item 1) "Cost E1 · Cost E0"
+    const one = (
+      <div key={c} role="columnheader" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={c} data-grade={g2 ? '1' : undefined} data-client={clientColumns ? (clientColumns.has(c) ? 'yes' : 'no') : undefined} title={clientColumns && !clientColumns.has(c) ? 'Internal — never printed for the client' : undefined} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(blocks?.deco(c))} {...(touchGrid ? {} : D.head(c))}>
+        {g2 ? gradeHead(COLUMN_LABEL[c], g2, 1) : COLUMN_LABEL[c]}{clientColumns?.has(c) && !split ? <ClientEye /> : null}{touchGrid ? null : <ColumnResizer table={ITEMS_TABLE} column={c} label={COLUMN_LABEL[c]} min={MIN_COL} />}
+      </div>
+    )
+    if (!g2) return one
+    return [one, <div key={`${c}2`} role="columnheader" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={`${c}2`} data-grade="2" data-client={clientColumns ? (clientColumns.has(c) ? 'yes' : 'no') : undefined} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(noSplit(blocks?.deco(c)))}>{gradeHead(COLUMN_LABEL[c], g2, 2)}</div>]
+  }
+  /* (wave C — item 1) a band cell for a column, and its grade twin */
+  const bandCell = (c: ColumnKey, children?: ReactNode) => {
+    const one = <div key={c} className={`${styles.cell} ${COL_CLASS[c]}`} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(blocks?.deco(c))}>{children}</div>
+    return splitsByGrade(grades, c) ? [one, <div key={`${c}2`} className={`${styles.cell} ${COL_CLASS[c]}`} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(noSplit(blocks?.deco(c)))} />] : one
+  }
+  const totalHead = (n: 1 | 2) => grades.offer ? gradeHead('Total', grades.offer, n) : 'Total'
   /* (P-07, C-15) the touch grid says which of the columns on screen never print for the client — the head's eye said it only in a native title */
   const internal = touchGrid && clientColumns ? columns.filter((c) => !clientColumns.has(c)).map((c) => COLUMN_LABEL[c]) : []
   return (
-    <div ref={wrap} className={styles.wrap} role="table" aria-label="Quote items" data-kb-own data-nonum={autonumber ? undefined : ''} data-cols={ITEMS_TABLE} data-drag-root="" data-touch-grid={touchGrid || undefined}
-         data-more={more || undefined} data-scrolled={scrolled || undefined} onKeyDown={onGridKey} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick}>
+    <RevisionGridContext.Provider value={revGrid}>
+    <div ref={wrap} className={styles.wrap} role="table" aria-label="Quote items" data-kb-own data-rev={revGrid.column || undefined} data-nonum={autonumber ? undefined : ''} data-cols={ITEMS_TABLE} data-drag-root="" data-touch-grid={touchGrid || undefined}
+         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} onKeyDown={onGridKey} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick}>
       <div ref={sentinel} className={styles.sentinel} aria-hidden />
       {/* (REG-570) The column heads: a sticky bar above the body's scroller, scrolled sideways in step with it. */}
       <div ref={headBar} className={styles.headBar} role="rowgroup" data-head-bar="" data-stuck={headStuck || undefined}>
+          {/* (UAT round 2026-11-01 — item 6a, the proposal's drawing) the two blocks named over their heads: what the client's quote prints, and the
+              studio's working — the same cells as the heads under them, so the names stand over their own columns at any width and pan */}
+          {split ? (
+            <div className={styles.band} data-testid="items-band" aria-hidden>
+              <div className={`${styles.cell} ${styles.colSel}`}><span className={styles.bandName} data-testid="band-client">Your client sees</span></div>
+              {autonumber ? <div className={`${styles.cell} ${styles.colNum}`} /> : null}
+              <RevisionCell />   {/* (item 5 with item 6a) the band keeps the Revision column's place, so its names stand over their own columns */}
+              <div className={`${styles.cell} ${styles.colItem}`} style={itemStyle} />
+              {split.client.map((c) => bandCell(c))}
+              <div className={`${styles.cell} ${styles.colTotalIn}`} style={decoStyle(blocks?.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(blocks?.deco('total'))} />
+              {grades.offer ? <div className={`${styles.cell} ${styles.colTotalIn}`} style={decoStyle(blocks?.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(blocks?.deco('total'))} /> : null}   {/* (wave C — item 1) the second grade's Total */}
+              {split.internal.map((c, k) => bandCell(c, k === 0 ? <span className={styles.bandName} data-testid="band-internal">Internal · never printed</span> : null))}
+              <div className={`${styles.cell} ${styles.colAdd}`} {...decoProps(blocks?.deco('add'))} />
+              <div className={`${styles.cell} ${styles.colTotal}`} data-actions="" />
+            </div>
+          ) : null}
           <div ref={headRef} className={styles.head} role="row">
             <div role="columnheader" className={`${styles.cell} ${styles.colSel}`}>
               {/* (S44I, B2 — the team's sections prototype) one toggle whose words and glyph follow the state: Collapse all while anything is
@@ -626,19 +763,20 @@ export function ItemsTable({
               <span className={styles.check}><Checkbox isSelected={allOn} isIndeterminate={!allOn && allIds.some((id) => selected.has(id))} isDisabled={allIds.length === 0} onChange={(on: boolean) => onSelectAll(on)} aria-label="Select all items" /></span>
             </div>
             {autonumber ? <div role="columnheader" className={`${styles.cell} ${styles.colNum}`}>#</div> : null}
+            <RevisionHead />
             {/* (P-07) on the touch grid the resize handles and the head drag — mouse affordances a finger starts by accident — are not drawn */}
-            <div role="columnheader" className={`${styles.cell} ${styles.colItem}`} style={itemStyle}>Item{clientColumns ? <ClientEye /> : null}{touchGrid ? null : <ColumnResizer table={ITEMS_TABLE} column="item" label="Item" min={MIN_ITEM} />}</div>
-            {columns.map((c) => (
-              <div key={c} role="columnheader" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={c} data-client={clientColumns ? (clientColumns.has(c) ? 'yes' : 'no') : undefined} title={clientColumns && !clientColumns.has(c) ? 'Internal — never printed for the client' : undefined} style={{ ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) }} {...(touchGrid ? {} : D.head(c))}>
-                {COLUMN_LABEL[c]}{clientColumns?.has(c) ? <ClientEye /> : null}{touchGrid ? null : <ColumnResizer table={ITEMS_TABLE} column={c} label={COLUMN_LABEL[c]} min={MIN_COL} />}
-              </div>
-            ))}
-            <div role="columnheader" className={`${styles.cell} ${styles.colAdd}`}>
+            {/* (item 6a) with the two blocks named over the heads, the eye on each client head steps back — the band says it once */}
+            <div role="columnheader" className={`${styles.cell} ${styles.colItem}`} style={itemStyle}>Item{clientColumns && !split ? <ClientEye /> : null}{touchGrid ? null : <ColumnResizer table={ITEMS_TABLE} column="item" label="Item" min={MIN_ITEM} />}</div>
+            {(split ? split.client : columns).map((c) => headCell(c))}
+            {split ? <div role="columnheader" className={`${styles.cell} ${styles.colTotalIn}`} data-col="total" data-client="yes" data-grade={grades.offer ? '1' : undefined} style={decoStyle(blocks?.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(blocks?.deco('total'))}>{totalHead(1)}<ColumnResizer table={ITEMS_TABLE} column="total" label="Total" min={MIN_COL} /></div> : null}
+            {split && grades.offer ? <div role="columnheader" className={`${styles.cell} ${styles.colTotalIn}`} data-col="total2" data-client="yes" data-grade="2" style={decoStyle(blocks?.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(blocks?.deco('total'))}>{totalHead(2)}</div> : null}   {/* (wave C — item 1) */}
+            {split ? split.internal.map((c) => headCell(c)) : null}
+            <div role="columnheader" className={`${styles.cell} ${styles.colAdd}`} {...decoProps(blocks?.deco('add'))}>
               <Tooltip label="Add column">
                 <button type="button" className={styles.foldAll} aria-label="Add column" onClick={onAddColumn ?? comingSoon}><Icon name="add_box" size={20} weight={300} /></button>
               </Tooltip>
             </div>
-            <div role="columnheader" className={`${styles.cell} ${styles.colTotal}`}>Total{clientColumns ? <ClientEye /> : null}</div>
+            {split ? <div role="columnheader" className={`${styles.cell} ${styles.colTotal}`} data-actions="" /> : <div role="columnheader" className={`${styles.cell} ${styles.colTotal}`} data-grades={grades.offer ? '' : undefined}>{grades.offer ? <span className={styles.gradeTotals}><span>{totalHead(1)}</span><span>{totalHead(2)}</span></span> : 'Total'}{clientColumns ? <ClientEye /> : null}</div>}
           </div>
           {/* (P-07, C-15) inside the held head bar, so it stays with the heads it explains; sticky left, so a pan never carries it off */}
           {internal.length ? <div className={sec.internalNote} data-testid="internal-note"><Icon name="visibility_off" size={16} weight={300} /><span>{internal.join(' · ')} — internal, never printed for the client</span></div> : null}
@@ -646,42 +784,70 @@ export function ItemsTable({
       <div ref={scroller} className={styles.scroller}>
         <div className={styles.table} role="rowgroup">
           {shown.map((d) => d.kind === 'bucket' ? (
-            <BucketRow key={`b-${d.key}`} d={d} all={items} columns={columns} colW={colW} colStyle={D.style} autonumber={autonumber} folded={collapsedBuckets.has(d.key)} onToggle={() => onToggleBucket(d.key)}
+            <BucketRow key={`b-${d.key}`} d={d} all={items} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} folded={collapsedBuckets.has(d.key)} onToggle={() => onToggleBucket(d.key)}
                        fresh={fresh.has(`bucket:${d.key}`)} drag={byCategory ? R.rowProps(`bucket:${d.key}`) : undefined}
                        onAdd={byCategory && onAddToBucket ? () => onAddToBucket(d.key) : undefined}
                        onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found ? (e) => R.start(`bucket:${d.key}`, e) : undefined} />
           ) : d.kind === 'foot' ? (
-            <SectionFoot key={`f-${d.section.id}`} d={d} columns={columns} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} onFoot={h.onFoot} drag={R.rowProps(`foot:${d.section.id}`)} />
+            <SectionFoot key={`f-${d.section.id}`} d={d} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} onFoot={h.onFoot} drag={R.rowProps(`foot:${d.section.id}`)} />
           ) : d.kind === 'divider' ? (
-            <DividerRow key="priced-after" count={d.count} columns={columns} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} />
+            <DividerRow key="priced-after" count={d.count} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} />
           ) : (
-            <ItemRow key={d.item.id} item={d.item} all={items} number={d.number} columns={columns} colW={colW} colStyle={D.style} details={details} density={density}
+            <ItemRow key={d.item.id} item={d.item} all={items} number={d.number} columns={columns} layout={blocks} colW={colW} colStyle={D.style} details={details} density={density}
                      selected={selected.has(d.item.id)} groups={groups} selectedCount={selected.size} labels={labels} tree={d.tree} chained={chainId === d.item.id}
                      {...R.rowProps(d.item.id)} fresh={fresh.has(d.item.id)} touchGrid={touchGrid}
                      showFull={showFull.has(d.item.id)} fillCol={fill?.col ?? null} inFill={fillIds.has(d.item.id)} onFillStart={startFill} h={rowH}
                      runCol={run && runSet.has(d.item.id) ? run.col : null} runEnd={runLast === d.item.id} brandColors={brandColors} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null} />
           ))}
-          {found && !shown.some((d) => d.kind === 'row') ? <div className={styles.findEmpty} role="row" data-testid="find-empty"><span role="cell">No items match “{query.trim()}”</span></div> : null}   {/* (sweep S1) */}
-          <SumRow sums={sums} priced={priced} columns={columns} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} />
+          {q && found && !shown.some((d) => d.kind === 'row') ? <div className={styles.findEmpty} role="row" data-testid="find-empty"><span role="cell">No items match “{query.trim()}”</span></div> : null}   {/* (sweep S1) */}
+          <SumRow sums={sums} sums2={sums2} inner2={inner2} inner={innerSums} priced={priced} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} />
           <AddItemRow number={nextNumber} autonumber={autonumber} priceBook={priceBook} sections={priceBookSections} propertyType={propertyType} onCreate={onCreate} onPick={onPickPriceBook} onPickSection={onPickSection} onViewPriceBook={onViewPriceBook} onExport={onExport} inputRef={addInputRef} openTick={addOpenTick} matchCount={matchCount} onMatch={onMatch} />
         </div>
       </div>
       <SideScrollbar scroller={scroller} />
       {paneDrawer}
     </div>
+    </RevisionGridContext.Provider>
+  )
+}
+
+/** (UAT round 2026-11-01, wave C — item 1) a grade's twin cell keeps its block and tint but never the block's 2px rule — that stands before the pair */
+const noSplit = <T extends { split?: boolean } | undefined>(d: T): T => (d ? { ...d, split: false } : d)
+/** (UAT round 2026-11-01 — item 6a) A row's cells after its Item cell, laid out as every row is: the columns (split: the client's block, its Total,
+    then the internal block on the grey), the add column's slot and the frozen end (the Total, or — split — the row's actions). */
+function RestCells({ columns, layout, colW, colStyle, body, total, totalClass, body2, total2 }: { columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined
+  body: (c: ColumnKey) => ReactNode; total: ReactNode; /** the frozen Total's own class (the sum row's) */ totalClass?: string
+  /** (UAT round 2026-11-01, wave C — item 1) the second grade's cell for a column that splits per grade, and its Total — empty when not given */
+  body2?: (c: ColumnKey) => ReactNode; total2?: ReactNode }) {
+  const g = useItemsGrades()
+  const one = (c: ColumnKey) => {
+    const d = layout?.deco(c)
+    const cell = <div key={c} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} style={decoStyle(d, { ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) })} {...decoProps(d)}>{body(c)}</div>
+    return splitsByGrade(g, c) ? [cell, <div key={`${c}2`} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={`${c}2`} style={decoStyle(d, { ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) })} {...decoProps(noSplit(d))}>{body2?.(c) ?? null}</div>] : cell
+  }
+  const split = layout?.split
+  return (
+    <>
+      {(split ? split.client : columns).map(one)}
+      {split ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))}>{total}</div> : null}
+      {split && g.offer ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} data-col="total2" style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))}>{total2 ?? null}</div> : null}
+      {split ? split.internal.map(one) : null}
+      <div role="cell" className={`${styles.cell} ${styles.colAdd}`} {...decoProps(layout?.deco('add'))} />
+      <div role="cell" className={`${styles.cell} ${styles.colTotal}${totalClass ? ` ${totalClass}` : ''}`} data-actions={split ? '' : undefined} data-grades={!split && g.offer ? '' : undefined}>{split ? null : g.offer ? <span className={styles.gradeTotals}><span>{total}</span><span>{total2 ?? null}</span></span> : total}</div>
+    </>
   )
 }
 
 /** The sum row (REG-477): the number columns' totals over the lines that price — a spreadsheet's SUM line under the table. */
-function SumRow({ sums, priced, columns, colW, colStyle, autonumber, itemStyle }: { sums: ReturnType<typeof sumLines>; priced: { n: number; of: number }; columns: ColumnKey[]; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties }) {
+function SumRow({ sums, sums2 = null, inner2, inner, priced, columns, layout, colW, colStyle, autonumber, itemStyle }: { sums: ReturnType<typeof sumLines>; /** (wave C — item 1) the second grade's */ sums2?: ReturnType<typeof sumLines> | null; inner2?: ReturnType<typeof sumInternal>; inner?: ReturnType<typeof sumInternal>; priced: { n: number; of: number }; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties }) {
   return (
     <div className={styles.sumRow} role="row" aria-label="Sum">
       <div role="cell" className={`${styles.cell} ${styles.colSel}`} />
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`} /> : null}
+      <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={itemStyle} data-testid="sum-label">Sum · {priced.n === priced.of ? `${priced.n} ${priced.n === 1 ? 'item' : 'items'}` : `${priced.n} of ${priced.of} items priced`}</div>   {/* (REG-576) "priced": the title's count is every line; this one is the lines that carry a price — (wave E, desktop-6) "0 of 2 priced" while lines wait at S$0 */}
-      {columns.map((c) => <div key={c} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} style={{ ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) }}><span className={styles.sum}>{sumText(c, sums)}</span></div>)}
-      <div role="cell" className={`${styles.cell} ${styles.colAdd}`} />
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}`}><span className={styles.sum}>{money2(sums.totalMinor)}</span></div>
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => <span className={styles.sum}>{sumText(c, sums, inner)}</span>} total={<span className={styles.sum}>{money2(sums.totalMinor)}</span>}
+                 body2={sums2 ? (c) => <span className={styles.sum}>{sumText(c, sums2, inner2)}</span> : undefined} total2={sums2 ? <span className={styles.sum} data-grade-total="2">{money2(sums2.totalMinor)}</span> : undefined} />
     </div>
   )
 }
@@ -690,59 +856,71 @@ function SumRow({ sums, priced, columns, colW, colStyle, autonumber, itemStyle }
     Price book and pasted lines, each landing LAST in the section — and, while the section is empty, the words that say so. On the sum row's
     cell skeleton, so the frozen block and the columns stay where they are; the keyboard grid passes over it (no `data-item-id`). Each button's
     spoken name starts with its words and names its section (several feet stand in one table). */
-function SectionFoot({ d, columns, colW, colStyle, autonumber, itemStyle, onFoot, drag }: { d: Extract<Display, { kind: 'foot' }>; columns: ColumnKey[]; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties
+function SectionFoot({ d, columns, layout, colW, colStyle, autonumber, itemStyle, onFoot, drag }: { d: Extract<Display, { kind: 'foot' }>; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties
   onFoot: RowHandlers['onFoot']; drag?: { dragStyle?: CSSProperties } }) {
-  const name = d.section.name.trim() || (d.top ? 'New section' : 'New sub-section')
+  const name = d.section.name.trim() || (d.parts ? 'the line' : d.top ? 'New section' : 'New sub-section')
   return (
-    <div className={styles.footRow} role="row" aria-label={`The end of ${name}`} data-section-foot={d.section.id} data-drag-id={`foot:${d.section.id}`} data-depth={d.depth} style={drag?.dragStyle}>
+    <div className={styles.footRow} role="row" aria-label={d.parts ? `The end of ${name}’s parts` : `The end of ${name}`} data-section-foot={d.section.id} data-parts-foot={d.parts ? d.section.id : undefined} data-drag-id={`foot:${d.section.id}`} data-depth={d.depth} style={drag?.dragStyle}>
       <div role="cell" className={`${styles.cell} ${styles.colSel}`} />
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`} /> : null}
+      <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={itemStyle}>
         {d.tree ? <Guides tree={d.tree} /> : null}
-        <span className={styles.footBody}>
+        {d.parts ? (
+          /* (UAT round 2026-11-01 — item 3, REG-3914; the proposal's drawing) after a built-up line's parts: another part, or one from the Price book */
+          <span className={styles.footBody}>
+            <button type="button" className={styles.footLink} onClick={() => onFoot(d.section, 'part')} aria-label={`Add a part to ${name}`} data-testid="foot-add-part"><Icon name="add" size={16} />Add a part</button>
+            <button type="button" className={styles.footLink} data-quiet="" onClick={() => onFoot(d.section, 'partBook')} aria-label={`Price book — add a part to ${name}`} data-testid="foot-part-book"><Icon name="list_alt" size={16} weight={300} />Price book</button>
+          </span>
+        ) : <span className={styles.footBody}>
           {d.empty ? <span className={styles.footEmpty} data-testid="foot-empty">Nothing in {name} yet —</span> : null}
           <button type="button" className={styles.footLink} onClick={() => onFoot(d.section, 'item')} aria-label={`Add item to the end of ${name}`} data-testid="foot-add-item"><Icon name="add" size={16} />Add item</button>
           {d.top ? <button type="button" className={styles.footLink} onClick={() => onFoot(d.section, 'sub')} aria-label={`Add sub-section to ${name}`} data-testid="foot-add-sub"><Icon name="add" size={16} />Add sub-section</button> : null}
           <span className={styles.footRule} aria-hidden />
           <button type="button" className={styles.footLink} data-quiet="" onClick={() => onFoot(d.section, 'book')} aria-label={`Price book — add to the end of ${name}`} data-testid="foot-book"><Icon name="list_alt" size={16} weight={300} />Price book</button>
           <button type="button" className={styles.footLink} data-quiet="" onClick={() => onFoot(d.section, 'paste')} aria-label={`Paste lines at the end of ${name}`} data-testid="foot-paste"><Icon name="notes" size={16} weight={300} />Paste lines</button>
-        </span>
+        </span>}
       </div>
-      {columns.map((c) => <div key={c} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} style={{ ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) }} />)}
-      <div role="cell" className={`${styles.cell} ${styles.colAdd}`} />
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}`} />
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={() => null} total={null} />
     </div>
   )
 }
 
 /** (S44T — call C1, S44I) The divider over the sections priced after the contract, gathered at the table's end: their work is estimated now,
     out of the quote's total and its payment split. */
-function DividerRow({ count, columns, colW, colStyle, autonumber, itemStyle }: { count: number; columns: ColumnKey[]; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties }) {
+function DividerRow({ count, columns, layout, colW, colStyle, autonumber, itemStyle }: { count: number; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties }) {
   return (
     <div className={styles.dividerRow} role="row" data-testid="priced-after-divider">
       <div role="cell" className={`${styles.cell} ${styles.colSel}`} />
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`} /> : null}
+      <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={itemStyle}>
         <span className={styles.dividerText}><span className={styles.dividerName}>Priced after the contract</span><span className={styles.dividerHelp}>{count === 1 ? 'An estimate' : `${count} estimates`} — out of the total and the payment split</span></span>
       </div>
-      {columns.map((c) => <div key={c} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} style={{ ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) }} />)}
-      <div role="cell" className={`${styles.cell} ${styles.colAdd}`} />
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}`} />
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={() => null} total={null} />
     </div>
   )
 }
 
 /** A view bucket's header row (reference "1 · Design Time"): name, fold chevron and the sums of its lines. (Dane UAT, Figma 1549:34) In
  *  View by › Category its selection cell holds the drag handle (Uncategorized stays last, so it has none) and the "+" that adds a line in it. */
-function BucketRow({ d, all, columns, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
+function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
   onAdd?: () => void; onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void; drag?: { dragging: boolean; dragStyle?: CSSProperties }; fresh?: boolean }) {
-  const counted = new Set(countedLines(all).map((l) => l.id))
-  const lines = d.lines.filter((l) => counted.has(l.id))
+  const here = new Set(d.lines.map((l) => l.id))
+  const lines = countedLines(all).filter((l) => here.has(l.id))   // (wave B landing) the counted lines as rolled up — a built-up line's figures its parts' exactly
   const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0)
-  const markup = lines.reduce((s, l) => s + Math.round(l.qty * l.markupMinor), 0)
-  const price = lines.reduce((s, l) => s + Math.round(l.qty * unitPriceMinor(l)), 0)
+  const markup = lines.reduce((s, l) => s + lineMarkupMinor(l), 0)   // (item 3) a built-up line's: its parts'
+  const price = lines.reduce((s, l) => s + lineGrossMinor(l), 0)
   const total = lines.reduce((s, l) => s + lineTotalMinor(l), 0)
-  const sum = (key: ColumnKey) => (key === 'cost' ? money2(cost) : key === 'markup' ? money2(markup) : key === 'unitPrice' ? money2(price) : '')
+  const costCtx = useItemsCost()
+  const inner = sumInternal(lines, costCtx.gstRate, costCtx.vendorGst, all)   // (UAT round 2026-11-01 — item 6a) · (item 3) a built-up line's from its parts
+  const sum = (key: ColumnKey) => (key === 'cost' ? money2(cost) : key === 'markup' ? money2(markup) : key === 'unitPrice' ? money2(price)
+    : key === 'totalCost' ? money2(inner.totalCostMinor) : key === 'costAfterGst' ? money2(inner.costAfterGstMinor) : key === 'profit' ? money2(inner.profitMinor) : key === 'profitPct' ? profitPctText(inner.profitPct) : '')
+  /* (UAT round 2026-11-01, wave C — item 1, the drawing's View by: Trade) the bucket's sums in the second grade — "Same" for a bucket with no graded line */
+  const g = useItemsGrades()
+  const g2 = bucketSecond(g, d.lines.map((l) => l.id))
+  const inner2 = g2 ? sumInternal(countedLines(g.all2).filter((l) => here.has(l.id)), costCtx.gstRate, costCtx.vendorGst, g.all2) : null
+  const sum2 = (key: ColumnKey): ReactNode => (!g2 ? <SameCell /> : <span className={styles.sum}>{key === 'cost' ? money2(g2.cost) : key === 'markup' ? money2(g2.markup) : key === 'unitPrice' ? money2(g2.price) : inner2 ? (key === 'totalCost' ? money2(inner2.totalCostMinor) : key === 'costAfterGst' ? money2(inner2.costAfterGstMinor) : key === 'profit' ? money2(inner2.profitMinor) : key === 'profitPct' ? profitPctText(inner2.profitPct) : '') : ''}</span>)
   return (
     <div className={styles.bucket} role="row" data-bucket={d.key} data-drag-id={`bucket:${d.key}`} data-dragging={drag?.dragging || undefined} data-fresh={fresh || undefined} style={drag?.dragStyle}>
       <div role="cell" className={`${styles.cell} ${styles.colSel}`}>
@@ -758,6 +936,7 @@ function BucketRow({ d, all, columns, colW, colStyle, autonumber, folded, onTogg
         ) : null}
       </div>
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`}>{d.number}</div> : null}
+      <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={colW.item ? { width: colW.item } : undefined}>
         <span className={styles.bucketName}>{d.name}</span>
         <Tooltip label={folded ? 'Expand' : 'Collapse'}>
@@ -766,11 +945,19 @@ function BucketRow({ d, all, columns, colW, colStyle, autonumber, folded, onTogg
           </button>
         </Tooltip>
       </div>
-      {columns.map((c) => <div key={c} role="cell" className={`${styles.cell} ${COL_CLASS[c]}`} style={{ ...(colW[c] ? { width: colW[c] } : {}), ...colStyle(c) }}><span className={styles.sum}>{sum(c)}</span></div>)}
-      <div role="cell" className={`${styles.cell} ${styles.colAdd}`} />
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}`}><span className={styles.sum}>{money2(total)}</span></div>
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => <span className={styles.sum}>{sum(c)}</span>} total={<span className={styles.sum}>{money2(total)}</span>}
+                 body2={g.offer ? sum2 : undefined} total2={g.offer ? (g2 ? <span className={styles.sum} data-grade-total="2">{money2(g2.total)}</span> : <SameCell />) : undefined} />
     </div>
   )
+}
+/** (wave C — item 1) A View-by bucket's sums in the second grade over its counted lines; null when none of them is priced per grade ("Same"). */
+function bucketSecond(g: ItemsGrades, ids: string[]): { cost: number; markup: number; price: number; total: number } | null {
+  if (!g.offer) return null
+  const here = new Set(ids)
+  const lines = countedLines(g.all2).filter((l) => here.has(l.id))
+  const raw = g.all2.filter((l) => here.has(l.id))
+  if (!raw.some((l) => typeof l.cost2Minor === 'number' || (l.kind === 'item' && g.all2.some((p) => p.parentId === l.id && p.kind === 'part' && typeof p.cost2Minor === 'number')))) return null
+  return { cost: lines.reduce((s, l) => s + lineCostMinor(l), 0), markup: lines.reduce((s, l) => s + lineMarkupMinor(l), 0), price: lines.reduce((s, l) => s + lineGrossMinor(l), 0), total: lines.reduce((s, l) => s + lineTotalMinor(l), 0) }
 }
 
 /**
@@ -867,7 +1054,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
                     </span>
                     <span className={sec.popText}>
                       <span className={sec.popName}>{p.name}</span>
-                      <span className={sec.popMeta}>{money2(p.costMinor + p.markupMinor)} / {p.unit}{p.vendor ? ` · by ${p.vendor}` : ''}{p.status === 'proposed' ? ' · Waiting for approval' : ''}</span>   {/* (REG-594; REG-652 a proposal of your own says so — the calm UI build: T-01's word for it) */}
+                      <span className={sec.popMeta}>{money2(p.costMinor + p.markupMinor)} / {p.unit}{p.vendor ? ` · by ${p.vendor}` : ''}{savedUnderWords(parseSavedUnder(p.linesJson)) ? ` · ${savedUnderWords(parseSavedUnder(p.linesJson))}` : ''}{p.status === 'proposed' ? ' · Waiting for approval' : p.status === 'personal' ? ' · Personal' : ''}</span>   {/* (REG-594; REG-652 a proposal of your own says so — the calm UI build: T-01's word for it) */}
                     </span>
                   </button>
                 ) })}

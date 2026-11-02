@@ -1,5 +1,7 @@
 import 'server-only'   // (REG-286) libSQL never reaches the browser bundle
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import { contractPaperCountersign, countersignViewOf, fetchCountersignRule, sweepCountersignDue, type CountersignView } from './countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
+import { drawnContract, type PaperCountersign } from './countersign'
 import { nameDirectClients } from '@/lib/projects/direct-clients'   // (fix-A, A-02)
 import { db } from '@/lib/db'
 import { contractTemplateFiles, contractTemplates, contracts, leads, leadFiles, members, quotes, type Contract, type ContractTemplate, type Member, contractBundles, type ContractBundle } from '@/lib/db/schema'
@@ -14,11 +16,14 @@ import { signedFileOf } from './files'
 import { linkState, quoteHoldsSigning, signedCopyOf, type ContractViewer, type LinkState, type SignedCopy, type SignedLetterhead, type SignedStudioSignature } from './policy'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { canDeleteContract } from './policy'
-import { fetchQuoteApproval, isApprover } from '@/lib/settings/queries'
+import { fetchQuoteApproval, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655)
 import { quoteSendBlock, type QuoteForSend } from './readiness'
 import { AGREEMENT_TITLE, agreementHtml } from './agreement'
 import { depositOf, depositOptions, withDeposits, withProject } from './deposit'   // (S44R, C7 · C9)
 import type { DepositOption, DepositView } from './deposit-model'
+import { signingClosure, signingClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import type { LinkClosure } from '@/lib/quotes/confirm'
 
 /* Contracts (REG-534): the editor, the preview, the signing page, Tools › Contracts and Company › Templates › Contracts. */
 
@@ -35,6 +40,11 @@ async function keptPdfs(ids: (string | null)[]): Promise<Map<string, KeptPdf>> {
 }
 export type ContractEditorData = {
   contract: Contract
+  /** (UAT round 2026-11-01, rows 621 · 623) the countersign — the bar's, the chip's, the dialog's — and the studio's box as the paper prints it */
+  countersign?: CountersignView | null
+  countersignPaper?: PaperCountersign | null
+  /** (UAT round 2026-11-01, rows 514 · 515) out for signature, but its link is closed — another quote on the lead was decided since */
+  linkClosed?: LinkClosure | null
   lead: ContractLead
   siblings: ContractSibling[]
   studio: StudioDetails
@@ -75,9 +85,12 @@ export type ContractEditorData = {
 }
 
 const LEAD_COLS = { id: leads.id, name: leads.name, phone: leads.phone, email: leads.email, propertyType: leads.propertyType, propertyAddress: leads.propertyAddress, leadAddress: leads.leadAddress, companyName: leads.companyName, companyUen: leads.companyUen }
-const QUOTE_COLS = { id: quotes.id, number: quotes.number, title: quotes.title, amountMinor: quotes.amountMinor, validUntil: quotes.validUntil, projectRef: quotes.projectRef, status: quotes.status, signedAmountMinor: quotes.signedAmountMinor }
+const QUOTE_COLS = { id: quotes.id, number: quotes.number, title: quotes.title, amountMinor: quotes.amountMinor, validUntil: quotes.validUntil, projectRef: quotes.projectRef, status: quotes.status, signedAmountMinor: quotes.signedAmountMinor,
+  gradesJson: quotes.gradesJson, gradePick: quotes.gradePick, amount2Minor: quotes.amount2Minor, kind: quotes.kind }   // (UAT round 2026-11-01, wave C — item 1) its two totals until the client chooses
 /* (S44R, C7 · C9) the lead with its project (the Handover fields), a quote with its first payment (the Deposit field) */
-const leadOf = async (leadId: string) => { const [l] = await db.select(LEAD_COLS).from(leads).where(eq(leads.id, leadId)); return l ? withProject(l) : undefined }
+/* (UAT round 2026-11-02, row 655) the lead's company and UEN print while its property type is commercial work — the studio's own word for it */
+const withKind = async <L extends { propertyType: string }>(l: L): Promise<L & { commercial: boolean }> => ({ ...l, commercial: isCommercialType(l.propertyType, (await fetchPropertyTypes()).types) })
+const leadOf = async (leadId: string) => { const [l] = await db.select(LEAD_COLS).from(leads).where(eq(leads.id, leadId)); return l ? withProject(await withKind(l)) : undefined }
 
 /** (REG-632, parity Q-08) The quote a contract names, archived or deleted included — it is never replaced by another. */
 async function namedQuote(c: Contract): Promise<(ContractQuote & { gone: 'archived' | 'deleted' | null }) | null> {
@@ -104,7 +117,10 @@ export async function liveValuesFor(c: Contract, now: number): Promise<{ values:
  */
 export async function signedSnapshot(c: Contract, at: Date): Promise<Pick<typeof contracts.$inferInsert, 'signedBody' | 'signedLetterhead' | 'signedStudioSignature' | 'documentHash'>> {
   const [lead, qs, brand, team] = await Promise.all([leadOf(c.leadId), quoteList(c), fetchBrand(), db.select().from(members).then(withYou)])
-  return snapshotColumns(c, { lead: lead ?? null, studio: brand.details, quotes: qs, team, sessionId: SESSION_MEMBER_ID, at })
+  const cols = snapshotColumns(c, { lead: lead ?? null, studio: brand.details, quotes: qs, team, sessionId: SESSION_MEMBER_ID, at })
+  /* (UAT round 2026-11-01, rows 621 · 623) while the studio signs after the client, nothing of the studio's was on the paper the client signed —
+     the copy keeps none; the countersign puts the countersigner's mark here. The fingerprint is the text's alone, so it is the same either way. */
+  return (await fetchCountersignRule()).when === 'after' && drawnContract(c) ? { ...cols, signedStudioSignature: null } : cols
 }
 /** Un-signing (a studio-marked signature moved back) lets go of the kept copy with the rest of the signing stamps. */
 export const UNSIGNED: Partial<typeof contracts.$inferInsert> = {
@@ -114,6 +130,7 @@ export const UNSIGNED: Partial<typeof contracts.$inferInsert> = {
 }
 
 export async function fetchContractEditor(contractId: string): Promise<ContractEditorData | null> {
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) a signature the client just gave waits for the countersign at once
   const [c] = await db.select().from(contracts).where(and(eq(contracts.id, contractId), isNull(contracts.deletedAt)))
   if (!c) return null
   const viewer = await fetchViewer()
@@ -142,6 +159,9 @@ export async function fetchContractEditor(contractId: string): Promise<ContractE
     pdf: c.source === 'uploaded' && c.fileId ? files.get(c.fileId) ?? null : null, signedFile: (() => { const id = signedFileOf(c); return id ? files.get(id) ?? null : null })(),
     signatureState: studioSignatureState(c.createdBy, team, SESSION_MEMBER_ID), linkDays: (await fetchContractRules()).linkDays, standardDocs: await countStandardDocs(),
     writingTemplate: await writingTemplateFor(c.templateId), deposits: await depositOptions(qs, c.issuingEntity), now,   // (S44R, C7)
+    linkClosed: c.status === 'Sent to Client' ? await signingClosure(c.fromQuoteId) : null,   // (UAT round 2026-11-01, rows 514 · 515)
+    countersign: await countersignViewOf('contract', c.id, viewer, { studio: brand.details, brand: brand.kit }),   // (UAT round 2026-11-01, rows 621 · 623)
+    countersignPaper: contractPaperCountersign(c, await fetchCountersignRule(), brand.details, brand.kit, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null)),
   }
 }
 /** (pending modules S29) The words a contract's writing help may draw on: its own template's, else the default template's, else the starter
@@ -178,12 +198,14 @@ export async function namedQuoteHold(c: Pick<Contract, 'fromQuoteId'>): Promise<
 }
 /** (UX audit C2 · C5) The quotes a list's contracts name — number and status, for the send checks a list runs before the server does.
     (Contracts on the move, C4 — P-07) …and the amount each signs, for the phone card's first line ("the amount 18 right"). */
-export type NamedQuote = QuoteForSend & { amountMinor: number }
+export type NamedQuote = QuoteForSend & { amountMinor: number
+  /** (UAT round 2026-11-01, rows 514 · 515) the signing links naming it are closed — another quote on the lead was confirmed or signed since */
+  closed?: LinkClosure | null }
 export async function namedQuotesOf(rows: Pick<Contract, 'fromQuoteId'>[]): Promise<Record<string, NamedQuote>> {
   const ids = [...new Set(rows.map((r) => r.fromQuoteId).filter((x): x is string => !!x))]
   if (!ids.length) return {}
-  const qs = await db.select({ id: quotes.id, number: quotes.number, status: quotes.status, amountMinor: quotes.amountMinor, signedAmountMinor: quotes.signedAmountMinor }).from(quotes).where(inArray(quotes.id, ids))
-  return Object.fromEntries(qs.map((q) => [q.id, { number: q.number, status: q.status, amountMinor: q.signedAmountMinor ?? q.amountMinor }]))
+  const [qs, closed] = await Promise.all([db.select({ id: quotes.id, number: quotes.number, status: quotes.status, amountMinor: quotes.amountMinor, signedAmountMinor: quotes.signedAmountMinor }).from(quotes).where(inArray(quotes.id, ids)), signingClosures(ids)])
+  return Object.fromEntries(qs.map((q) => [q.id, { number: q.number, status: q.status, amountMinor: q.signedAmountMinor ?? q.amountMinor, closed: closed.get(q.id) ?? null }]))
 }
 
 /**
@@ -209,23 +231,30 @@ export type SigningData = {
   pdf: { name: string; thumb: boolean } | null
   /** (S44R — UAT row 358, call C7) the deposit the agreement asks for — the page ends on "Pay the deposit" once it is signed */
   deposit: DepositView | null
+  /** (UAT round 2026-11-01, rows 514 · 515) the state `closed`: which quote was decided, and how — the notice's words */
+  closed: LinkClosure | null
+  /** (UAT round 2026-11-01, rows 621 · 623) the studio's box: waiting for the countersign, or countersigned */
+  countersign: PaperCountersign | null
   now: number
 }
 /** (pending modules S03) The signing page's record, by the link's token. */
 export async function fetchSigning(token: string): Promise<SigningData | null> {
   const contractId = await contractIdForToken(token)
   if (!contractId) return null
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   const [c] = await db.select().from(contracts).where(eq(contracts.id, contractId))
   if (!c) return null
   const [[leadRow], qs, brand, team] = await Promise.all([
     db.select({ ...LEAD_COLS, deletedAt: leads.deletedAt }).from(leads).where(eq(leads.id, c.leadId)), quoteList(c), fetchBrand(), db.select().from(members).then(withYou),
   ])
   if (!leadRow) return null
-  const lead = await withProject(leadRow)   // (S44R, C9) the Handover fields
+  const lead = await withProject(await withKind(leadRow))   // (S44R, C9) the Handover fields · (row 655)
   const now = Date.now()
   /* (S42 B-01) out for signature while the quote it signs is being revised: the link waits — no document, no signature */
   const base = linkState(c, !!lead.deletedAt, now)
-  const state: LinkState = base === 'open' && (await namedQuoteHold(c)) ? 'quote-updating' : base
+  /* (UAT round 2026-11-01, rows 514 · 515) …or another quote on the lead was decided since the quote it signs last went out: closed, no document */
+  const closed = base === 'open' ? await signingClosure(c.fromQuoteId) : null
+  const state: LinkState = base === 'open' && (await namedQuoteHold(c)) ? 'quote-updating' : closed ? 'closed' : base
   const shows = state === 'open' || state === 'signed'
   const values = shows ? tokenValuesFor(c, lead, brand.details, pickQuote(c, qs), now) : { 'studio.name': c.issuingEntity?.trim() || brand.details.name }
   const signed = state === 'signed' ? signedCopyOf(c) : null
@@ -235,6 +264,8 @@ export async function fetchSigning(token: string): Promise<SigningData | null> {
     letterhead: signed?.letterhead ?? letterheadOf(c, brand.details), quote: shows && qs[0] ? { number: qs[0].number, title: qs[0].title, gone: qs[0].gone === 'deleted' } : null,
     token, pdf: shows && c.source === 'uploaded' && c.fileId ? (({ name, thumb }) => ({ name, thumb }))((await keptPdfs([c.fileId])).get(c.fileId) ?? { name: '', thumb: false }) : null,
     deposit: shows ? await depositOf(c) : null,   // (S44R, C7)
+    closed: state === 'closed' ? closed : null,   // (rows 514 · 515)
+    countersign: shows ? contractPaperCountersign(c, await fetchCountersignRule(), brand.details, brand.kit, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null)) : null,   // (rows 621 · 623)
     now,
   }
 }
@@ -255,6 +286,7 @@ export type StudioContractsData = {
   now: number
 }
 export async function fetchStudioContracts(): Promise<StudioContractsData> {
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   const viewer = await fetchViewer()
   const [rows, clients, visible, brand, approval] = await Promise.all([
     db.select({ contract: contracts, leadName: leads.name, leadStage: leads.stage }).from(contracts).innerJoin(leads, eq(leads.id, contracts.leadId))
@@ -341,15 +373,19 @@ export async function fetchContractOptions(): Promise<{ id: string; title: strin
 /** (REG-591) The bundle's signing page: every document under the link, each resolved as its own page would be. */
 export type BundleSigningData = {
   state: LinkState
-  bundle: ContractBundle; documents: { contract: Contract; values: TokenValues; signed: SignedCopy | null; letterhead: SignedLetterhead; /** (pending modules S03) an uploaded document's PDF */ pdf: { name: string; thumb: boolean } | null }[]; lead: ContractLead; studio: StudioDetails; brand: BrandKit
+  bundle: ContractBundle; documents: { contract: Contract; values: TokenValues; signed: SignedCopy | null; letterhead: SignedLetterhead; /** (pending modules S03) an uploaded document's PDF */ pdf: { name: string; thumb: boolean } | null; /** (UAT round 2026-11-01, rows 621 · 623) the studio's box */ countersign: PaperCountersign | null }[]; lead: ContractLead; studio: StudioDetails; brand: BrandKit
   studioSignature: SignedStudioSignature
   /** (REG-631, Q-06) The whole set's fingerprint (1.0's whole-set hash, B-29) over the documents still to sign. */
   fingerprint: string
   /** (S44R — UAT row 358, call C7) the deposit the set's agreement asks for — the page ends on "Pay the deposit" once it is signed */
   deposit: DepositView | null
+  /** (UAT round 2026-11-01, rows 514 · 515) the state `closed`: which quote was decided — the notice's words */
+  closed: LinkClosure | null
   now: number
 }
 export async function fetchBundleSigning(bundleId: string): Promise<BundleSigningData | null> {
+  await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
+  const csRule = await fetchCountersignRule()
   const [b] = await db.select().from(contractBundles).where(eq(contractBundles.id, bundleId))
   if (!b) return null
   const [[leadRow], docs, qsRaw, brand, team] = await Promise.all([
@@ -358,7 +394,7 @@ export async function fetchBundleSigning(bundleId: string): Promise<BundleSignin
     db.select(QUOTE_COLS).from(quotes).where(eq(quotes.leadId, b.leadId)), fetchBrand(), db.select().from(members).then(withYou),
   ])
   if (!leadRow) return null
-  const lead = await withProject(leadRow)   // (S44R, C9)
+  const lead = await withProject(await withKind(leadRow))   // (S44R, C9) · (row 655)
   const qs = await withDeposits(qsRaw)   // (S44R, C7)
   const now = Date.now()
   /* (REG-631, Q-07) A document moved back to Draft leaves the link; no live document, or a deleted lead, and the link is dead. */
@@ -369,13 +405,17 @@ export async function fetchBundleSigning(bundleId: string): Promise<BundleSignin
   /* (S42 B-01) a set waits while the quote any document still to sign names is being revised — one signature signs them all */
   let state: LinkState = base
   if (base === 'open') for (const c of live) if (c.status === 'Sent to Client' && await namedQuoteHold(c)) { state = 'quote-updating'; break }
+  /* (UAT round 2026-11-01, rows 514 · 515) a set closes with any document still to sign whose quote another quote on the lead overtook — one signature signs them all */
+  let closed: LinkClosure | null = null
+  if (state === 'open') for (const c of live) if (c.status === 'Sent to Client') { const x = await signingClosure(c.fromQuoteId); if (x) { closed = x; state = 'closed'; break } }
   const pdfs = await keptPdfs(live.map((c) => (c.source === 'uploaded' ? c.fileId : null)))
-  const documents = state === 'inactive' || state === 'expired' || state === 'quote-updating' ? [] : live.map((c) => { const values = tokenValuesFor(c, lead, brand.details, pickQuote(c, qs), now); const signed = signedCopyOf(c); const p = c.source === 'uploaded' && c.fileId ? pdfs.get(c.fileId) : null; return { contract: c, values, signed, letterhead: signed?.letterhead ?? letterheadOf(c, brand.details), pdf: p ? { name: p.name, thumb: p.thumb } : null } })
+  const documents = state === 'inactive' || state === 'expired' || state === 'quote-updating' || state === 'closed' ? [] : live.map((c) => { const values = tokenValuesFor(c, lead, brand.details, pickQuote(c, qs), now); const signed = signedCopyOf(c); const p = c.source === 'uploaded' && c.fileId ? pdfs.get(c.fileId) : null; return { contract: c, values, signed, letterhead: signed?.letterhead ?? letterheadOf(c, brand.details), pdf: p ? { name: p.name, thumb: p.thumb } : null, countersign: contractPaperCountersign(c, csRule, brand.details, brand.kit, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null)) } })
   const open = documents.filter((d) => d.contract.status === 'Sent to Client')
   return {
     state, bundle: b, documents, lead, studio: brand.details, brand: brand.kit, studioSignature: studioSignatureFor(b.createdBy, team),
     fingerprint: state === 'open' ? setHashOf(open.map((d) => fingerprintOf(d.contract, d.values))) : '',
     deposit: await (async () => { for (const d of documents) { if (!d.contract.askDeposit) continue; const v = await depositOf(d.contract); if (v) return v } return null })(),   // (S44R, C7) the first that asks
+    closed,   // (rows 514 · 515)
     now,
   }
 }

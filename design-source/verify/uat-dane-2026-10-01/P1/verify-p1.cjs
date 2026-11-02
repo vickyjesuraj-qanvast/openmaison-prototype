@@ -201,15 +201,17 @@ const cells = (page) => canvas(page).evaluate((root) => [...root.querySelectorAl
   await step('g-reset-field', async () => {
     await pick(page, 'Payment schedule')
     const title = right(page).getByLabel('Title', { exact: true })
-    ok('g-reset-field the preset’s own title shows Reset (it differs from a new block’s)', (await title.inputValue()) === 'Terms & Mode of Payment' && (await right(page).getByTestId('txt-reset').count()) === 1)
+    // (UAT round 2026-11-01, a deliberate change) row 479: the Title box is the house FieldBox (fields as chips) — its words are read from the box, not an <input>'s value
+    const words = async () => (await title.evaluate((el) => ('value' in el ? el.value : el.innerText) || '')).trim()
+    ok('g-reset-field the preset’s own title shows Reset (it differs from a new block’s)', (await words()) === 'Terms & Mode of Payment' && (await right(page).getByTestId('txt-reset').count()) === 1)
     await title.fill(''); await page.waitForTimeout(1100)
     await shot(page, 'g-reset-field-cleared', { x: 1120, y: 56, width: 320, height: 420 })
     await right(page).getByTestId('txt-reset').first().click(); await page.waitForTimeout(400)
-    ok('g-reset-field Reset puts back the words a new block starts with', (await title.inputValue()) === 'Payment schedule' && (await right(page).getByTestId('txt-reset').count()) === 0)
+    ok('g-reset-field Reset puts back the words a new block starts with', (await words()) === 'Payment schedule' && (await right(page).getByTestId('txt-reset').count()) === 0)
     await page.keyboard.press('Meta+z'); await page.waitForTimeout(400)
-    ok('g-reset-field one ⌘Z takes the Reset back (one undo step)', (await title.inputValue()) === '')
+    ok('g-reset-field one ⌘Z takes the Reset back (one undo step)', (await words()) === '')
     await page.keyboard.press('Meta+z'); await page.waitForTimeout(400)
-    ok('g-reset-field a second ⌘Z returns the typed-over title', (await title.inputValue()) === 'Terms & Mode of Payment')
+    ok('g-reset-field a second ⌘Z returns the typed-over title', (await words()) === 'Terms & Mode of Payment')
   })
 
   /* ── g-draftnote · Back from a published template edited since ── */

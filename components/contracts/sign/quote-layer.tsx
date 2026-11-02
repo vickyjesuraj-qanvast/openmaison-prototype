@@ -1,5 +1,6 @@
 'use client'
 
+import type { GradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconButton } from '@/components/om/icon-button'
@@ -31,7 +32,8 @@ type Doc = { token: string; state: LinkState; quote: ClientQuote | null }
  * so the phone's own Back closes it and the agreement stays where the client was; ← does the same. Esc, the focus and the page's scroll are
  * the house surface's (the paper viewer's pattern).
  */
-export function QuoteLayer({ open, onClose, token, number, issuer }: { open: boolean; onClose: () => void; token: string; number: string; issuer: string }) {
+export function QuoteLayer({ open, onClose, token, number, issuer, grade = null }: { open: boolean; onClose: () => void; token: string; number: string; issuer: string
+  /** (UAT round 2026-11-01, wave C — item 1) the grade the client holds on the signing page — the cards lead with it */ grade?: GradeNo | null }) {
   const panel = useRef<HTMLDivElement>(null)
   useScrollLock(open)
   useEscapeLayer(open, panel, onClose)
@@ -72,7 +74,7 @@ export function QuoteLayer({ open, onClose, token, number, issuer }: { open: boo
         {quote ? (
           <>
             <QuoteTotalCard data={quote} onPrinted={() => setPrinted(true)} />
-            <QuoteStage design={quote.design} brand={quote.brand} data={quote.data} view={quote.view} totalMinor={totalMinor} show printed={printed} onPrinted={onPrinted} viewerTitle={`As printed · ${number}`} />
+            <QuoteStage design={quote.design} brand={quote.brand} data={quote.data} view={quote.view} totalMinor={totalMinor} show printed={printed} onPrinted={onPrinted} viewerTitle={`As printed · ${number}`} grade={grade} />
           </>
         ) : settled ? (
           <p className={ph.layerNote} role="status">{failed ? 'Couldn’t load the quote — go back and try again' : `${issuer} is updating this quote. It’ll be back here once it’s ready.`}</p>

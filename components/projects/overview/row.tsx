@@ -6,6 +6,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
+import { useSheetLayout } from '@/components/om/sheet'
 import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import styles from '../project-overview.module.css'
@@ -23,7 +24,12 @@ export type RowButton = { label: string; onPress: (el: HTMLElement) => void; bus
  * (simplify S-01) Two additions for Needs you: `two` sets the caption under the name (the MY TASKS row's two lines), and a row may carry its
  * buttons AND open its record — the words are then the link and the buttons sit beside them (`data-split`), never one inside the other.
  */
-export function Row({ icon, iconFill, state, name, caption, meta, href, onPress, action, actions, testId, external, two, tone, wrap, toggle, glyph, after, menu, attrs: more, className }: {
+/** (Projects on the move 2026-11-02, P-04) A row's verbs folded on a phone: `primary` — which of its `actions` stays on the row as its one text
+    verb; the others go to the row's ⋮ in their order, then `more` (the host's own ⋮ rows, so a row never wears two ⋮). `label` names the ⋮
+    ("More actions" when not given), `title` heads its sheet (the row's name when it is words), `testId` marks it. */
+export type PhoneFold = { primary: number; more?: RowMoreItem[]; label?: string; title?: string; testId?: string }
+
+export function Row({ icon, iconFill, state, name, caption, meta, href, onPress, action, actions, testId, external, two, tone, wrap, toggle, glyph, after, menu, attrs: more, className, phoneFold }: {
   icon: string; iconFill?: boolean; state?: 'done' | 'current' | 'future' | 'alert'; name: ReactNode; caption?: ReactNode; meta?: ReactNode
   href?: string; onPress?: (el: HTMLElement) => void
   /** One text button at the row's end (Getting started's, the hold's Resume) — or several (`actions`). */
@@ -47,8 +53,22 @@ export function Row({ icon, iconFill, state, name, caption, meta, href, onPress,
   /** the row's own marks (`data-inbox-row`, the key layer's `data-kb-row` / `data-kb-id`) */
   attrs?: Record<string, string | undefined>
   className?: string
+  /** (Projects on the move 2026-11-02, P-04 — the Dashboard's rule, REG-3065, for the project's Needs rows and Payments') on a phone (≤767) a row
+      with two or more `actions` keeps one as its text verb and puts the others in its ⋮ (`RowMore`, a bottom sheet there) — opt-in: a row
+      without it is as it was at every width, and every width above a phone is as it was. */
+  phoneFold?: PhoneFold
 }) {
-  const buttons = actions ?? (action ? [action] : [])
+  const all = actions ?? (action ? [action] : [])
+  const phone = useSheetLayout()
+  const actionsAt = useRef<HTMLSpanElement>(null)
+  const folding = !!phoneFold && phone && all.length >= 2
+  const primaryAt = folding ? Math.min(Math.max(0, Math.trunc(phoneFold.primary) || 0), all.length - 1) : 0
+  const buttons = folding ? [all[primaryAt]!] : all
+  /* the folded verbs press as they did on the row — anchored where the row's verbs sit (a popover a verb opens is a sheet on a phone) */
+  const rowMenu = folding ? (
+    <RowMore items={[...all.filter((_, i) => i !== primaryAt).map((b): RowMoreItem => ({ label: b.label, onPress: () => b.onPress(actionsAt.current ?? document.body), testId: b.testId, disabled: b.busy })), ...(phoneFold.more ?? [])]}
+             label={phoneFold.label ?? 'More actions'} title={phoneFold.title ?? (typeof name === 'string' ? name : undefined)} testId={phoneFold.testId} />
+  ) : menu
   const label = two ? (
     <span className={styles.label}>
       <span className={styles.two}><span className={styles.name}>{name}</span>{caption ? <span className={styles.till}>{caption}</span> : null}</span>
@@ -61,21 +81,21 @@ export function Row({ icon, iconFill, state, name, caption, meta, href, onPress,
     </span>
   )
   const lead = glyph ?? <Icon name={icon} size={20} weight={300} fill={iconFill} className={styles.icon} />
-  const btns = buttons.length || menu ? (
-    <span className={styles.rowActions} data-row-actions="">
+  const btns = buttons.length || rowMenu ? (
+    <span ref={actionsAt} className={styles.rowActions} data-row-actions="">
       {buttons.map((b) => (
         <span key={b.label} className={styles.rowAction}>
           <Button appearance="text" iconStart={b.icon} isDisabled={b.busy} onPress={(e) => b.onPress(e.target as HTMLElement)} data-testid={b.testId} data-kb={b.kb} data-kb-open={b.kbOpen ? '' : undefined}>{b.label}</Button>
         </span>
       ))}
-      {menu}
+      {rowMenu}
     </span>
   ) : null
   const st = state === 'alert' ? undefined : state
   const attrs = { 'data-state': st, 'data-alert': state === 'alert' || undefined, 'data-approve': tone === 'approve' || undefined, 'data-two': two || undefined, 'data-wrap': wrap || undefined, 'data-testid': testId, ...more }
   const rowClass = className ? `${styles.row} ${className}` : styles.row
   /* (simplify S-01) the words open the record, the buttons act */
-  if ((buttons.length || menu) && (href || onPress)) {
+  if ((buttons.length || rowMenu) && (href || onPress)) {
     const main = href
       ? (external ? <a href={href} className={styles.rowMain}>{lead}{label}</a> : <Link href={href} className={styles.rowMain}>{lead}{label}</Link>)
       : <button type="button" className={styles.rowMain} onClick={(e) => onPress!(e.currentTarget)}>{lead}{label}</button>
@@ -85,7 +105,7 @@ export function Row({ icon, iconFill, state, name, caption, meta, href, onPress,
   if (href) return external
     ? <a href={href} className={rowClass} {...attrs}>{inner}</a>
     : <Link href={href} className={rowClass} {...attrs}>{inner}</Link>
-  if (onPress && !buttons.length && !menu) return <button type="button" className={rowClass} onClick={(e) => onPress(e.currentTarget)} {...attrs}>{inner}</button>
+  if (onPress && !buttons.length && !rowMenu) return <button type="button" className={rowClass} onClick={(e) => onPress(e.currentTarget)} {...attrs}>{inner}</button>
   return <div className={rowClass} data-static="" {...attrs}>{inner}</div>
 }
 

@@ -62,6 +62,7 @@ import { RebuildDialog } from './rebuild-dialog'
 import styles from './schedule.module.css'
 import { useProjectCrew } from '@/components/projects/contractors/use-crew'   // (S45B · H-UHD-2) the project's contractors
 import type { CrewBoardData } from '@/lib/projects/contractors'
+import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
 
 /** "1st" · "2nd" · "3rd" · "11th" — a place in the list (REG-1070). */
 const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
@@ -480,7 +481,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   }
   const taskEdits: PanelTaskEdits = {
     due: async (t, at) => run('set the due date', () => updateTask(t.id, { dueAt: at }), { message: 'Due date updated', key: `task-due-${t.id}` }),
-    members: async (t, ids) => run('update the members', () => setTaskAssignees(t.id, ids), 'Members updated'),
+    members: async (t, ids) => run('update the members', () => setTaskAssignees(t.id, ids), MEMBERS_SAVED),   // (UAT round 2026-11-01, row 367) the lead's words
     description: async (t, text) => run('save the description', () => updateTask(t.id, { description: text }), 'Task updated'),
     outside: (t) => setOutsideFor(t),
     send: sendOutside,

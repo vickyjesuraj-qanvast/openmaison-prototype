@@ -96,3 +96,9 @@
 .how[data-open] .howChev { transform: rotate(180deg); }
 .howList { margin: 0; padding: 0 var(--om-spacing-3) 0 calc(var(--om-spacing-3) + var(--om-spacing-5)); display: flex; flex-direction: column; gap: var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 @media (prefers-reduced-motion: reduce) { .howChev { transition: none; } }
+
+/* (UAT round 2026-11-01 — item 6b) an item that follows its trade's default markup: the switch and its words, the outcome under them */
+.followRow { display: flex; align-items: flex-start; gap: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); cursor: pointer; }
+.followRow > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.followHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) { .followHelp { font: var(--om-type-body-m); } }

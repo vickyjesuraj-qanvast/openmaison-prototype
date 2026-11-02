@@ -79,6 +79,7 @@ export async function createQuoteFromDraft(o: { leadId: string; brief: string })
     if (unpriced.length) await orThrow(createQuoteItems(id, unpriced.map((l) => ({ name: l.name, unit: l.unit, qty: l.qty, costMinor: 0, markupMinor: 0, category: g.name })), { parentId: host.id }))
   }
   await db.update(quotes).set({ draftBrief: brief }).where(eq(quotes.id, id))
+  await (await import('@/lib/quotes/payment-rule-server')).fitScheduleToRule(id, got.viewer.id)   // (UAT round 2026-11-01, row 414) its lines came at once: a payment rule for its total takes over
   revalidateLead(got.leadId)
   return { id, lines: plan.lines, toPrice: plan.toPrice }
 }

@@ -176,6 +176,9 @@
 /* …and its pieces sit as tight as the description's own lines: the row's padding only above the line and under its last piece */
 .t tr[data-split] td { padding-bottom: 0; }
 .t tr[data-line-cont] td { padding-top: 0; padding-bottom: 0; }
+/* (UAT round 2026-11-01 — item 4, rows 511 · 281; REG-3920) a sub-line sits under its line's name at the spacing between a name and its
+   description — no space before it, no rule above it (its line's row is a split row) */
+.t tr[data-sub] td { padding-top: 0; }
 .t tr[data-line-cont][data-line-end] td { padding-bottom: var(--pad-y); }
 .thumbGap { display: block; width: 38px; flex: 0 0 auto; }
 /* (row 363) Lines between rows: the table's last row bare. */
@@ -194,3 +197,79 @@
 .newMark[data-version-mark] { color: var(--mark); }
 /* (S44F — NB-02 (a)) a milestone the revision removed: struck through, out of the schedule's total */
 .payRemoved { text-decoration: line-through; }
+
+/* ── (UAT round 2026-11-01, QP1 — his picks on the studios' rows 246–655) ── */
+/* (rows 518 · 619) A line's photo after its name: the words first, the photo at the cell's end. A photo a client's page lets them open larger
+   is a button with nothing of its own but the picture and a focus ring. */
+.item[data-photo-at='right'] > div { flex: 1; min-width: 0; }
+.item[data-photo-at='right'] > :not(div) { order: 2; }
+.photoTap { display: inline-flex; flex: 0 0 auto; padding: 0; margin: 0; border: 0; background: none; color: inherit; cursor: zoom-in; border-radius: var(--om-radius-1); }
+.photoTap:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (row 529) The grand total on a band: its fill and words from the row's own style; the totals' rules step aside for it (the band is the mark) */
+.totals .totRow[data-strong][data-band] { padding: 3px 6px; margin-top: 3px; border-top: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.totals[data-rules] .totRow[data-strong][data-band] > span:last-child { border: 0; }
+/* (row 520) The Summary: a row a section, its sum at the right; boxed (one frame, the amounts' column ruled off), a line under each row, or none */
+.sum { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.sum td { padding: 3px 6px; vertical-align: top; overflow-wrap: anywhere; }
+.sum td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sum tr[data-sum-head] td { text-align: center; }   /* bold through the rows' own style (slices.tsx) */
+.sum[data-lines='boxed'] { border: 1px solid var(--ink); }
+.sum[data-lines='boxed'] td:last-child { border-left: 1px solid var(--ink); }
+.sum[data-lines='boxed'] tr[data-sum-head] td { border-bottom: 1px solid var(--ink); }
+.sum[data-lines='under'] td { border-bottom: 1px solid var(--light); }
+.sumTotal { width: auto; min-width: 40%; border-collapse: collapse; margin: 4px 0 0 auto; }
+.sumTotal td { padding: 3px 6px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sumTotal:not([data-band]) td { border-top: 1.5px solid var(--ink); }
+.sumTotal[data-band] td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* ── (UAT round 2026-11-01 — the other blocks, QP2) ── */
+/* (rows 406 · 486 · 580) "Paid: ………" first on each payment stage: the word, then a dotted blank to write on by hand */
+.paid { display: inline-flex; align-items: baseline; gap: 1mm; white-space: nowrap; }
+.paidBlank { display: inline-block; width: 22mm; border-bottom: 0.75pt dotted currentColor; }
+.paidRow { display: flex; align-items: baseline; gap: 2mm; }
+.paidDash { flex: 0 0 auto; }
+.paidStage { flex: 1; min-width: 0; }
+.paidAmt { flex: 0 0 auto; white-space: nowrap; text-align: right; }
+.paidShare { color: var(--share); }
+.paidCell { width: 32mm; white-space: nowrap; }
+.payCard .paid { margin-top: 1.5mm; }
+/* (row 580) Bank details as one line ("DBS Acc No: 0720195019"), and the PayNow QR above the details */
+.bankLine { flex: 1; min-width: 0; }
+.bank[data-layout='above'] { flex-direction: column-reverse; }
+/* (row 481) A Line across the paper's full width, edge to edge: it reaches out over the margins, and the page body lets it (its own top and
+   bottom still clip the page) */
+.rule[data-edge] { width: auto; margin-left: calc(-1 * var(--edge-l)); margin-right: calc(-1 * var(--edge-r)); }
+.body:has([data-edge]) { overflow: visible; clip-path: inset(0 -80mm); }
+/* (rows 558 · 620) The line under the client's signature once they said yes: "Signed 21 Oct ’26 · 3:42 PM" */
+.sigWhen { margin-top: 2px; }
+/* ── (UAT round 2026-11-01, wave A — package F) ── */
+/* (row 521, his answer 1) A package's amount in a box on its total row — Style ID's sample; 1.0's 0.75pt rule in the words' own colour. The
+   total row draws the line's rule under it; its scope row (data-split) none. */
+.pkgBox { display: block; border: 0.75pt solid currentColor; padding: 1px 4px; }
+
+/* ── (UAT round 2026-11-01, wave A — item 5: revision marks, rows 526 · 564 · 617 · Urban Home's Q-N7) ── */
+/* Revision numbers: "R1" / "R2" in the margin at the far left of a line (or a milestone) the revision moved — outside the table, so no column
+   gives way — and the page's body lets it out sideways, as it does for an edge-to-edge rule (its own top and bottom still clip the page). The
+   type is the table's, bold, set inline. */
+.revMark { position: absolute; right: calc(100% + 2mm); top: var(--pad-y, 0px); white-space: nowrap; }
+.body:has([data-rev-mark]) { overflow: visible; clip-path: inset(0 -80mm); }
+.payList li[data-rev], .t td[data-rev-cell] { position: relative; }
+/* a payment card has no margin of its own beside it: its mark leads its first line */
+.revMarkInline { margin-right: 1.5mm; }
+/* the key above the table: each revision's name, its day and why — a thin box in the kit's light colour */
+.revKey { border: 1px solid; padding: 1.5mm 2.5mm; display: grid; gap: 0.75mm; }
+.revKeyRow { display: grid; grid-template-columns: 9mm 24mm 1fr; column-gap: 2mm; align-items: baseline; }
+.revKeyName { white-space: nowrap; }
+.revKeyDay { white-space: nowrap; }
+/* (UAT round 2026-11-01, rows 621 · 623) countersigned with no stamp column: the company's stamp beside the signature */
+.sigMark > [data-sig-stamp] { margin-left: 6px; }
+/* (UAT round 2026-11-01, wave C — item 1) Two grades on the print: the Totals' second column under its grade's head, the Summary's amounts per grade,
+   and the line a chosen grade's paper says it with */
+.totals[data-two] .totRow > span:first-child { flex: 1; }
+.totals[data-two] .totRow > span:not(:first-child) { flex: 0 0 auto; min-width: 90px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.totals[data-two][data-rules='grid'] .totRow > span:nth-child(2) { border-left: 1px solid var(--ink); padding: 1px 4px; min-width: 96px; }
+.totals[data-two][data-rules='double'] .totRow[data-strong] > span:nth-child(2) { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); padding: 1px 0; }
+.totals[data-two][data-rules] .totRow[data-strong][data-band] > span:nth-child(2) { border: 0; }
+.totals[data-two] .totRow[data-grade-head] { border-top: 0; }
+[data-summary][data-two] .sum td:not(:first-child) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+[data-summary][data-two] .sum tr[data-sum-grades] td { text-align: right; }
+.gradeChosen { margin-top: 4px; text-align: right; }

@@ -36,6 +36,9 @@ export type DragRow = {
   fixed?: boolean
   /** (S44T — call C1 · S44I) The row is a section priced after the contract, or inside one: those stay together at the table's end. */
   after?: boolean
+  /** (UAT round 2026-11-01 — items 3 · 4) A part or a sub-line (or a built-up line's parts' foot): it hangs under its line (`parentId`) — it moves
+      only among its line's rows, and anything else dropped over it lands after its line. */
+  under?: boolean
 }
 /** `bucket`: the View-by bucket a line was dropped into when it is not the one it came from (View by › Category only).
     (S44I, B4) `end` = last in `parentId` (dropped on its section's foot); `into` = the first place of a FOLDED section (`inside` on its row). */
@@ -84,6 +87,10 @@ export function useRowDrag({ root, rowsRef, onDrop, crossBucket = false }: {
   const valid = (s: Session, slot: DropSlot): boolean => {
     const dragged = s.rows[s.idx]!
     if (slot.parentId && (s.block.has(slot.parentId) || s.carry.has(slot.parentId))) return false
+    /* (items 3 · 4) a part or a sub-line stays under its line (ticked rows elsewhere don't go along); nothing else goes in among a line's rows */
+    if (dragged.under) return slot.parentId === dragged.parentId && slot.where !== 'inside' && !s.carryRows.length
+    if (s.carryRows.some((r) => r.under)) return false
+    if (slot.anchorId && s.rows.find((r) => r.id === slot.anchorId)?.under) return false
     const anchor = slot.anchorId ? s.rows.find((r) => r.id === slot.anchorId) : null
     if (dragged.kind === 'bucket') return !!anchor && anchor.kind === 'bucket' && !(anchor.fixed && slot.where === 'after')   // a bucket goes between buckets, never past the fixed last
     if (anchor && anchor.bucket !== dragged.bucket && !(cross.current && dragged.kind === 'item')) return false
@@ -166,6 +173,8 @@ export function useRowDrag({ root, rowsRef, onDrop, crossBucket = false }: {
         break
       }
     }
+    /* (items 3 · 4) over a part, a sub-line or a parts' foot: for one of that line's own rows, beside it; for anything else, after the line */
+    if (slot && !s.rows[s.idx]!.under) { const a = slot.anchorId ? s.rows.find((r) => r.id === slot!.anchorId) : undefined; if (a?.under) { const line = s.rows.find((r) => r.id === a.parentId); slot = line ? { parentId: line.parentId, anchorId: line.id, where: 'after', bucket: line.bucket } : null } }
     if (!slot || !valid(s, slot)) return   // keep the last good slot
     const t = slot.into ? s.idx : targetIndex(s, slot)
     const same = s.slot && s.slot.anchorId === slot.anchorId && s.slot.where === slot.where && s.slot.parentId === slot.parentId && !!s.slot.into === !!slot.into

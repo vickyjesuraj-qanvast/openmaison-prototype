@@ -1,4 +1,6 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
+import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
+import type { HomeAreas } from '@/lib/areas/model'
 import { isMarketing } from '@/lib/settings/roles'   // (S44O — call C6)
 import { withoutQuoteMoney } from './lead-money'
 import { and, asc, eq, isNull } from 'drizzle-orm'
@@ -18,6 +20,7 @@ import { STAGES } from '@/lib/leads/enums'
 import { fetchLeadRow, type LeadRow } from '@/lib/leads/queries'
 import { isWizardPayload } from '@/lib/leads/stage-data'
 import { fetchQuoteApproval, fetchStageMovement, fetchLeadSources, fetchLeadReasons, isApprover } from '@/lib/settings/queries'
+import { waitsOn } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import type { LeadTabCounts } from '@/lib/leads/stage-policy'
 import type { LeadReasons, QuoteApproval, StageMovement } from '@/lib/settings/types'
 import { liveSourceNames } from '@/lib/settings/types'
@@ -102,6 +105,8 @@ export type LeadDetail = {
   customValues: CustomValues
   /** (REG-612, parity Q-27) What the Assign popover's suggestion scores members on. */
   memberStats: MemberStats
+  /** (UAT round 2026-11-01, wave B — item 2, his answer b) the home's rooms — the info column shows them read-only; editing is in a quote */
+  home?: HomeAreas | null
   /** (REG-599) The live lead sources for the edit form, this lead's own retired one kept first. */
   sources: string[]
   /** (REG-601) Who is looking: the assignment rules and the scope. */
@@ -210,7 +215,9 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
   /* (parity P-06 · Q-01) The strip's counts — what waits on you there. Quotes count for an approver only, while the studio asks for approval
      (the rail's Tools badge, `countQuotesToApprove`, counts the same quotes studio-wide). */
   const unanswered = qRows.filter((q) => !q.answeredBy)
-  const toApprove = quoteApproval === 'required' && (await isApprover(viewer.id, viewer.role)) ? quoteRows.filter((q) => q.status === 'Sent for Approval').length : 0
+  /* (UAT round 2026-11-01, item 7) what waits on this viewer — a quote sent to a member counts for that member alone (`waitsOn`) */
+  const approvalViewer = { id: viewer.id, approver: await isApprover(viewer.id, viewer.role) }
+  const toApprove = quoteApproval === 'required' ? quoteRows.filter((q) => waitsOn(approvalViewer, q)).length : 0
   const { meetingsWaiting, heldMeetingLog } = await import('@/lib/meetings/queries')   // (pending modules S23) briefs to save · notes to write up
   const meetingsCount = await meetingsWaiting(id)
   /* (S42G) a meeting held before Met — the met-already brief and its Log the meeting read it */
@@ -240,6 +247,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     portal,
     responseTime: responseTime(factsFrom(lead, assignRows, logs, contactNotes, await heldMeetingsOf([id])), now),   /* (REG-611) · (the Dashboard redesigned, P-13) a meeting held is contact, as Last contact counts it */
     customFields, customValues, memberStats,   /* (REG-612) */
+    home: await fetchHomeAreas(id),   /* (UAT round 2026-11-01, wave B — item 2) */
     project: projectRow ? { id: projectRow.id, number: projectRow.number, stage: projectRow.stage, name: projectRow.name } : null,   /* (REG-911) · (fix-A, A-26) */
     deletedProject: projectAny?.deletedAt ? { id: projectAny.id, number: projectAny.number } : null,   /* (Projects round 7) */
     heldMeeting: heldBefore?.meetingId && heldAt ? { id: heldBefore.meetingId, at: heldAt.getTime(), where: heldBefore.where } : null,   /* (S42G) */

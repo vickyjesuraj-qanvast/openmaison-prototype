@@ -178,13 +178,14 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 390); const p = await c.newPage()
       await go(p, '/settings?section=quotes')
-      const trade = p.locator('[data-testid="trade"] button[class*="__tradeName"]').first()
+      /* (UAT round 2026-11-01, wave A — item 6b, a deliberate change) Trades is a card table now (Trade · Default markup · Trade note): the
+         name is a word in its row, standing 44 under a finger inside the row's drawn height */
+      const trade = p.locator('[data-testid="trade"] button[class*="__name"]').first()
       await trade.scrollIntoViewIfNeeded()
-      const t = await target(trade), token = await box(p.getByTestId('trade').first())
-      ok(t.h >= 44 && Math.round(token.h) === 32, `390 · a trade's name stands ${t.h} tall inside its drawn 32 token`)
-      const tb = await box(trade)
-      await p.touchscreen.tap(token.l + 4, tb.t + tb.h / 2); await settle(p, 700)
-      ok(await p.getByRole('dialog', { name: 'Trade' }).isVisible().catch(() => false), '390 · a tap on the token\'s left edge opens the trade\'s dialog')
+      const t = await target(trade), row = await box(p.getByTestId('trade').first()), tb = await box(trade)
+      ok(t.h >= 44 && tb.t >= row.t - 1 && tb.b <= row.b + 1, `390 · a trade's name stands ${t.h} tall inside its row (${Math.round(row.h)})`)
+      await p.touchscreen.tap(tb.l + 4, tb.t + 6); await settle(p, 700)
+      ok(await p.getByRole('dialog', { name: 'Trade' }).isVisible().catch(() => false), '390 · a tap on the name box\'s top edge opens the trade\'s dialog')
       await p.keyboard.press('Escape'); await settle(p, 400)
       const small = await p.locator('[aria-label="Units"] button[class*="__tradeName"]').evaluateAll((bs) => bs.map((x) => { const r = x.getBoundingClientRect(); return [x.innerText.trim(), Math.round(r.width), Math.round(r.height)] }).filter(([, w, h]) => w < 44 || h < 44))
       ok(small.length === 0, '390 · every unit\'s name — "Lot", "set" too — is at least 44 × 44', JSON.stringify(small))
@@ -241,8 +242,8 @@ const ROUTES = ['/company/profile', '/company/members', '/company/questionnaire'
     {
       const c = await ctxOf(b, 1440); const p = await c.newPage()
       await go(p, '/settings?section=quotes')
-      const tn = await box(p.locator('[data-testid="trade"] button[class*="__tradeName"]'))
-      ok(Math.round(tn.h) === 20, `1440 · a trade's name is its 20-tall word (${Math.round(tn.h)})`)
+      const tn = await box(p.locator('[data-testid="trade"] button[class*="__name"]'))   // (UAT round 2026-11-01, wave A — item 6b, a deliberate change) the table's name
+      ok(Math.round(tn.h) <= 24, `1440 · a trade's name is its word's height (${Math.round(tn.h)})`)
       const cb = await box(p.getByTestId('new-quote-defaults-change'))
       ok(Math.round(cb.h) === 36, `1440 · "Change in … › New quotes" is one 36 line (${Math.round(cb.h)})`)
       await go(p, '/settings?section=finance')

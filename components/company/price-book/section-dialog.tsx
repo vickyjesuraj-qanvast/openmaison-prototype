@@ -17,7 +17,8 @@ import { UNITS, keptText, plainToHtml, type SavedLine, type SavedSection } from 
 import { isBlankHtml } from '@/lib/quotes/text'
 import { RichEditor } from '@/components/quotes/editor/text/rich-editor'
 import type { PriceBookSectionRow } from '@/lib/company/price-book'
-import { PROPERTY_TYPES } from '@/lib/leads/enums'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import { cleanSectionTags } from '@/lib/quotes/items-model'
 import styles from './price-book.module.css'
 import { sanitizeRichHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1) the saved words drawn through the house allowlist
@@ -48,6 +49,7 @@ export function SectionDialog({ open, section, onClose, onSave, readOnly = null,
   const [touched, setTouched] = useState(false)
   /* (REG-619, parity Q-27) What the section suits and how the studio finds it: a property type and a few tags. */
   const [propertyType, setPropertyType] = useState<string | null>(section?.propertyType ?? null)
+  const propertyTypes = usePropertyTypes()   // (row 655) the studio's own list, the section's own kept
   const [tagsText, setTagsText] = useState((section?.tagList ?? []).join(', '))
   const [wasOpen, setWasOpen] = useState(open)
   const [seen, setSeen] = useState(section?.id ?? null)
@@ -117,7 +119,7 @@ export function SectionDialog({ open, section, onClose, onSave, readOnly = null,
         {readOnly ? <div className={styles.richBox}><span className={styles.eyebrow}>Section note</span>{isBlankHtml(note) ? <span className={styles.muted}>No note</span> : <div className={styles.richRead} dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(note) }} />}</div>
           : <div className={styles.richBox}><span className={styles.eyebrow}>Section note</span><RichEditor value={note} onChange={setNote} placeholder="A note printed under the section band — bullets and bold print as you see them" label="Section note" framed minHeight={80} /></div>}
         <div className={styles.pair}>
-          <TextField label="Property type" mode="select" value={propertyType ?? 'Any property'} options={['Any property', ...PROPERTY_TYPES]} onChange={(v) => setPropertyType(v === 'Any property' ? null : v)}
+          <TextField label="Property type" mode="select" value={propertyType ?? 'Any property'} options={['Any property', ...livePropertyTypes(propertyTypes, propertyType)]} onChange={(v) => setPropertyType(v === 'Any property' ? null : v)}
                      helper="A quote for another property type lists it under Show all." />
           <TextField label="Tags" value={tagsText} onChange={setTagsText} maxLength={240} helper="Words to find it by, separated by commas — e.g. Kitchen, Premium." />
         </div>

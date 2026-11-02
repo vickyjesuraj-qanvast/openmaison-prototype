@@ -14,7 +14,8 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { useSnackbar } from '@/components/om/snackbar'
 import { AutoFillDialog, SuggestedTasksDialog } from '@/components/leads/move-stage/dialogs'
-import { LinkButton } from '@/components/leads/move-stage/fields'
+import { LinkButton, ReadPictureBox } from '@/components/leads/move-stage/fields'
+import { pastedPicture } from '@/lib/pictures/read'
 import { AttachFilesModal, type UploadAnswer } from '@/components/leads/tasks/attach-files-modal'
 import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { uploadPicked as uploadPickedFile } from '@/components/leads/files/upload-picture'
@@ -24,7 +25,7 @@ import { withFrom } from '@/lib/nav'
 import { CREATE_EVENTS, useCreateIntent } from '@/components/leads/tasks/use-create-intent'
 import type { LeadFile } from '@/lib/db/schema'
 import { displayDue, parseInputDateTime } from '@/lib/format'
-import { bodyHtml, bodyText, draftFrom, emptyDraft, filterNotes, listSecondary, listTitle, validateDraft, type NoteDraft, type NoteFilter, type NoteKind } from '@/lib/leads/note-model'
+import { bodyHtml, bodyText, draftFrom, emptyDraft, filterNotes, listSecondary, listTitle, openNoteId, validateDraft, type NoteDraft, type NoteFilter, type NoteKind } from '@/lib/leads/note-model'
 import { refineNoteHtml, refineTitle } from '@/lib/leads/note-refine'   // (pending modules S05)
 import type { LeadNotesData, NoteRow } from '@/lib/leads/notes'
 import { filterByQuery } from '@/lib/search'
@@ -112,7 +113,8 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   // A lead with no notes opens on a blank note draft (frame 79); `now` is the loader's clock — no clock read in render.
   const [draft, setDraft] = useState<DraftItem | null>(() => (notes.length ? null : freshDraft('note', now)))
   /* (REG-709) `?open=<id>` — a note or a log the global search found — opens on it; otherwise the top item, newest first (REG-262) */
-  const opening = useSearchParams().get('open')
+  /* (UAT round 2026-11-02, row 393) …or a log the Move stage window's "Notes & logs" link names by its place in the step (`log:contacted:<n>`) */
+  const opening = openNoteId(useSearchParams().get('open'), notes)
   const [selectedId, setSelectedId] = useState<string | null>(() => (opening && notes.some((n) => n.id === opening) ? opening : notes.length ? notes[0]!.id : DRAFT_ID))
   const [filter, setFilter] = useState<NoteFilter>('all')
   const [query, setQuery] = useState('')   // the list's search (REG-275) — matched against what an item shows, below
@@ -149,6 +151,8 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [autoFillFor, setAutoFillFor] = useState<string | null>(null)
   const [fillNote, setFillNote] = useState<{ id: string; text: string } | null>(null)   // (S43B · F1-01) what Auto Fill read, at the top of that log
+  const [readingFor, setReadingFor] = useState<{ id: string; name: string } | null>(null)   // (UAT 2026-11-02, row 369) the picture being read, and for which log
+  const [checkedAt, setCheckedAt] = useState(() => now)   // (UAT 2026-11-02, rows 390 · 433) the clock a log's When was last checked against
   const [tasksFor, setTasksFor] = useState<{ id: string; autoAdded: string; /** (REG-608) the schedule's moment, the reminder's due date */ when: string; picked: Set<string> } | null>(null)
 
   const byId = new Map(notes.map((n) => [n.id, n]))
@@ -302,7 +306,9 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     if (inflight.current.has(id)) return
     const cur = currentOf(id); if (!cur) return
     const d = normalise(cur)
-    if (Object.keys(validateDraft(d)).length) {
+    /* (UAT round 2026-11-02, rows 390 · 433) a log's When is checked against the press's own clock — the errors under it keep that clock */
+    const at = new Date().getTime(); setCheckedAt(at)
+    if (Object.keys(validateDraft(d, new Date(at))).length) {
       if (id === DRAFT_ID) setDraft((prev) => (prev ? { ...prev, showErrors: true } : prev)); else setShowErrors((s) => withId(s, id))
       return
     }
@@ -319,7 +325,11 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
       if (savedDraftId) return
       const fileIds = draft?.fileIds ?? []
       inflight.current.add(id); setSavingId(id)
-      try { const newId = await createNote(leadId, d, fileIds); setSavedDraftId(newId); if (contact) snackbar(logSaved(newId, d)); offerReminder(id, d) }
+      try {
+        const newId = await createNote(leadId, d, fileIds)
+        if (typeof newId !== 'string') { fail(`save the ${noun}`, refusalOf(newId.error)); return }   // (UAT 2026-11-02) the server's own word
+        setSavedDraftId(newId); if (contact) snackbar(logSaved(newId, d)); offerReminder(id, d)
+      }
       catch { fail(`save the ${noun}`) }
       finally { inflight.current.delete(id); setSavingId(null) }
       return
@@ -329,7 +339,11 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     inflight.current.add(id); setSavingId(id)
     /* (pending modules S05, found) what changed while the save was in flight — typing, Refine, Refine's Undo — stays the edit: the saved
        snapshot only stands in where nothing newer is there, or the newer change was thrown away (an Undo that "did nothing") */
-    try { await updateNote(id, d); setEdits((e) => (e[id] && !same(e[id], d) ? e : { ...e, [id]: d })); setPending((p) => ({ ...p, [id]: d })); if (contact) snackbar(logSaved(id, d)); offerReminder(id, d) }
+    try {
+      const r = await updateNote(id, d)
+      if (r && 'error' in r) { fail(`save the ${noun}`, refusalOf(r.error)); return }   // (UAT 2026-11-02) the server's own word
+      setEdits((e) => (e[id] && !same(e[id], d) ? e : { ...e, [id]: d })); setPending((p) => ({ ...p, [id]: d })); if (contact) snackbar(logSaved(id, d)); offerReminder(id, d)
+    }
     catch { fail(`save the ${noun}`) }
     finally { inflight.current.delete(id); setSavingId(null) }
   }
@@ -380,10 +394,14 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
      the Move stage window's reader): what it plainly says lands only where the log is still empty; the file is uploaded to the lead's Files and
      attached to the log — a picture too, filling nothing; the line at the top of the log says what happened. A read that filled something offers
      Add tasks, its Auto added row the next step the file named (REG-319) — none named, no Auto added row. */
-  const autoFill = async (file: File) => {
-    const id = autoFillFor; if (!id) return
+  /* (UAT round 2026-11-02, row 369) the same read for the log's screenshot box and a pasted picture — into log `id`, saying it reads meanwhile */
+  const autoFill = async (file: File) => { const id = autoFillFor; if (!id) return; await readInto(id, file) }
+  const readInto = async (id: string, file: File) => {
+    setReadingFor({ id, name: file.name })
+    let read: Awaited<ReturnType<typeof readContactFile>>
+    try { read = await readContactFile(file, { kind: 'contact', now: new Date(), members: data.team.map((m) => ({ name: m.name, email: m.email })) }) }
+    finally { setReadingFor(null) }
     const cur = currentOf(id)
-    const read = await readContactFile(file, { kind: 'contact', now: new Date(), members: data.team.map((m) => ({ name: m.name, email: m.email })) })
     const filled: (keyof ContactFill)[] = [], kept: (keyof ContactFill)[] = []
     let patch: Partial<NoteDraft> = {}
     if (read.ok && cur) {
@@ -432,7 +450,25 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const editorKey = selectedId === DRAFT_ID ? draftKey : carried?.id === selectedId ? carried.key : selectedId
   const isDirty = (id: string) => (id === DRAFT_ID ? (draft ? draftDirty(draft) : false) : !!edits[id] && !pending[id])
   const isEditing = (id: string) => (id === DRAFT_ID ? !!draft?.editing : contactEditing.has(id))
-  const errorsFor = (id: string, d: NoteDraft) => ((id === DRAFT_ID ? !!draft?.showErrors : showErrors.has(id)) ? validateDraft(d) : {})
+  const errorsFor = (id: string, d: NoteDraft) => ((id === DRAFT_ID ? !!draft?.showErrors : showErrors.has(id)) ? validateDraft(d, new Date(checkedAt)) : {})
+  /* (UAT round 2026-11-02, row 369 — 1.0's "⌘V paste") a picture pasted while a contact log is being written is read into it, as one dropped on its box */
+  const pasteTarget = useRef<string | null>(null)
+  const readLatest = useRef(readInto)
+  useEffect(() => {
+    pasteTarget.current = selectedId && selected?.kind === 'contact' && !isStage(selectedId) && isEditing(selectedId) ? selectedId : null
+    readLatest.current = readInto
+  })
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const id = pasteTarget.current
+      const file = id ? pastedPicture(e) : null
+      if (!id || !file) return
+      e.preventDefault()
+      void readLatest.current(id, file)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
   /* (pending modules S05 — card held:leads, "Notes › AI chip › Refine — Coming soon · keep without a model") Refine, by rule (lib/leads/note-refine.ts):
      the shorthand spelt out, sentences opening on a capital, one space, a full stop where a line ends — the note's words and formatting
      otherwise as typed; it autosaves like any edit, and Undo puts the note back as it was. Nothing is metered (1.0 had no Refine). */
@@ -620,6 +656,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
                   autoFocus={mayFocusEditor}
                   today={new Date(now)}
                   fillNote={fillNote?.id === selectedId ? fillNote.text : null}
+                  readBox={<ReadPictureBox reading={readingFor?.id === selectedId ? readingFor.name : null} onPick={(f) => { void readInto(selectedId, f) }} />}   /* (UAT 2026-11-02, row 369) */
                 />
               ) : sheetLayout ? null : (
                 <NoteEditor
@@ -791,6 +828,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
               autoFocus={mayFocusEditor}
               today={new Date(now)}
               fillNote={fillNote?.id === contactId ? fillNote.text : null}
+              readBox={<ReadPictureBox reading={readingFor?.id === contactId ? readingFor.name : null} onPick={(f) => { void readInto(contactId, f) }} />}   /* (UAT 2026-11-02, row 369) */
             />
             {attachments.length > 0 ? (
               <AttachmentsColumn

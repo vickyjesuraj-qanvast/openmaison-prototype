@@ -2,9 +2,9 @@
  * Fields a template's text can carry — `{client_name}`, `{quote_number}`, `{page}` … — and what each resolves to on a quote
  * (REG-486, the Claude Design's field chips). Client-safe.
  */
-import { displayDate, displayDateFull, displayDateFullWeekday } from '@/lib/format'
+import { displayDate, displayDateFull, displayDateFullWeekday, displayTime } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
-import { docEntity, docLetterhead, type DocData, type DocTotals } from './data'
+import { docEntity, docLetterhead, docOffersTwo, docTotalsOf, printNric, type DocData, type DocTotals } from './data'
 import { SOCIAL_KEYS, type DateFormat } from './model'
 
 export const FIELD_GROUPS: { label: string; fields: { key: string; label: string }[] }[] = [
@@ -18,6 +18,10 @@ export const FIELD_GROUPS: { label: string; fields: { key: string; label: string
     { key: 'quote_number', label: 'Quote number' }, { key: 'quote_title', label: 'Quote title' }, { key: 'version', label: 'Version' }, { key: 'date', label: 'Date' }, { key: 'valid_until', label: 'Valid until' },
     { key: 'validity_days', label: 'Validity (days)' }, { key: 'project_ref', label: 'Project ref' },
     { key: 'remarks', label: 'Remarks' }, { key: 'signed_date', label: 'Signed date' },   // (S44T — UAT rows 321 · 331) General Info's Remarks; the day the client signed (empty until then)
+    /* (UAT round 2026-11-01 — row 556, Style ID's "On this ___ day of ___ year ___") the signed date's parts, empty until the client signs or confirms */
+    { key: 'signed_day', label: 'Signed day' }, { key: 'signed_month', label: 'Signed month' }, { key: 'signed_year', label: 'Signed year' },
+    /* (UAT round 2026-11-01, rows 621 · 623) the studio's countersign — who and the day, empty until it countersigns (as {signed_date} for the client) */
+    { key: 'countersigned_date', label: 'Countersigned date' }, { key: 'countersigned_by', label: 'Countersigned by' },
     /* (S44G — a bug fix) the five money fields are back in Insert a field: the comment above had run on over them, so the menu (and
        FIELD_LABEL) lost Item count · Subtotal · GST amount · GST rate · Grand total */
     { key: 'item_count', label: 'Item count' }, { key: 'subtotal', label: 'Subtotal' }, { key: 'gst_amount', label: 'GST amount' }, { key: 'gst_rate', label: 'GST rate' }, { key: 'total', label: 'Grand total' },
@@ -48,16 +52,23 @@ export function fieldValues(d: DocData, t: DocTotals, page: PageInfo = { page: 1
   const mode = d.studio.preparedByMode ?? 'member'
   const preparedName = mode === 'studio' ? head.name : mode === 'team' && d.preparedBy.team?.length ? d.preparedBy.team.join(' · ') : d.preparedBy.name
   const fmtDate = (x: Date) => (dateFormat === 'weekday' ? displayDateFullWeekday(x) : dateFormat === 'long' ? displayDateFull(x) : displayDate(x))   // (REG-592)
+  /* (UAT round 2026-11-01, wave C — item 1) a money field while two grades are offered: both grades' figures, each named — the paper never prints one
+     grade's total as if it were the quote's; once chosen, the chosen one's (the document already is that grade) */
+  const t2 = docOffersTwo(d) && d.grades ? docTotalsOf(d, 2) : null
+  const both = (f: (x: DocTotals) => number) => (t2 && d.grades ? `${d.grades.names[0]} ${money2(f(t))} · ${d.grades.names[1]} ${money2(f(t2))}` : money2(f(t)))
   return {
     /* (REG-588) With a second client, {client_name} prints both — "Mr Tan & Mrs Tan" — and {nric} both numbers; the second stands alone under its own fields. */
     client_name: d.client2 ? `${d.client.name} & ${d.client2.name}` : d.client.name, client_salutation: salutation, client_phone: d.client.phone, client_email: d.client.email,
-    site_address: d.quote.siteAddress, property_type: d.quote.propertyType, nric: d.client2?.nric ? [d.quote.nric, d.client2.nric].filter(Boolean).join(' / ') : d.quote.nric, customer_id: d.quote.customerId,
-    client_2_name: d.client2?.name ?? '', client_2_nric: d.client2?.nric ?? '',
+    /* (UAT round 2026-11-01 — row 537) an NRIC prints masked, "SXXXX567D" — "SXXXX" when none is on file (a second client's only when there is one) */
+    site_address: d.quote.siteAddress, property_type: d.quote.propertyType, nric: d.client2?.nric ? [printNric(d.quote.nric), printNric(d.client2.nric)].join(' / ') : printNric(d.quote.nric), customer_id: d.quote.customerId,
+    client_2_name: d.client2?.name ?? '', client_2_nric: d.client2 ? printNric(d.client2.nric) : '',
     client_company: d.client.company ?? '', client_uen: d.client.uen ?? '',   // (pending modules S05)
     quote_number: d.quote.number, quote_title: d.quote.title, version: `v${d.quote.version}`, date: d.quote.date ? fmtDate(d.quote.date) : '', valid_until: d.quote.validUntil ? fmtDate(d.quote.validUntil) : '',
     remarks: d.quote.remarks ?? '', signed_date: d.quote.signedAt ? fmtDate(d.quote.signedAt) : '',   // (S44T — rows 321 · 331)
+    ...signedParts(d.quote.signedAt ?? null),   // (UAT round 2026-11-01 — row 556)
+    countersigned_date: d.countersign?.state === 'done' ? fmtDate(new Date(d.countersign.at)) : '', countersigned_by: d.countersign?.state === 'done' ? d.countersign.name : '',   // (rows 621 · 623)
     validity_days: d.quote.validUntil && d.quote.date ? String(Math.max(0, Math.round((d.quote.validUntil.getTime() - d.quote.date.getTime()) / 86_400_000))) : '', project_ref: d.quote.projectRef,
-    item_count: String(t.itemCount), subtotal: money2(t.subtotalMinor), gst_amount: money2(t.gstMinor), gst_rate: gstRate, total: money2(t.totalMinor),
+    item_count: String(t.itemCount), subtotal: both((x) => x.subtotalMinor), gst_amount: both((x) => x.gstMinor), gst_rate: gstRate, total: both((x) => x.totalMinor),   // (UAT round 2026-11-01, wave C — item 1) "E1 S$… · E0 S$…" while the client chooses
     /* (pending modules S11 — card held:quote-templates) a quote raised under another issuing entity prints that entity's contacts, tagline and
        footer line wherever the template names the studio's, each falling back to the studio's — as its invoices do */
     studio_name: head.name, studio_address: head.address, studio_phone: head.phone, studio_fax: d.studio.fax, studio_email: head.email, studio_website: head.website,
@@ -68,6 +79,21 @@ export function fieldValues(d: DocData, t: DocTotals, page: PageInfo = { page: 1
     /* (Projects round 5) not a field a studio types — it tells `resolveFields` the document is a variation order */
     ...(d.quote.kind === 'variation' ? { [DOC_KIND]: 'variation', [DOC_OF]: d.quote.variationOf ?? '' } : {}),
   }
+}
+
+const ORDINAL = (n: number) => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}` }
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** (UAT round 2026-11-01 — row 556) The signed date's parts for a sentence the studio writes round them — "On this {signed_day} day of
+    {signed_month} year {signed_year}" → "On this 21st day of October year 2026"; empty until the client signs or confirms. */
+export function signedParts(at: Date | null): { signed_day: string; signed_month: string; signed_year: string } {
+  return at ? { signed_day: ORDINAL(at.getDate()), signed_month: MONTH_NAMES[at.getMonth()] ?? '', signed_year: String(at.getFullYear()) } : { signed_day: '', signed_month: '', signed_year: '' }
+}
+/** (UAT round 2026-11-01 — rows 558 · 620) The line under the client's signature once they said yes: "Signed 21 Oct ’26 · 3:42 PM" (the date as
+    the page prints dates), or "Confirmed …" for a quote they confirmed; null before. */
+export function signedAtLine(d: Pick<DocData, 'quote'>, values: Record<string, string>): string | null {
+  const at = d.quote.signedAt
+  if (!at || !d.quote.signedHow) return null
+  return `${d.quote.signedHow === 'confirmed' ? 'Confirmed' : 'Signed'} ${values.signed_date || displayDate(at)} · ${displayTime(at)}`
 }
 
 const TOKEN = /\{([a-z_]+)\}/g

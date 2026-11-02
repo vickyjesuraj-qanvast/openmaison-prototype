@@ -150,8 +150,8 @@ async function trashed(ids: string[]): Promise<{ ok: QuoteComparison[]; kept: nu
 const answer = (n: number, kept: number, done: (n: number) => Trash): Trash | { error: string } => (!n && kept ? { error: COMPARISON_TRASH_RULE } : !n ? { error: 'That comparison is already gone' } : done(n))
 
 /** Deleted comparisons, for the sheet — the lead's own on its page, else every one this viewer sees (lib/xray/queries.ts). */
-export async function listDeletedComparisons(leadId: string | null): Promise<DeletedComparison[]> {
-  if (await workspaceRefusal()) return []   // (S45C) the workspace's role rule — before anything is read
+export async function listDeletedComparisons(leadId: string | null): Promise<DeletedComparison[] | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read · (wave B landing, REG-4041) the rule's words, as its Restore and Delete forever answer
   return fetchDeletedComparisons(leadId)
 }
 

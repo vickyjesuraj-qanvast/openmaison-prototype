@@ -1,10 +1,11 @@
 'use server'
 
-import { fetchLeadSources, fetchQuoteApproval, isApprover } from '@/lib/settings/queries'
-import { fetchViewer } from '@/lib/leads/visibility'
+import { fetchLeadSources, fetchQuoteApproval, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { othersOf } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
+import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { diffFields, logLeadEvent, logTaskEvent, printField } from '@/lib/leads/events'
 import { notify } from '@/lib/notifications/emit'
-import { leadDeskIds, leadMemberIds } from '@/lib/notifications/queries'   // (S44R) studioRunnerIds moved with notifyStageChange (lib/leads/stage-notify.ts)
+import { leadDeskIds, leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'   // (S44R) studioRunnerIds moved with notifyStageChange (lib/leads/stage-notify.ts)
 import { assignHint, assignableIds, runsStudio } from '@/lib/leads/assign-policy'
 import { and, eq, inArray, isNotNull, isNull, sql, gte, asc } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -15,7 +16,7 @@ import { sessionMemberId } from '@/lib/db/session'
 import { ALL_STAGES, TASK_KINDS, type Stage } from '@/lib/leads/enums'
 // (REG-287) The app's one phone rule and one strict d/m/yyyy parser — the CSV import used to carry private copies
 // of both, and the date copy accepted impossible dates (32/13/2026) the UI refuses.
-import { formatInputDateTime, parseInputDate, phoneDigits, titleCaseName } from '@/lib/format'
+import { formatInputDateTime, parseInputDate, phoneDigits, startOfDay, titleCaseName } from '@/lib/format'
 import type { ContactLog, MeetingLog, WizardData } from '@/lib/leads/stage-data'
 import { bodyText } from '@/lib/leads/note-model'
 import { revalidateEveryLead, revalidateLead, revalidateLeadListings } from '@/lib/leads/queries'
@@ -29,7 +30,10 @@ import { adjustedPhrase, countChanges, readAmount, readArea, readDate, readDistr
 import { projects as projectRows } from '@/lib/db/schema'   // (fix-A, A-05 · A-21) a lead's project, for the words and the address
 import { isProjectStage, TEAM_NEEDED, type ProjectStage } from '@/lib/projects/model'
 import { syncPreparedSnapshot } from '@/lib/quotes/prepared-server'   // (pending modules S04)
-import { notifyStageChange } from '@/lib/leads/stage-notify'   // (S44R) one writer for every move
+import { notifyStageChange, stageChangeBody } from '@/lib/leads/stage-notify'   // (S44R) one writer for every move
+import { PARK_MAX, isParkStage, parkedNoticeTitle, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
+import { stageSlug } from '@/lib/leads/listing-url'
+import { isAccounting, roleGate } from '@/lib/settings/roles'
 
 /* (REG-286 · REG-667 · pending modules S43A) Every write stamp is the signed-in member — this browser's (`sessionMemberId()`), read before a
    transaction opens and passed in as a value. */
@@ -433,7 +437,7 @@ async function writeCustomValues(tx: Tx, leadId: string, values: Record<string, 
 }
 
 export async function createLead(input: LeadFormInput): Promise<string> {
-  { const why = leadInputBlock(input); if (why) throw new Error(why) }   // (S42 B-06) the form's own checks, on the server
+  { const why = leadInputBlock(input, (await fetchPropertyTypes()).types); if (why) throw new Error(why) }   // (S42 B-06) the form's own checks, on the server · (UAT round 2026-11-02, row 655) the studio's commercial types
   const now = new Date()
   const id = randomUUID()
   /* (REG-609, parity C-07) A Designer's new lead is their own — the server twin of the form's locked Assign member field. (sweep S4 · U-11)
@@ -468,7 +472,7 @@ export async function createLead(input: LeadFormInput): Promise<string> {
 }
 
 export async function updateLead(leadId: string, input: LeadFormInput): Promise<void> {
-  { const why = leadInputBlock(input); if (why) throw new Error(why) }   // (S42 B-06)
+  { const why = leadInputBlock(input, (await fetchPropertyTypes()).types); if (why) throw new Error(why) }   // (S42 B-06) · (row 655)
   const [before] = await db.select().from(leads).where(eq(leads.id, leadId)).limit(1)
   /* (sweep S4 · U-11) The form's members change under the same reach as the Assign popover (assignMembers): only who may be assigned by this member moves. */
   const [viewer, team, current] = await Promise.all([fetchViewer(), db.select({ id: members.id, isActive: members.isActive, role: members.role }).from(members), db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))])   // (parity map, FB-114) the role
@@ -476,7 +480,8 @@ export async function updateLead(leadId: string, input: LeadFormInput): Promise<
   const moved = [...new Set([...was, ...now])].filter((id) => was.has(id) !== now.has(id))
   if (moved.length) { const reach = new Set(assignableIds(viewer, team)); if (assignHint(viewer) || moved.some((id) => !reach.has(id))) throw new Error('outside your team') }
   await keepsAMember(leadId, input.assignees)   // (S42F)
-  const cols = leadColumns(input)
+  /* (UAT round 2026-11-01, wave B — item 2, his answer b) while the home has rooms its Area size is their floor total — a typed one never lands */
+  const cols = { ...leadColumns(input), ...(before && before.areaRooms > 0 ? { areaSqft: before.areaSqft } : {}) }
   await db.transaction(async (tx) => {
     await tx.update(leads).set({ ...cols, updatedAt: new Date() }).where(eq(leads.id, leadId))
     await writeAssignees(tx, leadId, input.assignees, viewer.id)
@@ -513,14 +518,12 @@ async function leadOfTask(taskId: string): Promise<string | null> {
    feed reads "You completed the task …" / "You updated the task …" only when updated_at sits more than a minute past
    created_at, so a completion or a due date set from the listing's Tasks popover or the Overview's My Tasks card used
    to leave no trace there. */
-export async function completeTask(taskId: string): Promise<void> {
-  const { leadTasks } = await import('@/lib/db/schema')
-  const [was] = await db.select({ done: leadTasks.done }).from(leadTasks).where(eq(leadTasks.id, taskId))
-  await db.update(leadTasks).set({ done: true, updatedAt: new Date() }).where(eq(leadTasks.id, taskId))
-  if (was && !was.done) await logTaskEvent(taskId, 'task_completed')   // (UX audit 2026-09-30, T10) Activity names who completed it
-  if (was && !was.done) await (await import('@/lib/compliance/sync')).syncComplianceFromTasks([taskId])   // (gaps build I, I-Q11)
-  const leadId = await leadOfTask(taskId)
-  if (leadId) revalidateLead(leadId); else revalidateLeadListings()
+/* (UAT round 2026-11-02 — row 388) One way to complete a task: the Tasks tab's `setTasksDone` for one task, answering what its Undo needs (the
+   task it changed, the Activity line it wrote, the stamp to put back) — the listing's and the Overview's ticks carry the Tasks tab's Undo now.
+   It still stamps `updated_at`, writes "… completed the task" (T10) and keeps a compliance item in step (I-Q11), as it did. */
+export async function completeTask(taskId: string): Promise<{ changed: string[]; eventIds: string[]; stamps: { id: string; at: number | null }[] }> {
+  const { setTasksDone } = await import('@/app/leads/tasks-actions')
+  return setTasksDone([taskId], true)
 }
 
 export async function setTaskDue(taskId: string, due: Date): Promise<void> {
@@ -599,6 +602,7 @@ export async function importLeads(input: ImportPayloadInput): Promise<{
 }> {
   const { imports, importRows } = await import('@/lib/db/schema')
   const studioSources = (await fetchLeadSources()).sources.map((s) => s.name)
+  const studioTypes = (await fetchPropertyTypes()).types   // (UAT round 2026-11-02, row 655) a sheet's property type lands on the studio's own list
   /* The batch's one source must be one of the studio's; anything else is ignored and each row keeps its own. */
   const batchSource = input.batchSource ? studioSources.find((s) => s === input.batchSource) ?? null : null
   const allChanges: ImportAdjustment[] = []
@@ -631,7 +635,7 @@ export async function importLeads(input: ImportPayloadInput): Promise<{
       continue
     }
     /* (UX audit L4) The row as the lead will hold it; what the file said for a changed cell rides along under `__typed`. */
-    const { record: rec, changes } = readImportRecord(typedRec, studioSources, batchSource)
+    const { record: rec, changes } = readImportRecord(typedRec, studioSources, batchSource, studioTypes)   // (row 655) the studio's property types
     if (changes.length) {
       rec.__typed = JSON.stringify(Object.fromEntries(changes.map((c) => [c.field, c.typed])))
       for (const c of changes) allChanges.push({ ...c, row: rowIndex + 1, name: titleCaseName(name) })
@@ -695,7 +699,7 @@ async function leadFromImport(data: Record<string, string>) {
     email: (data['Lead Email'] ?? '').trim() || null,
     source: readSource(data['Lead Source'] ?? '', (await fetchLeadSources()).sources.map((s) => s.name)) ?? 'Others',   // (REG-599) the studio's list, retired names included so an old export still maps
     stage: readStage(data['Lead Stage'] ?? '') ?? 'New',   // the full vocabulary: STAGES is active-only, so an imported 'On Hold' / 'Lost' row landed silently in New
-    propertyType: readPropertyType(data['Property Type'] ?? '') ?? 'Others',
+    propertyType: await (async () => { const types = (await fetchPropertyTypes()).types; return readPropertyType(data['Property Type'] ?? '', types) ?? othersOf(types) ?? 'Others' })(),   // (UAT round 2026-11-02, row 655) onto the studio's own list
     propertyAddress: (data['Property Address'] ?? '').trim() || null,
     leadAddress: (data['Lead Address'] ?? '').trim() || null,
     budgetMinor: budget && budget > 0 ? budget * 100 : 0,   // 0 = no budget known (the listing shows "--", UX audit L8)
@@ -861,6 +865,126 @@ export async function undoStageMove(input: { leadId: string; logId: string; toSt
   revalidateLead(input.leadId)
 }
 
+/* ── (UAT round 2026-11-02 — row 458, Urban Home: "All 2000+ leads are appearing under New. Either apply an auto-filter or archive old leads")
+   The listing's bulk bar parks a selection — Put on hold · Mark as lost — with ONE reason from the two dialogs a single move opens. Each lead is
+   moved exactly as a single move moves it: its own stage log with that payload (Activity's line, `resumeStage`, the hold's follow-up date read
+   by the bell), stamped with who moved it; nothing else is written. The stage rule is the single move's (`stageIntent`): a lead already there,
+   or one whose project is live (it stays Won), is left as it is and counted; Who sees leads holds (a lead this member can't see is left too);
+   Accounting moves no lead. The notices are the single moves', heard by the same people (Owners, Admins and each lead's members, never the
+   mover) — but ONE bell row a member, never one per lead: a member who hears of one lead reads that lead's own row, a member who hears of
+   several reads "12 leads moved to Lost" with the reason, opening the listing on that stage. The answer carries what the Undo takes back —
+   exactly the logs and the bell rows this press wrote (`undoParkLeads`). ── */
+
+type ParkPayload = { reason: string; duration?: string; followUpAt?: string; competitor?: string; restartAt?: string }
+const PARK_REASON_MAX = 300
+/** The payload a single move would store for this stage — checked here, as the dialog checks it (a crafted call never stores a half one). */
+function parkPayload(stage: ParkStage, raw: unknown): ParkPayload | { error: string } {
+  const p = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const reason = text(p.reason, PARK_REASON_MAX)
+  if (!reason) return { error: 'Choose a reason' }
+  const when = (v: unknown) => { const d = typeof v === 'string' ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : null }
+  if (stage === 'On Hold') {
+    const follow = when(p.followUpAt)
+    if (!follow || startOfDay(follow) <= startOfDay(new Date())) return { error: 'Choose a follow-up date after today' }
+    return { reason, duration: text(p.duration, 60), followUpAt: follow.toISOString() }
+  }
+  const competitor = text(p.competitor, 80), restart = when(p.restartAt)
+  return { reason, ...(competitor ? { competitor } : {}), ...(restart ? { restartAt: restart.toISOString() } : {}) }
+}
+const chunks = <T,>(xs: T[], n = 400): T[][] => { const out: T[][] = []; for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n)); return out }
+
+export type ParkResult = { moved: number; skipped: ParkSkipped; /** what the snackbar's Undo hands back */ undo: { logIds: string[]; noteIds: string[] } }
+
+export async function parkLeads(input: { leadIds: string[]; toStage: ParkStage; payload: unknown }): Promise<ParkResult | { error: string }> {
+  if (!isParkStage(input?.toStage)) return { error: 'Only On Hold and Lost take many leads at once' }
+  const toStage = input.toStage
+  const viewer = await fetchViewer()
+  if (isAccounting(viewer.role)) return { error: roleGate(viewer.role).help }   // the books' role moves no lead (refusesWorkspace)
+  const payload = parkPayload(toStage, input.payload)
+  if ('error' in payload) return payload
+  const asked = [...new Set((Array.isArray(input.leadIds) ? input.leadIds : []).filter((x): x is string => typeof x === 'string' && !!x))]
+  const ids = asked.slice(0, PARK_MAX)
+  const skipped: ParkSkipped = { already: 0, project: 0, other: asked.length - ids.length }
+  if (!ids.length) return { moved: 0, skipped, undo: { logIds: [], noteIds: [] } }
+  const [visible, me] = await Promise.all([visibleLeadIds(viewer), sessionMemberId()])   // (pending modules S43A) the mover, read before the transaction
+  const found: { id: string; name: string; stage: string }[] = []
+  for (const c of chunks(ids)) found.push(...await db.select({ id: leads.id, name: leads.name, stage: leads.stage }).from(leads).where(and(inArray(leads.id, c), isNull(leads.deletedAt))))
+  const held = await liveProjectsOf(found.map((l) => l.id))
+  const moves: { leadId: string; name: string; from: string; logId: string }[] = []
+  for (const l of found) {
+    if (visible && !visible.has(l.id)) { skipped.other++; continue }   // (REG-601) never this member's to move
+    if (l.stage === toStage) { skipped.already++; continue }
+    if (held.has(l.id)) { skipped.project++; continue }   // (fix-E, A-01) a lead whose project is live stays Won
+    moves.push({ leadId: l.id, name: l.name, from: l.stage, logId: randomUUID() })
+  }
+  skipped.other += ids.length - found.length   // gone, or in Deleted leads
+  if (!moves.length) return { moved: 0, skipped, undo: { logIds: [], noteIds: [] } }
+  const { stageLogs, notifications } = await import('@/lib/db/schema')
+  const now = new Date()
+  /* (REG-286) one fact: every lead's stage and the log that records it, or none of them */
+  await db.transaction(async (tx) => {
+    for (const c of chunks(moves)) {
+      await tx.update(leads).set({ stage: toStage, updatedAt: now }).where(inArray(leads.id, c.map((m) => m.leadId)))
+      await tx.insert(stageLogs).values(c.map((m) => ({ id: m.logId, leadId: m.leadId, fromStage: m.from, toStage, payload: payload as object, createdAt: now, movedBy: me })))
+    }
+  })
+  /* the single moves' notices, one bell row a member */
+  const runners = await studioRunnerIds()
+  const onLead = new Map<string, string[]>()
+  for (const c of chunks(moves.map((m) => m.leadId))) for (const a of await db.select({ leadId: leadAssignees.leadId, memberId: leadAssignees.memberId }).from(leadAssignees).where(inArray(leadAssignees.leadId, c))) (onLead.get(a.leadId) ?? onLead.set(a.leadId, []).get(a.leadId)!).push(a.memberId)
+  const hears = new Map<string, typeof moves>()
+  for (const m of moves) for (const who of new Set([...runners, ...(onLead.get(m.leadId) ?? [])])) (hears.get(who) ?? hears.set(who, []).get(who)!).push(m)
+  const body = stageChangeBody(toStage, payload)
+  const since = new Date(Math.floor(now.getTime() / 1000) * 1000)   // the bell's stamp is whole seconds
+  const one = new Map<string, string[]>()   // a lead's own row, to every member who hears of that lead alone
+  for (const [who, ms] of hears) {
+    if (ms.length === 1) { const k = ms[0]!.leadId; (one.get(k) ?? one.set(k, []).get(k)!).push(who); continue }
+    await notify('stage_changed', [who], { title: parkedNoticeTitle(ms.length, toStage), body, href: `/leads?scope=${stageSlug(toStage)}`, actorId: me })
+  }
+  for (const [leadId, whom] of one) {
+    const m = moves.find((x) => x.leadId === leadId)!
+    await notify('stage_changed', whom, { title: `${titleCaseName(m.name)}: ${m.from} → ${toStage}`, body, href: `/leads/${leadId}`, leadId, actorId: me })
+  }
+  const movedIds = new Set(moves.map((m) => m.leadId))
+  const rows = await db.select({ id: notifications.id, leadId: notifications.leadId, href: notifications.href }).from(notifications)
+    .where(and(eq(notifications.kind, 'stage_changed'), eq(notifications.actorId, me), gte(notifications.createdAt, since)))
+  const noteIds = rows.filter((r) => (r.leadId ? movedIds.has(r.leadId) : r.href === `/leads?scope=${stageSlug(toStage)}`)).map((r) => r.id)
+  revalidateEveryLead()   // (REG-286) a bulk op touches many leads: one layout revalidate
+  return { moved: moves.length, skipped, undo: { logIds: moves.map((m) => m.logId), noteIds } }
+}
+
+/** (row 458) The bulk bar's Undo: each lead the press moved goes back to where it was and its log leaves its journey; the bell rows the press
+    raised go with them. A lead moved on since (another move after this one) stays where it is now, and the answer counts it. */
+export async function undoParkLeads(input: { logIds: string[]; noteIds: string[] }): Promise<{ back: number; of: number } | { error: string }> {
+  const logIds = [...new Set((Array.isArray(input?.logIds) ? input.logIds : []).filter((x): x is string => typeof x === 'string' && !!x))]
+  const noteIds = [...new Set((Array.isArray(input?.noteIds) ? input.noteIds : []).filter((x): x is string => typeof x === 'string' && !!x))]
+  if (!logIds.length) return { back: 0, of: 0 }
+  const me = await sessionMemberId()
+  const { stageLogs, notifications } = await import('@/lib/db/schema')
+  const logs: { id: string; leadId: string; fromStage: string; toStage: string; createdAt: Date; movedBy: string | null }[] = []
+  for (const c of chunks(logIds)) logs.push(...await db.select({ id: stageLogs.id, leadId: stageLogs.leadId, fromStage: stageLogs.fromStage, toStage: stageLogs.toStage, createdAt: stageLogs.createdAt, movedBy: stageLogs.movedBy }).from(stageLogs).where(inArray(stageLogs.id, c)))
+  const mine = logs.filter((l) => isParkStage(l.toStage) && l.movedBy === me)   // only a press of this member's, only a parking move
+  const now: { id: string; stage: string }[] = []
+  for (const c of chunks(mine.map((l) => l.leadId))) now.push(...await db.select({ id: leads.id, stage: leads.stage }).from(leads).where(inArray(leads.id, c)))
+  const later = new Set<string>()
+  for (const c of chunks(mine.map((l) => l.leadId))) for (const r of await db.select({ leadId: stageLogs.leadId, createdAt: stageLogs.createdAt, id: stageLogs.id }).from(stageLogs).where(inArray(stageLogs.leadId, c))) {
+    const l = mine.find((x) => x.leadId === r.leadId)
+    if (l && r.id !== l.id && r.createdAt.getTime() > l.createdAt.getTime()) later.add(r.leadId)
+  }
+  const back = mine.filter((l) => now.find((x) => x.id === l.leadId)?.stage === l.toStage && !later.has(l.leadId))
+  await db.transaction(async (tx) => {   // (REG-286) both halves of each, or none
+    for (const l of back) {
+      await tx.update(leads).set({ stage: l.fromStage, updatedAt: new Date() }).where(eq(leads.id, l.leadId))
+      await tx.delete(stageLogs).where(eq(stageLogs.id, l.id))
+    }
+    /* the press's bell rows — an undone move never happened, so nobody should read that it did (the single Undo's rule, REG-608) */
+    for (const c of chunks(noteIds)) await tx.delete(notifications).where(and(inArray(notifications.id, c), eq(notifications.kind, 'stage_changed'), eq(notifications.actorId, me)))
+  })
+  revalidateEveryLead()
+  return { back: back.length, of: logIds.length }
+}
+
 /** Corrections to a completed stage (Move stage window, linear movement): the stage's latest log takes the new details. */
 export async function updateStageDetails(input: { leadId: string; stage: string; data: unknown }): Promise<{ ok: true } | { error: string }> {
   assertStage(input.stage)   // (REG-286)
@@ -903,10 +1027,11 @@ export async function updateStageDetails(input: { leadId: string; stage: string;
  * The refusal is the house's `{ error }`, named by its field (`stageRefusal`); the window never sends one, a bypassed client does.
  */
 async function stageFieldsRefusal(stage: string, payload: unknown, entering: boolean): Promise<string | null> {
-  const { isWizardPayload, stageRefusal, validateStage } = await import('@/lib/leads/stage-data')
+  const { isWizardPayload, stageRefusal, validateStage, LOG_CLOCK_GRACE_MS } = await import('@/lib/leads/stage-data')
   if (!isActiveStage(stage as Stage) || !isWizardPayload(payload)) return null
   const asks = await fetchStageAsks()
-  return stageRefusal(stage as Stage, validateStage(stage as Stage, payload, { wonContract: asks.wonContract, contactNextStep: entering && stage === 'Contacted' ? asks.contactNextStep : false }))
+  /* (UAT round 2026-11-02, rows 390 · 433 · 442) a log's When after now is refused here too — with grace for a device clock that runs ahead */
+  return stageRefusal(stage as Stage, validateStage(stage as Stage, payload, { wonContract: asks.wonContract, contactNextStep: entering && stage === 'Contacted' ? asks.contactNextStep : false }, new Date(), LOG_CLOCK_GRACE_MS))
 }
 
 /* ── (Leads on the move, P-03 — his marks 2026-10-23, "continue the leads") The log sheet: a call, a chat, a site visit or a note in three taps.
@@ -985,16 +1110,20 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
   const nameOf = (id: string) => files.find((f) => f.id === id)?.name ?? 'File'
   const when = parseInputDateTime(String(input.when ?? ''))
   const nextAt = input.nextStepWhen ? parseInputDateTime(String(input.nextStepWhen)) : null
+  const { aheadOfNow, LOG_CLOCK_GRACE_MS } = await import('@/lib/leads/stage-data')
+  const ahead = aheadOfNow(when, new Date(), LOG_CLOCK_GRACE_MS)   // (UAT round 2026-11-02, rows 390 · 433) a log is never dated after now
   /* the log's own checks — the window's and the Notes tab's (validateStage · validateDraft): a contact names how, when and how it went; a visit
      where and when; a note says something or keeps a photo */
   if (kind === 'contact') {
     if (!input.channel || !(CONTACT_CHANNELS as readonly string[]).includes(input.channel)) return { error: 'Choose how you contacted them' }
     if (!when) return { error: 'Choose when it was' }
+    if (ahead) return { error: 'When can’t be in the future — choose when it happened' }
     if (!(OUTCOMES as readonly string[]).includes(input.outcome)) return { error: 'Choose how it went' }
     if (input.nextStepWhen && !nextAt) return { error: 'The call-back’s day didn’t read — pick it again' }
   } else if (kind === 'meeting') {
     if (!(MEETING_PLACES as readonly string[]).includes(input.where)) return { error: 'Choose where you met' }
     if (!when) return { error: 'Choose when it was' }
+    if (ahead) return { error: 'When can’t be in the future — choose when it happened' }
   } else if (!notes.trim() && !fileIds.length) return { error: 'Write a note or add a photo' }
   const mode = input.nextStepMode && (CONTACT_MODES as readonly string[]).includes(input.nextStepMode) ? input.nextStepMode : ''
   /* the call-back is a task the Lead screen's Next line reads as the person and the act, its day the due's own ("Call Kelvin back — tomorrow ·
@@ -1035,6 +1164,7 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
     when: kind === 'note' ? '' : input.when, outcome: kind === 'contact' ? input.outcome : '',
     nextStepWhen: reminder ? input.nextStepWhen : '', nextStepMode: reminder ? mode : '',
   }, fileIds)
+  if (typeof noteId !== 'string') return noteId   // (UAT 2026-11-02) the note's own refusal — a log dated after now
   if (reminder) await createTask(lead.id, reminder.title, { kind: 'Follow-up', dueAt: new Date(reminder.dueAt), assignLeadMembers: true })
   return { moved: null, noteId, reminder, planned: null }
 }

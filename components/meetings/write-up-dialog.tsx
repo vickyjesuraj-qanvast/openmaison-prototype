@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { AssigneeField } from '@/components/leads/assignee-field'
 import { Dropzone } from '@/components/leads/move-stage/fields'
 import { MSG } from '@/lib/forms'
+import { aheadOfNow } from '@/lib/leads/stage-data'
 import { fileSize, parseInputDateTime } from '@/lib/format'
 import { FILE_UPLOAD_MAX, tooBigLine } from '@/lib/leads/file-model'
 import { AIMS, WHERE, RECORDING_CONSENT, TRANSCRIBE_STAND_IN, TRANSCRIBES, firstOf, type AimKey, type WhereKind } from '@/lib/meetings/model'
@@ -44,16 +45,18 @@ export function WriteUpDialog({ open, onClose, onSave, team, client, defaults, t
   const [tried, setTried] = useState(false)
   const [pickError, setPickError] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
+  const [checkedAt, setCheckedAt] = useState(() => Date.now())   // (UAT 2026-11-02, row 390) the clock a held meeting's time is checked against — the press's
   const [shown, setShown] = useState(open)
   if (open !== shown) { setShown(open); if (open) { setV(init()); setFrom(start); setTried(false); setPickError(null) } }
   const set = (p: Partial<WriteUpValue>) => setV((x) => ({ ...x, ...p }))
-  const errors = {
-    when: !v.when ? MSG.required : !parseInputDateTime(v.when) ? MSG.dateTime : undefined,
+  const errorsAt = (at: number) => ({
+    when: !v.when ? MSG.required : !parseInputDateTime(v.when) ? MSG.dateTime : aheadOfNow(v.when, new Date(at)) ? MSG.notFuture : undefined,   // (UAT 2026-11-02, row 390) held is past
     people: v.memberIds.length ? undefined : MSG.assignee,
     notes: v.notes.trim() || (TRANSCRIBES && from === 'recording' && v.recording) ? undefined : MSG.required,   // (pending modules S34) a transcriber writes the words
     recording: from === 'recording' && !v.recording ? 'Pick the recording' : undefined,
     consent: from === 'recording' && v.recording && !v.consent ? 'Tick it before the recording is kept' : undefined,
-  }
+  })
+  const errors = errorsAt(checkedAt)
   const pick = async (f?: File) => {
     setPickError(null)
     if (!f) return
@@ -63,8 +66,9 @@ export function WriteUpDialog({ open, onClose, onSave, team, client, defaults, t
     try { set({ recording: { name: f.name, data: await toDataUrl(f), size: f.size } }) } catch { setPickError('This file didn’t read — pick it again') } finally { setReading(false) }
   }
   const save = async () => {
-    setTried(true)
-    if (Object.values(errors).some(Boolean)) return
+    const at = new Date().getTime()
+    setTried(true); setCheckedAt(at)
+    if (Object.values(errorsAt(at)).some(Boolean)) return
     if (await onSave(from === 'recording' ? v : { ...v, recording: null, consent: false })) onClose()
   }
   return (
@@ -77,7 +81,7 @@ export function WriteUpDialog({ open, onClose, onSave, team, client, defaults, t
           <Chips label="What it was for" value={v.aim} onChange={(a) => set({ aim: a as AimKey })} options={AIMS.map((a) => ({ value: a.key, label: a.label }))} />
         </div>
         <div className={styles.pair}>
-          <DateTimeField label="Date and time" required value={v.when} onChange={(x) => set({ when: x })} today={today} error={tried ? errors.when : undefined} />
+          <DateTimeField label="Date and time" required value={v.when} onChange={(x) => { set({ when: x }); setCheckedAt(new Date().getTime()) }} today={today} max="now" error={tried ? errors.when : undefined} />   {/* (UAT 2026-11-02, row 390) a meeting written up already happened */}
           <TextField label="Where" required value={v.whereKind} mode="select" options={[...WHERE]} onChange={(x) => set({ whereKind: x as WhereKind })} />
         </div>
         <AssigneeField label="Who went" team={team} value={v.memberIds} onChange={(ids) => set({ memberIds: ids })} error={tried ? errors.people : undefined} />

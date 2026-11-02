@@ -119,4 +119,42 @@ add('dash-d1', 'dashboard-2026-10-26/verify-dash-d1.cjs', { args: ['$DB', '$L/sh
 // their REPO resolves three levels up from the harness's copy (node design-source/verify/pending-modules/verify-pm2-s42a.cjs <db> <shots> <base>).
 for (const s of ['s37', 's41b1', 's41b5', 's43a']) add(`pm2-${s}`, `pending-modules/verify-pm2-${s}.cjs`, { args: ['$DB', '$L/shots', '$BASE'] })
 for (const id of ['pm-e', 'pm-h']) add(id, `parity-map-build/verify-${id}.cjs`, { args: ['$DB', '$L/shots'] })
+// The studios' UAT, rows 246–655, round 1 — Quotes (2026-11-01): QP1 the Items table's print (photos, rooms first, the Summary, the grand total's
+// band, (cont'd), a struck line's number) · QP2 the other blocks (Paid lines, the bank's one line, the colour band and gaps, kit fills, masked NRIC,
+// the signed date, signature heights, fields as chips, Find a part) · QS2 the lists' downloads, closed client links, the signing record folded,
+// comments → tasks, personal Price book items, ⌘K's words
+add('uq-qp1', 'uat-655/verify-uq-qp1.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('uq-qp2', 'uat-655/verify-uq-qp2.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('uq-qs2', 'uat-655/verify-uq-qs2.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('uq-r8', 'uat-655/verify-uq-r8.cjs', { args: ['$DB', '$L/shots'] })   // (UAT round 2026-11-01, wave A — R8: the client signs first, the studio countersigns)
+add('uq-qs1', 'uat-655/verify-uq-qs1.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // QS1: payment asks and picks while locked, the schedule by amount, the numbering pattern, a new line's quantity
+add('uq-r7', 'uat-655/verify-uq-r7.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // R7 (wave A, item 7): who approves a quote — the other member on the lead, a pick, alone with its warning — and the checks at Send
+add('uq-f', 'uat-655/verify-uq-f.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // F (wave A, the first wave's five answers): A package, every counted line in its section's sum, the view-only link closes, the signing record after the signatures, the Second accent
+add('uq-r5', 'uat-655/verify-uq-r5.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // R5 (wave A, item 5): revision marks — Words · Revision numbers · One colour, the Revision column and its filter, R1 for v2
+add('uq-r6', 'uat-655/verify-uq-r6.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // R6 (wave A, item 6): what the client sees vs internal, Client qty, tints, markup that behaves
+add('uq-print', 'uat-655/verify-uq-print.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // the wave A landing's bug fix (REG-4030): a print keeps the desk's layout — the client's quote pages and the Preview print no blank pages
+add('uq-b34', 'uat-655/verify-uq-b34.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // B34 (wave B, items 3 · 4): a line that holds lines — build-ups (parts in the table, "from parts", row 419) and sub-lines (priced, unnumbered under the line); needs migration 0119
+add('uq-b2', 'uat-655/verify-uq-b2.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // B2 (wave B, item 2): the home's areas, kept on the lead — Home & areas after General info, "=" in a Qty cell, drafts follow with Undo, the lead's read-only rooms; seeds Vivien Lee's rooms itself when the base has none (R192); needs migration 0119
+add('uq-land3', 'uat-655/verify-uq-land3.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // the wave B landing: where B34 meets B2 — a part or a built-up line whose quantity follows the areas, a linked sub-line, Used by, the phone's part sheet, the client pages, the Price book, a revision; seeds R192's rooms itself when the base has none
+add('uq-c', 'uat-655/verify-uq-c.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // C (wave C, item 1): two grades on one quote — the studio's rule, Offer two grades, the grid's and the print's two columns, two totals, the client's pick on /confirm, Mark as confirmed asks which grade; seeds R193's records itself when the base has none; needs migration 0120
+// Two probes no lane had registered (the wave B landing, 2026-11-02 — a probe not registered hides a regression): S45C (drag-fill continues a
+// series, Marketing refused inside every remaining action — it reads the build's server-reference manifest) and S12 (the Price book's leftovers)
+add('pm2-s45c', 'pending-modules/verify-pm2-s45c.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('pm2-s12', 'pending-modules/verify-pm2-s12.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The studios' UAT, round 2 — Leads & tasks (2026-11-02) · LA, the contact log and reading pictures: a screenshot read into the log (the window's
+// box, Notes, the phone's log sheet, ⌘V), an enquiry's picture or PDF into Add lead and Import, no log in the future (pickers and the server),
+// "Notes & logs" as a link with the house LeaveGuard, the Won split's total red off 100%
+add('ul-la', 'uat-655/verify-ul-la.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The studios' UAT round 2, Leads & tasks (2026-11-02), package LB: the listing's backlog filter and bulk park with one Undo (row 458), the Tasks
+// popover's tick that toggles with Undo (388 · 389), the lead's brief that says only what is on record (436), Tasks that read again when you
+// come back (631 · 365). Its own probe leads and tasks, put back in `finally`.
+add('ul-lb', 'uat-655/verify-ul-lb.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// Projects (and Finance) on the move (2026-11-02), PK1 — the house pieces (rows 604 · 627 · 628, P-1): the Maison AI button that moves to either edge
+// and hides for the session, never at rest on a control under a finger, a worded tick's place under a finger, the house Row's opt-in phoneFold
+// (env REF=<the base build on the same data> adds the desk's 1440 · 1025 pixel comparison; without it the desk checks still run)
+add('rp-pk1', 'responsive-projects/verify-rp-pk1.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The studios' UAT round 2026-11-02, Leads & tasks — LC: the studio's property types (655), every active member By member (473), Reports › Leads'
+// Custom range and Filters (597 · 608), the quieter email defaults (606 + 336); it reads the build's server-reference manifest and runs its pure
+// rules (ul-lc-pure.mts) through tsx
+add('ul-lc', 'uat-655/verify-ul-lc.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 module.exports = P

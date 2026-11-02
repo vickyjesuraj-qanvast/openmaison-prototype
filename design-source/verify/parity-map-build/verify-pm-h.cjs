@@ -269,7 +269,10 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     await go(m, `/projects/${ben}`)
     /* (the restore 2026-10-31, a deliberate change — R-17) a project's page on a phone shows the button at rest from its first screen again (the
        calm UI build had started it tucked there) */
-    ok(await m.locator('[data-maison-fab][data-tucked]').count() === 0 && await m.getByRole('button', { name: 'Maison AI', exact: true }).first().isVisible(), 'the button rests in sight on the project’s first screen')
+    ok(await m.locator('[data-maison-fab][data-tucked]').count() === 0 && await m.getByRole('button', { name: 'Maison AI', exact: true }).first().isVisible(), 'the button rests on the project’s first screen, never tucked by the page’s top (P-02 may still tuck it over a control it would hide)')
+    /* (the Leads round's landing 2026-11-02, a deliberate change — P-02, row 628) under a finger the button tucks while a control it would hide
+       sits under its resting place, and an upward scroll mid-page brings it back (the member reaching for it) — reach for it that way */
+    if (await m.locator('[data-maison-fab][data-aside="tuck"]').count()) { await m.evaluate(() => window.scrollBy(0, 500)); await m.waitForTimeout(700); await m.evaluate(() => window.scrollBy(0, -200)); await m.waitForTimeout(1300) }
     await fab(m)
     ok(await sheet(m).locator('[data-testid="maison-ask"]').isVisible() && await noOverflow(m), 'the Ask box fits the phone’s sheet, no sideways scroll')
     await ask(m, 'What starts this week?')

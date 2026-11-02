@@ -9,7 +9,7 @@ import { contractStatusLabel } from './status-words'
 import { linkLife } from './link'
 import { displayDate } from '@/lib/format'
 
-export type ContractPrimary = 'send' | 'remind' | 'resend' | 'won' | 'download'
+export type ContractPrimary = 'send' | 'remind' | 'resend' | 'won' | 'download' | 'countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 export type ContractNext = {
   /** The one filled button — null when nothing is this member's to do (a letter sent to read, a Signed contract on a Won lead with no copy to fetch). */
   primary: ContractPrimary | null
@@ -27,6 +27,8 @@ export type ContractNext = {
 
 export type ContractFacts = {
   status: string
+  /** (UAT round 2026-11-01, rows 621 · 623) signed first by the client — it waits for the studio's countersign */
+  countersign?: boolean
   /** The recipient's first name. */
   clientFirst: string
   /** (S44R, C9) a letter sent to read and keep — nothing to sign */
@@ -80,6 +82,8 @@ export function contractNextStep(f: ContractFacts, now: number): ContractNext {
       more: `A reminder goes on WhatsApp with the same link. Edits reach their page when it next opens; if it is open, they are asked to read the new text before they can sign.` }
   }
   if (f.status === 'Signed') {
+    /* (UAT round 2026-11-01, rows 621 · 623) the client signed first: the countersign is what they wait on — the signed copy goes with it */
+    if (f.countersign) return { primary: 'countersign', label: 'Countersign', lead: 'Next', icon: 'signature', text: `countersign it — ${f.clientFirst || 'the client'} signed${when(f.signedAt, now)}. Your signature and the company’s stamp go on, and ${f.clientFirst || 'the client'} gets the signed copy.`, more: 'The client signed first, as the studio signs after the client (Settings › Quotes & pricing › When the studio signs).' }
     const who = f.signedBy ? `by ${f.signedBy} online` : '· marked by the studio'   // (landing) "Signed 2d ago · marked by the studio" — a day and a hand need the house separator; "Signed on 22 Sep ’26 by Ryan online" reads on its own
     const open = f.leadStage && f.leadStage !== 'Won' && f.leadStage !== 'Lost'
     const bits = [`Signed${when(f.signedAt, now)} ${who}`, f.quoteNumber ? `${f.quoteNumber} is signed through it` : null, open ? `the lead is still in ${f.leadStage}` : null].filter(Boolean)

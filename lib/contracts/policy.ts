@@ -38,7 +38,10 @@ export function unsignBlock(c: { status: string; signedBy: string | null }, view
    and asks the client for a new link; a signed link never expires. */
 /* (S42 B-01) `quote-updating` — out for signature, but the quote it signs is being revised: the page says "Not ready yet" and carries no
    document, the server refuses a signature, and the link opens again once the quote is back with the client (`quoteHoldsSigning`). */
-export type LinkState = 'open' | 'signed' | 'not-sent' | 'inactive' | 'expired' | 'quote-updating'
+/* (UAT round 2026-11-01, rows 514 · 515) `closed` — out for signature, but another quote on the lead was confirmed or signed after the quote it
+   signs last went to the client: the page says so and carries no document, the server refuses a signature, and the studio's next send opens it
+   (lib/quotes/confirm.ts `closureOf`, lib/quotes/confirm-close.ts). */
+export type LinkState = 'open' | 'signed' | 'not-sent' | 'inactive' | 'expired' | 'quote-updating' | 'closed'
 /**
  * (S42 B-01 — the audit's Blocker: a client signed while the studio was revising the quote, and the unsent draft became the signed quote) Whether
  * the quote an agreement names keeps its signing link waiting. A revision (version 2 on) waits until it is with the client again — sent,

@@ -15,6 +15,7 @@ import { WritingHelp } from '@/components/writing/writing-help'
 import { htmlToText, plainOf, textToHtml } from '@/lib/writing/html'
 import { RichEditor, type RichEditorHandle } from '@/components/quotes/editor/text/rich-editor'
 import { kitHtml, kitTextColors } from '@/lib/templates/kit-html'
+import { FieldBox, type FieldBoxHandle } from './field-box'
 import styles from './inspector.module.css'
 
 /* The inspector's controls (REG-486): every one is a house primitive — TextField (text · select · numeric), the DS
@@ -84,6 +85,7 @@ export function Sw({ label, value, onChange, hint }: { label: string; value: boo
 export function Txt({ label, value, onChange, multiline, fields = true, wide = true, values, reset, onReset, help = false }: { label: string; value: string; onChange: (v: string) => void; multiline?: boolean; fields?: boolean; wide?: boolean; values?: Record<string, string>; reset?: string; onReset?: () => void; help?: boolean }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
+  const box = useRef<FieldBoxHandle>(null)   // (UAT round 2026-11-01 — row 479) the chip box a picked field goes into
   const preview = values && /\{[a-z_]+\}/.test(value) ? resolveFields(value, values).replace(/\s+/g, ' ').trim() : null
   const helper = preview !== null ? (preview ? `Prints as: ${preview}` : 'Prints as: nothing on this quote') : undefined
   const resetBtn = reset !== undefined && value !== reset ? (
@@ -94,7 +96,11 @@ export function Txt({ label, value, onChange, multiline, fields = true, wide = t
       <div className={styles.txt}>
         {/* (REG-542) a paragraph field keeps its label — a placeholder vanished as soon as one typed. (REG-729) The DS TextArea's own label,
             inside the box while it is empty and on its top edge once it holds text, as every single-line field's. */}
-        {multiline ? (
+        {/* (UAT round 2026-11-01 — row 479) a box that takes fields shows them as chips with their plain names — "Client name", never
+            "{client_name}" — and a picked field lands where the caret was; a box without fields stays the plain field */}
+        {fields ? (
+          <span className={styles.txtGrow}><FieldBox ref={box} label={label} value={value} onChange={onChange} multiline={multiline} helper={helper} testId="field-box" />{resetBtn}</span>
+        ) : multiline ? (
           <span className={styles.txtGrow}><TextArea label={label} value={value} onChange={(v: string) => onChange(v)} className={styles.area} />{helper ? <span className={styles.helper}>{helper}</span> : null}{resetBtn}</span>
         ) : (
           <span className={styles.txtGrow}><TextField label={label} value={value} onChange={onChange} helper={helper} />{resetBtn}</span>
@@ -107,7 +113,7 @@ export function Txt({ label, value, onChange, multiline, fields = true, wide = t
             </Tooltip>
             {/* (REG-728) An insert-field list: 240; each group under the house group title. */}
             <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="Insert a field">
-              <FieldItems onPick={(key) => { setOpen(false); onChange(value ? `${value}${value.endsWith(' ') || value.endsWith('\n') ? '' : ' '}{${key}}` : `{${key}}`) }} />
+              <FieldItems onPick={(key) => { setOpen(false); if (box.current) box.current.insertField(key); else onChange(value ? `${value}${value.endsWith(' ') || value.endsWith('\n') ? '' : ' '}{${key}}` : `{${key}}`) }} />
             </PortalMenu>
           </span>
             {help ? <WritingHelp label={label} kind="template-text" trigger="icon" testId="txt-writing" sources={{}} read={() => ({ html: textToHtml(value) })} apply={(h) => onChange(htmlToText(h))} /> : null}
@@ -165,8 +171,10 @@ export function RichTxt({ label, value, onChange, brand, values, help = false, p
   )
 }
 
-/** A colour: one of the brand's six by name (they follow the kit), or any hex. `none` allows "no colour". */
-export function ColorPick({ label, value, onChange, brand, none, wide }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; brand: BrandKit; none?: boolean; wide?: boolean }) {
+/** A colour: one of the brand's colours by name (they follow the kit — (UAT round 2026-11-01, wave A) seven with the Second accent), or any hex.
+    `none` allows "no colour". (UAT round 2026-11-01 — row 482, call C2) `kitOnly`: the kit's colours alone, no custom hex — a box's fill
+    follows the kit when the studio changes it. */
+export function ColorPick({ label, value, onChange, brand, none, wide, kitOnly = false }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; brand: BrandKit; none?: boolean; wide?: boolean; kitOnly?: boolean }) {
   const custom = value && !isColorKey(value) ? value : null
   return (
     <Field label={label} wide={wide}>
@@ -179,12 +187,14 @@ export function ColorPick({ label, value, onChange, brand, none, wide }: { label
             <button type="button" role="radio" aria-checked={value === k} className={styles.swatch} data-on={value === k || undefined} style={{ background: brand.colors[k] }} onClick={() => onChange(k)} aria-label={COLOR_LABEL[k]} />
           </Tooltip>
         ))}
+        {kitOnly ? null : (
         <Tooltip label={custom ? `Custom ${custom}` : 'Custom colour'}>
           <label className={styles.swatch} data-custom data-on={custom ? '' : undefined} style={{ background: custom ?? undefined }}>
             <input type="color" value={custom ?? '#888888'} aria-label={`${label} custom colour`} onChange={(e) => onChange(e.target.value.toUpperCase())} />
             {!custom ? <Icon name="add" size={14} weight={300} /> : null}
           </label>
         </Tooltip>
+        )}
       </div>
     </Field>
   )

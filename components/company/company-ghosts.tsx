@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'   // (S42 audit A-10)
+import { STAMP_HELP } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 
 /* (pending modules S17) a client module: a ghost reads who is signed in (useViewerShape — the app shell's seed) to draw the page they'll see */
 import type { ReactNode } from 'react'
@@ -94,6 +95,7 @@ export function ProfileGhost() {
               <span className={profile.switchRow}><Slot kind="switch" /><span><Words>{ENTITY_GST_WORDS.label}</Words>{' '}<Words className={profile.cardHelp}>{ENTITY_GST_WORDS.help}</Words></span></span>
               <div className={profile.details}><div><GhostField /></div></div>   {/* …and its GST Reg. No. */}
               <div className={profile.qrRow}><Bone w={96} h={96} r={4} /><Words className={profile.cardHelp}>{ENTITY_QR_HELP.none}</Words></div>
+              <div className={profile.qrRow}><Bone w={96} h={96} r={4} /><Words className={profile.cardHelp}>{`Company stamp · ${STAMP_HELP.none}`}</Words></div>   {/* (UAT round 2026-11-01, rows 621 · 623) the company's stamp */}
               <GhostTextButton label="More details" iconEnd />   {/* (parity map, FB-103) the entity's More details press, closed */}
             </div>
           </section>
@@ -449,8 +451,9 @@ export function BrandKitGhost() {
             </div>
           </section>
           <section className={profile.card}>
-            <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Colours</Words><Words as="p" className={profile.cardHelp}>Six named colours every template refers to by name — change one here and every template that uses it follows.</Words></div>
-            <div className={profile.colours}>{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className={profile.colour}><Bone w={48} h={48} r={4} /><span className={profile.colourField}><GhostField /></span></div>)}</div>
+            <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Colours</Words><Words as="p" className={profile.cardHelp}>Seven named colours every template refers to by name — change one here and every template that uses it follows.</Words></div>
+            {/* (UAT round 2026-11-01, wave A — answer 5) seven with the Second accent */}
+            <div className={profile.colours}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className={profile.colour}><Bone w={48} h={48} r={4} /><span className={profile.colourField}><GhostField /></span></div>)}</div>
           </section>
         </div>
         <aside className={profile.preview}>

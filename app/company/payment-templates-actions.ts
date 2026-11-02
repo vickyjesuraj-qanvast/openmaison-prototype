@@ -10,7 +10,9 @@ import { fetchViewer } from '@/lib/leads/visibility'
 import { db } from '@/lib/db'
 import { paymentTemplates, quotePayments, quotes, quoteTemplates } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { DEFAULT_SPLIT_ID, PRESET_SPLITS, isFixedRow, parseSplitRows, type SplitRow } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, PRESET_SPLITS, isFixedRow, parseSplitRows, parseSplitRule, type SplitRow, type SplitRule } from '@/lib/quotes/payments'
+import { SPLIT_RULE_RULE, lockedSplitBlock } from '@/lib/company/payment-templates'   // (UAT round 2026-11-01, rows 414 · 554)
+import { answersPaymentAsks } from '@/lib/settings/types'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 import { deskRefusal } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
 
@@ -54,14 +56,23 @@ export async function createPaymentTemplate(input: CreatePaymentTemplateInput): 
   touch(id)
   return id
 }
-/** The editor's autosave: the name and the rows. */
-export async function savePaymentTemplate(id: string, patch: { name?: string; rows?: SplitRow[] }): Promise<number | Refusal> {
+/** The editor's autosave: the name and the rows — (UAT round 2026-11-01, row 414) and the split's rule, "use it when the quote's total is
+    under S$ X", before or with GST (null takes it away). The rule is a studio rule, an Owner's or an Admin's; (rows 554 · 642) while the
+    studio locks the payment schedule, a split the studio made is theirs alone to change. Each refusal answers its rule. */
+export async function savePaymentTemplate(id: string, patch: { name?: string; rows?: SplitRow[]; rule?: SplitRule | null }): Promise<number | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  await row(id)
+  const t = await row(id)
+  if (patch.name !== undefined || patch.rows !== undefined) { const block = await lockedSplitBlock(t.createdBy, t.isPreset); if (block) return refuse(block) }
+  if (patch.rule !== undefined && !answersPaymentAsks((await fetchViewer()).role)) return refuse(SPLIT_RULE_RULE)
   const now = new Date()
   const set: Partial<typeof paymentTemplates.$inferInsert> = { updatedAt: now }
   if (patch.name !== undefined) set.name = clean(patch.name) || 'Untitled split'
   if (patch.rows !== undefined) set.rowsJson = JSON.stringify(cleanRows(patch.rows))
+  if (patch.rule !== undefined) {
+    const r = patch.rule ? parseSplitRule(typeof patch.rule.underMinor === 'number' ? Math.min(1e11, patch.rule.underMinor) : null, patch.rule.basis) : null
+    set.underMinor = r?.underMinor ?? null; set.underBasis = r?.basis ?? null
+    revalidatePath('/quotes', 'layout'); revalidatePath('/settings')   // the editors' schedules and Settings' New quotes start with read it
+  }
   await db.update(paymentTemplates).set(set).where(eq(paymentTemplates.id, id))
   touch(id)
   return now.getTime()

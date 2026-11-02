@@ -70,6 +70,16 @@ export function LibraryEditorGhost({ kind }: { kind: keyof typeof CARD }) {
               )}
             </div>
           </div>
+          {/* (UAT round 2026-11-01, row 414) the payment schedule's second card — When it's used: its switch and its line */}
+          {kind === 'payments' ? (
+            <div className={styles.card}>
+              <div className={styles.cardHead}><Words className={styles.cardTitle}>When it’s used</Words><Words className={styles.cardHelp}>Picked by the quote’s total</Words></div>
+              <div className={styles.cardBody}>
+                <span className={styles.switchRow}><Slot kind="switch" /><Words>Use it for quotes under an amount</Words></span>
+                <Words className={styles.note}>Not used on its own — a quote takes it when someone picks it.</Words>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </GhostSheet>

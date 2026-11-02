@@ -1,11 +1,14 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { approvedAlone } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { projectUpdateFiles, projectUpdates, projects as projectRows } from '@/lib/db/schema'   // (fix-C, C-32)
 import { questionAnswerHistory } from '@/lib/db/schema'   // (gaps build D, item 9)
 import { conversationMessages, conversations, projectMessages } from '@/lib/db/schema'   // (gaps build H, H-Q24) the days of messages · (pending modules S26) the lead's Team conversation
 import { projectTickets } from '@/lib/db/schema'   // (simplify round 2, S-22) the client asks' sources, for their lines
 import { answerWords } from './question-model'
+import { fetchPaymentChanges } from '@/lib/quotes/payment-changes-server'   // (UAT round 2026-11-01, rows 554 · 642 · 414)
+import { paymentChangeLines } from '@/lib/quotes/payment-changes'
 import { contracts, fileComments, leadAssignees, leadEvents, leadFileRenders, leadFiles, leadNotes, leadReturns, leadTasks, leads, members, projectRooms, questions, quoteComparisons, quoteFiles, quoteItemComments, quoteItems, quotePayments, quoteVersions, quotes, renderAnnotations, renderConsultationRequests, renderJobs, renderShareLinks, stageLogs, taskComments, type Member } from '@/lib/db/schema'
 import { descriptor } from '@/lib/visualizer/model'
 import { parseComments, parseSnapshot, parseVariants } from '@/lib/visualizer/queries'
@@ -17,6 +20,7 @@ import { titleCaseName } from '@/lib/format'   // (fix-B, B-40)
 import { fieldWords, listWords } from '@/lib/projects/schedule-model'   // (fix-B, B-40) a milestone save's fields in the house voice
 import { contractLine } from '@/lib/projects/choices-model'   // (REG-1068) a pick's change to the contract, GST included
 import type { LeadEventDetail } from '@/lib/leads/events'
+import { areasEventWords } from '@/lib/areas/words'   // (UAT round 2026-11-01, wave B — item 2)
 import { projectTabHref } from '@/lib/projects/tabs'
 import { openPhrase } from '@/lib/projects/handover-model'   // (fix-E, E-03)
 import { projects } from '@/lib/db/schema'   // (fix-E, E-06) the projects still on record, for the links
@@ -24,6 +28,7 @@ import { STARTER_FOLDERS, fileGlyph } from '@/lib/leads/file-model'   // (gaps b
 import { hiddenMoneyFiles, isMoneyEventKind, seesLeadMoney } from '@/lib/projects/money-visibility'   // (fix-D, D-04)
 import { fetchViewer as viewerForBooks } from '@/lib/leads/visibility'   // (gaps build F2 — F2-Q8)
 import { runsStudio as runsBooks } from '@/lib/leads/assign-policy'   // (gaps build F2 — F2-Q8)
+import { choseWords, gradeLabel, gradesOf, isGradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 
 /** (REG-903, PDPA) An edit line shows the NRIC / FIN masked (•••••567A) — older lines in the log kept the full number. */
 const shownField = (key: string, v: string) => ((key === 'icNumber' || key === 'client2Nric') && v !== '—' ? maskNric(v) : (key === 'phone' || key === 'client2Phone') && /^\d{8}$/.test(v) ? phoneLocal(v) : v)   // (pending modules S05) the second client's too · (S42 B-07) a phone grouped, older lines too
@@ -175,7 +180,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     files.length ? db.select({ fileId: leadFileRenders.fileId }).from(leadFileRenders).where(inArray(leadFileRenders.fileId, files.map((f) => f.id))) : Promise.resolve([]),   // (F106) renders filed from the AI Visualizer
   ])
   const taskIds = tasks.map((t) => t.id), fileIds = files.map((f) => f.id), quoteIds = qs.map((x) => x.id)
-  const [tComments, fComments, qLines, qPays, qFiles, qVersions, qComments] = await Promise.all([
+  const [tComments, fComments, qLines, qPays, qFiles, qVersions, qComments, qPayChanges] = await Promise.all([
     taskIds.length ? db.select().from(taskComments).where(inArray(taskComments.taskId, taskIds)) : Promise.resolve([]),
     fileIds.length ? db.select().from(fileComments).where(inArray(fileComments.fileId, fileIds)) : Promise.resolve([]),
     quoteIds.length ? db.select().from(quoteItems).where(inArray(quoteItems.quoteId, quoteIds)) : Promise.resolve([]),
@@ -183,6 +188,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     quoteIds.length ? db.select().from(quoteFiles).where(inArray(quoteFiles.quoteId, quoteIds)) : Promise.resolve([]),
     quoteIds.length ? db.select().from(quoteVersions).where(inArray(quoteVersions.quoteId, quoteIds)) : Promise.resolve([]),   // (REG-565) Revise
     quoteIds.length ? db.select().from(quoteItemComments).where(inArray(quoteItemComments.quoteId, quoteIds)) : Promise.resolve([]),   // (REG-627) line comments
+    fetchPaymentChanges(quoteIds),   // (UAT round 2026-11-01, rows 554 · 642 · 414) a schedule's asks, picks and rule moves
   ])
   const byMember = new Map(team.map((m) => [m.id, m]))
   const ME = team.find((m) => m.isYou)?.id ?? SESSION_MEMBER_ID   // (REG-667) "You" is whoever is signed in — View as moves it
@@ -426,6 +432,14 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   for (const e of events) {
     const d = (e.detail && typeof e.detail === 'object' ? e.detail : {}) as LeadEventDetail
     const actor = who(e.actorId)
+    /* (UAT round 2026-11-01, wave B — item 2) the home's areas key: one line per sitting — "Sarah changed Home & areas — Kitchen floor 9.30 → 9.80 m²
+       · 2 lines moved" (the page's line); it opens the lead's latest quote at Home & areas, where the key is worked */
+    if (e.kind === 'home_areas_changed') {
+      if (!d.areas) continue
+      const latest = [...qs].filter((x) => !x.deletedAt && x.kind !== 'variation').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
+      push({ id: `ev-${e.id}`, at: e.at, icon: 'home', text: `${actor} ${areasEventWords(d.areas)}`, link: latest ? { label: 'See Home & areas', href: `/quotes/${latest.id}?section=areas&from=${encodeURIComponent(`${base}/activity`)}` } : overview, actor, group: 'quotes' })
+      continue
+    }
     /* (REG-953, Projects round 3) An update's every step, with its actor — the line opens the update on the project's Updates tab. */
     if (e.kind.startsWith('project_update_')) {
       const ud = d as LeadEventDetail & { note?: string; again?: boolean; changes?: boolean }
@@ -867,6 +881,16 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
        ticket T-2026-004 — “…”": under the Messages or Tickets chip (where the ask was), opening the task or the order while it is still there,
        else the message or ticket. The task's own line and the order's stay in their chips (the floor plan's mark does the same). An order's
        line is money: a viewer refused the project's money reads none of it. Before round 1's branch, which takes every `project_…`. */
+    /* (UAT round 2026-11-01, row 512) A task made from a comment on a quote's line — "Dane made a task from a comment on “Kitchen cabinets” in the
+       quote OM-10009 — “…”", opening the task while it is still there, else the quote. Under the Tasks chip; the task's own "created" line is
+       its twin (the client asks' rule). */
+    if (e.kind === 'quote_comment_task') {
+      const said = d.title ? ` — ${q(d.title)}` : ''
+      const quote = qs.find((x) => x.number === d.number && !x.deletedAt)
+      const link = d.id && tasks.some((t) => t.id === d.id) ? { label: 'See Task', href: `${base}/tasks?open=${d.id}` } : quote ? { label: 'Open Quote', href: `/quotes/${quote.id}` } : undefined
+      push({ id: `ev-${e.id}`, at: e.at, icon: 'task', text: `${actor} made a task from a comment on ${d.name ? `${q(d.name)} in ` : ''}the quote ${q(d.number ?? '')}${said}.`, link, actor, group: 'tasks' })
+      continue
+    }
     if (e.kind === 'project_ask_task' || e.kind === 'project_ask_vo') {
       const ad = d as LeadEventDetail & { source?: 'message' | 'ticket'; ref?: string; number?: string }
       if (!e.projectId || !ad.ref || (e.kind === 'project_ask_vo' && !seesMoney)) continue
@@ -1056,7 +1080,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   // is the plain sentence unless the task is done — and it is yours: every write in the prototype is by the signed-in member.
   const askedFor = new Set(vAsks.map((a) => a.taskId).filter((id): id is string => !!id))   // (REG-676) a client's call back names its task in its own line
   /* (simplify round 2) a task made from a client's message or ticket: its ask line says it under All — the task's own line keeps the Tasks chip */
-  const askTasks = new Set(events.filter((x) => x.kind === 'project_ask_task').map((x) => (x.detail as LeadEventDetail | null)?.id).filter((id): id is string => !!id))
+  const askTasks = new Set(events.filter((x) => x.kind === 'project_ask_task' || x.kind === 'quote_comment_task').map((x) => (x.detail as LeadEventDetail | null)?.id).filter((id): id is string => !!id))   // (UAT round 2026-11-01, row 512) a comment's task too
   /* (UX audit 2026-09-30, T10) a task whose changes are on the event log reads them there, each with its own actor; only a task changed before
      the log began keeps the one line its row can give — and that line no longer claims "You" did it: the row keeps no author of a change */
   const logged = new Set(events.filter((e) => e.kind.startsWith('task_')).map((e) => (e.detail as LeadEventDetail | null)?.id).filter((id): id is string => !!id))
@@ -1090,11 +1114,13 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     pushDoc({ id: `quote-${x.id}`, at: x.createdAt, icon: 'docs', text: x.draftBrief ? `You drafted the quote ${q(x.number)} with Maison AI, from the brief “${x.draftBrief.length > 80 ? `${x.draftBrief.slice(0, 79).trimEnd()}…` : x.draftBrief}”.` : `You created the quote ${q(x.number)}.`, link, actor: 'You', origin: true })   // (pending modules S04) Draft with Maison AI
     /* (REG-624) Approval on the record: who sent it for approval, who asked for changes (the latest note), who approved it, when it went to
        the client. A quote from before the stamps keeps its one "sent" row. */
-    if (x.submittedAt) pushDoc({ id: `quote-sub-${x.id}`, at: x.submittedAt, icon: 'docs', text: `${who(x.submittedBy)} sent the quote ${q(x.number)} for approval.`, link, actor: who(x.submittedBy) })
+    /* (UAT round 2026-11-01, item 7) to the member named — and a self-approval, alone on the lead, is its one line (below) */
+    const alone = approvedAlone(x)
+    if (x.submittedAt && !alone) pushDoc({ id: `quote-sub-${x.id}`, at: x.submittedAt, icon: 'docs', text: x.approverId && x.approverId !== x.submittedBy ? `${who(x.submittedBy)} sent the quote ${q(x.number)} to ${who(x.approverId) === 'You' ? 'you' : who(x.approverId)} for approval.` : `${who(x.submittedBy)} sent the quote ${q(x.number)} for approval.`, link, actor: who(x.submittedBy) })
     if (x.reviewedAt && x.reviewNote) pushDoc({ id: `quote-rev-${x.id}`, at: x.reviewedAt, icon: 'docs', text: `${who(x.reviewedBy)} asked for changes on the quote ${q(x.number)}: “${x.reviewNote}”`, link, actor: who(x.reviewedBy) })
     if (x.clientSentAt) pushDoc({ id: `quote-s-${x.id}`, at: x.clientSentAt, icon: 'docs', text: `You sent the quote ${q(x.number)} to the client.`, link, actor: 'You' })
     else if (x.sentAt && !x.submittedAt) pushDoc({ id: `quote-s-${x.id}`, at: x.sentAt, icon: 'docs', text: `You sent the quote ${q(x.number)}.`, link, actor: 'You' })
-    if (x.approvedAt) pushDoc({ id: `quote-a-${x.id}`, at: x.approvedAt, icon: 'docs', text: `${x.approvedBy ? who(x.approvedBy) : 'You'} approved the quote ${q(x.number)}.`, link, actor: x.approvedBy ? who(x.approvedBy) : 'You' })   // fixed copy: the status can move on after the stamp
+    if (x.approvedAt) pushDoc({ id: `quote-a-${x.id}`, at: x.approvedAt, icon: 'docs', text: `${x.approvedBy ? who(x.approvedBy) : 'You'} approved the quote ${q(x.number)}${alone ? ', alone on the lead' : ''}.`, link, actor: x.approvedBy ? who(x.approvedBy) : 'You' })   // fixed copy: the status can move on after the stamp
     /* (pending modules S04 — 1.0's view count) the client opened it on its link: the last time, and how many times */
     if (x.clientLastViewedAt) pushDoc({ id: `quote-v-${x.id}`, at: x.clientLastViewedAt, icon: 'visibility', text: `${lead.name} opened the quote ${q(x.number)}${x.clientViewCount > 1 ? ` (${x.clientViewCount} times)` : ''}.`, link, actor: lead.name })
     if (x.confirmedAt) pushDoc(x.confirmedVia === 'marked'   // (S44F — NB-04) marked by hand: who marked it, as a variation order says
@@ -1102,6 +1128,12 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       : { id: `quote-c-${x.id}`, at: x.confirmedAt, icon: 'docs', text: `${x.confirmedBy ?? 'The client'} confirmed the quote ${q(x.number)} on its link.`, link, actor: x.confirmedBy ?? 'Client' })   // (REG-587)
     /* (REG-626, parity Q-31) (REG-634, contracts parity E-128) who signed it: the name typed on its contract, else whoever marked that contract signed */
     if (x.signedAt) { const sc = cs.find((c) => c.fromQuoteId === x.id && c.status === 'Signed'); pushDoc({ id: `quote-g-${x.id}`, at: x.signedAt, icon: 'docs', text: sc?.signedBy ? `${sc.signedBy} signed the quote ${q(x.number)} with its contract.` : `The quote ${q(x.number)} was signed.`, link, actor: sc?.signedBy ?? (sc?.markedBy ? who(sc.markedBy) : sc ? 'You' : 'Client') }) }
+    /* (UAT round 2026-11-01, wave C — item 1; the proposal's "Activity and the bell: 'Vivien chose E0 board'") the grade the client chose — on the
+       link or as they signed, or recorded by a member when they said yes off it */
+    { const g = gradesOf(x); const n = x.gradePick
+      if (g && isGradeNo(n) && x.gradePickedAt) { const by = (x.gradePickedBy ?? lead.name).trim() || lead.name; const first = by.split(/\s+/)[0] ?? by
+        pushDoc({ id: `quote-gr-${x.id}`, at: x.gradePickedAt, icon: 'docs', text: x.gradeMarkedBy ? `${who(x.gradeMarkedBy)} recorded that ${first} chose ${gradeLabel(g, n)} on the quote ${q(x.number)}.` : `${choseWords(first, g, n)} on the quote ${q(x.number)}.`, link, actor: x.gradeMarkedBy ? who(x.gradeMarkedBy) : by }) } }   // (invented copy: "… recorded that Vivien chose …")
+    if (x.countersignedAt) pushDoc({ id: `quote-cs-${x.id}`, at: x.countersignedAt, icon: 'docs', text: `${x.countersignedBy ? who(x.countersignedBy) : 'You'} countersigned the quote ${q(x.number)}.`, link, actor: x.countersignedBy ? who(x.countersignedBy) : 'You' })   // (UAT round 2026-11-01, rows 621 · 623)
     if (x.deletedAt) pushDoc({ id: `quote-d-${x.id}`, at: x.deletedAt, icon: 'docs', text: `You deleted the quote ${q(x.number)}.`, link, actor: 'You' })
     // The editor's own records (REG-343: a new record type gets its Activity branch): the lines written (REG-415) and the
     // payment schedule set (REG-418) — dated by the records themselves, linked to the editor.
@@ -1117,6 +1149,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     sittings.forEach((g, k) => pushDoc({ id: `quote-i-${x.id}${k ? `-${k}` : ''}`, at: g[0]!.createdAt, icon: 'docs', text: `You added ${g.length} ${g.length === 1 ? 'item' : 'items'} to the quote ${q(x.number)}.`, link: editor, actor: 'You' }))
     const pays = qPays.filter((p) => p.quoteId === x.id)
     if (pays.length) pushDoc({ id: `quote-p-${x.id}`, at: new Date(Math.max(...pays.map((p) => (p.updatedAt ?? p.createdAt).getTime()))), icon: 'docs', text: `You set ${x.number}’s payments: ${payWords(pays)}.`, link: editor, actor: 'You' })
+    /* (UAT round 2026-11-01, rows 554 · 642 · 414) the schedule's asks and answers, a locked member's picks, the rules' moves — each with who */
+    for (const l of paymentChangeLines(qPayChanges.filter((c) => c.quoteId === x.id), who, { quote: q(x.number) })) pushDoc({ id: `quote-pay-${l.id}`, at: l.at, icon: 'docs', text: `${l.text}.`, link: editor, actor: who(l.by) })
     for (const v of qVersions.filter((v) => v.quoteId === x.id)) pushDoc({ id: `quote-v-${v.id}`, at: v.createdAt, icon: 'docs', text: `${who(v.createdBy)} revised the quote ${q(x.number)} — version ${v.version} kept, version ${v.version + 1} started.`, link: editor, actor: who(v.createdBy) })   // (REG-565)
     const attached = qFiles.filter((f) => f.quoteId === x.id)
     if (attached.length) pushDoc({ id: `quote-f-${x.id}`, at: new Date(Math.max(...attached.map((f) => f.createdAt.getTime()))), icon: 'docs', text: `You attached ${attached.length} ${attached.length === 1 ? 'file' : 'files'} to the quote ${q(x.number)}.`, link: editor, actor: 'You' })
@@ -1134,6 +1168,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     /* (REG-633, contracts parity Q-17) the client's first open of the signing link */
     if (x.viewedAt) pushDoc({ id: `contract-v-${x.id}`, at: x.viewedAt, icon: 'contract', text: `${x.recipientName ?? 'The client'} opened the contract ${q(x.title)}.`, link, actor: x.recipientName ?? 'Client' })
     if (x.signedAt) pushDoc({ id: `contract-g-${x.id}`, at: x.signedAt, icon: 'contract', text: x.signedBy ? `${x.signedBy} signed the contract ${q(x.title)} online${x.signatureKind === 'draw' ? ', drawing the signature' : ''}.` : `${markedBy} marked the contract ${q(x.title)} as signed${x.signedCopy ? ` (${x.signedCopy})` : ''}.`, link, actor: x.signedBy ?? markedBy })
+    if (x.countersignedAt) pushDoc({ id: `contract-cs-${x.id}`, at: x.countersignedAt, icon: 'contract', text: `${x.countersignedBy ? who(x.countersignedBy) : 'You'} countersigned the contract ${q(x.title)}.`, link, actor: x.countersignedBy ? who(x.countersignedBy) : 'You' })   // (UAT round 2026-11-01, rows 621 · 623)
     if (x.deletedAt) pushDoc({ id: `contract-d-${x.id}`, at: x.deletedAt, icon: 'contract', text: `${deletedBy} deleted the contract ${q(x.title)}.`, link: { label: 'See Contracts', href: `${base}/contracts` }, actor: deletedBy })
   }
 

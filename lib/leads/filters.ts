@@ -4,19 +4,24 @@ import { isOverdue, startOfDay } from '@/lib/format'
 /** Filters modal model (780:94580) — Sort · Property type · Source · Assignees · Date. */
 export type DatePreset = 'today' | '7d' | '30d' | 'month' | 'custom'   // (REG-610, parity L-27) 'month' = 1.0's "This month"
 /** (REG-608, parity L-22) 1.0's quick filters, minus Hot (no temperature, Q-10) and Needs attention (no 2.0 meaning); every ticked one must hold. */
-export type QuickFilter = 'overdue' | 'unassigned' | 'unseen'
+export type QuickFilter = 'overdue' | 'unassigned' | 'unseen' | 'untouched'
 export const QUICK_FILTERS: { key: QuickFilter; label: string; help: string }[] = [
   { key: 'overdue', label: 'Overdue follow-ups', help: 'An open task past its due date (not On Hold or Lost, and not yet a project)' },
   { key: 'unassigned', label: 'Unassigned', help: 'No member yet (not Lost)' },
   { key: 'unseen', label: 'Not opened yet', help: 'Nobody has opened it' },   // (the calm UI build 2026-10-27 — W-418) not software's "Unseen"
+  /* (UAT round 2026-11-02 — row 458, Urban Home: "all 2000+ leads are appearing under New") a migrated backlog in one press, for the bulk bar's
+     Put on hold · Mark as lost: the bell's own untouched rule (`isUntouchedLead`) at 90 days. A Filters chip only — not a morning to-do. */
+  { key: 'untouched', label: 'Untouched for 90 days', help: 'Still New, never contacted, added 90 or more days ago' },
 ]
+/** (row 458) The quick filter's age — 90 days, in the minutes `isUntouchedLead` takes. */
+export const UNTOUCHED_DAYS = 90
 
 /**
  * (UX audit L3, supersedes the pane-only reach of REG-608) Morning triage where the eye is: the scope pill's menu carries these beside the
  * stages — "Mine", then the To do group (the three quick filters with their counts; it was "Needs attention" — a project's word, REG-914). One of them, or a stage, scopes the listing;
  * the pill names it ("Overdue follow-ups (4)") and wears the applied dot.
  */
-export type AttentionScope = QuickFilter | 'mine' | 'today'
+export type AttentionScope = Exclude<QuickFilter, 'untouched'> | 'mine' | 'today'   // (row 458) the backlog filter is the Filters modal's, not the pill's
 export const ATTENTION_LABEL: Record<AttentionScope, string> = { mine: 'Mine', overdue: 'Overdue follow-ups', unassigned: 'Unassigned', unseen: 'Not opened yet', today: 'To call today' }
 
 /** (UX audit L3) ONE rule for an overdue lead — the pill's count, its list and the Filters modal's quick filter: an open task due before
@@ -109,6 +114,7 @@ export function applyFilters(rows: LeadRow[], f: LeadFilters, now: number): Lead
   /* (REG-608) Quick filters AND together, as 1.0's do. */
   if (f.quick.includes('overdue')) out = out.filter((r) => isOverdueLead(r, now))   /* (UX audit L3) the one rule — parked and Lost leads out */
   if (f.quick.includes('unassigned')) out = out.filter(isUnassignedLead)
+  if (f.quick.includes('untouched')) out = out.filter((r) => isUntouchedLead({ stage: r.stage, createdAt: r.createdAt, contacted: !!r.lastContact }, now, UNTOUCHED_DAYS * 24 * 60))   // (row 458)
   if (f.quick.includes('unseen')) out = out.filter((r) => r.seenAt === null)
   if (f.propertyTypes.length) out = out.filter((r) => f.propertyTypes.includes(r.propertyType))
   if (f.sources.length) out = out.filter((r) => f.sources.includes(r.source))

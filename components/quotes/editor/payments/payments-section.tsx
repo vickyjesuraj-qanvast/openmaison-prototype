@@ -20,7 +20,12 @@ import { couldnt, useRun } from '@/components/leads/tasks/use-run'
 import { Chips } from '@/components/om/chips'   // (parity map, MI-021) the first payment's % · S$ switch
 import type { QuotePayment } from '@/lib/db/schema'
 import { money2 } from '@/lib/quotes/math'
-import { FEE_FIRST_ALONE, FEE_FIRST_STAYS, asFixedFirst, asSharesFirst, blankRow, dueLabel, findSplit, fixedFeeOf, isFixedRow, paymentAmounts, presetLabel, presetOf, presetRows, scheduleBalance, splitWord, toRows, type PaymentRow, type PaymentSplit, type ScheduleAnchors } from '@/lib/quotes/payments'
+import { FEE_FIRST_ALONE, FEE_FIRST_STAYS, asFixedFirst, asSharesFirst, blankRow, dueLabel, findSplit, fixedFeeOf, followsSplit, isFixedRow, paymentAmounts, presetLabel, presetOf, presetRows, ruleAboveWords, ruleWords, scheduleBalance, splitWord, toRows, wantedSplit, type PaymentRow, type PaymentSplit, type ScheduleAnchors } from '@/lib/quotes/payments'
+import { changeRowsOf, type ChangeRow, type PaymentAskView } from '@/lib/quotes/payment-changes'   // (UAT round 2026-11-01, rows 554 · 642)
+import { applyPaymentSplit, approvePaymentAsk, askPaymentChange, restorePaymentAsk, sendBackPaymentAsk, undoPaymentAskApproval, undoPaymentChange, withdrawPaymentAsk } from '@/app/quotes/payment-change-actions'
+import { setPaymentAsk, usePaymentAsk } from './payment-ask-store'
+import { AskChangeDialog, AskPanel } from './payment-ask'
+import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { usePathname, useRouter } from 'next/navigation'
 import { withFrom } from '@/lib/nav'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -43,6 +48,10 @@ export type PaymentsSeed = {
   splits: PaymentSplit[]
   /** (REG-664) Payments' folders — the presets ▾ lists each folder's splits under its name. */
   folders?: FolderNode[]
+  /** (UAT round 2026-11-01, rows 554 · 642) the quote's ask to change a locked schedule, as this member sees it */
+  ask?: PaymentAskView
+  /** (UAT row 414) the split the quote's template starts quotes on — where a rule's "under S$ X" hands the schedule back above its line */
+  fallbackSplitId?: string | null
 }
 
 type Field = 'name' | 'description' | 'pct' | 'amount' | 'word'   // (S44T — row 310) `word`: a fixed fee's own word in the % cell
@@ -68,12 +77,19 @@ const dollars = (minor: number) => (minor / 100).toFixed(2)
  * On Approval" — and the whole card opens the payment's own sheet (name · description · share and amount side by side · due · Remove ·
  * Done); the handle keeps the drag. The desktop's cells and inline boxes are untouched above 1024.
  */
-export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalMinor, today, onSaved, onRows, locked = false }: {
+export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDown, totalMinor, netMinor, today, onSaved, onRows, locked = false, grades = null }: {
+  /** (UAT round 2026-11-01, wave C — item 1) two grades offered: the names and the second grade's grand total — each stage reads its amount in both
+      (the shares are shared; each grade's total × its share) */
+  grades?: { names: [string, string]; total2Minor: number } | null
   seed: PaymentsSeed
   open: boolean
   onToggle: () => void
   onHandlePointerDown: (e: PointerEvent<HTMLButtonElement>) => void
   totalMinor: number
+  /** (UAT round 2026-11-01, row 414) the quote's total before GST — a rule measured "before GST" reads it (with GST: `totalMinor`) */
+  netMinor?: number
+  /** (UAT rows 554 · 642) the page's own view of the ask — the same object the bar under the tabs reads (the seed above is kept from the first load) */
+  askSeed?: PaymentAskView
   today: Date
   onSaved: (updatedAt: number) => void
   /** The schedule as shown — Write with AI (REG-420) reads it. */
@@ -98,6 +114,18 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
 
   const [rows, setRows] = useState<QuotePayment[]>(seed.rows)
   const rowsRef = useRef(rows); useEffect(() => { rowsRef.current = rows })
+  /* (UAT round 2026-11-01, rows 554 · 642) the quote's ask, shared with the bar under the tabs; a schedule an answer wrote comes in as a version */
+  const askState = usePaymentAsk(quoteId, askSeed ?? seed.ask)
+  const ask = askState.ask
+  const pendingAsk = ask?.status === 'pending' ? ask : null
+  const mineAsk = !!pendingAsk && !!askState.meId && pendingAsk.byId === askState.meId
+  const [rowsN, setRowsN] = useState(0)
+  if (askState.rows && askState.rows.n !== rowsN) { setRowsN(askState.rows.n); setRows(askState.rows.list) }   // render-phase adjust
+  const [askOpen, setAskOpen] = useState(false)
+  const [backOpen, setBackOpen] = useState(false)
+  const [askBusy, setAskBusy] = useState(false)
+  /* arriving from the bell, Needs your attention or the bar (`?section=payment`): the section opens on its own (it is folded by default) */
+  useEffect(() => { if (open) return; if (new URLSearchParams(window.location.search).get('section') === 'payment') onToggle() }, [])   // eslint-disable-line react-hooks/exhaustive-deps -- on arrival only
   useEffect(() => { onRows?.(rows) }, [rows, onRows])
   const [edit, setEdit] = useState<Edit | null>(null)
   const cancelled = useRef(false)
@@ -130,6 +158,9 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
     return r
   })
   const amounts = paymentAmounts(live, totalMinor)
+  const amounts2 = grades ? paymentAmounts(live, grades.total2Minor) : null   // (wave C — item 1)
+  const second = (i: number) => (grades && amounts2 ? <span className={styles.grade2} data-testid="payment-grade2">{grades.names[1]} {money2(amounts2[i] ?? 0)}</span> : null)
+  const first = (i: number) => `${grades ? `${grades.names[0]} ` : ''}${money2(amounts[i] ?? 0)}`
   const balance = scheduleBalance(live, totalMinor)
   const preset = presetOf(rows, splits)
   const custom = !findSplit(preset, splits)
@@ -153,6 +184,76 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
     previous.current = toRows(rowsRef.current)
     void run('apply the preset', () => replace(presetRows(key, anchors, splits)), { message: `Schedule set to ${presetLabel(key, splits).replace('Default: ', '')}`, actionLabel: 'Undo', onAction: () => restore('undo the preset') })
   }
+  /* (UAT round 2026-11-01, rows 554 · 642 — Urban Home's Q-B2 "they can only pick from options an admin sets") Locked: one of the studio's
+     schedules — made by an Owner or an Admin, or one of the seeded four — is a pick, kept on the server with what it replaced, so Undo works
+     whatever the lock says. */
+  const pickLocked = (key: string) => {
+    setMenu(null); setMoreSub(null)
+    if (key === preset) return
+    let changeId = ''
+    void run('apply the schedule', async () => { const r = await applyPaymentSplit(quoteId, key, 'pick'); if ('error' in r) return r; changeId = r.changeId; setRows(r.rows); onSaved(r.updatedAt); return r },
+      { message: `Schedule set to ${presetLabel(key, splits).replace('Default: ', '')}`, actionLabel: 'Undo', onAction: () => { void run('undo it', async () => { const u = await undoPaymentChange(changeId); if ('error' in u) return u; setRows(u.rows); onSaved(u.updatedAt); return u }) } })
+  }
+  /* (rows 554 · 642) the ask: sent, changed, withdrawn (Undo), approved (Undo), sent back — the bar under the tabs follows through the store */
+  const sendAsk = (asked: ChangeRow[], note: string) => {
+    setAskBusy(true)
+    void run('send the ask', async () => { const r = await askPaymentChange(quoteId, { rows: asked, note }); if ('error' in r) return r; setPaymentAsk(quoteId, { ask: r.ask }); setAskOpen(false); return r },
+      { message: mineAsk ? 'Your ask is updated — an Owner or an Admin answers it' : 'Asked — an Owner or an Admin approves it or sends it back' })
+      .finally(() => setAskBusy(false))
+  }
+  const withdrawAsk = () => {
+    const a = pendingAsk; if (!a) return
+    setAskBusy(true)
+    void run('withdraw the ask', async () => { const r = await withdrawPaymentAsk(a.id); if ('error' in r) return r; setPaymentAsk(quoteId, { ask: null }); return r },
+      { message: 'Ask withdrawn', actionLabel: 'Undo', onAction: () => { void run('put the ask back', async () => { const u = await restorePaymentAsk(a.id); if ('error' in u) return u; setPaymentAsk(quoteId, { ask: u.ask }); return u }) } })
+      .finally(() => setAskBusy(false))
+  }
+  const approveAsk = () => {
+    const a = pendingAsk; if (!a) return
+    setAskBusy(true)
+    void run('approve the change', async () => { const r = await approvePaymentAsk(a.id); if ('error' in r) return r; setRows(r.rows); onSaved(r.updatedAt); setPaymentAsk(quoteId, { ask: null }); return r },
+      { message: `Approved — the payment schedule is now ${splitWord(a.rows)}${a.by ? `, and ${a.by} hears it` : ''}`, actionLabel: 'Undo',
+        onAction: () => { void run('undo the approval', async () => { const u = await undoPaymentAskApproval(a.id); if ('error' in u) return u; setRows(u.rows); onSaved(u.updatedAt); setPaymentAsk(quoteId, { ask: u.ask }); return u }) } })
+      .finally(() => setAskBusy(false))
+  }
+  const sendBackAsk = (note: string) => {
+    const a = pendingAsk; if (!a) return
+    setAskBusy(true)
+    void run('send it back', async () => { const r = await sendBackPaymentAsk(a.id, { note }); if ('error' in r) return r; setPaymentAsk(quoteId, { ask: null }); setBackOpen(false); return r },
+      { message: `Sent back${a.by ? ` — ${a.by} reads your note on the quote` : ''}` })
+      .finally(() => setAskBusy(false))
+  }
+
+  /* ── (UAT round 2026-11-01, row 414 — Urban Home's "the alternate schedule for projects below $10,000") The studio's rules: the split the quote's
+     total wants (a template's "under S$ X", on its own basis, else the template's own). As the total crosses a line, a schedule that still IS the
+     split the old side wanted moves to the new side's — said with Undo, never silently; a schedule someone changed or picked by hand stays. ── */
+  const totals = { netMinor: netMinor ?? totalMinor, grossMinor: totalMinor }
+  const want = wantedSplit(splits, totals, seed.fallbackSplitId ?? null)
+  const hasRules = splits.some((x) => x.rule)
+  const wantRef = useRef<string | null>(null)
+  useEffect(() => {
+    const was = wantRef.current
+    wantRef.current = want?.id ?? null
+    if (!hasRules || !was || !want || was === want.id) return
+    const from = findSplit(was, splits)
+    if (!from || !followsSplit(rowsRef.current, from)) return
+    let changeId = ''
+    const words = want.rule ? `${want.name.replace('Default: ', '')} — the studio’s schedule for quotes ${ruleWords(want.rule)}` : from.rule ? `${want.name.replace('Default: ', '')} — the quote is ${ruleAboveWords(from.rule)} now` : want.name
+    void run('follow the studio’s rule', async () => { const r = await applyPaymentSplit(quoteId, want.id, 'rule'); if ('error' in r) return r; changeId = r.changeId; setRows(r.rows); onSaved(r.updatedAt); return r },
+      { message: `Payment schedule set to ${words}`, actionLabel: 'Undo', onAction: () => { void run('undo it', async () => { const u = await undoPaymentChange(changeId); if ('error' in u) return u; setRows(u.rows); onSaved(u.updatedAt); return u }) } })
+  }, [want?.id])   // eslint-disable-line react-hooks/exhaustive-deps -- a crossing is the wanted split changing; the rest is read as it stands
+  const ruleNow = splits.find((x) => x.rule && followsSplit(rows, x)) ?? null   // the schedule IS a rule's split
+  const followsWant = !!want && followsSplit(rows, want)
+  const mayUse = (x: PaymentSplit) => !locked || !!x.byStudio || !!x.rule
+  const useWant = () => { const w = want; if (!w) return; let changeId = ''
+    void run('apply the schedule', async () => { const r = await applyPaymentSplit(quoteId, w.id, 'rule'); if ('error' in r) return r; changeId = r.changeId; setRows(r.rows); onSaved(r.updatedAt); return r },
+      { message: `Schedule set to ${w.name.replace('Default: ', '')}`, actionLabel: 'Undo', onAction: () => { void run('undo it', async () => { const u = await undoPaymentChange(changeId); if ('error' in u) return u; setRows(u.rows); onSaved(u.updatedAt); return u }) } }) }
+  const ruleLine = !hasRules || !want ? null
+    : ruleNow && ruleNow.id === want.id ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`${ruleNow.name.replace('Default: ', '')} is the studio’s schedule for quotes ${ruleWords(ruleNow.rule!)}.`}</span></p>
+    : !followsWant && want.rule ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`The studio uses ${want.name.replace('Default: ', '')} for quotes ${ruleWords(want.rule)}.`}</span>{mayUse(want) ? <Button variant="secondary" appearance="text" onPress={useWant} data-testid="payment-rule-use">{`Use ${want.name.replace('Default: ', '')}`}</Button> : null}</p>
+    : !followsWant && ruleNow?.rule ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`${ruleNow.name.replace('Default: ', '')} is the studio’s schedule for quotes ${ruleWords(ruleNow.rule)} — this quote is ${ruleAboveWords(ruleNow.rule)}.`}</span>{mayUse(want) ? <Button variant="secondary" appearance="text" onPress={useWant} data-testid="payment-rule-use">{`Use ${want.name.replace('Default: ', '')}`}</Button> : null}</p>
+    : null
+
   /* (REG-538) Save this split as a template: the rows as they stand, named, into the Payments library — and straight into this menu. */
   const doSaveSplit = () => {
     const name = (saveSplit ?? '').trim()
@@ -272,14 +373,24 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
   const splitFolders = seed.folders ?? []
   const folderOfSplit = (p: PaymentSplit) => (p.folderId && splitFolders.some((f) => f.id === p.folderId) ? p.folderId : null)
   /* (REG-728) "current" is the row's meta — the status list's mark — so the row takes no Selected fill. */
+  /* (UAT round 2026-11-01, rows 554 · 642) locked, a schedule an Owner or an Admin didn't make reads — and says why — but isn't picked */
   const splitRow = (p: PaymentSplit) => (
-    <DropdownItem key={p.id} role="menuitemradio" checked={p.id === preset} selected={false} onSelect={() => applyPreset(p.id)} meta={p.id === preset ? 'current' : undefined}>
+    <DropdownItem key={p.id} role="menuitemradio" checked={p.id === preset} selected={false} onSelect={() => (locked ? pickLocked(p.id) : applyPreset(p.id))} meta={p.id === preset ? 'current' : undefined}
+                  disabled={locked && !p.byStudio && p.id !== preset} help={locked && !p.byStudio ? `Made by ${p.madeBy ?? 'a member'} — only an Owner’s or an Admin’s schedules while it’s locked` : undefined}>
       {p.name}
+    </DropdownItem>
+  )
+  const otherAsk = !!pendingAsk && !mineAsk
+  const askRow = (
+    <DropdownItem testId="payment-ask-open" disabled={otherAsk} help={otherAsk ? `${pendingAsk!.by ?? 'A designer'}’s ask is waiting — an Owner or an Admin answers it first` : 'An Owner or an Admin approves it or sends it back'}
+                  onSelect={() => { setMenu(null); setMoreSub(null); setAskOpen(true) }}>
+      <span className={styles.menuIcon}><Icon name="edit" size={20} /></span>{mineAsk ? 'Change your ask…' : 'Ask to change the schedule…'}
     </DropdownItem>
   )
   const splitGroups = splitFolders.map((f) => ({ f, list: splits.filter((p) => folderOfSplit(p) === f.id) })).filter((g) => g.list.length)
   const presetRowsUi = (
     <>
+      {locked ? <DropdownLabel>Locked — an Owner or an Admin changes it</DropdownLabel> : null}
       {splits.filter((p) => !folderOfSplit(p)).map(splitRow)}
       {/* (REG-728) Each folder under the house group title (the group names itself; the title is read once). */}
       {splitGroups.map(({ f, list }) => (
@@ -295,15 +406,17 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
       ) : null}
       <DropdownDivider />
       {/* (REG-538) The library behind the menu: save what this quote settled on, or manage the templates. */}
-      {custom ? <DropdownItem disabled={fee > 0} help={fee > 0 ? 'A template holds shares only — the fixed fee stays on this quote' : undefined} onSelect={() => { setMenu(null); setMoreSub(null); setSaveSplit('') }}><span className={styles.menuIcon}><Icon name="library_add" size={20} /></span>Save this split as a template</DropdownItem> : null}
+      {locked ? askRow : null}
+      {custom && !locked ? <DropdownItem disabled={fee > 0} help={fee > 0 ? 'A template holds shares only — the fixed fee stays on this quote' : undefined} onSelect={() => { setMenu(null); setMoreSub(null); setSaveSplit('') }}><span className={styles.menuIcon}><Icon name="library_add" size={20} /></span>Save this split as a template</DropdownItem> : null}
       <DropdownItem onSelect={() => { setMenu(null); setMoreSub(null); router.push(withFrom('/company/templates/payments', pathname)) }}><span className={styles.menuIcon}><Icon name="style" size={20} /></span>Manage payment schedules</DropdownItem>
     </>
   )
-  const toolbar = locked ? (
-    /* (REG-589) Locked: the split's name as a chip, no menu — the owner set it. */
-    <div className={styles.tools}><MetaChip>Set by the studio · {presetLabel(preset, splits).replace('Default: ', '')}</MetaChip></div>
-  ) : phone ? (
+  /* (UAT round 2026-11-01, rows 554 · 642 — reverses REG-589's chip-only lock) Locked, the toolbar still offers the studio's schedules and the
+     ask; a waiting ask says so beside it, folded or open. */
+  const askChip = pendingAsk ? <MetaChip>Change asked</MetaChip> : null
+  const toolbar = phone ? (
     <div className={styles.tools}>
+      {askChip}
       <span ref={moreRef} className={styles.anchor}>
         <Tooltip label="More options" disabled={menu === 'more'}>
           <IconButton icon="more_vert" label="More options for Payment Schedule" aria-haspopup="menu" aria-expanded={menu === 'more'} onClick={() => { setMoreSub(null); setMenu((m) => (m === 'more' ? null : 'more')) }} />
@@ -319,7 +432,7 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
               <>
                 <DropdownItem submenu onSelect={() => setMoreSub('preset')}>Preset: {presetLabel(preset, splits).replace('Default: ', '')}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
                 <DropdownDivider />
-                <DropdownItem onSelect={() => { setMenu(null); addRow() }}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>Add a payment</DropdownItem>
+                {locked ? askRow : <DropdownItem onSelect={() => { setMenu(null); addRow() }}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>Add a payment</DropdownItem>}
               </>
             )}
           </div>
@@ -328,14 +441,15 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
     </div>
   ) : (
     <div className={styles.tools}>
+      {askChip}
       <span ref={presetRef} className={styles.anchor}>
-        <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'preset'}
+        <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'preset'} iconStart={locked ? <Icon name="lock" size={20} /> : undefined} data-testid="payment-preset"
                 iconEnd={<span className={styles.chev} data-open={menu === 'preset' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
                 onPress={() => setMenu((m) => (m === 'preset' ? null : 'preset'))}>
           {presetLabel(preset, splits)}
         </Button>
         {/* (REG-728) a list with a current mark: 240, as the kebab's level that shows the same rows */}
-        <PortalMenu open={menu === 'preset'} anchor={presetRef} onClose={() => setMenu(null)} role="menu" width={MENU_WIDTH.wide} align="right">
+        <PortalMenu open={menu === 'preset'} anchor={presetRef} onClose={() => setMenu(null)} role="menu" width={locked ? MENU_WIDTH.detail : MENU_WIDTH.wide} align="right">   {/* (UAT rows 554 · 642) locked, its rows carry their reasons — the house's menu with second lines */}
           {presetRowsUi}
         </PortalMenu>
       </span>
@@ -358,7 +472,14 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
         <TextField label="Template name" required value={saveSplit ?? ''} onChange={setSaveSplit} autoFocus helper={`${splitWord(live)} — saved under Company › Templates › Payment schedules and offered on every quote.`}
                    onKeyDown={(e) => { if (e.key === 'Enter' && (saveSplit ?? '').trim()) { e.preventDefault(); doSaveSplit() } }} />
       </Dialog>
+      {/* (UAT round 2026-11-01, rows 554 · 642) the ask: sent from the dialog, answered with a note when sent back */}
+      <AskChangeDialog open={askOpen} start={mineAsk && pendingAsk ? pendingAsk.rows : changeRowsOf(rows)} editing={mineAsk} totalMinor={totalMinor} busy={askBusy} onClose={() => setAskOpen(false)} onSend={sendAsk} />
+      <NoteDialog open={backOpen} title="Send back" label="Why — they read it on the quote" help={`${pendingAsk?.by ?? 'Whoever asked'} hears it; the schedule stays as it is.`} action="Send back"
+                  busy={askBusy} required maxLength={300} onClose={() => setBackOpen(false)} onSubmit={sendBackAsk} />
       <div className={styles.body}>
+          {pendingAsk ? <AskPanel ask={pendingAsk} canAnswer={askState.canAnswer} mine={mineAsk} totalMinor={totalMinor} now={today.getTime()} busy={askBusy}
+                                  onApprove={approveAsk} onSendBack={() => setBackOpen(true)} onWithdraw={withdrawAsk} onChange={() => setAskOpen(true)} /> : null}
+          {ruleLine}
           <div ref={payFrame} className={styles.table} role="table" aria-label="Payment schedule" data-cols={PAY_TABLE} data-overflow={payOverflowing || undefined}
                style={{ ...(tracks ? { '--pay-tracks': tracks } : {}), '--pay-min': `${payFloor}px` } as React.CSSProperties}
                onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
@@ -380,14 +501,14 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
                         <div className={styles.cardBtn} data-locked="" data-testid="payment-card">
                           <span className={styles.cardName}>{row.name}</span>
                           <span className={styles.cardDesc}>{row.description ?? ''}</span>
-                          <span className={styles.cardAmount}>{money2(amounts[i] ?? 0)}</span>
+                          <span className={styles.cardAmount}>{first(i)}{second(i)}</span>
                           <span className={styles.cardShare}>{isFee(row, i) ? (row.fixedLabel ?? 'Fixed fee') : fmtPct(live[i]!.pct)} · {dueLabel(row)}</span>
                         </div>
                       ) : (
                         <button type="button" className={styles.cardBtn} data-testid="payment-card" aria-haspopup="dialog" aria-expanded={sheetOpen && sheetRow?.id === row.id} onClick={() => openSheet(row)}>
                           <span className={styles.cardName}>{row.name}</span>
                           <span className={styles.cardDesc} data-empty={row.description ? undefined : ''}>{row.description ?? 'Add a description'}</span>
-                          <span className={styles.cardAmount}>{money2(amounts[i] ?? 0)}</span>
+                          <span className={styles.cardAmount}>{first(i)}{second(i)}</span>
                           <span className={styles.cardShare}>{isFee(row, i) ? (row.fixedLabel ?? 'Fixed fee') : fmtPct(live[i]!.pct)} · {dueLabel(row)}</span>
                         </button>
                       )}
@@ -414,7 +535,7 @@ export function PaymentsCard({ seed, open, onToggle, onHandlePointerDown, totalM
                       : <button type="button" className={styles.cellBtn} disabled={locked} onClick={() => startEdit(row, 'pct', i)}>{fmtPct(live[i]!.pct)}</button>}
                   </div>
                   <div role="cell" className={`${styles.cell} ${styles.cAmount}`} data-editing={editing(row.id, 'amount') || undefined}>
-                    {editing(row.id, 'amount') ? editBox(row, 'amount', i, true) : <button type="button" className={styles.cellBtn} disabled={locked} onClick={() => startEdit(row, 'amount', i)}>{money2(amounts[i] ?? 0)}</button>}
+                    {editing(row.id, 'amount') ? editBox(row, 'amount', i, true) : <button type="button" className={styles.cellBtn} disabled={locked} onClick={() => startEdit(row, 'amount', i)}>{first(i)}{second(i)}</button>}
                   </div>
                   <div role="cell" className={`${styles.cell} ${styles.cDue}`}>
                     <button type="button" className={styles.cellBtn} aria-haspopup="dialog" aria-expanded={dueFor === row.id} disabled={locked}

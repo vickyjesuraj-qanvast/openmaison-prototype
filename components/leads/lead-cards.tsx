@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type MouseEvent } from 'react'
 import { Tag } from '@/components/ds'
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -11,6 +11,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { isOverdue, phoneDisplay, phoneLocal } from '@/lib/format'
 import { agoWords, budgetCard } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
+import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UAT round 2026-11-02 — row 458) hold to select, the Quotes / Tasks cards' way
 import styles from './lead-cards.module.css'
 
 export type LeadCardsProps = {
@@ -27,6 +28,11 @@ export type LeadCardsProps = {
   onStageClick: (row: LeadRow, anchor: HTMLElement) => void
   onTaskClick: (row: LeadRow, anchor: HTMLElement) => void
   onAssignClick: (row: LeadRow, anchor: HTMLElement) => void
+  /** (UAT round 2026-11-02 — row 458) The listing's selection on a phone: a hold selects a card (no checkbox to aim at — the Quotes and Tasks
+   *  cards' way, C-03), and once anything is selected a tap toggles; the bulk bar (Assign · Put on hold · Mark as lost · Export · Delete) acts on
+   *  them. Absent: no selection. */
+  selected?: Set<string>
+  onToggleSelect?: (row: LeadRow) => void
 }
 
 /**
@@ -59,99 +65,119 @@ function StagePill({ row, open, onStageClick }: { row: LeadRow; open: boolean; o
   return <ScopePill ref={pill} label={row.stage} open={open} onClick={() => { if (pill.current) onStageClick(row, pill.current) }} />
 }
 
-export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick }: LeadCardsProps) {
+export function LeadCards({ rows, now, query, openStageId, unseenIds, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, onToggleSelect }: LeadCardsProps) {
+  const selecting = !!selected && selected.size > 0
   return (
     <div className={styles.list}>
-      {rows.map((row) => {
-        const first = row.tasks[0]
-        const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (A-28) a parked lead's follow-ups wait
-        const extra = row.tasks.length - 1
-        const unseen = !!unseenIds?.has(row.id)
-        const wa = waHref(row.phone)
-        const lines = cardLines(row, now)
-        return (
-          <article key={row.id} className={styles.card} data-unseen={unseen || undefined} data-lead-card={row.id}
-                   onPointerDownCapture={unseen ? () => onSeen?.(row) : undefined}>
-            {unseen ? <span className={styles.band} aria-hidden /> : null}
-            {/* (REG-344, 1082:25586 "CellDataGroup") The name row and the info line are ONE block 4px apart, not two
-                children of the card's 12px rhythm — the mock's 48-tall group above the task row. */}
-            <div className={styles.identity}>
-            <button type="button" className={styles.head} onClick={() => onOpen(row)}>
-              <span className={styles.nameRow}>
-                <span className={styles.name}>{highlightMatch(row.name, query)}</span>
-                {/* (the restore 2026-10-31 — R-33) the tag beside the name again (A-01), in today's word for a lead nobody opened (the calm build's "Not opened") */}
-                {unseen ? <Tag color="blue" appearance="outlined">Not opened</Tag> : null}
-              </span>
-              <span className={styles.meta}>
-                {/* The mock's "1d ago": the lead's age — (the calm UI build — 2-35, W-067) named and in words, "Added 2 days ago", as the kanban's Updated */}
-                <span>Added {agoWords(row.createdAt, now)}</span>
-                <Icon name="keyboard_arrow_right" size={20} weight={300} />
-              </span>
-            </button>
-            <p className={styles.info}>
-              {/* (UX audit L11) On a phone the number calls: the house's copy / WhatsApp live on the lead's page, a card's number dials. */}
-              <span className={styles.telWrap}>
-                <a className={styles.tel} href={`tel:${phoneDisplay(row.phone).replace(/\s/g, '')}`} aria-label={`Call ${row.name}, ${phoneLocal(row.phone)}`}>{highlightPhone(phoneLocal(row.phone), query)}</a>
-                {/* (A-05) WhatsApp beside the number — the identity block's glyph (858:24788), its own 44 box, wa.me on the press */}
-                {wa ? (
-                  <a className={styles.wa} href={wa} target="_blank" rel="noopener" aria-label={`WhatsApp ${row.name}`} data-testid="card-whatsapp">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/figma-assets/whatsapp-grey.svg" width={16} height={16} alt="" />
-                  </a>
-                ) : null}
-              </span>
-              <span className={styles.dot} aria-hidden>·</span>
-              <span>{budgetCard(row.budgetMinor)}</span>   {/* (UX audit L8) no budget known reads "--", never S$0 */}
-              <span className={styles.dot} aria-hidden>·</span>
-              <span>{highlightMatch(row.source, query)}</span>
-            </p>
-            </div>
-            {/* (A-03 · A-28) who to call now: Last · Next, or why and when a Lost lead was lost */}
-            <dl className={styles.lines} data-testid="card-lines">
-              {lines.map((l) => (
-                <div key={l.label} className={styles.line} data-late={l.late || undefined} data-line={l.label.toLowerCase()}>
-                  <dt className={styles.lineLabel}>{l.label}</dt>
-                  <dd className={styles.lineText}>{l.text}{l.late ? <span className="visually-hidden"> — late</span> : null}</dd>
-                </div>
-              ))}
-            </dl>
-            {first ? (
-              <button type="button" className={styles.taskBox} onClick={(e) => onTaskClick(row, e.currentTarget)}>
-                <span className={styles.taskText}>{highlightMatch(first.title, query)}</span>
-                {overdue ? <Tag color="red" appearance="outlined">Overdue</Tag> : null}
-                {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
-              </button>
-            ) : (
-              <button type="button" className={styles.link} aria-label={`Add a task for ${row.name}`}
-                      onClick={(e) => onTaskClick(row, e.currentTarget)}>
-                <Icon name="add" size={20} />
-                Add task
-              </button>
-            )}
-            <hr className={styles.rule} />
-            <div className={styles.foot}>
-              <StagePill row={row} open={row.id === openStageId} onStageClick={onStageClick} />
-              <div className={styles.members}>
-                {row.assignees.length === 0 ? (
-                  <button type="button" className={styles.link} onClick={(e) => onAssignClick(row, e.currentTarget)}>
-                    <Icon name="person_add" size={20} />
-                    Assign
-                  </button>
-                ) : (
-                  <>
-                    {row.assignees.slice(0, 2).map((m) => (
-                      <Avatar key={m.id} name={m.name} color={m.color} size={24} />
-                    ))}
-                    {row.assignees.length > 2 ? <span className={styles.plusBox}>+{row.assignees.length - 2}</span> : null}
-                    <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24}
-                                onClick={(e) => onAssignClick(row, e.currentTarget)} />   {/* (the calm UI build — 2-06) the grey person-plus */}
-                  </>
-                )}
-              </div>
-            </div>
-          </article>
-        )
-      })}
+      {rows.map((row) => (
+        <LeadCard key={row.id} row={row} now={now} query={query} stageOpen={row.id === openStageId} unseen={!!unseenIds?.has(row.id)} onSeen={onSeen}
+                  onOpen={onOpen} onStageClick={onStageClick} onTaskClick={onTaskClick} onAssignClick={onAssignClick}
+                  selected={!!selected?.has(row.id)} selecting={selecting} onToggleSelect={onToggleSelect} />
+      ))}
     </div>
+  )
+}
+
+function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageClick, onTaskClick, onAssignClick, selected, selecting, onToggleSelect }: {
+  row: LeadRow; now: number; query: string; stageOpen: boolean; unseen: boolean; onSeen?: (row: LeadRow) => void
+  onOpen: (row: LeadRow) => void; onStageClick: (row: LeadRow, anchor: HTMLElement) => void; onTaskClick: (row: LeadRow, anchor: HTMLElement) => void
+  onAssignClick: (row: LeadRow, anchor: HTMLElement) => void; selected: boolean; selecting: boolean; onToggleSelect?: (row: LeadRow) => void
+}) {
+  const first = row.tasks[0]
+  const overdue = !parked(row) && row.tasks.some((t) => isOverdue(t.dueAt, now))   // (A-28) a parked lead's follow-ups wait
+  const extra = row.tasks.length - 1
+  const wa = waHref(row.phone)
+  const lines = cardLines(row, now)
+  /* (UAT round 2026-11-02 — row 458) a hold selects; the click a hold ends with is the hold's own, wherever the finger was, and while anything
+     is selected a tap on the card — its name, its number, its pill — toggles it instead of acting (the Tasks card's way, L4) */
+  const hold = useLongPress(() => onToggleSelect?.(row), { enabled: !!onToggleSelect })
+  const capture = (e: MouseEvent<HTMLElement>) => {
+    const held = hold.swallowClick()
+    if (!held && !(selecting && onToggleSelect)) return
+    e.stopPropagation(); e.preventDefault()
+    if (!held) onToggleSelect?.(row)
+  }
+  return (
+    <article className={styles.card} data-unseen={unseen || undefined} data-lead-card={row.id} data-selected={selected || undefined}
+             onPointerDownCapture={unseen ? () => onSeen?.(row) : undefined}
+             {...(onToggleSelect ? { ...hold.handlers, onClickCapture: capture, onContextMenu: (e: MouseEvent<HTMLElement>) => e.preventDefault() } : {})}>
+      {unseen ? <span className={styles.band} aria-hidden /> : null}
+      {/* (REG-344, 1082:25586 "CellDataGroup") The name row and the info line are ONE block 4px apart, not two
+          children of the card's 12px rhythm — the mock's 48-tall group above the task row. */}
+      <div className={styles.identity}>
+      <button type="button" className={styles.head} onClick={() => onOpen(row)}>
+        <span className={styles.nameRow}>
+          <span className={styles.name}>{highlightMatch(row.name, query)}</span>
+          {/* (the restore 2026-10-31 — R-33) the tag beside the name again (A-01), in today's word for a lead nobody opened (the calm build's "Not opened") */}
+          {unseen ? <Tag color="blue" appearance="outlined">Not opened</Tag> : null}
+        </span>
+        <span className={styles.meta}>
+          {/* The mock's "1d ago": the lead's age — (the calm UI build — 2-35, W-067) named and in words, "Added 2 days ago", as the kanban's Updated */}
+          <span>Added {agoWords(row.createdAt, now)}</span>
+          <Icon name="keyboard_arrow_right" size={20} weight={300} />
+        </span>
+      </button>
+      <p className={styles.info}>
+        {/* (UX audit L11) On a phone the number calls: the house's copy / WhatsApp live on the lead's page, a card's number dials. */}
+        <span className={styles.telWrap}>
+          <a className={styles.tel} href={`tel:${phoneDisplay(row.phone).replace(/\s/g, '')}`} aria-label={`Call ${row.name}, ${phoneLocal(row.phone)}`}>{highlightPhone(phoneLocal(row.phone), query)}</a>
+          {/* (A-05) WhatsApp beside the number — the identity block's glyph (858:24788), its own 44 box, wa.me on the press */}
+          {wa ? (
+            <a className={styles.wa} href={wa} target="_blank" rel="noopener" aria-label={`WhatsApp ${row.name}`} data-testid="card-whatsapp">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/figma-assets/whatsapp-grey.svg" width={16} height={16} alt="" />
+            </a>
+          ) : null}
+        </span>
+        <span className={styles.dot} aria-hidden>·</span>
+        <span>{budgetCard(row.budgetMinor)}</span>   {/* (UX audit L8) no budget known reads "--", never S$0 */}
+        <span className={styles.dot} aria-hidden>·</span>
+        <span>{highlightMatch(row.source, query)}</span>
+      </p>
+      </div>
+      {/* (A-03 · A-28) who to call now: Last · Next, or why and when a Lost lead was lost */}
+      <dl className={styles.lines} data-testid="card-lines">
+        {lines.map((l) => (
+          <div key={l.label} className={styles.line} data-late={l.late || undefined} data-line={l.label.toLowerCase()}>
+            <dt className={styles.lineLabel}>{l.label}</dt>
+            <dd className={styles.lineText}>{l.text}{l.late ? <span className="visually-hidden"> — late</span> : null}</dd>
+          </div>
+        ))}
+      </dl>
+      {first ? (
+        <button type="button" className={styles.taskBox} onClick={(e) => onTaskClick(row, e.currentTarget)}>
+          <span className={styles.taskText}>{highlightMatch(first.title, query)}</span>
+          {overdue ? <Tag color="red" appearance="outlined">Overdue</Tag> : null}
+          {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
+        </button>
+      ) : (
+        <button type="button" className={styles.link} aria-label={`Add a task for ${row.name}`}
+                onClick={(e) => onTaskClick(row, e.currentTarget)}>
+          <Icon name="add" size={20} />
+          Add task
+        </button>
+      )}
+      <hr className={styles.rule} />
+      <div className={styles.foot}>
+        <StagePill row={row} open={stageOpen} onStageClick={onStageClick} />
+        <div className={styles.members}>
+          {row.assignees.length === 0 ? (
+            <button type="button" className={styles.link} onClick={(e) => onAssignClick(row, e.currentTarget)}>
+              <Icon name="person_add" size={20} />
+              Assign
+            </button>
+          ) : (
+            <>
+              {row.assignees.slice(0, 2).map((m) => (
+                <Avatar key={m.id} name={m.name} color={m.color} size={24} />
+              ))}
+              {row.assignees.length > 2 ? <span className={styles.plusBox}>+{row.assignees.length - 2}</span> : null}
+              <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24}
+                          onClick={(e) => onAssignClick(row, e.currentTarget)} />   {/* (the calm UI build — 2-06) the grey person-plus */}
+            </>
+          )}
+        </div>
+      </div>
+    </article>
   )
 }

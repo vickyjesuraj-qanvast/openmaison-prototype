@@ -180,8 +180,7 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
       console.log('5 · Order from the quote and Add from the quote order the waste on top')
       await go(p, `/projects/${BEN}/money`)
       await p.getByTestId('money-new').click(); await settle(p, 400)
-      await p.getByRole('menuitem', { name: /^Purchase order/ }).click(); await settle(p, 400)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-      await p.getByRole('menuitem', { name: /^Order from the quote/ }).click(); await settle(p, 1200)
+      await p.getByRole('menuitem', { name: /^Order from the quote/ }).click(); await settle(p, 1200)   /* (the restore 2026-10-31, a deliberate change) New ▾ is flat again: "Order from the quote" is a row of its own at its top level — no Purchase order › first */
       const od = p.getByRole('dialog', { name: 'Order from the quote' })
       const line = od.getByTestId('order-line').filter({ hasText: 'Vinyl flooring' })
       ok(/1,037 sqft · 987 on the quote \+5% waste/.test(await line.innerText()), `the vinyl line orders 1,037 sqft: 987 on the quote +5% waste, rounded up (${(await line.innerText()).replace(/\s+/g, ' ')})`)
@@ -305,11 +304,14 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
         const pc = await phoneCtx(w, h)
         const q = await page(pc, `phone-${w}`)
         if (Q) {
-          await go(q, `/quotes/${Q}`)
-          const link = q.getByTestId('match-link')
-          ok(await link.count() >= 1, `${w}: the Items cards offer Match lines too`)
+          /* (Quotes on the move 2026-10-22, a deliberate change — REG-K2.4 · K2.7) a phone opens a quote as its Quote screen and its Items as cards
+             at ?edit=items; the typed Add Item row and its links are not under the cards — "Match n items to the Price book" is a row of the Items ⋮ */
+          await go(q, `/quotes/${Q}?edit=items`)
+          await q.getByTestId('items-more').first().click(); await settle(q, 500)
+          const link = q.getByRole('menuitem', { name: /^Match \d+ items? to the Price book/ })
+          ok(await link.count() >= 1, `${w}: the Items cards offer Match lines too — in the Items ⋮`)   /* (Quotes on the move 2026-10-22, a deliberate change) */
           if (await link.count()) {
-            await link.first().scrollIntoViewIfNeeded(); await link.first().click(); await settle(q, 900)
+            await link.first().click(); await settle(q, 900)
             const dlg = q.getByRole('dialog', { name: 'Match lines to the Price book' })
             ok(await dlg.isVisible() && await inside(q, dlg, w) && await sideways(q) <= 0, `${w}: the review is a sheet inside the screen`)
             if (w === 390) await shot(q, '08-match-review-390')
@@ -326,8 +328,7 @@ const TABLES = ['quotes', 'quote_items', 'quote_payments', 'quote_versions', 'qu
         await q.keyboard.press('Escape'); await settle(q, 400)
         await go(q, `/projects/${BEN}/money`)
         await q.getByTestId('money-new').click(); await settle(q, 500)
-        await q.getByRole('menuitem', { name: /^Purchase order/ }).click(); await settle(q, 400)   /* (the calm UI build 2026-10-27, a deliberate change) New ▾ is five kinds; a kind made more than one way opens its ways in place (3-26) */
-        await q.getByRole('menuitem', { name: /^Order from the quote/ }).click(); await settle(q, 1400)
+        await q.getByRole('menuitem', { name: /^Order from the quote/ }).click(); await settle(q, 1400)   /* (the restore 2026-10-31, a deliberate change) New ▾ is flat again: "Order from the quote" is a row of its own at its top level — no Purchase order › first */
         const od = q.getByRole('dialog', { name: 'Order from the quote' })
         const vl = od.getByTestId('order-line').filter({ hasText: 'Vinyl flooring' })
         await vl.scrollIntoViewIfNeeded(); await settle(q, 600)   // the list's sticky heads settle before the shot

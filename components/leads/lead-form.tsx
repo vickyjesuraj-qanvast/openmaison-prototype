@@ -15,7 +15,9 @@ import { displayCustomValue, validateCustomValue, type CustomFieldDef, type Cust
 import { DateField } from '@/components/om/date-field'
 import { PortalMenu } from '@/components/om/portal-menu'
 import menuStyles from '@/components/leads/menus.module.css'
-import { SOURCES, PROPERTY_TYPES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType } from '@/lib/leads/enums'
+import { SOURCES, DISTRICTS, STYLE_OPTIONS, KEY_COLLECTION_OPTIONS, CONDITION_OPTIONS, isCommercialType } from '@/lib/leads/enums'
+import { livePropertyTypes } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655) the studio's own property types
+import { usePropertyTypes } from '@/components/leads/property-types-context'
 import { bottomSheet, modalPanel, overlayFade, ease, duration } from '@/lib/motion'
 import { usePhoneLayout } from '@/components/leads/log/use-move-layout'
 import { MSG, hasErrors } from '@/lib/forms'
@@ -32,6 +34,9 @@ import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { IconButton } from '@/components/om/icon-button'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
+import { usePlatform } from '@/components/om/keys'
+import { keysPlain } from '@/lib/keys/spec'
+import { pastedPicture } from '@/lib/pictures/read'
 
 /* The three option lists live in lib/leads/enums.ts since the parity round (REG-607): only 'Contemporary' / 'Collected' / 'New'
    are mock-visible; the rest came from the testers (REG-549) and from 1.0's Singapore lists. */
@@ -139,10 +144,11 @@ export function PhoneField({ value, onChange, error, inputRef, label = 'Mobile n
 
 /* Area field: "digits | divider | unit select" per 780:82374 — a TextField with the unit switch as trailing. */
 function AreaField({
-  value, unit, onChange, onUnitChange,
-}: { value: string; unit: string; onChange: (v: string) => void; onUnitChange: (u: string) => void }) {
+  value, unit, onChange, onUnitChange, rooms = 0,
+}: { value: string; unit: string; onChange: (v: string) => void; onUnitChange: (u: string) => void; /** (UAT round 2026-11-01, wave B — item 2, his answer b) the home's rooms: the figure is their floor total, read-only here */ rooms?: number }) {
   const [unitOpen, setUnitOpen] = useState(false)
   const box = useRef<HTMLDivElement | null>(null)
+  if (rooms > 0) return <TextField label="Area size (sq ft)" value={value} disabled helper={`The floor total of the home’s ${rooms} ${rooms === 1 ? 'room' : 'rooms'} — changed in a quote’s Home & areas`} />   // (invented copy)
   return (
     <>
       <TextField
@@ -321,18 +327,21 @@ export function LeadFormModal({
 
   const set = <K extends keyof LeadFormData>(k: K) => (v: LeadFormData[K]) =>
     setData((d) => ({ ...d, [k]: v }))
-  const commercial = isCommercialType(data.propertyType)   // (pending modules S05 — testers' L-3)
+  /* (UAT round 2026-11-02, row 655) the studio's property types: the select offers its live ones (the lead's own kept), and a type the studio
+     calls commercial work asks for the company and UEN — whatever its name */
+  const propertyTypes = usePropertyTypes()
+  const commercial = isCommercialType(data.propertyType, propertyTypes)   // (pending modules S05 — testers' L-3)
 
   // Errors are shown only after the first submit attempt, then re-computed live so each clears as it is fixed.
   // Past New, the lead must keep an owner — the same gate the Assign popover applies (REG-130).
   const requireAssignee = !!form && form.mode === 'edit' && form.lead.stage !== 'New'
-  const errors: LeadFormErrors = submitted ? validateLeadForm(data, requireAssignee) : {}
+  const errors: LeadFormErrors = submitted ? validateLeadForm(data, requireAssignee, propertyTypes) : {}
   /* (parity P-09) the project's name is required, as Rename's was; its type always holds one of the three */
   const projectNameError = submitted && project && !proj.name.trim() ? MSG.required : undefined
 
   const submit = async () => {
     if (!form || submittingRef.current) return
-    const errs = validateLeadForm(data, requireAssignee)
+    const errs = validateLeadForm(data, requireAssignee, propertyTypes)
     setSubmitted(true)
     /* (REG-612) A required custom field is a field like any other: the section opens on it and the save waits. */
     if (customFields.some((f) => validateCustomValue(f, custom[f.id]))) { setExpanded(true); if (touchEdit && !hasErrors(errs)) setSection('custom'); if (!hasErrors(errs)) return }
@@ -377,11 +386,11 @@ export function LeadFormModal({
      empty (1.0's rule; what was typed is kept and said so), the file is attached (its bytes upload with the lead), Additional info opens when a
      filled field lives there, and the line under the link says what filled and what wasn't found. Nothing read: the dialog stays open and
      says why under the drop zone — no field changes, nothing is attached. */
-  const fillCtx = () => ({ sources, ownEmails: team.map((m) => m.email ?? '').filter(Boolean), ownPhones: team.map((m) => phoneDigits(m.phone ?? '')).filter(Boolean) })
+  const fillCtx = () => ({ sources, ownEmails: team.map((m) => m.email ?? '').filter(Boolean), ownPhones: team.map((m) => phoneDigits(m.phone ?? '')).filter(Boolean), types: propertyTypes })   // (row 655) the studio's own types
   const fillFromDocument = async (file?: File) => {
     if (!file || fillBusy) return
     setFillBusy(file.name); setFillError(null)
-    const r = await readLeadDocument(file, fillCtx())
+    const r = await readLeadDocument(file, { ...fillCtx(), memberNames: team.map((m) => m.name) })   // (UAT 2026-11-02, row 607) a picture too
     setFillBusy(null)
     if (!r.ok) { setFillError(unreadWords(r, file.name)); return }
     applyFill(r, file.name, file)
@@ -429,15 +438,28 @@ export function LeadFormModal({
       filled.length ? `Filled from ${from}: ${fieldList(filled)}.` : `Read ${from} — nothing new to fill.`,
       kept.length ? `Kept what you typed for ${fieldList(kept)}.` : null,
       missing.length ? `Not found: ${fieldList(missing)}.` : null,
+      r.fromPicture && filled.length ? 'It was read from the picture — check it.' : null,   // (UAT 2026-11-02, row 607 — invented copy) a picture's words can be misread
     ].filter(Boolean).join(' '))
   }
+  /* (UAT round 2026-11-02 — Urban Home's row 607, 1.0's "⌘V paste … from anywhere in the drawer") a screenshot pasted while a new lead is being
+     added is read as Fill from a document reads one — the dialog opens to say it reads, and what it couldn't */
+  const platform = usePlatform()
+  const finger = useMediaQuery('(hover: none)')
+  const pasteHint = finger ? '' : ` Or paste a screenshot with ${keysPlain('mod+v', platform)}.`
+  const pasteFill = useRef<((f: File) => void) | null>(null)
+  useEffect(() => { pasteFill.current = open && form?.mode === 'create' && !trial ? (f) => { setFillError(null); setFillOpen(true); void fillFromDocument(f) } : null })
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => { const run = pasteFill.current; const f = run ? pastedPicture(e) : null; if (!run || !f) return; e.preventDefault(); run(f) }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
   const dialogs = (
     <>
       <Dialog open={fillOpen} onClose={() => setFillOpen(false)} title="Fill from a document" width={400} size="compact" nested portal
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => setFillOpen(false)}>Cancel</Button>
                        <Button onPress={() => docInput.current?.click()} isDisabled={!!fillBusy}>{fillBusy ? 'Reading…' : 'Upload'}</Button></>}>
         <Dropzone title={fillBusy ? <>Reading <b>{fillBusy}</b>…</> : <>Drop in the document or <b>browse</b></>}
-                  helper="An enquiry as a PDF, a spreadsheet or a text file — the client’s details it names fill the empty fields, and the file is attached to the lead."
+                  helper={`An enquiry as a PDF, a spreadsheet, a text file or a screenshot — the client’s details it names fill the empty fields, and the file is attached to the lead.${pasteHint}`}
                   onBrowse={() => { if (!fillBusy) docInput.current?.click() }} onPick={(f) => { void fillFromDocument(f) }} label="Choose the document" />
         {fillError ? <span className={styles.fillError} role="alert" data-testid="fill-document-error">{fillError}</span> : null}
       </Dialog>
@@ -477,7 +499,7 @@ export function LeadFormModal({
     </div>
   )
   const sourceSelect = <TextField label="Source" mode="select" value={data.source} options={data.source && !sources.includes(data.source) ? [data.source, ...sources] : sources} onChange={set('source')} />   /* (REG-599) */
-  const typeSelect = <TextField label="Property type" mode="select" value={data.propertyType} options={PROPERTY_TYPES} onChange={set('propertyType')} />
+  const typeSelect = <TextField label="Property type" mode="select" value={data.propertyType} options={livePropertyTypes(propertyTypes, data.propertyType)} onChange={set('propertyType')} />
   const sourceRow = (
     <div className={styles.fieldRow} data-field="source">
       {sourceSelect}
@@ -566,7 +588,7 @@ export function LeadFormModal({
   const conditionRow = (
     <div className={styles.fieldRow}>
       <TextField label="Condition" mode="select" value={data.condition} options={CONDITION_OPTIONS} onChange={set('condition')} />
-      <AreaField value={data.areaSize} unit={data.areaUnit} onChange={set('areaSize')} onUnitChange={set('areaUnit')} />
+      <AreaField value={data.areaSize} unit={data.areaUnit} onChange={set('areaSize')} onUnitChange={set('areaUnit')} rooms={form?.mode === 'edit' ? form.lead.areaRooms ?? 0 : 0} />
     </div>
   )
   const notesField = (

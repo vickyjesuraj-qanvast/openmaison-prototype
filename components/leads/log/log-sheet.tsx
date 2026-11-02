@@ -16,6 +16,8 @@ import { fetchAttachLibrary } from '@/app/leads/files-actions'
 import { FILL_ORDER, fillWords, readContactFile, type ContactFill } from '@/lib/leads/contact-fill'
 import { displayDue, formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import { MSG } from '@/lib/forms'
+import { aheadOfNow } from '@/lib/leads/stage-data'
+import { pastedPicture } from '@/lib/pictures/read'
 import type { LeadFile } from '@/lib/db/schema'
 import { ChannelChips, LogLine, LogNotes, LogPhotos, NextStep, OutcomeChips, OwnerRow, WhenRow, WhereChips, type LogFile } from './log-fields'
 import { chipOfChannel, contactChannelOf, dayWhen, firstName, logPlan, logTitle, nextLabel, savedWords, type SheetChannel } from './log-plan'
@@ -85,7 +87,9 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
   const [fillNote, setFillNote] = useState<string | null>(null)
   const [library, setLibrary] = useState<LeadFile[] | null>(null)
   const [touched, setTouched] = useState<{ channel: boolean; when: boolean }>({ channel: false, when: false })
-  const patch = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setRefusal(null) }
+  const [checkedAt, setCheckedAt] = useState(() => openedAt)   // (UAT 2026-11-02, rows 390 · 433) the clock a When is checked against — the press's
+  const [reading, setReading] = useState<string | null>(null)   // (row 369) the picture being read
+  const patch = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setRefusal(null); setCheckedAt(new Date().getTime()) }
 
   const owner = assignTo ? ctx.team.find((m) => m.id === assignTo) ?? null : null
   const plan = logPlan(channel, {
@@ -98,7 +102,7 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
   const nextRequired = ctx.asksNextStep && plan.moveTo === 'Contacted' && !!d.outcome && d.outcome !== 'Not interested'
   const errors = {
     outcome: kind === 'contact' && !d.outcome ? MSG.choose : undefined,
-    when: kind !== 'note' && !parseInputDateTime(d.when) ? MSG.dateTime : undefined,
+    when: kind !== 'note' && !parseInputDateTime(d.when) ? MSG.dateTime : kind !== 'note' && aheadOfNow(d.when, new Date(checkedAt)) ? MSG.notFuture : undefined,   // (UAT 2026-11-02, rows 390 · 433)
     next: kind === 'contact' && nextRequired && !d.nextStepWhen ? MSG.required : undefined,
     note: kind === 'note' && !d.notes.trim() && !files.length ? 'Write a note or add a photo' : undefined,
   }
@@ -123,7 +127,14 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
 
   /* Auto Fill (S43B — the window's and Notes' reader): what the chat plainly says fills what is still empty — the channel and the time while they
      are still the press's and the opening moment's; the file itself is kept with the log; the line at the top says what filled */
-  const autoFilled = async (file: File) => {
+  /* (UAT round 2026-11-02 — Urban Home's row 369, "the phone's log sheet: already photo-first; now it is read") the same read for a screenshot taken
+     or chosen for a call or a chat — read as it goes up; a visit's photos are kept, not read */
+  const readPicked = async (file: File) => {
+    setReading(file.name); setFillNote(`Reading ${file.name}…`)
+    try { await fill(file) } finally { setReading(null) }
+  }
+  const autoFilled = async (file: File) => { await fill(file); setAutoFill(false); pick(file) }
+  const fill = async (file: File) => {
     const read = await readContactFile(file, { kind: kind === 'meeting' ? 'meeting' : 'contact', now: new Date(), members: ctx.team.map((m) => ({ name: m.name })) })
     const filled: (keyof ContactFill)[] = [], kept: (keyof ContactFill)[] = []
     if (read.ok) {
@@ -139,13 +150,25 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
       patch(next)
     }
     setFillNote(fillWords({ file: file.name, kind: kind === 'meeting' ? 'meeting' : 'contact', read, filled, kept }))
-    setAutoFill(false)
-    pick(file)
   }
+  const pickAndRead = (file: File) => {
+    pick(file)
+    if (kind === 'contact' && channel !== 'Visit' && /\.(png|jpe?g|webp|gif|bmp|heic|heif|pdf|txt)$/i.test(file.name)) void readPicked(file)
+  }
+  /* (row 369 — 1.0's "⌘V paste") a picture pasted while the sheet is open is kept and read, as one taken */
+  const pasteRef = useRef(pickAndRead)
+  useEffect(() => { pasteRef.current = pickAndRead })
+  useEffect(() => {
+    if (!open) return
+    const onPaste = (e: ClipboardEvent) => { const f = pastedPicture(e); if (!f) return; e.preventDefault(); pasteRef.current(f) }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [open])
 
   const save = async () => {
-    if (invalid) { setShowErrors(true); return }
-    if (uploading > 0) { setRefusal('A file is still uploading — wait for it to land'); return }
+    setCheckedAt(new Date().getTime())
+    if (invalid || aheadOfNow(d.when, new Date())) { setShowErrors(true); return }
+    if (uploading > 0 || reading) { setRefusal(reading ? 'A picture is still being read — wait for it to finish' : 'A file is still uploading — wait for it to land'); return }
     setSaving(true); setRefusal(null)
     const r = await logLeadContact({
       leadId: lead.id, kind, channel: contactChannelOf(channel), when: d.when, outcome: kind === 'contact' ? d.outcome : '',
@@ -176,7 +199,7 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
                   onChange={(p) => patch(p)} />
       ) : null}
       <LogNotes value={d.notes} onChange={(v) => patch({ notes: v })} label={kind === 'note' ? 'Note' : 'Notes (optional)'} />
-      <LogPhotos files={files} uploading={uploading > 0} onPick={pick} onRemove={(id) => setFiles((fs) => fs.filter((f) => f.id !== id))} onLibrary={openLibrary} first={first}
+      <LogPhotos files={files} uploading={uploading > 0} onPick={pickAndRead} onRemove={(id) => setFiles((fs) => fs.filter((f) => f.id !== id))} onLibrary={openLibrary} first={first}
                  label={kind === 'note' ? 'Photos (optional)' : kind === 'meeting' ? 'Photos from the visit (optional)' : 'Photos and screenshots (optional)'} />
       {shown.note ? <LogLine tone="error">{shown.note}</LogLine> : null}
     </div>
@@ -184,7 +207,7 @@ function LogSheetBody({ open, initial, ctx, onClose, onSaved }: {
   const foot = (
     <div className={styles.foot} data-testid="log-foot">
       {refusal ? <LogLine tone="error" testId="log-refusal">{refusal}</LogLine>
-        : showErrors && invalid ? <LogLine tone="error" testId="log-refusal">{errors.note ?? (errors.outcome ? 'Choose how it went to save the log' : errors.next ? 'Choose when to follow up — your studio asks for it' : 'Choose when it was')}</LogLine>
+        : showErrors && invalid ? <LogLine tone="error" testId="log-refusal">{errors.note ?? (errors.outcome ? 'Choose how it went to save the log' : errors.next ? 'Choose when to follow up — your studio asks for it' : errors.when === MSG.notFuture ? 'When can’t be in the future — choose when it happened' : 'Choose when it was')}</LogLine>
         : plan.line ? <LogLine testId="log-line">{plan.line}</LogLine> : null}
       <Button className={styles.footBtn} onPress={() => { void save() }} isDisabled={saving} data-testid="log-save">{saving ? 'Saving…' : plan.save}</Button>
     </div>

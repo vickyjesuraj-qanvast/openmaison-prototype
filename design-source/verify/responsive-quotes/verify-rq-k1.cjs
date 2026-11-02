@@ -195,9 +195,11 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     ok(await p.evaluate(() => document.querySelector('[data-testid="quote-screen"]')?.hasAttribute('inert')), 'the Quote screen behind is inert')
     const rows = p.locator('[data-testid^="section-row-"]')
     const rowText = await rows.allInnerTexts()
-    ok((await rows.count()) === 7 && /^General info/.test(rowText[0]) && /^Items \d+/.test(rowText[1]) && /^Payment schedule/.test(rowText[2]) && /^Files/.test(rowText[3]) && /^Terms and conditions/.test(rowText[4]) && /^Additional notes/.test(rowText[5]) && /^Signature/.test(rowText[6]), 'seven rows in the section order: General info · Items · Payment schedule · Files · Terms · Notes · Signature')
-    ok(rowText[1].includes(moneyRound(DRAFT.amount)) && /sections/.test(rowText[1]), `the Items row says what is inside (${rowText[1].replace(/\n/g, ' · ')})`)
-    ok(/valid until .* · Default Quote PDF/.test(rowText[0]) && /10 \/ 30 \/ 30 \/ 30/.test(rowText[2]) && /1 file attached/.test(rowText[3]) && /shown on the print/.test(rowText[4]) && /client signs online/.test(rowText[6]), 'each row’s one-line summary')
+    /* (UAT round 2026-11-01, a deliberate change — wave B, item 2: Home & areas is a section right after General info) eight rows */
+    ok((await rows.count()) === 8 && /^General info/.test(rowText[0]) && /^Home & areas/.test(rowText[1]) && /^Items \d+/.test(rowText[2]) && /^Payment schedule/.test(rowText[3]) && /^Files/.test(rowText[4]) && /^Terms and conditions/.test(rowText[5]) && /^Additional notes/.test(rowText[6]) && /^Signature/.test(rowText[7]), 'eight rows in the section order: General info · Home & areas · Items · Payment schedule · Files · Terms · Notes · Signature (UAT round 2026-11-01, a deliberate change)')
+    /* (UAT round 2026-11-01, a deliberate change — wave B, item 2) the rows after Home & areas read one place on */
+    ok(rowText[2].includes(moneyRound(DRAFT.amount)) && /sections/.test(rowText[2]), `the Items row says what is inside (${rowText[2].replace(/\n/g, ' · ')}) (UAT round 2026-11-01, a deliberate change)`)
+    ok(/valid until .* · Default Quote PDF/.test(rowText[0]) && /rooms|No rooms yet/.test(rowText[1]) && /10 \/ 30 \/ 30 \/ 30/.test(rowText[3]) && /1 file attached/.test(rowText[4]) && /shown on the print/.test(rowText[5]) && /client signs online/.test(rowText[7]), 'each row’s one-line summary — Home & areas says its rooms (UAT round 2026-11-01, a deliberate change)')
     const listBar = p.getByTestId('section-list').locator('[data-screen-bar]')
     ok(/Edit quote/.test(await listBar.innerText()) && /OM-10001 · Saved /.test(await listBar.innerText()), 'the bar: "Edit quote" over the number and Saved (P-09)')
     for (const id of ['edit-close', 'edit-done', 'section-row-items']) { const h = await hits(p, id); ok(!!h && h.all, `${id}: a 44 box (${h?.w}×${h?.h}${h && !h.all ? ` — lands on ${h.at}` : ''})`) }
@@ -386,7 +388,11 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     const G = await touch(390, 844); const g = await page(G, 'germaine-390')
     await go(g, `/quotes/${DRAFT.id}`, 2200)
     ok((await g.getByTestId('quote-send').innerText()).trim() === 'Send' && /for approval/.test(await g.getByTestId('quote-next').innerText()), 'Germaine (Designer): the foot says Send, the line "send it for approval"')
-    await g.getByTestId('quote-send').tap(); await settle(g, 2500)
+    await g.getByTestId('quote-send').tap(); await settle(g, 900)
+    /* (UAT round 2026-11-01, a deliberate change) item 7: the press opens Send for approval as a bottom sheet — who approves it, the checks — and
+       its own button sends it */
+    ok(await g.getByTestId('approval-dialog').isVisible(), 'the press opens Send for approval, as a sheet')
+    await g.getByTestId('approval-send').tap(); await settle(g, 2500)
     ok(sql(`select status from quotes where id = '${DRAFT.id}'`) === 'Sent for Approval', 'the press sends it for approval')
     ok(/sent it for approval/.test(await g.getByTestId('quote-next').innerText()) && /Waiting for an Owner/.test(await g.getByTestId('quote-next').innerText()) && (await g.getByTestId('quote-primary').count()) === 0 && (await g.getByTestId('quote-send').count()) === 0, 'now: "sent it for approval … Waiting for an Owner, an Admin or the backup approver", no primary for her')
     ok((await g.getByTestId('quote-foot').locator('button').count()) === 1, '…the foot holds Edit alone')

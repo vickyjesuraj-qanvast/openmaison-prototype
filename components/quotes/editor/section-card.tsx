@@ -28,9 +28,12 @@ const noop = () => {}
  * is the screen's scroller (the `fill` body), fixed over the list from the top of the viewport. The section's own content renders
  * unchanged. Esc goes back while the screen is the topmost surface. The Items table's full-page Expand keeps its own frame (`fill`).
  */
-export function SectionCard({ id, title, open, onToggle, actions, onHandlePointerDown, fill, sticky, children }: {
+export function SectionCard({ id, title, open, onToggle, actions, onHandlePointerDown, fill, sticky, note, children }: {
   id: string
   title: string
+  /** (UAT round 2026-11-01, wave B — item 2, additive) A quiet line after the title, in the head — Home & areas' "6 rooms · floor 72.10 m² · …"; a
+   *  section screen (≤1024) carries it as its bar's line when the editor gives none. */
+  note?: ReactNode
   open: boolean
   onToggle: () => void
   actions?: ReactNode
@@ -98,6 +101,7 @@ export function SectionCard({ id, title, open, onToggle, actions, onHandlePointe
             <span id={`${id}-title`} className={styles.title}>{title}</span>
             <span className={styles.chev} aria-hidden><Icon name="keyboard_arrow_up" size={20} /></span>
           </button>
+          {note ? <span className={styles.note}>{note}</span> : null}
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>

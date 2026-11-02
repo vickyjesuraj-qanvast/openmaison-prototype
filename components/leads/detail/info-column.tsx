@@ -1,6 +1,8 @@
 'use client'
 
 import { useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { HomeRooms } from './home-rooms'   // (UAT round 2026-11-01, wave B — item 2)
+import type { HomeAreas } from '@/lib/areas/model'
 import { displayCustomValue, type CustomFieldDef, type CustomValues } from '@/lib/leads/custom-fields-model'
 import { Button } from '@/components/ds'
 import { Sheet } from '@/components/om/sheet'
@@ -11,6 +13,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
 import { EMPTY, displayDate, groupDigits, maskNric, moneyCard, phoneDigits, phoneLocal } from '@/lib/format'
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655)
 import { conditionLabel, isCommercialType } from '@/lib/leads/enums'   // (pending modules S05) · (the calm UI build) the condition's words
 import { Avatar } from '@/components/om/avatar'
 import { Icon } from '@/components/om/icon'
@@ -102,6 +105,8 @@ export type InfoColumnProps = {
   /** (pending modules S26 — card studio:team-chats, "a chat about a lead before it has a project") the record's Team conversation — the
    *  Collaborators' door to it (a lead's before Won, carried on in the project's once Won); shown while the record has members */
   teamChatHref?: string | null
+  /** (UAT round 2026-11-01, wave B — item 2, his answer b) the home's rooms — Property info shows them read-only (they are worked in a quote's Home & areas) */
+  home?: HomeAreas | null
   /** (the calm UI build 2026-10-27 — audit 2-03 · 3-32) A section's "Add district, area size…" link opened Edit details ON its first empty
    *  field (REG-224). (the restore 2026-10-31 — R-46) the empty rows are back and the link went with them; the prop stays accepted, unused. */
   onEditField?: (field: LeadFormField) => void
@@ -120,7 +125,7 @@ type InfoRow = { k: string; value: ReactNode | null; /** 'project': added throug
 const has = (v: string | null | undefined) => v != null && v.trim() !== ''
 
 export function InfoColumn({
-  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null,
+  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, home = null,
 }: InfoColumnProps) {
   /* (parity P-01) the record the column speaks of — its labels say "project" on a project's page */
   const noun = project ? 'project' : 'lead'
@@ -180,6 +185,7 @@ export function InfoColumn({
   /* (REG-903, Dane UAT 5.06 — PDPA) The client's NRIC / FIN reads masked, as a signed document shows it (REG-563: •••••567A); an Owner
      or an Admin (the signed-in member, `isYou` on the team) may Show it in full on this lead for this view. The stored value, the
      export and the quote's print are unchanged. */
+  const propertyTypes = usePropertyTypes()
   const mayShowNric = runsStudio(team.find((m) => m.isYou)?.role)
   const [nricShownFor, setNricShownFor] = useState<string | null>(null)
   const nricShown = mayShowNric && nricShownFor === lead.id
@@ -187,7 +193,7 @@ export function InfoColumn({
   const touch = useMediaQuery(TOUCH_TABLET)
   /* (pending modules S05 — testers' L-3 · L-4) a commercial client's company and UEN; the second client (a co-owner) — their name and mobile,
      the mobile with Copy — shown only when the lead holds them */
-  const commercial = isCommercialType(lead.propertyType)
+  const commercial = isCommercialType(lead.propertyType, propertyTypes)   // (UAT round 2026-11-02, row 655) the studio's own word for its type
   const secondRow = lead.client2Name ? (
     <span className={styles.text} data-testid="lead-second-client">
       {lead.client2Name}{lead.client2Phone ? <>{' · '}<span className={styles.keep}>{phoneLocal(lead.client2Phone)}</span></> : ''}
@@ -260,6 +266,8 @@ export function InfoColumn({
     { k: 'Condition', value: has(lead.condition) ? conditionLabel(lead.condition) : null, field: 'condition' },
     { k: 'Style', value: has(lead.style) ? lead.style! : null, field: 'style' },
     { k: 'Area size (sq ft)', value: lead.areaSqft != null ? groupDigits(String(lead.areaSqft)) : null, field: 'areaSize' },
+    /* (UAT round 2026-11-01, wave B — item 2) the home's rooms — the Area size above is their floor total while there are any (his answer b) */
+    { k: 'Home & areas', value: home?.rooms.length ? <HomeRooms home={home} /> : null, optional: true },
     { k: 'Key collection', value: has(lead.keyCollection) ? lead.keyCollection! : null, field: 'keyCollection' },
     { k: 'Property address', value: has(lead.propertyAddress) ? lead.propertyAddress! : null, field: 'propertyAddress' },
   ]

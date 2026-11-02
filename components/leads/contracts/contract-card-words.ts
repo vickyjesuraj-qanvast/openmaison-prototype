@@ -1,4 +1,5 @@
 import { displayDate, startOfDay } from '@/lib/format'
+import { awaitsCountersign } from '@/lib/contracts/countersign'   // (UAT round 2026-11-01, rows 621 · 623)
 import type { Contract } from '@/lib/db/schema'
 import { linkExpired } from '@/lib/contracts/link'
 import { contractStatusLabel } from '@/lib/contracts/status-words'
@@ -42,9 +43,10 @@ export function contractCardChip(c: Pick<Contract, 'status' | 'signExpiresAt' | 
 }
 
 /** The "since" beside the chip — at most three short pieces, the first the one that matters most on the move. */
-export function contractSinceWords(c: Pick<Contract, 'status' | 'sentAt' | 'viewedAt' | 'signedAt' | 'signExpiresAt' | 'updatedAt' | 'createdAt' | 'toRead' | 'signedBy'>, now: number): ContractSinceWord[] {
+export function contractSinceWords(c: Pick<Contract, 'status' | 'sentAt' | 'viewedAt' | 'signedAt' | 'signExpiresAt' | 'updatedAt' | 'createdAt' | 'toRead' | 'signedBy'> & Partial<Pick<Contract, 'countersignDueAt' | 'countersignedAt'>>, now: number): ContractSinceWord[] {
   /* (the calm UI build 2026-10-27, 4-26 · W-376) the chip says Signed; the since is its day alone — "Signed · 15 Sep ’26", the word once */
-  if (c.status === 'Signed') return [{ text: displayDate(c.signedAt ?? c.updatedAt ?? c.createdAt) }]
+  /* (UAT round 2026-11-01, rows 621 · 623) …and "to countersign" while the studio's countersign waits */
+  if (c.status === 'Signed') return [{ text: displayDate(c.signedAt ?? c.updatedAt ?? c.createdAt) }, ...(awaitsCountersign({ status: c.status, countersignDueAt: c.countersignDueAt ?? null, countersignedAt: c.countersignedAt ?? null }) ? [{ text: 'to countersign' }] : [])]
   if (c.status === 'Sent to Client') {
     const out: ContractSinceWord[] = []
     if (c.toRead) { out.push({ text: `sent to read${c.sentAt ? ` ${agoWord(c.sentAt.getTime(), now)}` : ''}` }); if (c.viewedAt) out.push({ text: `opened ${agoWord(c.viewedAt.getTime(), now)}` }); return out }

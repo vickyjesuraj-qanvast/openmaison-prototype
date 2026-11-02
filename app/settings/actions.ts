@@ -5,8 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
-import { fetchLeadStageRules, LEAD_STAGE_RULES_KEY } from '@/lib/settings/queries'
-import { parseLeadStageRules, type LeadStageRules } from '@/lib/settings/types'
+import { fetchLeadStageRules, fetchNumbering, LEAD_STAGE_RULES_KEY } from '@/lib/settings/queries'
+import { monthStamp, parseLeadStageRules, type LeadStageRules } from '@/lib/settings/types'
 import { fetchStudio, STUDIO_KEY, NUMBERING_KEY, QUOTE_APPROVAL_KEY, STAGE_MOVEMENT_KEY, TEMPLATE_APPROVAL_KEY, TRADES_KEY, TRADE_NOTES_KEY, QUOTE_RULES_KEY, fetchQuoteRules, LEAD_SOURCES_KEY, LEAD_VISIBILITY_KEY, LEAD_REASONS_KEY } from '@/lib/settings/queries'
 import { cleanGstPct, parseStudio, type Studio, parseNumbering, parseQuoteApproval, parseStageMovement, parseTemplateApproval, parseTrades, parseTradeNotes, tradeKey, type Numbering, type QuoteApproval, type StageMovement, type TemplateApproval, parseQuoteRules, type QuoteRules, parseLeadSources, type LeadSourceEntry, parseLeadVisibility, type LeadVisibility, parseLeadReasons, type LeadReasons } from '@/lib/settings/types'
 
@@ -81,7 +81,16 @@ export async function setTemplateApproval(mode: TemplateApproval): Promise<void>
 /** (REG-561) Settings › Quotes › Quote numbers: the pattern new quotes follow. Every list and editor prints numbers, so the leads layout refreshes. */
 export async function setNumbering(n: Numbering): Promise<Numbering> {
   await assertRunsStudio()
-  const clean = parseNumbering(n)
+  const parsed = parseNumbering(n)
+  /* (UAT round 2026-11-01, row 522) a running number that starts again each month: a Next number typed now counts in this month — one left as it
+     was keeps the month it was set for, so next month still starts at 1 */
+  const was = await fetchNumbering()
+  const month = monthStamp(new Date())
+  const clean: Numbering = !parsed.monthly ? parsed : {
+    ...parsed,
+    nextMonth: parsed.next && (parsed.next !== was.next || !was.monthly) ? month : was.nextMonth,
+    commercial: { ...parsed.commercial, nextMonth: parsed.commercial.next && (parsed.commercial.next !== was.commercial.next || !was.monthly) ? month : was.commercial.nextMonth ?? null },
+  }
   const value = JSON.stringify(clean)
   const now = new Date()
   await db.insert(settings).values({ key: NUMBERING_KEY, value, updatedAt: now })
@@ -139,7 +148,7 @@ export async function setTradeNote(trade: string, note: string): Promise<Record<
 /** (REG-584 · 589 · 590) Settings › Quotes › the studio's rules, one key; a patch merges over what is set. */
 export async function setQuoteRules(patch: Partial<QuoteRules>): Promise<QuoteRules> {
   await assertRunsStudio()
-  if (patch && 'backupApproverId' in patch) { const lock = await requirePlan('internal_approvals'); if (lock) throw new Error(lock.error) }   // (pending modules S19) the backup approver is an approval's
+  if (patch && ('backupApproverId' in patch || 'approver' in patch)) { const lock = await requirePlan('internal_approvals'); if (lock) throw new Error(lock.error) }   // (pending modules S19) the backup approver is an approval's · (UAT round 2026-11-01, item 7) so is who approves
   /* (REG-646, settings parity Q-07 · E-108) The backup approver is an active member who is neither an Owner nor an Admin — the select's own rule, held here too. */
   if (patch.backupApproverId) {
     const { members } = await import('@/lib/db/schema')
@@ -320,6 +329,8 @@ export async function renameTrade(from: string, to: string): Promise<{ trades: s
   }
   const notes = await readTradeNotes()
   if (tradeKey(from) !== tradeKey(name) && notes[tradeKey(from)]) { notes[tradeKey(name)] = notes[tradeKey(from)]!; delete notes[tradeKey(from)]; await writeTradeNotes(notes) }
+  /* (UAT round 2026-11-01 — item 6b) the trade's default markup goes with its name, as its note does */
+  { const { readAllTradeMarkups, writeTradeMarkups } = await import('@/lib/settings/trade-markups'); const m = await readAllTradeMarkups(); if (tradeKey(from) !== tradeKey(name) && typeof m[tradeKey(from)] === 'number') { m[tradeKey(name)] = m[tradeKey(from)]!; delete m[tradeKey(from)]; await writeTradeMarkups(m) } }
   const trades = await setTrades(named.map((x) => x.name))
   revalidatePath('/company/price-book'); revalidatePath('/leads', 'layout')
   return { trades, notes: parseTradeNotes(await readTradeNotes()) }
@@ -446,4 +457,22 @@ export async function renameUnit(from: string, to: string): Promise<{ units: str
   const units = await setUnits(named.map((x) => x.name))
   revalidatePath('/leads', 'layout')
   return { units }
+}
+
+/**
+ * (UAT round 2026-11-01, wave C — item 1: rows 412 · 614 · 615 · 499, Urban Home's Q-N5; his answer a) Settings › Quotes & pricing › Two grades:
+ * whether a quote may offer two grades, their names, what they grade and the trades they apply to. Owners and Admins set it. A quote already
+ * offering two grades keeps what it took — the rule reaches quotes when *Offer two grades* is next switched on. Answers the rule as kept, or the
+ * one that refused it (`{ error }`).
+ */
+export async function setTwoGrades(rule: import('@/lib/quotes/grades').TwoGradesRule): Promise<import('@/lib/quotes/grades').TwoGradesRule | { error: string }> {
+  try { await assertRunsStudio() } catch { return { error: 'Only an Owner or an Admin changes the studio’s settings' } }
+  const { parseTwoGrades, twoGradesProblem } = await import('@/lib/quotes/grades')
+  const clean = parseTwoGrades(rule)
+  const problem = twoGradesProblem(clean)
+  if (problem) return { error: problem }
+  const { writeTwoGrades } = await import('@/lib/quotes/grades-server')
+  await writeTwoGrades(clean)
+  revalidatePath('/settings'); revalidatePath('/quotes', 'layout')
+  return clean
 }

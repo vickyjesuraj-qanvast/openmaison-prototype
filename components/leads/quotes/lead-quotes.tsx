@@ -19,6 +19,7 @@ import { QUOTE_TODO_LABEL } from '@/lib/quotes/status-words'
 import { EMPTY_QUOTE_FILTERS, QUOTE_TODOS, activeQuoteFilterCount, applyQuoteFilters, nextQuoteHeadSort, quickMatch, quoteTodoCounts, searchQuotes, sortQuotesByHead, type QuoteFilters, type QuoteHeadSort, type QuoteQuick, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { useQuoteStatus } from './use-quote-status'
 import { useContractFromQuote } from '@/components/quotes/send/contract-from-quote'
+import { useQuoteDownloads } from '@/components/quotes/list/use-quote-downloads'   // (UAT round 2026-11-01, row 612)
 import type { QuoteApproval } from '@/lib/settings/types'
 import type { LeadQuotesData } from '@/lib/leads/quotes'
 import { createQuoteFromDraft } from '@/app/quotes/draft-actions'
@@ -76,16 +77,19 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
   /* (UX audit Q4 · Q5) The to-do chips: waiting for my approval (an approver's, while the studio asks for approval), waiting on the client,
      expiring this week. A chip whose count falls to nothing lets its narrowing go (render-phase adjust). */
   const [quick, setQuick] = useState<QuoteQuick>('')
-  const todoCounts = useMemo(() => quoteTodoCounts(quotes, now, canApprove && approval === 'required'), [quotes, now, canApprove, approval])
+  /* (UAT round 2026-11-01, item 7) the chip counts what waits on this viewer — a quote sent to a member is theirs alone (`waitsOn`) */
+  const approvalViewer = useMemo(() => (approval === 'required' ? { id: viewer?.id ?? null, approver: canApprove } : null), [approval, viewer?.id, canApprove])
+  const todoCounts = useMemo(() => quoteTodoCounts(quotes, now, approvalViewer ?? false), [quotes, now, approvalViewer])
   /* (responsive audit 2026-10-23, W6 — W5-33) the to-do pills this tab opened with — its ghost draws them next time (components/leads/detail/tab-ghosts.tsx) */
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.approval`, todoCounts.approval > 0)
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.waiting`, todoCounts.waiting > 0)
   useRememberShape(`${leadTabShape(leadId, 'quotes')}.expiring`, todoCounts.expiring > 0)
+  useRememberShape(`${leadTabShape(leadId, 'quotes')}.countersign`, todoCounts.countersign > 0)   // (UAT round 2026-11-01, rows 621 · 623)
   if (quick && todoCounts[quick] === 0) setQuick('')
   /* (pending modules S04) the heads' own order — one sort with Filters' (a head's sort sets Filters' back to Newest first; Filters' takes the head's off) */
   const [headSort, setHeadSort] = useState<QuoteHeadSort>(null)
   const onSort = (key: QuoteSortKey) => { setHeadSort((h) => nextQuoteHeadSort(h, key)); setFilters((f) => (f.sort === 'newest' ? f : { ...f, sort: 'newest' })) }
-  const visible = useMemo(() => sortQuotesByHead(searchQuotes(applyQuoteFilters(quotes.filter((q) => quickMatch(q, quick, now)), filters, now), query), headSort), [quotes, filters, query, now, quick, headSort])
+  const visible = useMemo(() => sortQuotesByHead(searchQuotes(applyQuoteFilters(quotes.filter((q) => quickMatch(q, quick, now, approvalViewer)), filters, now), query), headSort), [quotes, filters, query, now, quick, headSort, approvalViewer])
   // Search / filters that match nothing → the listing's "No results found" card (T6); the bare head never shows.
   const nothingMatches = quotes.length > 0 && visible.length === 0 && (query.trim() !== '' || filterCount > 0 || quick !== '')
   // Selection follows the visible set (render-phase adjust).
@@ -118,6 +122,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
   const onStatus = (quote: Quote, status: QuoteStatus) => statusChange.change(quote, status)
   /* (UX audit C6) The row's Create contract — the editor kebab's picker; the contract's close comes back to this tab. */
   const contract = useContractFromQuote(here)
+  const downloads = useQuoteDownloads(here)   /* (UAT round 2026-11-01, row 612) Download as PDF · Download as Excel from the row */
   const openDue = (quote: Quote, anchor: HTMLElement) => { dueAnchor.current = anchor; setDueFor((d) => (d?.el === anchor ? null : { quoteId: quote.id, el: anchor })) }
   /* (REG-625, parity Q-27 · Q-28) Deleted Quotes, and who may delete. */
   const [deletedOpen, setDeletedOpen] = useState(false)
@@ -128,8 +133,12 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
   /* (sweep S1) a soft delete answers with Undo (REG-502), and a failure names what failed */
   const removeQuotes = (ids: string[]) => { void run(ids.length > 1 ? 'delete the quotes' : 'delete the quote', async () => { const r = await deleteQuotes(ids); if (!('deleted' in r)) throw new Error(r.error); snackbar(r.deleted ? { message: deletedLine(r), actionLabel: 'Undo', onAction: () => { void restoreQuotes(ids).then(() => refresh(), () => snackbar({ message: 'Couldn’t restore — please try again' })) } } : { message: deletedLine(r) }) }) }
   const rowMenu = (quote: Quote, action: QuoteRowAction) => {
-    if (action === 'share' || action === 'pdf' || action === 'print') {
-      /* (REG-625, parity §8.2 · E-117) the row's Preview and Share · Download as PDF · Print open what the editor's own kebab opens */
+    if (action === 'pdf') {
+      downloads.pdf(quote)   /* (UAT round 2026-11-01, row 612) the paper without opening the quote — the tab stays where it is */
+    } else if (action === 'excel') {
+      downloads.excel(quote)   /* (row 612) the Items sheet, the editor's Export */
+    } else if (action === 'share' || action === 'print') {
+      /* (REG-625, parity §8.2 · E-117) the row's Preview and Share · Print open what the editor's own kebab opens */
       router.push(withFrom(`/quotes/${quote.id}/preview${action === 'share' ? '' : '?print=1'}`, here))
     } else if (action === 'contract') {
       contract.open(quote)
@@ -172,7 +181,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
         <TabSearchEmpty noun="quotes" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_QUOTE_FILTERS); setQuick('') }} />
       ) : (
         <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder}
-          quotes={visible} now={now} approval={approval} canApprove={canApprove} canDelete={mayDelete}
+          quotes={visible} now={now} approval={approval} canApprove={canApprove} meId={viewer?.id ?? null} canDelete={mayDelete}
           sort={headSort} onSort={onSort}
           selected={selected} onSelect={setSelected}
           onStatus={onStatus}
@@ -215,6 +224,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
       />
       {statusChange.dialog}
       {contract.dialog}
+      {downloads.dialog}
       <DeleteQuotesDialog
         open={!!deleting} count={deleting?.length ?? 1}
         onNo={() => setDeleting(null)}

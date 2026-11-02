@@ -14,6 +14,10 @@ export type Viewer = { id: string; role: string; /** the Designers who report to
 /* (parity map, FB-114) The role predicates live in lib/settings/roles.ts — runsStudio is re-exported here, where every gate imports it. */
 export { runsStudio }
 
+/** (UAT round 2026-11-01, row 367 — Urban Home: "Members updated" on one page, "Members saved" on another) The one snackbar after members
+    are put on a lead, a project or a task: the calm UI build's word (2-34), the same everywhere it is said. */
+export const MEMBERS_SAVED = 'Members saved'
+
 /** (REG-646, settings parity Q-06) A deactivated member keeps their records and leaves every picker; one still on the record being
     edited (`keep`) stays listed, so they can be taken off. (parity map, FB-114) A member in Accounting is never put on a lead or a project
     — the pickers leave them out the same way. */

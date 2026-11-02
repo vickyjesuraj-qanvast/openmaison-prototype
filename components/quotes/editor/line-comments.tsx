@@ -1,6 +1,12 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSnackbar } from '@/components/om/snackbar'
+import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
+import { withFrom } from '@/lib/nav'
+import { commentTasks, makeCommentTask, type CommentTask } from '@/app/quotes/comment-actions'
 import { Button } from '@/components/ds'
 import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
@@ -47,6 +53,32 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
   const submit = () => { const body = draft.trim(); if (!body || !postTo) return; onAdd(postTo, body); setDraft('') }
   const saveEdit = () => { if (!editing) return; const body = editing.body.trim(); if (body) onEdit(editing.id, body); setEditing(null) }
   const author = (id: string) => members.find((m) => m.id === id) ?? null
+  /* (UAT round 2026-11-01, row 512) a comment becomes a task — Make a task, the client asks' piece; made, its kebab opens it and a quiet line
+     under the comment names it. The links are read when the drawer opens, and kept as each press answers. */
+  const router = useRouter(); const pathname = usePathname(); const search = useSearchParams().toString()
+  const here = search ? `${pathname}?${search}` : pathname
+  const snackbar = useSnackbar()
+  const quoteId = comments[0]?.quoteId ?? null
+  const [tasks, setTasks] = useState<Record<string, CommentTask>>({})
+  const [making, setMaking] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open || !quoteId) return
+    let live = true
+    void commentTasks(quoteId).then((t) => { if (live) setTasks(t) }).catch(() => {})
+    return () => { live = false }
+  }, [open, quoteId])
+  const openTask = (t: CommentTask) => router.push(withFrom(t.href, here))
+  const makeTask = async (c: QuoteItemComment) => {
+    const had = tasks[c.id]; if (had) { openTask(had); return }
+    if (making) return
+    setMaking(c.id)
+    try {
+      const r = await makeCommentTask(c.id)
+      if ('error' in r) { snackbar({ message: couldnt('make the task', r.error) }); return }
+      setTasks((t) => ({ ...t, [c.id]: r }))
+      snackbar({ message: r.made ? `Task made — ${r.title}` : 'This comment has its task already', actionLabel: 'Open', onAction: () => openTask(r) })   // (invented copy)
+    } catch (e) { snackbar({ message: couldnt('make the task', refusalOf(e)) }) } finally { setMaking(null) }
+  }
 
   return !open ? null : (
     <Drawer open crumb={focus ? 'Comments / ' : undefined} onBack={focus ? () => onFocus(null) : undefined} title={focus ? nameOf(focus) : 'Comments'} label={focus ? `Comments on ${nameOf(focus)}` : 'Comments'} onClose={onClose}
@@ -91,6 +123,7 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
                       <span className={styles.author}>{mine ? 'You' : a?.name ?? 'Member'}</span>
                       <span className={styles.time}>{relativeTime(c.createdAt, new Date(now))}</span>
                       <CommentMenu open={menuFor === c.id} mine={mine} onToggle={() => setMenuFor((m) => (m === c.id ? null : c.id))} onClose={() => setMenuFor(null)}
+                                   task={tasks[c.id] ? 'open' : 'make'} onTask={() => { setMenuFor(null); void makeTask(c) }}
                                    onEdit={() => { setMenuFor(null); setEditing({ id: c.id, body: c.body }) }} onDelete={() => { setMenuFor(null); onDelete(c.id) }} />
                     </div>
                     {isEditing && editing ? (
@@ -103,6 +136,12 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
                         </div>
                       </div>
                     ) : <p className={styles.body}>{c.body}</p>}
+                    {/* (row 512) the task this comment became — the house link, one quiet line */}
+                    {tasks[c.id] ? (
+                      <Link className={own.task} href={withFrom(tasks[c.id]!.href, here)} data-testid="line-comment-task">
+                        <Icon name="task" size={16} weight={300} /><span className={own.taskText}>{tasks[c.id]!.done ? 'Task done' : 'Task'} · {tasks[c.id]!.title}</span>
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               )
@@ -116,7 +155,7 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
 
 /** (REG-728) A comment's kebab: its menu opens through the body portal (PortalMenu), as every row menu does — the inline one sat inside
  *  the drawer's scroller. The trigger stays the Tasks thread's; Delete is the house row's danger tone (the same red). */
-function CommentMenu({ open, mine, onToggle, onClose, onEdit, onDelete }: { open: boolean; mine: boolean; onToggle: () => void; onClose: () => void; onEdit: () => void; onDelete: () => void }) {
+function CommentMenu({ open, mine, task, onTask, onToggle, onClose, onEdit, onDelete }: { open: boolean; mine: boolean; /** (row 512) */ task: 'make' | 'open'; onTask: () => void; onToggle: () => void; onClose: () => void; onEdit: () => void; onDelete: () => void }) {
   const anchor = useRef<HTMLDivElement>(null)
   return (
     <div ref={anchor} className={styles.kebabWrap}>
@@ -126,6 +165,8 @@ function CommentMenu({ open, mine, onToggle, onClose, onEdit, onDelete }: { open
         </button>
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="Comment">
+        {/* (UAT round 2026-11-01, row 512) the client asks' row: made once, it opens what it made */}
+        <DropdownItem onSelect={onTask}><span data-testid="line-comment-make-task">{task === 'open' ? 'Open the task' : 'Make a task'}</span></DropdownItem>
         {mine ? <DropdownItem onSelect={onEdit}>Edit</DropdownItem> : null}
         <DropdownItem tone="danger" onSelect={onDelete}>Delete</DropdownItem>
       </PortalMenu>
