@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { homeownerLeadLinks, homeownerProfiles, leadAssignees, leadEvents, leads, members, projects, stageLogs } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { seesLeadMoney } from '@/lib/projects/money-visibility'
 import { titleCaseName } from '@/lib/format'
 import { accessChip, firstName, type AccessStamps, type NeedItem } from './model'
@@ -105,7 +105,7 @@ export async function fetchClientAccess(leadId: string): Promise<ClientAccessDat
       .map((x) => ((isSectionKey(x.key) && look.hidden.includes(x.key)) || (x.key === 'documents' && look.hidden.includes('files')) ? { ...x, state: SECTION_OFF_STATE, href: '/company/portal' } : x)),   // (fix-G, G-26) Documents live inside Files on the portal — off with it
     /* what waits on them only means something once they can open the portal */
     waiting: live ? needsOf(facts).filter((n) => !look.hidden.some((k2) => NEED_SECTION[n.kind] === k2) && !(moneyOff && NEED_SECTION[n.kind] === 'money')) : [],   // (r9) nothing of a section that is off
-    mayAct: worksOn(viewer, team.map((t) => t.memberId)),
+    mayAct: mayAccessPortal(viewer, team.map((t) => t.memberId)),
     now,
     household: (household[leadId] ?? []).map((h) => ({ ...h, chip: accessChip(h.stamps.invitedAt || h.stamps.withdrawnAt ? h.stamps : null, now),
       resent: later(h.stamps.invitedAt, sends.filter((x) => x.kind === 'household_invited' && (x.detail as { id?: string } | null)?.id === h.id)) })),

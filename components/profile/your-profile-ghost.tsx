@@ -2,7 +2,7 @@
 
 import { Bone } from '@/components/shell/skeleton'
 import { GhostChips, GhostField, Line, Slot, Words } from '@/components/shell/ghost-kit'
-import { EMAIL_MODES, EMAIL_MODE_HELP, NOTHING_MUTED, NOTICES_CARD, NO_EMAIL_LINE, type EmailMode } from '@/lib/notifications/personal'   // (pending modules S18)
+import { EMAIL_MODES, EMAIL_MODE_HELP, NEWS, NOTHING_MUTED, NOTICES_CARD, NO_EMAIL_LINE, type EmailMode } from '@/lib/notifications/personal'   // (pending modules S18)
 import kit from '@/components/shell/ghost-kit.module.css'
 import field from '@/components/om/text-field.module.css'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
@@ -33,7 +33,10 @@ export const TAKE_LEADS = { title: 'New leads', label: 'Open to new leads', help
  */
 /** (pending modules S18) Your notifications as the page is about to draw it — the reveal knows it (the view passes it); the route's loader, which
     streams before the data, draws the card as most members have it: As they happen, nothing muted. */
-export type NoticesShape = { mode: EmailMode; noEmail: boolean; summary: string | null; read: boolean; muted: string }
+export type NoticesShape = { mode: EmailMode; noEmail: boolean; summary: string | null; read: boolean; muted: string
+  /** (REG-4966) the news consent's line when the row shows (null: not theirs); the loader, which streams before the data, draws it for an Owner
+      as most have it — off (the app shell's `role.owner` seed) */
+  news?: string | null }
 const NOTICES_AT_REST: NoticesShape = { mode: 'each', noEmail: false, summary: null, read: false, muted: NOTHING_MUTED }
 
 export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: NoticesShape } = {}) {
@@ -42,6 +45,8 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
   const desk = useViewerShape('role.marketing')   // (S43E W6-01) Marketing's own words, as the page says them
   const leads = !keeper && !desk
   const studio = useSeedStudio()   // (pending modules S31) the open studio's name
+  const owner = useViewerShape('role.owner')
+  const news = notices.news !== undefined ? notices.news : owner ? NEWS.line({ on: false, at: null }) : null   // (REG-4966)
   return (
     <CompanyGhostFrame title={112} actions={[92, 126]} label="Loading your profile">
       <div className={profile.layout}>
@@ -93,6 +98,8 @@ export function YourProfileGhost({ notices = NOTICES_AT_REST }: { notices?: Noti
               <Words as="p" className={styles.mutedLine}>{notices.muted}</Words>
               <span className={styles.chooseWrap}><Line w={208} lh={36} h={12} /></span>
             </div>
+            {/* (REG-4966) the news consent's row — its label, its line and the switch */}
+            {news ? <div className={styles.consentRow}><span className={styles.consentText}><Words className={styles.consentLabel}>{NEWS.label}</Words><Words className={profile.cardHelp}>{news}</Words></span><Slot kind="switch" /></div> : null}
           </section>
           {keeper ? null : <div className={profile.kitLink}>
             <Bone w={40} h={40} r="var(--om-radius-full)" style={{ flexShrink: 0 }} />

@@ -1,0 +1,5 @@
+/* (REG-4965 · REG-4968) The plan's seats, one piece (seat-note.tsx): the line a dialog says beside its resting press — Add member's note as it
+   was (members-view.module.css `.addNote` + `.inviteIcon`), now shared with Hangouts' Invite someone new — and a Deactivated row's pair. */
+.note { margin: 0; display: flex; align-items: flex-start; gap: var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.icon { flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
+.pair { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-2); }

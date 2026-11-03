@@ -233,7 +233,9 @@ async function measure(b, opts, url, blocks, max = 30) {
       /* invite someone new for this Hangout (S09's invitation carries the event) — (the pending calls build 2026-11-03, a deliberate change) p1-a5: with every seat in use Add member
          (which this invitation goes through) is refused, so a seat is added first, as Change seats does; put back with the rest */
       sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
-      await settle(p, 800)
+      /* (the Cut 3 follow-ups 2026-11-03, a deliberate change) sx9 — the dialog now reads the plan's seats before Invite is pressed (Add member's line and resting
+         button), from the summary the page loaded with; Change seats refreshes it in the app, so the page is opened again once the seats are raised */
+      await go(p, `/qanvast-ops/hangouts/${NEXT}?view=plan`, 1400)
       await p.getByTestId('hangout-invite').click(); await settle(p, 500)
       const dlg = p.getByRole('dialog', { name: 'Invite someone new' })
       await dlg.getByLabel('Name').fill('Probe Designer'); await dlg.getByLabel('Mobile').fill('98761234')

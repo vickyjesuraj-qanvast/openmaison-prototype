@@ -177,7 +177,7 @@ export async function fetchProjectChoices(projectId: string): Promise<ChoicesDat
     choices: sels.map((s) => ({ ...choiceView(s, opts.get(s.id) ?? [], milestones, names, people), variation: vos.get(s.id) ?? null })),
     milestones,
     gstPct, trades, units,
-    viewer: { id: viewer.id, mayChange: mayChangeProject(viewer, team.map((t) => t.memberId)) && p.stage !== 'completed', costs: seesCost(viewer) },   // (pending modules S41b-1)   // (REG-1069) a completed project's choices read only
+    viewer: { id: viewer.id, mayChange: mayChangeProject(viewer, team.map((t) => t.memberId), 'project-choices') && p.stage !== 'completed', costs: seesCost(viewer) },   // (pending modules S41b-1)   // (REG-1069) a completed project's choices read only
     now: Date.now(),
   }
 }

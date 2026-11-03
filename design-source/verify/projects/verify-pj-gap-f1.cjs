@@ -258,8 +258,18 @@ const later = (q) => undo.push(q)
 
     // ── Vendors: merge the duplicate, then Undo ─────────────────────────────────────────────────────────────────────────────────────────
     console.log('Vendors')
+    const wood = sql(`select id from vendors where name='Woodcraft Carpentry Pte Ltd'`)
+    /* (Cut 3 follow-ups 2026-11-03 — question qe5, R199, a deliberate change) the demo no longer keeps a duplicate vendor, so the merge's checks
+       make their own, as R83 seeded it — "Wood Craft Carpentry", no bank, Woodcraft's touch-up expense bought from it — and take it out in `finally` */
+    let dup = sql(`select id from vendors where name='Wood Craft Carpentry'`)
+    if (!dup) {
+      dup = 'probe-f1-wood-craft-dup'
+      sql(`insert into vendors (id, name, trade, contact_name, phone, created_by, created_at, updated_by, updated_at) values ('${dup}', 'Wood Craft Carpentry', 'Carpentry', 'Ah Seng', '91234401', 'michelle', strftime('%s','now'), 'michelle', strftime('%s','now'))`)
+      later(`delete from vendors where id='${dup}'`)
+      const touchUp = sql(`select id from expenses where description='Carpentry touch-up materials' and vendor_id='${wood}' limit 1`)
+      if (touchUp) { sql(`update expenses set vendor_id='${dup}' where id='${touchUp}'`); later(`update expenses set vendor_id='${wood}' where id='${touchUp}'`) }
+    }
     await go(s, '/company/finance/vendors')
-    const dup = sql(`select id from vendors where name='Wood Craft Carpentry'`), wood = sql(`select id from vendors where name='Woodcraft Carpentry Pte Ltd'`)
     ok(/Wood Craft Carpentry/.test(await s.getByTestId('costs-vendors').innerText()) && /Committed/i.test(await s.getByTestId('costs-vendors').innerText()), 'the directory, with its balances for an Owner')
     await shot(s, 'f1-06-vendors')
     await s.locator(`[data-vendor="${dup}"]`).getByRole('button', { name: /More actions/ }).click(); await settle(s, 400)

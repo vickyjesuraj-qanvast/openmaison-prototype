@@ -8,7 +8,7 @@ import { leadAssignees, leads, members, settings, studioMemberCreditCaps } from 
 import { isRole, type Role } from '@/lib/leads/enums'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { addBlock, deactivateBlock, detailsBlock, detailsClash, nextTint, payNowBlock, reactivateBlock, roleChangeBlock, seatBlock, seatLimitOf } from '@/lib/company/member-rules'
+import { addBlock, deactivateBlock, detailsBlock, detailsClash, firstNameOf, nextTint, payNowBlock, reactivateBlock, roleChangeBlock, seatBlock, seatLimitOf, takesNewSeat, undoesDeactivation } from '@/lib/company/member-rules'
 import { currentSubscription } from '@/lib/credits/ledger'   // (REG-4875) the plan's seats
 import { planRow } from '@/lib/credits/plans'
 import type { PlanId } from '@/lib/credits/plans'
@@ -43,11 +43,14 @@ export async function setMemberRole(memberId: string, role: Role): Promise<Membe
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
   if (!isRole(role)) return { error: 'Pick a role' }
-  const team = await db.select({ id: members.id, role: members.role, isActive: members.isActive }).from(members)
+  const team = await db.select({ id: members.id, name: members.name, role: members.role, isActive: members.isActive }).from(members)
   const cur = team.find((m) => m.id === memberId)
   if (!cur) return { error: 'Member not found' }
   const block = roleChangeBlock(viewer, cur, role, activeOwners(team))   // (REG-646) only an Owner makes an Owner; nobody changes their own role
   if (block) return { error: block }
+  /* (REG-4965, his answer on sx6) from a role that takes no seat (Accounting, Marketing) into one that does: the plan's seats, in Add member's
+     words — a studio role (Settings › Roles & access) comes here with its base, so it is asked the same */
+  if (takesNewSeat(opensWorkspace(cur.role), opensWorkspace(role))) { const seat = await seatRefusal(role, cur.name); if (seat) return { error: seat } }
   /* (parity map, FB-114) Accounting is never on a lead or a project — a member still on one is taken off it first (their records stay theirs) */
   if (role === 'Accounting' || role === 'Marketing') {   // (S44O — C6) nor is Marketing: they hand leads to the members who work them
     const [on] = await db.select({ n: sql<number>`count(*)` }).from(leadAssignees).innerJoin(leads, eq(leads.id, leadAssignees.leadId))
@@ -290,12 +293,13 @@ export async function addMember(input: { name: string; phone: string; email: str
 }
 
 /** (REG-4875) Why a member in `role` can't come into the studio now — every seat on the plan in use — else null: the plan's seats against the
-    active members who take one (lib/company/member-rules.ts `seatBlock`, the dialog's rule). */
+    active members who take one (lib/company/member-rules.ts `seatBlock`, the dialog's rule). (REG-4965) Add member, Invite again, Reactivate and
+    a role change into a seat ask it; the member asked about is never among the takers counted (new, inactive, or in a role that takes none). */
 async function seatRefusal(role: string, name: string): Promise<string | null> {
   if (!opensWorkspace(role)) return null
   const [sub, team] = await Promise.all([currentSubscription(), db.select({ role: members.role }).from(members).where(eq(members.isActive, true))])
   const limit = seatLimitOf(planRow((sub?.planId ?? 'free') as PlanId), sub?.seats ?? 1)
-  return seatBlock(limit, team.filter((m) => opensWorkspace(m.role)).length, true, name.trim().split(/\s+/)[0] || name)
+  return seatBlock(limit, team.filter((m) => opensWorkspace(m.role)).length, true, firstNameOf(name, name))
 }
 
 /** Deactivate: out of every picker, every suggestion and every notice; their leads, quotes, tasks and notes stay theirs, and their own
@@ -332,10 +336,13 @@ const writeBackup = async (rules: Awaited<ReturnType<typeof fetchQuoteRules>>, i
 export async function reactivateMember(memberId: string, restore?: Released): Promise<MemberResult> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  const [target] = await db.select({ id: members.id, role: members.role, isActive: members.isActive }).from(members).where(eq(members.id, memberId))
+  const [target] = await db.select({ id: members.id, name: members.name, role: members.role, isActive: members.isActive, deactivatedAt: members.deactivatedAt }).from(members).where(eq(members.id, memberId))
   if (!target) return { error: 'Member not found' }
   const block = reactivateBlock(viewer, target)
   if (block) return { error: block }
+  /* (REG-4965, his answer on sx6) a member whose role takes a seat comes back only to a free one — Add member's words. The snackbar's Undo of a
+     Deactivate (or of a cancelled invitation) is not asked: it puts back what was let go a moment ago (`undoesDeactivation`) */
+  if (!undoesDeactivation(restore, target.deactivatedAt, Date.now())) { const seat = await seatRefusal(target.role, target.name); if (seat) return { error: seat } }
   await db.update(members).set({ isActive: true, deactivatedAt: null }).where(eq(members.id, memberId))
   /* (sweep S4 #6) Undo gives back what the deactivation let go — each Designer still reporting to nobody, and the backup seat while it is empty. */
   if (restore && target.role === 'Manager' && restore.team.length) {

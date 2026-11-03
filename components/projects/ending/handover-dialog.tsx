@@ -111,16 +111,17 @@ export function HandoverDialog({ projectId, mode, open, onClose, onSubmit, origi
   const review = mode === 'review' && !!data?.viewer.runs && !!data.request
   const runs = !!data?.viewer.runs
   const atOnce = !!data?.viewer.atOnce
+  const anyway = data?.viewer.anyway ?? runs   // (ro2) completes with items open — its own row's tick, as the server reads it
   const pendingMine = !!data?.request?.mine && !review
   const pendingOther = !!data?.request && !data.request.mine && !review
   const deferrals = open_.filter((i) => (defer[i.key] ?? '').trim()).map((i) => ({ key: i.key as string, reason: (defer[i.key] ?? '').trim() }))
   const allDeferred = open_.length > 0 && deferrals.length === open_.length
-  const needsReason = !met && runs && !pendingMine && !allDeferred   // (gaps build, package A) every open item deferred carries its own reason
+  const needsReason = !met && anyway && !pendingMine && !allDeferred   // (gaps build, package A) every open item deferred carries its own reason
   const reasonError = tried && needsReason && !reason.trim() ? 'Say why it is completed with items open' : undefined
   const mayDefer = !!data && (!data.request || review || (pendingOther && runs))   // the asker reads their own; the reviewer may change them
   /* (fix-E, E-13) A Designer or a Manager with items still open asks an Owner or an Admin to complete it anyway — the press files the
      request (their bell, Needs my review), whatever the review setting; it was a disabled button and a hint to go and find one. */
-  const askAnyway = !!data && !met && !runs
+  const askAnyway = !!data && !met && !anyway
   /* (fix-E, E-14) the review was switched off while my request waited: I complete it myself once the checklist is met */
   const finishMine = pendingMine && atOnce && met
 

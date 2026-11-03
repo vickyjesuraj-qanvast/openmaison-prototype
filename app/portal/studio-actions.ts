@@ -10,7 +10,7 @@ import { dropLeadEvents, logLeadEvent } from '@/lib/leads/events'
 import { ensureHomeownerLink } from '@/lib/leads/portal'
 import { revalidateLead } from '@/lib/leads/queries'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal, projectRule } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { fetchClientAccess, type ClientAccessData } from '@/lib/portal/access'
 import { PORTAL_ACCESS_RULE, PORTAL_SETUP_RULE, cleanSlug, mayRunPortal, portalPath, slugProblem } from '@/lib/portal/model'
 import { currentPortalSlug, fetchPortalSettings, savePortalSettings } from '@/lib/portal/queries'
@@ -36,7 +36,7 @@ async function forAccess(leadId: string): Promise<Refusal | { phone: string }> {
   const [l] = await db.select({ phone: leads.phone }).from(leads).where(and(eq(leads.id, leadId), isNull(leads.deletedAt))).limit(1)
   if (!l) return { error: 'This lead was deleted' }
   const team = await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))
-  if (!worksOn(viewer, team.map((t) => t.id))) return { error: PORTAL_ACCESS_RULE }
+  if (!mayAccessPortal(viewer, team.map((t) => t.id))) return { error: projectRule(viewer, 'portal-access', PORTAL_ACCESS_RULE) }
   return { phone: l.phone }
 }
 

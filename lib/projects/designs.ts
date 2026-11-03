@@ -7,7 +7,7 @@ import { titleCaseName } from '@/lib/format'
 import { leadDesignId, readShareLink } from '@/lib/visualizer/queries'
 import { readPlan } from '@/lib/planner/queries'
 import { allRooms } from '@/lib/planner/model'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { accessState } from '@/lib/portal/model'
 import { fetchPortalLook, fetchPortalSettings, stampsOf } from '@/lib/portal/queries'
 
@@ -110,7 +110,7 @@ export async function fetchProjectDesigns(projectId: string): Promise<ProjectDes
       }
     }),
     saved,
-    reach: why ? { why, mayInvite: worksOn(viewer, assigned.map((a) => a.id)) } : null,
+    reach: why ? { why, mayInvite: mayAccessPortal(viewer, assigned.map((a) => a.id)) } : null,
     now: Date.now(),
   }
 }

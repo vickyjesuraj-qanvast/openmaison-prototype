@@ -47,8 +47,10 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     await page.goto(`${BASE}/settings?section=leads`); await page.getByTestId('lead-reasons').waitFor(); await ready(page)
     await page.getByTestId('reasons-lost').getByRole('button', { name: /^Budget mismatch/ }).click()
     const dlg = page.getByRole('dialog', { name: 'Lost reason' })
+    /* (the Cut 3 follow-ups 2026-11-03, a deliberate change — repair R198) the demo's past record has more Lost logs with this reason: count them first */
+    const mismatched = sql(`select count(*) from stage_logs where to_stage='Lost' and json_extract(payload,'$.reason')='Budget mismatch'`)
     await dlg.getByLabel('Name').fill('Over budget'); await dlg.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Budget mismatch is now Over budget')
-    ok('the Lost log carries the new name', sql(`select count(*) from stage_logs where to_stage='Lost' and json_extract(payload,'$.reason')='Over budget'`) === '1' && sql(`select count(*) from stage_logs where json_extract(payload,'$.reason')='Budget mismatch'`) === '0')
+    ok('the Lost log carries the new name', sql(`select count(*) from stage_logs where to_stage='Lost' and json_extract(payload,'$.reason')='Over budget'`) === mismatched && Number(mismatched) >= 1 && sql(`select count(*) from stage_logs where json_extract(payload,'$.reason')='Budget mismatch'`) === '0')
     await page.getByTestId('reasons-lost').getByRole('button', { name: /^Unresponsive/ }).click()
     const d2 = page.getByRole('dialog', { name: 'Lost reason' })
     // REG-849 (Dane UAT 2.21): the gate's label is "Contacts expected first"

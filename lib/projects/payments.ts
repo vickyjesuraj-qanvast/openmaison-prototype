@@ -18,7 +18,7 @@ import { money2 } from '@/lib/quotes/math'
 import type { FeedRow, NotificationRules } from '@/lib/notifications/model'
 import type { ReceiptPaperData } from '@/components/projects/money/payments-receipt'
 import type { ProjectNumbering } from './model'
-import { seesMoney } from './policy'
+import { projectRule, seesMoney } from './policy'
 import { isOverpayment, moneyOf } from './money'
 import { newShareToken } from './invoices-token'   // (gaps build B, item 6) a receipt's no-login link
 import { readySentence } from './invoices-kinds'
@@ -81,7 +81,7 @@ export async function moneyContext(projectId: string, money = MONEY_RULE): Promi
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, row.p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.p.leadId))).map((r) => r.memberId)
-  if (!seesMoney(viewer, team)) return { error: money }
+  if (!seesMoney(viewer, team)) return { error: projectRule(viewer, 'project-money', money) }   // (ro2) its row's tick says so
   return { p: row.p, lead: row.l, viewer, team, client: titleCaseName(row.l.name) }
 }
 
@@ -244,7 +244,7 @@ export async function fetchPaymentsData(p: Project, l: Lead, viewer: Viewer, tea
   return {
     list, rules, methods,
     confirmers: confirmerIds.map((id) => ({ id, name: people.find((m) => m.id === id)?.name ?? 'Someone' })),
-    viewer: { records: recordsPayments(viewer, teamIds), confirms: confirmsPayments(viewer, confirmerIds), reverses: reversesPayments(viewer.role) },
+    viewer: { records: recordsPayments(viewer, teamIds), confirms: confirmsPayments(viewer, confirmerIds, teamIds), reverses: reversesPayments(viewer, teamIds) },   // (ro3) each through its row — the verbs follow the server
   }
 }
 
@@ -447,6 +447,7 @@ export async function fetchReceiptDoc(projectId: string, paymentId: string): Pro
   const [fig, list] = await Promise.all([receiptFigures(pay), paymentViewsOf(projectId, d.client.name)])
   const view = list.find((x) => x.id === pay.id)
   if (!view) return null
+  const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, d.project.leadId))).map((t) => t.id)   // (ro3) the row's tick reaches the projects they work on
   return {
     paper: {
       letterhead: d.letterhead, studioPhone: d.studio.phone, studioEmail: d.studio.email, client: { name: d.client.name, phone: d.client.phone }, property: d.property,
@@ -458,7 +459,7 @@ export async function fetchReceiptDoc(projectId: string, paymentId: string): Pro
     },
     project: { id: d.project.id, name: d.project.name },
     payment: view,
-    viewer: { reverses: reversesPayments(d.viewer.role) },
+    viewer: { reverses: reversesPayments(d.viewer, team) },   // (ro3) through its row
   }
 }
 

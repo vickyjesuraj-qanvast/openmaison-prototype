@@ -15,7 +15,7 @@
  *   Admin's OK follows, as for any bill (`billWaitWhy`), and only then is it paid. A check that waits holds Pay back from being the bill's next
  *   step; Pay stays in its ⋮, saying who it waits on — the check is not an approval.
  */
-import { worksOn } from '@/lib/projects/policy'
+import { onProject, worksOn } from '@/lib/projects/policy'
 import { isAccounting, isMarketing, runsMoney, runsStudio } from '@/lib/settings/roles'
 import type { Viewer } from '@/lib/leads/assign-policy'
 
@@ -78,7 +78,7 @@ export function checkFromLog(entries: BillCheckEntry[]): CheckCols | null {
 
 /** Whether this member may ask for a check on a bill of a project with `teamIds` (null = the studio's overhead). Marketing never. */
 export const asksCheck = (v: Pick<Viewer, 'id' | 'role' | 'teamIds'>, teamIds: readonly string[] | null): boolean =>
-  !isMarketing(v.role) && (runsMoney(v.role) || (teamIds !== null && worksOn(v, teamIds)))
+  !isMarketing(v.role) && onProject(v, 'bill-check', teamIds ?? [], runsMoney(v.role) || (teamIds !== null && worksOn(v, teamIds)))   // (ro2) through the row's tick — never the overhead by a tick
 /** Who may be asked: a project's members, its person in charge first — the first designer to join it (a Designer or a Manager; Style ID's
     "designer / project ID"), then the rest in the order they joined — never the asker; the overhead: every active member who works on projects
     (Owners, Admins, Managers, Designers — never Accounting or Marketing), never the asker. */

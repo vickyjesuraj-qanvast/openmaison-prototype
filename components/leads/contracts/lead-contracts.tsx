@@ -278,7 +278,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
       {/* (REG-591) Send together: the WhatsApp window opens on the press (a popup blocker eats one opened after the round trip — REG-534), then the bundle is recorded. */}
       {/* (REG-633, E-118) addressed to the documents' recipient; Copy link records the bundle so the copied link opens */}
       <SendBundleDialog open={bundleOpen} onClose={() => { setBundleOpen(false); setBundleFirst(null) }} contracts={bundleable} quoteBlock={quoteBlockOf} defaults={{ name: bundleable[0]?.recipientName || data.lead.name, phone: bundleable[0]?.recipientPhone || data.lead.phone }}
-                        first={bundleFirst} loadStandard={loadStandard}
+                        first={bundleFirst} loadStandard={loadStandard} leadPhone={data.lead.phone}   /* (Cut 3 follow-ups — px1) */
                         onShare={({ bundleId, contractIds, templateIds, name, phone }) => { void run('share the link', () => sendBundle(bundleId, contractIds, { name, phone }, { templateIds }), 'Signing link copied — the documents are waiting for signature now') }}
                         draft={(name, titles, link) => bundleMessage({ clientFirst: firstName(name), studio: data.studioName, titles, link })}
                         onSend={({ bundleId, contractIds, templateIds, name, phone, message }) => {

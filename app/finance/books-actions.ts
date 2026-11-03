@@ -12,6 +12,7 @@ import { money2 } from '@/lib/quotes/math'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
 import { fileMoneyDoc } from '@/lib/projects/payments'
 import { PAY_OUT_METHODS, methodLabel } from '@/lib/finance/model'
+import { asksCommissionRate, projectRule } from '@/lib/projects/policy'   // (ro2)
 import { forCosts, isRefusal, logCost, moneyHref, touchCosts, type Refusal } from '@/lib/finance/server'
 import { CREDIT_REASON_MAX, CREDIT_RULE, CREDIT_SENT_RULE, OVERPAY_VOID_RULE, creditGstOf, heldNow } from '@/lib/finance/credit-model'
 import { insertNumberedCredit } from '@/lib/finance/credit-hold'   // (pending modules S07) the credit notes' one numbered writer
@@ -42,7 +43,7 @@ function touch(p: { id: string; leadId: string }) {
 async function forCreditInvoice(invoiceId: string) {
   const [inv] = await db.select().from(projectInvoices).where(eq(projectInvoices.id, invoiceId)).limit(1)
   if (!inv) return { error: 'This invoice is not there any more' } as Refusal
-  const c = await forCosts(inv.projectId); if (isRefusal(c)) return c
+  const c = await forCosts(inv.projectId, { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsMoney(c.viewer.role)) return { error: CREDIT_RULE } as Refusal
   return { ...c, inv }
 }
@@ -195,7 +196,7 @@ export async function setCommissionRule(i: RuleInput): Promise<{ sentence: strin
   if (i.basis === 'none' && (i.memberId || i.projectId)) return { error: 'Remove the rate instead — the next rule up applies' }
   const why = validRule(i); if (why) return { error: why }
   if (i.memberId && !(await db.select({ id: members.id }).from(members).where(eq(members.id, i.memberId)).limit(1)).length) return { error: 'That member is not in the studio' }
-  if (i.projectId) { const c = await forCosts(i.projectId); if (isRefusal(c)) return c }
+  if (i.projectId) { const c = await forCosts(i.projectId, { sees: 'project-money' }); if (isRefusal(c)) return c }
   /* (parity map, FB-057) a rate on a project — its own, or a member's there — is a line on the project's Activity: from → to */
   const was = i.projectId ? (await db.select().from(commissionRules).where(sameScope(i.memberId, i.projectId)).limit(1))[0] : undefined
   const undo: RuleUndo = await startRule(i, viewer.id, null)
@@ -229,7 +230,7 @@ export async function undoCommissionRule(u: RuleUndo): Promise<{ ok: true } | Re
 
 /** A project's shares between its team — always 100% in all (Owners and Admins). An empty list goes back to equal shares. */
 export async function setCommissionShares(projectId: string, o: { shares: { memberId: string; shareBp: number }[] }): Promise<{ sentence: string; undo: { projectId: string; before: { memberId: string; shareBp: number }[] } } | Refusal> {
-  const c = await forCosts(projectId); if (isRefusal(c)) return c
+  const c = await forCosts(projectId, { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   const list = (o?.shares ?? []).filter((x) => x.shareBp > 0)
   if (list.some((x) => !c.team.includes(x.memberId))) return { error: 'Shares go to the project’s team only' }
@@ -245,7 +246,7 @@ async function writeShares(projectId: string, list: { memberId: string; shareBp:
   if (list.length) await db.insert(commissionShares).values(list.map((x) => ({ id: randomUUID(), projectId, memberId: x.memberId, shareBp: Math.round(x.shareBp), updatedBy: by, updatedAt: now })))
 }
 export async function undoCommissionShares(u: { projectId: string; before: { memberId: string; shareBp: number }[] }): Promise<{ ok: true } | Refusal> {
-  const c = await forCosts(u?.projectId ?? ''); if (isRefusal(c)) return c
+  const c = await forCosts(u?.projectId ?? '', { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   await writeShares(u.projectId, u.before ?? [], c.viewer.id)
   touchCommission(u.projectId)
@@ -259,7 +260,7 @@ const COMMISSION_HREF = '/company/finance/commissions'
 
 /** Pay a member commission for a project — never more than they are owed on it. The member is told. */
 export async function payCommission(i: PayoutInput): Promise<{ sentence: string; undo: { id: string; eventId: string } } | Refusal> {
-  const c = await forCosts(i?.projectId ?? ''); if (isRefusal(c)) return c
+  const c = await forCosts(i?.projectId ?? '', { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsMoney(c.viewer.role)) return { error: COMMISSION_PAY_RULE }
   const facts = await fetchCommissions()
   const line = facts.summary.lines.find((l) => l.memberId === i.memberId && l.projectId === i.projectId)
@@ -281,7 +282,7 @@ export async function payCommission(i: PayoutInput): Promise<{ sentence: string;
 async function forPayout(id: string) {
   const [x] = await db.select().from(commissionPayouts).where(eq(commissionPayouts.id, id)).limit(1)
   if (!x) return { error: 'This payment is not there any more' } as Refusal
-  const c = await forCosts(x.projectId); if (isRefusal(c)) return c
+  const c = await forCosts(x.projectId, { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsMoney(c.viewer.role)) return { error: COMMISSION_PAY_RULE } as Refusal
   return { ...c, x }
 }
@@ -315,7 +316,7 @@ export async function payMemberCommission(i: MemberPayoutInput): Promise<{ sente
   if (!i.paidOn) return { error: 'Pick the day it was paid' }
   const parts = splitOldestFirst(lines, amount)
   const ctxs = []
-  for (const part of parts) { const c = await forCosts(part.line.projectId); if (isRefusal(c)) return c; ctxs.push({ c, amountMinor: part.amountMinor }) }
+  for (const part of parts) { const c = await forCosts(part.line.projectId, { sees: 'project-money' }); if (isRefusal(c)) return c; ctxs.push({ c, amountMinor: part.amountMinor }) }
   const now = new Date()
   const items: { id: string; eventId: string }[] = []
   for (const { c, amountMinor } of ctxs) {
@@ -360,8 +361,8 @@ export async function undoReverseCommissionPayout(u: { id: string; eventId: stri
 export type AskInput = { projectId: string; basis: CommissionBasis; rateBp: number; fixedMinor: number; reason: string }
 /** A member on a project's team asks for another rate on it — one open ask per member and project. Owners and Admins are told. */
 export async function askCommissionRate(i: AskInput): Promise<{ sentence: string; id: string } | Refusal> {
-  const c = await forCosts(i?.projectId ?? ''); if (isRefusal(c)) return c
-  if (!c.team.includes(c.viewer.id)) return { error: COMMISSION_ASK_RULE }
+  const c = await forCosts(i?.projectId ?? '', { sees: 'project-money' }); if (isRefusal(c)) return c
+  if (!asksCommissionRate(c.viewer, c.team)) return { error: projectRule(c.viewer, 'commission-ask', COMMISSION_ASK_RULE) }   // (ro2) through its row
   if (!isBasis(i.basis) || i.basis === 'none') return { error: 'Pick how you would like it worked out' }
   const why = validRule(i); if (why) return { error: why }
   const reason = words(i.reason, 300)
@@ -390,7 +391,7 @@ export async function withdrawCommissionAsk(id: string): Promise<{ ok: true } | 
 export async function answerCommissionAsk(id: string, o: { approve: boolean; rateBp?: number | null; fixedMinor?: number | null; note: string | null }): Promise<{ sentence: string } | Refusal> {
   const [r] = await db.select().from(commissionRequests).where(eq(commissionRequests.id, id)).limit(1)
   if (!r || r.status !== 'open') return { error: 'That ask is not open any more' }
-  const c = await forCosts(r.projectId); if (isRefusal(c)) return c
+  const c = await forCosts(r.projectId, { sees: 'project-money' }); if (isRefusal(c)) return c
   if (!runsCommission(c.viewer)) return { error: COMMISSION_ANSWER_RULE }
   const note = words(o?.note, 300)
   const basis = isBasis(r.basis) ? r.basis : 'payments'

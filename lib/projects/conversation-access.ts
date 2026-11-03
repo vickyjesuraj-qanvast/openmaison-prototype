@@ -70,7 +70,7 @@ export async function forConversation(key: string): Promise<Ctx | Refusal> {
   if (!(await canOpenLead(viewer, leadId))) return { error: lead0 ? CONV_GONE : GONE }
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))).map((r) => r.id)
   return { kind: k.kind, key: conversationKey(k.kind, k.id), p, leadId, client: lead.name, place: (lead.propertyAddress || lead.leadAddress || '').trim() || null, viewer,
-    me, team, mayWrite: mayChangeProject(viewer, team), chat: null }
+    me, team, mayWrite: mayChangeProject(viewer, team, 'project-messages'), chat: null }
 }
 /** Where the viewer's read mark for it lives (`chat_reads.project_id`). */
 export const readIdOfCtx = (c: Ctx) => readIdOf(c.kind, c.kind === 'chat' ? c.chat!.row.id : c.kind === 'lead' || c.kind === 'lead-team' ? c.leadId! : c.p!.id)

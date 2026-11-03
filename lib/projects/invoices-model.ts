@@ -6,8 +6,8 @@
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { runsMoney } from '@/lib/settings/roles'
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
-import { worksOn } from './policy'
-import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { onProject, worksOn } from './policy'
+import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── Settings › Projects › Invoices ───────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -67,10 +67,12 @@ export const SETTINGS_RULE = 'Only Owners and Admins change the invoice rules'
 
 /** The project's team prepares invoices: edits a Draft, submits it, sends it when no approval is needed. (parity map, MI-007) Accounting
     prepares every project's — and theirs wait for an Owner or an Admin while Invoices need approval is on, as a Designer's do. */
-export const preparesInvoices = (viewer: Who, teamIds: readonly string[]) => runsMoney(viewer.role) || worksOn(viewer, teamIds)
-/** (F-05) Whether this viewer's Send goes at once: an Owner's or an Admin's always; anyone else's only while approval is off. */
-export const sendsAtOnce = (role: string, rules: InvoiceRules) => runsStudio(role) || !rules.approval
-export const approvesInvoices = (role: string) => runsStudio(role)
+export const preparesInvoices = (viewer: Who, teamIds: readonly string[]) => onProject(viewer, 'invoice-send', teamIds, runsMoney(viewer.role) || worksOn(viewer, teamIds))   // (ro2) the row "Send a project’s invoice"
+/** (F-05) Whether this viewer's Send goes at once: an Owner's or an Admin's always; anyone else's only while approval is off. (ro2) A tick on
+    "Send a project’s invoice" sends theirs at once too — `who` the member (their exceptions count), or a bare role. */
+export const sendsAtOnce = (who: Member, rules: InvoiceRules) => override(who, 'invoice-send') === true || approvesInvoices(who) || !rules.approval
+/** (ro2) An Owner's or an Admin's — unless the row's tick takes sending invoices away from them; a tick never makes an approver. */
+export const approvesInvoices = (who: Member) => runsStudio(roleOf(who)) && override(who, 'invoice-send') !== false
 /** (F-18) Voiding a sent invoice and reversing a payment are the Owners' and Admins' — (parity map, MI-007) and Accounting's: a correction
     of the books, not an approval and not a change to what was agreed. */
 export const voidsInvoices = (who: Member) => allows(who, 'invoice-void', runsMoney(roleOf(who)))   // (p1-b1) through the resolver

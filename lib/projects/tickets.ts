@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { leadAssignees, leads, members, projectTickets, projects, settings, ticketReplies, type ProjectTicket, type TicketReply } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { pickable } from '@/lib/leads/assign-policy'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRefusal } from '@/lib/projects/policy'
 import { titleCaseName } from '@/lib/format'
 import { imageAddress } from '@/lib/leads/file-store'
 import { asksOf } from './client-asks'   // (simplify S-22)
@@ -154,7 +154,7 @@ export async function fetchProjectTickets(projectId: string): Promise<ProjectTic
   const threads = Object.fromEntries(list.map((t) => [t.id, linesOf(replies.filter((r) => r.ticketId === t.id), { tint })]))
   return {
     project: { ...p, stage: row.p.stage, client }, tickets, threads, categories: liveCategories(categories), team,
-    mayChange: mayChangeProject(viewer, team.filter((m) => m.onTeam).map((m) => m.id)),
+    mayChange: mayChangeProject(viewer, team.filter((m) => m.onTeam).map((m) => m.id), 'project-tickets'),
     me: { id: viewer.id, name: me[0]?.name ?? 'You' }, now: Date.now(),
   }
 }
@@ -197,7 +197,7 @@ export async function ticketRaise(viewer?: Awaited<ReturnType<typeof fetchViewer
   ])
   const list: TicketProject[] = rows.filter((r) => !seen || seen.has(r.leadId)).map((r) => {
     const teamIds = team.filter((t) => t.leadId === r.leadId).map((t) => t.id)
-    return { id: r.id, name: r.name, number: r.number, client: titleCaseName(r.client), stage: r.stage, teamIds, blocked: mayChangeProject(v, teamIds) ? null : CHANGE_RULE }
+    return { id: r.id, name: r.name, number: r.number, client: titleCaseName(r.client), stage: r.stage, teamIds, blocked: projectRefusal(v, teamIds, 'project-tickets') }   // (ro2) its row — the tick's words when the tick refuses
   })
   if (!list.some((x) => !x.blocked)) return null
   /* the ones this viewer may raise on first; inside, the running ones before the completed, the newest number first */
@@ -220,7 +220,7 @@ export async function fetchTicketThread(ticketId: string): Promise<{ ticket: Tic
     fetchTicketCategories(),
   ])
   const asks = (await asksOf(row.p.id, 'ticket', [ticketId]))[ticketId] ?? NO_ASK   // (simplify S-22)
-  return { ticket: { ...ticket!, asks }, lines: linesOf(replies, { tint: await tintMap() }), team, mayChange: mayChangeProject(viewer, team.filter((m) => m.onTeam).map((m) => m.id)), categories: liveCategories(categories) }
+  return { ticket: { ...ticket!, asks }, lines: linesOf(replies, { tint: await tintMap() }), team, mayChange: mayChangeProject(viewer, team.filter((m) => m.onTeam).map((m) => m.id), 'project-tickets'), categories: liveCategories(categories) }
 }
 
 /* ── Needs attention (H-Q25) and the tab's count ─────────────────────────────────────────────────────────────────────────────── */
@@ -265,7 +265,7 @@ export async function ticketTally(): Promise<{ toAnswer: number; open: number; e
   const mine = rows.filter((r) => !seen || seen.has(r.leadId))
   const team = (leadId: string) => links.filter((l) => l.leadId === leadId).map((l) => l.memberId)
   return {
-    toAnswer: mine.filter((r) => mayChangeProject(viewer, team(r.leadId)) && turnOf({ status: r.t.status, lastClientAt: r.t.lastClientAt?.getTime() ?? null, lastStudioAt: r.t.lastStudioAt?.getTime() ?? null, createdAt: r.t.createdAt.getTime() }) === 'studio').length,
+    toAnswer: mine.filter((r) => mayChangeProject(viewer, team(r.leadId), 'project-tickets') && turnOf({ status: r.t.status, lastClientAt: r.t.lastClientAt?.getTime() ?? null, lastStudioAt: r.t.lastStudioAt?.getTime() ?? null, createdAt: r.t.createdAt.getTime() }) === 'studio').length,
     open: mine.length,
     escalated: mine.filter((r) => !!r.t.escalatedAt).length,
   }

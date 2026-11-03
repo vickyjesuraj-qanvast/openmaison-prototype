@@ -13,9 +13,11 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { Card } from '@/components/leads/detail/card'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { LeaveGuard } from '@/components/company/leave-guard'
+import { SeatFullNote, SeatRest, useSeats } from '@/components/company/seat-note'   // (REG-4968) the plan's seats, Add member's piece
+import { firstNameOf, seatBlock } from '@/lib/company/member-rules'
 import { inviteForHangout, sendHangoutPlan, setDesignerShares, setHangoutPreferences, setShiftDesigner } from '@/app/qanvast-ops/hangouts/actions'
 import { BUDGET_BANDS, DIMENSIONS, HOME_KINDS, HOME_STATUSES, KEY_TIMES, AREAS, STYLES, evenSplit, keyLabel, weightTotal, type StudioPrefs, type Weights } from '@/lib/hangouts/model'
-import { isSgPhone, phoneDigits, phoneTyped } from '@/lib/format'
+import { isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
 import { MSG } from '@/lib/forms'
 import { withFrom } from '@/lib/nav'
 import { useHere } from '@/components/om/use-here'
@@ -115,8 +117,13 @@ export function PlanView({ data }: { data: HangoutView }) {
   const [inviting, setInviting] = useState<{ name: string; phone: string; email: string; tried: boolean } | null>(null)
   const [inviteBusy, setInviteBusy] = useState(false)
   const inviteErrors = inviting ? { name: inviting.name.trim() ? undefined : MSG.required, phone: inviting.phone && !isSgPhone(phoneDigits(inviting.phone)) ? MSG.phone : undefined, email: inviting.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviting.email.trim()) ? MSG.email : undefined } : {}
+  /* (REG-4968, his answer on sx9 — "As recommended") the seat the new Designer would take, when none is free: Add member's line in the dialog
+     and its Invite resting ("Add a seat first"), Change seats beside the line where Add member offers it — one piece with Company › Members
+     (components/company/seat-note.tsx); the server still refuses through addMember, in the same words */
+  const seats = useSeats()
+  const seatFull = inviting ? seatBlock(seats.limit, data.seatTakers, true, firstNameOf(titleCaseName(inviting.name))) : null
   const invite = async () => {
-    if (!inviting || inviteBusy) return
+    if (!inviting || inviteBusy || seatFull) return
     if (inviteErrors.name || inviteErrors.phone || inviteErrors.email) { setInviting({ ...inviting, tried: true }); return }
     setInviteBusy(true)
     try {
@@ -239,12 +246,13 @@ export function PlanView({ data }: { data: HangoutView }) {
       ) : null}
 
       <Dialog open={!!inviting} onClose={() => setInviting(null)} title="Invite someone new" subtitle="They join the studio as a Designer and get an invitation — you put them on a shift here." size="form" width={600} closeOnScrim={false}
-              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setInviting(null)}>Cancel</Button><Button onPress={() => { void invite() }} isDisabled={inviteBusy} data-testid="hangout-invite-send">{inviteBusy ? 'Inviting…' : 'Invite'}</Button></>}>
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setInviting(null)}>Cancel</Button>{seatFull ? <SeatRest label="Invite" testId="hangout-invite-seat-rest" /> : <Button onPress={() => { void invite() }} isDisabled={inviteBusy} data-testid="hangout-invite-send">{inviteBusy ? 'Inviting…' : 'Invite'}</Button>}</>}>
         {inviting ? (
           <div className={styles.dims}>
             <TextField label="Name" required value={inviting.name} maxLength={60} autoFocus onChange={(v) => setInviting({ ...inviting, name: v })} error={inviting.tried ? inviteErrors.name : undefined} />
             <TextField label="Mobile" value={phoneTyped(inviting.phone)} numeric="digits" maxLength={9} inputMode="tel" onChange={(v) => setInviting({ ...inviting, phone: phoneDigits(v) })} error={inviting.tried ? inviteErrors.phone : undefined} helper="The invitation goes by WhatsApp to it" />
             <TextField label="Email" value={inviting.email} maxLength={120} type="email" onChange={(v) => setInviting({ ...inviting, email: v })} error={inviting.tried ? inviteErrors.email : undefined} />
+            {seatFull ? <SeatFullNote line={seatFull} seats={seats} testId="hangout-invite-seats" change={{ testId: 'hangout-invite-seats-change' }} /> : null}
           </div>
         ) : null}
       </Dialog>

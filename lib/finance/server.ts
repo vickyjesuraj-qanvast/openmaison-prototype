@@ -7,7 +7,7 @@ import { costDocuments, leadAssignees, leads, members, projects, vendors } from 
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { revalidateLead } from '@/lib/leads/queries'
 import type { Viewer } from '@/lib/leads/assign-policy'
-import { seesMoney } from '@/lib/projects/policy'
+import { projectRule, seesCosts, seesMoney } from '@/lib/projects/policy'
 import { logProjectEvent, type ProjectEventDetail, type ProjectEventKind } from '@/lib/projects/events'
 import { DATA_URL, dataUrlSize } from '@/lib/leads/file-store'
 import { titleCaseName } from '@/lib/format'
@@ -27,14 +27,15 @@ export const GONE = 'This record is not there any more'
 
 export type ProjectCtx = { p: typeof projects.$inferSelect; viewer: Viewer; team: string[]; client: string; address: string | null }
 /** The project, after the viewer's two checks: they may see it (its lead's rule) and its money (F-17) — its costs are its money. */
-export async function forCosts(projectId: string): Promise<ProjectCtx | Refusal> {
+export async function forCosts(projectId: string, o: { /** (ro2) the row that opens it: a project's costs (else its money — commission, credit notes) */ sees?: 'cost-see' | 'project-money' } = {}): Promise<ProjectCtx | Refusal> {
   const [row] = await db.select({ p: projects, name: leads.name, address: leads.propertyAddress, other: leads.leadAddress }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId))
     .where(and(eq(projects.id, projectId), isNull(projects.deletedAt))).limit(1)
   if (!row) return { error: NOT_FOUND }
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, row.p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.p.leadId))).map((r) => r.memberId)
-  if (!seesMoney(viewer, team)) return { error: COSTS_RULE }
+  const sees = o.sees ?? 'cost-see'
+  if (!(sees === 'cost-see' ? seesCosts : seesMoney)(viewer, team)) return { error: projectRule(viewer, sees, COSTS_RULE) }   // (ro2) through its row
   return { p: row.p, viewer, team, client: titleCaseName(row.name), address: row.address ?? row.other ?? null }
 }
 

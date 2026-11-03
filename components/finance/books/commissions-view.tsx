@@ -1,5 +1,6 @@
 'use client'
 
+import { allows } from '@/lib/settings/role-resolve'   // (ro2) the row's tick — installed in the browser by the shell
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -191,7 +192,8 @@ export function CommissionsView({ data, open }: { data: CommissionsData; open: s
         ])]
         return <span className={b.rowActions}>{l.owedMinor > 0 ? <Button appearance="text" onPress={payThis} data-testid="commission-pay">Pay</Button> : null}{items.length ? <RowMenu label={`More for ${person(l.memberId)} on ${p?.name ?? 'the project'}`} title={p?.name ?? 'Commission'} items={items} /> : null}</span>
       }
-      if (l.memberId === data.viewer.id) return <span className={b.rowActions}>{myAsk ? <span className={b.sub}>Asked {displayDate(new Date(myAsk.createdAt))}</span> : <Button appearance="text" onPress={() => setAsking({ projectId: l.projectId, project: p?.name ?? '' })} data-testid="commission-ask">Ask for another rate</Button>}</span>
+      /* (ro2) unless the row's tick takes the ask away */
+      if (l.memberId === data.viewer.id && allows(data.viewer, 'commission-ask', true)) return <span className={b.rowActions}>{myAsk ? <span className={b.sub}>Asked {displayDate(new Date(myAsk.createdAt))}</span> : <Button appearance="text" onPress={() => setAsking({ projectId: l.projectId, project: p?.name ?? '' })} data-testid="commission-ask">Ask for another rate</Button>}</span>
     }
     return null
   }

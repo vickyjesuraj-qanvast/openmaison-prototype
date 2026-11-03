@@ -272,3 +272,6 @@
   /* the Document screen's paper on a phone: the frame's 16 gutters are the margins; the sheet's box is the paper */
   [data-document-frame] .paper { padding: var(--om-spacing-4); }
 }
+
+/* (Cut 3 follow-ups 2026-11-03 — px1) "Before it goes": a phone number stays whole on its line (it broke at its space on a phone) */
+.sendNotesNumber { white-space: nowrap; }

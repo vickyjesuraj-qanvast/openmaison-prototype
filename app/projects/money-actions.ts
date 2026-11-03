@@ -20,7 +20,7 @@ import { lineTotalMinor, money2, parseDiscounts, quoteTotals, rollUp } from '@/l
 import { displayDate, titleCaseName } from '@/lib/format'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
 import { seesMoney } from '@/lib/projects/policy'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { amountSentence, billGstRate, gstOf, isApprovedVariation, VARIANCE_TOLERANCE_MINOR, expectedFor, APPROVAL_VIA } from '@/lib/projects/money'
 import { fetchInvoiceNumbering, fetchInvoiceRules, fetchInvoiceRulesStored, moneyInputOf, nextNumberFor } from '@/lib/projects/money-queries'
 import type { InvoiceLine } from '@/lib/projects/money'
@@ -63,7 +63,7 @@ async function forMoney(projectId: string): Promise<Ctx | Refusal> {
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, row.p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.p.leadId))).map((r) => r.memberId)
-  if (!seesMoney(viewer, team)) return { error: MONEY_RULE }
+  if (!seesMoney(viewer, team)) return { error: projectRule(viewer, 'project-money', MONEY_RULE) }
   const shut = completedBlock(row.p.stage, 'money'); if (shut) return { error: shut }   // (Projects round 7, Q-24) a completed project's money is read-only
   return { p: row.p, viewer, team, client: titleCaseName(row.name) }
 }
@@ -95,7 +95,7 @@ const log = (c: Ctx, kind: ProjectEventKind, detail: Parameters<typeof logProjec
 export async function createVariationOrder(projectId: string): Promise<{ id: string; number: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(projectId); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-vo')) return { error: projectRule(c.viewer, 'project-vo') }   // (ro2) its row
   return insertVariationOrder(c.p.id, { memberId: c.viewer.id })
 }
 
@@ -152,7 +152,7 @@ export async function undoVariationApproval(undo: VariationUndo): Promise<{ ok: 
 export async function rebalanceProject(projectId: string): Promise<{ sentence: string; undo: AmountsUndo; eventId: string | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(projectId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   const r = await applyRebalance(projectId)
   const eventId = r.changes.length ? await log(c, 'project_money_rebalanced', { n: r.changes.length, names: r.changes.map((x) => x.stageName), to: money2(r.contractMinor) }) : null
   touch(c.p)
@@ -161,7 +161,7 @@ export async function rebalanceProject(projectId: string): Promise<{ sentence: s
 export async function undoRebalance(projectId: string, o: { undo: AmountsUndo; eventId: string | null }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(projectId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   await restoreAmounts(projectId, o.undo ?? [])
   if (o.eventId) await db.delete(leadEvents).where(and(eq(leadEvents.id, o.eventId), eq(leadEvents.projectId, projectId)))
   touch(c.p)
@@ -174,7 +174,7 @@ export async function undoRebalance(projectId: string, o: { undo: AmountsUndo; e
 export async function submitInvoice(invoiceId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft') return { error: `${c.i.number ?? 'This invoice'} is already ${c.i.status === 'void' ? 'void' : 'sent'}` }
   if (c.i.submittedAt) return { ok: true }
   if (c.i.amountMinor <= 0) return { error: 'An invoice for S$0.00 has nothing to send' }
@@ -189,7 +189,7 @@ export async function submitInvoice(invoiceId: string): Promise<{ ok: true } | R
 export async function withdrawInvoiceSubmission(invoiceId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft' || !c.i.submittedAt) return { ok: true }
   const at = c.i.submittedAt
   await db.update(projectInvoices).set({ submittedBy: null, submittedAt: null, updatedAt: new Date() }).where(eq(projectInvoices.id, invoiceId))
@@ -208,9 +208,9 @@ export async function withdrawInvoiceSubmission(invoiceId: string): Promise<{ ok
 export async function sendInvoice(invoiceId: string): Promise<{ number: string; dueAt: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team) && !approvesInvoices(c.viewer.role)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team) && !approvesInvoices(c.viewer)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   const rules = await fetchInvoiceRules()
-  if (!sendsAtOnce(c.viewer.role, rules)) return { error: APPROVE_RULE }
+  if (!sendsAtOnce(c.viewer, rules)) return { error: APPROVE_RULE }
   if (c.i.status === 'sent' && c.i.number && c.i.dueAt) return { number: c.i.number, dueAt: c.i.dueAt.getTime() }   // sent again: the same number and due
   if (c.i.status !== 'draft') return { error: 'A void invoice is not sent — its fresh Draft is' }
   if (c.i.amountMinor <= 0) return { error: 'An invoice for S$0.00 has nothing to send' }
@@ -257,7 +257,7 @@ export async function sendInvoice(invoiceId: string): Promise<{ number: string; 
 export async function sendBackInvoice(invoiceId: string, o: { note: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!approvesInvoices(c.viewer.role)) return { error: APPROVE_RULE }
+  if (!approvesInvoices(c.viewer)) return { error: projectRule(c.viewer, 'invoice-send', APPROVE_RULE) }
   if (c.i.status !== 'draft' || !c.i.submittedAt) return { error: 'This invoice is not waiting for approval' }
   const note = (o?.note ?? '').trim().slice(0, 300)
   if (!note) return { error: 'Say what should change' }
@@ -286,7 +286,7 @@ export type AmountUndo = {
 export async function setInvoiceAmount(invoiceId: string, o: { amountMinor: number; reason?: string | null }): Promise<{ amountMinor: number; differs: boolean; sentence: string; undo: AmountUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft') return { error: 'A sent invoice never changes — void it and the fresh Draft takes its share' }
   if (c.i.submittedAt) return { error: 'It is waiting for approval — an Owner or an Admin sends it back before it changes' }
   if (c.i.kind === 'one_off') return { error: 'A one-off invoice comes to its lines — change its lines instead' }   // (gaps build B)
@@ -316,7 +316,7 @@ export async function setInvoiceAmount(invoiceId: string, o: { amountMinor: numb
 export async function undoInvoiceAmount(undo: AmountUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(undo?.invoiceId ?? ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft') return { error: `${c.i.number ?? 'It'} has been sent since — it stays as it went` }
   await restoreAmounts(c.p.id, (undo.amounts ?? []).filter((a) => a.id !== c.i.id))
   const n = (v: number) => Math.max(0, Math.round(Number(v) || 0))
@@ -442,7 +442,7 @@ export async function billVariation(quoteId: string): Promise<{ id: string; sent
   const [q] = await db.select().from(quotes).where(and(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''), isNull(quotes.deletedAt))).limit(1)
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: 'This variation order is not there any more' }
   const c = await forMoney(q.projectId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (!isApprovedVariation(q.status)) return { error: `${q.number} is not approved by the client yet — it is billed once it is` }
   if (q.amountMinor <= 0) return { error: `${q.number} takes money off the contract — it shows as money to credit, never as an invoice` }
   const [have] = await db.select({ id: projectInvoices.id }).from(projectInvoices).where(and(eq(projectInvoices.projectId, c.p.id), eq(projectInvoices.stageRef, `vo:${q.id}`), sql`${projectInvoices.status} <> 'void'`)).limit(1)
@@ -465,7 +465,7 @@ export async function billVariation(quoteId: string): Promise<{ id: string; sent
 export async function undoBillVariation(undo: BillUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof undo?.invoiceId === 'string' ? undo.invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft' || c.i.kind !== 'variation') return { error: `${c.i.number ?? 'It'} has been sent since — void it instead` }
   await db.delete(projectInvoices).where(and(eq(projectInvoices.id, c.i.id), eq(projectInvoices.status, 'draft')))
   await restoreAmounts(c.p.id, Array.isArray(undo.amounts) ? undo.amounts : [])
@@ -504,7 +504,7 @@ function oneOffColumns(c: Ctx, o: OneOffInput, gstRate: number): OneOffCols | Re
 export async function createOneOffInvoice(projectId: string, o: OneOffInput): Promise<{ id: string; title: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   const input = await moneyInputOf(c.p)
   const cols = oneOffColumns(c, o, input.gstRate); if (isRefusal(cols)) return cols
   const id = randomUUID(), now = new Date()
@@ -520,7 +520,7 @@ export async function createOneOffInvoice(projectId: string, o: OneOffInput): Pr
 export async function updateOneOffInvoice(invoiceId: string, o: OneOffInput): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof invoiceId === 'string' ? invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.kind !== 'one_off') return { error: 'Only a one-off invoice has lines of its own' }
   if (c.i.status !== 'draft') return { error: 'A sent invoice never changes — void it and make another' }
   if (c.i.submittedAt) return { error: 'It is waiting for approval — an Owner or an Admin sends it back before it changes' }
@@ -538,7 +538,7 @@ export async function setInvoiceDetails(invoiceId: string, o: DueInput & { descr
   /** (parity map, MI-031) a stage invoice itemised: its lines (before GST) adding up to it; null = one line again; absent = as they are */ lines?: InvoiceLine[] | null }): Promise<{ ok: true; what: string[] } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof invoiceId === 'string' ? invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft') return { error: 'A sent invoice never changes — its paper went as it was' }
   if (c.i.submittedAt) return { error: 'It is waiting for approval — an Owner or an Admin sends it back before it changes' }
   const due = dueColumns(c, o); if (isRefusal(due)) return due
@@ -578,7 +578,7 @@ const rowSnapshot = (i: ProjectInvoice): Record<string, unknown> => {
 export async function removeDraftInvoice(invoiceId: string): Promise<{ sentence: string; undo: RemovedInvoice } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof invoiceId === 'string' ? invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.kind !== 'one_off' && c.i.kind !== 'variation') return { error: 'A payment stage’s invoice stays — change its amount, or void it once sent' }
   if (c.i.status !== 'draft') return { error: 'A sent invoice stays on the record — void it instead' }
   if (c.i.submittedAt) return { error: 'It is waiting for approval — an Owner or an Admin sends it back first' }
@@ -595,7 +595,7 @@ export async function undoRemoveInvoice(undo: RemovedInvoice): Promise<{ ok: tru
   const r = (undo?.row ?? {}) as Record<string, unknown>
   const projectId = typeof r.projectId === 'string' ? r.projectId : ''
   const c = await forMoney(projectId); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   const id = typeof r.id === 'string' ? r.id : ''
   const kind = r.kind === 'variation' ? 'variation' : r.kind === 'one_off' ? 'one_off' : null
   if (!id || !kind) return { error: 'Nothing to undo' }
@@ -639,7 +639,7 @@ export type ExternalUndo = { invoiceId: string; draft: Record<string, unknown> |
 export async function recordExternalInvoice(projectId: string, o: ExternalInput): Promise<{ id: string; sentence: string; undo: ExternalUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   const reference = clean(o?.reference, REF_MAX)
   if (!reference) return { error: 'Enter the invoice’s own number' }
   const amount = Math.round(Number(o?.amountMinor))
@@ -688,7 +688,7 @@ export async function recordExternalInvoice(projectId: string, o: ExternalInput)
 export async function undoRecordExternal(undo: ExternalUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof undo?.invoiceId === 'string' ? undo.invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.kind !== 'external') return { error: 'Nothing to undo' }
   if ((await moneyPaymentsOf(c.p.id)).some((x) => x.invoiceId === c.i.id)) return { error: 'A payment is recorded against it since — reverse the payment first' }
   await db.delete(projectInvoices).where(eq(projectInvoices.id, c.i.id))
@@ -707,9 +707,9 @@ export async function undoRecordExternal(undo: ExternalUndo): Promise<{ ok: true
 export async function remindApprovers(invoiceId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(typeof invoiceId === 'string' ? invoiceId : ''); if (isRefusal(c)) return c
-  if (!preparesInvoices(c.viewer, c.team)) return { error: SEND_RULE }
+  if (!preparesInvoices(c.viewer, c.team)) return { error: projectRule(c.viewer, 'invoice-send', SEND_RULE) }
   if (c.i.status !== 'draft' || !c.i.submittedAt) return { error: 'This invoice is not waiting for approval' }
-  if (approvesInvoices(c.viewer.role)) return { error: 'You approve invoices yourself — send it, or send it back' }
+  if (approvesInvoices(c.viewer)) return { error: 'You approve invoices yourself — send it, or send it back' }
   const [last] = await db.select({ at: leadEvents.at }).from(leadEvents)
     .where(and(eq(leadEvents.projectId, c.p.id), eq(leadEvents.kind, 'project_invoice_approver_reminded'), eq(leadEvents.actorId, c.viewer.id), sql`json_extract(${leadEvents.detail}, '$.id') = ${c.i.id}`))
     .orderBy(sql`${leadEvents.at} desc`).limit(1)
@@ -727,7 +727,7 @@ export type SplitUndo = { projectId: string; split: unknown; refs: { id: string;
 export async function setProjectSplit(projectId: string, o: { rows: SplitRowInput[]; template?: string | null }): Promise<{ sentence: string; undo: SplitUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-change')) return { error: projectRule(c.viewer, 'project-change') }   // (ro2) what was agreed is the project's change row
   if (c.p.quoteId) return { error: 'The split comes from the signed quote’s Payment Schedule — change it there' }
   const invs = await db.select().from(projectInvoices).where(eq(projectInvoices.projectId, c.p.id))
   const stageInvs = invs.filter((i) => !i.stageRef.startsWith('extra:') && !i.stageRef.startsWith('vo:'))
@@ -774,7 +774,7 @@ export async function setProjectSplit(projectId: string, o: { rows: SplitRowInpu
 export async function undoProjectSplit(undo: SplitUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(typeof undo?.projectId === 'string' ? undo.projectId : ''); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-change')) return { error: projectRule(c.viewer, 'project-change') }
   const invs = await db.select().from(projectInvoices).where(and(eq(projectInvoices.projectId, c.p.id), sql`${projectInvoices.stageRef} like 'split:%'`))
   if (invs.some((i) => i.status !== 'draft' || i.submittedAt)) return { error: 'A stage’s invoice went out since — the split stays' }
   const now = new Date()
@@ -812,7 +812,7 @@ async function forVariation(quoteId: string): Promise<VoCtx | Refusal> {
   const [q] = await db.select().from(quotes).where(and(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''), isNull(quotes.deletedAt))).limit(1)
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: VO_GONE }
   const c = await forMoney(q.projectId); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-vo')) return { error: projectRule(c.viewer, 'project-vo') }   // (ro2) its row
   if (isApprovedVariation(q.status)) return { error: `${q.number} is approved — revise it to change it` }
   return { ...c, q }
 }
@@ -911,7 +911,7 @@ export type UploadGroupInput = { name: string | null; lines: { name: string; des
 export async function createVariationFromUpload(projectId: string, o: { source: string; groups: UploadGroupInput[]; /** (pending modules S19) the id its read was charged against */ id?: string }): Promise<{ id: string; number: string; count: number; amountMinor: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forMoney(typeof projectId === 'string' ? projectId : ''); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-vo')) return { error: projectRule(c.viewer, 'project-vo') }   // (ro2) its row
   const groups = (Array.isArray(o?.groups) ? o.groups : []).slice(0, 60)
   const total = groups.reduce((s, g) => s + (Array.isArray(g?.lines) ? g.lines.length : 0), 0)
   if (!total) return { error: 'The file has no lines we could use' }
@@ -966,7 +966,7 @@ export async function invoiceHistory(invoiceId: string): Promise<{ at: number; t
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (!seesMoney(viewer, team)) return { error: MONEY_RULE }
+  if (!seesMoney(viewer, team)) return { error: projectRule(viewer, 'project-money', MONEY_RULE) }
   const [pays, credits, feed] = await Promise.all([
     db.select({ id: projectPayments.id }).from(projectPayments).where(eq(projectPayments.invoiceId, i.id)),
     db.select({ id: creditNotes.id }).from(creditNotes).where(eq(creditNotes.invoiceId, i.id)),

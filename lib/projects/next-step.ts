@@ -10,8 +10,11 @@
  * fallback when nothing waits on the viewer — so REG-917's one filled action stays (In progress with nothing waiting → Post an update).
  */
 import type { ProjectStage } from './model'
+import type { PageRow } from './policy'   // (ro2)
 
 export type NextFacts = { stage: ProjectStage; mayChange: boolean
+  /** (ro2) each verb's own row (Settings › Roles & access) — an entry whose row says no is passed over; unset = `mayChange` */
+  may?: Partial<Record<PageRow, boolean>>
   /** (Projects round 2) the schedule's milestones, and what the client would read differently than at the last share */
   milestones?: number; unshared?: number
   /** (fix-B, B-17) whether the schedule was ever shared */
@@ -59,8 +62,10 @@ export const PRIMARY_ACTIONS: { when: (f: NextFacts) => boolean; action: Primary
    list above keeps its own order). */
 PRIMARY_ACTIONS.unshift({ when: (f) => !!f.onHold && f.stage !== 'completed', action: { key: 'resume', label: 'Resume', run: 'resume' } })
 
+/** (ro2) The row each entry's press is — the fallback offers only what the viewer may do. */
+const ROW_OF: Partial<Record<string, PageRow>> = { start: 'project-change', resume: 'project-hold', schedule: 'project-schedule', share: 'project-schedule-share', update: 'project-update' }
 export function primaryAction(f: NextFacts): PrimaryAction | null {
-  const hit = PRIMARY_ACTIONS.find((p) => p.when(f))
+  const hit = PRIMARY_ACTIONS.find((p) => { const row = ROW_OF[p.action.key]; return p.when(f) && (!row || (f.may?.[row] ?? f.mayChange)) })
   if (!hit) return null
   const target = hit.targetOf?.(f)
   return { ...hit.action, ...(hit.labelOf ? { label: hit.labelOf(f) } : {}), ...(target ? { target } : {}) }   // (gaps build B)

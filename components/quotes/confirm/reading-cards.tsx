@@ -10,6 +10,15 @@ import styles from './reading-cards.module.css'
 /* (the pending calls build 2026-11-03 — card v1x-name-spaces) a name reads with the spaces it was typed with, as the paper prints it */
 const keepSpaces = (name: string) => (/ {2}/.test(name) ? name.replace(/ {2,}/g, (run) => `${'\u00a0'.repeat(run.length - 1)} `) : name)
 
+/* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question qp4, card c34) A S$0 line reads as the paper prints it: the template's "A line
+   that costs nothing prints" (the reading line's `zero`) — Nothing leaves the amount blank, FOC or Inclusive say the word, 0.00 says S$0.00 — and
+   its "qty × S$0.00" figures line goes, unless the template prints 0.00 (the paper leaves a S$0 unit price blank). A line with no `zero` reads as
+   before. Shared by the client's cards and the studio's Quote screen (components/quotes/screen/document.tsx), so the two never drift. */
+/** A line's figure: a S$0 amount in the template's zero words ('' for Nothing), any other amount in money. */
+export const lineFigure = (minor: number, zero: ReadingLine['zero']): string => (minor === 0 && zero && zero !== '0.00' ? (zero === 'blank' ? '' : zero) : money2(minor))
+/** Whether a line's "qty × unit price" figures line reads: not for a S$0 unit price the paper leaves blank. */
+export const priceLineShown = (l: Pick<ReadingLine, 'unitPriceMinor' | 'zero'>): boolean => !(l.unitPriceMinor === 0 && l.zero && l.zero !== '0.00')
+
 /**
  * (UX audit Q6, REG-597's phone cards for the client — extends REG-587) The confirmation page on a phone: the quote's lines as cards to
  * read — a section as a caption row with its amount, each line its name, description, quantity × price and amount — instead of an A4
@@ -26,19 +35,19 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
   /** (S44T — call C1) the sections priced after the contract: estimates, never in the total */ after?: ReadingSection[]; afterTitle?: string
   /** (S44T — UAT row 332) the payment schedule the print shows — the cards end with it */ schedule?: ReadingSchedule | null
   /** (UAT round 2026-11-01 — row 518) a client's page: a line's photo opens larger */ onPhoto?: (p: PhotoPick) => void }) {
-  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? (l.blank ? '' : '—') : money2(l.totalMinor))   // (UAT row 521) blank where the print is
-  /* (wave C — item 1) a figure that differs by grade: the grade the page holds, else both stacked, each named */
+  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? (l.blank ? '' : '—') : lineFigure(l.totalMinor, l.zero))   // (UAT row 521) blank where the print is · (qp4) a S$0 line in the template's zero words
+  /* (wave C — item 1) a figure that differs by grade: the grade the page holds, else both stacked, each named · (qp4) a line's S$0 in its zero words */
   const two = !!grades
   const nameOf = (n: GradeNo) => grades!.names[n - 1]!
-  const byGrade = (a: number, b: number): ReactNode => (focus ? money2(focus === 2 ? b : a) : <span className={styles.amountTwo} data-testid="reading-two"><span>{nameOf(1)} {money2(a)}</span><span>{nameOf(2)} {money2(b)}</span></span>)
+  const byGrade = (a: number, b: number, fig: (minor: number) => string = money2): ReactNode => (focus ? fig(focus === 2 ? b : a) : <span className={styles.amountTwo} data-testid="reading-two"><span>{nameOf(1)} {fig(a)}</span><span>{nameOf(2)} {fig(b)}</span></span>)
   const graded = (l: ReadingLine) => two && l.total2Minor !== undefined && !l.word && !l.noPrice
-  const amountOf = (l: ReadingLine): ReactNode => (graded(l) ? byGrade(l.totalMinor, l.total2Minor!) : lineAmount(l))
+  const amountOf = (l: ReadingLine): ReactNode => (graded(l) ? byGrade(l.totalMinor, l.total2Minor!, (m) => lineFigure(m, l.zero)) : lineAmount(l))
   /** the card's figures line on a graded line: its quantity, and the other grade's figure while the page holds one ("18 ft run · E1 S$6,840.00") */
   const gradedSub = (l: ReadingLine) => {
     const q = l.qtyWords !== undefined ? l.qtyWords : `${l.qty} ${l.unit ?? ''}`.trim()
     if (!focus) return q
     const other: GradeNo = focus === 2 ? 1 : 2
-    return [q, `${nameOf(other)} ${money2(other === 2 ? l.total2Minor! : l.totalMinor)}`].filter(Boolean).join(' · ')
+    return [q, `${nameOf(other)} ${lineFigure(other === 2 ? l.total2Minor! : l.totalMinor, l.zero)}`.trim()].filter(Boolean).join(' · ')   // (qp4)
   }
   const sectionAmount = (s: ReadingSection): ReactNode => (two && s.total2Minor !== undefined ? byGrade(s.totalMinor, s.total2Minor) : money2(s.totalMinor))
   /* (UAT round 2026-11-01 — rows 518 · 619) a line's photo where the print shows the photos: the house square at 40, a tap opens it larger */
@@ -77,7 +86,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
           {l.removed ? <span className={styles.sub}>Removed</span> : null}   {/* (item 5 — the drawing's word) */}
           {l.description && !l.removed ? <span className={styles.desc}>{l.description}</span> : null}
           {/* (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, as the paper prints it — a dash prints the price alone */}
-          {amounts === 'lines' && !l.word && !l.noPrice && !l.removed ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{graded(l) ? gradedSub(l) : l.qtyWords !== undefined ? (l.qtyWords ? `${l.qtyWords} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : `${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
+          {amounts === 'lines' && !l.word && !l.noPrice && !l.removed && (graded(l) || priceLineShown(l)) ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{graded(l) ? gradedSub(l) : l.qtyWords !== undefined ? (l.qtyWords ? `${l.qtyWords} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : `${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
         </span>
         {amounts === 'lines' ? <span className={styles.amount} style={ink}>{amountOf(l)}</span> : null}
         {subs.length ? <ul className={styles.subLines}>{subs.map(subRow)}</ul> : null}

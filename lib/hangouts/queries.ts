@@ -6,7 +6,7 @@ import { fetchStageMovement } from '@/lib/settings/queries'
 import { heldMeetingStep, stageIntent } from '@/lib/leads/stage-policy'
 import { STAGES, type Stage } from '@/lib/leads/enums'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { onLeads, runsStudio } from '@/lib/settings/roles'
+import { onLeads, opensWorkspace, runsStudio } from '@/lib/settings/roles'
 import { currentPhotoId } from '@/lib/company/member-photo-store'
 import { studioPictureHref } from '@/lib/portal/about'
 import { fetchBrand } from '@/lib/templates/queries'
@@ -97,6 +97,9 @@ export type HangoutView = {
   prefs: StudioPrefs; prefsSet: boolean
   designers: PlanDesigner[]
   team: TeamPick[]
+  /** (REG-4968, his answer on sx9) the active members who take a seat on the plan (Accounting and Marketing take none) — Invite someone new
+      reads them against the plan's seats, as Company › Members' Add member does */
+  seatTakers: number
   invited: { id: string; memberId: string; name: string; status: string }[]
   meetings: HangoutMeetingRow[]
   results: HangoutResults
@@ -205,6 +208,7 @@ export async function fetchHangout(eventId: string, now = Date.now()): Promise<H
     prefs, prefsSet: hasStudioPrefs(prefs),
     designers,
     team: team.filter((m) => m.isActive && onLeads(m.role)).map((m) => ({ id: m.id, name: m.name, role: m.role, color: m.color, photo: photoOf(m) })).sort((a, b) => a.name.localeCompare(b.name)),
+    seatTakers: team.filter((m) => m.isActive && opensWorkspace(m.role)).length,
     invited: invites.filter((i) => i.status === 'pending'),
     meetings: meetingRows,
     results,

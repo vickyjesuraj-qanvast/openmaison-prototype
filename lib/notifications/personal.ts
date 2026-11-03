@@ -11,7 +11,7 @@
  */
 import type { EventKey } from '@/lib/notifications/model'
 import { statusWords } from '@/lib/notifications/outbox'
-import { displayDateTime } from '@/lib/format'
+import { displayDate, displayDateTime } from '@/lib/format'
 
 /** How a member's emails come — each with its notice (the default, `null` on the record), or one summary a day. */
 export type EmailMode = 'each' | 'daily'
@@ -169,3 +169,24 @@ export const summaryWent = (s: { status: string; sendAfter: number | null }): st
 export function summaryLine(last: { at: number; status: string; subject: string | null; sendAfter: number | null } | null, now: number): string {
   return last ? `Last one ${displayDateTime(new Date(last.at))} — ${summaryWent(last) ?? summaryCounts(last.subject)}. The next goes ${nextSummaryWords(now)}.` : `Your first summary goes ${nextSummaryWords(now)}.`
 }
+
+/* ── (REG-4966, his answer on sx7 — the Cut 3 follow-ups 2026-11-03, "As recommended") OpenMaison's own news and offers ──────────────────── */
+/**
+ * The consent sign-up asks the new studio's Owner for (REG-4876, card c35: `members.marketing_opt_in` · `marketing_opt_in_at`), seen and changed
+ * on Your notifications — PDPA asks for a way to withdraw it. It is the member's own: only they see it, on their own card, and only they
+ * change it (personal-actions.ts `setMyNews`). The line shows for the studio's Owners (whom sign-up asks — members added later are not asked,
+ * as in 1.0) and for anyone whose record holds a choice, so a consent once given can always be withdrawn. The switch stores the choice with
+ * its moment: `marketing_opt_in_at` is when the current answer was given — the consent's date while it is on, the withdrawal's once off.
+ * *(invented copy: "News and offers from OpenMaison" · "On since {date} · by WhatsApp and email" · "Off" · "Off since {date}" · the two
+ * snackbars · the refusal)*
+ */
+export const newsShown = (m: { role: string; marketingOptIn: boolean | null; marketingOptInAt: Date | number | null }): boolean =>
+  m.role === 'Owner' || m.marketingOptIn === true || m.marketingOptInAt != null
+export type YourNews = { on: boolean; /** when the current answer was given (ms), null when never asked or never answered */ at: number | null }
+export const NEWS = {
+  label: 'News and offers from OpenMaison',
+  line: (n: YourNews): string => (n.on ? `On since ${n.at ? displayDate(new Date(n.at)) : 'sign-up'} · by WhatsApp and email` : n.at ? `Off since ${displayDate(new Date(n.at))}` : 'Off'),
+  gave: 'You’ll get OpenMaison’s news and offers by WhatsApp and email',
+  withdrew: 'No more news and offers from OpenMaison',
+  notYours: 'Only the studio’s Owners are asked about OpenMaison’s news',
+} as const

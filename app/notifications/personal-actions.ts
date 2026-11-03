@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { members } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
 import { EVENTS, type EventKey } from '@/lib/notifications/model'
-import { NO_EMAIL_LINE, emailModeOf, parseMuted, type EmailMode } from '@/lib/notifications/personal'
+import { NEWS, NO_EMAIL_LINE, emailModeOf, newsShown, parseMuted, type EmailMode, type YourNews } from '@/lib/notifications/personal'
 import { forgetSummaryLook, sendSummaryNow, type SummaryView } from '@/lib/notifications/summary-server'
 
 /*
@@ -58,4 +58,20 @@ export async function sendMySummaryNow(): Promise<{ status: string; summary: Sum
   const r = await sendSummaryNow(m.id)
   touch()
   return r
+}
+
+/** (REG-4966, his answer on sx7 — the Cut 3 follow-ups 2026-11-03) Give or withdraw your own consent to OpenMaison's news and offers — the one
+    sign-up asked the studio's Owner for (REG-4876). Your own row only; stored with the moment of the answer (`marketing_opt_in_at`), so the
+    consent — and a withdrawal — is provable. The same answer again changes nothing. */
+export async function setMyNews(on: unknown): Promise<YourNews | { error: string }> {
+  if (typeof on !== 'boolean') return { error: 'Switch it on or off' }
+  const id = await sessionMemberId()
+  const [m] = await db.select({ id: members.id, role: members.role, marketingOptIn: members.marketingOptIn, marketingOptInAt: members.marketingOptInAt }).from(members).where(eq(members.id, id)).limit(1)
+  if (!m) return { error: 'Your profile isn’t there any more' }
+  if (!newsShown(m)) return { error: NEWS.notYours }
+  if (m.marketingOptIn === on) return { on, at: m.marketingOptInAt?.getTime() ?? null }
+  const at = new Date()
+  await db.update(members).set({ marketingOptIn: on, marketingOptInAt: at }).where(eq(members.id, m.id))
+  touch()
+  return { on, at: at.getTime() }
 }

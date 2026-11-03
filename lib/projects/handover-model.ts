@@ -10,7 +10,7 @@
  * puts the project back In progress. Delete is soft, the Owners' and Admins', refused while money is recorded against the project.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { money2 } from '@/lib/quotes/math'
 import type { ProjectStage } from './model'
 
@@ -61,12 +61,12 @@ export const RESTORE_RULE = 'Only Owners and Admins restore a project'
 /** Approve or send back a handover that waits for review. */
 export const reviewsHandover = (who: Member) => allows(who, 'project-handover-review', runsStudio(roleOf(who)))   // (p1-b1) through the resolver
 /** Complete with checklist items still open — the reason is asked for. */
-export const completesAnyway = (role: string | null | undefined) => runsStudio(role)
+export const completesAnyway = (who: Member) => allows(who, 'project-handover-anyway', runsStudio(roleOf(who)))   // (ro2) through the row's tick — the member, or a bare role
 export const reopensProject = (who: Member) => allows(who, 'project-reopen', runsStudio(roleOf(who)))   // (p1-b1)
 /** Delete, restore and delete forever (Q-26 — 1.0's one server-checked rule kept). */
 export const deletesProject = (who: Member) => allows(who, 'project-delete', runsStudio(roleOf(who)))   // (p1-b1) — making a Won lead's project again follows it
 /** The handover completes at once — an Owner's or an Admin's, or anyone's on the team while the review is off; else it waits for review. */
-export const completesAtOnce = (role: string | null | undefined, rules: HandoverRules) => !rules.review || runsStudio(role)
+export const completesAtOnce = (who: Member, rules: HandoverRules) => !rules.review || runsStudio(roleOf(who)) || override(who, 'project-handover') === true   // (ro2) a tick on "Complete a project’s handover" lifts its review
 
 /**
  * (Q-24) Completed: the schedule and the agreed money are read-only — refused on the server, said in one sentence. Recording a payment

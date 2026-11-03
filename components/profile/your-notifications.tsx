@@ -10,8 +10,8 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { HelpLink } from '@/components/company/help-link'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { MessageAsSent } from '@/app/settings/sent-messages'
-import { sendMySummaryNow, setMyEmailMode, setMyMute } from '@/app/notifications/personal-actions'
-import { EMAIL_MODES, EMAIL_MODE_HELP, MUTE_DIALOG, NOTICES_CARD, NOTICE_AREAS, NO_EMAIL_LINE, mutedLine, nextSummaryWords, summaryCounts, summaryLine, summaryWent, type EmailMode } from '@/lib/notifications/personal'
+import { sendMySummaryNow, setMyEmailMode, setMyMute, setMyNews } from '@/app/notifications/personal-actions'
+import { EMAIL_MODES, EMAIL_MODE_HELP, MUTE_DIALOG, NEWS, NOTICES_CARD, NOTICE_AREAS, NO_EMAIL_LINE, mutedLine, nextSummaryWords, summaryCounts, summaryLine, summaryWent, type EmailMode, type YourNews } from '@/lib/notifications/personal'
 import { displayDateTime } from '@/lib/format'
 import type { EventKey } from '@/lib/notifications/model'
 import type { YourNotices } from '@/lib/company/your-profile'
@@ -36,8 +36,9 @@ export function YourNotifications({ data, hasEmail }: { data: YourNotices; hasEm
   const [mode, setMode] = useState<EmailMode>(data.email)
   const [muted, setMuted] = useState<EventKey[]>(data.muted)
   const [last, setLast] = useState<Summary | null>(data.lastSummary)
+  const [news, setNews] = useState<YourNews | null>(data.news)   // (REG-4966) your own consent to OpenMaison's news and offers
   /* the page's records after a save or a View as: the card starts from them again (render-phase adjust) */
-  if (data !== seed) { setSeed(data); setMode(data.email); setMuted(data.muted); setLast(data.lastSummary) }
+  if (data !== seed) { setSeed(data); setMode(data.email); setMuted(data.muted); setLast(data.lastSummary); setNews(data.news) }
   const [now] = useState(() => Date.now())
   const [choosing, setChoosing] = useState(false)
   const [reading, setReading] = useState(false)
@@ -68,6 +69,22 @@ export function YourNotifications({ data, hasEmail }: { data: YourNotices; hasEm
       snackbar({ key: 'notice-mute', message: reaches ? `${labelOf(k)} — reaches you again` : `Muted for you: ${labelOf(k)}` })
     } catch { setMuted(was); snackbar({ message: couldnt(reaches ? 'unmute it' : 'mute it') }) }
     finally { setMoving(null) }
+  }
+  /* (REG-4966, his answer on sx7 — "As recommended") the switch gives or withdraws it at once, stored with its moment; put back when the server
+     refuses. Only you see it — it is on your own card and nobody else's page. */
+  const [newsBusy, setNewsBusy] = useState(false)
+  const toggleNews = async (on: boolean) => {
+    if (!news || newsBusy) return
+    const was = news
+    setNews({ on, at: Date.now() }); setNewsBusy(true)
+    try {
+      const r = await setMyNews(on)
+      if ('error' in r) { setNews(was); snackbar({ message: couldnt(on ? 'switch it on' : 'switch it off', refusalOf(r.error)) }); return }
+      setNews(r)
+      snackbar({ key: 'notice-news', message: on ? NEWS.gave : NEWS.withdrew })
+      router.refresh()
+    } catch { setNews(was); snackbar({ message: couldnt(on ? 'switch it on' : 'switch it off') }) }
+    finally { setNewsBusy(false) }
   }
   const sendNow = async () => {
     setSending(true)
@@ -114,6 +131,13 @@ export function YourNotifications({ data, hasEmail }: { data: YourNotices; hasEm
         <p className={styles.mutedLine} data-testid="notices-muted-line">{mutedLine(mutedShown)}</p>
         <span className={styles.chooseWrap}><Button appearance="text" iconStart={<Icon name="tune" size={20} />} onPress={() => setChoosing(true)} data-testid="notices-choose">{NOTICES_CARD.choose}</Button></span>
       </div>
+      {/* (REG-4966, his answer on sx7) the news consent sign-up asked for — its state and date, one switch to withdraw or give it (the house sm) */}
+      {news ? (
+        <label className={styles.consentRow} data-testid="notices-news" data-on={news.on || undefined}>
+          <span className={styles.consentText}><span className={styles.consentLabel}>{NEWS.label}</span><span className={profile.cardHelp} id="notices-news-line" data-testid="notices-news-line">{NEWS.line(news)}</span></span>
+          <Switch size="sm" isSelected={news.on} isDisabled={newsBusy} onChange={(on: boolean) => { void toggleNews(on) }} aria-label={NEWS.label} aria-describedby="notices-news-line" />
+        </label>
+      ) : null}
 
       <Dialog open={choosing} onClose={() => setChoosing(false)} title={MUTE_DIALOG.title} subtitle={MUTE_DIALOG.subtitle} size="modal" width={600} height="xl"
               footer={<Button onPress={() => setChoosing(false)} data-testid="notices-done">Done</Button>}>

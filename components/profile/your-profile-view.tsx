@@ -28,7 +28,7 @@ import { YourProfileGhost, MEMBERS_LINK_HELP, PAYNOW_HELP, PUBLIC_LINK_HELP, SIG
 import { PayNowDialog } from '@/components/company/paynow-dialog'   // (pending modules S14)
 import { payNowShown } from '@/lib/finance/model'
 import { YourNotifications } from './your-notifications'   // (pending modules S18)
-import { mutedLine, summaryLine } from '@/lib/notifications/personal'
+import { NEWS, mutedLine, summaryLine } from '@/lib/notifications/personal'
 import profile from '@/components/company/profile-view.module.css'
 import styles from './your-profile.module.css'
 
@@ -170,7 +170,7 @@ export function YourProfileView({ data, from, accepting: acceptingIn }: { data: 
   /* (pending modules S18) the reveal's ghost draws Your notifications as the records have it */
   const [shownAt] = useState(() => Date.now())
   const n = data.notices, hasEmail = !!me.email?.trim()
-  const ghostNotices = { mode: n.email, noEmail: !hasEmail, summary: n.email === 'daily' && hasEmail ? summaryLine(n.lastSummary, shownAt) : null, read: !!n.lastSummary, muted: mutedLine(n.events.filter((e) => n.muted.includes(e.key)).map((e) => e.label)) }
+  const ghostNotices = { mode: n.email, noEmail: !hasEmail, summary: n.email === 'daily' && hasEmail ? summaryLine(n.lastSummary, shownAt) : null, read: !!n.lastSummary, muted: mutedLine(n.events.filter((e) => n.muted.includes(e.key)).map((e) => e.label)), news: n.news ? NEWS.line(n.news) : null }
   return (
     <CompanyShell title="Your profile" from={from} crumb="" origin={origin} skeleton={<YourProfileGhost notices={ghostNotices} />} actions={<>
       <Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={!dirty || busy}>Discard</Button>

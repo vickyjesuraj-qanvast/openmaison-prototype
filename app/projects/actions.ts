@@ -19,7 +19,8 @@ import { EMAIL_RE } from '@/lib/forms'
 import { parseSplitRows } from '@/lib/quotes/payments'
 import { afterProjectRow, ensureProjectForLead, nextProjectNumber, writeProjectRow, type NewProjectRow } from '@/lib/projects/create'
 import { logProjectEvent } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject, mayCreateProject, seesMoney } from '@/lib/projects/policy'
+import { mayChangeProject, mayCreateProject, onProject, projectRule, seesMoney, type TeamRow } from '@/lib/projects/policy'
+import type { Viewer } from '@/lib/leads/assign-policy'   // (ro2)
 import { DUPLICATE_NAME, NAME_MAX, PROJECT_TYPES, TEAM_NEEDED, defaultProjectName, parseScope, sameName, scopeWords, type ProjectSplit } from '@/lib/projects/model'
 import { STAGE_LABEL, isProjectStage } from '@/lib/projects/model'   // (parity P-37) the stage's words in the notice
 import { HOLD_ENDED, HOLD_REASON_MAX, NOT_ON_HOLD, ON_HOLD_START, dayStart, holdOf } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
@@ -56,14 +57,14 @@ type Refusal = { error: string }
 const NOT_FOUND = 'This project is not there any more'
 
 /** The project with its lead and team, after the viewer's two checks — or the refusal to hand back. */
-async function forChange(projectId: string): Promise<{ p: typeof projects.$inferSelect; leadId: string } | Refusal> {
+async function forChange(projectId: string, key: TeamRow = 'project-change'): Promise<{ p: typeof projects.$inferSelect; leadId: string; viewer: Viewer; team: string[] } | Refusal> {   // (ro2) `key` — the row of Settings › Roles & access the action is
   const [p] = await db.select().from(projects).where(and(eq(projects.id, projectId), isNull(projects.deletedAt))).limit(1)
   if (!p) return { error: NOT_FOUND }
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
-  return { p, leadId: p.leadId }
+  if (!mayChangeProject(viewer, team, key)) return { error: projectRule(viewer, key) }
+  return { p, leadId: p.leadId, viewer, team }
 }
 function touch(projectId: string, leadId: string) {
   revalidatePath('/projects', 'layout')
@@ -268,7 +269,7 @@ export async function readStartSheet(projectId: string): Promise<StartSheetRead 
     const i = stage?.invoice
     if (stage && i && i.amountMinor > 0) {
       const due = i.dueMode === 'date' && i.dueOn ? `due ${displayDate(new Date(i.dueOn))}` : i.dueMode === 'handover' ? 'due at the handover' : rules.termsDays ? `due ${rules.termsDays} ${rules.termsDays === 1 ? 'day' : 'days'} after it’s sent` : 'due on receipt'
-      deposit = { id: i.id, stage: stage.name, amountMinor: i.amountMinor, pct: stage.pct, mode: i.state === 'awaiting' ? 'awaiting' : sendsAtOnce(viewer.role, rules) ? 'send' : 'submit', due }
+      deposit = { id: i.id, stage: stage.name, amountMinor: i.amountMinor, pct: stage.pct, mode: i.state === 'awaiting' ? 'awaiting' : sendsAtOnce(viewer, rules) ? 'send' : 'submit', due }
     }
   }
   const h = list.length ? Math.max(...list.map((m) => m.end)) : null
@@ -337,7 +338,7 @@ async function runStartSheet(projectId: string, input: StartInput): Promise<{ se
     if (!i || i.status !== 'draft') say('send the deposit invoice', 'it isn’t a Draft any more')
     else {
       const b = await invoiceBefore(i.id)
-      if (sendsAtOnce((await fetchViewer()).role, await fetchInvoiceRules())) {
+      if (sendsAtOnce(await fetchViewer(), await fetchInvoiceRules())) {   // (ro2) the member — their tick counts
         const r = await sendInvoice(i.id)
         if ('error' in r) say(`send the ${i.stageName} invoice`, r.error)
         else {
@@ -469,7 +470,7 @@ export async function putProjectOnHold(projectId: string, input: { reason: strin
   if (!reason) return { error: 'Say why the project is on hold' }
   const untilDay = input?.until ? dayOf(input.until) : null
   if (input?.until && !untilDay) return { error: 'Choose the resume date' }
-  const g = await forChange(projectId)
+  const g = await forChange(projectId, 'project-hold')
   if ('error' in g) return g
   if (g.p.stage === 'completed') return { error: HOLD_ENDED }
   const now = new Date()
@@ -487,7 +488,7 @@ export async function putProjectOnHold(projectId: string, input: { reason: strin
 /** Resume: the project runs again — its attention reasons, its reminders and its next step come back. Undo puts the hold back. */
 export async function resumeProject(projectId: string): Promise<{ ok: true; undo: HoldUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forChange(projectId)
+  const g = await forChange(projectId, 'project-hold')
   if ('error' in g) return g
   const h = holdOf(g.p)
   if (!h) return { error: NOT_ON_HOLD }
@@ -504,7 +505,7 @@ export async function resumeProject(projectId: string): Promise<{ ok: true; undo
     email it held, so it never goes. */
 export async function undoHoldChange(undo: HoldUndo): Promise<{ ok: true; unsent: HeldMail } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forChange(typeof undo?.projectId === 'string' ? undo.projectId : '')
+  const g = await forChange(typeof undo?.projectId === 'string' ? undo.projectId : '', 'project-hold')
   if ('error' in g) return g
   if (g.p.stage === 'completed') return { error: HOLD_ENDED }
   const b = undo.before ?? { at: null, reason: null, until: null, by: null }
@@ -539,9 +540,10 @@ const shown = (k: string, v: unknown): string => (v === null || v === undefined 
  */
 export async function editProjectDetails(projectId: string, input: ProjectDetailsInput): Promise<{ ok: true; changed: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forChange(projectId)
+  const g = await forChange(projectId, input?.client ? 'project-client' : 'project-change')   // (ro2) a direct project's client is its own row
   if ('error' in g) return g
   if (!(PROJECT_TYPES as readonly string[]).includes(input?.projectType)) return { error: 'Choose the project type' }
+  if (input.client && (input.projectType !== (g.p.projectType ?? '') || cleanScope(input?.scope).join('|') !== parseScope(g.p.scope).join('|')) && !onProject(g.viewer, 'project-change', g.team)) return { error: projectRule(g.viewer, 'project-change') }   // (ro2) its type and scope stay "Start a project, rename it …"'s
   const scope = cleanScope(input?.scope)
   const [lead] = await db.select().from(leads).where(eq(leads.id, g.leadId)).limit(1)
   if (!lead) return { error: NOT_FOUND }

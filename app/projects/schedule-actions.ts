@@ -14,14 +14,15 @@ import { leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { PROJECT_TYPES } from '@/lib/projects/model'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
-import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, ANSWER_RULE, MORE_TIME_RULE, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, asksForTime, asksPastEnd, doneAtOnce, parseScheduleRules, parseTypeDefaults, sharesAtOnce, type ScheduleRules } from '@/lib/projects/schedule-rules'
+import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, ANSWER_RULE, ASK_RULE, MORE_TIME_RULE, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, asksForTime, asksPastEnd, doneAtOnce, mayAskForTime, parseScheduleRules, parseTypeDefaults, sharesAtOnce, type ScheduleRules } from '@/lib/projects/schedule-rules'
 import { titleCaseName } from '@/lib/format'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
 import { createTask } from '@/app/leads/tasks-actions'
+import { taskTitleOf } from '@/lib/leads/task-title'   // (Cut 3 follow-ups 2026-11-03 — question ld6, card v1-blank-task) a blank name is a "Follow up"
 import { logProjectEvent } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject, seesMoney } from '@/lib/projects/policy'
+import { mayChangeProject, onProject, projectRule, seesMoney, type TeamRow } from '@/lib/projects/policy'
 import { contractTrades, fetchScheduleRules, fetchScheduleRulesStored, milestonesOf, paymentOptionsOf, quoteSourcesOf, latestShares, templateOptions } from '@/lib/projects/schedule'
 import {
   CLIENT_NOTE_MAX, DAY_MS, DESCRIPTION_MAX, MILESTONE_COLORS, RESOLVE_MAX, STATUS_LABEL, TITLE_MAX, WAITING_ON, clientRows, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, dayOfStored, handoverOf, isMilestoneStatus, moveSentence, moveWith, snapshotFor,
@@ -69,7 +70,7 @@ type Project = typeof projects.$inferSelect
 type Row = typeof projectMilestones.$inferSelect
 
 /** The project and its lead, after the viewer's two checks — or the refusal to hand back. */
-async function forProject(projectId: string, o: { read?: boolean } = {}): Promise<{ p: Project; viewer: Viewer } | Refusal> {
+async function forProject(projectId: string, o: { read?: boolean; /** (ro2) the row of Settings › Roles & access the action is (else changing the schedule) */ key?: TeamRow } = {}): Promise<{ p: Project; viewer: Viewer; team: string[] } | Refusal> {
   const [p] = await db.select().from(projects).where(and(eq(projects.id, projectId), isNull(projects.deletedAt))).limit(1)
   if (!p) return { error: NOT_FOUND }
   /* (Projects round 7, Q-24) a completed project's schedule is read-only — Reopen opens it again; saving it as a template only reads it */
@@ -77,16 +78,19 @@ async function forProject(projectId: string, o: { read?: boolean } = {}): Promis
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
-  return { p, viewer }
+  const key = o.key ?? 'project-schedule'
+  if (!mayChangeProject(viewer, team, key)) return { error: projectRule(viewer, key) }   // (ro2) the action's own row
+  return { p, viewer, team }
 }
-async function forMilestone(id: string): Promise<{ p: Project; row: Row; list: Milestone[]; viewer: Viewer } | Refusal> {
+async function forMilestone(id: string, key?: TeamRow | ((row: Row) => TeamRow)): Promise<{ p: Project; row: Row; list: Milestone[]; viewer: Viewer; team: string[] } | Refusal> {
   const [row] = await db.select().from(projectMilestones).where(and(eq(projectMilestones.id, id), isNull(projectMilestones.deletedAt))).limit(1)
   if (!row) return { error: GONE }
-  const g = await forProject(row.projectId)
+  const g = await forProject(row.projectId, { key: typeof key === 'function' ? key(row) : key })
   if ('error' in g) return g
-  return { p: g.p, row, list: (await milestonesOf([g.p.id])).get(g.p.id) ?? [], viewer: g.viewer }
+  return { p: g.p, row, list: (await milestonesOf([g.p.id])).get(g.p.id) ?? [], viewer: g.viewer, team: g.team }
 }
+/** (ro2) A Done — marked, asked, taken back — is the row "Mark a milestone done"; its other statuses are the schedule's. */
+const doneKey = (status: unknown): TeamRow => (status === 'done' ? 'project-milestone-done' : 'project-schedule')
 function touch(projectId: string, leadId: string) {
   revalidatePath('/projects', 'layout')
   revalidatePath(`/projects/${projectId}/schedule`)
@@ -412,7 +416,7 @@ export async function moveMilestone(id: string, input: { start: string; end: str
   if ('error' in g) return g
   const me = g.list.find((m) => m.id === id)!
   if (me.start === start && me.end === end) return { sentence: '', undo: { projectId: g.p.id, rows: [], eventId: null } }
-  if (asksPastEnd(g.viewer.role, me, dayOf(new Date()), end)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the page asks for more time instead
+  if (asksPastEnd(g.viewer, me, dayOf(new Date()), end)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the page asks for more time instead
   const { list, followed } = moveWith(g.list, id, start, end)
   const w = await writeDates(g.list, list)
   await syncTarget(g.p.id)
@@ -502,7 +506,7 @@ export async function setMilestoneStatus(id: string, status: MilestoneStatus, o:
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   if (!isMilestoneStatus(status)) return { error: 'Choose a status' }
-  const g = await forMilestone(id)
+  const g = await forMilestone(id, doneKey(status))
   if ('error' in g) return g
   const was = g.row.status as MilestoneStatus
   if (was === status) return { error: `It is already ${STATUS_LABEL[status].toLowerCase()}` }
@@ -533,7 +537,7 @@ export async function setMilestoneStatus(id: string, status: MilestoneStatus, o:
 export async function undoMilestoneStatus(u: StatusUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   if (!isMilestoneStatus(u.status)) return { error: 'Choose a status' }
-  const g = await forMilestone(u.id)
+  const g = await forMilestone(u.id, (row) => doneKey(row.status === 'done' || row.doneAskedAt ? 'done' : u.status))
   if ('error' in g) return g
   const set: Partial<typeof projectMilestones.$inferInsert> = { status: u.status, doneAt: u.doneAt ? new Date(u.doneAt) : null, updatedAt: new Date() }
   if (u.startedAt !== undefined) set.startedAt = typeof u.startedAt === 'number' ? new Date(u.startedAt) : null
@@ -575,7 +579,7 @@ export async function approveMilestoneDone(id: string, o: { bringForward?: boole
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_milestone_done_approved', { ...ev(g.p), id, title: g.row.title, requester: requester ?? undefined })
   await tellMember(by, g.p, `${await actorName()} approved ${g.row.title} as done`, g.p.name, `/projects/${g.p.id}/schedule?open=${id}`)
   /* (simplify round 2, R2-C) the client's emails the ticks raise wait out the snackbar's Undo; the photos post as the one who asked */
-  const held = ticks && ticksCarry(ticks) ? await holdClientMail(UNDO_SNACKBAR_MS, () => runDoneTicks(g.p, id, ticks, g.viewer.role, now, { author: by })) : null
+  const held = ticks && ticksCarry(ticks) ? await holdClientMail(UNDO_SNACKBAR_MS, () => runDoneTicks(g.p, id, ticks, g.viewer, now, { author: by })) : null
   const ran = held?.result ?? null
   touch(g.p.id, g.p.leadId)
   const head = `${shortTitle(g.row.title)} is done — approved${requester ? ` for ${requester.split(' ')[0]}` : ''}`
@@ -608,7 +612,7 @@ export async function sendBackMilestoneDone(id: string, input: { note: string })
 /** Whoever asked takes the ask back (or an Owner or an Admin clears it). */
 export async function withdrawMilestoneDone(id: string): Promise<{ undo: StatusUndo; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forMilestone(id)
+  const g = await forMilestone(id, 'project-milestone-done')
   if ('error' in g) return g
   if (!g.row.doneAskedAt) return { error: 'Nothing waits on it' }
   const me = await sessionMemberId()
@@ -671,7 +675,7 @@ export type MarkDoneRead = {
 /** The sheet's facts for one milestone — its project's team (and their Managers), Owners and Admins only, as every schedule change. */
 export async function readMarkDone(id: string): Promise<MarkDoneRead | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forMilestone(id)
+  const g = await forMilestone(id, 'project-milestone-done')
   if ('error' in g) return g
   const me = g.list.find((m) => m.id === id)
   if (!me) return { error: GONE }
@@ -691,7 +695,7 @@ export async function readMarkDone(id: string): Promise<MarkDoneRead | Refusal> 
     const i = stage?.invoice
     if (stage && i && (i.state === 'draft' || i.state === 'ready' || i.state === 'awaiting') && i.amountMinor > 0) {
       invoice = { id: i.id, stage: stage.name, amountMinor: i.amountMinor, pct: Number.isFinite(stage.pct) ? stage.pct : null,
-        mode: i.state === 'awaiting' ? 'awaiting' : sendsAtOnce(g.viewer.role, invoiceRules) ? 'send' : 'submit' }
+        mode: i.state === 'awaiting' ? 'awaiting' : sendsAtOnce(g.viewer, invoiceRules) ? 'send' : 'submit' }
     }
   }
   return {
@@ -715,7 +719,7 @@ export type MarkDoneInput = { day: string; bringForward: boolean; share: boolean
 export async function markMilestoneDone(id: string, input: MarkDoneInput): Promise<{ sentence: string; undo: DoneUndo; asked?: boolean; told?: DoneTold } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
-  const g = await forMilestone(id)
+  const g = await forMilestone(id, 'project-milestone-done')
   if ('error' in g) return g
   const me = g.list.find((m) => m.id === id)
   if (!me) return { error: GONE }
@@ -744,7 +748,7 @@ export async function markMilestoneDone(id: string, input: MarkDoneInput): Promi
   let move: MoveUndo | null = null
   if (early) { const w = await writeDates(g.list, early.list, id); move = undoOf(g.p.id, w, null); await syncTarget(g.p.id) }
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_milestone_status', { ...ev(g.p), id, title: g.row.title, from: STATUS_LABEL[before.status] ?? before.status, to: STATUS_LABEL.done })
-  const held = ticksCarry(ticks) ? await holdClientMail(UNDO_SNACKBAR_MS, () => runDoneTicks(g.p, id, ticks, g.viewer.role, now)) : null   // (simplify round 2, R2-C)
+  const held = ticksCarry(ticks) ? await holdClientMail(UNDO_SNACKBAR_MS, () => runDoneTicks(g.p, id, ticks, g.viewer, now)) : null   // (simplify round 2, R2-C)
   const ran = held?.result ?? null
   touch(g.p.id, g.p.leadId)
   const when = early ? '' : day < today ? ` on ${dayLabel(day)}` : ''
@@ -756,7 +760,7 @@ export async function markMilestoneDone(id: string, input: MarkDoneInput): Promi
 /** The ticks, in the order the client meets them: the ask to confirm (so the share carries it — `waitsForClient` needs both), the share, the
     photos' update, the invoice (once the milestone is done its stage is ready). Each runs as the one who pressed (or approved); a refusal is
     said, never thrown, and the rest still run. */
-async function runDoneTicks(p: Project, id: string, t: DoneTicks, role: string, at: Date,
+async function runDoneTicks(p: Project, id: string, t: DoneTicks, role: Viewer, at: Date,   // (ro2) the member, so their invoice tick counts
   /** (simplify round 2, R2-C) under approval: the member who asked — the photos' update is theirs (`asAskedBy`), never a browser's say */ o: { author?: string | null } = {}): Promise<{ parts: string[]; refused: string[]; undo: Partial<DoneUndo>; told: DoneTold }> {
   const parts: string[] = [], refused: string[] = [], undo: Partial<DoneUndo> = {}
   const told: DoneTold = { shared: false, confirm: false, photos: false, invoice: null }
@@ -828,7 +832,7 @@ async function runDoneTicks(p: Project, id: string, t: DoneTicks, role: string, 
     they are deleted, so they never go (`unsent` says whose); one that went already (its window passed) can't be unsent. */
 export async function undoMarkDone(u: DoneUndo): Promise<{ ok: true; unsent: HeldMail } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const g = await forMilestone(typeof u?.id === 'string' ? u.id : '')
+  const g = await forMilestone(typeof u?.id === 'string' ? u.id : '', 'project-milestone-done')
   if ('error' in g) return g
   if (!isMilestoneStatus(u.status)) return { error: 'Choose a status' }
   const at = typeof u.at === 'number' && Number.isFinite(u.at) ? u.at : Date.now()
@@ -976,7 +980,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   if (ns === null || ne === null) return { error: 'Choose real dates' }
   if (ne < ns) return { error: 'A milestone ends on or after the day it starts' }
   if (ne - ns > DAYS_MAX) return { error: 'A milestone runs ten years at most' }
-  if (patch.end !== undefined && asksPastEnd(g.viewer.role, me0, dayOf(now), ne)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the panel asks for more time instead
+  if (patch.end !== undefined && asksPastEnd(g.viewer, me0, dayOf(now), ne)) return { error: MORE_TIME_RULE }   // (simplify Q-18) the panel asks for more time instead
   const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
   const client = lead ? titleCaseName(lead.name).split(/\s+/)[0]! : 'the client'
   if (patch.title !== undefined) {
@@ -987,6 +991,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   if (patch.status !== undefined && patch.status !== row.status) {
     if (!isMilestoneStatus(patch.status)) return { error: 'Choose a status' }
     /* (gaps build, package C — 8) a Designer's or a Manager's Done waits for an Owner or an Admin while the studio asks for approval */
+    if (patch.status === 'done' && !onProject(g.viewer, 'project-milestone-done', g.team)) return { error: projectRule(g.viewer, 'project-milestone-done') }   // (ro2) a Done is its own row
     if (patch.status === 'done' && !doneAtOnce(g.viewer, await fetchScheduleRules())) {
       if (!row.doneAskedAt) { set.doneAskedAt = now; fields.push({ key: 'done_asked', label: 'Done', from: 'no', to: 'asked' }) }
     } else {
@@ -1244,7 +1249,7 @@ export async function restoreMilestone(u: DeleteUndo): Promise<{ ok: true } | Re
 /** A task inside a milestone: the project's lead's task, its members on it, due on the milestone's last day. */
 export async function addMilestoneTask(milestoneId: string, title: string): Promise<{ id: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const t = clean(title, 200)
+  const t = clean(taskTitleOf(title), 200)   // (ld6) the rule every task add keeps: nothing typed saves "Follow up"
   if (!t) return { error: 'Give the task a name' }
   const g = await forMilestone(milestoneId)
   if ('error' in g) return g
@@ -1292,7 +1297,7 @@ export async function setTaskMilestone(taskId: string, milestoneId: string | nul
 export async function shareSchedule(projectId: string, input: { note: string; only?: string[] | null }): Promise<{ n: number; live: boolean; asked?: boolean } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
-  const g = await forProject(projectId)
+  const g = await forProject(projectId, { key: 'project-schedule-share' })
   if ('error' in g) return g
   const { p } = g
   const list = (await milestonesOf([p.id])).get(p.id) ?? []
@@ -1366,7 +1371,7 @@ export async function withdrawShareAsk(askId: string): Promise<{ undo: { askId: 
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const [a] = await db.select().from(projectShareRequests).where(eq(projectShareRequests.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!a || a.status !== 'pending') return { error: 'Nothing waits to be shared any more' }
-  const g = await forProject(a.projectId)
+  const g = await forProject(a.projectId, { key: 'project-schedule-share' })
   if ('error' in g) return g
   if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
   await db.update(projectShareRequests).set({ status: 'withdrawn', answeredBy: stampBy, answeredAt: new Date() }).where(eq(projectShareRequests.id, a.id))
@@ -1378,7 +1383,7 @@ export async function reopenShareAsk(u: { askId: string; eventId: string }): Pro
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const [a] = await db.select().from(projectShareRequests).where(eq(projectShareRequests.id, typeof u?.askId === 'string' ? u.askId : '')).limit(1)
   if (!a) return { error: 'Nothing waits to be shared any more' }
-  const g = await forProject(a.projectId)
+  const g = await forProject(a.projectId, { key: 'project-schedule-share' })
   if ('error' in g) return g
   await db.update(projectShareRequests).set({ status: 'pending', answeredBy: null, answeredAt: null, answerNote: null }).where(eq(projectShareRequests.id, a.id))
   await dropLine(g.p, u.eventId)
@@ -1393,9 +1398,9 @@ export async function reopenShareAsk(u: { askId: string; eventId: string }): Pro
 export async function askForMoreTime(milestoneId: string, input: { end: string; reason: string }): Promise<{ id: string; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
-  const g = await forMilestone(milestoneId)
+  const g = await forMilestone(milestoneId, 'project-milestone-more')
   if ('error' in g) return g
-  if (!asksForTime(g.viewer)) return { error: 'You move its dates yourself — open When' }
+  if (!mayAskForTime(g.viewer, g.team)) return { error: asksForTime(g.viewer) ? projectRule(g.viewer, 'project-milestone-more', ASK_RULE) : 'You move its dates yourself — open When' }   // (ro2) through its row
   const m = g.list.find((x) => x.id === milestoneId)!
   if (m.status === 'done') return { error: 'It is done — there is nothing to extend' }
   const end = dayArg(input?.end)
@@ -1421,7 +1426,7 @@ export async function withdrawMoreTime(askId: string, o: { undo?: boolean } = {}
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const [a] = await db.select().from(projectMilestoneExtensions).where(eq(projectMilestoneExtensions.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!a || a.status !== 'pending') return { error: 'That ask is answered already' }
-  const g = await forMilestone(a.milestoneId)
+  const g = await forMilestone(a.milestoneId, 'project-milestone-more')
   if ('error' in g) return g
   if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
   if (o.undo) {
@@ -1639,7 +1644,7 @@ export async function readVariationDays(quoteId: string): Promise<{ days: number
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forVariationDays(quoteId); if ('error' in c) return c
   const { isApprovedVariation } = await import('@/lib/projects/money')
-  const locked = !mayChangeProject(c.viewer, c.team) ? CHANGE_RULE
+  const locked = !mayChangeProject(c.viewer, c.team, 'project-vo') ? projectRule(c.viewer, 'project-vo')   // (ro2) a variation order's days are the order's
     : isApprovedVariation(c.q.status) ? 'Approved by the client — revise the order to change it'
     : completedBlock(c.p.stage, 'money')
   return { days: c.q.timelineDays ?? null, locked }
@@ -1648,7 +1653,7 @@ export async function readVariationDays(quoteId: string): Promise<{ days: number
 export async function setVariationDays(quoteId: string, o: { days: number | null }): Promise<{ days: number | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forVariationDays(quoteId); if ('error' in c) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-vo')) return { error: projectRule(c.viewer, 'project-vo') }   // (ro2) its row
   const { isApprovedVariation } = await import('@/lib/projects/money')
   if (isApprovedVariation(c.q.status)) return { error: `${c.q.number} is approved — revise it to change it` }
   const shut = completedBlock(c.p.stage, 'money'); if (shut) return { error: shut }
@@ -1690,7 +1695,7 @@ export async function moveForVariation(quoteId: string, input: { milestoneId: st
   const end = me.end + v.days
   const today = dayOf(new Date())
   /* (simplify Q-18) a running stage's end moves later only with an Owner's or an Admin's yes — the press asks for the time instead */
-  if (asksPastEnd(g.viewer.role, me, today, end)) {
+  if (asksPastEnd(g.viewer, me, today, end)) {
     const r = await askForMoreTime(me.id, { end: iso(end), reason: `${v.q.number} adds ${daysWord(v.days)} — ${v.q.title}` })
     if ('error' in r) return r
     const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_vo_days', { id: v.q.id, number: v.q.number, days: v.days, answer: 'asked', milestoneId: me.id, title: me.title })

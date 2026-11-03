@@ -1440,14 +1440,15 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const viewRows = ITEM_VIEWS.filter((v) => v !== 'section' || view === 'section' || items.some((i) => !!i.section)).map((v) => <DropdownItem key={v} role="menuitemradio" checked={v === view} onSelect={() => chooseView(v)}><span className={styles.menuIcon} data-on={v === view || undefined}><Icon name={v === view ? 'radio_button_checked' : 'radio_button_unchecked'} size={20} /></span>{ITEM_VIEW_LABEL[v]}</DropdownItem>)
   /* (the pending calls build 2026-11-03 — card c06, as drawn) on a confirmed or signed quote Create ▾ stays where it is and its rows wait, each
      with the rule under it — refused in the row, never after the press (the sweep's rule, REG-656) */
-  const lockHelp = lock ? lockRuleOf(lock) : undefined
-  const createMenu = (
-    <PortalMenu open={menu === 'create'} anchor={createRef} onClose={closeMenus} role="menu" width={locked ? MENU_WIDTH.wide : MENU_WIDTH.standard} align="right" sheetTitle="Create">
-      <DropdownItem disabled={locked} help={lockHelp} onSelect={() => { closeMenus(); void create({}, true, { chain: true }) }}>New item</DropdownItem>
-      <DropdownItem disabled={locked} help={lockHelp} onSelect={() => { closeMenus(); createGroup([]) }}>New section</DropdownItem>
+  /* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question qe1, card c06) every row here adds lines, so a confirmed or signed quote
+     shows no Create ▾ at all (it rested with each row refused) — the desk's row and a tablet's Items screen alike; Revise is the way to add */
+  const createMenu = locked ? null : (
+    <PortalMenu open={menu === 'create'} anchor={createRef} onClose={closeMenus} role="menu" width={MENU_WIDTH.standard} align="right" sheetTitle="Create">
+      <DropdownItem onSelect={() => { closeMenus(); void create({}, true, { chain: true }) }}>New item</DropdownItem>
+      <DropdownItem onSelect={() => { closeMenus(); createGroup([]) }}>New section</DropdownItem>
       <DropdownDivider />
-      <DropdownItem disabled={locked} help={lockHelp} onSelect={fromPriceBook}>From Price book</DropdownItem>
-      {variation ? <><DropdownDivider /><DropdownItem disabled={locked} onSelect={openOmit} help={lockHelp ?? 'Lines of the signed quote, each a credit on this order'}>Omit from the contract</DropdownItem></> : null}
+      <DropdownItem onSelect={fromPriceBook}>From Price book</DropdownItem>
+      {variation ? <><DropdownDivider /><DropdownItem onSelect={openOmit} help="Lines of the signed quote, each a credit on this order">Omit from the contract</DropdownItem></> : null}
     </PortalMenu>
   )
 
@@ -1513,7 +1514,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     <div className={styles.tools} data-compact="">
       {find}
       {phone || locked ? null : <Tooltip label="Maison AI"><IconButton icon="auto_awesome" glyph={<AiMark />} label="Maison AI" variant="primary" onClick={onOpenAi} /></Tooltip>}
-      {phone ? null : (
+      {phone || locked ? null : (   /* (qe1) no Create ▾ on a confirmed or signed quote */
         <span ref={createRef} className={styles.anchor}>
           <Tooltip label="Create" disabled={menu === 'create'}>
             <IconButton icon="add" label="Create" variant="primary" aria-haspopup="menu" aria-expanded={menu === 'create'} onClick={() => setMenu((m) => (m === 'create' ? null : 'create'))} />
@@ -1557,14 +1558,14 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
         </PortalMenu>
       </span>
       {locked ? null : <Button variant="primary" appearance="outlined" iconStart={<AiMark />} onPress={onOpenAi}>Maison AI</Button>}
-      <span ref={createRef} className={styles.anchor}>
+      {locked ? null : <span ref={createRef} className={styles.anchor}>   {/* (qe1) no Create ▾ on a confirmed or signed quote */}
         <Button variant="primary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'create'}
                 iconEnd={<span className={styles.chev} data-open={menu === 'create' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
                 onPress={() => setMenu((m) => (m === 'create' ? null : 'create'))}>
           Create
         </Button>
         {createMenu}
-      </span>
+      </span>}
       {/* (Dane UAT 6.15, g-expanded) The expanded card is a layer over the editor and its header's Preview: it carries its own (P too), and
           Back from Preview returns to it expanded. */}
       {expanded && onPreview ? <Tooltip label="Preview" shortcut="preview"><Button variant="secondary" appearance="outlined" onPress={previewNow} data-kb="preview">Preview</Button></Tooltip> : null}

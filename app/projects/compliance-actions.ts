@@ -10,7 +10,7 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
 import { logProjectEvent } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
 import { complianceKindOf, isComplianceState, itemById, itemsFor, stateSentence, type ComplianceState } from '@/lib/compliance/model'
 import { STARTER_TASKS_KEY, STUDIO_COMPLIANCE_KEY, fetchRegistrations, fetchStudioStates, type StudioActionState } from '@/lib/compliance/queries'
@@ -35,7 +35,7 @@ async function forProject(projectId: string) {
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, row.l.id))) return { error: NOT_FOUND } as Refusal
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.l.id))).map((r) => r.id)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE } as Refusal
+  if (!mayChangeProject(viewer, team, 'project-compliance')) return { error: projectRule(viewer, 'project-compliance') } as Refusal   // (ro2) its row
   return { p: row.p, l: row.l }
 }
 function touch(projectId: string, leadId: string) {

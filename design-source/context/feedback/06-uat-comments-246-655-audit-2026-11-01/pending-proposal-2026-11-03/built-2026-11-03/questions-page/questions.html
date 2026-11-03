@@ -1,0 +1,860 @@
+<title>Cut 3 Questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* One question per card: what's built now, the question, two answers with the recommended one marked, a note. Answers save to the page's
+   store for the build session to read. OpenMaison 2.0's tokens: Inter, primary #5500FF, a violet-biased neutral ramp. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff; --amber: #8a5800; --amber-l: #fdf3e2; --green: #2f7a43; --green-l: #e9f4ec;
+  --shot: #ffffff; --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+code { font: 12px var(--mono); color: var(--ink-3); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.chip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.chip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px;
+  padding-block: 0 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; padding-top: 40px; display: grid; gap: 2px; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--surface); color: var(--ink); } nav a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+.intro { padding: 40px 0 8px; max-width: 720px; }
+h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16px; margin: 0 0 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); } .box p:last-of-type { margin-bottom: 12px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tool.go { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .confirm.on { display: flex; }
+.notice { display: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; } .notice.on { display: block; }
+h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -.01em; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; margin: 12px 0; }
+.q[hidden] { display: none; }
+.q.done { box-shadow: inset 3px 0 0 var(--p); }
+.qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font: 700 12px var(--f); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.area { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.bt { font-size: 11.5px; font-weight: 700; color: var(--amber); background: var(--amber-l); border-radius: 4px; padding: 2px 7px; }
+.qbody { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px; align-items: start; }
+.qbody:not(:has(.pic)) { grid-template-columns: minmax(0, 1fr); }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; text-wrap: balance; }
+.from { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); } .from b { font-weight: 600; color: var(--ink-2); }
+.now { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.lab { display: inline-block; margin-right: 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.ask { margin: 0; font-weight: 600; font-size: 15px; }
+.pic { padding: 0; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--shot); cursor: zoom-in; width: 100%; aspect-ratio: 4 / 3; }
+.pic img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.opts { display: grid; gap: 8px; margin: 14px 0 10px; }
+.opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.opt:hover { border-color: var(--ink-3); }
+.ol { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ot { flex: 1; min-width: 0; font-size: 14.5px; }
+.recb { flex: none; font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-l); border-radius: 4px; padding: 2px 7px; align-self: center; }
+.opt[aria-checked="true"] { border-color: var(--p); background: var(--p-l); }
+.opt[aria-checked="true"] .ol { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.opt.other .ot { color: var(--ink-2); }
+.note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; min-height: 36px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { display: block; min-height: 18px; font-size: 12.5px; color: var(--green); margin-top: 4px; }
+dialog { border: 0; padding: 0; max-width: min(1500px, 96vw); max-height: 94vh; border-radius: 10px; background: var(--shot); overflow: auto; }
+dialog::backdrop { background: rgba(10, 8, 20, .72); } dialog img { display: block; max-width: none; }
+dialog .close { position: sticky; top: 8px; float: right; margin: 8px; border: 0; border-radius: 6px; background: rgba(20, 18, 30, .8); color: #fff; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; } nav a { background: var(--surface); border: 1px solid var(--line); } .chips { margin-left: 0; } }
+@media (max-width: 640px) { .qbody { grid-template-columns: minmax(0, 1fr); } .pic { max-width: 320px; } h1 { font-size: 26px; } .meter { width: 80px; }
+  .wrap, .bar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar"><div class="in">
+  <span class="brand">Cut 3 questions</span>
+  <span class="prog"><span class="meter"><i id="meter"></i></span><span id="prog">0 of 49 answered</span></span>
+  <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-show="open" aria-pressed="false">Not answered</button>
+    <button type="button" class="chip" data-show="build" aria-pressed="false">Builds something</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <nav aria-label="Areas"><a href="#quotes">Quotes <span>14</span></a><a href="#templates">Templates <span>4</span></a><a href="#price-book">Price book <span>2</span></a><a href="#contracts">Contracts <span>1</span></a><a href="#money">Money <span>3</span></a><a href="#projects">Projects <span>2</span></a><a href="#leads">Leads <span>2</span></a><a href="#data">Data <span>2</span></a><a href="#3d-planner">3D planner <span>1</span></a><a href="#dashboard">Dashboard <span>1</span></a><a href="#shell">Shell <span>2</span></a><a href="#settings">Settings <span>1</span></a><a href="#company">Company <span>2</span></a><a href="#marketplace">Marketplace <span>2</span></a><a href="#qanvast-ops">Qanvast Ops <span>1</span></a><a href="#website">Website <span>1</span></a><a href="#roles">Roles <span>8</span></a></nav>
+  <main>
+    <div class="intro">
+      <h1>Questions left from the Cut 3 build</h1>
+      <p class="lede">49 small decisions the cards didn't settle. Each is already built to the recommended answer, so it changes nothing unless you pick otherwise. 11 are marked <b>Builds something if you agree</b>: their recommendation isn't built yet.</p>
+      <div class="box">
+        <p>Pick <b>A</b>, <b>B</b> or <b>Something else</b> on each, and add a note if you like. Your answers save here and I read them from this page.</p>
+        <div class="tools">
+          <button type="button" class="tool" id="restBtn">Answer the rest as recommended</button>
+          <button type="button" class="tool" id="copyBtn">Copy my answers</button>
+          <span class="confirm" id="conf"><span id="confText"></span><button type="button" class="tool go" id="confGo">Mark them</button><button type="button" class="tool" id="confNo">Cancel</button></span>
+        </div>
+        <p class="notice" id="notice">Your answers can't be saved in this view. They stay in this browser; press <b>Copy my answers</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <section id="quotes"><h2>Quotes</h2><article class="q" id="qe1" data-id="qe1" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">1</span><span class="area">Quotes</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Create ▾ on a signed or confirmed quote</h3>
+      <p class="from">From card <b>A signed or confirmed quote&#x27;s lines and terms stay as agreed</b> <code>c06</code></p>
+      <p class="now"><span class="lab">Built now</span>On a Confirmed or Signed quote, the Create ▾ menu is still there, but every row in it is greyed out with the lock&#x27;s reason.</p>
+      <p class="ask">Should a locked quote show Create ▾ at all?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c06-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c06-proposed-1440.jpg" alt="Proposed · the banner names what is locked, the Items lock line with Revise; no handles, adders, New section or Maison AI (1440, composed on today&#x27;s editor)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 1"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Drop Create ▾ on a locked quote. Every row in it adds lines, so on a locked quote it can only refuse.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Keep it, with every row greyed and the reason shown (as built).</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe2" data-id="qe2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">2</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Taking the grand total&#x27;s rounding off later</h3>
+      <p class="from">From card <b>Round the grand total, printed as its own line</b> <code>p1-c13</code></p>
+      <p class="now"><span class="lab">Built now</span>The Rounding line has a small ✕, like a named discount&#x27;s, with Undo.</p>
+      <p class="ask">Keep the ✕ on the Rounding line?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c13-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c13-proposed-1440.jpg" alt="Proposed · drawn on today’s dialog: Round · The grand total, to S$10 (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 2"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep the ✕. Without it, a rounding can only go through Undo straight after it&#x27;s added.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Only Undo, as the card drew it.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe3" data-id="qe3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">3</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Issued by on a locked quote</h3>
+      <p class="from">From card <b>A signed or confirmed quote&#x27;s lines and terms stay as agreed</b> <code>c06</code></p>
+      <p class="now"><span class="lab">Built now</span>On a Confirmed or Signed quote the Issued by box (and the GST switch inside it) is locked with the rest.</p>
+      <p class="ask">Should Issued by stay locked once a quote is agreed?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c06-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c06-proposed-1440.jpg" alt="Proposed · the banner names what is locked, the Items lock line with Revise; no handles, adders, New section or Maison AI (1440, composed on today&#x27;s editor)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 3"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it locked. Who issued the quote is on the paper the client agreed to.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Let it change after signing.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe4" data-id="qe4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">4</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Folding sections on a locked quote</h3>
+      <p class="from">From card <b>A signed or confirmed quote&#x27;s lines and terms stay as agreed</b> <code>c06</code></p>
+      <p class="now"><span class="lab">Built now</span>You can still fold and unfold sections on a locked quote, and the fold is remembered. It&#x27;s how the table looks, not what it holds.</p>
+      <p class="ask">Keep folding open on a locked quote?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c06-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c06-proposed-1440.jpg" alt="Proposed · the banner names what is locked, the Items lock line with Revise; no handles, adders, New section or Maison AI (1440, composed on today&#x27;s editor)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 4"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it. Folding changes no figure and no word.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Lock folding too.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe5" data-id="qe5" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">5</span><span class="area">Quotes</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Two near-identical vendors in the demo</h3>
+      <p class="from">From card <b>One contractor for a whole trade on the quote</b> <code>v1-contractor-per-category</code></p>
+      <p class="now"><span class="lab">Built now</span>The demo has both &quot;Wood Craft Carpentry&quot; and &quot;Woodcraft Carpentry Pte Ltd&quot;. Matching a trade&#x27;s contractor treats them as the same company.</p>
+      <p class="ask">Which should change?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/v1-contractor-per-category-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/v1-contractor-per-category-proposed-1440.jpg" alt="Proposed · the trade&#x27;s row takes Woodcraft Carpentry; its lines follow, &quot;9% · vendor&quot; (drawn on today&#x27;s grid, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 5"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Remove the duplicate &quot;Wood Craft Carpentry&quot; from the demo. Matching a name with or without &quot;Pte Ltd&quot; as one company is right for real studios.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Teach the match that a &quot;Pte Ltd&quot; name is a different company.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe6" data-id="qe6" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">6</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>An S$ discount in the Items Excel export</h3>
+      <p class="from">From card <b>A discount on one line in S$, as well as %</b> <code>p1-c1</code></p>
+      <p class="now"><span class="lab">Built now</span>The export&#x27;s Discount (%) column shows an S$ discount as the percentage it takes (two decimals), so re-importing the sheet gives the same total. The exact S$ figure isn&#x27;t in the sheet.</p>
+      <p class="ask">Is the percentage enough?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: % ▾ / S$ ▾ in each Discount cell, S$200.00 on line 1.2 (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 6"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep the percentage. Add a Discount (S$) column only if a studio asks.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Add a Discount (S$) column now.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe6" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qe7" data-id="qe7" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">7</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Revision marks and an S$ discount</h3>
+      <p class="from">From card <b>A discount on one line in S$, as well as %</b> <code>p1-c1</code></p>
+      <p class="now"><span class="lab">Built now</span>A revision marks a line as changed when its % discount changes. If only an S$ discount changes, the mark shows through the line&#x27;s total.</p>
+      <p class="ask">Should an S$ discount change be marked on its own?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: % ▾ / S$ ▾ in each Discount cell, S$200.00 on line 1.2 (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 7"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep as is. Add it in a later Quotes round if a studio asks.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Mark an S$ discount change on its own now.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qe7" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qp4" data-id="qp4" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">8</span><span class="area">Quotes</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>S$0 lines on the client&#x27;s phone</h3>
+      <p class="from">From card <b>A S$0 line&#x27;s unit price follows &quot;A line that costs nothing prints&quot;</b> <code>c34</code></p>
+      <p class="now"><span class="lab">Built now</span>Not built. The print now follows the template&#x27;s &quot;A line that costs nothing prints&quot;. But the client&#x27;s phone cards (the confirmation and view-only links) still read &quot;1 Lot × S$0.00 · S$0.00&quot; whatever it says.</p>
+      <p class="ask">Should the client&#x27;s phone cards follow the template&#x27;s choice too?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c34-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c34-proposed-1440.jpg" alt="Proposed · the Rate left blank too, as &quot;Nothing&quot; says (1440, composed)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 8"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, the same rule as the print.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave the phone cards as they are.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qp4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa1" data-id="qa1" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">9</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Your own browser skips the quote link&#x27;s code</h3>
+      <p class="from">From card <b>A code before the client’s quote link opens</b> <code>p1-c5</code></p>
+      <p class="now"><span class="lab">Built now</span>A browser that has opened studio pages opens a client&#x27;s quote link straight away, so a member checking a link isn&#x27;t asked for the code.</p>
+      <p class="ask">Should the studio&#x27;s browser skip the code?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c5-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c5-proposed-1440.jpg" alt="Proposed · drawn on today’s page: the new card after Signing links (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 9"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep the skip. A private window shows exactly what the client sees.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Ask everyone. In a demo that means typing any six digits.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa2" data-id="qa2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">10</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The WhatsApp preview while a code is asked</h3>
+      <p class="from">From card <b>A code before the client’s quote link opens</b> <code>p1-c5</code></p>
+      <p class="now"><span class="lab">Built now</span>While the code step is on, the link&#x27;s preview in a chat shows only &quot;Quote OM-10007&quot;: no title, no client name.</p>
+      <p class="ask">How much should the preview show?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c5-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c5-proposed-1440.jpg" alt="Proposed · drawn on today’s page: the new card after Signing links (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 10"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it quiet. The page shows nothing before the code either.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Show the title and the client&#x27;s name. The chat is the client&#x27;s own.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa3" data-id="qa3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">11</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>How long a quote link&#x27;s code lasts</h3>
+      <p class="from">From card <b>A code before the client’s quote link opens</b> <code>p1-c5</code></p>
+      <p class="now"><span class="lab">Built now</span>Once typed, the code opens that quote in that browser for 30 days, the client portal&#x27;s session length.</p>
+      <p class="ask">Is 30 days right?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c5-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c5-proposed-1440.jpg" alt="Proposed · drawn on today’s page: the new card after Signing links (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 11"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep 30 days.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Shorter: ask again after 7 days, or on every visit.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa4" data-id="qa4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">12</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The held download&#x27;s words when nobody is named</h3>
+      <p class="from">From card <b>Hold Download PDF and print until a quote is approved</b> <code>c26</code></p>
+      <p class="now"><span class="lab">Built now</span>When the quote&#x27;s route names one person, it reads &quot;Waits for James’s approval — it opens once it’s approved&quot;. When it goes to the studio&#x27;s approvers or a pick is still to make, it reads &quot;Waits for approval — it opens once it’s approved&quot;.</p>
+      <p class="ask">Keep the two wordings?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c26-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c26-proposed-1440.jpg" alt="Proposed · the switch under Quote approval, shown on (off by default); drawn on today&#x27;s screen (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 12"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Always the general words.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa5" data-id="qa5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">13</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Quantities in a quote&#x27;s Excel</h3>
+      <p class="from">From card <b>Excel exports that open as real numbers, with a proper header</b> <code>c27</code></p>
+      <p class="now"><span class="lab">Built now</span>Quantities show two decimals, so 1 shows as 1.00, as the card said for money and quantities.</p>
+      <p class="ask">Two decimals, or whole numbers when they&#x27;re whole?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c27-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c27-proposed-1440.jpg" alt="Proposed · drawn: a bold header that stays put, with filters; columns sized to their content; Budget as numbers, with a Sum; dates as dates (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 13"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Two decimals, as the card said.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Whole quantities without decimals (1, 2.5).</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa6" data-id="qa6" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">14</span><span class="area">Quotes</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Totals on a two-grade quote&#x27;s Excel</h3>
+      <p class="from">From card <b>Excel exports that open as real numbers, with a proper header</b> <code>c27</code></p>
+      <p class="now"><span class="lab">Built now</span>The sheet ends with three rows per grade: Subtotal, GST 9% and Total for E1, then the same for E0.</p>
+      <p class="ask">Keep three rows per grade?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c27-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c27-proposed-1440.jpg" alt="Proposed · drawn: a bold header that stays put, with filters; columns sized to their content; Budget as numbers, with a Sum; dates as dates (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 14"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them. A grade&#x27;s subtotal and GST differ too.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">One Total row per grade.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa6" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="templates"><h2>Templates</h2><article class="q" id="qp1" data-id="qp1" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">15</span><span class="area">Templates</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Two new template switches</h3>
+      <p class="from">From card <b>Save as template keeps what your client sees on the quote</b> <code>c31</code></p>
+      <p class="now"><span class="lab">Built now</span>So that Save as template can carry everything &quot;What your client sees&quot; holds, two switches were added to the template editor: &quot;The total only&quot; (Items › More options › Amounts) and &quot;“Powered by OpenMaison” on the last page&quot; (Page setup). Both are off everywhere unless set.</p>
+      <p class="ask">Keep both switches in the template editor?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c31-proposed-1440-b.jpg" aria-label="See the card's picture larger"><img src="img/c31-proposed-1440-b.jpg" alt="Proposed · the same saved template with the quote&#x27;s choices built in (draft edited on a scratch copy): 3 columns, no descriptions (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 15"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep both. A template saved from a quote can be changed back in the editor.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Keep the setting but no switch. Only a quote&#x27;s own panel can change it.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qp1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qp2" data-id="qp2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">16</span><span class="area">Templates</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>A removed colour&#x27;s place in the brand kit</h3>
+      <p class="from">From card <b>Your own colours in the brand kit, not a free hex on each line</b> <code>v1-hex</code></p>
+      <p class="now"><span class="lab">Built now</span>Removing one of your own colours frees its place, and the next colour you add takes that place. A line that still held the removed colour, printing plain since the removal, would take the new one.</p>
+      <p class="ask">Is reusing the place acceptable?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/v1-hex-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/v1-hex-proposed-1440.jpg" alt="Proposed · the studio&#x27;s own &quot;Gold text&quot; in the list, and &quot;Add a colour to the kit…&quot; at its end (1440, composed on today&#x27;s menu)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 16"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it. The remove&#x27;s Undo covers a slip; later the snackbar can say &quot;used on n lines&quot; if studios hit it.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Never reuse a place, or refuse removing a colour that lines still use.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qp2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qp3" data-id="qp3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">17</span><span class="area">Templates</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>&quot;Add a colour to the kit…&quot; from inside a quote</h3>
+      <p class="from">From card <b>Your own colours in the brand kit, not a free hex on each line</b> <code>v1-hex</code></p>
+      <p class="now"><span class="lab">Built now</span>The menu&#x27;s last row opens Company › Templates › Brand kit › Colours, with Back to the quote.</p>
+      <p class="ask">Where should it open?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/v1-hex-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/v1-hex-proposed-1440.jpg" alt="Proposed · the studio&#x27;s own &quot;Gold text&quot; in the list, and &quot;Add a colour to the kit…&quot; at its end (1440, composed on today&#x27;s menu)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 17"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">The brand kit&#x27;s page, as built. The kit keeps one home.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">A small Add a colour dialog over the quote.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qp3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qp5" data-id="qp5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">18</span><span class="area">Templates</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The trade note&#x27;s colour menu</h3>
+      <p class="from">From card <b>A trade&#x27;s note takes bold, lists and kit colours</b> <code>c30</code></p>
+      <p class="now"><span class="lab">Built now</span>The colour menu in Settings › Trades › Trade note also ends with &quot;Add a colour to the kit…&quot; (Settings is an Owner&#x27;s or an Admin&#x27;s anyway).</p>
+      <p class="ask">Keep the door there too?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c30-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c30-proposed-1440.jpg" alt="Proposed · the house rich editor in the same dialog, no picture button (1440, composed with the editor from a quote&#x27;s Section note)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 18"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it, as in every other kit colour menu.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave it out of the trade note&#x27;s menu.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qp5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="price-book"><h2>Price book</h2><article class="q" id="qa7" data-id="qa7" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">19</span><span class="area">Price book</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>&quot;More details&quot; in the item dialog</h3>
+      <p class="from">From card <b>SKU, sub-category and a private note on a Price book item</b> <code>p1-c8</code></p>
+      <p class="now"><span class="lab">Built now</span>It uses the house fold&#x27;s text button, which is grey. The card drew it in ink.</p>
+      <p class="ask">Grey (the house piece) or ink?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c8-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c8-proposed-1440.jpg" alt="Proposed · drawn on today’s dialog: More details with SKU, Sub-category and Internal note (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 19"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep the house piece&#x27;s grey.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Ink, as drawn.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa7" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="qa8" data-id="qa8" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">20</span><span class="area">Price book</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Where a line with a sub-category lands</h3>
+      <p class="from">From card <b>SKU, sub-category and a private note on a Price book item</b> <code>p1-c8</code></p>
+      <p class="now"><span class="lab">Built now</span>Added into its trade&#x27;s section (from the Price book dialog or a section&#x27;s foot), it lands in a sub-section named for its sub-category. Added at a chosen place (a row&#x27;s +), it lands where you asked.</p>
+      <p class="ask">Keep the rule to section adds only?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-c8-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-c8-proposed-1440.jpg" alt="Proposed · drawn on today’s dialog: More details with SKU, Sub-category and Internal note (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 20"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it. A pick at a place is honoured.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Always move it into its sub-section.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-qa8" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="contracts"><h2>Contracts</h2><article class="q" id="px1" data-id="px1" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">21</span><span class="area">Contracts</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Send together and a changed number</h3>
+      <p class="from">From card <b>Say when the client&#x27;s number changed after the contract was made</b> <code>c33</code></p>
+      <p class="now"><span class="lab">Built now</span>Not built. Send for signature and the reminders now say when the lead&#x27;s number has changed, with &quot;Use {new}&quot;. The Send together dialog, for a quote and its contract, doesn&#x27;t yet.</p>
+      <p class="ask">Add the same line to Send together?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c33-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c33-proposed-1440.jpg" alt="Proposed · one line in Before it goes, with Use 8812 3456 (drawn on today&#x27;s dialog, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 21"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, read from the first document&#x27;s recipient.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave Send together as it is.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-px1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="money"><h2>Money</h2><article class="q" id="px3" data-id="px3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">22</span><span class="area">Money</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The client&#x27;s invoice while it loads</h3>
+      <p class="from">From card <b>A tax invoice laid out like the studio&#x27;s accounting package</b> <code>c28</code></p>
+      <p class="now"><span class="lab">Built now</span>With the accounting-package layout on, the client&#x27;s invoice link and the portal&#x27;s invoice show the standard paper&#x27;s loading ghost for a moment; the loader can&#x27;t know the layout yet.</p>
+      <p class="ask">Fix the moment&#x27;s ghost?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c28-proposed-794.jpg" aria-label="See the card's picture larger"><img src="img/c28-proposed-794.jpg" alt="Proposed · drawn · the same invoice in the accounting-package layout, an A4 page after 1.0&#x27;s TaxInvoiceLayout (Urban Home&#x27;s GST words and capitals as the example)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 22"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Leave it. It&#x27;s a quarter-second ghost.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Read the paper&#x27;s layout in the loader so it&#x27;s exact.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-px3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="px4" data-id="px4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">23</span><span class="area">Money</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The capitals switch&#x27;s words</h3>
+      <p class="from">From card <b>A tax invoice laid out like the studio&#x27;s accounting package</b> <code>c28</code></p>
+      <p class="now"><span class="lab">Built now</span>The card&#x27;s picture doesn&#x27;t show this switch, so its words are invented: &quot;The company details in capitals · the name, address and numbers on the right; the email stays as written&quot;.</p>
+      <p class="ask">Keep these words?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c28-proposed-794.jpg" aria-label="See the card's picture larger"><img src="img/c28-proposed-794.jpg" alt="Proposed · drawn · the same invoice in the accounting-package layout, an A4 page after 1.0&#x27;s TaxInvoiceLayout (Urban Home&#x27;s GST words and capitals as the example)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 23"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Other words (say which in the note).</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-px4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="px5" data-id="px5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">24</span><span class="area">Money</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>A row that can be confirmed and reminded</h3>
+      <p class="from">From card <b>Client payments&#x27; Send · Confirm · Remind only for who may do them</b> <code>c01b</code></p>
+      <p class="now"><span class="lab">Built now</span>When a client payment&#x27;s row has both a payment to confirm and a reminder due, Confirm shows, as before.</p>
+      <p class="ask">Keep Confirm first?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c01b-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c01b-proposed-1440.jpg" alt="Proposed · under that rule her row reads Open only (drawn on today&#x27;s list, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 24"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it. Confirming the money comes first.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Show both.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-px5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="projects"><h2>Projects</h2><article class="q" id="px2" data-id="px2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">25</span><span class="area">Projects</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The timeline&#x27;s name column on an upright tablet</h3>
+      <p class="from">From card <b>A way to the timeline on an upright tablet&#x27;s Schedule</b> <code>c10</code></p>
+      <p class="now"><span class="lab">Built now</span>It keeps the sideways layout&#x27;s 360 px, so names read whole but only about 140 px of chart shows at 768.</p>
+      <p class="ask">Wider names or more chart?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c10-proposed-768.jpg" aria-label="See the card's picture larger"><img src="img/c10-proposed-768.jpg" alt="Proposed · &quot;Show as timeline&quot; first in ⋮ (drawn on today&#x27;s menu, 768 touch)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 25"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep 360 px. Names stay whole.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Open it at 180 px. About 320 px of chart, names cut sooner.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-px2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ld6" data-id="ld6" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">26</span><span class="area">Projects</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>A milestone&#x27;s New task field</h3>
+      <p class="from">From card <b>A task added with no name is saved as &quot;Follow up&quot;</b> <code>v1-blank-task</code></p>
+      <p class="now"><span class="lab">Built now</span>Not built. Every task add now saves an empty name as &quot;Follow up&quot;, except the New task field in a milestone&#x27;s panel.</p>
+      <p class="ask">Make it the same?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/v1-blank-task-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/v1-blank-task-proposed-1440.jpg" alt="Proposed · the empty name shows &quot;Follow up&quot;; Enter or ✓ adds it (drawn on today&#x27;s screen, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 26"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, the same rule.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave it.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld6" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="leads"><h2>Leads</h2><article class="q" id="ld3" data-id="ld3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">27</span><span class="area">Leads</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The tablet&#x27;s task row at rest</h3>
+      <p class="from">From card <b>A task added with no name is saved as &quot;Follow up&quot;</b> <code>v1-blank-task</code></p>
+      <p class="now"><span class="lab">Built now</span>On a touch tablet the docked quick-add row reads &quot;Add a task…&quot; at rest and &quot;Follow up&quot; once you&#x27;re in it. The card drew only the desk row and the phone sheet.</p>
+      <p class="ask">Keep &quot;Add a task…&quot; at rest?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/v1-blank-task-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/v1-blank-task-proposed-1440.jpg" alt="Proposed · the empty name shows &quot;Follow up&quot;; Enter or ✓ adds it (drawn on today&#x27;s screen, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 27"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it. It&#x27;s the row&#x27;s invitation.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">&quot;Follow up&quot; at rest too.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ld5" data-id="ld5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">28</span><span class="area">Leads</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>A lead&#x27;s Create strip on a phone held sideways</h3>
+      <p class="from">From card <b>A lead&#x27;s Create links in ⋮ on a touch tablet</b> <code>c14</code></p>
+      <p class="now"><span class="lab">Built now</span>Like a project, a lead draws no Create strip on a phone held sideways; its links are in ⋮. The card named only the touch tablet.</p>
+      <p class="ask">One rule for both record pages?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c14-proposed-768-b.jpg" aria-label="See the card's picture larger"><img src="img/c14-proposed-768-b.jpg" alt="Proposed · no strip; ⋮ opens with the Create group (drawn with the project&#x27;s own menu rows, 768 touch)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 28"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep one rule.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Show the strip on a sideways phone.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="data"><h2>Data</h2><article class="q" id="ld1" data-id="ld1" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">29</span><span class="area">Data</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>How many won leads in the past record</h3>
+      <p class="from">From card <b>A past record in the demo, so the AI brief can quote real figures</b> <code>c21</code></p>
+      <p class="now"><span class="lab">Built now</span>2 won (both Landed: a Terrace over S$100K) and 17 lost. That gives exactly the figures the card drew (2.3× and 3.1×). The sketch&#x27;s caption said 4 won, and each won lead brings a whole completed project with its money.</p>
+      <p class="ask">2 won, or 4?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c21-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c21-proposed-1440.jpg" alt="Proposed · the same page rendered on a copy of the demo with 20 sketch leads added (16 lost, 4 won, stage trails only): the rule now quotes 2.3× and adds the Budget fit brief" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 29"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep 2. The briefs read exactly as drawn.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">4. Two more completed projects; the figures move.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ld4" data-id="ld4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">30</span><span class="area">Data</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The past record&#x27;s numbers</h3>
+      <p class="from">From card <b>A past record in the demo, so the AI brief can quote real figures</b> <code>c21</code></p>
+      <p class="now"><span class="lab">Built now</span>The past projects, invoices and receipts take the next numbers (P-2026-006 and 007, INV-2026-011…014), though they&#x27;re dated March to July, before the demo&#x27;s P-2026-001 in August. Renumbering would change what the demo shows today.</p>
+      <p class="ask">Accept the order?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c21-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c21-proposed-1440.jpg" alt="Proposed · the same page rendered on a copy of the demo with 20 sketch leads added (16 lost, 4 won, stage trails only): the rule now quotes 2.3× and adds the Budget fit brief" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 30"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Accept it. It only shows when sorting by number and date side by side.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Renumber the demo&#x27;s records.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="3d-planner"><h2>3D planner</h2><article class="q" id="ld2" data-id="ld2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">31</span><span class="area">3D planner</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Lighting and Outdoor</h3>
+      <p class="from">From card <b>1.0&#x27;s furniture library in the 3D Space Planner</b> <code>c24-8</code></p>
+      <p class="now"><span class="lab">Built now</span>1.0&#x27;s 27 lights and 11 outdoor pieces have their own groups after Decor.</p>
+      <p class="ask">Their own groups, or inside Decor?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c24-8-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c24-8-proposed-1440.jpg" alt="Proposed · twelve of 1.0&#x27;s living pieces added with 1.0&#x27;s sizes, the list scrolled (drawn with today&#x27;s piece cards)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 31"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Their own groups. Inside Decor they&#x27;d bury its 90 pieces.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Inside Decor.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ld2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="dashboard"><h2>Dashboard</h2><article class="q" id="sx3" data-id="sx3" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">32</span><span class="area">Dashboard</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Which rows are a project&#x27;s to-dos</h3>
+      <p class="from">From card <b>See all on the Dashboard gathers the projects&#x27; standing to-dos at its end</b> <code>c02-r05</code></p>
+      <p class="now"><span class="lab">Built now</span>In See all, the to-dos gathered at the end are: set up, start, a schedule to share, a weekly update, a contractor to book and compliance. That&#x27;s the card&#x27;s eleven in the demo. A hold&#x27;s Resume and late milestones stay with the decisions. &quot;Show less&quot; folds them back (invented).</p>
+      <p class="ask">Keep this set and the words?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-r05-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-r05-proposed-1440.jpg" alt="Proposed · the same list: &quot;Project to-dos · 11&quot; at the end, the first three with their verbs, then &quot;Show 8 more project to-dos&quot; (1440, composed on today&#x27;s drawer)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 32"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Another set (say which in the note).</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="shell"><h2>Shell</h2><article class="q" id="sx1" data-id="sx1" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">33</span><span class="area">Shell</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>When the Maison AI button slides back</h3>
+      <p class="from">From card <b>The Maison AI button no longer sits on a row&#x27;s ⋮ or a count at a desk</b> <code>c02-r16</code></p>
+      <p class="now"><span class="lab">Built now</span>At a desk the button slides 28 px into the margin when something sits under it, and comes back whole when the pointer is on the button itself or it has keyboard focus. The card said within 120 px, but that zone covers the very ⋮ the slide frees.</p>
+      <p class="ask">Which distance?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-r16-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-r16-proposed-1440.jpg" alt="Proposed · the button slides into the page&#x27;s margin while the count sits under it; &quot;7 leads&quot; reads whole (1440, composed on today&#x27;s page)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 33"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">The pointer on the button, as built.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Within 120 px, as the card said.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="sx2" data-id="sx2" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">34</span><span class="area">Shell</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The meeting&#x27;s Demo chip</h3>
+      <p class="from">From card <b>The prototype&#x27;s notes sit in a Demo chip, not in the studio&#x27;s lines</b> <code>c02-r73</code></p>
+      <p class="now"><span class="lab">Built now</span>It reads &quot;Listening isn’t connected in this prototype — the words come from what you type or paste.&quot;, the drawn sentence.</p>
+      <p class="ask">Keep the longer sentence?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-r73-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-r73-proposed-1440.jpg" alt="Proposed · the studio&#x27;s half stays a line, the prototype&#x27;s half in the Demo chip, shown answering (1440, composed)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 34"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">The bare &quot;Listening isn’t connected in this prototype.&quot;</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="settings"><h2>Settings</h2><article class="q" id="sx5" data-id="sx5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">35</span><span class="area">Settings</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Which notification areas open by themselves</h3>
+      <p class="from">From card <b>Studio notifications and Roles &amp; access fold by area</b> <code>c02-pages</code></p>
+      <p class="now"><span class="lab">Built now</span>An area opens on arrival when something in it differs from the house defaults (a channel or a message&#x27;s words). &quot;Close all&quot; is Open all&#x27;s other face (invented).</p>
+      <p class="ask">Keep the rule and the words?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-pages-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-pages-proposed-1440.jpg" alt="Proposed · the events under area heads, Leads open, Message wording folded by area: about 5,800 px in all (1440, composed; the first 2,400 px)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 35"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Open none on arrival.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="company"><h2>Company</h2><article class="q" id="sx6" data-id="sx6" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">36</span><span class="area">Company</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Seats when a member is reactivated or changes role</h3>
+      <p class="from">From card <b>Add member is refused once every seat on the plan is used</b> <code>p1-a5</code></p>
+      <p class="now"><span class="lab">Built now</span>Add member and Invite again are refused at the seat limit. Reactivating a member, or moving someone from Accounting or Marketing into a role that takes a seat, is not refused yet. 1.0&#x27;s rule names only additions and invitations.</p>
+      <p class="ask">Refuse those two as well?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-a5-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-a5-proposed-1440.jpg" alt="Proposed · drawn on today’s dialog: the line refuses, Add member rests (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 36"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, refuse both in the same words.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave them open.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx6" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="sx8" data-id="sx8" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">37</span><span class="area">Company</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The About card&#x27;s year example</h3>
+      <p class="from">From card <b>Company › Profile&#x27;s header button reads &quot;Save changes&quot; again</b> <code>c04</code></p>
+      <p class="now"><span class="lab">Built now</span>Found on the way, not built. Company › Profile&#x27;s founding-year box says &quot;Shown as ‘Est. 2012’&quot; under a typed 2014. It&#x27;s a fixed example, but it reads like a wrong year.</p>
+      <p class="ask">Show the year you typed?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c04-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c04-proposed-1440.jpg" alt="Proposed · Company › Profile&#x27;s header: Discard · Save changes (1440, composed)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 37"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes: &quot;Shown as ‘Est. 2014’&quot;.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave the fixed example.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx8" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="marketplace"><h2>Marketplace</h2><article class="q" id="sx4" data-id="sx4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">38</span><span class="area">Marketplace</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>When a deal&#x27;s end date turns yellow</h3>
+      <p class="from">From card <b>Five small cut-offs and repeats in the tools, each fixed in place</b> <code>c02-rs6</code></p>
+      <p class="now"><span class="lab">Built now</span>Yellow in its last 3 days, the same rule the brand card&#x27;s words use. The card said the last week.</p>
+      <p class="ask">3 days or 7?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-rs6-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-rs6-proposed-1440.jpg" alt="Proposed (a) · the chip above, the name whole (1440, composed). The Visualizer&#x27;s editor shares this chip." loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 38"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep 3 days.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">7 days, on both the deal and the brand card.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="sx10" data-id="sx10" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">39</span><span class="area">Marketplace</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Long deals on a phone</h3>
+      <p class="from">From card <b>Five small cut-offs and repeats in the tools, each fixed in place</b> <code>c02-rs6</code></p>
+      <p class="now"><span class="lab">Built now</span>A long deal&#x27;s words, such as &quot;S$0.50 off every sqft above 800…&quot;, stop at two lines in the ribbon on a phone, as the card drew.</p>
+      <p class="ask">Keep two lines?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c02-rs6-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c02-rs6-proposed-1440.jpg" alt="Proposed (a) · the chip above, the name whole (1440, composed). The Visualizer&#x27;s editor shares this chip." loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 39"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep two lines; the deal&#x27;s page has the whole text.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Let the ribbon grow.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx10" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="qanvast-ops"><h2>Qanvast Ops</h2><article class="q" id="sx9" data-id="sx9" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">40</span><span class="area">Qanvast Ops</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Hangouts&#x27; Invite someone new at the seat limit</h3>
+      <p class="from">From card <b>Add member is refused once every seat on the plan is used</b> <code>p1-a5</code></p>
+      <p class="now"><span class="lab">Built now</span>The server refuses it and the snackbar says why, but the dialog doesn&#x27;t show the seat line or rest its Invite beforehand, as Add member does.</p>
+      <p class="ask">Show the seat line there too?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-a5-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-a5-proposed-1440.jpg" alt="Proposed · drawn on today’s dialog: the line refuses, Add member rests (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 40"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, the same line and the same resting button.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave it to the snackbar.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx9" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="website"><h2>Website</h2><article class="q" id="sx7" data-id="sx7" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">41</span><span class="area">Website</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Seeing and withdrawing the news consent</h3>
+      <p class="from">From card <b>Sign-up asks &quot;send me news&quot;, unticked</b> <code>c35</code></p>
+      <p class="now"><span class="lab">Built now</span>The Owner can tick &quot;send me news&quot; at sign-up, but there is no place yet to see or withdraw it; PDPA asks for a way to withdraw. Members added later aren&#x27;t asked, as in 1.0.</p>
+      <p class="ask">Add a place to see and withdraw it?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/c35-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/c35-proposed-1440.jpg" alt="Proposed · the house checkbox, unticked, under Keep me signed in (drawn on today&#x27;s screen, 1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 41"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, a line on Your profile › Your notifications.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Not now.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-sx7" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section><section id="roles"><h2>Roles</h2><article class="q" id="ro1" data-id="ro1" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">42</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The studio&#x27;s rules and its team</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>These rows rest (not tickable): change the studio&#x27;s settings, members and roles, a member&#x27;s details and PayNow, the lead set-up, compliance, the Qanvast listing, client messages and the About page. They say &quot;The studio&#x27;s rules and its team stay with Owners and Admins.&quot; A tick here could let a Designer turn approvals off for everyone.</p>
+      <p class="ask">Keep them with Owners and Admins?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 42"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep them resting.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Make them tickable (each page would need splitting).</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro1" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro2" data-id="ro2" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">43</span><span class="area">Roles</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The 31 project-team rows</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Rows that follow who works on a project (schedule, choices, VOs, updates, money and more) rest with &quot;Follows who works on the project&quot;. Their check is shared by about 80 actions that this round&#x27;s Projects lane was changing.</p>
+      <p class="ask">Make them tickable next?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 43"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, in the next round, now that this round has landed.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave them following the project&#x27;s team.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro2" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro3" data-id="ro3" data-rec="A" data-build="1">
+  <div class="qhead"><span class="n">44</span><span class="area">Roles</span><span class="bt">Builds something if you agree</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Client payments&#x27; three rows</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Record, confirm and reverse a client payment rest, because card c01b was reworking those buttons this round.</p>
+      <p class="ask">Make them tickable next?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 44"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Yes, in the next round.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Leave them on the studio&#x27;s payment rule.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro3" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro4" data-id="ro4" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">45</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>The books&#x27; rows</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Pay commission, credit notes, Xero, see commission, workload and project reports, project capacity and AI usage rest with &quot;The app&#x27;s own rule decides this one&quot;.</p>
+      <p class="ask">When should they become tickable?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 45"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">When a studio asks.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Now.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro4" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro5" data-id="ro5" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">46</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>&quot;Submits for approval&quot;</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Ticking it lets the role do the thing without approval. There&#x27;s no box for &quot;can&#x27;t even ask&quot;; that&#x27;s set by the studio&#x27;s approval rule.</p>
+      <p class="ask">Keep it this way?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 46"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep it.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Add a &quot;can&#x27;t ask&quot; box.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro5" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro6" data-id="ro6" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">47</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Who sets a member&#x27;s exceptions</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Only the Owner, as with the roles editor. Admins see them, greyed with the reason.</p>
+      <p class="ask">Owner only?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 47"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep Owner only.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Admins too.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro6" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro7" data-id="ro7" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">48</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>A studio role&#x27;s name elsewhere</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>A studio&#x27;s own role name shows on Company › Members and in the table. Elsewhere (View as, pickers, public profiles, Who sees costs) the built-in role it was copied from shows.</p>
+      <p class="ask">Keep it there only?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 48"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">Keep for now; name studio roles in View as later if studios use them.</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Show the studio role&#x27;s name everywhere.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro7" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article><article class="q" id="ro8" data-id="ro8" data-rec="A" data-build="">
+  <div class="qhead"><span class="n">49</span><span class="area">Roles</span></div>
+  <div class="qbody">
+    <div class="qtext">
+      <h3>Role changes and Activity</h3>
+      <p class="from">From card <b>A studio’s own roles, and one member’s exceptions</b> <code>p1-b1</code></p>
+      <p class="now"><span class="lab">Built now</span>Changing a role&#x27;s ticks or an exception leaves no Activity line or bell row; each change records who made it and when.</p>
+      <p class="ask">Add a record people can read?</p>
+    </div>
+    <button type="button" class="pic" data-src="img/p1-b1-proposed-1440.jpg" aria-label="See the card's picture larger"><img src="img/p1-b1-proposed-1440.jpg" alt="Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)" loading="lazy"></button>
+  </div>
+  <div class="opts" role="radiogroup" aria-label="Your answer to question 49"><button type="button" class="opt" role="radio" aria-checked="false" data-v="A"><span class="ol">A</span><span class="ot">No, keep it as is (1.0 had none either).</span><span class="recb">Recommended</span></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="B"><span class="ol">B</span><span class="ot">Add an Activity line on Company › Members.</span></button><button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say what in the note)</span></button></div>
+  <label class="note"><span>Note</span><textarea id="note-ro8" rows="1" placeholder="Optional: anything to add"></textarea></label>
+  <span class="saved" aria-live="polite"></span>
+</article></section>
+  </main>
+</div>
+<dialog id="lb" aria-label="Picture"><button type="button" class="close" id="lbClose">Close</button><img id="lbImg" alt=""></dialog>
+<script>
+(() => {
+  const qs = [...document.querySelectorAll('article.q')]
+  const ans = {}; let db = null; const LS = 'cut3-answers'
+  try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(ans)) } catch {} }
+  let show = 'all'
+  function paint() {
+    let n = 0
+    for (const el of qs) {
+      const a = ans[el.dataset.id]; const done = !!(a && a.choice); if (done) n++
+      el.classList.toggle('done', done)
+      for (const b of el.querySelectorAll('.opt')) b.setAttribute('aria-checked', String(!!a && a.choice === b.dataset.v))
+      const ta = el.querySelector('textarea'); if (ta && document.activeElement !== ta) ta.value = (a && a.note) || ''
+      el.hidden = !(show === 'all' || (show === 'open' && !done) || (show === 'build' && el.dataset.build))
+    }
+    document.getElementById('prog').textContent = `${n} of ${qs.length} answered`
+    document.getElementById('meter').style.width = `${(n / qs.length) * 100}%`
+  }
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(ans[id] || {}), ...patch, at: new Date().toISOString() }
+    ans[id] = now; keep(); paint()
+    const tag = el && el.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept in this browser'; return }
+    try { await db.doc(`answers/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1500) } } catch { if (tag) tag.textContent = 'Not saved' }
+  }
+  for (const el of qs) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.opt')) b.addEventListener('click', () => save(id, { choice: ans[id] && ans[id].choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea'); let t = 0
+    ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta.addEventListener('blur', () => { clearTimeout(t); if (((ans[id] && ans[id].note) || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+  for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => { show = b.dataset.show; for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b)); paint() })
+  const conf = document.getElementById('conf'); const open = () => qs.filter((el) => !(ans[el.dataset.id] && ans[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => { const n = open().length; document.getElementById('confText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'question' : 'questions'} as recommended?` : 'Every question is answered.'; document.getElementById('confGo').hidden = !n; conf.classList.add('on') })
+  document.getElementById('confNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('confGo').addEventListener('click', async () => { conf.classList.remove('on'); for (const el of open()) await save(el.dataset.id, { choice: el.dataset.rec }, el) })
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const lines = qs.map((el, i) => { const a = ans[el.dataset.id] || {}; const t = el.querySelector('h3').textContent; return `${i + 1}. ${t}: ${a.choice ? (a.choice === 'other' ? 'something else' : a.choice + (a.choice === el.dataset.rec ? ' (recommended)' : '')) : 'not answered'}${a.note ? ` — ${a.note}` : ''}` })
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my answers' }, 1800)
+  })
+  const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg')
+  for (const z of document.querySelectorAll('.pic')) z.addEventListener('click', () => { lbImg.src = z.dataset.src; lb.showModal() })
+  document.getElementById('lbClose').addEventListener('click', () => lb.close()); lb.addEventListener('click', (e) => { if (e.target === lb) lb.close() })
+  paint()
+  const warn = () => document.getElementById('notice').classList.add('on')
+  const timer = setTimeout(() => { if (!db) warn() }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => { clearTimeout(timer); if (!d) { warn(); return } db = d
+      db.collection('answers').onSnapshot((snap) => { for (const doc of snap.docs) ans[doc.id] = doc.data(); keep(); paint() }, warn) }).catch(() => { clearTimeout(timer); warn() })
+  } else { clearTimeout(timer); warn() }
+})()
+</script>

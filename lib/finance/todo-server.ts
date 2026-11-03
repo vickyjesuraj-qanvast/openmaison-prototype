@@ -54,7 +54,7 @@ export async function fetchFinanceTodo(): Promise<{ todo: TodoData; books: Books
   /* (pending modules S06 — the Accounting role's open question 10) whether this viewer's ready invoice goes at once, or waits for an approver */
   const { fetchInvoiceRules } = await import('@/lib/projects/money-queries')
   const { sendsAtOnce } = await import('@/lib/projects/invoices-model')
-  const sendsNow = sendsAtOnce(finance.viewer.role, await fetchInvoiceRules())
+  const sendsNow = sendsAtOnce(finance.viewer, await fetchInvoiceRules())   // (ro2) the member — their tick counts
   return { todo: { finance, money, commission: { asks: books.commission.asks, lines: books.commission.summary.lines }, xero: failed, now, recentIn: recentMoneyIn(books.projects), sendsNow }, books, xero }
 }
 

@@ -18,8 +18,16 @@ export function numberChangeOf(o: { recipientPhone: string | null | undefined; l
   if (!isSgPhone(was) || !isSgPhone(now) || was === now) return null
   return { first: firstName(o.name), now, was }
 }
+/** What sends the code, as the second sentence opens: a contract's own dialogs, and Send together's set (Cut 3 follow-ups 2026-11-03, question
+    px1 — invented copy: "These documents still send the code to …"). */
+export type NumberChangeWho = 'contract' | 'documents'
+const STILL_SENDS: Record<NumberChangeWho, string> = { contract: 'This contract still sends', documents: 'These documents still send' }
 /** The line's two sentences, the new number apart so a screen can set it in bold. *(invented copy — card c33)* */
-export const numberChangeParts = (c: NumberChange) => ({ lead: `${c.first}’s number on the lead is now `, now: phoneTyped(c.now), rest: `. This contract still sends the code to ${phoneTyped(c.was)}.` })
-export const numberChangeLine = (c: NumberChange) => { const p = numberChangeParts(c); return `${p.lead}${p.now}${p.rest}` }
+export const numberChangeParts = (c: NumberChange, who: NumberChangeWho = 'contract') => {
+  const still = `. ${STILL_SENDS[who]} the code to `, was = phoneTyped(c.was)
+  /* `still` + `was` + "." = `rest` — a screen keeps each number whole on its line (Cut 3 follow-ups, px1: it broke at its space on a phone) */
+  return { lead: `${c.first}’s number on the lead is now `, now: phoneTyped(c.now), still, was, rest: `${still}${was}.` }
+}
+export const numberChangeLine = (c: NumberChange, who?: NumberChangeWho) => { const p = numberChangeParts(c, who); return `${p.lead}${p.now}${p.rest}` }
 /** The press. *(invented copy — card c33)* */
 export const numberUseLabel = (c: NumberChange) => `Use ${phoneTyped(c.now)}`

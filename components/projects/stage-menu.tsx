@@ -33,6 +33,10 @@ export type ProjectStageFacts = {
   startedAt: number | null
   /** The project's change rule (its team, Owners and Admins): Start the project · Put on hold · Resume. */
   mayChange: boolean
+  /** (ro2) Put on hold · Resume — the row "Put a project on hold and resume it" (unset = `mayChange`). */
+  mayHold?: boolean
+  /** (ro2) when the studio's tick, not the team, refused a row: its words (lib/settings/role-resolve.ts `tickRefusal`) — Start · Hold · Resume */
+  changeWhy?: string | null; holdWhy?: string | null
   /** The ending's rules (lib/projects/handover-model.ts): the handover is the team's; Reopen is the Owners' and Admins'. */
   mayHandover: boolean
   runs: boolean
@@ -53,8 +57,9 @@ export const stageWord = (f: Pick<ProjectStageFacts, 'stage' | 'held'>): string 
 /** One row of the stage menu from where the project stands. Pure: the Overview's Project stages rows read the same answers. */
 export function stageRow(row: ProjectStageRow, f: ProjectStageFacts): ProjectStageRowState {
   if (row === 'on_hold') {
-    if (f.held) return { label: 'On hold', move: f.mayChange ? 'changeHold' : null, why: null, current: true, done: false }
-    const why = f.stage === 'completed' ? HOLD_ENDED : !f.mayChange ? TEAM_RULE : null
+    const hold = f.mayHold ?? f.mayChange   // (ro2)
+    if (f.held) return { label: 'On hold', move: hold ? 'changeHold' : null, why: null, current: true, done: false }
+    const why = f.stage === 'completed' ? HOLD_ENDED : !hold ? f.holdWhy ?? TEAM_RULE : null
     return { label: 'On hold', move: why ? null : 'hold', why, current: false, done: false }
   }
   const label = STAGE_LABEL[row]
@@ -62,7 +67,8 @@ export function stageRow(row: ProjectStageRow, f: ProjectStageFacts): ProjectSta
   if (me === at) {
     if (!f.held) return { label, move: null, why: null, current: true, done: false }
     /* on hold: the stage it waits in — pressing it resumes there (a parked lead resumes by picking its stage) */
-    return { label, move: f.mayChange ? 'resume' : null, why: f.mayChange ? null : TEAM_RULE, current: false, done: true }
+    const hold = f.mayHold ?? f.mayChange   // (ro2) a resume is the hold's row
+    return { label, move: hold ? 'resume' : null, why: hold ? null : f.holdWhy ?? TEAM_RULE, current: false, done: true }
   }
   if (me < at) {
     /* a passed stage keeps its check; In progress is the way back from Completed (Reopen) — Setting up is never gone back to */
@@ -71,7 +77,7 @@ export function stageRow(row: ProjectStageRow, f: ProjectStageFacts): ProjectSta
     return { label, move: null, why: f.startedAt ? `Done ${displayDate(new Date(f.startedAt))}` : 'Done', current: false, done: true }
   }
   if (row === 'in_progress') {
-    const why = f.held ? ON_HOLD_START : !f.mayChange ? TEAM_RULE : null
+    const why = f.held ? ON_HOLD_START : !f.mayChange ? f.changeWhy ?? TEAM_RULE : null
     return { label, move: why ? null : 'start', why, current: false, done: false }
   }
   /* Completed: the handover — from In progress only (a hold ends with the project) */

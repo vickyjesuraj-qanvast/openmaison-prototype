@@ -37,7 +37,7 @@ export function ProgressCard({ d, onStep, onSetup, onOpenSchedule }: {
     : `${days(daysBetween(d.wonAt.getTime(), now))} since ${lead.direct ? 'added' : 'Won'}`
   const stepOf = (s: ProjectStage, state: 'done' | 'current' | 'future'): ProjectStep | null => {
     if (!onStep) return null
-    if (hold) return s === 'in_progress' && state === 'current' && d.mayChange ? 'resume' : null
+    if (hold) return s === 'in_progress' && state === 'current' && (d.may?.['project-hold'] ?? d.mayChange) ? 'resume' : null   // (ro2) the hold's row
     if (s === 'setting_up' && state === 'current') return d.mayChange ? 'start' : null
     if (s === 'in_progress' && state === 'future') return d.mayChange ? 'start' : null
     if (s === 'completed' && state === 'future' && p.stage === 'in_progress') return d.ending.mayHandover ? 'handover' : null

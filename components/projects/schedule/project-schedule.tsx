@@ -237,7 +237,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   /* ── the answers ── */
   const moved = async (m: Milestone, to: { start: number; end: number }) => {
     /* (simplify Q-18) the extension rule: past its end, a Designer or a Manager asks — the bar stays where it was */
-    if (asksPastEnd(data.viewer.role, m, today, to.end)) {
+    if (asksPastEnd(data.viewer, m, today, to.end)) {   // (ro2) the member, as the server reads them
       if (extOf(m)) { snackbar({ message: `More time is already asked for ${shortTitle(m.title)} — an Owner or an Admin answers it` }); return }
       setMoreFor({ m, end: to.end }); return
     }

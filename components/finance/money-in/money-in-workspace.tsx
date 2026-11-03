@@ -194,7 +194,8 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   const invoiceVerb = (x: MoneyInInvoice): Next => {
     if (x.status === 'ready') return may(x.projectId).sends ? { label: 'Send', run: () => onMoney(x.projectId, x.id, '&send=1'), testId: 'money-in-send' } : null
     if (x.status === 'to_confirm') return may(x.projectId).confirms ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null
-    if (x.overdueMinor > 0) return may(x.projectId).sends ? { label: 'Remind', run: () => onMoney(x.projectId, x.id, '&do=remind'), testId: 'money-in-remind' } : null
+    if (x.overdueMinor > 0) return (may(x.projectId).reminds ?? may(x.projectId).sends) ? { label: 'Remind',   // (ro3) the server's rule for a reminder
+      run: () => onMoney(x.projectId, x.id, '&do=remind'), testId: 'money-in-remind' } : null
     return null
   }
   const paymentVerb = (x: MoneyInPayment): Next => (x.status === 'to_confirm' && may(x.projectId).confirms ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null)

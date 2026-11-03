@@ -52,7 +52,7 @@ export async function fetchCrewBoard(viewer?: Viewer): Promise<CrewBoardData> {
     const visible = !seen || seen.has(p.leadId)
     return {
       id: p.id, name: visible ? p.name : 'Another project', number: visible ? p.number : '', client: visible ? client.split(/\s+/)[0] ?? client : 'another client', stage: p.stage,
-      onHold: !!holdOf(p), visible, mayAssign: visible && p.stage !== 'completed' && mayChangeProject(me, teamOf.get(p.leadId) ?? []),
+      onHold: !!holdOf(p), visible, mayAssign: visible && p.stage !== 'completed' && mayChangeProject(me, teamOf.get(p.leadId) ?? [], 'crew-assign'),
       milestones: ms.filter((m) => m.projectId === p.id).map((m) => ({ id: m.id, title: visible ? m.title : 'A milestone', start: dayOfStored(m.startDate), end: dayOfStored(m.endDate), status: m.status })),
     }
   })

@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerHouseholdLinks, leadAssignees, leads } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { mayRunPortal, portalPath, previewSlug } from '@/lib/portal/model'
 import { fetchPortalSettings, resolvePortalSlug, savePortalSettings } from '@/lib/portal/queries'
 import { portalSeesMoney } from '@/lib/portal/access'
@@ -28,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const [l] = leadId ? await db.select({ id: leads.id }).from(leads).where(and(eq(leads.id, leadId), isNull(leads.deletedAt))).limit(1) : []
   if (!l || !(await canOpenLead(viewer, l.id))) return new Response('Not found', { status: 404 })
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, l.id))).map((t) => t.id)
-  if (!worksOn(viewer, team)) return new Response('Only the client’s team, Owners and Admins see the portal as the client', { status: 403 })
+  if (!mayAccessPortal(viewer, team)) return new Response('Only the client’s team, Owners and Admins see the portal as the client', { status: 403 })
   /* (Projects round 9) `&person=` — See it as someone from the client's household: the same home, under their name */
   const person = url.searchParams.get('person')
   const [hh] = person ? await db.select({ id: homeownerHouseholdLinks.id }).from(homeownerHouseholdLinks)

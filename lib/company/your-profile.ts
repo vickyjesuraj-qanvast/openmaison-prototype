@@ -9,7 +9,7 @@ import { memberSignatureOf, type MemberSignature } from '@/lib/quotes/signature'
 import { onLeads, opensPath } from '@/lib/settings/roles'
 import { EVENTS, type EventKey } from '@/lib/notifications/model'
 import { isStandInProvider } from '@/lib/auth/provider'   // (pending modules S30)
-import { EVENT_PLACE, emailModeOf, mayReach, parseMuted, type EmailMode, type NoticeArea } from '@/lib/notifications/personal'
+import { EVENT_PLACE, emailModeOf, mayReach, newsShown, parseMuted, type EmailMode, type NoticeArea, type YourNews } from '@/lib/notifications/personal'
 
 /** (pending modules S01 — his "build all of them" 2026-10-11; 1.0's Settings › Your Profile + My Signature) What Your profile shows: the
     signed-in member's own row — never anyone else's — and the studio they are in. */
@@ -33,7 +33,9 @@ export type YourProfile = {
   signInStandIn: boolean
 }
 export type NoticeRow = { key: EventKey; label: string; help: string; icon: string; area: NoticeArea; /** the studio has it off for everyone */ studioOff: boolean }
-export type YourNotices = { /** Settings › Notifications opens for them (Accounting's Settings are Finance alone) */ studioRules: boolean; email: EmailMode; /** when they chose the summary (ms) — its first one goes at the next 8 AM */ chosenAt: number | null; muted: EventKey[]; events: NoticeRow[]; lastSummary: import('@/lib/notifications/summary-server').SummaryView | null }
+export type YourNotices = { /** Settings › Notifications opens for them (Accounting's Settings are Finance alone) */ studioRules: boolean; email: EmailMode; /** when they chose the summary (ms) — its first one goes at the next 8 AM */ chosenAt: number | null; muted: EventKey[]; events: NoticeRow[]; lastSummary: import('@/lib/notifications/summary-server').SummaryView | null
+  /** (REG-4966, his answer on sx7) their own consent to OpenMaison's news and offers — null when the line isn't theirs (lib/notifications/personal.ts `newsShown`) */
+  news: YourNews | null }
 
 /** (pending modules S18) The notices that can reach this member — by their role, and whether they are the backup approver or name a reviewer
     of project updates — with the studio's own switch for each, their mute and their latest summary. From 8 AM the morning's summaries are
@@ -46,7 +48,8 @@ async function noticesOf(m: typeof members.$inferSelect): Promise<YourNotices> {
   const [rules, quoteRules, reviewers, lastSummary] = await Promise.all([fetchNotificationRules(), fetchQuoteRules(), fetchUpdateReviewers(), summary.lastSummaryOf(m.id)])
   const viewer = { role: m.role, approver: quoteRules.backupApproverIds.includes(m.id),   /* (the pending calls build 2026-11-03, card p1-c2) any of the backup approvers */ reviewer: reviewers.includes(m.id) }
   const events = EVENTS.filter((e) => mayReach(e.key, viewer)).map((e): NoticeRow => ({ key: e.key, label: e.label, help: e.help, icon: e.icon, area: EVENT_PLACE[e.key].area, studioOff: !rules.channels[e.key].in_app }))
-  return { studioRules: m.role !== 'Accounting' && m.role !== 'Marketing' /* (S44O — C6) their Settings is Lead management alone */, email: emailModeOf(m.noticeEmail), chosenAt: m.noticeEmailAt?.getTime() ?? null, muted: parseMuted(m.noticeMuted, EVENTS.map((e) => e.key)), events, lastSummary }
+  return { studioRules: m.role !== 'Accounting' && m.role !== 'Marketing' /* (S44O — C6) their Settings is Lead management alone */, email: emailModeOf(m.noticeEmail), chosenAt: m.noticeEmailAt?.getTime() ?? null, muted: parseMuted(m.noticeMuted, EVENTS.map((e) => e.key)), events, lastSummary,
+    news: newsShown(m) ? { on: !!m.marketingOptIn, at: m.marketingOptInAt?.getTime() ?? null } : null }
 }
 
 export async function fetchYourProfile(): Promise<YourProfile | null> {

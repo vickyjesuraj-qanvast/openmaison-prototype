@@ -158,7 +158,7 @@ export async function fetchFloorPlanData(projectId: string, planId?: string | nu
     project: { id: row.p.id, name: row.p.name, number: row.p.number, leadId: row.p.leadId, completed: row.p.stage === 'completed' },
     client: { name: titleCaseName(row.lead.name), first, portal: !!link?.invitedAt && !link.withdrawnAt,
       asked: row.p.floorPlanAskedAt ? { at: row.p.floorPlanAskedAt.getTime(), by: row.p.floorPlanAskedBy ? names.get(row.p.floorPlanAskedBy) ?? null : null } : null },
-    viewer: { id: viewer.id, name: names.get(viewer.id) ?? 'You', mayChange: mayChangeProject(viewer, teamIds) && row.p.stage !== 'completed', money: seesMoney(viewer, teamIds) },
+    viewer: { id: viewer.id, name: names.get(viewer.id) ?? 'You', mayChange: mayChangeProject(viewer, teamIds, 'project-floor-plan') && row.p.stage !== 'completed', money: seesMoney(viewer, teamIds) },
     plans, planId: current?.id ?? null, marks: current ? marks.get(current.id) ?? [] : [],
     confirmations: await confirmationsOf(projectId),
     putAway: plansAll.filter((p) => p.putAwayAt).map((p) => ({ id: p.id, name: p.name, at: p.putAwayAt!.getTime() })),

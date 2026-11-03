@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 import { leadAssignees, leads, members, projects } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { titleCaseName } from '@/lib/format'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { milestonesOf } from '@/lib/projects/schedule'
 import { dayLabel, dayOf, isLate, lateBy, nextOpen, plural, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
 import { complianceKindOf, itemsFor, phaseLabel, phaseOfStage } from '@/lib/compliance/model'
@@ -58,7 +58,7 @@ export async function nextStepTask(projectId: string): Promise<{ title: string; 
   const late = list.filter((m) => isLate(m, today)).sort((a, b) => a.end - b.end)[0] ?? null
   const next = nextOpen(list, 1)[0] ?? null
   const iso = (d: number) => new Date(d * 86_400_000).toISOString().slice(0, 10)
-  const mayAdd = mayChangeProject(viewer, team)
+  const mayAdd = mayChangeProject(viewer, team, 'project-change')   // (ro2) a project's next step is its change row
   if (late) return { title: `Catch up on ${late.title}`, due: iso(Math.max(today + 1, late.end + 1)), why: `${late.title} ended ${dayLabel(late.end)} — ${plural(lateBy(late, today), 'day')} late.`, mayAdd }
   if (next && next.status === 'not_started') return { title: `Get ready for ${next.title}`, due: iso(Math.max(today, next.start - 2)), why: `${next.title} starts ${dayLabel(next.start)} — the people, the materials and the site ready two days before.`, mayAdd }
   if (next) return { title: `Check on ${next.title}`, due: iso(Math.max(today, Math.min(next.end, today + 2))), why: `${next.title} runs ${rangeLabel(next.start, next.end)}.`, mayAdd }
@@ -72,7 +72,7 @@ export async function addNextStepTask(projectId: string, input: { title: string;
   const p = rows[0]
   if (!p || !(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.id)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(viewer, team, 'project-change')) return { error: projectRule(viewer, 'project-change') }
   const title = (input?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
   if (!title) return { error: 'Give the task a title' }
   const due = typeof input.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.due) ? new Date(`${input.due}T10:00:00`) : null

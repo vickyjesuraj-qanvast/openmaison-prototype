@@ -11,7 +11,7 @@ import { SG_MOBILE_MSG, isSgMobile, phoneDigits, titleCaseName } from '@/lib/for
 import { dropLeadEvents, logLeadEvent } from '@/lib/leads/events'
 import { revalidateLead } from '@/lib/leads/queries'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal, projectRule } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { RELATIONSHIP_MAX, householdLink } from '@/lib/portal/household'
 import { PORTAL_ACCESS_RULE, firstName } from '@/lib/portal/model'
 import { currentPortalSlug } from '@/lib/portal/queries'
@@ -37,7 +37,7 @@ async function forAccess(leadId: string): Promise<Refusal | { phone: string; cli
   const [l] = await db.select({ phone: leads.phone, name: leads.name }).from(leads).where(and(eq(leads.id, leadId), isNull(leads.deletedAt))).limit(1)
   if (!l) return { error: 'This lead was deleted' }
   const team = await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))
-  if (!worksOn(viewer, team.map((t) => t.id))) return { error: PORTAL_ACCESS_RULE }
+  if (!mayAccessPortal(viewer, team.map((t) => t.id))) return { error: projectRule(viewer, 'portal-access', PORTAL_ACCESS_RULE) }
   return { phone: phoneDigits(l.phone), client: titleCaseName(l.name) }
 }
 /** A household row the viewer may act on. */

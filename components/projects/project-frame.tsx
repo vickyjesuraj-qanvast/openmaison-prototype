@@ -1,5 +1,6 @@
 'use client'
 
+import { tickRefusal } from '@/lib/settings/role-resolve'   // (ro2) installed in the browser by the shell
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -151,7 +152,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   const portal = d.withClient.portal
   const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] ?? lead.name
   const seeAs = portal.home ? { first: clientFirst, why: !portal.mayAct ? TEAM_RULE : portal.state === 'withdrawn' ? `${clientFirst} can no longer open the portal` : null } : undefined
-  const stageFacts: ProjectStageFacts = { stage: p.stage, held: !!p.hold, startedAt: p.startedAt ? p.startedAt.getTime() : null, mayChange: d.mayChange,
+  const stageFacts: ProjectStageFacts = { stage: p.stage, held: !!p.hold, startedAt: p.startedAt ? p.startedAt.getTime() : null, mayChange: d.mayChange, mayHold: d.may['project-hold'], changeWhy: tickRefusal(d.viewer, 'project-change'), holdWhy: tickRefusal(d.viewer, 'project-hold'),   // (ro2) the tick's words when the tick refused
     mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request }
   const runStage = (m: ProjectStageMove) => {
     if (m === 'start') setStarting(true)
@@ -165,9 +166,9 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
      the studio's custom fields included — then the project's own section (its name, type and rooms). The ⋮'s first row, E, the info column's
      pencil (the column's rows stay inert, as the lead's do) and a `?edit=1` landing open it; whoever may not change the project is told why. */
   const editDetails = useCallback((focus?: LeadFormField | ProjectFormField) => {
-    if (!d.mayChange) { snackbar({ message: couldnt('edit the details', CHANGE_RULE) }); return }
+    if (!d.mayChange && !(d.record.lead.direct && d.may['project-client'])) { snackbar({ message: couldnt('edit the details', CHANGE_RULE) }); return }   // (ro2) a direct project's client is its own row
     setEditForm({ mode: 'edit', lead: d.record.lead, ...(focus ? { focus } : {}) })
-  }, [d.mayChange, d.record.lead, snackbar])
+  }, [d.mayChange, d.may, d.record.lead, snackbar])
   const saveDetails = async (data: LeadFormData, extras?: { customValues?: CustomValues; project?: ProjectFormValues }): Promise<boolean> => {
     const next = extras?.project
     if (!next) return false

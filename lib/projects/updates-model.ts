@@ -8,7 +8,7 @@
  * Server reads: lib/projects/updates.ts · actions: app/projects/updates-actions.ts · the tab: components/projects/updates/.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export const UPDATE_STATUSES = ['draft', 'in_review', 'published', 'sent_back', 'withdrawn'] as const
 export type UpdateStatus = (typeof UPDATE_STATUSES)[number]
@@ -35,7 +35,8 @@ export const parseUpdateReviewers = (v: unknown): string[] => {
 /** Who reviews: the studio's Owners and Admins — (gaps build D, item 10) and the members named in Settings › Projects (`who`). */
 export const mayReviewUpdate = (role: Member, who?: { id: string; reviewers?: readonly string[] | null } | null) => allows(typeof role === 'object' ? role : { id: who?.id ?? null, role }, 'project-update-approve', runsStudio(roleOf(role)) || (!!who && !!who.reviewers?.includes(who.id)))   // (p1-b1) through the resolver — the member is `who`'s id, or the object passed
 /** An Owner's, an Admin's or a named reviewer's post — or anyone's while review is off — reaches the client at once; anyone else's waits In review. */
-export const publishesAtOnce = (reviewOn: boolean, role: Member, who?: { id: string; reviewers?: readonly string[] | null } | null) => !reviewOn || mayReviewUpdate(role, who)
+export const publishesAtOnce = (reviewOn: boolean, role: Member, who?: { id: string; reviewers?: readonly string[] | null } | null) =>
+  !reviewOn || mayReviewUpdate(role, who) || override(typeof role === 'object' ? role : { id: who?.id ?? null, role }, 'project-update') === true   // (ro2) a tick on "Post an update to the client" posts theirs at once
 export const REVIEW_RULE = 'Only an Owner, an Admin or a named reviewer reviews an update'
 export const SETTINGS_RULE = 'Only Owners and Admins change the project settings'
 

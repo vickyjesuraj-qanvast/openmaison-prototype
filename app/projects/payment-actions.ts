@@ -13,7 +13,7 @@ import { bookkeeperIds, leadMemberIds, moneyRunnerIds } from '@/lib/notification
 import { displayDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { logProjectEvent, type ProjectEventDetail, type ProjectEventKind } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { pickPriceDifference } from '@/lib/projects/choices'
 import { CALL_AFTER_REMINDERS } from '@/lib/projects/invoices-kinds'   // (parity map, MI-068)
 import { methodRefusal } from '@/lib/projects/payment-methods'   // (parity map, FB-112) P-D's rules
@@ -92,7 +92,7 @@ export type RecordAnswer = { paymentId: string; receipt: string | null; state: s
 export async function recordPayment(invoiceId: string, o: RecordInput): Promise<RecordAnswer | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!recordsPayments(c.viewer, c.team)) return { error: RECORD_RULE }
+  if (!recordsPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-record', RECORD_RULE) }
   if (c.i.status !== 'sent') return { error: c.i.status === 'void' ? 'A void invoice takes no payment — its fresh Draft does, once it is sent' : 'Send the invoice first — a Draft takes no payment' }
   const amount = Math.round(Number(o?.amountMinor))
   const owed = await owedOn(c.i)
@@ -127,7 +127,7 @@ export async function recordPayment(invoiceId: string, o: RecordInput): Promise<
 export async function undoRecordPayment(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!recordsPayments(c.viewer, c.team)) return { error: RECORD_RULE }
+  if (!recordsPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-record', RECORD_RULE) }
   if (c.pay.source !== 'studio' || c.pay.status !== 'confirmed') return { error: 'Only a payment just recorded is taken back — reverse it instead' }
   if (Date.now() - c.pay.createdAt.getTime() > 10 * 60_000) return { error: 'It was recorded a while ago — an Owner or an Admin reverses it instead' }
   /* (pending modules S07) its overpayment's credit goes with it — unless some of it was used or refunded since (the payment is reversed then) */
@@ -148,7 +148,7 @@ export async function confirmPayment(paymentId: string): Promise<{ receipt: stri
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
   const confirmers = await confirmerIdsFor(c.p.leadId)
-  if (!confirmsPayments(c.viewer, confirmers)) return { error: CONFIRM_RULE }
+  if (!confirmsPayments(c.viewer, confirmers, c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status === 'confirmed') return { receipt: c.pay.receiptNumber }
   if (c.pay.status !== 'to_confirm') return { error: c.pay.status === 'reversed' ? 'This payment was reversed' : 'This payment was marked not received' }
   /* (pending modules S07 — D-14) more than is owed now (another payment or a credit note came since the client sent it): what is owed settles
@@ -172,7 +172,7 @@ export async function confirmPayment(paymentId: string): Promise<{ receipt: stri
 export async function undoConfirmPayment(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId))) return { error: CONFIRM_RULE }
+  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.source !== 'client' || c.pay.status !== 'confirmed') return { ok: true }
   /* (pending modules S07) the extra the confirmation kept as credit goes back into the client's payment as they sent it */
   const held = await heldCreditOfPayment(c.pay.id)
@@ -201,7 +201,7 @@ async function askConfirmersAgain(c: PayCtx) {
 export async function markNotReceived(paymentId: string, o: { reason: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId))) return { error: CONFIRM_RULE }
+  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status !== 'to_confirm') return { error: c.pay.status === 'confirmed' ? 'It is confirmed — an Owner or an Admin reverses it instead' : 'This payment was answered already' }
   const reason = clean(o?.reason, REASON_MAX)
   if (!reason) return { error: `Say why — ${c.client.split(/\s+/)[0]} reads it` }
@@ -217,7 +217,7 @@ export async function markNotReceived(paymentId: string, o: { reason: string }):
 export async function undoNotReceived(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId))) return { error: CONFIRM_RULE }
+  if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status !== 'not_received') return { ok: true }
   /* (fix-D, D-05) an Undo that no longer holds is refused: a proof can't wait again on an invoice that is void since */
   if (c.i.status !== 'sent') return { error: `${c.i.number ?? 'The invoice'} is void since — the payment stays not received` }
@@ -234,7 +234,7 @@ export async function undoNotReceived(paymentId: string): Promise<{ ok: true } |
 export async function reversePayment(paymentId: string, o: { reason: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!reversesPayments(c.viewer.role)) return { error: REVERSE_RULE }
+  if (!reversesPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-reverse', REVERSE_RULE) }
   if (c.pay.status !== 'confirmed') return { error: c.pay.status === 'reversed' ? 'It is reversed already' : 'Only a confirmed payment is reversed' }
   const reason = clean(o?.reason, REASON_MAX)
   if (!reason) return { error: 'Say why it is reversed' }
@@ -253,7 +253,7 @@ export async function reversePayment(paymentId: string, o: { reason: string }): 
 export async function undoReversePayment(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!reversesPayments(c.viewer.role)) return { error: REVERSE_RULE }
+  if (!reversesPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-reverse', REVERSE_RULE) }
   if (c.pay.status !== 'reversed') return { ok: true }
   /* (fix-D, D-05) an Undo that no longer holds is refused: a payment never counts again against an invoice voided since its reversal */
   if (c.i.status !== 'sent') return { error: `${c.i.number ?? 'The invoice'} is void since — the payment stays reversed` }
@@ -285,7 +285,7 @@ export type ApplyCreditAnswer = { paymentId: string; receipt: string | null; amo
 export async function applyCredit(creditId: string, invoiceId: string): Promise<ApplyCreditAnswer | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!recordsPayments(c.viewer, c.team)) return { error: RECORD_RULE }
+  if (!recordsPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-record', RECORD_RULE) }
   if (c.i.status !== 'sent') return { error: 'A credit goes on a sent invoice — send it first' }
   const [cn] = await db.select().from(creditNotes).where(and(eq(creditNotes.id, typeof creditId === 'string' ? creditId : ''), eq(creditNotes.projectId, c.p.id))).limit(1)
   if (!cn || cn.kind !== 'overpayment') return { error: 'This credit is not there any more' }
@@ -316,7 +316,7 @@ export async function applyCredit(creditId: string, invoiceId: string): Promise<
 export async function undoApplyCredit(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forPayment(paymentId); if (isRefusal(c)) return c
-  if (!recordsPayments(c.viewer, c.team)) return { error: RECORD_RULE }
+  if (!recordsPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-record', RECORD_RULE) }
   if (!c.pay.creditNoteId || c.pay.status !== 'confirmed') return { ok: true }
   await withdrawReceipt(c.pay.id)
   await db.delete(leadEvents).where(and(eq(leadEvents.projectId, c.p.id), eq(leadEvents.kind, 'project_credit_used'), sql`json_extract(${leadEvents.detail}, '$.payment') = ${c.pay.id}`))
@@ -330,7 +330,7 @@ export async function undoApplyCredit(paymentId: string): Promise<{ ok: true } |
 export async function remindInvoice(invoiceId: string): Promise<{ eventId: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!recordsPayments(c.viewer, c.team)) return { error: RECORD_RULE }
+  if (!recordsPayments(c.viewer, c.team)) return { error: projectRule(c.viewer, 'payment-record', RECORD_RULE) }
   if (c.i.status !== 'sent') return { error: 'Only a sent invoice is reminded' }
   const owed = await owedOn(c.i)
   if (owed <= 0) return { error: 'Nothing is owed on it' }
@@ -388,6 +388,6 @@ export async function draftVariationFromPick(selectionId: string): Promise<{ id:
   const diff = await pickPriceDifference(sid)
   if (!diff) return { error: NO_PRICE_CHANGE }
   const c = await moneyContext(diff.projectId); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-vo')) return { error: projectRule(c.viewer, 'project-vo') }
   return draftVariationForPick(sid, { memberId: c.viewer.id })
 }

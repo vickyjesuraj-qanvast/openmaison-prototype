@@ -230,7 +230,7 @@ export function ContractsWorkspace({ data }: { data: StudioContractsData }) {
         </div>
         <PickLeadDialog open={bundlePick} onClose={() => setBundlePick(false)} leads={bundleLeads} title="Send together — which lead?" whoList={{ recent: recentLeads }} onPick={(leadId) => { setBundlePick(false); setBundleLead(leadId) }} />
         <SendBundleDialog open={!!bundleLead} onClose={() => setBundleLead(null)} contracts={bundleDocs} quoteBlock={quoteBlockOf} loadStandard={loadStandard}
-                          defaults={{ name: bundleDocs[0]?.recipientName || bundleDocs[0]?.leadName || '', phone: bundleDocs[0]?.recipientPhone || '' }}
+                          defaults={{ name: bundleDocs[0]?.recipientName || bundleDocs[0]?.leadName || '', phone: bundleDocs[0]?.recipientPhone || '' }} leadPhone={bundleDocs[0]?.leadPhone ?? null}   /* (Cut 3 follow-ups — px1) */
                           draft={(name, titles, link) => bundleMessage({ clientFirst: firstName(name), studio: data.studioName, titles, link })}
                           onShare={({ bundleId, contractIds, templateIds, name, phone }) => { void run('share the link', () => sendBundle(bundleId, contractIds, { name, phone }, { templateIds }), 'Signing link copied — the documents are waiting for signature now') }}
                           onSend={({ bundleId, contractIds, templateIds, name, phone, message }) => {

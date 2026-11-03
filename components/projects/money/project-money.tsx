@@ -195,11 +195,12 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
   /* (the restore 2026-10-31, R-120 · R-121) New ▾ as it was before the calm build: every way at the first level, each with its helper line — the
      calm build's five kinds with their ways one level in (3-26) are gone (the same rows, a press deeper). Each row keeps its own rule (who
      prepares, the plan's lock). */
-  const billItems = viewer.prepares && !locked && !first ? [
-    ...(keeper ? [] : [<DropdownItem key="vo" onSelect={() => { setNewOpen(false); inv.newVariation() }} help="A change to the works, approved by the client on its link">Variation order</DropdownItem>,
+  const startsVo = viewer.startsVo ?? (viewer.prepares && !keeper)   // (ro2) a variation order is its own row
+  const billItems = (viewer.prepares || startsVo) && !locked && !first ? [
+    ...(!startsVo ? [] : [<DropdownItem key="vo" onSelect={() => { setNewOpen(false); inv.newVariation() }} help="A change to the works, approved by the client on its link">Variation order</DropdownItem>,
     <DropdownItem key="vo-up" onSelect={() => { setNewOpen(false); inv.openVoUpload() }} help="Read from a contractor’s quote — a spreadsheet or a PDF"   /* (S42 D-08) what the dialog reads, said alike */>Variation order from a contractor’s quote</DropdownItem>]),
-    <DropdownItem key="one-off" onSelect={() => { setNewOpen(false); inv.openOneOff('new') }} help="A reimbursement, an upgrade, out-of-scope work — outside the contract value">One-off invoice</DropdownItem>,
-    <DropdownItem key="record" onSelect={() => { setNewOpen(false); inv.openRecordExternal() }} help="An invoice raised in your accounting system or on paper">Record an invoice made elsewhere</DropdownItem>,
+    ...(!viewer.prepares ? [] : [<DropdownItem key="one-off" onSelect={() => { setNewOpen(false); inv.openOneOff('new') }} help="A reimbursement, an upgrade, out-of-scope work — outside the contract value">One-off invoice</DropdownItem>,
+    <DropdownItem key="record" onSelect={() => { setNewOpen(false); inv.openRecordExternal() }} help="An invoice raised in your accounting system or on paper">Record an invoice made elsewhere</DropdownItem>]),
   ] : []
   const can = costs?.can ?? { po: false, bill: false, expense: false, external: false }
   const expLocked = usePlanLock('expense_management').locked   // (pending modules S19) expenses are Pro

@@ -1,0 +1,174 @@
+<title>Cut 3 Questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* One question per card: what's built now, the question, two answers with the recommended one marked, a note. Answers save to the page's
+   store for the build session to read. OpenMaison 2.0's tokens: Inter, primary #5500FF, a violet-biased neutral ramp. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff; --amber: #8a5800; --amber-l: #fdf3e2; --green: #2f7a43; --green-l: #e9f4ec;
+  --shot: #ffffff; --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+code { font: 12px var(--mono); color: var(--ink-3); }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.chip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.chip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px;
+  padding-block: 0 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; padding-top: 40px; display: grid; gap: 2px; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--surface); color: var(--ink); } nav a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+.intro { padding: 40px 0 8px; max-width: 720px; }
+h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16px; margin: 0 0 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); } .box p:last-of-type { margin-bottom: 12px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tool.go { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .confirm.on { display: flex; }
+.notice { display: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; } .notice.on { display: block; }
+h2 { font-size: 20px; margin: 36px 0 10px; letter-spacing: -.01em; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; margin: 12px 0; }
+.q[hidden] { display: none; }
+.q.done { box-shadow: inset 3px 0 0 var(--p); }
+.qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font: 700 12px var(--f); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.area { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.bt { font-size: 11.5px; font-weight: 700; color: var(--amber); background: var(--amber-l); border-radius: 4px; padding: 2px 7px; }
+.qbody { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 18px; align-items: start; }
+.qbody:not(:has(.pic)) { grid-template-columns: minmax(0, 1fr); }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; text-wrap: balance; }
+.from { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); } .from b { font-weight: 600; color: var(--ink-2); }
+.now { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.lab { display: inline-block; margin-right: 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.ask { margin: 0; font-weight: 600; font-size: 15px; }
+.pic { padding: 0; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; background: var(--shot); cursor: zoom-in; width: 100%; aspect-ratio: 4 / 3; }
+.pic img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.opts { display: grid; gap: 8px; margin: 14px 0 10px; }
+.opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.opt:hover { border-color: var(--ink-3); }
+.ol { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ot { flex: 1; min-width: 0; font-size: 14.5px; }
+.recb { flex: none; font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-l); border-radius: 4px; padding: 2px 7px; align-self: center; }
+.opt[aria-checked="true"] { border-color: var(--p); background: var(--p-l); }
+.opt[aria-checked="true"] .ol { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.opt.other .ot { color: var(--ink-2); }
+.note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; min-height: 36px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { display: block; min-height: 18px; font-size: 12.5px; color: var(--green); margin-top: 4px; }
+dialog { border: 0; padding: 0; max-width: min(1500px, 96vw); max-height: 94vh; border-radius: 10px; background: var(--shot); overflow: auto; }
+dialog::backdrop { background: rgba(10, 8, 20, .72); } dialog img { display: block; max-width: none; }
+dialog .close { position: sticky; top: 8px; float: right; margin: 8px; border: 0; border-radius: 6px; background: rgba(20, 18, 30, .8); color: #fff; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; } nav a { background: var(--surface); border: 1px solid var(--line); } .chips { margin-left: 0; } }
+@media (max-width: 640px) { .qbody { grid-template-columns: minmax(0, 1fr); } .pic { max-width: 320px; } h1 { font-size: 26px; } .meter { width: 80px; }
+  .wrap, .bar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar"><div class="in">
+  <span class="brand">Cut 3 questions</span>
+  <span class="prog"><span class="meter"><i id="meter"></i></span><span id="prog">0 of <!--N--> answered</span></span>
+  <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-show="open" aria-pressed="false">Not answered</button>
+    <button type="button" class="chip" data-show="build" aria-pressed="false">Builds something</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <nav aria-label="Areas"><!--NAV--></nav>
+  <main>
+    <div class="intro">
+      <h1>Questions left from the Cut 3 build</h1>
+      <p class="lede"><!--N--> small decisions the cards didn't settle. Each is already built to the recommended answer, so it changes nothing unless you pick otherwise. <!--BUILDS--> are marked <b>Builds something if you agree</b>: their recommendation isn't built yet.</p>
+      <div class="box">
+        <p>Pick <b>A</b>, <b>B</b> or <b>Something else</b> on each, and add a note if you like. Your answers save here and I read them from this page.</p>
+        <div class="tools">
+          <button type="button" class="tool" id="restBtn">Answer the rest as recommended</button>
+          <button type="button" class="tool" id="copyBtn">Copy my answers</button>
+          <span class="confirm" id="conf"><span id="confText"></span><button type="button" class="tool go" id="confGo">Mark them</button><button type="button" class="tool" id="confNo">Cancel</button></span>
+        </div>
+        <p class="notice" id="notice">Your answers can't be saved in this view. They stay in this browser; press <b>Copy my answers</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <!--BODY-->
+  </main>
+</div>
+<dialog id="lb" aria-label="Picture"><button type="button" class="close" id="lbClose">Close</button><img id="lbImg" alt=""></dialog>
+<script>
+(() => {
+  const qs = [...document.querySelectorAll('article.q')]
+  const ans = {}; let db = null; const LS = 'cut3-answers'
+  try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(ans)) } catch {} }
+  let show = 'all'
+  function paint() {
+    let n = 0
+    for (const el of qs) {
+      const a = ans[el.dataset.id]; const done = !!(a && a.choice); if (done) n++
+      el.classList.toggle('done', done)
+      for (const b of el.querySelectorAll('.opt')) b.setAttribute('aria-checked', String(!!a && a.choice === b.dataset.v))
+      const ta = el.querySelector('textarea'); if (ta && document.activeElement !== ta) ta.value = (a && a.note) || ''
+      el.hidden = !(show === 'all' || (show === 'open' && !done) || (show === 'build' && el.dataset.build))
+    }
+    document.getElementById('prog').textContent = `${n} of ${qs.length} answered`
+    document.getElementById('meter').style.width = `${(n / qs.length) * 100}%`
+  }
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(ans[id] || {}), ...patch, at: new Date().toISOString() }
+    ans[id] = now; keep(); paint()
+    const tag = el && el.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept in this browser'; return }
+    try { await db.doc(`answers/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1500) } } catch { if (tag) tag.textContent = 'Not saved' }
+  }
+  for (const el of qs) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.opt')) b.addEventListener('click', () => save(id, { choice: ans[id] && ans[id].choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea'); let t = 0
+    ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta.addEventListener('blur', () => { clearTimeout(t); if (((ans[id] && ans[id].note) || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+  for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => { show = b.dataset.show; for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b)); paint() })
+  const conf = document.getElementById('conf'); const open = () => qs.filter((el) => !(ans[el.dataset.id] && ans[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => { const n = open().length; document.getElementById('confText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'question' : 'questions'} as recommended?` : 'Every question is answered.'; document.getElementById('confGo').hidden = !n; conf.classList.add('on') })
+  document.getElementById('confNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('confGo').addEventListener('click', async () => { conf.classList.remove('on'); for (const el of open()) await save(el.dataset.id, { choice: el.dataset.rec }, el) })
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const lines = qs.map((el, i) => { const a = ans[el.dataset.id] || {}; const t = el.querySelector('h3').textContent; return `${i + 1}. ${t}: ${a.choice ? (a.choice === 'other' ? 'something else' : a.choice + (a.choice === el.dataset.rec ? ' (recommended)' : '')) : 'not answered'}${a.note ? ` — ${a.note}` : ''}` })
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my answers' }, 1800)
+  })
+  const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg')
+  for (const z of document.querySelectorAll('.pic')) z.addEventListener('click', () => { lbImg.src = z.dataset.src; lb.showModal() })
+  document.getElementById('lbClose').addEventListener('click', () => lb.close()); lb.addEventListener('click', (e) => { if (e.target === lb) lb.close() })
+  paint()
+  const warn = () => document.getElementById('notice').classList.add('on')
+  const timer = setTimeout(() => { if (!db) warn() }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => { clearTimeout(timer); if (!d) { warn(); return } db = d
+      db.collection('answers').onSnapshot((snap) => { for (const doc of snap.docs) ans[doc.id] = doc.data(); keep(); paint() }, warn) }).catch(() => { clearTimeout(timer); warn() })
+  } else { clearTimeout(timer); warn() }
+})()
+</script>

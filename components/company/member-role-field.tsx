@@ -41,7 +41,7 @@ export function memberRoleFacts(m: Who, data: Pick<MemberRolesData, 'table' | 'r
  * beside the six the app ships, and its menu's last row opens the member's exceptions (an Owner's to set). The built-in roles keep Company ›
  * Members' own change (`onBuiltin`); a studio role, or leaving one, goes through `setMemberStudioRole`.
  */
-export function MemberRoleField({ member, block, options, roles, onBuiltin }: {
+export function MemberRoleField({ member, block, options, roles, onBuiltin, refuse }: {
   member: Who
   /** why the viewer may not change this member's role — the field rests, as today */
   block: string | null
@@ -49,6 +49,9 @@ export function MemberRoleField({ member, block, options, roles, onBuiltin }: {
   options: readonly string[]
   roles?: MemberRolesData
   onBuiltin: (role: string) => void
+  /** (REG-4965) asked before a studio role is given, with the built-in role it rests on — true when the page refused it and said why (the
+      plan's seats); a built-in role goes through `onBuiltin`, which asks it itself */
+  refuse?: (base: string) => boolean
 }) {
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -65,6 +68,7 @@ export function MemberRoleField({ member, block, options, roles, onBuiltin }: {
     if (v === shown || v === f.roleName) return   // the role it already holds
     const custom = studioRoles.find((r) => r.name === v) ?? null
     if (!custom && !f.custom) { onBuiltin(v); return }   // no studio role on either side — Company › Members' own change, its own words
+    if (refuse?.(custom ? custom.base : v)) return   // (REG-4965) into a seat with none free: said by the page, never sent
     try {
       const r = await setMemberStudioRole(member.id, custom ? custom.id : v)
       if ('error' in r) { snackbar({ message: r.error }); return }

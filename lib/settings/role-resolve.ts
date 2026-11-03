@@ -86,3 +86,19 @@ export function roleNameOf(w: Who, t: RoleTable = current): string {
   const rk = roleKeyOf(w, t)
   return t.roles.find((r) => r.id === rk)?.name ?? roleOf(w) ?? ''
 }
+
+/**
+ * (the Cut 3 follow-ups 2026-11-03, ro2 · ro3) What a refusal says when it is the studio's tick — not the app's own rule — that said no: a
+ * member's own exception, or their role's box in Settings › Roles & access. null = no tick refused it (the rule's own words stand).
+ * *(invented copy)*
+ */
+export const ROLE_TICK_RULE = 'An Owner turned this off for your role in Settings › Roles & access'
+export const MEMBER_TICK_RULE = 'An Owner turned this off for you on Company › Members'
+export function tickRefusal(w: Who, key: string, t: RoleTable = current): string | null {
+  if (roleOf(w) === 'Owner') return null
+  const id = idOf(w)
+  const e = id ? t.exceptions[id]?.[key] : undefined
+  if (e !== undefined) return e ? null : MEMBER_TICK_RULE
+  const rk = roleKeyOf(w, t)
+  return rk && t.grants[rk]?.[key] === false ? ROLE_TICK_RULE : null
+}

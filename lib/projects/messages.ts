@@ -190,7 +190,7 @@ export async function fetchConversation(key: string): Promise<ConversationData |
     title: p ? p.name : client,
     lines, more, readAt: latestOf(readAt, earlyRead), people,
     me: { id: viewer.id, name: me[0]?.name ?? 'You', color: me[0]?.color ?? '#5B7FD7' },
-    mayWrite: mayChangeProject(viewer, people.team.map((t) => t.id)), asks, now: Date.now(),
+    mayWrite: mayChangeProject(viewer, people.team.map((t) => t.id), 'project-messages'), asks, now: Date.now(),
     prefs: prefs.get(convKey) ?? { pinned: false, muted: false },
     place: (h.lead.propertyAddress || h.lead.leadAddress || '').trim() || null,
     contacts, chat: null, seen: seenTeam ?? seen ?? [],

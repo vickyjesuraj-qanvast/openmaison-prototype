@@ -27,10 +27,33 @@ import { GradePickAsk } from '@/components/quotes/grades/grade-pick-dialog'   //
 import { gradeName, type GradeNo } from '@/lib/quotes/grades'
 import type { PickAsk } from '@/lib/quotes/grade-pick-server'
 import { contractGradeAsk } from '@/app/contracts/actions'   // (B-Q1) the grades, read as the dialog opens
-import { numberChangeParts, numberUseLabel, type NumberChange } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
+import { numberChangeParts, numberUseLabel, type NumberChange, type NumberChangeWho } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 
 /* The contract editor's dialogs (REG-534): Send for signature (1.0's WhatsApp link, on our m 600 Dialog) · Mark as
    signed · Edit recipient · Save as template — and the Automation popover. */
+
+/**
+ * "Before it goes" — the send dialogs' one notes box (Send for signature, and since the Cut 3 follow-ups 2026-11-03 — question px1 — Send
+ * together): the host's notes, then (card c33) the line that says the lead's number changed after the document was made, with "Use {new}",
+ * which puts the lead's number in the phone box below. The line goes once the box holds it; nothing changes unless pressed.
+ */
+export function SendNotes({ notes, numberChange, phone, onUse, who = 'contract' }: { notes?: string[]; numberChange?: NumberChange | null; phone: string; onUse: (phone: string) => void
+  /** what sends the code, as the line says it */ who?: NumberChangeWho }) {
+  const moved = !!numberChange && digitsOnly(phone) !== numberChange.now
+  if (!notes?.length && !moved) return null
+  return (
+    <div className={styles.sendNotes} role="note" data-testid="send-notes">
+      <span className={styles.sendNotesHead}><Icon name="info" size={18} />Before it goes</span>
+      <ul>
+        {(notes ?? []).map((n) => <li key={n}>{n}</li>)}
+        {/* (c33) the lead's number changed after the contract was made — one press puts it in the phone box below */}
+        {moved && numberChange ? ((p) => (
+          <li data-testid="send-number-change">{p.lead}<b className={styles.sendNotesNumber}>{p.now}</b>{p.still}<span className={styles.sendNotesNumber}>{p.was}</span>. <Link variant="primary" onPress={() => onUse(numberChange.now)} data-testid="send-number-use">{numberUseLabel(numberChange)}</Link></li>
+        ))(numberChangeParts(numberChange, who)) : null}
+      </ul>
+    </div>
+  )
+}
 
 /** Send: the signing card's fields (client name · phone for the code) over the message the link travels in. Send via
  *  WhatsApp opens the chat with the message and marks the contract Sent to Client; Copy link copies the signing page. */
@@ -109,18 +132,7 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
             {howOpen ? <p className={styles.howBody}>{fullSubtitle}</p> : null}
           </div>
         ) : null}
-        {notes?.length || (numberChange && digitsOnly(phone) !== numberChange.now) ? (
-          <div className={styles.sendNotes} role="note" data-testid="send-notes">
-            <span className={styles.sendNotesHead}><Icon name="info" size={18} />Before it goes</span>
-            <ul>
-              {(notes ?? []).map((n) => <li key={n}>{n}</li>)}
-              {/* (c33) the lead's number changed after the contract was made — one press puts it in the phone box below */}
-              {numberChange && digitsOnly(phone) !== numberChange.now ? ((p) => (
-                <li data-testid="send-number-change">{p.lead}<b>{p.now}</b>{p.rest} <Link variant="primary" onPress={() => setPhone(numberChange.now)} data-testid="send-number-use">{numberUseLabel(numberChange)}</Link></li>
-              ))(numberChangeParts(numberChange)) : null}
-            </ul>
-          </div>
-        ) : null}
+        <SendNotes notes={notes} numberChange={numberChange} phone={phone} onUse={setPhone} />
         <RecipientFields name={name} phone={phone} phoneLabel={phoneLabel} nameLabel={nameLabel} onName={(v) => { setName(v); setText((t) => (t === draft(name) ? draft(v) : t)) }} onPhone={setPhone}
                          nameError={touched && !nameOk ? `Enter the ${nameLabel ? nameLabel.replace(/’s name$/, '').toLowerCase() : 'client'}’s name` : undefined} phoneError={err} />
         <MessageField value={text} onChange={setText} onReset={() => setText(draft(name))} canReset={text !== draft(name)} label={messageLabel} names={[name]} />

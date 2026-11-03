@@ -17,6 +17,7 @@
  * INVENTED COPY (the words below, logged REG-K-N): the row titles and captions, *Needs you* · *Needs your OK* · *Before work starts* · *Mark {m}
  * done* · *Tell {client} about this week* · *Draft it* · *Paused while on hold* · *Nothing waits on you*.
  */
+import type { PageRow } from './policy'   // (ro2)
 import type { ProjectStage } from './model'
 import type { Hold } from './hold'
 import { holdSince, resumeLine, resumeDue } from './hold'
@@ -61,6 +62,8 @@ export type NeedFacts = {
   today: number
   /** On the project's team (or runs the studio): its own work, its client, its schedule (lib/projects/policy.ts `mayChangeProject`). */
   mayChange: boolean
+  /** (ro2) Each row's own answer (Settings › Roles & access) — a row reads its key, else `mayChange`. */
+  may?: Partial<Record<PageRow, boolean>>
   /** The signed quote's page, for Getting started's "Open quote". */
   quoteHref: string | null
   /* Needs your OK — what this viewer approves */
@@ -125,16 +128,18 @@ const enc = encodeURIComponent
 /** One producer per kind of thing that can wait on the studio — later rounds append, never reorder (the order inside a group is theirs). */
 export type NeedProducer = (f: NeedFacts) => NeedRow[]
 
+/** (ro2) Whether this viewer may do the row's action here — its own row's answer, else the project's change rule. */
+const can = (f: NeedFacts, key: PageRow): boolean => f.may?.[key] ?? f.mayChange
 export const NEED_PRODUCERS: NeedProducer[] = [
   /* ── stage moves (S-02): a hold's Resume, Setting up's Start, Complete handover once the work is near its end ── */
   (f) => {
-    if (!f.hold || f.stage === 'completed' || !f.mayChange) return []
+    if (!f.hold || f.stage === 'completed' || !can(f, 'project-hold')) return []
     const h = f.hold
     return [{ key: 'hold', kind: 'hold', group: 'stage', tab: '', tone: resumeDue(h, f.now) && h.until !== null && startOfDay(h.until) < startOfDay(f.now) ? 'late' : 'neutral',
       title: holdSince(h), meta: `${resumeLine(h, f.now)}${h.reason ? ` — “${stop(h.reason)}”` : ''}`,
       action: { label: 'Resume', run: 'resume' }, secondary: { label: 'Change' } }]   // the Overview opens the hold dialog for kind 'hold'
   },
-  (f) => (f.stage === 'setting_up' && !f.hold && f.mayChange
+  (f) => (f.stage === 'setting_up' && !f.hold && can(f, 'project-change')
     ? [{ key: 'start', kind: 'start', group: 'stage', tab: '', tone: 'neutral', title: 'Start the project', meta: 'When work begins on site', action: { label: 'Start', run: 'start' } }]
     : []),
   (f) => (f.stage === 'in_progress' && !f.hold && f.ending.near && f.ending.mayHandover && !f.handoverAsk
@@ -174,40 +179,41 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     : []),
 
   /* ── the client waiting on us ── */
-  (f) => (f.unread && f.unread.n > 0 && f.mayChange
+  (f) => (f.unread && f.unread.n > 0 && can(f, 'project-messages')
     ? [{ key: 'message', kind: 'message', group: 'client', tab: 'messages', tone: 'neutral',
         title: f.unread.n === 1 && f.unread.text ? `${f.client}: “${snippet(f.unread.text)}”` : `${plural(f.unread.n, 'new message')} from ${f.client}`,
         meta: `Message · ${agoWords(f.unread.at, f.now)}`, action: { label: 'Reply', href: tab(f, 'messages', 'compose=1') } }]
     : []),
-  (f) => (f.mayChange ? f.tickets : []).filter((t) => t.studioTurn || t.escalated).sort((a, b) => Number(b.escalated) - Number(a.escalated) || b.waitingDays - a.waitingDays).map((t): NeedRow => ({
+  (f) => (can(f, 'project-tickets') ? f.tickets : []).filter((t) => t.studioTurn || t.escalated).sort((a, b) => Number(b.escalated) - Number(a.escalated) || b.waitingDays - a.waitingDays).map((t): NeedRow => ({
     key: `ticket:${t.id}`, kind: 'ticket', group: 'client', tab: 'tickets', ref: t.id,
     tone: t.escalated || (t.studioTurn && t.waitingDays > f.ticketWaitDays) ? 'late' : 'neutral',   // (S-05) a defect left waiting is ours, and late
     /* (the calm UI build 2026-10-27, 3-37 · 1-10 · T-01) the issue card's own words: "Flagged to the Owner" · "Your turn for 3 days" */
     title: `${t.number} · ${t.subject}`, meta: [t.escalated ? 'Flagged to the Owner' : null, t.studioTurn ? (t.waitingDays > 0 ? `your turn for ${dayWords(t.waitingDays)}` : 'your turn') : null].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase()),
     action: { label: t.studioTurn ? 'Reply' : 'Open', href: tab(f, 'tickets', `open=${enc(t.id)}`) },
   })),
-  (f) => (f.marks && f.marks.n > 0 && f.mayChange
+  (f) => (f.marks && f.marks.n > 0 && can(f, 'project-floor-plan')
     ? [{ key: 'marks', kind: 'mark', group: 'client', tab: 'floor-plan', tone: 'neutral', ref: f.marks.markId,
         title: f.marks.n === 1 ? '1 mark on the floor plan to answer' : `${f.marks.n} marks on the floor plan to answer`, meta: `From ${f.client}`,
         action: { label: 'Open', href: tab(f, 'floor-plan', `plan=${enc(f.marks.planId)}&mark=${enc(f.marks.markId)}`) } }]
     : []),
-  (f) => (f.mayChange && f.stage !== 'completed' ? f.concerns : []).map((m): NeedRow => ({
+  (f) => (can(f, 'project-schedule') && f.stage !== 'completed' ? f.concerns : []).map((m): NeedRow => ({
     key: `concern:${m.id}`, kind: 'concern', group: 'client', tab: 'schedule', tone: 'neutral', ref: m.id,
     title: `${f.client} says something is not right with ${m.title}`, meta: 'Look at it with them, then ask again',
     action: { label: 'Open', href: tab(f, 'schedule', `open=${enc(m.id)}`) },
   })),
-  (f) => (f.mayChange && f.stage !== 'completed' ? f.declined : []).map((c): NeedRow => ({
+  (f) => (can(f, 'project-choices') && f.stage !== 'completed' ? f.declined : []).map((c): NeedRow => ({
     key: `declined:${c.id}`, kind: 'choice-declined', group: 'client', tab: 'choices', tone: 'neutral', ref: c.id,   // (S-05) a client's "no" is neutral
     title: `${c.who ?? f.client} said no to ${c.title}`, meta: 'A choice to share again', action: { label: 'Open', href: tab(f, 'choices', `open=${enc(c.id)}`) },
   })),
 
   /* ── late work (ours): a milestone past its day, a start that passed, the target end; a wait on someone else is neutral ── */
   (f) => {
-    if (f.stage !== 'in_progress' || !f.mayChange) return []
+    if (f.stage !== 'in_progress' || (!can(f, 'project-schedule') && !can(f, 'project-milestone-done'))) return []
     const out: NeedRow[] = []
     for (const m of [...f.milestones].sort((a, b) => a.end - b.end || a.start - b.start)) {
       if (m.status === 'done') continue
       if (m.waitingOn === 'client') continue   // the client's — With {client} reminds them (S-05)
+      if (!can(f, 'project-schedule') && !(m.end < f.today && !m.waitingOn && m.status !== 'not_started')) continue   // (ro2) only a Done for whoever marks them done alone
       if (m.waitingOn && m.end < f.today) {
         out.push({ key: `waits:${m.id}`, kind: 'milestone-waiting', group: 'late', tab: 'schedule', tone: 'neutral', ref: m.id,
           title: `${m.title} waits on ${m.waitingWho ?? (m.waitingOn === 'supplier' ? 'a supplier' : 'the team')}`,
@@ -221,7 +227,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
           action: { label: 'Start', href: tab(f, 'schedule', `open=${enc(m.id)}`) } })
         continue
       }
-      if (m.end < f.today) {
+      if (m.end < f.today && can(f, 'project-milestone-done')) {
         out.push({ key: `done:${m.id}`, kind: 'milestone-done', group: 'late', tab: 'schedule', tone: 'late', ref: m.id,
           title: m.title, meta: `Was due ${dayLabel(m.end)} · ${dayWords(f.today - m.end)} late`,
           action: { label: 'Mark done', href: tab(f, 'schedule', `done=${enc(m.id)}`) } })   // contract C: the Mark done sheet
@@ -230,7 +236,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
     return out
   },
   (f) => {
-    if (f.stage !== 'in_progress' || !f.mayChange || !f.targetEnd || f.milestones.some((m) => m.status !== 'done' && m.end < f.today)) return []
+    if (f.stage !== 'in_progress' || !can(f, 'project-change') || !f.targetEnd || f.milestones.some((m) => m.status !== 'done' && m.end < f.today)) return []
     const past = Math.floor((startOfDay(f.now) - startOfDay(f.targetEnd)) / 86_400_000)
     if (past <= 0) return []
     return [{ key: 'target', kind: 'target-passed', group: 'late', tab: 'schedule', tone: 'late', title: `${dayWords(past)} past the target end`, meta: `Target end ${dayLabel(dayOf(new Date(f.targetEnd)))}`,
@@ -239,7 +245,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
 
   /* ── telling the client ── */
   (f) => {
-    if (f.stage !== 'in_progress' || !f.mayChange || f.schedule.unshared <= 0 || (f.schedule.asked && !f.schedule.sharesAtOnce)) return []
+    if (f.stage !== 'in_progress' || !can(f, 'project-schedule-share') || f.schedule.unshared <= 0 || (f.schedule.asked && !f.schedule.sharesAtOnce)) return []
     const n = f.schedule.unshared
     return [{ key: 'share', kind: 'share', group: 'tell', tab: 'schedule', tone: 'neutral',
       title: f.schedule.shared ? `Share ${plural(n, 'schedule change')} with ${f.client}` : `${f.client} hasn’t seen the schedule yet`,   // (the calm UI build 2026-10-27, 1-08)
@@ -248,7 +254,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   },
   /* (Q-09) the weekly update: offered as a draft from the week's records (no credits) once the last published update is 6+ days old — red at 14 */
   (f) => {
-    if (f.stage !== 'in_progress' || f.hold || !f.mayChange) return []
+    if (f.stage !== 'in_progress' || f.hold || !can(f, 'project-update')) return []
     const since = f.lastToldAt ?? f.startedAt
     if (since === null) return []
     const days = Math.floor((startOfDay(f.now) - startOfDay(since)) / 86_400_000)
@@ -262,7 +268,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
 
   /* ── set-up leftovers — while Setting up, only what the Start step does not ask (S-17); after Start, every open item ── */
   (f) => {
-    if (f.stage === 'completed' || !f.mayChange) return []
+    if (f.stage === 'completed' || !can(f, 'project-change')) return []
     const sheet = new Set<string>(SHEET_ITEMS)
     const open = f.setup.filter((s) => !s.done)
     const noSchedule = open.some((s) => s.key === 'schedule')
@@ -275,7 +281,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   },
   /* (parity map, SC-094 — P-E; invented copy) an approved variation order's extra days: "VO-3 adds 3 days — move what follows?" — the Schedule's
      dialog picks the milestone (the running one first) and moves what follows, or Not now. Neutral: the client's change, our schedule to keep. */
-  (f) => (f.stage === 'in_progress' && !f.hold && f.mayChange ? (f.voDays ?? []) : []).map((v): NeedRow => ({
+  (f) => (f.stage === 'in_progress' && !f.hold && can(f, 'project-schedule') ? (f.voDays ?? []) : []).map((v): NeedRow => ({
     key: `vo-days:${v.id}`, kind: 'vo-days', group: 'late', tab: 'schedule', tone: 'neutral', ref: v.id,
     title: v.days > 0 ? `${v.number} adds ${dayWords(v.days)} — update the schedule?` : `${v.number} ${v.work?.adds ? 'adds work' : 'takes work out'} — update the schedule?`, meta: `${v.title} · approved by ${f.client}`,   // (the calm UI build 2026-10-27, W-426) · (the restore 2026-10-31, R-115) the caption says which change adds the days · (UAT row 559; invented copy) an order with no days of its own, by its work
     action: { label: 'Update schedule', href: tab(f, 'schedule', `vo=${enc(v.id)}`) },   // (the calm UI build 2026-10-27, W-557)
@@ -283,7 +289,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
   /* (S45B · H-UHD-2 — 1.0's "unstaffed workscopes starting ≤7 days", the number its spec says the studio will watch; invented copy) work starting
      this week with no contractor of its trade on it: neutral (not past its day), after the late work; Add a contractor opens the Schedule's
      dialog on that milestone and trade (`?assign=` · `&trade=`) */
-  (f) => (f.stage === 'in_progress' && !f.hold && f.mayChange ? (f.crewGaps ?? []) : []).map((g): NeedRow => ({
+  (f) => (f.stage === 'in_progress' && !f.hold && can(f, 'crew-assign') ? (f.crewGaps ?? []) : []).map((g): NeedRow => ({
     key: `crew:${g.milestoneId}:${g.trade.toLowerCase()}`, kind: 'crew-gap', group: 'late', tab: 'schedule', tone: 'neutral', ref: g.milestoneId,
     title: g.trade.toLowerCase() === g.title.toLowerCase() ? `No contractor booked for ${g.title}` : `No ${g.trade} contractor booked for ${g.title}`, meta: g.when,   // (the calm UI build 2026-10-27, W-278)
     action: { label: 'Add a contractor', href: tab(f, 'schedule', `assign=${enc(g.milestoneId)}&trade=${enc(g.trade)}`) },

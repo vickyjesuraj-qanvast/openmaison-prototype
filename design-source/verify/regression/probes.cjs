@@ -216,4 +216,9 @@ add('pc-px', 'pending-calls/verify-pc-px.cjs', { args: ['$DB', '$L/shots', '$BAS
 add('pc-sx', 'pending-calls/verify-pc-sx.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 add('pc-ld', 'pending-calls/verify-pc-ld.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R, timeout: 1500 })
 add('pc-ro', 'pending-calls/verify-pc-ro.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// The Cut 3 follow-ups (2026-11-03) — his 49 answers "As recommended"; the 11 that build: FA quotes · money · contracts · a milestone's task (+ R199),
+// FB Company · Settings · the website, FC the project-team and Client payments rows of a studio's own roles through the one resolver
+add('pc-fa', 'pending-calls/verify-pc-fa.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-fb', 'pending-calls/verify-pc-fb.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-fc', 'pending-calls/verify-pc-fc.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

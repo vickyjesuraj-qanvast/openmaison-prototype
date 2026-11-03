@@ -18,7 +18,8 @@ import {
   ANSWER_VIA, DESCRIPTION_MAX, NOTE_MAX, REASON_MAX, REF_MAX, advanceOf, binds, dueFromTerms, editable, gstInside, lineAmount, poLinesProblem, poState, poTotals, termsLabel,
   type AdvanceKind, type PoState,
 } from '@/lib/finance/model'
-import { PAY_RULE, PO_APPROVE_RULE, PO_RECORD_RULE, PO_RULE, approvesPo, isPoTerms, nextPoNumber, paysOut, poWaits, preparesPo, recordsPo, type PoTerms } from '@/lib/finance/rules'
+import { PAY_RULE, PO_APPROVE_RULE, PO_RECORD_RULE, PO_RULE, approvesPo, isBigPo, isPoTerms, nextPoNumber, paysOut, poWaits, preparesPo, recordsPo, sendsBigPo, type PoTerms } from '@/lib/finance/rules'
+import { projectRule } from '@/lib/projects/policy'   // (ro2)
 import { docProblem, forCosts, isRefusal, logCost, moneyHref, moneyWords, nameOf, touchCosts, type PickedDoc, type ProjectCtx, type Refusal } from '@/lib/finance/server'
 import { todoHref } from '@/lib/finance/sections'
 
@@ -176,7 +177,9 @@ export async function submitPo(poId: string): Promise<{ ok: true } | Refusal> {
   const c = await forPo(poId); if (isRefusal(c)) return c
   if (!prepares(c)) return { error: PO_RULE }
   if (c.state !== 'draft' && c.state !== 'sent_back') return { error: c.state === 'awaiting' ? 'It is waiting for approval already' : 'Only a Draft is submitted' }
-  if (!poWaits(c.viewer, await fetchCostRules(), c.po)) return { error: 'It needs no approval — send it' }
+  const rules = await fetchCostRules()
+  if (isBigPo(rules, c.po) && !sendsBigPo(c.viewer, c.team)) return { error: projectRule(c.viewer, 'po-send', PO_RULE) }   // (ro2) its row
+  if (!poWaits(c.viewer, rules, c.po)) return { error: 'It needs no approval — send it' }
   await db.update(purchaseOrders).set({ submittedBy: c.viewer.id, submittedAt: new Date(), reviewNote: null, reviewedBy: null, reviewedAt: null }).where(eq(purchaseOrders.id, poId))
   const vendor = (await db.select({ n: vendors.name }).from(vendors).where(eq(vendors.id, c.po.vendorId)).limit(1))[0]?.n ?? 'the vendor'
   await logCost(c, 'project_po_submitted', { id: poId, title: c.po.number, vendor, to: moneyWords(c.po.totalMinor) })
@@ -223,7 +226,11 @@ export async function sendPo(poId: string): Promise<{ number: string; dueOn: num
   if (c.po.external) return { error: EXTERNAL_NO_LINK }
   if (c.state !== 'draft' && c.state !== 'sent_back' && c.state !== 'awaiting') return { error: c.state === 'sent' || c.state === 'accepted' || c.state === 'part_paid' ? 'It is with the vendor already — copy its link instead' : 'Change it first, then send it again' }
   const runner = approvesPo(c.viewer)
-  if (!runner && poWaits(c.viewer, await fetchCostRules(), c.po)) return { error: 'It needs an Owner’s or an Admin’s approval first — submit it' }
+  const rules = await fetchCostRules()
+  /* (ro2) a PO over the limit or with an advance is the row "Send a purchase order over the limit…" — an approver sending one they were asked
+     to approve is approving it (the PO approval row), so the row's tick reads the sender's own */
+  if (c.state !== 'awaiting' && isBigPo(rules, c.po) && !sendsBigPo(c.viewer, c.team)) return { error: projectRule(c.viewer, 'po-send', PO_RULE) }
+  if (!runner && poWaits(c.viewer, rules, c.po)) return { error: 'It needs an Owner’s or an Admin’s approval first — submit it' }
   if (c.po.totalMinor <= 0) return { error: 'A PO for S$0.00 has nothing to send' }
   const [v] = await db.select().from(vendors).where(eq(vendors.id, c.po.vendorId)).limit(1)
   if (!v?.isActive) return { error: `${v?.name ?? 'The vendor'} is deactivated — reactivate it or pick another` }

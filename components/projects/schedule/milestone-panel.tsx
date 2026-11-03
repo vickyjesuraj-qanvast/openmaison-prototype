@@ -25,6 +25,7 @@ import { shareWaitLine } from '@/lib/projects/choices-model'   // (simplify S-21
 import { isOutsideKind, type Outside } from '@/lib/leads/outside'
 import { withFrom } from '@/lib/nav'
 import { askMaisonAi } from '@/lib/maison-ai'   // (parity map, SC-060) P-H's
+import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (Cut 3 follow-ups 2026-11-03 — question ld6, card v1-blank-task)
 import {
   CLIENT_NOTE_MAX, DESCRIPTION_MAX, MILESTONE_COLORS, MILESTONE_STATUSES, RESOLVE_MAX, STATUS_LABEL, TITLE_MAX, dateOfDay, dayLabel, dayMonth, dayOf, daysWord, extensionWords, isLate,
   isResolved, midTitle, plural, rangeLabel, spanWord, startedWords, wouldCycle,
@@ -202,6 +203,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
   const [ask, setAsk] = useState(m.confirm.askedAt !== null)
   const [stopAsking, setStopAsking] = useState(false)
   const [newTask, setNewTask] = useState<string | null>(startAdding ? '' : null)
+  const addingTask = useRef(false)   // (ld6) one add at a time — an empty Enter now adds, so a held or double Enter must not add twice
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -409,8 +411,10 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
         {mayChange ? (newTask === null
           /* (parity map, SC-056 · TD-023) beside Add a task, Suggest tasks: the quote's lines for this stage and what it usually needs, ticked in a list */
           ? <span className={styles.taskLinks}><Link variant="primary" onPress={() => setNewTask('')} data-testid="panel-add-task">Add a task</Link>{onSuggest ? <Link variant="primary" onPress={() => onSuggest(m)} data-testid="panel-suggest-tasks">Suggest tasks</Link> : null}</span>
-          : <TextField label="New task" value={newTask} autoFocus onChange={setNewTask}
-                       onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const t = newTask.trim(); if (t) void onAddTask(m, t).then((ok) => { if (ok) setNewTask('') }) } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setNewTask(null) } }}
+          /* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question ld6, card v1-blank-task) as every task add: Enter with nothing typed adds
+             a "Follow up" (the grey placeholder says so); Esc still adds nothing */
+          : <TextField label="New task" value={newTask} autoFocus onChange={setNewTask} placeholder={BLANK_TASK_TITLE}
+                       onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (ev.repeat || addingTask.current) return; addingTask.current = true; void onAddTask(m, taskTitleOf(newTask)).then((ok) => { if (ok) setNewTask('') }).finally(() => { addingTask.current = false }) } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setNewTask(null) } }}
                        helper="Enter adds it — due on the milestone’s last day, with the project’s team on it." />) : null}
       </section>
       {crew ? crew(m.id) : null}

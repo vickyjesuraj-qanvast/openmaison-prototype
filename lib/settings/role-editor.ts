@@ -11,12 +11,13 @@
  *
  * A box rests — not a box at all, today's mark, its reason on a tap — where the studio can't change it here: the Owner's column (the Owner keeps
  * everything), the Owner-only rules, the studio's rules and its team, rows set by Who sees leads / Who sees costs and margins, rows that follow
- * another row or the project's team, rows every member has, and an area closed to Accounting or Marketing. Every other row is ROUTED: its
+ * another row, rows every member has, rows whose page reads the books' role (ro4), and an area closed to Accounting or Marketing. Every other row is ROUTED: its
  * server gates read the resolver (the list below — and the outcome's ledger names each gate).
  */
 import { AREA_LABEL, permissionRows, REACH_LABEL, RULE_PLACES, type PermissionArea, type PermissionRow, type Reach, type StudioRules } from '@/lib/settings/permissions'
 import { BUILTIN_ROLES, EMPTY_ROLE_TABLE, withRoleTable, type BuiltinRole, type CustomRole, type RoleTable } from '@/lib/settings/role-resolve'
 import { roleScope } from '@/lib/settings/roles'
+import { TEAM_ROWS } from '@/lib/projects/policy'   // (the Cut 3 follow-ups, ro2 · ro3)
 
 /** The rows whose every server gate reads the resolver — the boxes an Owner ticks. Each names the rule it routes. */
 export const ROUTED_KEYS: ReadonlySet<string> = new Set([
@@ -30,6 +31,9 @@ export const ROUTED_KEYS: ReadonlySet<string> = new Set([
   /* Money in */ 'invoice-void', 'vo-approved',
   /* Money out */ 'cost-figures', 'po-approve', 'expense-approve', 'pay-out', 'vendor-change',
   /* Profit and commission */ 'commission-run',
+  /* (the Cut 3 follow-ups 2026-11-03, his "As recommended" on ro2 · ro3) the rows that follow who works on the project, and Client payments'
+     record · confirm · reverse — every gate reads `onProject` (lib/projects/policy.ts) with its row's key */
+  ...TEAM_ROWS,
 ])
 
 /** Rows read by the same rule as another row — they move with it. */
@@ -54,7 +58,6 @@ const REST = {
   ownerOnly: 'Only an Owner does this — the app keeps it to the Owner.',
   studio: 'The studio’s rules and its team stay with Owners and Admins.',
   everyone: 'Every member does this.',
-  team: 'Follows who works on the project.',
   own: 'The app’s own rule decides this one.',
 }
 /** Why a box rests — null = an Owner may tick it. */
@@ -70,7 +73,9 @@ export function restReason(row: Pick<PermissionRow, 'key' | 'area'>, base: Built
   if (EVERYONE.has(row.key)) return REST.everyone
   if (row.key === 'payments' && !rules.paymentLock) return `Set under ${RULE_PLACES.payments?.label ?? 'Quotes & pricing'} — every member changes it while it isn’t locked.`
   if (ROUTED_KEYS.has(row.key)) return null
-  return row.area === 'Projects' || row.area === 'Money in' || row.area === 'Money out' || row.area === 'Client portal' || row.area === 'Profit and commission' ? REST.team : REST.own
+  /* (ro2 · ro3) every project-team row is a box now; what rests here is a rule whose page reads the books' role, not the row (pay commission,
+     credit notes, Xero, see commission, Workload and Reports › Projects, project capacity, AI usage — his ro4: "when a studio asks") */
+  return REST.own
 }
 
 /* ── what a box means ── */

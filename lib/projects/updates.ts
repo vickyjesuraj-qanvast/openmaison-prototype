@@ -142,7 +142,7 @@ export async function fetchProjectUpdates(projectId: string): Promise<ProjectUpd
     client: { name: client, firstName: firstName(client), invited: link.length > 0, section: sections.updates !== false },
     updates: list.map((u) => viewOf(u, byId, media.get(u.id) ?? [], milestones, held, openedBy)),
     milestones,
-    viewer: { id: viewer.id, name: byId.get(viewer.id)?.name ?? 'You', role: viewer.role, mayPost: mayChangeProject(viewer, team.map((t) => t.memberId)), mayReview: mayReviewUpdate(viewer.role, { id: viewer.id, reviewers }) },
+    viewer: { id: viewer.id, name: byId.get(viewer.id)?.name ?? 'You', role: viewer.role, mayPost: mayChangeProject(viewer, team.map((t) => t.memberId), 'project-update'), mayReview: mayReviewUpdate(viewer.role, { id: viewer.id, reviewers }) },
     reviewOn, reviewers,
     now: Date.now(),
   }

@@ -23,18 +23,19 @@ import { designChangeBlock, materialChangeBlock, roomDeleteBlock } from '@/lib/v
 import { templateChangeBlock } from '@/lib/company/template-rules'
 import { mayBuyCredits, mayChangePlan, maySetAmounts, usageReach } from '@/lib/credits/policy'
 import { mayRunPortal } from '@/lib/portal/model'
-import { worksOn } from '@/lib/projects/policy'
-import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
-import { approvesInvoices, marksVariationApproved, voidsInvoices } from '@/lib/projects/invoices-model'
+import { onProject, seesCosts, type TeamRow } from '@/lib/projects/policy'   // (the Cut 3 follow-ups, ro2 · ro3) the project-team rows' one rule
+import { allows, override } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
+import { marksVariationApproved, voidsInvoices } from '@/lib/projects/invoices-model'
 import { mayCreateProject } from '@/lib/projects/policy'   // (Projects round 7)
 import { mayReviewUpdate, publishesAtOnce } from '@/lib/projects/updates-model'
 import { completesAnyway, completesAtOnce, deletesProject, reopensProject, reviewsHandover } from '@/lib/projects/handover-model'
 import { recordsPayments, reversesPayments } from '@/lib/projects/payments-model'   // (Projects round 6)
-import { answersSchedule, asksForTime, doneAtOnce, sharesAtOnce } from '@/lib/projects/schedule-rules'   // (gaps build, package C)
+import { answersSchedule, doneAtOnce, mayAskForTime, sharesAtOnce } from '@/lib/projects/schedule-rules'   // (gaps build, package C)
 import { deletesLeads, isAccounting, isMarketing, onLeads, readsLeadReports, readsStudioMessages, runsCommission, runsLeadSetup, runsMoney, seesBooks } from '@/lib/settings/roles'   // (parity map, FB-114) · (S44O — C6)
 import { seesMoney } from '@/lib/projects/policy'
 import { DEFAULT_INVOICE_RULES, preparesInvoices, sendsAtOnce } from '@/lib/projects/invoices-model'
-import { approvesBill, approvesExpense, approvesPo, changesVendor, expenseWaits, paysOut, recordsBill, seesCostFigures } from '@/lib/finance/rules'
+import { DEFAULT_COST_RULES, approvesBill, approvesExpense, approvesPo, changesVendor, expenseWaits, logsExpense, paysOut, poWaits, preparesPo, recordsBill, seesCostFigures, sendsBigPo } from '@/lib/finance/rules'
+import { asksCheck } from '@/lib/finance/bill-check'   // (ro2)
 import { confirmsPayments } from '@/lib/projects/payments-model'
 import { listingBlock } from '@/lib/qanvast-listing/model'   // (pending modules S37)
 import { DEFAULT_COST_VISIBILITY, seesCostsAs, type CostVisibility } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
@@ -179,6 +180,18 @@ function row(key: string, action: string, of: (role: RoleColumn) => Reach, accou
 export function permissionRows(rules: StudioRules): PermissionRow[] {
   const costs = rules.costVisibility ?? DEFAULT_COST_VISIBILITY   // (pending modules S41b-1)
   const viewer = (role: RoleColumn) => ({ id: ME, role, teamIds: role === 'Manager' ? [MINE] : [], visibility: rules.visibility })
+  /* (the Cut 3 follow-ups, ro2 · ro3) A project-team row's reach for a role, read by the rule its gates read (`may`, else the row's own
+     `onProject`) — every project · their team's · their own · none — so a tick (lib/settings/role-editor.ts `columnReach`) moves the cell as
+     it moves the server. */
+  type TeamWho = { id: string; role: string; teamIds: string[] }
+  const teamReach = (key: TeamRow, r: RoleColumn, may?: (v: TeamWho, teamIds: string[]) => boolean): Reach => {
+    const v: TeamWho = { id: ME, role: r, teamIds: r === 'Manager' ? [MINE] : [] }
+    const ok = (ids: string[]) => (may ? may(v, ids) : onProject(v, key, ids))
+    return ok([OTHER]) ? 'yes' : ok([MINE]) ? 'team' : ok([ME]) ? 'own' : 'no'
+  }
+  /** Submits for approval — on the projects it may do it on. */
+  const submitted = (t: Reach): Reach => (t === 'team' ? 'submit-team' : t === 'own' ? 'submit-own' : t === 'yes' ? 'submit' : 'no')
+  const me = (r: RoleColumn) => ({ id: ME, role: r })
   const rows: PermissionRow[] = [
     row('settings', 'Change the studio’s settings', (r) => (runsStudio(r) ? 'yes' : 'no')),
     /* (pending modules S09) Add member invites — send again and cancel the invitation are the same rule */
@@ -246,43 +259,39 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     /* (Projects r4a, Q-49 · Q-46) The client portal: its set-up (the address, Live or Paused) is the Owners' and Admins'; a client's access
        (invite, resend, withdraw, see it as them) is whoever works on the lead — its members, their Manager, Owners and Admins. */
     row('portal-setup', 'Change the client portal’s address, pause it or put it live', (r) => (mayRunPortal(r) ? 'yes' : 'no')),
-    row('portal-access', 'Invite a client to the portal or withdraw their access', (r) => {
-      const v = { id: ME, role: r, teamIds: r === 'Manager' ? [MINE] : [] }
-      return worksOn(v, [OTHER]) ? 'yes' : worksOn(v, [MINE]) ? 'team' : worksOn(v, [ME]) ? 'own' : 'no'
-    }),
+    row('portal-access', 'Invite a client to the portal or withdraw their access', (r) => teamReach('portal-access', r)),   // (ro2)
     /* (Projects round 5 — F-05 · F-07 · F-17 · F-18) Money in: the project's team sees its money and prepares its invoices; with Settings ›
        Projects › Invoices need approval on (the default) a Designer's or a Manager's invoice waits for an Owner or an Admin. Voiding a sent
        invoice and recording a client's approval of a variation order given outside its link are the Owners' and Admins'. */
-    row('project-money', 'See a project’s payments — its contract value and invoices', (r) => {
-      const v = { id: ME, role: r, teamIds: r === 'Manager' ? [MINE] : [] }
-      return seesMoney(v, [OTHER]) ? 'yes' : seesMoney(v, [MINE]) ? 'team' : seesMoney(v, [ME]) ? 'own' : 'no'   // (parity map, MI-007) seesMoney — the team's, and the books'
+    row('project-money', 'See a project’s payments — its contract value and invoices', (r) => teamReach('project-money', r, seesMoney)),   // (parity map, MI-007) seesMoney — the team's, and the books' · (ro2) through its row
+    /* (parity map, MI-007) Accounting prepares every project's invoice; theirs waits while Invoices need approval · (ro2) the row's tick: off =
+       none; on where it waits = sends at once, on the projects they prepare */
+    row('invoice-send', 'Send a project’s invoice', (r) => {
+      const t = teamReach('invoice-send', r, preparesInvoices)
+      return t === 'no' ? 'no' : sendsAtOnce(me(r), { ...DEFAULT_INVOICE_RULES, approval: rules.invoiceApproval !== false }) ? t : 'submit'
     }),
-    row('invoice-send', 'Send a project’s invoice', (r) => (approvesInvoices(r) || rules.invoiceApproval === false ? (approvesInvoices(r) ? 'yes' : r === 'Manager' ? 'team' : 'own') : 'submit'),
-      /* (parity map, MI-007) Accounting prepares every project's invoice; theirs waits while Invoices need approval */
-      preparesInvoices({ id: ME, role: 'Accounting', teamIds: [] }, [OTHER]) ? (sendsAtOnce('Accounting', { ...DEFAULT_INVOICE_RULES, approval: rules.invoiceApproval !== false }) ? 'yes' : 'submit') : 'no'),
     row('invoice-void', 'Void a sent invoice', (r) => (voidsInvoices(r) ? 'yes' : 'no')),
     row('vo-approved', 'Record a client’s approval of a variation order given outside its link', (r) => (marksVariationApproved(r) ? 'yes' : 'no')),
     /* (Projects round 6 — F-10 · F-11 · F-18 · Q-48) Payments: the project's team records them (confirmed on entry); a client's payment is
        confirmed by whoever Settings › Projects › Payments names — the project's designer by default — and every Owner and Admin; reversing a
        confirmed payment is the Owners' and Admins'. */
-    row('payment-record', 'Record a client’s payment on a project', (r) => {
-      const v = { id: ME, role: r, teamIds: r === 'Manager' ? [MINE] : [] }
-      return recordsPayments(v, [OTHER]) ? 'yes' : recordsPayments(v, [MINE]) ? 'team' : recordsPayments(v, [ME]) ? 'own' : 'no'
-    }),
-    row('payment-confirm', 'Confirm a payment a client says they made', (r) => (runsStudio(r) ? 'yes' : (rules.paymentConfirmer ?? 'designer') === 'designer' && r === 'Designer' ? 'own' : 'no'),
-      confirmsPayments({ id: ME, role: 'Accounting' }, []) ? 'yes' : 'no'),   // (parity map, MI-007 · FR-040) 1.0's verify
-    row('payment-reverse', 'Reverse a confirmed payment', (r) => (reversesPayments(r) ? 'yes' : 'no')),
+    /* (the Cut 3 follow-ups, ro3) Client payments' three rows are boxes: each reads the rule its actions and the page's verbs read */
+    row('payment-record', 'Record a client’s payment on a project', (r) => teamReach('payment-record', r, recordsPayments)),
+    /* the confirmers of a project are its designers by default (Settings › Finance › Client payments) — so "their own" is the projects they confirm */
+    row('payment-confirm', 'Confirm a payment a client says they made', (r) => {
+      const confirmer = (rules.paymentConfirmer ?? 'designer') === 'designer' && r === 'Designer'
+      return teamReach('payment-confirm', r, (v, ids) => confirmsPayments(v, confirmer && ids.includes(ME) ? [ME] : [], ids))
+    }),   // (parity map, MI-007 · FR-040) 1.0's verify — Accounting confirms every one
+    row('payment-reverse', 'Reverse a confirmed payment', (r) => teamReach('payment-reverse', r, reversesPayments)),
   )
   /* (Projects round 7 — the report's "Roles and rules": every rule 1.0 kept on the screen only becomes a rule function with its row) A project
      is seen by whoever may see its lead; its team — the lead's members, their Manager, Owners and Admins (`worksOn`) — changes it. Each row
      reads the function the server action checks: app/projects/actions.ts · schedule-actions · updates-actions · choices-actions ·
      money-actions · ending-actions, app/portal/studio-actions. */
-  const onTeam = (r: RoleColumn): Reach => {
-    const v = { id: ME, role: r, teamIds: r === 'Manager' ? [MINE] : [] }
-    return worksOn(v, [OTHER]) ? 'yes' : worksOn(v, [MINE]) ? 'team' : worksOn(v, [ME]) ? 'own' : 'no'
-  }
+  /* (the Cut 3 follow-ups, ro2) every row below that follows the project's team reads its own key through `onProject` — the box an Owner ticks */
+  const onTeam = (key: TeamRow) => (r: RoleColumn): Reach => teamReach(key, r)
   /** (fix-E, E-22) Submits for approval — on the projects it may change: a Manager their team's, a Designer their own. */
-  const submitOn = (r: RoleColumn): Reach => { const t = onTeam(r); return t === 'team' ? 'submit-team' : t === 'own' ? 'submit-own' : t === 'yes' ? 'submit' : 'no' }
+  const submitOn = (key: TeamRow, r: RoleColumn): Reach => submitted(teamReach(key, r))
   rows.push(
     row('project-see', 'See a project', (r) => {
       const v = viewer(r)
@@ -294,34 +303,35 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
       return ids.includes(OTHER) ? 'yes' : ids.includes(MINE) ? 'team' : ids.includes(ME) ? 'own' : 'no'
     }),
     row('project-create', 'Add a project by hand (New project)', (r) => (mayCreateProject({ role: r }) ? 'yes' : 'no')),
-    row('project-change', 'Start a project, rename it and set its dates and value', onTeam),
-    row('project-schedule', 'Change a project’s schedule and share it with the client', onTeam),
-    row('project-update', 'Post an update to the client', (r) => (publishesAtOnce(rules.updateReview !== false, r) ? onTeam(r) : submitOn(r))),
+    row('project-change', 'Start a project, rename it and set its dates and value', onTeam('project-change')),
+    row('project-schedule', 'Change a project’s schedule and share it with the client', onTeam('project-schedule')),
+    row('project-update', 'Post an update to the client', (r) => (publishesAtOnce(rules.updateReview !== false, me(r)) ? teamReach('project-update', r) : submitOn('project-update', r))),
     row('project-update-approve', 'Approve or send back a project update', (r) => (mayReviewUpdate(r) ? 'yes' : 'no')),
-    row('project-choices', 'Add, share and pick a client’s choices', onTeam),
-    row('project-vo', 'Start a variation order', onTeam),
-    row('project-handover', 'Complete a project’s handover', (r) => (completesAtOnce(r, { review: rules.handoverReview === true }) ? onTeam(r) : submitOn(r))),
-    /* (fix-E, E-13) anyone on the team asks an Owner or an Admin to complete it with items open — they complete it anyway */
-    row('project-handover-anyway', 'Complete a handover with checklist items still open', (r) => (completesAnyway(r) ? 'yes' : submitOn(r))),
+    row('project-choices', 'Add, share and pick a client’s choices', onTeam('project-choices')),
+    row('project-vo', 'Start a variation order', onTeam('project-vo')),
+    row('project-handover', 'Complete a project’s handover', (r) => (completesAtOnce(me(r), { review: rules.handoverReview === true }) ? teamReach('project-handover', r) : submitOn('project-handover', r))),
+    /* (fix-E, E-13) anyone on the team asks an Owner or an Admin to complete it with items open — they complete it anyway · (ro2) ticked, on
+       the projects they hand over */
+    row('project-handover-anyway', 'Complete a handover with checklist items still open', (r) => (completesAnyway(me(r)) ? (runsStudio(r) ? 'yes' : teamReach('project-handover', r)) : submitOn('project-handover', r))),
     row('project-handover-review', 'Approve or send back a handover', (r) => (reviewsHandover(r) ? 'yes' : 'no')),
     /* (fix-E, E-22) the two rules the table left out: whoever asked takes the request back; a deleted project is made again by an Owner or an
        Admin (the old one is removed for good first) */
-    row('project-handover-withdraw', 'Take back a handover request', (r) => (reviewsHandover(r) ? 'yes' : onTeam(r) === 'no' ? 'no' : 'own')),
+    row('project-handover-withdraw', 'Take back a handover request', (r) => (override(me(r), 'project-handover-withdraw') === false ? 'no' : reviewsHandover(r) ? 'yes' : teamReach('project-handover-withdraw', r) === 'no' ? 'no' : 'own')),   // (ro2) unticked, not even their own
     row('project-remake', 'Make a Won lead’s project again while the old one is in Deleted Projects', (r) => (deletesProject(r) ? 'yes' : 'no')),
     row('project-reopen', 'Reopen a completed project', (r) => (reopensProject(r) ? 'yes' : 'no')),
     row('project-delete', 'Delete, restore or delete forever a project', (r) => (deletesProject(r) ? 'yes' : 'no')),
   )
   /* (gaps build, package A) a hold and a direct client's details follow the change rule (`mayChangeProject`, app/projects/actions.ts) */
   rows.push(
-    row('project-hold', 'Put a project on hold and resume it', onTeam),
-    row('project-client', 'Change a direct project’s client and property', onTeam),
+    row('project-hold', 'Put a project on hold and resume it', onTeam('project-hold')),
+    row('project-client', 'Change a direct project’s client and property', onTeam('project-client')),
   )
   /* (gaps build, package C) the schedule's asks: a Done and a share wait for an Owner or an Admin while Settings › Projects › Schedule asks;
      more time is asked by a Designer or a Manager (an Owner or an Admin moves the dates); the asks are answered by Owners and Admins */
   rows.push(
-    row('project-milestone-done', 'Mark a milestone done', (r) => (doneAtOnce(r, { completionApproval: rules.completionApproval === true }) ? onTeam(r) : submitOn(r))),
-    row('project-schedule-share', 'Share schedule changes with the client', (r) => (sharesAtOnce(r, { shareApproval: rules.shareApproval === true }) ? onTeam(r) : submitOn(r))),
-    row('project-milestone-more', 'Ask for more time on a milestone', (r) => (asksForTime(r) ? onTeam(r) : 'no')),
+    row('project-milestone-done', 'Mark a milestone done', (r) => (doneAtOnce(me(r), { completionApproval: rules.completionApproval === true }) ? teamReach('project-milestone-done', r) : submitOn('project-milestone-done', r))),
+    row('project-schedule-share', 'Share schedule changes with the client', (r) => (sharesAtOnce(me(r), { shareApproval: rules.shareApproval === true }) ? teamReach('project-schedule-share', r) : submitOn('project-schedule-share', r))),
+    row('project-milestone-more', 'Ask for more time on a milestone', (r) => teamReach('project-milestone-more', r, mayAskForTime)),
     row('project-schedule-answer', 'Approve more time, a milestone’s Done or schedule changes', (r) => (answersSchedule(r) ? 'yes' : 'no')),
   )
   /* (gaps build E) a lead's files are for whoever may open the lead (app/leads/files-actions.ts `filesOf`); the Sent messages log reads every
@@ -337,20 +347,28 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
      prepares POs (over the limit or with an advance, a Designer's or a Manager's waits while Settings › Finance › Costs asks), records bills and
      logs expenses (theirs wait while it asks); Owners and Admins approve, pay, and change, deactivate or merge a vendor (lib/finance/rules.ts) */
   rows.push(
-    row('cost-see', 'See a project’s costs — its purchase orders, bills and expenses', onTeam, seesMoney({ id: ME, role: 'Accounting', teamIds: [] }, [OTHER]) ? 'yes' : 'no'),   // (parity map, MO-098)
+    row('cost-see', 'See a project’s costs — its purchase orders, bills and expenses', (r) => teamReach('cost-see', r, seesCosts)),   // (parity map, MO-098) Accounting: every project's · (ro2) through its row
     /* (pending modules S41b-1) a PO's margin against the quote is a margin — it moved to the profit row, which the Owner's cost switch reads */
     row('cost-figures', 'See cost totals and vendors’ balances', (r) => (seesCostFigures({ role: r }) ? 'yes' : 'no')),
-    row('po-prepare', 'Raise a purchase order and send it under the approval limit', onTeam, 'yes'),   // (pending modules S06) Accounting raises POs on any project (1.0's managePOs)
-    row('po-send', 'Send a purchase order over the limit, or with an advance', (r) => (approvesPo(r) || rules.poApproval === false ? onTeam(r) : submitOn(r)), rules.poApproval === false ? 'yes' : 'submit'),   // (pending modules S06) theirs wait for an Owner or an Admin
+    row('po-prepare', 'Raise a purchase order and send it under the approval limit', (r) => teamReach('po-prepare', r, preparesPo)),   // (pending modules S06) Accounting raises POs on any project (1.0's managePOs) · (ro2) through its row
+    row('po-send', 'Send a purchase order over the limit, or with an advance', (r) => {   // (ro2) the row's tick: off = none over the limit; on where it waits = at once
+      const t = teamReach('po-send', r, sendsBigPo)
+      return t === 'no' || !poWaits(me(r), { ...DEFAULT_COST_RULES, poApproval: rules.poApproval !== false, poLimitMinor: 0 }, { totalMinor: 1, advanceMinor: 0 }) ? t : submitted(t)
+    }),   // (pending modules S06) theirs wait for an Owner or an Admin
     row('po-approve', 'Approve a purchase order', (r) => (approvesPo(r) ? 'yes' : 'no')),   // (p1-b1) the rule its gates read
-    row('bill-record', 'Record a supplier bill', (r) => (recordsBill({ id: ME, role: r, teamIds: [] }, null) ? 'yes' : onTeam(r))),   // (parity map, MO-098) the studio's overhead bills too
+    row('bill-record', 'Record a supplier bill', (r) => teamReach('bill-record', r, recordsBill)),   // (ro2) through its row   // (parity map, MO-098) the studio's overhead bills too
     /* (S44R — UAT row 361, call C8, as recommended; REVERSES F1-Q10) a bill over the limit with no PO, or more than its PO by over the tolerance,
        waits for an Owner's or an Admin's OK before it is paid (invented copy) */
     row('bill-approve', 'Approve a supplier bill over the limit or off its PO, before it is paid', (r) => (approvesBill(r) ? 'yes' : 'no')),
     /* (UAT round 4 2026-11-02, rows 561 · 361) a bill sent to the project's person in charge to check — the member asked changes its amount and answers (invented copy) */
-    row('bill-check', 'Ask a member to check a supplier bill — the member asked changes its amount and answers', (r) => (recordsBill({ id: ME, role: r, teamIds: [] }, null) ? 'yes' : onTeam(r))),
-    row('expense-log', 'Log an expense or a claim', (r) => (approvesExpense(r) ? 'yes' : rules.expenseApproval === false ? 'own' : 'submit-own'),
-      expenseWaits('Accounting', { expenseApproval: rules.expenseApproval !== false }) ? 'submit' : 'yes'),   // (parity map, MO-098) on any project; theirs wait as a member's do
+    row('bill-check', 'Ask a member to check a supplier bill — the member asked changes its amount and answers', (r) => teamReach('bill-check', r, asksCheck)),   // (ro2) through its row
+    row('expense-log', 'Log an expense or a claim', (r) => {   // (parity map, MO-098) Accounting on any project; theirs wait as a member's do · (ro2) through its row
+      const t = teamReach('expense-log', r, logsExpense)
+      if (t === 'no') return 'no'
+      if (approvesExpense(me(r))) return 'yes'
+      const waits = expenseWaits(me(r), { expenseApproval: rules.expenseApproval !== false })
+      return isAccounting(r) ? (waits ? 'submit' : 'yes') : waits ? 'submit-own' : 'own'
+    }),
     row('expense-approve', 'Approve an expense or a claim', (r) => (approvesExpense(r) ? 'yes' : 'no')),
     row('pay-out', 'Pay a vendor or a claim, and reverse a payment out', (r) => (paysOut(r) ? 'yes' : 'no')),
     row('vendor-add', 'Add a vendor to the directory', () => 'yes'),
@@ -359,14 +377,14 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   /* (gaps build G, G-Q15) the floor plan follows the change rule (`mayChangeProject`, app/projects/floor-plan-actions.ts); a mark is moved or
      deleted only by whoever drew it */
   rows.push(
-    row('project-floor-plan', 'Add plans, mark them up and answer the client on a project’s floor plan', onTeam),
+    row('project-floor-plan', 'Add plans, mark them up and answer the client on a project’s floor plan', onTeam('project-floor-plan')),
   )
   /* (gaps build F2 — the books, F2-Q2 · Q4…Q9 · Q13) profit is the Owners' and Admins' (Q-20); a member sees their own commission and asks for
      another rate on a project they work on; Owners and Admins set the rules, pay, issue credit notes and push to Xero (lib/finance/*) */
   rows.push(
     row('profit-see', 'See a project’s profit and margin, a PO’s margin against the quote, and the Profit and loss and Profitability reports', (r) => (seesBooks(r) && seesCostsAs(r, costs) ? 'yes' : 'no')),   // (parity map, FB-114) the books · (pending modules S41b-1) and the cost switch
     row('commission-see', 'See commission — what is earned, paid and owed', (r) => (seesBooks(r) ? 'yes' : 'own')),
-    row('commission-ask', 'Ask for another commission rate on a project', (r) => (runsStudio(r) ? 'yes' : onTeam(r))),
+    row('commission-ask', 'Ask for another commission rate on a project', (r) => (override(me(r), 'commission-ask') === false ? 'no' : runsStudio(r) ? 'yes' : teamReach('commission-ask', r))),   // (ro2) through its row
     /* (parity map, FB-114 — a deliberate change of this row) paying commission is running the money (Accounting); setting it is the studio's */
     row('commission-run', 'Set commission rates and shares, and answer rate requests', (r) => (runsCommission(r) ? 'yes' : 'no')),
     row('commission-pay', 'Pay commission', (r) => (runsMoney(r) ? 'yes' : 'no')),
@@ -376,8 +394,8 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   /* (gaps build H) tickets and Messages follow the change rule (`mayChangeProject`, app/projects/tickets-actions.ts · messages-actions.ts); the
      categories, the messages clients get by themselves and the About page are the Owners' and Admins' */
   rows.push(
-    row('project-tickets', 'Answer, assign, flag to the Owner and resolve a client’s issue', onTeam),
-    row('project-messages', 'Write to the client in a project’s Messages', onTeam),
+    row('project-tickets', 'Answer, assign, flag to the Owner and resolve a client’s issue', onTeam('project-tickets')),
+    row('project-messages', 'Write to the client in a project’s Messages', onTeam('project-messages')),
     row('client-messages', 'Change the issue categories and the messages clients get by themselves', (r) => (runsStudio(r) ? 'yes' : 'no')),
     row('about-page', 'Change the About page clients read — the story, photos, awards and who is shown', (r) => (runsStudio(r) ? 'yes' : 'no')),
   )
@@ -386,7 +404,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   rows.push(
     row('project-workload', 'See the Workload view and Company › Reports › Projects', (r) => (runsStudio(r) ? 'yes' : r === 'Manager' ? 'team' : 'no')),   // (parity P-38) REG-1361's home
     row('project-capacity', 'Set the most projects each member can run', (r) => (runsStudio(r) ? 'yes' : 'no')),
-    row('project-compliance', 'Answer a project’s compliance checklist', onTeam),
+    row('project-compliance', 'Answer a project’s compliance checklist', onTeam('project-compliance')),
     row('studio-compliance', 'Mark the studio’s own compliance steps done, and add their certificates', (r) => (runsStudio(r) ? 'yes' : 'no')),   // (the pending pass 2026-11-03, PL item 3) a certificate follows its registration's rule
     /* (pending modules S37) Company › Profile › Listed on Qanvast — 1.0's /verify was the owner's alone; 2.0's Profile rule */
     row('qanvast-listing', 'Apply to be listed on Qanvast, or change the listing', (r) => (listingBlock(r) === null ? 'yes' : 'no')),
@@ -394,7 +412,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   /* (gaps build J, J-Q12) a project's 3D layout follows the change rule (its maker too — lib/planner/policy.ts); a personal one is its maker's,
      an Owner's or an Admin's; every member starts layouts */
   rows.push(
-    row('layout-project', 'Change, share or delete a project’s 3D layout', onTeam),
+    row('layout-project', 'Change, share or delete a project’s 3D layout', onTeam('layout-project')),
     row('layout-start', 'Start a 3D layout in the 3D Space Planner', () => 'yes'),
   )
   /* (S45B · H-UHD-2) contractors on site: marking a vendor one is a vendor change (`changesVendor`; adding one as a contractor is anyone's, as
@@ -402,8 +420,8 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
      checked is a sign-off (`checksCrew`); the Workload view's Contractors is everyone's who works on projects (`seesContractors`) */
   rows.push(
     row('crew-mark', 'Mark a vendor as a contractor — its trades, sites at once and code', (r) => (changesVendor(r) ? 'yes' : 'no')),
-    row('crew-assign', 'Put a contractor on a project, move them, mark them on site or done, take them off', (r) => (seesContractors(r) ? onTeam(r) : 'no')),
-    row('crew-check', 'Mark a contractor’s work checked', (r) => (seesContractors(r) && checksCrew(r) ? onTeam(r) : 'no')),
+    row('crew-assign', 'Put a contractor on a project, move them, mark them on site or done, take them off', (r) => (seesContractors(r) ? teamReach('crew-assign', r) : 'no')),
+    row('crew-check', 'Mark a contractor’s work checked', (r) => (seesContractors(r) && checksCrew(r) ? teamReach('crew-assign', r) : 'no')),   // (ro2) on the projects they put contractors on
     row('crew-see', 'See the contractors’ workload — who is free, who is over capacity, the work with no contractor', (r) => (seesContractors(r) ? 'yes' : 'no')),
   )
   return rows

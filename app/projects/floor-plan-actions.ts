@@ -13,7 +13,7 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { PICTURE_URL } from '@/lib/leads/file-store'
 import { logProjectEvent, type ProjectEventDetail, type ProjectEventKind } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { floorPlansFolderOf } from '@/lib/projects/floor-plan'
 import { createTask } from '@/app/leads/tasks-actions'
 import { createVariationOrder } from '@/app/projects/money-actions'
@@ -43,7 +43,7 @@ async function forProject(projectId: string): Promise<Ctx | Refusal> {
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(viewer, team, 'project-floor-plan')) return { error: projectRule(viewer, 'project-floor-plan') }   // (ro2) its row
   if (p.stage === 'completed') return { error: DONE }
   const [m] = await db.select({ name: members.name }).from(members).where(eq(members.id, viewer.id)).limit(1)
   return { p, viewer, me: { id: viewer.id, name: m?.name ?? 'Someone' } }

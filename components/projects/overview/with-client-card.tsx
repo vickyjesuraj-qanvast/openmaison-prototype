@@ -75,7 +75,7 @@ export function WithClientCard({ d, onInvite, onAsk, onPost, onOpenTab, onOpenIt
       <Row key="last-told" two icon="article" name={wc.lastTold ? `Last update to ${first}: ${lastDays === 0 ? 'today' : lastDays === 1 ? 'yesterday' : `${dayWords(lastDays!)} ago`}` : `${first} hasn’t had an update yet`}   /* (the calm UI build 2026-10-27, W-537) */
            caption={wc.lastTold ? `“${wc.lastTold.title}”` : undefined}
            href={wc.lastTold ? link(`/projects/${p.id}/updates?open=${encodeURIComponent(wc.lastTold.id)}`) : undefined}
-           actions={d.mayChange ? [{ label: 'Post an update', onPress: onPost, testId: 'with-post' }] : undefined} testId="with-last-told" />,
+           actions={(d.may?.['project-update'] ?? d.mayChange) ? [{ label: 'Post an update', onPress: onPost, testId: 'with-post' }] : undefined} testId="with-last-told" />,
     ] : []),
     /* (pending modules S23 — 1.0's project Meeting Summary card) the last meeting held with the client, its brief a press away */
     ...(wc.lastMet ? [(() => {

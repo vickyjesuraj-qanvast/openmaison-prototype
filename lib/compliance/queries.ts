@@ -88,7 +88,8 @@ export async function fetchProjectCompliance(projectId: string): Promise<Complia
   return {
     projectId: p.id, leadId: l.id, propertyType: l.propertyType, kind, kindLabel: kind ? KIND_LABEL[kind] : null, phase: phaseOfStage(p.stage),
     items: itemsFor(kind), answers: mine, tasks,
-    mayChange: mayChangeProject(viewer, team.map((t) => t.memberId)), starterTasks, certificates,
+    mayChange: mayChangeProject(viewer, team.map((t) => t.memberId), 'project-compliance'),   // (ro2) its row
+    starterTasks, certificates,
   }
 }
 

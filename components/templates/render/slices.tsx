@@ -69,7 +69,10 @@ export type ReadingLine = { id: string; name: string; description: string | null
   /** (UAT round 2026-11-01 — item 4) a sub-line: its card is the line's above it — it reads inside that card */ sub?: boolean
   /** (UAT round 2026-11-01, wave C — item 1) two grades offered: a graded line's second-grade total and unit price, where its price prints
       (absent = it reads the same in both grades) */
-  total2Minor?: number; unitPrice2Minor?: number }
+  total2Minor?: number; unitPrice2Minor?: number
+  /** (Cut 3 follow-ups 2026-11-03 — question qp4, card c34) the template's "A line that costs nothing prints" (`ItemsBlock.zeroAmount`): a card
+      reads a S$0 amount and a S$0 unit price as the paper prints them — Nothing, the word (FOC · Inclusive), or 0.00 */
+  zero?: ItemsBlock['zeroAmount'] }
 /** (item 5) The revisions the key at the top of a Revision numbers quote lists — the cards' "What changed". */
 export type ReadingRevision = { name: string; day: string; note: string | null }
 
@@ -129,6 +132,7 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
       ...(clientQtyWords(l) !== null ? { qtyWords: clientQtyWords(l)! } : {}),   // (UAT round 2026-11-01 — item 6a)
       ...(l.subOf ? { sub: true } : {}),   // (UAT round 2026-11-01 — item 4) inside its line's card
       ...second(l),   // (wave C — item 1)
+      zero: b.zeroAmount,   // (qp4) the template's zero choice, as the print reads it
     }
   }
   /* (item 5) a removed line prints where it stood, struck — so its card stands there too, struck (before, the cards left it out) */

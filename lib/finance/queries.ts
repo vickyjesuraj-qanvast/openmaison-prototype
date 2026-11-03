@@ -11,13 +11,13 @@ import { type Viewer } from '@/lib/leads/assign-policy'
 import { runsStudio, seesBooks } from '@/lib/settings/roles'
 import { seesCost } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { approvesInvoices } from '@/lib/projects/invoices-model'
-import { seesMoney } from '@/lib/projects/policy'
+import { seesCosts } from '@/lib/projects/policy'
 import { fetchStudio, fetchTrades } from '@/lib/settings/queries'
 import { completedBlock } from '@/lib/projects/handover-model'
 import { titleCaseName } from '@/lib/format'
 import { lineTotalMinor } from '@/lib/quotes/math'
 import { costsOf, type CostSummary, type QuoteLineFacts } from './costs'
-import { COST_RULES_KEY, DEFAULT_COST_RULES, approvesExpense, approvesPo, changesVendor, logsExpense, parseCostRules, paysOut, preparesPo, recordsBill, recordsPo, seesBank, seesCostFigures, seesPoMargin, type CostRules } from './rules'
+import { COST_RULES_KEY, DEFAULT_COST_RULES, approvesExpense, approvesPo, changesVendor, logsExpense, parseCostRules, paysOut, preparesPo, recordsBill, recordsPo, seesBank, seesCostFigures, seesPoMargin, sendsBigPo, type CostRules } from './rules'
 import { isPoTerms } from './rules'
 import type { BillLine, BillRecord, ExpenseRecord, PayoutRecord, PoLine, PoRecord, VendorRecord } from './model'
 import { entityOptions, type EntityOption } from './entity-scope'
@@ -202,7 +202,7 @@ export type CostViewer = {
 const viewerFlags = (v: Viewer, name: string): CostViewer => ({
   id: v.id, role: v.role, name, seesFigures: seesCostFigures(v), costs: seesCost(v), margins: seesPoMargin(v), approvesPo: approvesPo(v), pays: paysOut(v), approvesExpense: approvesExpense(v),
   changesVendor: changesVendor(v), seesBank: seesBank(v.role), runs: seesBooks(v.role),
-  approvesInvoices: approvesInvoices(v.role), answersAsks: runsStudio(v.role),
+  approvesInvoices: approvesInvoices(v), answersAsks: runsStudio(v.role),   // (ro2) the member
 })
 /** (F1-Q2, Q-20) Figures handed to a viewer who may not see them: none — the records stay (they work on them), the totals don't. */
 function maskFigures(s: CostSummary): CostSummary {
@@ -213,6 +213,7 @@ function maskFigures(s: CostSummary): CostSummary {
 export type CostProject = { id: string; number: string; name: string; leadId: string; stage: string; address: string | null; entity: string | null; quoteId: string | null
   /** (the calm UI build 2026-10-27, 5-26) the client's name — the first line of Finance's one Project cell (display only) */ client: string
   /** whether this viewer may raise a PO / record a bill / log an expense on it */ prepares: boolean; locked: string | null
+  /** (ro2) whether they may send — or submit — a PO over the limit or with an advance on it: the row "Send a purchase order over the limit…" */ bigPo?: boolean
   /** (parity map, MO-098) whether they may record a bill, an expense, a PO made elsewhere or a delivery on it — `prepares` for the team;
       Accounting records on every project without raising a PO (lib/finance/rules.ts `recordsPo`) */ records: boolean
   /** (UAT round 4, row 561) its members in the order they joined — the first is its person in charge, whom a bill's check goes to by default */
@@ -230,7 +231,7 @@ async function projectFacts(rows: { p: typeof projects.$inferSelect; l: typeof l
     const teamIds = team.filter((t) => t.leadId === l.id).map((t) => t.memberId)
     return {
       id: p.id, number: p.number, name: p.name, leadId: l.id, stage: p.stage, address: l.propertyAddress ?? l.leadAddress ?? null, entity: qs.find((q) => q.id === p.quoteId)?.entity ?? null, quoteId: p.quoteId, client: titleCaseName(l.name),
-      prepares: preparesPo(viewer, teamIds), records: recordsPo(viewer, teamIds), locked: completedBlock(p.stage, 'money'), teamIds, seesMoney: seesMoney(viewer, teamIds), team: teamIds,
+      prepares: preparesPo(viewer, teamIds), bigPo: sendsBigPo(viewer, teamIds), records: recordsPo(viewer, teamIds), locked: completedBlock(p.stage, 'money'), teamIds, seesMoney: seesCosts(viewer, teamIds) /* (ro2) a project's costs — their own row, "See a project’s costs" */, team: teamIds,
     }
   })
 }

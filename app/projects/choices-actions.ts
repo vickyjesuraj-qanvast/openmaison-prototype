@@ -16,7 +16,7 @@ import { dropLeadEvents } from '@/lib/leads/events'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { isDataImage } from '@/lib/visualizer/images'
 import { logProjectEvent, type ProjectEventDetail, type ProjectEventKind } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { endWaitForPick, endWaitSetByShare, fetchChoiceSources, keepOptionPicture, pickGstPct, putBackShareWait, restoreWaitForPick, sourcePicture, startWaitForShare } from '@/lib/projects/choices'
 import { applyPickVariation, planPickVariation, undoPickVariation } from '@/lib/projects/pick-variation'
 import { keepLineCosts, keptCostsOf } from '@/lib/quotes/kept-costs'   // (pending modules S41b-1)
@@ -53,7 +53,7 @@ async function forProject(projectId: string, o: { change?: boolean } = { change:
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (o.change !== false && !mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
+  if (o.change !== false && !mayChangeProject(viewer, team, 'project-choices')) return { error: projectRule(viewer, 'project-choices') }   // (ro2) its row
   /* (REG-1069) a completed project's choices stay as they were — every change, not only adding, sharing and picking (round 8's three): the
      tab reads only (`fetchChoices` mayChange), the bar under the tabs names Reopen */
   if (o.change !== false && p.stage === 'completed') return { error: PROJECT_DONE }

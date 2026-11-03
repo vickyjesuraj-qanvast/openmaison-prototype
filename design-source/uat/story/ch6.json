@@ -260,8 +260,8 @@
   "scene": "Decide how each line prints",
   "module": "Quotes",
   "try": "Show who supplies a line and its product link",
-  "how": "1. Click \"Column settings\" (the sliders icon above the table), switch on \"Vendor/Sub\" and \"Website Link\", click \"Done\"\n2. On \"Kitchen top and bottom cabinets\", click \"Add vendor\", type Wood in \"Search\" and pick \"Wood Craft Carpentry\"\n3. In the same line’s \"Add link\" box type \"woodcraft.sg\" and press Enter",
-  "expect": "Both columns appear; the cabinets line shows vendor Wood Craft Carpentry (from Company › Finance › Vendors) and the link woodcraft.sg. Neither ever prints for the client.",
+  "how": "1. Click \"Column settings\" (the sliders icon above the table), switch on \"Vendor/Sub\" and \"Website Link\", click \"Done\"\n2. On \"Kitchen top and bottom cabinets\", click \"Add vendor\", type Wood in \"Search\" and pick \"Woodcraft Carpentry Pte Ltd\"\n3. In the same line’s \"Add link\" box type \"woodcraft.sg\" and press Enter",
+  "expect": "Both columns appear; the cabinets line shows vendor Woodcraft Carpentry Pte Ltd (from Company › Finance › Vendors) and the link woodcraft.sg. Neither ever prints for the client.",
   "in10": "Same as 1.0",
   "as": "Dane",
   "covers": [

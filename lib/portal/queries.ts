@@ -2,7 +2,7 @@ import 'server-only'   // libSQL never reaches the browser: every client import 
 import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerLeadLinks, homeownerProfiles, leadAssignees, leads, members, portalAddresses, projects, settings } from '@/lib/db/schema'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { fetchBrand } from '@/lib/templates/queries'
 import { fetchStudio } from '@/lib/settings/queries'
@@ -120,7 +120,7 @@ export async function fetchPortalClients(): Promise<PortalClientRow[]> {
       leadId: id, projectId, client: titleCaseName(l.name), phone: l.phone,
       home: [l.propertyType, placeOf(l.propertyAddress ?? l.leadAddress)].filter(Boolean).join(' · '),
       state: accessState(stamps), stamps,
-      mayAct: worksOn(viewer, team.filter((a) => a.leadId === id).map((a) => a.memberId)),
+      mayAct: mayAccessPortal(viewer, team.filter((a) => a.leadId === id).map((a) => a.memberId)),
     }
   })
   return rows.sort((a, b) => ACCESS_ORDER[a.state] - ACCESS_ORDER[b.state] || (b.stamps?.lastOpenedAt ?? b.stamps?.invitedAt ?? 0) - (a.stamps?.lastOpenedAt ?? a.stamps?.invitedAt ?? 0) || a.client.localeCompare(b.client))

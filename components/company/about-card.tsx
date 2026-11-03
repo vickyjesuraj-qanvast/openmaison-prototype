@@ -88,7 +88,9 @@ export function AboutCard({ data, canRun }: { data: AboutSetup; canRun: boolean 
         <h2 id="profile-about" className={card.cardTitle}>About the studio, for clients</h2>
         <p className={card.cardHelp}>What clients read on their portal’s About page, beside your <HelpLink href="/company/members">members</HelpLink>. It is switched on under <HelpLink href="/company/portal">Client portal</HelpLink>.</p>
       </div>
-      <TextField label="The year the studio began" value={year} onChange={(v) => setYear(v.slice(0, 4))} numeric="digits" maxLength={4} className={styles.year} disabled={!canRun} error={tried ? yearError ?? undefined : undefined} helper="Shown as “Est. 2012”" />
+      {/* (REG-4967, his answer on sx8 — the Cut 3 follow-ups 2026-11-03) the helper shows the year as typed — "Shown as “Est. 2014”" — once it is
+          a whole year; an empty or half-typed box keeps the example (it read like a wrong year under a typed one) */}
+      <TextField label="The year the studio began" value={year} onChange={(v) => setYear(v.slice(0, 4))} numeric="digits" maxLength={4} className={styles.year} disabled={!canRun} error={tried ? yearError ?? undefined : undefined} helper={`Shown as “Est. ${/^\d{4}$/.test(year.trim()) ? year.trim() : '2012'}”`} />
       <RichEditor label="Your story" placeholder="How the studio began, how you work, what you care about…" value={story} onChange={setStory} minHeight={200} framed />
       <p className={styles.label}>Awards and recognition</p>
       <div className={styles.awards} data-testid="about-awards-edit">

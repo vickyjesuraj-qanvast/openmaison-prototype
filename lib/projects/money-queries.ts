@@ -20,7 +20,7 @@ import { portalPath } from '@/lib/portal/model'
 import type { IssuingEntity, StudioDetails } from '@/lib/templates/model'
 import { titleCaseName } from '@/lib/format'
 import { parseProjectSplit, type ProjectNumbering } from './model'
-import { CHANGE_RULE, seesMoney } from './policy'
+import { CHANGE_RULE, mayChangeProject, seesMoney } from './policy'
 import { isAccounting } from '@/lib/settings/roles'
 import { isWithClient, moneyOf, type InvoiceRecord, type MoneyInput, type MoneyMilestone, type MoneyStage, type MoneySummary, type MoneyVariation } from './money'
 import { moneyPaymentsOf } from './payments-records'   // (Projects round 6) the payments that count, and the proofs waiting
@@ -248,6 +248,7 @@ export type ProjectMoneyData = {
   rules: InvoiceRules
   viewer: {
     id: string; role: string; name: string; prepares: boolean; sendsAtOnce: boolean; approves: boolean; voids: boolean; marksApproved: boolean
+    /** (ro2) Start a variation order — its own row (the team's, never Accounting's unless an Owner ticks it) */ startsVo?: boolean
     /** (REG-1069, REG-1022) The project is completed: its agreed money reads only (the server's words) — payments stay open. */
     locked: string | null
   }
@@ -321,7 +322,7 @@ async function fetchProjectMoneyNow(projectId: string): Promise<ProjectMoneyData
     client: { name: client, firstName: client.split(' ')[0] ?? client, phone: l.phone },
     money: input ? moneyOf(input, now) : null,
     rules,
-    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', prepares: sees && preparesInvoices(viewer, teamIds), sendsAtOnce: sendsAtOnce(viewer.role, rules), approves: approvesInvoices(viewer.role), voids: voidsInvoices(viewer), marksApproved: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money') },
+    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', prepares: sees && preparesInvoices(viewer, teamIds), sendsAtOnce: sendsAtOnce(viewer, rules), approves: approvesInvoices(viewer), startsVo: sees && mayChangeProject(viewer, teamIds, 'project-vo'), voids: voidsInvoices(viewer), marksApproved: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money') },   // (ro2) each through its row
     people,
     portalUrl: portalPath(slug),
     portalAccess: access.length > 0,

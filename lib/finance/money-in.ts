@@ -12,7 +12,7 @@ import { moneyInputOf } from '@/lib/projects/money-queries'
 import { fetchPaymentRules, paymentViewsOf } from '@/lib/projects/payments'
 import { kindWords } from '@/lib/projects/invoices-kinds'
 import { preparesInvoices } from '@/lib/projects/invoices-model'
-import { confirmersOf, confirmsPayments, type PaymentStatus, type TeamMember } from '@/lib/projects/payments-model'
+import { confirmersOf, confirmsPayments, recordsPayments, type PaymentStatus, type TeamMember } from '@/lib/projects/payments-model'
 import { entityOptions, type EntityOption } from './entity-scope'
 
 /*
@@ -30,7 +30,7 @@ export type MoneyInProject = { id: string; number: string; name: string; client:
       `confirms`: Confirm a client's payment (`confirmsPayments`: whoever Settings › Projects › Payments names, Owners, Admins and Accounting).
       A row's verb shows only to whoever may do it; anyone else sees Open. The server refuses the same people (SEND_RULE · RECORD_RULE ·
       CONFIRM_RULE). */
-  may: { sends: boolean; confirms: boolean } }
+  may: { sends: boolean; confirms: boolean; /** (ro3) Remind — the server's own rule for it, "Record a client’s payment" (`recordsPayments`); unset = `sends` */ reminds?: boolean } }
 /** An invoice's word in the register: its Money state, or *Sent back* (a Draft an approver returned). A stage's plain Draft — its milestone not
     reached — is not listed: it joins once it is ready (it waits on its project's Money until then). */
 export type MoneyInStatus = 'ready' | 'awaiting' | 'sent_back' | 'sent' | 'overdue' | 'part_paid' | 'to_confirm' | 'paid' | 'credited' | 'void'
@@ -87,7 +87,7 @@ export async function fetchMoneyIn(): Promise<MoneyInData> {
   const mayOn = (leadId: string) => {
     const ids = team.filter((t) => t.leadId === leadId).map((t) => t.memberId)
     const confirmers = rules ? confirmersOf(rules, everyone.filter((m) => ids.includes(m.id)), everyone) : []
-    return { sends: preparesInvoices(viewer, ids), confirms: confirmsPayments(viewer, confirmers) }
+    return { sends: preparesInvoices(viewer, ids), confirms: confirmsPayments(viewer, confirmers, ids), reminds: recordsPayments(viewer, ids) }   // (ro2 · ro3) each through its row
   }
   const credits = mine.length ? await db.select().from(creditNotes).where(inArray(creditNotes.projectId, mine.map((r) => r.p.id))).orderBy(asc(creditNotes.issuedAt)) : []
   const out: MoneyInData = { projects: [], invoices: [], payments: [], variations: [], credits: [], entities: entityOptions(brand.details.entities), viewer: { id: viewer.id, runs }, now }

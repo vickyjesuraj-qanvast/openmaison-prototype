@@ -4,7 +4,8 @@
  * Visualizer's personal designs). Changing it: its maker, an Owner or an Admin always; for a project's layout also the project's team and
  * their Managers (`worksOn`). A completed project's layouts are read-only (the Schedule's rule) — Duplicate makes a personal copy.
  */
-import { worksOn } from '@/lib/projects/policy'
+import { onProject, worksOn } from '@/lib/projects/policy'
+import { tickRefusal } from '@/lib/settings/role-resolve'   // (ro2)
 import type { Viewer } from '@/lib/leads/assign-policy'
 
 type Who = Pick<Viewer, 'id' | 'role' | 'teamIds'>
@@ -21,6 +22,12 @@ export const LAYOUTS_DELETE_RULE = 'Only whoever made a layout, its project’s 
 /** Why this viewer may not change the layout, or null. `project` — the layout's project (its team and stage), when it has one. */
 export function layoutChangeBlock(v: Who, l: { createdBy: string | null; makerName?: string | null }, project: { teamIds: readonly string[]; stage: string; /** (pending modules S07) a lead's, not yet a project's */ lead?: boolean } | null): string | null {
   if (project?.stage === 'completed') return COMPLETED_RULE
+  /* (ro2) a project's layout — the row "Change, share or delete a project’s 3D layout": its maker, Owners, Admins and the team, through the
+     row's tick (a lead's layout before it is won keeps the lead's rule below) */
+  if (project && !project.lead) {
+    const ok = onProject(v, 'layout-project', project.teamIds, runs(v) || (!!v.id && v.id === l.createdBy) || worksOn(v, project.teamIds))
+    return ok ? null : tickRefusal(v, 'layout-project') ?? projectRule(l.makerName)
+  }
   if (runs(v) || (!!v.id && v.id === l.createdBy)) return null
   if (project) return worksOn(v, project.teamIds) ? null : project.lead ? leadRule(l.makerName) : projectRule(l.makerName)
   return personalRule(l.makerName)

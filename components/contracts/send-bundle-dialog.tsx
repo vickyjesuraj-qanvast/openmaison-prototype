@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { Button, Checkbox } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
-import { MessageField, RecipientFields } from './editor/dialogs'
+import { MessageField, RecipientFields, SendNotes } from './editor/dialogs'
+import { numberChangeOf } from '@/lib/contracts/recipient'   // (Cut 3 follow-ups 2026-11-03 — question px1, card c33)
 import { useCopy } from '@/components/om/use-copy'
 import { digitsOnly, isSgPhone } from '@/lib/format'
 import { newId } from '@/lib/uid'
@@ -26,11 +27,14 @@ import own from './send-bundle-dialog.module.css'
  * signature". The Send for digital signature dialog (REG-534) with a checklist on top: tick two or more, the client's name and
  * number, the WhatsApp draft, the link. The bundle's id is made when the dialog opens so the link is known on the press.
  */
-export function SendBundleDialog({ open, onClose, contracts, defaults, draft, onSend, onShare, quoteBlock, first = null, loadStandard }: {
+export function SendBundleDialog({ open, onClose, contracts, defaults, draft, onSend, onShare, quoteBlock, first = null, loadStandard, leadPhone = null }: {
   open: boolean; onClose: () => void
   /** The lead's documents that can still be signed (not Signed, not deleted). */
   contracts: Contract[]
   defaults: { name: string; phone: string }
+  /** (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question px1, card c33) the lead's number now: when the first document's recipient
+      isn't it any more, "Before it goes" says so with "Use {new}", as Send for signature does — sending then keeps it on every document */
+  leadPhone?: string | null
   draft: (name: string, titles: string[], link: string) => string
   onSend: (o: { bundleId: string; contractIds: string[]; templateIds: string[]; name: string; phone: string; message: string; link: string }) => void | Promise<void>
   /** (REG-633, parity Q-07 · E-118) Copy link shares the bundle: it is recorded (Sent to Client) without WhatsApp, so the copied link opens. */
@@ -77,6 +81,8 @@ export function SendBundleDialog({ open, onClose, contracts, defaults, draft, on
   const toggle = (id: string, on: boolean) => setPicked((s) => (on ? (s.includes(id) ? s : [...s, id]) : s.filter((x) => x !== id)))
   const toggleStd = (id: string, on: boolean) => setPickedStd((s) => (on ? (s.includes(id) ? s : [...s, id]) : s.filter((x) => x !== id)))
   const ready = nameOk && enough && phoneOk
+  /* (px1) read from the first document's recipient — the number the phone box opens with */
+  const numberChange = numberChangeOf({ recipientPhone: contracts[0]?.recipientPhone, leadPhone, name: defaults.name })
   return (
     <Dialog open={open} onClose={onClose} title="Send together for signature" size="modal" width={600}
             /* (the restore 2026-10-31, R-214) how the client confirms — the code's line (S42 B-03) — in the head again at every width */
@@ -109,6 +115,8 @@ export function SendBundleDialog({ open, onClose, contracts, defaults, draft, on
             </label>
           ))}
         </div>
+        {/* (px1) the Send dialog's own "Before it goes" — the lead's number changed since the documents were made */}
+        <SendNotes numberChange={numberChange} phone={phone} onUse={setPhone} who="documents" />
         {/* (UX audit C12) the Send dialog's own recipient and message pieces */}
         <RecipientFields name={name} phone={phone} onName={setName} onPhone={setPhone} nameError={touched && !nameOk ? MSG.required : undefined} phoneError={err} />
         <MessageField value={message} onChange={(v) => setText(v)} onReset={() => setText(null)} canReset={text !== null && text !== auto} names={[name]} fold />   {/* (C4 — A-15) three lines and Show all on a phone: the tools row stays in view under the documents */}

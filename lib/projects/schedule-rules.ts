@@ -11,7 +11,8 @@
  *   project task's due day, the team hears of it. 2.0 rang at a fixed three days; three stays the default.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { onProject, worksOn } from '@/lib/projects/policy'   // (ro2)
 
 export const SCHEDULE_RULES_KEY = 'project_schedule_rules'
 export type ScheduleRules = { completionApproval: boolean; shareApproval: boolean; alertDays: number }
@@ -31,11 +32,16 @@ export function parseScheduleRules(v: unknown): ScheduleRules {
 /** Who answers the schedule's asks — more time, a Done waiting, a share waiting: Owners and Admins. */
 export const answersSchedule = (who: Member) => allows(who, 'project-schedule-answer', runsStudio(roleOf(who)))   // (p1-b1) through the resolver — Done at once, Share at once and Ask for more time follow it
 /** A Done goes through at once — for an Owner or an Admin, or while the studio asks no approval. */
-export const doneAtOnce = (role: Member, rules: Pick<ScheduleRules, 'completionApproval'>) => !rules.completionApproval || answersSchedule(role)
+export const doneAtOnce = (role: Member, rules: Pick<ScheduleRules, 'completionApproval'>) => !rules.completionApproval || answersSchedule(role) || override(role, 'project-milestone-done') === true   // (ro2) a tick on "Mark a milestone done" lifts its approval
 /** A share reaches the client at once — for an Owner or an Admin, or while the studio asks no approval. */
-export const sharesAtOnce = (role: Member, rules: Pick<ScheduleRules, 'shareApproval'>) => !rules.shareApproval || answersSchedule(role)
+export const sharesAtOnce = (role: Member, rules: Pick<ScheduleRules, 'shareApproval'>) => !rules.shareApproval || answersSchedule(role) || override(role, 'project-schedule-share') === true   // (ro2) a tick on "Share schedule changes with the client" lifts its approval
 /** (5) Who asks for more time instead of moving the date: a Designer or a Manager on a milestone that is under way, blocked or late. */
 export const asksForTime = (role: Member) => !answersSchedule(role)
+/** (ro2) Whether this member may ask for more time on this project's milestones — whoever must ask (`asksForTime`), on the projects they work on —
+    read through the row "Ask for more time on a milestone". Unticked, they can't ask (and a late milestone's end still waits for an Owner or an
+    Admin — a tick never lets anyone move it instead). */
+export const mayAskForTime = (viewer: { id: string; role: string; teamIds: string[] }, teamIds: readonly string[]) =>
+  onProject(viewer, 'project-milestone-more', teamIds, asksForTime(viewer) && worksOn(viewer, teamIds))
 
 /**
  * (simplify Q-18, the owner's pick 2026-10-09) The extension rule restrains for real: a Designer's or a Manager's move of a running milestone's
@@ -43,7 +49,7 @@ export const asksForTime = (role: Member) => !answersSchedule(role)
  * ask is answered by them). An earlier end, a milestone not under way, and every move by an Owner or an Admin are unchanged.
  * `running` = in progress, blocked or late (the panel's own word for when *Ask for more time* is offered).
  */
-export const asksPastEnd = (role: string | null | undefined, m: { status: string; end: number }, today: number, newEnd: number): boolean =>
+export const asksPastEnd = (role: Member, m: { status: string; end: number }, today: number, newEnd: number): boolean =>   // (ro2) the member, or a bare role
   asksForTime(role) && newEnd > m.end && (m.status === 'in_progress' || m.status === 'blocked' || (m.status !== 'done' && m.end < today))
 export const MORE_TIME_RULE = 'Its end moves later only with an Owner’s or an Admin’s yes — ask for more time instead'
 

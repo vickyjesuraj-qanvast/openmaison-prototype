@@ -16,7 +16,7 @@ import { isBlankHtml } from '@/lib/quotes/text'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { fetchUpdateReview, fetchUpdateReviewStored, fetchUpdateReviewers, mediaOf, siteUpdatesFolder } from '@/lib/projects/updates'
 import { titleCaseName } from '@/lib/format'
 import { tellUpdate } from '@/lib/portal/client-tells'   // (gaps build H)
@@ -44,7 +44,7 @@ async function forProject(projectId: string, o: { change?: boolean } = { change:
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (o.change && !mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
+  if (o.change && !mayChangeProject(viewer, team, 'project-update')) return { error: projectRule(viewer, 'project-update') }   // (ro2) its row
   return { p, viewer, team }
 }
 async function forUpdate(updateId: string, o: { change?: boolean; review?: boolean } = { change: true }): Promise<(Ctx & { u: ProjectUpdate }) | Refusal> {

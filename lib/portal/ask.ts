@@ -8,7 +8,7 @@ import { logLeadEvent } from '@/lib/leads/events'
 import { ensureHomeownerLink } from '@/lib/leads/portal'
 import { askAgainBlock } from '@/lib/leads/question-model'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
-import { worksOn } from '@/lib/projects/policy'
+import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tick
 import { tellClient } from './client-messages-send'
 import { PORTAL_ACCESS_RULE, firstName, portalPath } from './model'
 import { currentPortalSlug, fetchPortalLook, fetchPortalSettings } from './queries'
@@ -58,7 +58,7 @@ export async function askTargetOf(leadId: string): Promise<AskTarget | null> {
   const digits = phoneDigits(l.phone)
   const mobile = isSgMobile(digits)
   const invited = !!link?.invitedAt && !link.withdrawnAt
-  const state: AskState = link?.withdrawnAt ? 'withdrawn' : invited ? 'invited' : !mobile ? 'no-mobile' : worksOn(viewer, team.map((t) => t.id)) ? 'invite' : 'no-access'
+  const state: AskState = link?.withdrawnAt ? 'withdrawn' : invited ? 'invited' : !mobile ? 'no-mobile' : mayAccessPortal(viewer, team.map((t) => t.id)) ? 'invite' : 'no-access'
   const client = titleCaseName(l.name)
   return {
     leadId, client, first: firstName(client), phone: mobile ? digits : null,

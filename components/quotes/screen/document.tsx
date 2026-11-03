@@ -5,7 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { money2 } from '@/lib/quotes/math'
 import type { ReadingLine, ReadingSection, readingSections } from '@/components/templates/render/slices'
-import { ReadingCards } from '@/components/quotes/confirm/reading-cards'
+import { ReadingCards, lineFigure, priceLineShown } from '@/components/quotes/confirm/reading-cards'
 import styles from './document.module.css'
 
 export type Reading = NonNullable<ReturnType<typeof readingSections>>
@@ -23,15 +23,16 @@ export function QuoteDocument({ reading, totalMinor, lineCount, onAsPrinted, tot
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   /* (wave C — item 1, the drawing's phone note) a graded line and section read both grades: "E1 S$6,840.00 · E0 S$7,560.00" */
   const g = reading?.grades ?? null
-  const both = (a: number, b: number | undefined) => (g && typeof b === 'number' ? `${g.names[0]} ${money2(a)} · ${g.names[1]} ${money2(b)}` : money2(a))
-  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : both(l.totalMinor, l.total2Minor))
+  const both = (a: number, b: number | undefined, fig: (minor: number) => string = money2) => (g && typeof b === 'number' ? `${g.names[0]} ${fig(a)} · ${g.names[1]} ${fig(b)}` : fig(a))
+  /* (Cut 3 follow-ups 2026-11-03 — question qp4, card c34) a S$0 line as the client's cards read it: the template's zero words, no "× S$0.00" */
+  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? '—' : both(l.totalMinor, l.total2Minor, (m) => lineFigure(m, l.zero)))
   const amounts = reading?.amounts ?? 'lines'
   const card = (l: ReadingLine) => (
     <li key={l.id} className={styles.card} data-testid="reading-card">
       <span className={styles.text}>
         <span className={styles.name}>{l.name}</span>
         {l.description ? <span className={styles.desc}>{l.description}</span> : null}
-        {amounts === 'lines' && !l.word && !l.noPrice ? <span className={styles.sub}>{`${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
+        {amounts === 'lines' && !l.word && !l.noPrice && priceLineShown(l) ? <span className={styles.sub}>{`${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
       </span>
       {amounts === 'lines' ? <span className={styles.amount} data-grades={g && typeof l.total2Minor === 'number' && !l.word && !l.noPrice ? '' : undefined}>{lineAmount(l)}</span> : null}
     </li>

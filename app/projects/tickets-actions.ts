@@ -10,7 +10,7 @@ import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent, type ProjectEventKind } from '@/lib/projects/events'
-import { CHANGE_RULE, mayChangeProject, mayTakeTicket } from '@/lib/projects/policy'
+import { mayChangeProject, mayTakeTicket, projectRule } from '@/lib/projects/policy'
 import { keepThreadPhotos } from '@/lib/projects/thread-photos'
 import { fetchTicketCategories, fetchTicketThread, issueTicketNumber } from '@/lib/projects/tickets'
 import { tellClient } from '@/lib/portal/client-messages-send'
@@ -50,7 +50,7 @@ async function forProject(projectId: string): Promise<Ctx | Refusal> {
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, row.p.leadId))) return { error: PROJECT_GONE }
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.p.leadId))).map((r) => r.id)
-  if (!mayChangeProject(viewer, team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(viewer, team, 'project-tickets')) return { error: projectRule(viewer, 'project-tickets') }   // (ro2) its row
   const [m] = await db.select({ name: members.name }).from(members).where(eq(members.id, viewer.id)).limit(1)
   return { p: row.p, viewer, me: { id: viewer.id, name: m?.name ?? 'Someone' }, team, client: row.client }
 }

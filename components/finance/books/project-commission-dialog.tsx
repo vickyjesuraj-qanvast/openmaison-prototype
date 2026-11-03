@@ -156,7 +156,7 @@ export function ProjectCommissionDialog({ projectId }: { projectId?: string }) {
 
   const p = data?.project
   const openAsk = data?.ask?.status === 'open' ? data.ask : null
-  const canAsk = !!data && !runs && data.viewer.onTeam && !openAsk
+  const canAsk = !!data && !runs && (data.viewer.asks ?? data.viewer.onTeam) && !openAsk   // (ro2) the row's tick, as the server reads it
   const footer = runs ? (
     <><Button variant="secondary" appearance="outlined" onPress={close} isDisabled={busy}>Cancel</Button>
       <Button onPress={() => { void save() }} isDisabled={busy || !data} data-testid="project-commission-save">{busy ? 'Saving…' : 'Save'}</Button></>

@@ -48,6 +48,7 @@ import { dataUrlBytes, isDataImage, liftPictures, parseAssets, renderAddress } f
 import { statSync } from 'node:fs'
 import { CLIENT_STARTER_FOLDER, missingStarters } from '../lib/leads/file-model'   // (gaps build E, R82) · (UAT round 2026-11-02, row 639, R197)
 import { pastRecordChecks, repairPastRecord } from './repair-r198-past-record'   // (the pending calls build 2026-11-03 — card c21, R198)
+import { oneWoodcraftChecks, repairOneWoodcraft } from './repair-r199-one-woodcraft'   // (Cut 3 follow-ups 2026-11-03 — question qe5, R199)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -374,7 +375,11 @@ async function main() {
   const haveQuote = new Set(existingQuotes.map((q) => q.lead_id))
   const haveContract = new Set(rows<{ lead_id: string }>(await client.execute(
     'SELECT lead_id FROM contracts WHERE deleted_at IS NULL')).map((c) => c.lead_id))
-  const needQuote = live.filter((l) => (l.stage === 'Quote Sent' || l.stage === 'Won') && !haveQuote.has(l.id))
+  /* (the Cut 3 follow-ups 2026-11-03) a lead won on an uploaded quote (the Won step's upload — R198's past record) has its signed copy as an
+     uploaded contract and no system quote: never give it one, or a second db:repair would add a Signed quote and a contract it never had */
+  const wonOnUpload = new Set(rows<{ lead_id: string }>(await client.execute(
+    "SELECT lead_id FROM contracts WHERE deleted_at IS NULL AND source = 'uploaded'")).map((c) => c.lead_id))
+  const needQuote = live.filter((l) => (l.stage === 'Quote Sent' || l.stage === 'Won') && !haveQuote.has(l.id) && !(l.stage === 'Won' && wonOnUpload.has(l.id)))
     .sort((a, b) => a.created_at - b.created_at)
   let seq = 10_001 + existingQuotes.length
   const quoteTitleFor = new Map<string, string>()
@@ -3993,15 +3998,16 @@ async function main() {
      The studio's money out, told across the demo projects, each record with its trail (REG-343): every PO with its lines (from the signed quote
      where it had one), its Activity lines, its approvals, its vendor's answer and its payments; bills with their files; expenses and claims with
      their answers; the bell rows that wait.
-     - Vendors: eight sub-contractors and suppliers (bank and PayNow on the ones the studio has paid), the studio's office landlord, and a
-       duplicate Michelle added on site — "Wood Craft Carpentry" — to merge.
+     - Vendors: eight sub-contractors and suppliers (bank and PayNow on the ones the studio has paid) and the studio's office landlord. (Cut 3
+       follow-ups 2026-11-03 — question qe5: the duplicate "Wood Craft Carpentry" Michelle had added on site is no longer seeded; R199 takes it
+       out of a database that has it.)
      - Shalini Menon (completed): ColourPro's painting PO-2026-001 and Woodcraft's carpentry PO-2026-002 (Sarah's, Dane approved it), both
        accepted on their links, billed and paid in full before the handover — closed; the post-renovation cleaning, an expense the studio paid.
      - Ryan D'Souza (in progress): Woodcraft's PO-2026-003 (over the limit with a 30% advance — Michelle submitted, Dane approved and sent it; the
        vendor accepted on the link; the advance paid 14 Aug; WC-2391, their progress bill read from its PDF, due 9 Oct); Floor Xpert's PO-2026-004
        (Hui Min approved it, the vendor said yes on the phone, its bill paid by PayNow — closed); Bright Spark's PO-2026-007 (under the limit,
        Michelle sent it; the vendor asked for changes on the link: 67 points, not 61); Michelle's floor protection boards (a claim, approved, not
-       yet paid back) and the touch-up materials bought from the duplicate vendor.
+       yet paid back) and the touch-up materials bought from Woodcraft.
      - Benjamin Han (in progress): AquaFlow's PO-2026-005 (accepted; AF-7781 read from its PDF, overdue since 30 Sep); Stone & Tile's PO-2026-008
        (Germaine's, over the limit — waiting for Dane or Hui Min); Germaine's Grab rides to site, a claim waiting for approval.
      - Aisha Rahman (on hold since 2 Oct): ClearView's PO-2026-006, sent 22 Sep, cancelled when the works paused.
@@ -4042,8 +4048,6 @@ async function main() {
         { key: 'colourpro', name: 'ColourPro Painting Services', trade: 'Painting', contact: 'Ahmad Rizal', phone: '90213344', email: null, uen: '201812345D', gst: true, bank: ['Maybank', 'ColourPro Painting Services', '04-123456-7'], payNow: '201812345D', by: 'sarah', at: at(2026, 8, 8, 16) },
         { key: 'limbros', name: 'Lim Brothers Haulage', trade: 'Logistics', contact: 'Lim Kok Wah', phone: '88812345', email: null, uen: null, gst: false, bank: null, payNow: null, by: 'germaine', at: at(2026, 10, 6, 10) },
         { key: 'kallang', name: 'Kallang Co-Work Pte Ltd', trade: 'Office', contact: 'Front desk', phone: '62220199', email: 'billing@kallangcowork.example.sg', uen: '201511122N', gst: true, bank: ['DBS', 'Kallang Co-Work Pte Ltd', '003-998877-1'], payNow: '201511122N', by: 'huimin', at: at(2026, 7, 1, 9) },
-        /* the duplicate Michelle added on site — its own row, no bank: Finance › Vendors merges it into Woodcraft */
-        { key: 'woodcraft-dup', name: 'Wood Craft Carpentry', trade: 'Carpentry', contact: 'Ah Seng', phone: '91234401', email: null, uen: null, gst: false, bank: null, payNow: null, by: 'michelle', at: at(2026, 9, 29, 17) },
       ]
       const vid = (key: string) => sid('r83', `vendor:${key}`)
       for (const v of VENDORS) {
@@ -4228,7 +4232,7 @@ async function main() {
       const EXPENSES: E[] = [
         { key: 'sha-clean', project: 'P-2025-001', by: 'sarah', at: at(2026, 9, 24, 17), spent: at(2026, 9, 24), category: 'Labour', what: 'Post-renovation cleaning', amount: 28000, gst: true, claim: null, status: 'approved', reviewed: { by: 'dane', at: at(2026, 9, 24, 18) } },
         { key: 'ryan-boards', project: 'P-2026-001', by: 'michelle', at: at(2026, 8, 21, 18), spent: at(2026, 8, 21), category: 'Site supplies', what: 'Floor protection boards for the hacking', amount: 8640, gst: true, claim: 'michelle', status: 'approved', reviewed: { by: 'dane', at: at(2026, 8, 22, 9) } },
-        { key: 'ryan-touchup', project: 'P-2026-001', by: 'michelle', at: at(2026, 9, 29, 17, 30), spent: at(2026, 9, 29), category: 'Materials', what: 'Carpentry touch-up materials', amount: 4580, gst: false, claim: null, status: 'approved', reviewed: { by: 'dane', at: at(2026, 9, 30, 9) }, vendor: 'woodcraft-dup' },
+        { key: 'ryan-touchup', project: 'P-2026-001', by: 'michelle', at: at(2026, 9, 29, 17, 30), spent: at(2026, 9, 29), category: 'Materials', what: 'Carpentry touch-up materials', amount: 4580, gst: false, claim: null, status: 'approved', reviewed: { by: 'dane', at: at(2026, 9, 30, 9) }, vendor: 'woodcraft' },   // (qe5) Woodcraft's — the duplicate it was bought from is gone (R199)
         { key: 'ben-grab', project: 'P-2026-002', by: 'germaine', at: at(2026, 10, 4, 19), spent: at(2026, 10, 4), category: 'Transport', what: 'Grab to site — tile selection with Benjamin', amount: 3850, gst: true, claim: 'germaine', status: 'pending' },
         { key: 'studio-software', project: null, by: 'dane', at: at(2026, 9, 5, 9), spent: at(2026, 9, 5), category: 'Software', what: 'Design software subscription — September', amount: 10900, gst: true, claim: null, status: 'approved', reviewed: { by: 'dane', at: at(2026, 9, 5, 9) } },
         { key: 'studio-courier', project: null, by: 'sarah', at: at(2026, 9, 17, 16), spent: at(2026, 9, 17), category: 'Transport', what: 'Courier for sample tiles to the studio', amount: 2400, gst: false, claim: 'sarah', status: 'approved', reviewed: { by: 'dane', at: at(2026, 9, 18, 10) }, paidBack: { by: 'huimin', at: at(2026, 9, 30, 11), method: 'paynow', ref: 'PayNow to Sarah' } },
@@ -6819,7 +6823,7 @@ async function main() {
      Six of Finance › Vendors' trades people are marked as working on site (their trades from the studio's own list, the sites they run at
      once, the studio's code): Woodcraft (Carpentry, one site), Stone & Tile (Hacking · Masonry · Tiling, two), Bright Spark (Electrical, two),
      AquaFlow (Plumbing, two), ColourPro (Painting, one), Floor Xpert (Flooring, one) and ClearView (Fittings, two). The suppliers (Hafary, Soon
-     Bee Huat, the haulage and the co-work) stay suppliers, and Wood Craft Carpentry stays the merge demo's duplicate.
+     Bee Huat, the haulage and the co-work) stay suppliers. (The duplicate Wood Craft Carpentry this once left out is gone — R199.)
      Their places on the projects follow each project's own schedule and its records: Shalini's finished job has its five crews done (Dane's
      Leader check on each); Ryan's — hacking and masonry done and checked, Bright Spark's electrical done (the stage waits on the plumber's
      pressure test — AquaFlow still on it, running late), Woodcraft on site on the carpentry (running late), and **no painter on Painting**, which
@@ -7378,6 +7382,10 @@ async function main() {
   /* ── R198 · A past record the AI brief can read (the pending calls build 2026-11-03 — card c21, REG-4899) — scripts/repair-r198-past-record.ts ── */
   console.log('\nR198 a past record the AI brief can read')
   await repairPastRecord({ client, sid, note })
+
+  /* ── R199 · One Woodcraft in the vendors (Cut 3 follow-ups 2026-11-03 — question qe5) — scripts/repair-r199-one-woodcraft.ts ── */
+  console.log('\nR199 one Woodcraft in the vendors')
+  await repairOneWoodcraft({ client, note })
 
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
@@ -8100,6 +8108,8 @@ async function main() {
     ['registration certificate that is not a PDF or a picture, on no registration, or two live for one (PL item 3)', `SELECT id FROM studio_registration_files WHERE removed_at IS NULL AND ((data NOT LIKE 'data:application/pdf;base64,%' AND data NOT LIKE 'data:image/%') OR registration NOT IN ('HDB_DRC','CASETRUST_RENOVATION','BIZSAFE_ENTERPRISE','BCA_CONTRACTORS','ACRA_BIZFILE')) UNION ALL SELECT registration FROM studio_registration_files WHERE removed_at IS NULL GROUP BY registration HAVING count(*) > 1`],
     /* (the pending calls build 2026-11-03 — card c21, R198) the past record's own trail */
     ...pastRecordChecks(sid),
+    /* (Cut 3 follow-ups 2026-11-03 — question qe5, R199) one Woodcraft, and nothing pointing at a vendor that isn't there */
+    ...oneWoodcraftChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

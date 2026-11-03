@@ -68,6 +68,32 @@ export function seatBlock(limit: number | null, takers: number, takesSeat: boole
   if (limit == null || !takesSeat || takers < limit) return null
   return seatsFullLine(limit, first)
 }
+/**
+ * (REG-4965, his answer on sx6 — the Cut 3 follow-ups 2026-11-03, "As recommended") Two more ways a member comes to take a seat, refused past
+ * the plan's seats in Add member's words: **Reactivate** (a deactivated member whose role takes one — and Invite again, which REG-4875 already
+ * refused) and **a role change** from one that takes none (Accounting, Marketing) into one that does. A move between two roles that both take
+ * a seat, or into Accounting / Marketing, changes no seat and is never refused for it. `fromTakes` / `toTakes` are the roles' rule
+ * (lib/settings/roles.ts `opensWorkspace`), passed in as `seatBlock`'s is.
+ */
+export const takesNewSeat = (fromTakes: boolean, toTakes: boolean): boolean => !fromTakes && toTakes
+/** (REG-4965) An Undo is not a Reactivate: the snackbar's Undo after Deactivate (or Cancel invitation) puts back what was let go a moment ago,
+    so it is never refused for seats — a studio already past its seats (REG-4875 removes nobody) gets back the member it just let go, as it
+    had them. It counts as an Undo within this window from the deactivation (the snackbar's life, a pointer holding its clock included); a
+    Reactivate pressed on the Deactivated list, or an Undo past the window, asks the seats. 1.0 never refused either. */
+export const UNDO_SEAT_WINDOW_MS = 10 * 60 * 1000
+export const undoesDeactivation = (restore: unknown, deactivatedAt: Date | number | null | undefined, now: number): boolean => {
+  const at = deactivatedAt instanceof Date ? deactivatedAt.getTime() : typeof deactivatedAt === 'number' ? deactivatedAt : null
+  return !!restore && typeof restore === 'object' && at !== null && now - at >= 0 && now - at < UNDO_SEAT_WINDOW_MS
+}
+/**
+ * (REG-4965) What a seat refusal says after its line, wherever the viewer reads it — Add member's dialog, Hangouts' Invite someone new, a
+ * resting Reactivate, a refused role change: who changes the seats (an Admin reads the Owner's name), the price of one more on Pro — Studio
+ * (where the Owner changes them here, with Change seats), else that Plans changes them. Add member's own words since REG-4875, now one rule.
+ */
+export const seatTail = (s: { who: string | null; here: boolean }): string =>
+  s.who ? `${s.who} changes the plan’s seats.` : s.here ? 'A seat more is S$35 a month.' : 'Seats are changed in Plans.'
+/** (REG-4965) A member's first name, as the seat line names them ("add a seat for Nadia first"). */
+export const firstNameOf = (name: string, fallback = 'them'): string => name.trim().split(/\s+/)[0] || fallback
 
 /** (pending modules S01 — his "build all of them" 2026-10-11; 1.0's Settings › Your Profile) Why `actor` may not change `target`'s name, email,
     phone and photo, else null: everyone changes their own (Your profile); Owners and Admins change anyone's on Company › Members — but an Owner's

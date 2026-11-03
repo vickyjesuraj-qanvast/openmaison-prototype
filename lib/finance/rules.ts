@@ -8,8 +8,8 @@
 import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { runsMoney, seesBooks } from '@/lib/settings/roles'
 import { seesProfit, type CostSighted } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
-import { worksOn } from '@/lib/projects/policy'
-import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
+import { onProject, worksOn } from '@/lib/projects/policy'
+import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from '@/lib/projects/model'
 
 type Who = Pick<Viewer, 'id' | 'role' | 'teamIds'>
@@ -115,10 +115,15 @@ export const seesCostFigures = (v: Pick<Viewer, 'role'> & { id?: string | null }
 export const seesPoMargin = (v: CostSighted) => seesProfit(v)
 /** (F1-Q3) The project's team prepares its POs (`worksOn`: its members, their Managers, Owners and Admins) — (pending modules S06) and
     Accounting, on every project (1.0's `managePOs`). */
-export const preparesPo = (v: Who, teamIds: readonly string[]) => runsMoney(v.role) || worksOn(v, teamIds)
+export const preparesPo = (v: Who, teamIds: readonly string[]) => onProject(v, 'po-prepare', teamIds, runsMoney(v.role) || worksOn(v, teamIds))   // (ro2) the row "Raise a purchase order …"
+/** (ro2) A PO over the approval limit or with an advance — the row "Send a purchase order over the limit, or with an advance". */
+export const isBigPo = (rules: Pick<CostRules, 'poLimitMinor'>, po: { totalMinor: number; advanceMinor: number }) => po.totalMinor > rules.poLimitMinor || po.advanceMinor > 0
+/** (ro2) Whether this member may send — or submit — such a PO on this project: whoever prepares its POs, through that row's tick. */
+export const sendsBigPo = (v: Who, teamIds: readonly string[]) => onProject(v, 'po-send', teamIds, preparesPo(v, teamIds))
 /** (F1-Q6) Whether this PO waits for an Owner or an Admin: while the rule is on, over the limit or with an advance — never theirs. */
 export function poWaits(v: Pick<Viewer, 'role'> & { id?: string | null }, rules: CostRules, po: { totalMinor: number; advanceMinor: number }): boolean {
   if (approvesPo(v) || !rules.poApproval) return false   // (p1-b1) an approver's own PO never waits
+  if (override(v, 'po-send') === true) return false   // (ro2) a tick on "Send a purchase order over the limit" sends theirs at once
   return po.totalMinor > rules.poLimitMinor || po.advanceMinor > 0
 }
 /** Why it waits, in words — the dialog's button and the PO's band. */
@@ -133,12 +138,12 @@ export const recordsPo = (v: Who, teamIds: readonly string[]) => preparesPo(v, t
 export const paysOut = (who: Member) => allows(who, 'pay-out', runsMoney(roleOf(who)))   // (p1-b1) through the resolver
 /** (F1-Q10) A project's bills: its team; the studio's overhead bills: Owners and Admins. `teamIds` null = overhead. (parity map, MO-098)
     Accounting records both. */
-export const recordsBill = (v: Who, teamIds: readonly string[] | null) => runsMoney(v.role) || (teamIds !== null && worksOn(v, teamIds))
+export const recordsBill = (v: Who, teamIds: readonly string[] | null) => onProject(v, 'bill-record', teamIds ?? [], runsMoney(v.role) || (teamIds !== null && worksOn(v, teamIds)))   // (ro2) through the row's tick — a tick never reaches the studio's overhead
 /** (F1-Q11) Anyone logs an expense — on a project they work on, or as the studio's overhead (`teamIds` null). (parity map, MO-098)
     Accounting on any project. */
-export const logsExpense = (v: Who, teamIds: readonly string[] | null) => (teamIds === null ? true : runsMoney(v.role) || worksOn(v, teamIds))
+export const logsExpense = (v: Who, teamIds: readonly string[] | null) => (teamIds === null ? override(v, 'expense-log') !== false : onProject(v, 'expense-log', teamIds, runsMoney(v.role) || worksOn(v, teamIds)))   // (ro2) through the row's tick — unticked, no expense at all
 /** (F1-Q11) Whether this member's expense waits for approval: while the rule is on, a Designer's or a Manager's. */
-export const expenseWaits = (role: Member, rules: Pick<CostRules, 'expenseApproval'>) => rules.expenseApproval && !approvesExpense(role)   // (p1-b1) an approver's own never waits
+export const expenseWaits = (role: Member, rules: Pick<CostRules, 'expenseApproval'>) => rules.expenseApproval && !approvesExpense(role) && override(role, 'expense-log') !== true   // (p1-b1) an approver's own never waits · (ro2) nor a ticked member's
 export const approvesExpense = (who: Member) => allows(who, 'expense-approve', runsStudio(roleOf(who)))   // (p1-b1) through the resolver
 
 /* ── (S44R — UAT row 361, call C8, as recommended — his UAT ask 2026-10-15; REVERSES F1-Q10 "bills: no approval") A bill's OK ─────────────

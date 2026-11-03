@@ -9,7 +9,7 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { revalidateLead } from '@/lib/leads/queries'
 import { logProjectEvent } from '@/lib/projects/events'
-import { mayChangeProject } from '@/lib/projects/policy'
+import { mayChangeProject, projectRule } from '@/lib/projects/policy'
 import { completedBlock } from '@/lib/projects/handover-model'
 import { dateOfDay, dayOfStored } from '@/lib/projects/schedule-model'
 import {
@@ -42,7 +42,7 @@ async function forProject(projectId: string, viewer: Viewer): Promise<{ p: Proje
   if (!p) return { error: NOT_FOUND }
   if (!(await canOpenLead(viewer, p.leadId))) return { error: NOT_FOUND }
   const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
-  if (!mayChangeProject(viewer, team)) return { error: ASSIGN_RULE }
+  if (!mayChangeProject(viewer, team, 'crew-assign')) return { error: projectRule(viewer, 'crew-assign', ASSIGN_RULE) }   // (ro2) its row
   const shut = completedBlock(p.stage, 'schedule'); if (shut) return { error: shut }
   return { p }
 }

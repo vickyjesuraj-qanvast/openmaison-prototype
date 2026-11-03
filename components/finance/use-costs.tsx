@@ -21,7 +21,7 @@ import {
   ANSWER_VIA, BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, EXTERNAL_PO_WORDS, PO_STATE_LABEL, PO_STATE_TONE, binds, editable, lateDeliveryMessage, lateDeliveryTitle, methodLabel, poMessage, termsLabel, viaWords,
   type PayoutRecord, type VendorRecord,
 } from '@/lib/finance/model'
-import { BILL_WAITS_RULE, PO_RULE, billWaitWhy, billWaitWords, expenseWaits, poWaits, type CostRules } from '@/lib/finance/rules'
+import { BILL_WAITS_RULE, PO_RULE, billWaitWhy, billWaitWords, expenseWaits, isBigPo, poWaits, type CostRules } from '@/lib/finance/rules'
 import type { CostPerson, CostProject, CostViewer, PoContext } from '@/lib/finance/queries'
 import {
   cancelPo, closePo, duplicatePo, markPoAccepted, markPoDelivered, poHistory, recordExternalPo, removePo, savePo, sendBackPo, sendPo, submitPo, undoCancelPo, undoClosePo, undoPoAnswer, undoPoDelivered, undoRemovePo, withdrawPo,
@@ -285,7 +285,9 @@ export function useCosts(h: CostsHost) {
 
   const poNext = (p: PoView): Next => {
     const prep = prepares(p.projectId)
-    if (p.state === 'draft' || p.state === 'sent_back') return prep ? (poWaits(h.viewer, h.rules, p) ? { label: 'Submit for approval', run: () => { void submit(p) }, testId: 'po-next-submit', act: 'submit' } : { label: 'Send', run: () => setSendId(p.id), testId: 'po-next-send', act: 'send' }) : null
+    /* (ro2) a PO over the limit or with an advance is the row "Send a purchase order over the limit…" — unticked, neither Send nor Submit */
+    const big = isBigPo(h.rules, p) && projectOf(p.projectId)?.bigPo === false
+    if (p.state === 'draft' || p.state === 'sent_back') return prep && !big ? (poWaits(h.viewer, h.rules, p) ? { label: 'Submit for approval', run: () => { void submit(p) }, testId: 'po-next-submit', act: 'submit' } : { label: 'Send', run: () => setSendId(p.id), testId: 'po-next-send', act: 'send' }) : null
     if (p.state === 'awaiting') return h.viewer.approvesPo ? { label: 'Approve and send', run: () => setSendId(p.id), testId: 'po-next-approve', act: 'send' } : null
     if (p.state === 'changes' || p.state === 'declined') return prep ? { label: 'Change it', run: () => { void editPo(p) }, testId: 'po-next-edit', act: 'edit' } : null
     const owed = payable({ po: p, bills: h.summary.bills })

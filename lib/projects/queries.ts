@@ -23,7 +23,7 @@ import { isChoiceOverdue } from './choices-model'   // (fix-A, A-10)
 import { CONTRACT_FOLDERS } from '@/lib/leads/file-model'   // (gaps build E, item 4)
 import { projectHref } from './tabs'
 import { gettingStarted, setupOpenCount, type SetupFacts, type SetupRow } from './getting-started'
-import { mayChangeProject, seesMoney, seesStudioMoney } from './policy'
+import { mayChangeProject, seesMoney, seesStudioMoney, teamMay, type PageRow } from './policy'
 import { primaryAction, type PrimaryAction } from './next-step'
 import { daysSinceUpdate, fetchLatestUpdates, fetchUpdateFacts } from './updates'
 import { mayReviewUpdate, type LatestUpdate } from './updates-model'
@@ -167,7 +167,7 @@ async function fetchProjectRowsUncached(): Promise<ProjectsListData> {
       updatesToReview: reviews ? updateFacts.get(p.id)?.inReview ?? 0 : 0,
       invoicesToReview: reviews ? invoicesAwaiting.get(p.id) ?? 0 : 0,   // (Projects round 5) the same reviewers: Owners and Admins
       schedule: sf,
-      ends: { mayHandover: mayChangeProject(viewer, teamIds), runs: reviewsHandover(viewer), requested: !!p.handoverRequestedAt,   // (Projects round 7) the row's menu
+      ends: { mayHandover: mayChangeProject(viewer, teamIds, 'project-handover'), runs: reviewsHandover(viewer), requested: !!p.handoverRequestedAt,   // (Projects round 7) the row's menu
         /* (fix-E, E-21) who asked and when — the reviewer's menu and the Needs my review row say it */
         requestedBy: p.handoverRequestedBy ? byMember.get(p.handoverRequestedBy)?.name ?? null : null, requestedAt: p.handoverRequestedAt?.getTime() ?? null },
       collectedMinor: studioMoney ? payF.get(p.id)?.collectedMinor ?? 0 : null,   // (Projects round 6)
@@ -319,6 +319,9 @@ export type ProjectDetail = {
   studio: Member[]
   viewer: Viewer
   mayChange: boolean
+  /** (ro2) each of the page's verbs that follows the team, read through its own row (Settings › Roles & access) — `mayChange` is "Start a
+      project, rename it and set its dates and value" */
+  may: Record<PageRow, boolean>
   assignable: string[]
   assignHint: string | null
   primary: PrimaryAction | null
@@ -433,7 +436,8 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   const facts: SetupFacts = { direct: l.direct, startDate: !!p.startDate, targetEndDate: !!p.targetEndDate, team: teamIds.length, value: !!valueMinor, hasQuote: !!q, clientInvited: portal?.invited ?? false, milestones: sf?.milestones ?? 0,
     contract: stage === 'completed' || !!c || signedOnLead.length > 0 || !!contractFile }
   const hold = holdOf(p)   // (gaps build, package A — M-01)
-  const mayChange = mayChangeProject(viewer, teamIds)
+  const mayChange = mayChangeProject(viewer, teamIds, 'project-change')
+  const may = teamMay(viewer, teamIds)   // (ro2) each of the page's verbs, read as the server reads its row
   /* (Projects round 7) the ending — near its end from the milestones (else the target end), a request waiting, a completion */
   const live = ms.get(p.id) ?? []
   const ending = await endingOf(p, viewer, teamIds, { milestones: live.length, openMilestones: live.filter((m) => m.status !== 'done').length, now })
@@ -485,8 +489,8 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     if (x.key === 'client_concern') return { ...x, href: tab('schedule', live.find((m) => m.confirm.answer === 'changes')?.id) }
     if (x.key === 'payment_overdue') return money ? { ...x, href: tab('money', lateInvoice) } : x   // the Money tab is the team's, Owners' and Admins' (F-17)
     if (x.key === 'collection_trailing' || x.key === 'invoice_ready') return money ? { ...x, href: tab('money', x.key === 'invoice_ready' ? pf?.ready?.[0]?.id : null) } : x   // (gaps build B, item 8)
-    if (x.key === 'target_passed') return sf?.milestones ? { ...x, href: tab('schedule') } : mayChangeProject(viewer, teamIds) ? { ...x, run: 'dates:end' } : x
-    if (x.key === 'hold_resume') return mayChangeProject(viewer, teamIds) ? { ...x, run: 'hold' } : x   // (gaps build, package A — M-01) Resume or a new date
+    if (x.key === 'target_passed') return sf?.milestones ? { ...x, href: tab('schedule') } : may['project-change'] ? { ...x, run: 'dates:end' } : x
+    if (x.key === 'hold_resume') return may['project-hold'] ? { ...x, run: 'hold' } : x   // (gaps build, package A — M-01) Resume or a new date
     if (x.key === 'vendor_answer') return money ? { ...x, href: tab('money', vendorPo) } : x   // (gaps build F1) the PO the vendor answered
     if (x.key === 'ticket_escalated' || x.key === 'ticket_waiting') return { ...x, href: tab('tickets') }   // (gaps build H, H-Q25)
     if (x.key === 'schedule_asks' && asksHref) return { ...x, href: asksHref }   // (parity P-05 · A-18) it pressed nowhere
@@ -586,7 +590,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   const sharesNow = sharesAtOnce(viewer, schedRules)
   const moneyRows: NeedRow[] = money ? await fetchMoneyNeeds(p.id, viewer, now).catch(() => []) : []   // (contract B) K-M's money rows — the Money tab's own, for this viewer
   const nf: NeedFacts = {
-    base: projectHref(p.id), client: firstOfClient, stage, hold, now, today, mayChange,
+    base: projectHref(p.id), client: firstOfClient, stage, hold, now, today, mayChange, may,
     quoteHref: q ? `/quotes/${q.id}?from=${from}` : null,
     reviews: reviewList,
     handoverAsk: ending.request && ending.runs ? { by: ending.request.by.name, at: ending.request.at } : null,
@@ -606,20 +610,20 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     setup: gettingStarted(facts),
     ending: { near: ending.near, mayHandover: ending.mayHandover },
     /* (parity map, SC-094) an approved variation order's extra days nobody has answered — "VO-n adds n days — move what follows?" */
-    voDays: mayChange && stage === 'in_progress' ? (await voDaysOf([p.id])).get(p.id)?.open ?? [] : [],
+    voDays: may['project-schedule'] && stage === 'in_progress' ? (await voDaysOf([p.id])).get(p.id)?.open ?? [] : [],
     /* (S45B · H-UHD-2) work starting this week with no contractor of its trade */
-    crewGaps: mayChange && stage === 'in_progress' && !hold ? await (await import('./contractors')).crewGapsOf(p.id, live, today) : [],
+    crewGaps: may['crew-assign'] && stage === 'in_progress' && !hold ? await (await import('./contractors')).crewGapsOf(p.id, live, today) : [],
   }
   const needs = needsOf(nf, moneyRows)
   const asksWaiting = !!sf?.asks?.share && !sharesNow   // a Designer's share ask already waits: the old registry offers no second Share
   /* (S-02) the header's one filled action is the top row's; with nothing waiting, the stage's registry (REG-917) — its money and share entries
      are Needs you rows now, so the fallback never names them */
-  const primary = primaryOf(needs, firstOfClient) ?? (mayChange ? primaryAction({ stage, mayChange, milestones: sf?.milestones ?? 0, unshared: asksWaiting ? 0 : sf?.unshared ?? 0, shared: sf?.shared ?? false,
+  const primary = primaryOf(needs, firstOfClient) ?? (Object.values(may).some(Boolean) ? primaryAction({ stage, mayChange, may, milestones: sf?.milestones ?? 0, unshared: asksWaiting ? 0 : sf?.unshared ?? 0, shared: sf?.shared ?? false,
     handover: ending.request ? 'requested' : ending.near ? 'near' : null, reviews: ending.runs, onHold: !!hold, readyInvoice: null }) : null)
   const tabCounts = tabCountsOf({
     tasksDue: openTasks.filter((t) => isOverdue(t.dueAt, now) || isDueToday(t.dueAt, now)).length,
     scheduleAsks: answers ? nf.moreTime.length + nf.doneAsks.length + shareRows.length : 0,
-    toShare: mayChange && stage === 'in_progress' && (sf?.unshared ?? 0) > 0 && !asksWaiting,
+    toShare: may['project-schedule-share'] && stage === 'in_progress' && (sf?.unshared ?? 0) > 0 && !asksWaiting,
     reviews: reviewsUpdates ? updateFacts.get(p.id)?.inReview ?? 0 : 0,
     unread: await unreadInChat(p.id, viewer.id), ticketsToAnswer: await ticketsToAnswer(p.id),   // (gaps build H) the house counts
     declined: cf?.declined?.length ?? 0,
@@ -663,7 +667,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   return {
     project: { id: p.id, number: p.number, name: p.name, stage, projectType: p.projectType, startDate: p.startDate, targetEndDate: p.targetEndDate, startedAt: p.startedAt, completedAt: p.completedAt, createdAt: p.createdAt, updatedAt: p.updatedAt, hold, scope: parseScope(p.scope) },
     lead: { id: l.id, name: titleCaseName(l.name), phone: l.phone, email: l.email, propertyType: l.propertyType, propertyAddress: l.propertyAddress, leadAddress: l.leadAddress, area: l.area, source: l.source, direct: l.direct, createdAt: l.createdAt, areaSqft: l.areaSqft, style: l.style },
-    team, studio, viewer, mayChange,
+    team, studio, viewer, mayChange, may,
     assignable: assignHint(viewer) ? [] : assignableIds(viewer, studio), assignHint: assignHint(viewer),
     primary,   // (simplify S-02) the top Needs you row's action — the registry when nothing waits (above)
     setup: gettingStarted(facts),

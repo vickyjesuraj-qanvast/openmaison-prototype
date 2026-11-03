@@ -11,7 +11,7 @@
  */
 import { runsMoney } from '@/lib/settings/roles'
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
-import { worksOn } from './policy'
+import { onProject, worksOn } from './policy'
 
 /* ── The words ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -86,9 +86,10 @@ export const PAYMENT_SETTINGS_RULE = 'Only Owners and Admins change the payment 
 
 /** The project's team records the payments that reach it (confirmed on entry, F-11) — the Owners and Admins run every project, (parity
     map, MI-007) and Accounting keeps every project's books. */
-export const recordsPayments = (viewer: Who, teamIds: readonly string[]) => runsMoney(viewer.role) || worksOn(viewer, teamIds)
+export const recordsPayments = (viewer: Who, teamIds: readonly string[]) => onProject(viewer, 'payment-record', teamIds, runsMoney(viewer.role) || worksOn(viewer, teamIds))   // (ro3) through the row's tick
 /** (F-18) Reversing a confirmed payment is the Owners' and Admins' — (parity map, MI-007) and Accounting's. */
-export const reversesPayments = (role: string) => runsMoney(role)
+export const reversesPayments = (viewer: Pick<Who, 'id' | 'role'> & { teamIds?: string[] }, teamIds: readonly string[] = []) =>
+  onProject({ id: viewer.id, role: viewer.role, teamIds: viewer.teamIds ?? [] }, 'payment-reverse', teamIds, runsMoney(viewer.role))   // (ro3) through the row's tick — `teamIds` the project's, so a tick reaches the projects they work on
 
 export type TeamMember = { id: string; role: string; active: boolean }
 /**
@@ -104,7 +105,8 @@ export function confirmersOf(rules: PaymentRules, team: readonly TeamMember[], s
 }
 /** The confirmer, and every Owner and Admin (they run money, F-16), may confirm a client's payment or say it did not arrive — (parity map,
     MI-007 · FR-040: 1.0's verify) and Accounting, who is told of every one (app/projects/payment-actions.ts). */
-export const confirmsPayments = (viewer: Pick<Who, 'id' | 'role'>, confirmerIds: readonly string[]) => confirmerIds.includes(viewer.id) || runsMoney(viewer.role)
+export const confirmsPayments = (viewer: Pick<Who, 'id' | 'role'> & { teamIds?: string[] }, confirmerIds: readonly string[], teamIds: readonly string[] = []) =>
+  onProject({ id: viewer.id, role: viewer.role, teamIds: viewer.teamIds ?? [] }, 'payment-confirm', teamIds, confirmerIds.includes(viewer.id) || runsMoney(viewer.role))   // (ro3) through the row's tick — `teamIds` the project's
 
 /* ── The checks a payment passes, on the screen and on the server ────────────────────────────────────────────────────────────────── */
 

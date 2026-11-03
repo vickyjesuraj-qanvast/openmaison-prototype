@@ -14,7 +14,7 @@ import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent } from '@/lib/projects/events'
 import { carryLeadFloorPlans, carryLeadLayouts, ensureProjectForLead, markNumberGiven } from '@/lib/projects/create'
-import { CHANGE_RULE, mayChangeProject, seesMoney } from '@/lib/projects/policy'
+import { mayChangeProject, onProject, projectRule, seesMoney } from '@/lib/projects/policy'
 import { closingSummaryOf, fetchHandoverRules, handoverFactsOf, moneyRecordedOn } from '@/lib/projects/handover'
 import {
   ANYWAY_RULE, DELETE_RULE, HANDOVER_RULES_KEY, REOPEN_RULE, REVIEW_RULE, SCHEDULE_DEFAULTS_KEY, SETTINGS_RULE, checklistMet, completesAnyway, completesAtOnce,
@@ -89,7 +89,7 @@ export type HandoverRead = {
   met: boolean
   rules: HandoverRules
   /** `atOnce`: this viewer's handover completes now (else it waits for review); `runs`: an Owner or an Admin. */
-  viewer: { runs: boolean; atOnce: boolean }
+  viewer: { runs: boolean; atOnce: boolean; /** (ro2) completes with items still open (else asks) — "Complete a handover with checklist items still open" */ anyway?: boolean }
   request: { by: string; at: number; note: string | null; mine: boolean; /** (gaps build, package A) the asker's deferrals */ deferred?: DeferredItem[] } | null
   /** (gaps build, package A) The closing summary to today — money only for whoever sees it (F-17). */
   summary?: ClosingSummary
@@ -107,12 +107,12 @@ export type HandoverRead = {
 export async function readHandover(projectId: string): Promise<HandoverRead | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-handover')) return { error: projectRule(c.viewer, 'project-handover') }   // (ro2) its row
   /* (simplify S-19) who presses decides what the sheet fixes in place: an invoice sent or submitted (money's rule — only for whoever sees
      money), an update approved here or left to its reviewers */
   const money = seesMoney(c.viewer, c.team)
   const [invoiceRules, reviewers] = await Promise.all([fetchInvoiceRules(), fetchUpdateReviewers()])
-  const fixer: FixViewer = { sends: sendsAtOnce(c.viewer.role, invoiceRules), approvesUpdates: mayReviewUpdate(c.viewer.role, { id: c.viewer.id, reviewers }) }
+  const fixer: FixViewer = { sends: sendsAtOnce(c.viewer, invoiceRules), approvesUpdates: mayReviewUpdate(c.viewer.role, { id: c.viewer.id, reviewers }) }   // (ro2) the member — their tick counts
   const [raw, rules, summary, client, reminders] = await Promise.all([checklistOf(c, fixer), fetchHandoverRules(), closingSummaryOf(c.p, { withMoney: money }), clientTellFacts(c.lead.id),
     db.select({ at: leadEvents.at, detail: leadEvents.detail }).from(leadEvents).where(and(eq(leadEvents.leadId, c.lead.id), eq(leadEvents.kind, 'portal_reminded')))])   // (simplify round 2, R2-C)
   const items = money ? raw : raw.map((i) => (i.key === 'money' || i.key === 'refund' ? { ...i, fixes: undefined } : i))
@@ -121,7 +121,7 @@ export async function readHandover(projectId: string): Promise<HandoverRead | Re
     summary, client,
     project: { id: c.p.id, name: c.p.name, number: c.p.number, stage: c.p.stage, client: c.lead.name, leadId: c.lead.id },
     items, met: checklistMet(items), rules,
-    viewer: { runs: runsStudio(c.viewer.role), atOnce: completesAtOnce(c.viewer.role, rules) },
+    viewer: { runs: reviewsHandover(c.viewer), atOnce: completesAtOnce(c.viewer, rules), anyway: completesAnyway(c.viewer) },   // (ro2) each through its row — the sheet's presses follow the server
     request: pending ? { by: await nameOf(c.p.handoverRequestedBy), at: c.p.handoverRequestedAt!.getTime(), note: c.p.handoverNote, mine: c.p.handoverRequestedBy === c.viewer.id, deferred: deferralsOf(items, parseDeferred(c.p.handoverDeferred)) } : null,
     reminded: reminders.reduce<Record<string, number>>((m, r) => { const key = (r.detail as { id?: string } | null)?.id; if (key) m[key] = Math.max(m[key] ?? 0, r.at.getTime()); return m }, {}),   // (simplify round 2, R2-C) access.ts's own fold
     letter: await completionLetterFor(c.lead.id),   // (S44R, C9)
@@ -200,7 +200,7 @@ export async function completeHandover(projectId: string, input: { note?: string
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!mayChangeProject(c.viewer, c.team)) return { error: CHANGE_RULE }
+  if (!mayChangeProject(c.viewer, c.team, 'project-handover')) return { error: projectRule(c.viewer, 'project-handover') }   // (ro2) its row
   if (c.p.stage === 'completed') return { error: 'This project is already completed' }
   if (c.p.stage !== 'in_progress') return { error: 'Start the project before its handover' }
   const [items, rules] = await Promise.all([checklistOf(c), fetchHandoverRules()])
@@ -210,7 +210,7 @@ export async function completeHandover(projectId: string, input: { note?: string
   /* (fix-E, E-13) A Designer or a Manager with items still open asks an Owner or an Admin to complete it anyway — whatever the review
      setting; the request lands in their bell and Needs my review, and they approve it with a reason. (E-14) A request already waiting
      while the review was switched off since is completed over: `complete` answers it. */
-  if (!completesAtOnce(c.viewer.role, rules) || (!met && !completesAnyway(c.viewer.role))) {
+  if (!completesAtOnce(c.viewer, rules) || (!met && !completesAnyway(c.viewer))) {   // (ro2) the member — their ticks count
     if (c.p.handoverRequestedAt) return { error: 'The handover already waits for review' }
     const now = new Date()
     const open = openItemsOf(items)
@@ -222,7 +222,7 @@ export async function completeHandover(projectId: string, input: { note?: string
   }
   const reason = clean(input.reason, REASON_MAX) || null
   if (!met) {
-    if (!completesAnyway(c.viewer.role)) return { error: ANYWAY_RULE }
+    if (!completesAnyway(c.viewer)) return { error: projectRule(c.viewer, 'project-handover-anyway', ANYWAY_RULE) }
     if (!reason && !allDeferred(items, deferred)) return { error: 'Say why it is completed with items still open' }   // (gaps build, package A) or defer each, with its reason
   }
   const requesterId = c.p.handoverRequestedBy && c.p.handoverRequestedBy !== c.viewer.id ? c.p.handoverRequestedBy : null
@@ -326,7 +326,8 @@ export async function withdrawHandover(projectId: string): Promise<{ ok: true } 
   const c = await forProject(projectId); if (isRefusal(c)) return c
   const at = c.p.handoverRequestedAt
   if (!at) return { error: 'No handover waits for review on this project' }
-  if (c.p.handoverRequestedBy !== c.viewer.id && !reviewsHandover(c.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes a handover request back' }
+  /* (ro2) the row "Take back a handover request": whoever asked, Owners and Admins — through its tick (unticked, not even their own) */
+  if (!onProject(c.viewer, 'project-handover-withdraw', c.team, c.p.handoverRequestedBy === c.viewer.id || reviewsHandover(c.viewer))) return { error: projectRule(c.viewer, 'project-handover-withdraw', 'Only whoever asked, an Owner or an Admin takes a handover request back') }
   await db.update(projects).set({ handoverRequestedBy: null, handoverRequestedAt: null, handoverNote: null, handoverDeferred: null, updatedAt: new Date() }).where(eq(projects.id, c.p.id))
   const since = new Date(at.getTime() - 2000)
   const lines = await db.select({ id: leadEvents.id }).from(leadEvents).where(and(eq(leadEvents.projectId, c.p.id), eq(leadEvents.kind, 'project_handover_requested'), gte(leadEvents.at, since)))

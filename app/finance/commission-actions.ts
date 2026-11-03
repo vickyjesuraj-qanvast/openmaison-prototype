@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { commissionRequests, commissionRules, members } from '@/lib/db/schema'
 import { runsCommission, seesBooks } from '@/lib/settings/roles'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
+import { asksCommissionRate } from '@/lib/projects/policy'   // (ro2)
 import { forCosts, isRefusal, type Refusal } from '@/lib/finance/server'
 import { dropCommissionEvent, logCommissionEvent, ruleRecord } from '@/lib/finance/books'
 import {
@@ -35,7 +36,7 @@ function touch(projectId: string) {
 
 export type ProjectCommissionData = {
   project: { id: string; number: string; name: string; stage: string }
-  viewer: { id: string; runs: boolean; onTeam: boolean }
+  viewer: { id: string; runs: boolean; onTeam: boolean; /** (ro2) may ask for another rate here — its row's tick */ asks?: boolean }
   /** The studio's rule today, as words. */
   studio: { words: string; pays: boolean }
   /** This project's own rule (no member) in force today — a rate, or No commission; null = the studio's rule applies. */
@@ -52,7 +53,7 @@ export type ProjectCommissionData = {
 
 /** The dialog's read — whoever may see the project's money (its team, their Managers, Owners and Admins). */
 export async function readProjectCommission(projectId: string): Promise<ProjectCommissionData | Refusal> {
-  const c = await forCosts(typeof projectId === 'string' ? projectId : '')
+  const c = await forCosts(typeof projectId === 'string' ? projectId : '', { sees: 'project-money' })
   if (isRefusal(c)) return c.error === 'This project is not there any more' ? c : { error: NOT_ON_IT }
   const runs = runsCommission(c.viewer)   // (p1-b1) through the resolver
   const sees = seesBooks(c.viewer.role)   // (parity map, FB-114) Accounting reads every member's rate here; only Owners and Admins change them (`runs`)
@@ -74,7 +75,7 @@ export async function readProjectCommission(projectId: string): Promise<ProjectC
   const last = open ?? [...asks].filter((a) => a.status === 'approved' || a.status === 'declined').sort((a, b) => (b.answeredAt?.getTime() ?? 0) - (a.answeredAt?.getTime() ?? 0))[0]
   return {
     project: { id: c.p.id, number: c.p.number, name: c.p.name, stage: c.p.stage },
-    viewer: { id: c.viewer.id, runs, onTeam },
+    viewer: { id: c.viewer.id, runs, onTeam, asks: asksCommissionRate(c.viewer, c.team) },
     studio: { words: ruleWords(studio), pays: !!studio && studio.basis !== 'none' },
     own: own ? { basis: own.basis, rateBp: own.rateBp, fixedMinor: own.fixedMinor, stages: own.stages ?? null, words: ruleWords(own), since: own.fromDay } : null,
     others,
@@ -99,7 +100,7 @@ export type ProjectCommissionUndo = { projectId: string; added: string | null; e
 
 /** Set how commission works on one project — Owners and Admins. From today; earlier payments keep what they earned. */
 export async function setProjectCommission(projectId: string, i: ProjectCommissionInput): Promise<{ sentence: string; undo: ProjectCommissionUndo } | Refusal> {
-  const c = await forCosts(typeof projectId === 'string' ? projectId : '')
+  const c = await forCosts(typeof projectId === 'string' ? projectId : '', { sees: 'project-money' })
   if (isRefusal(c)) return c
   if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   const mode = i?.mode
@@ -143,7 +144,7 @@ export async function setProjectCommission(projectId: string, i: ProjectCommissi
 }
 /** Undo, right after: the version it started goes, the ones it ended are back, its Activity line goes. */
 export async function undoProjectCommission(u: ProjectCommissionUndo): Promise<{ ok: true } | Refusal> {
-  const c = await forCosts(typeof u?.projectId === 'string' ? u.projectId : '')
+  const c = await forCosts(typeof u?.projectId === 'string' ? u.projectId : '', { sees: 'project-money' })
   if (isRefusal(c)) return c
   if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   if (u.added) await db.delete(commissionRules).where(and(eq(commissionRules.id, u.added), eq(commissionRules.projectId, c.p.id)))

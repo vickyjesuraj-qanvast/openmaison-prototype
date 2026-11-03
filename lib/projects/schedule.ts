@@ -441,8 +441,8 @@ export async function fetchScheduleData(projectId: string): Promise<ScheduleData
   const shareWaits = await shareWaitsOf(p.id).catch(() => ({}))
   return {
     projectId: p.id, leadId: l.id, clientName: titleCaseName(l.name), clientFirst: firstName(l.name), studioName: studio.name,
-    stage: p.stage, mayChange: mayChangeProject(viewer, teamIds) && p.stage !== 'completed',   // (Projects round 7, Q-24) a completed project's schedule reads only
-    mayTemplate: mayChangeProject(viewer, teamIds),
+    stage: p.stage, mayChange: mayChangeProject(viewer, teamIds, 'project-schedule') && p.stage !== 'completed',   // (Projects round 7, Q-24) a completed project's schedule reads only
+    mayTemplate: mayChangeProject(viewer, teamIds, 'project-schedule'),
     portal: { live: !!link[0]?.invitedAt && !link[0]?.withdrawnAt, withdrawn: !!link[0]?.withdrawnAt, phone: l.phone || null, path: portalPath(await currentPortalSlug(), 'schedule') },
     doneShared,
     payments: money ? payments : null,
