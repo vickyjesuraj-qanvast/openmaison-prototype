@@ -12,6 +12,8 @@ import type { ClientView } from './client-view'
 import type { DocData, DocItem } from './data'
 import { afterContractIds, flattenItems, lineCostMinor, lineTotalMinor, printsWord, sectionWordOf } from '@/lib/quotes/math'
 import { printAsWord, UNLABELLED } from '@/lib/quotes/items-model'
+import { isNoteHtml } from '@/lib/settings/types'
+import { tradeNotePlain } from '@/lib/settings/trade-notes'   // (pending calls 2026-11-03, card c30)
 
 /** (S44I — M17, UAT row 323) `underWord`: the line sits in a section that prints a word in place of its amount — it prints no amounts of its own
     (the section's band carries the word) and counts nowhere; `underWordText` is that word, for the client's phone cards. */
@@ -111,7 +113,11 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   const byGrid = (a: DocItem, c: DocItem) => (gridAt.get(a.id) ?? 0) - (gridAt.get(c.id) ?? 0)
   const groupOf = (label: string) => groups.find((g) => g.name.trim().toLowerCase() === label.trim().toLowerCase())
   /* (REG-617, parity Q-08) A section with no note of its own prints its trade's note from Settings › Quotes › Trades. */
-  const tradeNote = (label: string) => tradeNotes[label.trim().toLowerCase()] || null
+  /* (pending calls 2026-11-03 — card c30) a formatted trade note prints with its bold, lists and kit colours (`noteHtml`, cleaned at print as every
+     rich text is); its plain words stand in `note`; a plain note prints as it always did */
+  const tradeRaw = (label: string) => tradeNotes[label.trim().toLowerCase()] || null
+  const tradeNote = (label: string) => { const n = tradeRaw(label); return n ? tradeNotePlain(n) : null }
+  const tradeHtml = (label: string) => { const n = tradeRaw(label); return n && isNoteHtml(n) ? n : null }
   const ownNote = (g: DocItem | undefined) => !!g && !!((g.description ?? '').trim() || g.descriptionHtml)
   const noteOf = (label: string) => { if (!b.groupNotes) return null; const g = groupOf(label); return ownNote(g) ? g!.description ?? null : tradeNote(label) }
   let main: Section[] = []
@@ -136,7 +142,7 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
         flushRun()
         const hasSubs = areas.some((a) => a.sub)
         const all = areas.flatMap((a) => a.lines)
-        out.push({ id: t.id, label: t.name, note: b.groupNotes ? (ownNote(t) ? t.description : tradeNote(t.name)) : null, noteHtml: b.groupNotes && ownNote(t) ? t.descriptionHtml : null, areas: hasSubs ? areas : [], lines: hasSubs ? all : own, totalMinor: 0, subLabel: printsWord(t) ? null : t.printAsText, highlight: t.highlight, word: printsWord(t) ? printAsWord(t) : null })
+        out.push({ id: t.id, label: t.name, note: b.groupNotes ? (ownNote(t) ? t.description : tradeNote(t.name)) : null, noteHtml: b.groupNotes ? (ownNote(t) ? t.descriptionHtml : tradeHtml(t.name)) : null, areas: hasSubs ? areas : [], lines: hasSubs ? all : own, totalMinor: 0, subLabel: printsWord(t) ? null : t.printAsText, highlight: t.highlight, word: printsWord(t) ? printAsWord(t) : null })
       }
       else { const l = pool.find((x) => x.id === t.id); if (l) loose.push(...withSubs([l], pool)) }   // (item 4)
     }
@@ -162,7 +168,7 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
     const order: string[] = []
     for (const l of ordered) { const k = keyOf(l); if (!l.ghost && !order.includes(k)) order.push(k) }   // (wave A) a hidden line never opens a heading of its own
     // A label bucket that matches one of the quote's sections by name carries that section's note, sub-total label and highlight (REG-555 · REG-556).
-    main = order.map((key, i) => { const label = key.slice(2); return { id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes && ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : null, areas: [], lines: ordered.filter((l) => keyOf(l) === key), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null, ...(key.startsWith('t:') ? { plain: true } : {}) } })
+    main = order.map((key, i) => { const label = key.slice(2); return { id: `sec-${i}`, label, note: noteOf(label), noteHtml: b.groupNotes ? (ownNote(groupOf(label)) ? groupOf(label)?.descriptionHtml ?? null : tradeHtml(label)) : null, areas: [], lines: ordered.filter((l) => keyOf(l) === key), totalMinor: 0, subLabel: groupOf(label)?.printAsText ?? null, highlight: groupOf(label)?.highlight ?? null, ...(key.startsWith('t:') ? { plain: true } : {}) } })
   }
   /* (S44T — call C1) The sections priced after the contract, in the grid's order — always the quote's own sections. */
   const after = afterIds.size ? ownSections(items.filter((i) => !i.parentId && afterIds.has(i.id)).sort(byPos), pricedLater, 'later') : []

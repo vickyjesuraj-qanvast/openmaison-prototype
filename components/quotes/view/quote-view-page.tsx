@@ -5,7 +5,7 @@ import { printPaper } from '@/lib/paper-print'   // (pending modules S34) every 
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
-import { MetaChip } from '@/components/om/meta-chip'
+import { PrivateLinkBadge } from '@/components/quotes/confirm/private-link-badge'   // (card c02-r203)
 import { displayDate, displayDateLong } from '@/lib/format'
 import { docTotals } from '@/lib/templates/data'
 import { money2 } from '@/lib/quotes/math'
@@ -18,6 +18,8 @@ import { QuoteStage, readingLineCount } from '@/components/quotes/confirm/quote-
 import { useClientPhoneModel, waNumber } from '@/components/quotes/confirm/client-layout'
 import shell from '@/components/contracts/sign/signing-page.module.css'
 import confirm from '@/components/quotes/confirm/confirm-page.module.css'
+import { setFlagPref } from '@/lib/prefs'
+import { QUOTE_CODE_SHAPE } from '@/lib/quotes/link-code-shape'   // (card p1-c5)
 import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5) a number that carries R2 names the version itself
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? name
@@ -55,6 +57,7 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
   /* (pending modules S04 — S02's note: "Viewed on the view link belongs in the page's first ask, never a chat fetch") the page's first ask from a
      browser that ran it says the client opened the quote; a chat app drawing the link's card runs no script. Only while the quote shows. */
   useEffect(() => { if (data.ready) void stampQuoteSeen({ token: data.token, via: 'view' }).catch(() => {}) }, [data.token, data.ready])
+  useEffect(() => { setFlagPref(QUOTE_CODE_SHAPE, false) }, [])   // (the pending calls build 2026-11-03, card p1-c5) the quote showed: the loader draws it next time
 
   const q = data.quote
   const clientFirst = first(data.clientName)
@@ -73,12 +76,12 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
           {data.brand.logo ? <img className={shell.logo} src={data.brand.logo} alt="" /> : null}
           <span className={shell.studio}>{data.studio}</span>
         </span>
-        <MetaChip icon="visibility" kind="fact">View only</MetaChip>   {/* (the restore 2026-10-31, R-203 — the calm UI build's 4-09 had put "Private link" here) the page says it is a look, nothing to press */}
+        <PrivateLinkBadge />   {/* (the pending calls build 2026-11-03, card c02-r203 — REG-3219's one badge again) the one client-page badge, as on /confirm and the signing pages; "View only" (R-203's words) is the card's first line now */}
       </header>
       <div className={`${shell.body} ${confirm.pageBody}`}>
         {/* (K4 — P-12) the phone model's total card, before the reading — drawn there only */}
         <section className={confirm.totalCard} aria-label="About this quote" data-testid="quote-view-total-card">
-          <span className={shell.eyebrow}>{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`}</span>
+          <span className={shell.eyebrow} data-testid="quote-view-total-eyebrow">{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`} · View only</span>   {/* (card c02-r203) */}
           <span className={confirm.bigLabel}>{data.ready ? (q.title || `Quote ${q.number}`) : 'Not ready yet'}</span>
           {data.ready ? <strong className={confirm.bigAmount}>{money2(totals.totalMinor)}</strong> : null}
           <span className={confirm.totalLine}>{data.ready ? `${lines ? `${lines} ${lines === 1 ? 'item' : 'items'}` : 'view only'}${data.data.quote.validUntil ? ` · valid until ${displayDate(data.data.quote.validUntil)}` : ''} · last changed ${changedWords}` : words}</span>
@@ -87,7 +90,7 @@ export function QuoteViewPage({ data }: { data: QuoteViewData }) {
         {/* (S02) while the quote waits for the studio's approval (a revision on its way) the stage stays empty and the card says so */}
         <QuoteStage design={data.design} brand={data.brand} data={data.data} view={data.view} totalMinor={totals.totalMinor} show={data.ready} printed={printed} onPrinted={setPrinted} onPages={setPages} />
         <aside className={`${shell.card} ${confirm.card}`} aria-label="About this quote" data-testid="quote-view-card">
-          <span className={shell.eyebrow}>{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`}{data.ready && pages > 1 ? ` · ${pages} pages` : ''}</span>
+          <span className={shell.eyebrow} data-testid="quote-view-eyebrow">{q.number}{usesRNames(q.number, q.version) ? '' : ` · Version ${q.version}`}{data.ready && pages > 1 ? ` · ${pages} pages` : ''} · View only</span>   {/* (card c02-r203) "View only" in the card's first line */}
           {data.ready ? (
             <>
               <h2 className={shell.cardTitle}>{q.title || `Quote ${q.number}`}</h2>

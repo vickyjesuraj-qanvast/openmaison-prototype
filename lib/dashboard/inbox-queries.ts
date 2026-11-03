@@ -51,7 +51,7 @@ import type { DashCtx } from './context'
 import { confirmClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
 import { bothFigures, gradeName, gradesOf, pickOf } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import {
-  EMPTY_INBOX, INBOX_KEY, RANK, STAYS_LATE, chipsOf, clientOfProject, factsOf, fitCaption, foldStanding, orderInbox, rankOfNeedGroup, snoozeKeyOf, studioDay, studioDayStart,
+  EMPTY_INBOX, INBOX_KEY, RANK, STAYS_LATE, chipsOf, clientOfProject, factsOf, fitCaption, foldStanding, isStandingToDo, orderInbox, rankOfNeedGroup, snoozeKeyOf, studioDay, studioDayStart,
   type InboxBack, type InboxData, type InboxGroup, type InboxReview, type InboxRow, type InboxVerb,
 } from './inbox'
 
@@ -320,6 +320,9 @@ function projectRows(ctx: DashCtx, d: ProjectDetail, pane: PaneFacts, studio: st
         if (r.kind !== 'hold') verbs.push(door(r.secondary.label, h2, 'need-secondary'))
       }
     }
+    /* (the pending calls build 2026-11-03, card c02-r114) a milestone's merged row keeps the other row's step (a late Mark done, a late Start): a
+       door beside the row's verbs while there is room (at most two), else in its ⋮ — the Overview's row, followed */
+    for (const a of r.also ?? []) { if (a.href) (verbs.length < 2 ? verbs : menu).push(door(a.label, a.href, 'need-also')) }
     out.push(row({
       key: INBOX_KEY.project(d.project.id, r.key), kind: `need:${r.kind}`, group, ok: r.group === 'ok', icon: needIcon(r.kind, r.tab), title: r.kind === 'approve-more-time' ? moreTimeTitle(r) : r.title, caption,
       ...(r.amountMinor ? { amountMinor: r.amountMinor } : {}), tone: r.tone, open: dash(open), verbs: verbs.slice(0, 2), menu: [...verbs.slice(2), ...menu], ...(review ? { review } : {}),
@@ -483,7 +486,7 @@ async function priceBookProposals(ctx: DashCtx): Promise<InboxRow[]> {
 /* (UAT round 2026-11-01, rows 554 · 642) a designer's ask to change a quote's locked payment schedule — an Owner's or an Admin's to answer, in the
    quote, where what was asked stands against the schedule it replaces (the row is a door, `?section=payment` opens the section) */
 async function paymentAsks(ctx: DashCtx): Promise<InboxRow[]> {
-  if (!answersPaymentAsks(ctx.role)) return []
+  if (!answersPaymentAsks(ctx.viewer)) return []
   const asks = await fetchPendingPaymentAsks()
   if (!asks.length) return []
   const rows = await db.select({ id: quotes.id, number: quotes.number, leadId: quotes.leadId, amountMinor: quotes.amountMinor, deletedAt: quotes.deletedAt, leadName: leads.name, leadGone: leads.deletedAt, /* (wave C — item 1) */ amount2Minor: quotes.amount2Minor, gradesJson: quotes.gradesJson, gradePick: quotes.gradePick, kind: quotes.kind })
@@ -865,7 +868,7 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   const seen = new Set<string>()
   const once = all.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)))
   const projectOf = new Map(details.map((d) => [d.project.id, { name: d.project.name, href: dash(projectHref(d.project.id)), leadId: d.lead.id }]))
-  const unique = FOLD_STANDING ? foldStanding(once, (r) => (r.kind.startsWith('need:') && r.group === 'work') || r.kind === 'compliance', (pid) => projectOf.get(pid) ?? null) : once
+  const unique = FOLD_STANDING ? foldStanding(once, isStandingToDo, (pid) => projectOf.get(pid) ?? null) : once
   const set = unique.filter((r) => r.snoozeKey && snoozes.set.has(r.snoozeKey))
   const rows = unique.filter((r) => !(r.snoozeKey && snoozes.set.has(r.snoozeKey)))
   const ordered = orderInbox(rows)

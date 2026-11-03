@@ -76,6 +76,8 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
         ...(i.history && !hide ? { history: { ...i.history, ...(i.history.first ? { first: noMoney(i.history.first, keep) } : {}) } } : {}),   // (S44F — NB-01) every version's marks, their old figures only where the price prints
         ...(i.pricedAfter ? { pricedAfter: true } : {}), ...(i.nameHtml && !hide ? { nameHtml: i.nameHtml } : {}),   // (S44T — calls C1 · C2) estimates stay out of the client's total; a name's emphasis prints (allowlisted at print)
         ...(i.qtyText && !hide ? { qtyText: i.qtyText } : {}),   // (UAT round 2026-11-01 — item 6a, package R6) the Client qty prints — nothing internal (the markup's rule, the supplier's GST) is copied
+        /* (the pending calls build 2026-11-03 — card p1-c1) a line's S$ discount, as the print shows it — only where its price prints */
+        ...((i as { discountMode?: string | null }).discountMode === 'amount' ? { discountMode: 'amount', discountMinor: keep ? (i as { discountMinor?: number }).discountMinor ?? 0 : 0 } : {}),
         /* (item 3, row 419) a built-up line whose price prints: its total exactly as its parts make it (its price per unit is rounded for show) — never
            what they cost, how many there are or what they are */
         ...(i.parts && keep ? { parts: { costMinor: 0, totalMinor: i.parts.totalMinor, rebateMinor: 0, count: 0 } } : {}),

@@ -85,7 +85,12 @@ const total = (id) => Number(one(`select round(qty * (cost_minor + markup_minor)
   const row = (p, id) => p.locator(`[role="row"][data-item-id="${id}"]`)
   const typeIn = async (p, loc, text) => { await loc.click({ force: true }); await loc.fill(text); await p.keyboard.press('Enter'); await p.waitForTimeout(200) }
   const plus = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="Add items near"]').click(); await p.waitForTimeout(250); await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
-  const kebab = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="More options for"]').click(); await p.waitForTimeout(250); if (words) await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
+  /* (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a line's saves sit under ⋮ › Price book, Break into parts under ⋮ › Add item */
+  const kebab = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="More options for"]').click(); await p.waitForTimeout(250)
+    if (!words) return
+    const via = /Save to Price book|Save as a new item|Save as a personal item|Update the item/.test(words) ? /^Price book/ : /Break into parts|Add section/.test(words) ? /^Add item$/ : null
+    if (via) { await p.getByRole('menuitem', { name: via }).first().click(); await p.waitForTimeout(250) }
+    await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
   const nameFocused = (p) => p.waitForFunction(() => document.activeElement?.matches('input[data-name]'), null, { timeout: 8000 }).catch(() => {})
   const cellText = async (loc) => ((await loc.innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim()
   const partsOf = (id) => sqlJson(`select id, name, qty, unit, cost_minor, markup_minor, kind, position from quote_items where parent_id = '${id}' and kind = 'part' order by position`)

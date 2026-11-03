@@ -1,0 +1,49 @@
+{
+  "id": "c02-r16",
+  "call": "2",
+  "group": "Shell",
+  "title": "The Maison AI button no longer sits on a row's ⋮ or a count at a desk",
+  "source": "The restore of 31 Oct, R-16 · R-17 (the calm build's 5-50 · 3-09 · C-13); REG-4049 (the finger's tuck); PH (holds on keyboard focus)",
+  "v1": "",
+  "today": "At a desk the Maison AI button always rests in the bottom-right corner (the restore's R-16), so it sits on whatever is there. On Company › Members it hides Sarah's \"7 leads\"; on the Leads listing it covers the ⋮ of the row under the pointer; on the Compliance Navigator it covers a card's ⋮; on Company › Profile it sits on the About card's Save. On a phone (R-17) this no longer happens on a project's first screen: since REG-4049 the button tucks out past the screen's edge when it would hide a control.",
+  "proposal": "At a desk, while words or a control sit under its corner, the button slides 28 px out into the page's right margin. Two thirds of it stays in sight, the spark visible and pressable, and the row's ⋮, the count or the Save under it can be read and pressed. It slides back whole when the pointer comes near (the 120 px it already watches), when it holds keyboard focus, and wherever nothing sits under it. ⌘J and its sheet are unchanged. This is the finger's REG-4049 tuck, but the button never leaves the screen, so R-16's \"always in sight\" holds.",
+  "recommendation": "Build",
+  "why": "R-16 came back because Maison AI had no visible door on dense pages; R-17 is already settled by REG-4049 under a finger. Sliding into the margin keeps the door in sight and stops it hiding a ⋮, a count or a Save, which the calm build's fade did by making it vanish.",
+  "alternatives": [
+    "Every desk page keeps a clear band 88 px tall at its end, so a member can always scroll a row clear (the button still covers rows mid-scroll).",
+    "The calm build's fade at a desk (C-13), which the restore reversed."
+  ],
+  "keeps": "The button in sight on every page at a desk, ⌘J, the sheet, the phone's tuck and drag (REG-4049, P-01) and the hold on keyboard focus.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none (keeps R-16; R-17 already settled by REG-4049)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r16-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Members: the button hides Sarah's \"7 leads\" at the first screen (1440)"
+    },
+    {
+      "src": "img/c02-r16-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the button slides into the page's margin while the count sits under it; \"7 leads\" reads whole (1440, composed on today's page)"
+    },
+    {
+      "src": "img/c02-r16-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the Leads listing: the pointer's row shows Edit and ⋮, and the button covers the ⋮ (1440). The Navigator's card ⋮ and the Profile's About Save meet the same."
+    },
+    {
+      "src": "img/c02-r16-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same row: the ⋮ is clear and the button stays in sight at the edge (1440, composed)"
+    },
+    {
+      "src": "img/c02-r16-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · R-17 on a phone: Ryan D'Souza's project, first screen. The button has already tucked out past the edge (REG-4049) because the Approve row's ⋮ sits under its place (390, touch)"
+    }
+  ]
+}

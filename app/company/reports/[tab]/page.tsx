@@ -16,7 +16,7 @@ import { readRange } from '@/lib/leads/tat'
 import { canOpenLead, fetchViewer, refusesPath } from '@/lib/leads/visibility'
 import { AccessGate } from '@/components/shell/access-gate'
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { runsLeadSetup, seesBooks } from '@/lib/settings/roles'
+import { readsLeadReports, seesBooks } from '@/lib/settings/roles'
 import { backLabel, readFrom } from '@/lib/nav'
 import { ReportsWorkspace } from '@/components/company/reports/reports-workspace'
 
@@ -55,7 +55,7 @@ export default async function ReportsTabPage({ params, searchParams }: { params:
   if (def.key === 'leads') {
     /* (pending modules S45A — H-UHD-1) the Sales report beside Response time — an Owner's and an Admin's (fetchSales answers null for anyone else:
        Marketing reads Response time alone); `?report=sales` opens it. The two read one set of turnaround facts. */
-    const insights = runsLeadSetup(viewer.role) ? await fetchInsights() : null   // (S44O — call C6) and Marketing's
+    const insights = readsLeadReports(viewer) ? await fetchInsights() : null   // (S44O — call C6) and Marketing's · (p1-b1) through the resolver
     const sales = insights && runs ? await fetchSales({ insights }) : null
     return <ReportsWorkspace tab="leads" {...frame} range={range} leads={insights} sales={sales} report={one('report')} />
   }

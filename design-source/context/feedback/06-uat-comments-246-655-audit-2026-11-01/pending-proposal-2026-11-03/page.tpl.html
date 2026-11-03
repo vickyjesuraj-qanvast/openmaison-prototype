@@ -1,0 +1,320 @@
+<title>Pending Calls and 1.0 Parity</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* A decision ledger for one reader: every pending item as a card (1.0's behaviour, today's real screen, the proposal composed on that
+   screen, the recommendation), then the line-by-line ledgers. OpenMaison 2.0's own tokens: Inter, primary #5500FF, a violet-biased
+   neutral ramp. Index on the left at a desk, the picks bar on top. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff;
+  --green: #2f7a43; --green-l: #e9f4ec; --amber: #9a6200; --amber-l: #fdf3e2; --slate: #45556b; --slate-l: #e9eef5; --red: #c2352a; --red-l: #fbecea;
+  --shot-bg: #ffffff;
+  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c;
+  --green: #7fcf93; --green-l: #1b2e20; --amber: #f0b45a; --amber-l: #33270f; --slate: #a9bbd3; --slate-l: #1f2734; --red: #ff8a7f; --red-l: #3a1c1a;
+  --shot-bg: #ffffff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c;
+  --green: #7fcf93; --green-l: #1b2e20; --amber: #f0b45a; --amber-l: #33270f; --slate: #a9bbd3; --slate-l: #1f2734; --red: #ff8a7f; --red-l: #3a1c1a;
+  --shot-bg: #ffffff; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+code { font: 12.5px var(--mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+a { color: var(--p); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto;
+  padding-block: 0 120px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+nav.index { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; max-height: calc(100vh - 100px); overflow: auto; padding: 8px 0; }
+nav.index .lab { margin: 0 0 8px; }
+nav.index a { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; line-height: 1.35; }
+nav.index a:hover { background: var(--surface); color: var(--ink); }
+nav.index a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line); }
+.topbar .in { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; font-size: 15px; letter-spacing: -.005em; }
+.progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 140px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.fchip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
+.fchip b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fchip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.fchip[aria-pressed="true"] b { color: var(--p-ink); }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 5px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tool:hover { border-color: var(--ink-3); }
+
+.intro { padding: 44px 0 8px; max-width: 760px; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 12px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16.5px; max-width: 68ch; margin: 0 0 14px; }
+.howto { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin: 22px 0 8px; max-width: 760px; }
+.howto ol { margin: 6px 0 0; padding-left: 20px; } .howto li { margin: 4px 0; }
+.chlist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; } .chlist a { font-weight: 600; text-decoration: none; } .chlist a:hover { text-decoration: underline; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.notice { display: none; margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; }
+.notice.on { display: block; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; }
+.confirm { display: none; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.confirm.on { display: flex; }
+.confirm .go { background: var(--p); color: var(--on-p); border-color: var(--p); }
+
+.part { padding-top: 28px; }
+h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.01em; margin: 36px 0 6px; text-wrap: balance; }
+.lab { display: inline-block; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 18px 0; overflow: hidden; }
+.item[hidden] { display: none; }
+.ihead { padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
+.ids { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12.5px; color: var(--ink-3); }
+.num { min-width: 26px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.grp { font-weight: 600; color: var(--ink-2); }
+.iid { font-family: var(--mono); font-size: 11.5px; }
+.item h3 { font-size: 19px; line-height: 1.3; margin: 0 0 10px; letter-spacing: -.005em; text-wrap: balance; }
+.recline { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.recline .why { color: var(--ink-2); font-size: 14.5px; flex: 1 1 380px; min-width: 0; }
+.rec { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 4px; white-space: nowrap; }
+.rec.build { background: var(--p-l); color: var(--p-ink); }
+.rec.keep { background: var(--green-l); color: var(--green); }
+.rec.hold { background: var(--amber-l); color: var(--amber); }
+.rec.dev, .rec.studio { background: var(--slate-l); color: var(--slate); }
+.changed { margin: 10px 0 0; padding: 8px 12px; border-radius: 6px; background: var(--amber-l); color: var(--ink); font-size: 13.5px; }
+.src { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.v1 { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 24px; background: var(--sunk); border-bottom: 1px solid var(--line); font-size: 14px; }
+.v1 p { margin: 0; color: var(--ink-2); }
+.cols { display: grid; gap: 0; }
+.side { padding: 16px 24px 18px; min-width: 0; }
+.side + .side { border-top: 1px dashed var(--line-2); }
+.side h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.side.p h4 { color: var(--p); }
+.side > p { margin: 0 0 12px; max-width: 78ch; }
+.side { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
+.side > h4, .side > p { flex: 1 0 100%; }
+figure { margin: 0; flex: 1 1 100%; min-width: 0; max-width: 100%; }
+figure.narrow { flex: 0 1 300px; }
+figure .zoom { display: block; width: 100%; padding: 0; border: 1px solid var(--line-2); border-radius: 8px; background: var(--shot-bg); cursor: zoom-in; overflow: hidden; }
+figure.prop .zoom { border-color: color-mix(in srgb, var(--p) 45%, var(--line-2)); }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+figcaption .k { font-weight: 600; color: var(--ink-2); }
+figure.prop figcaption .k { color: var(--p); }
+figure.missing div { padding: 18px; border: 1px dashed var(--line-2); border-radius: 8px; color: var(--ink-3); font-size: 13px; }
+.foot { padding: 14px 24px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; font-size: 14px; }
+.alts ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-2); } .alts li { margin: 2px 0; }
+.keeps { margin: 0; color: var(--ink-2); } .keeps .lab { margin-right: 6px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; font-size: 13px; }
+.facts div { display: flex; gap: 6px; min-width: 0; } .facts dt { color: var(--ink-3); } .facts dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 24px; background: var(--sunk); border-top: 1px solid var(--line); }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-right: 1px solid var(--line-2); background: transparent; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink-2); min-height: 36px; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--ink); background: var(--sunk); }
+.seg button[aria-checked="true"] { background: var(--p); color: var(--on-p); }
+.seg button[data-v="later"][aria-checked="true"] { background: var(--ink-2); color: var(--surface); }
+.seg[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+.note { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; resize: vertical; min-height: 36px; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { font-size: 12.5px; color: var(--green); min-width: 48px; }
+.item.answered .ihead { box-shadow: inset 3px 0 0 var(--p); }
+
+.fbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 10px; }
+.tscroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table.ledger { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13.5px; }
+table.ledger th { position: sticky; top: 0; background: var(--surface); text-align: left; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+table.ledger td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ledger tr:last-child td { border-bottom: 0; }
+table.ledger tr[hidden] { display: none; }
+table.ledger td.n { color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.job { color: var(--ink); } .meta { color: var(--ink-3); font-size: 12.5px; margin-top: 3px; }
+.st { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; background: var(--slate-l); color: var(--slate); }
+.st.s-gap, .st.s-give-it-a-home { background: var(--p-l); color: var(--p-ink); }
+.st.s-built, .st.s-already-in-2-0 { background: var(--green-l); color: var(--green); }
+.st.s-built-in-another-form { background: #eef6f0; color: var(--green); }
+.st.s-decided, .st.s-stays-out { background: var(--amber-l); color: var(--amber); }
+.ver { font-size: 12px; color: var(--red); margin-top: 3px; }
+.empty { color: var(--ink-3); }
+
+dialog#lb { border: 0; padding: 0; max-width: min(1500px, 96vw); max-height: 94vh; background: var(--shot-bg); border-radius: 10px; overflow: auto; }
+dialog#lb::backdrop { background: rgba(10, 8, 20, .72); }
+dialog#lb img { display: block; max-width: none; }
+dialog#lb .close { position: sticky; top: 8px; left: 100%; float: right; margin: 8px; border: 0; border-radius: 6px; background: rgba(20, 18, 30, .78); color: #fff; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 1100px) { .shell { grid-template-columns: minmax(0, 1fr); } nav.index { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  nav.index .lab { flex: 1 0 100%; } nav.index a { background: var(--surface); border: 1px solid var(--line); } }
+@media (max-width: 900px) { .filters { margin-left: 0; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; padding-bottom: 2px; } .fchip { white-space: nowrap; } .topbar .in { gap: 6px 14px; } }
+@media (max-width: 640px) {
+  .shell, .topbar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 27px; } .ihead, .side, .foot, .pick, .v1 { padding-left: 16px; padding-right: 16px; }
+  .v1 { grid-template-columns: 1fr; gap: 4px; } .meter { width: 90px; }
+  figure.narrow { flex-basis: 100%; max-width: 320px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="topbar"><div class="in">
+  <span class="brand">Pending calls</span>
+  <span class="progress"><span class="meter"><i id="meter"></i></span><span id="progress">0 of <!--COUNT--> answered</span></span>
+  <div class="filters" role="group" aria-label="Show">
+    <button type="button" class="fchip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="fchip" data-show="open" aria-pressed="false">Not answered</button>
+    <button type="button" class="fchip" data-show="build" aria-pressed="false">Build</button>
+    <button type="button" class="fchip" data-show="keep" aria-pressed="false">Keep as is</button>
+    <button type="button" class="fchip" data-show="hold" aria-pressed="false">Hold</button>
+    <button type="button" class="fchip" data-show="dev" aria-pressed="false">Developers' / studio</button>
+  </div>
+</div></div>
+
+<div class="shell">
+  <nav class="index" aria-label="Sections"><span class="lab">On this page</span><!--NAV--></nav>
+  <main>
+    <div class="intro">
+      <h1>Pending calls and 1.0 parity</h1>
+      <p class="lede">Every item that waits on you, drawn before anything is built: your 35 open calls, every piece of work 1.0 has shipped since 15 October, and the things PLG users have that 2.0 left out. Each card shows what 1.0 does, today's 2.0 screen, the proposal composed on that same screen, and my recommendation.</p>
+      <div class="howto">
+        <span class="lab">How to answer</span>
+        <ol>
+          <li>Pick <b>As recommended</b>, <b>Differently</b> (say how in the note) or <b>Not now</b> on each card. Your answers save on this page, and I read them from here.</li>
+          <li><b>Answer the rest as recommended</b> fills every card you haven't touched. Use the filters to work through one kind at a time.</li>
+          <li>The two tables at the end list every 1.0 line one by one, each with where it lives in 2.0 or the card that brings it.</li>
+        </ol>
+        <div class="stats"><!--RECS--></div>
+        <div class="tools"><button type="button" class="tool" id="restBtn">Answer the rest as recommended</button><button type="button" class="tool" id="copyBtn">Copy my answers</button>
+          <span class="confirm" id="restConfirm"><span id="restText"></span><button type="button" class="tool go" id="restGo">Mark them</button><button type="button" class="tool" id="restNo">Cancel</button></span></div>
+        <p class="notice" id="notice">Your answers can't be saved in this view. They stay in this browser; press <b>Copy my answers</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <!--CHANGED-->
+    <!--BODY-->
+  </main>
+</div>
+<dialog id="lb" aria-label="Picture"><button type="button" class="close" id="lbClose">Close</button><img id="lbImg" alt=""></dialog>
+
+<script>
+(() => {
+  const IDS = <!--IDS-->
+  const picks = {}
+  let db = null
+  const LS = 'pending-calls-picks'
+  try { Object.assign(picks, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keepLocal = () => { try { localStorage.setItem(LS, JSON.stringify(picks)) } catch {} }
+  const items = [...document.querySelectorAll('article.item')]
+  const recOf = (id) => document.getElementById(id)?.dataset.rec
+
+  function paint() {
+    let n = 0
+    for (const el of items) {
+      const p = picks[el.dataset.id]
+      const done = !!(p && p.choice)
+      if (done) n++
+      el.classList.toggle('answered', done)
+      for (const b of el.querySelectorAll('.seg button')) b.setAttribute('aria-checked', String(!!p && p.choice === b.dataset.v))
+      const ta = el.querySelector('textarea')
+      if (ta && document.activeElement !== ta) ta.value = (p && p.note) || ''
+    }
+    document.getElementById('progress').textContent = `${n} of ${items.length} answered`
+    document.getElementById('meter').style.width = items.length ? `${(n / items.length) * 100}%` : '0'
+    applyFilter()
+  }
+
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(picks[id] || {}), ...patch, at: new Date().toISOString() }
+    picks[id] = now
+    keepLocal(); paint()
+    const tag = el?.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept here'; return }
+    try { await db.doc(`picks/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1600) } }
+    catch (e) { if (tag) tag.textContent = 'Not saved'; }
+  }
+
+  for (const el of items) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.seg button')) b.addEventListener('click', () => save(id, { choice: picks[id]?.choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea')
+    let t = 0
+    ta?.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta?.addEventListener('blur', () => { clearTimeout(t); if ((picks[id]?.note || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+
+  let show = 'all'
+  function applyFilter() {
+    for (const el of items) {
+      const p = picks[el.dataset.id]
+      const rec = el.dataset.rec
+      el.hidden = !(show === 'all' || (show === 'open' && !(p && p.choice)) || (show === 'dev' ? (rec === 'dev' || rec === 'studio') : rec === show))
+    }
+  }
+  for (const b of document.querySelectorAll('.filters .fchip')) b.addEventListener('click', () => {
+    show = b.dataset.show
+    for (const o of document.querySelectorAll('.filters .fchip')) o.setAttribute('aria-pressed', String(o === b))
+    applyFilter()
+  })
+
+  // the ledgers' own filters
+  for (const bar of document.querySelectorAll('.fbar')) {
+    const table = document.getElementById(bar.dataset.table)
+    for (const b of bar.querySelectorAll('.fchip')) b.addEventListener('click', () => {
+      for (const o of bar.querySelectorAll('.fchip')) o.setAttribute('aria-pressed', String(o === b))
+      for (const tr of table.tBodies[0].rows) tr.hidden = !!b.dataset.f && tr.dataset.s !== b.dataset.f
+    })
+  }
+
+  // the rest, as recommended — asked on the page itself
+  const conf = document.getElementById('restConfirm')
+  const open = () => items.filter((el) => !(picks[el.dataset.id] && picks[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => {
+    const n = open().length
+    document.getElementById('restText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'card' : 'cards'} as recommended?` : 'Every card is answered.'
+    document.getElementById('restGo').hidden = !n
+    conf.classList.add('on')
+  })
+  document.getElementById('restNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('restGo').addEventListener('click', async () => {
+    conf.classList.remove('on')
+    for (const el of open()) await save(el.dataset.id, { choice: 'rec' }, el)
+  })
+
+  // copy as text, for chat
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const word = { rec: 'as recommended', diff: 'differently', later: 'not now' }
+    const lines = items.map((el) => { const p = picks[el.dataset.id] || {}; const h = el.querySelector('h3')?.textContent || ''; return `${el.dataset.id} — ${p.choice ? word[p.choice] : 'not answered'}${p.note ? ` — ${p.note}` : ''} (${h})` })
+    const text = lines.join('\n')
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my answers' }, 1800)
+  })
+
+  // pictures full size
+  const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg')
+  for (const z of document.querySelectorAll('.zoom')) z.addEventListener('click', () => { lbImg.src = z.dataset.src; lbImg.alt = z.querySelector('img')?.alt || ''; lb.showModal() })
+  document.getElementById('lbClose').addEventListener('click', () => lb.close())
+  lb.addEventListener('click', (e) => { if (e.target === lb) lb.close() })
+
+  paint()
+
+  // the shared store: every answer lands where I can read it
+  const timer = setTimeout(() => { if (!db) document.getElementById('notice').classList.add('on') }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => {
+      clearTimeout(timer)
+      if (!d) { document.getElementById('notice').classList.add('on'); return }
+      db = d
+      db.collection('picks').onSnapshot((snap) => {
+        for (const doc of snap.docs) picks[doc.id] = doc.data()
+        keepLocal(); paint()
+      }, () => document.getElementById('notice').classList.add('on'))
+    }).catch(() => { clearTimeout(timer); document.getElementById('notice').classList.add('on') })
+  } else { clearTimeout(timer); document.getElementById('notice').classList.add('on') }
+})()
+</script>

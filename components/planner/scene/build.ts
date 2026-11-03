@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { catalogueItem, type Shape } from '@/lib/planner/catalogue'
+import { catalogueItem, cordOf, type Shape } from '@/lib/planner/catalogue'
 import { floorLook, pieceLook, wallLook } from '@/lib/planner/look'
 import { DEFAULT_HEIGHT, OUTDOOR, WALL_T, sideLine, wallBoxes, wallRuns, type Piece, type PlanDoc, type Room } from '@/lib/planner/model'
 import type { LibraryMaterial } from '@/lib/visualizer/materials'
@@ -231,12 +231,29 @@ export function buildPiece(p: Piece, library: LibraryMaterial[], textures: Textu
     }
     case 'lamp': cyl(w * 0.3, w * 0.3, 0.03, 0, 0.015, 0, dark); cyl(0.012, 0.012, h - 0.3, 0, (h - 0.3) / 2, 0, metal); cyl(w * 0.35, w / 2, 0.3, 0, h - 0.15, 0, main); break
     case 'pendant': {
-      const top = M(ceiling)
-      cyl(0.006, 0.006, 0.6, 0, top - 0.3, 0, dark)
-      cyl(w * 0.15, w / 2, h, 0, top - 0.6 - h / 2, 0, main)
+      const top = M(ceiling), cord = M(cordOf(c))   // (card c24-8) a flush light or a downlight sits on the ceiling — no cord
+      if (cord) cyl(0.006, 0.006, cord, 0, top - cord / 2, 0, dark)
+      cyl(w * 0.15, w / 2, h, 0, top - cord - h / 2, 0, main)
+      break
+    }
+    /* (the pending calls build 2026-11-03 — card c24-8) 1.0's two builders 2.0 lacked, drawn from boxes and cylinders as the rest */
+    case 'figure': {   // a standing person (or a pet) for scale: legs, a body, a head — 1.0's "human reference"
+      const head = Math.min(w, d, h * 0.14) / 2
+      cyl(w * 0.18, w * 0.16, h * 0.45, -w * 0.18, h * 0.225, 0, dark); cyl(w * 0.18, w * 0.16, h * 0.45, w * 0.18, h * 0.225, 0, dark)
+      cyl(w * 0.42, w * 0.36, h * 0.38, 0, h * 0.45 + h * 0.19, 0)
+      const s = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.03, head), 16, 12), main); s.position.set(0, h - head, 0); g.add(s)
+      break
+    }
+    case 'stairs': {   // a straight flight: one tread every ~18 cm of rise, from the front (+z) up to the back
+      const steps = Math.max(4, Math.round(h / 0.18)), run = d / steps, rise = h / steps
+      for (let i = 0; i < steps; i++) box(w, rise * (i + 1), run, 0, (rise * (i + 1)) / 2, d / 2 - run * (i + 0.5))
       break
     }
     default: box(w, h, d, 0, h / 2, 0)
   }
+  /* (card c24-8) a wall-hung piece rises to its mount height (1.0's); one hung from the ceiling that isn't a pendant (a track light, a cassette
+     aircon) sits up against it */
+  const rise = c?.lift ? M(c.lift) : c?.ceiling && shape !== 'pendant' ? Math.max(0, M(ceiling) - h) : 0
+  if (rise) for (const m of g.children) m.position.y += rise
   return g
 }

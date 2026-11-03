@@ -1,0 +1,33 @@
+{
+  "id": "c12",
+  "call": "12",
+  "group": "Leads",
+  "title": "One Notes icon for contact logs in Activity",
+  "source": "Whole-app audit lane A ▲2 (outcome-a.md) · REG-278 · REG-2919",
+  "v1": "",
+  "today": "In Activity, \"Show: Notes\" lists notes and contact logs together. A note wears the note icon, and a contact log keeps the phone-log icon it has everywhere else: the Notes & logs tab, the Contact log chip and the Create link. So the Notes view shows two icons.",
+  "proposal": "If built: every row under Notes, contact logs included, would wear the note icon in the Activity feed only.",
+  "recommendation": "Keep as is",
+  "why": "REG-278 gave a contact log one icon everywhere so the icon a chip or row shows always means the same thing. Changing it in the feed alone would make the feed the one place where a log looks like a note.",
+  "alternatives": [
+    "Name the menu choice \"Notes & logs\" (the tab's own name), so the two icons read as the two kinds it holds."
+  ],
+  "keeps": "Every row and the filter; the contact log's icon everywhere else.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-278 in the Activity feed (only if built)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c12-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia Martinez › Activity › Show: Notes: two contact logs with the phone-log icon, one note with the note icon (1440)"
+    },
+    {
+      "src": "img/c12-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · the logs in the note icon (drawn on today's screen, 1440)"
+    }
+  ]
+}

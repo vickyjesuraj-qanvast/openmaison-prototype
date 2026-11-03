@@ -1,0 +1,33 @@
+{
+  "id": "c01a",
+  "call": "1a",
+  "group": "Money",
+  "title": "Confirming a client's payment is one press, with Undo",
+  "source": "The restore R-125 · R-272 (REG-RS3.6 · REG-RS5b.1); reverses the confirm step of REG-3161",
+  "v1": "",
+  "today": "When Ryan says he paid INV-2026-002, the row in a project's Payments › Needs your attention, in Company › Finance › Needs your attention and in the invoice panel reads Confirm. One press counts the payment, issues the receipt and shows the snackbar \"Confirmed — S$13,370.04 from Ryan, receipt RCT-2026-011\" with Undo. \"See the bank's confirmation\" and \"Not received\" sit beside it. The calm build's ask \"Confirm Ryan's payment?\" is gone.",
+  "proposal": "Nothing changes. Confirm stays one press everywhere, and Undo in the snackbar takes the payment and its receipt back.",
+  "recommendation": "Keep as is",
+  "why": "A step you can take back is one press with Undo in the house (the snackbar's Undo, ⌘Z). The bank's confirmation sits on the same row, so the check comes before the press, not in a dialog after it.",
+  "alternatives": [
+    "Put the calm build's ask back (\"Confirm Ryan's payment?\") on the Payments tab only, where amounts are larger."
+  ],
+  "keeps": "Undo, the receipt, \"See the bank's confirmation\" and \"Not received\" beside the verb.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none (the restore already reversed REG-3161's confirm step)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c01a-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan's Payments › Needs your attention: Confirm beside See the bank's confirmation (1440)"
+    },
+    {
+      "src": "img/c01a-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · after one press: the receipt is issued and the snackbar offers Undo (1440, pressed on the lane's copy, then undone)"
+    }
+  ]
+}

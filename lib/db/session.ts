@@ -84,7 +84,9 @@ async function refuseEnded(reason: 'out' | 'ended' | 'deactivated'): Promise<voi
 
 /** The signed-in member's id — read once per request: this browser's own session (a code sign-in, a join), else the standing session's. */
 export const sessionMemberId = cache(async (): Promise<string> => {
-  const s = await browserSession()
+  /* (the pending calls build 2026-11-03, card p1-b1) every gate asks who the member is before it decides — the studio's roles table is put in
+     place here, once a request, for every rule that reads it (lib/settings/role-resolve.ts) */
+  const [s] = await Promise.all([browserSession(), import('@/lib/settings/role-table').then((m) => m.loadRoleTable())])
   if (s.kind === 'live') return s.memberId
   if (s.kind === 'dead') await refuseEnded(s.reason)
   return standingMemberId()

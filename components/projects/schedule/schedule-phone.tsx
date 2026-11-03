@@ -20,8 +20,14 @@ export const SCHEDULE_ROWS = `(max-width: 767px), (min-width: 768px) and (max-wi
 /** (P-13) A tablet held sideways — taller than a phone held sideways (`PHONE_SIDEWAYS` stops at 500): the rows by default, a **Rows · Timeline**
  *  switch in the toolbar's start, the pick remembered per browser (`VIEW_KEY`). The desk (≥1025) keeps the timeline alone. */
 export const SCHEDULE_SWITCH = '(min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (min-height: 501px)'
+/** (the pending calls build 2026-11-03, card c10 — W3-04 kept) A tablet held upright: the rows stay its default, and the schedule's ⋮ leads with
+ *  "Show as timeline" — the timeline a tablet held sideways shows (names on the left, the weeks scrolling sideways, Weeks · Months and Today);
+ *  on the timeline the same row reads "Show as rows". The pick is the sideways switch's own (`VIEW_KEY`), so the tablet keeps one choice. */
+export const SCHEDULE_UPRIGHT = '(min-width: 768px) and (max-width: 1024px) and (orientation: portrait)'
 /** (P-13) The tablet's pick, per browser — '1' = Timeline, else the rows. Reset prototype to base clears it with every `om.*` key. */
 export const VIEW_KEY = 'om.schedule.view'
+/** (the pending calls build 2026-11-03, card p1-d7) Whether the timeline shows its critical path (the toolbar's chip), per browser. */
+export const CRITICAL_KEY = 'om.schedule.critical'
 /** (P-12 (4)) Whether the done milestones' fold is open, per browser. */
 export const DONE_OPEN_KEY = 'om.schedule.doneOpen'
 

@@ -1,0 +1,38 @@
+{
+  "id": "c18",
+  "call": "18",
+  "group": "Settings",
+  "title": "A studio-wide switch: everyone gets a daily summary",
+  "source": "His daily-digest hold · S18 (REG-1845…1853) · s42 pending-ledger P-25",
+  "v1": "1.0 set a digest per studio and category in its notification settings (In app · Email · Digest · Recipients per category). An hourly job sent each member one email at 8 AM with the day's unread notices.",
+  "today": "Each member chooses for themselves on Your profile › Your notifications: Emails \"As they happen\" or \"A daily summary\" (8 AM, the unread notices and what's due). Urgent ones still go at once. Settings › Studio notifications sets which events go out on which channel, and its help line points to Your profile for the summary and a member's own mute.",
+  "proposal": "If built: Settings › Studio notifications gets a first row, \"A daily summary for everyone\", with a switch for Owners and Admins. When it's on, every member's emails come once a day at 8 AM. Each member can still choose otherwise on Your profile.",
+  "recommendation": "Keep as is",
+  "why": "How often a member's emails come is their own choice since S18. A studio switch would either override that choice or just repeat it. The studio already controls which events send email at all.",
+  "alternatives": [
+    "A studio default for new members only: \"New members start on a daily summary\" (never changes a member's own choice)."
+  ],
+  "keeps": "Each member's choice and mute; the studio's event and channel switches.",
+  "size": "S",
+  "schema": "settings key (notification rules) — additive",
+  "reverses": "none",
+  "copy": "invented copy: \"A daily summary for everyone\" · \"Every member’s emails come once a day at 8 AM instead of as they happen — urgent ones still go at once. A member can still choose for themselves on Your profile.\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c18-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Your profile › Your notifications: each member's own As they happen · A daily summary (1440)"
+    },
+    {
+      "src": "img/c18-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Studio notifications, whose help line points to Your profile (1440)"
+    },
+    {
+      "src": "img/c18-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · a studio-wide switch above Events and channels (drawn on today's screen, 1440)"
+    }
+  ]
+}

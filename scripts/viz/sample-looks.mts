@@ -12,7 +12,10 @@ import { RELIGHT_PRESETS } from '../../lib/visualizer/lighting.ts'
    picture) and each relit picture a room lists (the bedroom's golden hour). Re-run after an engine or a sample reading change; the demo's
    records point at these files (repair R61 · R162). Usage: npx tsx scripts/viz/sample-looks.mts [room key…] [--missing]
    (the pending pass 2026-11-03, B-T1) every look of the 25 (`LOOK_STYLES`); `--missing` makes only the pictures not on disk yet, so the five
-   made on 2026-10-15 stay byte for byte (verify-pm2-s43c checks them). */
+   made on 2026-10-15 stay byte for byte (verify-pm2-s43c checks them).
+   (the pending calls build 2026-11-03 — card c23, REG-4897) saved at JPEG quality 80 with the mozjpeg encoder (was 90): about a third fewer bytes
+   for every visitor to the Visualizer and the website's trial, the same picture on the look cards at 2× and at 1:1. Every made-ahead picture
+   was made again from the engine's render in one run (the owner's photos, the sketch and the empty plate are not this script's and stay). */
 type Img = { width: number; height: number; data: Uint8ClampedArray }
 const missing = process.argv.includes('--missing')
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
@@ -27,7 +30,7 @@ setImageIO({
 const save = async (url: string, p: string) => {
   const img = mem.get(url)
   if (!img) throw new Error(`nothing rendered for ${p}`)
-  await sharp(Buffer.from(img.data.buffer, img.data.byteOffset, img.data.byteLength), { raw: { width: img.width, height: img.height, channels: 4 } }).jpeg({ quality: 90 }).toFile(`public${p}`)
+  await sharp(Buffer.from(img.data.buffer, img.data.byteOffset, img.data.byteLength), { raw: { width: img.width, height: img.height, channels: 4 } }).jpeg({ quality: 80, mozjpeg: true }).toFile(`public${p}`)   // (card c23) was quality 90
 }
 const resolve = (id: string) => resolveMaterial(id, [], [])
 for (const sample of SAMPLE_ROOMS) {

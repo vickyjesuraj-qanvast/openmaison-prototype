@@ -7,6 +7,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { runsMoney } from '@/lib/settings/roles'
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from './model'
 import { worksOn } from './policy'
+import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── Settings › Projects › Invoices ───────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -72,10 +73,10 @@ export const sendsAtOnce = (role: string, rules: InvoiceRules) => runsStudio(rol
 export const approvesInvoices = (role: string) => runsStudio(role)
 /** (F-18) Voiding a sent invoice and reversing a payment are the Owners' and Admins' — (parity map, MI-007) and Accounting's: a correction
     of the books, not an approval and not a change to what was agreed. */
-export const voidsInvoices = (role: string) => runsMoney(role)
+export const voidsInvoices = (who: Member) => allows(who, 'invoice-void', runsMoney(roleOf(who)))   // (p1-b1) through the resolver
 /** (F-07) The client approves a variation order on its link; recording an approval given in person or elsewhere moves the contract value,
     so it is the Owners' and Admins' (a designer sends the link instead). */
-export const marksVariationApproved = (role: string) => runsStudio(role)
+export const marksVariationApproved = (who: Member) => allows(who, 'vo-approved', runsStudio(roleOf(who)))   // (p1-b1) through the resolver
 
 /* ── The client's message (F-14 · F-15: Send records Sent and drafts the WhatsApp in one press, opened on the press) ─────────────── */
 

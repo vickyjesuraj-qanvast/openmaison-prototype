@@ -9,11 +9,58 @@
 
 /* (parity map, FB-114) Five roles — the Accounting column; (S44O — call C6) six, with Marketing's. The role table's own tracks (settings.module.css .roleTable), one more role track at
    each width, above their specificity; the phone keeps its one-column stack. Structural, so the page (rows in rowgroups) and its ghost (rows in
-   plain groups) read the same rule: the head is the first child, each row is a child of a group — the group captions keep their single track. */
-.roles.roles > :first-child, .roles.roles > * > :not(.group) { grid-template-columns: minmax(240px, 1.6fr) repeat(6, minmax(88px, 1fr)); }
+   plain groups) read the same rule: the head is the first child, each row is a child of a group — the group captions keep their single track.
+   (the pending calls build 2026-11-03, p1-b1) the studio's own roles join as columns — the count rides `--role-cols` (six when unset). */
+.roles.roles > :first-child, .roles.roles > * > :not(.group) { grid-template-columns: minmax(240px, 1.6fr) repeat(var(--role-cols, 6), minmax(88px, 1fr)); }
 @media (min-width: 768px) and (max-width: 1024px) {
-  .roles.roles > :first-child, .roles.roles > * > :not(.group) { grid-template-columns: minmax(124px, 1.2fr) repeat(6, minmax(56px, 1fr)); }   /* (S44O — C6) six role tracks still fit a tablet's column */
+  .roles.roles > :first-child, .roles.roles > * > :not(.group) { grid-template-columns: minmax(124px, 1.2fr) repeat(var(--role-cols, 6), minmax(56px, 1fr)); }   /* (S44O — C6) six role tracks still fit a tablet's column */
+  /* (p1-b1) the studio's own roles past the six: the table scrolls sideways inside the card, so each track keeps room for a role's name */
+  .roles.roles[data-many] > :first-child, .roles.roles[data-many] > * > :not(.group) { grid-template-columns: minmax(124px, 1.2fr) repeat(var(--role-cols, 6), minmax(80px, 1fr)); }
 }
 @media (max-width: 767px) {
   .roles.roles > :first-child, .roles.roles > * > :not(.group) { grid-template-columns: minmax(0, 1fr); }
 }
+/* (c02-pages) a folded area's rows stay on the page, out of view — the card table's rows set their own display, so `hidden` is restated here */
+.roles.roles > * > [hidden] { display: none; }
+/* more roles than the card is wide: the table scrolls sideways inside the card (never past it) */
+.scroll { overflow-x: auto; }
+.roles.roles { min-width: min-content; }
+
+/* (c02-pages — his "As recommended") the area's caption is its fold: the chevron, the caption, its count — the head band's own type */
+.fold {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-height: 32px; margin: 0 calc(-1 * var(--om-spacing-1)); padding: 0 var(--om-spacing-1);
+  border: 0; border-radius: var(--om-radius-1); background: none; cursor: pointer;
+  font: inherit; text-transform: inherit; color: inherit;
+}
+.fold:hover { background: color-mix(in srgb, var(--om-color-on-surface-default) 6%, transparent); }
+.fold:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
+.count { text-transform: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (hover: none) { .fold { min-height: 44px; } }
+
+/* (p1-b1) the card's head line: New role at the start, Open all at the end */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); margin-top: calc(-1 * var(--om-spacing-2)); }
+
+/* (p1-b1) a role's column head: its name and count, the pencil that opens its menu (the drawing) */
+.colHead { gap: var(--om-spacing-1); align-items: center; }
+.colEdit { display: inline-flex; color: var(--om-color-primary-default); }
+/* a tablet's narrow role tracks: the pencil steps under the name, so a head never runs past its column (doubled: the card table's `.col` sets
+   the row direction) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .colHead.colHead { flex-direction: column; align-items: center; gap: 0; text-align: center; }
+}
+/* a box and the words of its reach — "Their own", in the reach's grey; a route ("Submits for approval") beside an unticked box */
+.tick { display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
+.reach, .route { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* a box the app can't allow rests as today's mark; its reason comes on a hover or a tap */
+.rest { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; cursor: default; }
+
+/* a phone stacks the table and drops its head: the studio's own roles, each with its menu, sit under the card's head */
+.phoneRoles { display: none; }
+.phoneRole { display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+@media (max-width: 767px) {
+  .phoneRoles { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2) var(--om-spacing-4); }
+  .roles.roles .tick { justify-content: flex-end; }
+}
+
+/* (p1-b1) New role's two fields */
+.dialogBody { display: flex; flex-direction: column; gap: var(--om-spacing-4); }

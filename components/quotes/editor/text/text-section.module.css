@@ -25,3 +25,9 @@
   .rowChev { color: var(--om-color-on-surface-secondary); flex-shrink: 0; }
   .sheetBody { display: flex; flex-direction: column; flex: 1; min-height: 0; }   /* the editor fills the full-screen sheet; its text scrolls inside */
 }
+
+/* (the pending calls build 2026-11-03 — card c06, the drawing) the lock line in its own box above the words, as the Items card's note line */
+.lockWrap { margin: var(--om-spacing-4) var(--om-spacing-6) 0; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); overflow: hidden; }
+.lockWrap > p { border-bottom: 0; }
+.switchRow[data-locked] { color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) { .lockWrap { margin: var(--om-spacing-3) var(--om-spacing-4) 0; } }

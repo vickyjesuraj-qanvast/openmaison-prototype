@@ -180,7 +180,7 @@ export async function fetchPortalSetup(): Promise<PortalSetup> {
     pay: { entity: entity?.name ?? brand.details.name, bank: !!(entity?.bankName && entity.accountNo), payNow: !!entity?.payNow },
     sample: pick ? { leadId: pick.leadId, client: pick.client, project: !!pick.projectId } : null,
     clients,
-    mayRun: mayRunPortal(viewer.role),
+    mayRun: mayRunPortal(viewer),
     now: Date.now(),
     sections, welcome, household,
     closedByPlatform: platform.portalOff ? { at: platform.portalOffAt } : null,   // (parity map, CP-148)

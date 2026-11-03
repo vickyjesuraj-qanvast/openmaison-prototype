@@ -7,6 +7,9 @@ import type { PhotoPick, ReadingGrades, ReadingLine, ReadingRevision, ReadingSch
 import type { GradeNo } from '@/lib/quotes/grades'
 import styles from './reading-cards.module.css'
 
+/* (the pending calls build 2026-11-03 — card v1x-name-spaces) a name reads with the spaces it was typed with, as the paper prints it */
+const keepSpaces = (name: string) => (/ {2}/.test(name) ? name.replace(/ {2,}/g, (run) => `${'\u00a0'.repeat(run.length - 1)} `) : name)
+
 /**
  * (UX audit Q6, REG-597's phone cards for the client — extends REG-587) The confirmation page on a phone: the quote's lines as cards to
  * read — a section as a caption row with its amount, each line its name, description, quantity × price and amount — instead of an A4
@@ -49,7 +52,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
      optional one says so — under a rule, never a card of its own */
   const subRow = (l: ReadingLine) => (
     <li key={l.id} className={styles.subLine} data-testid="reading-sub-line" data-removed={l.removed || undefined} data-optional={l.optional || undefined} style={l.ink ? { color: l.ink } : undefined}>
-      <span className={styles.subName}><RevisionTag mark={l.mark} />{l.name}{l.optional ? ' · Optional' : ''}</span>
+      <span className={styles.subName}><RevisionTag mark={l.mark} />{keepSpaces(l.name)}{l.optional ? ' · Optional' : ''}</span>
       {amounts === 'lines' ? <span className={styles.subAmount}>{amountOf(l)}</span> : null}
     </li>
   )
@@ -70,7 +73,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
       <li key={l.id} className={styles.card} data-testid="reading-card" data-photo={l.photo ? '' : undefined} data-removed={l.removed || undefined} data-mark={l.mark || undefined}>
         {photo(l)}
         <span className={styles.text}>
-          <span className={styles.name} style={ink}><RevisionTag mark={l.mark} />{l.name}</span>
+          <span className={styles.name} style={ink}><RevisionTag mark={l.mark} />{keepSpaces(l.name)}</span>
           {l.removed ? <span className={styles.sub}>Removed</span> : null}   {/* (item 5 — the drawing's word) */}
           {l.description && !l.removed ? <span className={styles.desc}>{l.description}</span> : null}
           {/* (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, as the paper prints it — a dash prints the price alone */}

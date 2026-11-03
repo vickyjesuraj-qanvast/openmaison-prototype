@@ -7,6 +7,9 @@ import { confirmPath } from '@/lib/quotes/confirm'
 import { LinkGone } from '@/components/contracts/sign/link-gone'
 import { linkMetadata } from '@/lib/link-cards/meta'
 import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import { codeAskOf, codeOpens } from '@/lib/quotes/link-code'   // (the pending calls build 2026-11-03, card p1-c5)
+import { fetchPortalLook } from '@/lib/portal/queries'
+import { QuoteCodeStep } from '@/components/quotes/confirm/quote-code-step'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +39,11 @@ export default async function ConfirmQuotePage({ params }: { params: Promise<{ t
   if (closed) {
     const brand = await fetchBrand()
     return <LinkGone studio={brand.details.name} brand={brand.kit} phone={extras.designer.phone || brand.details.phone} closed={closed} />
+  }
+  /* (the pending calls build 2026-11-03, card p1-c5) the studio asks for a code before a quote opens: the code step first, nothing of the quote */
+  if (!(await codeOpens(data.quote.id))) {
+    const [look, ask] = await Promise.all([fetchPortalLook(), codeAskOf(data.quote.id)])
+    if (ask) return <QuoteCodeStep token={token} via="confirm" look={look} number={ask.number} phone={ask.phone} />
   }
   const client = clientQuoteOf(data)
   const shows = extras.open || data.quote.status === 'Confirmed' || data.quote.status === 'Signed' || !!data.quote.confirmedAt

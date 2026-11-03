@@ -153,6 +153,15 @@ export const members = sqliteTable('members', {
   dashboardSeenAt: integer('dashboard_seen_at', { mode: 'timestamp' }),
   dashboardSinceAt: integer('dashboard_since_at', { mode: 'timestamp' }),
   dashboardPrefs: text('dashboard_prefs'),
+  /* (the pending calls build 2026-11-03, card p1-b1 — a studio's own roles) The studio's own role this member holds (`studio_roles.id`), or
+     null. `role` keeps the built-in role it was copied from, so every rule that reads a role as the app ships it reads the same; the role's
+     own ticks and the member's exceptions are read through lib/settings/role-resolve.ts. */
+  customRoleId: text('custom_role_id'),
+  /* (REG-4876, his pick on card c35 — the pending calls build 2026-11-03; 1.0's f866ac2de / migration 453) a new studio's Owner's consent to
+     OpenMaison's own news and offers on WhatsApp and email, from sign-up's box — unticked by default (a pre-ticked box is no consent under PDPA
+     or GDPR, as 1.0's own code says), and the moment it was given, so the consent is provable. Never set for a member added to a studio. */
+  marketingOptIn: integer('marketing_opt_in', { mode: 'boolean' }).notNull().default(false),
+  marketingOptInAt: integer('marketing_opt_in_at', { mode: 'timestamp' }),
 })
 
 /* (pending modules S09 — 1.0's `studio_invitations`, migration 080, kept under 1.0's name for the port) An invitation to join the studio: Company ›
@@ -560,6 +569,15 @@ export const quotes = sqliteTable(
     gradePickedBy: text('grade_picked_by'),
     gradeMarkedBy: text('grade_marked_by'),
     amount2Minor: integer('amount2_minor'),
+    /* (the pending calls build 2026-11-03 — card p1-c13, PLG's round-off; his "As recommended") The grand total rounded on the paper: the step in
+       whole dollars (1 · 5 · 10 · 50 · 100) and the way (nearest · up · down); the difference prints as its own "Rounding" line above the Total and
+       the payments split the rounded total. Line prices never move. Null = not rounded. */
+    totalRoundStep: integer('total_round_step'),
+    totalRoundMode: text('total_round_mode'),
+    /* (the pending calls build 2026-11-03 — card v1-contractor-per-category, 1.0's quote-sections contractor) One vendor for a whole trade on this
+       quote: JSON `{ [trade in lower case]: vendor name }`, set from the trade's row in View by: Trade. A line of that trade added later takes it
+       while it has no vendor of its own. Internal — never printed, never on a client page. Null = none. */
+    tradeVendorsJson: text('trade_vendors_json'),
   },
   (t) => [index('quotes_lead_idx').on(t.leadId), uniqueIndex('quotes_view_token_idx').on(t.viewToken), uniqueIndex('quotes_confirm_token_idx').on(t.confirmToken)],
 )
@@ -765,6 +783,12 @@ export const priceBookItems = sqliteTable('price_book_items', {
      "a line saved with its sub-lines brings them back when inserted") What hangs under the item's line: `{ parts?: SavedLine[]; subs?: SavedLine[] }`
      (lib/quotes/items-model.ts `parseSavedUnder`). Null = an ordinary item. */
   linesJson: text('lines_json'),
+  /* (the pending calls build 2026-11-03 — card p1-c8, PLG's Price book fields) The studio's own records on an item, under the dialog's More
+     details: its own code (searchable, never printed), the sub-category a line from it lands under inside its trade's section, and a note for the
+     studio alone — never copied onto a quote line, never on a client's page. Null = none. */
+  sku: text('sku'),
+  subCategory: text('sub_category'),
+  internalNote: text('internal_note'),
 })
 export type PriceBookItem = typeof priceBookItems.$inferSelect
 
@@ -867,6 +891,14 @@ export const quoteItems = sqliteTable(
     cost2Minor: integer('cost2_minor'),
     markup2Minor: integer('markup2_minor'),
     markup2Pct: real('markup2_pct'),
+    /* (the pending calls build 2026-11-03 — card p1-c1, PLG's flat line discount) How the line's Discount reads: 'pct' (`discount_pct`, today's) or
+       'amount' — `discount_minor` S$ off the whole line, before GST. One choice per line; % the default. */
+    discountMode: text('discount_mode').notNull().default('pct'),
+    discountMinor: integer('discount_minor').notNull().default(0),
+    /* (the pending calls build 2026-11-03 — card v1x-part-cents, Urban Home's S$3.325; 1.0 d08175e87) A PART's unit price to four decimals, in
+       ten-thousandths of a dollar (S$3.325 = 33250), when its markup lands between cents; its amount is worked from it and the line adds its parts'
+       exact amounts and rounds once. `markup_minor` keeps the nearest cent. Never printed — parts never reach a client. Null = the cents. */
+    rateE4: integer('rate_e4'),
   },
   (t) => [index('quote_items_quote_idx').on(t.quoteId)],
 )
@@ -4202,3 +4234,62 @@ export const studioRegistrationFiles = sqliteTable(
   (t) => [index('studio_registration_files_reg_idx').on(t.registration, t.removedAt)],
 )
 export type StudioRegistrationFile = typeof studioRegistrationFiles.$inferSelect
+
+/** (the pending calls build 2026-11-03 — card p1-c5, PLG's "SMS code before the quote opens"; Settings › Quotes & pricing › A code before a quote
+    opens) A browser that typed the 6-digit code for a quote's client link: the view-only link (`/quote/<token>`) and the confirmation link
+    (`/confirm/<token>`) open for it while the row lasts. `browser` is the value of this browser's own cookie (`om_qcode`, httpOnly); `phone` the
+    number the code went to (the lead's mobile, or its second client's). Nothing else is kept. A Reset clears them (lib/db/baseline.ts). */
+export const quoteLinkSessions = sqliteTable(
+  'quote_link_sessions',
+  {
+    id: text('id').primaryKey(),
+    browser: text('browser').notNull(),
+    quoteId: text('quote_id').notNull(),
+    phone: text('phone'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [index('quote_link_sessions_browser_idx').on(t.browser, t.quoteId)],
+)
+export type QuoteLinkSession = typeof quoteLinkSessions.$inferSelect
+/* (the pending calls build 2026-11-03, card p1-b1 — his "As recommended": a studio's own roles, and one member's exceptions; REVERSES REG-1824,
+   the roles editor his Q-40 held) 1.0's PLG matrix (src/lib/access-control.ts `resolveCanPerformAction`, studio_roles + member overrides) on
+   2.0's shape. Nothing here = the app's own rules, exactly as before. `studio_roles` = a role the studio made — its name and the built-in role it
+   stands on (`base_role`: every rule that reads a role as the app ships it); `copied_from` = what it was copied from (a built-in name or another
+   role's id). `role_permissions` = a role's tick that differs from the app's rule (`role_key` = a built-in name or a `studio_roles.id`;
+   `perm_key` = a row of Settings › Roles & access, lib/settings/permissions.ts). `member_permission_exceptions` = one member's tick that differs
+   from their role's. Only deltas are stored: a tick put back removes its row. Read by lib/settings/role-table.ts, resolved by role-resolve.ts. */
+export const studioRoles = sqliteTable('studio_roles', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  baseRole: text('base_role').notNull(),
+  copiedFrom: text('copied_from'),
+  createdBy: text('created_by'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})
+export type StudioRole = typeof studioRoles.$inferSelect
+export const rolePermissions = sqliteTable(
+  'role_permissions',
+  {
+    id: text('id').primaryKey(),
+    roleKey: text('role_key').notNull(),
+    permKey: text('perm_key').notNull(),
+    allowed: integer('allowed', { mode: 'boolean' }).notNull(),
+    updatedBy: text('updated_by'),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [uniqueIndex('role_permissions_role_perm_idx').on(t.roleKey, t.permKey)],
+)
+export const memberPermissionExceptions = sqliteTable(
+  'member_permission_exceptions',
+  {
+    id: text('id').primaryKey(),
+    memberId: text('member_id').notNull(),
+    permKey: text('perm_key').notNull(),
+    allowed: integer('allowed', { mode: 'boolean' }).notNull(),
+    updatedBy: text('updated_by'),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (t) => [uniqueIndex('member_permission_exceptions_member_perm_idx').on(t.memberId, t.permKey)],
+)

@@ -23,6 +23,8 @@ import { DECLINE_NOTE_MAX } from '@/lib/projects/decline'
 import type { ConfirmExtras } from '@/lib/quotes/confirm-data'
 import shell from '@/components/contracts/sign/signing-page.module.css'
 import styles from './confirm-page.module.css'
+import { setFlagPref } from '@/lib/prefs'
+import { QUOTE_CODE_SHAPE } from '@/lib/quotes/link-code-shape'   // (card p1-c5)
 import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5) a number that carries R2 names the version itself
 import { GradeChoice } from '@/components/quotes/grades/grade-choice'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { chooseWords, gradeLabel, gradeName, PICK_RULE, type GradeNo } from '@/lib/quotes/grades'
@@ -46,6 +48,7 @@ export function ConfirmPage({ token, data, extras }: { /** (pending modules S04)
   const { quote, design, brand } = data
   const router = useRouter()
   const snackbar = useSnackbar()
+  useEffect(() => { setFlagPref(QUOTE_CODE_SHAPE, false) }, [])   // (the pending calls build 2026-11-03, card p1-c5) the quote showed: the loader draws it next time
   const totals = useMemo(() => docTotals(data.data), [data.data])
   const studioName = data.data.studio.name
   const clientName = data.data.client.name

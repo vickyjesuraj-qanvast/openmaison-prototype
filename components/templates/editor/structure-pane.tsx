@@ -10,7 +10,7 @@ import { Dropdown, DropdownDivider, DropdownItem, MENU_WIDTH } from '@/component
 import { BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, SINGLETON_KINDS, WATERMARK_OPACITY, type Block, type BlockKind, type Paper, type TemplateDesign } from '@/lib/templates/model'
 import type { Selection } from '@/components/templates/render/canvas'
 import { flowBlocks, patchBlock, reorderFlow } from './editor-state'
-import { Group, Num, Seg, Sub, Txt, Sel } from './inspector-controls'
+import { Group, Num, Seg, Sub, Txt, Sel, Sw } from './inspector-controls'
 import { plainOf } from '@/lib/writing/html'
 import { findBlocks } from '@/lib/templates/find-block'
 import { FIELD_LABEL } from '@/lib/templates/fields'
@@ -82,7 +82,9 @@ export function StructurePane({ design, selection, pageOfBlock, pages, onSelect,
           {/* (REG-618, parity Q-18) How strongly the watermark word prints. */}
           {design.page.watermark ? <Num label="Watermark strength" unit="%" value={design.page.watermarkOpacity ?? WATERMARK_OPACITY} min={3} max={40} onChange={(v) => onDesign((d) => ({ ...d, page: { ...d.page, watermarkOpacity: v } }), { coalesce: 'watermark-opacity' })} /> : null}
           {/* (REG-592) How the dates print — Dyel's "Sunday, 7 February 2026". */}
-          <Sel label="Dates print as" value={design.page.dateFormat} options={[{ value: 'short', label: '17 Sep ’26' }, { value: 'long', label: '17 September 2026' }, { value: 'weekday', label: 'Sunday, 17 September 2026' }]} onChange={(v) => onDesign((d) => ({ ...d, page: { ...d.page, dateFormat: v } }))} />
+          <Sel label="Dates print as" value={design.page.dateFormat} options={[{ value: 'short', label: '17 Sep ’26' }, { value: 'long', label: '17 September 2026' }, { value: 'longPad', label: '07 September 2026' }, { value: 'weekday', label: 'Sunday, 17 September 2026' }]} onChange={(v) => onDesign((d) => ({ ...d, page: { ...d.page, dateFormat: v } }))} />
+          {/* (pending calls 2026-11-03 — card c31) the line a quote's What your client sees can switch off — a template saved from such a quote keeps it off */}
+          <Sw label="“Powered by OpenMaison” on the last page" value={design.branding !== false} onChange={(v) => onDesign((d) => { const { branding: _b, ...rest } = d; void _b; return v ? rest : { ...rest, branding: false } })} />
         </Group>
       </div>
       <div className={styles.find} ref={(el) => { findRef.current = el?.querySelector('input') ?? null }}

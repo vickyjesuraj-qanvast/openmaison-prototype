@@ -1,0 +1,28 @@
+{
+  "id": "p1-x-client-todos",
+  "call": "",
+  "group": "Projects",
+  "title": "To-dos the studio gives the client",
+  "source": "Round-6 plan scope D row 13 · FROM-1.0-TO-2.0 §8 (client to-dos) · projects gaps build M-03 · audit 26 (portal)",
+  "v1": "PLG’s Homeowner Tasks let the studio give the client to-dos on their portal (title, description, due date, pictures); the feature ships off by default.",
+  "today": "The client portal’s Home lists what is waiting on the client — “1 thing needs you”: a payment due, a choice to make, something to sign. The studio can’t add a free to-do; a Choice with a needed-by date covers “pick the tile by Monday”.",
+  "proposal": "Keep 2.0’s way. At the port, a studio that switched Homeowner Tasks on gets its open to-dos as tasks on the project, named for the client (“Ask Ryan: bring the keys on Friday”), with a list of what moved, so nothing is lost.",
+  "recommendation": "Keep as is",
+  "why": "Left out by the gaps build’s M-03 (outside people on tasks, no client to-dos); off by default on PLG, and Needs you already lists what a client must do.",
+  "alternatives": [
+    "Build a “To do for {client}” task that shows in the portal’s Needs you (M)."
+  ],
+  "keeps": "Needs you, Choices with dates and the client’s bell are unchanged.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-x-client-todos-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan’s client portal, Home (390)"
+    }
+  ]
+}

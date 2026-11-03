@@ -6,7 +6,7 @@
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
 const path = require('path')
-const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
+const openRoles = async (p) => { await p.getByTestId('roles-open-all').click().catch(() => {}); await p.waitForTimeout(300) }   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side · (the pending calls build 2026-11-03, a deliberate change) c02-pages: its areas fold, Studio open — Open all opens them
 const DB = process.env.TESTDB, BASE = process.env.BASE || 'http://localhost:3033', OUT = __dirname
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
@@ -179,6 +179,8 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 
   /* ── g-nooptional + g-ownrole (UAT 2.07 · 2.11) ── */
   await step('g-nooptional', async () => {
+    /* (the pending calls build 2026-11-03, a deliberate change) p1-a5: Add member is refused once every seat on the plan is used — the studio adds a seat first, as Change seats does, so this step can add */
+    sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
     await page.goto(`${BASE}/company/members`); await ready(page)
     await page.getByRole('button', { name: 'Add member' }).click()
     const form = page.getByTestId('add-member')

@@ -9,7 +9,7 @@ import { Sheet } from '@/components/om/sheet'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { FieldError } from '@/components/leads/move-stage/fields'
-import { firstOf, memberOnWords, type ApprovalChoice, type ApprovalRoute } from '@/lib/quotes/approval-route'
+import { firstOf, managerWords, memberOnWords, type ApprovalChoice, type ApprovalRoute } from '@/lib/quotes/approval-route'
 import { toLookWords, type SendCheck, type SendChecks } from '@/lib/quotes/send-checks'
 import styles from './approval-checks.module.css'
 
@@ -48,7 +48,7 @@ export function CheckRows({ checks, onShowLines, testId = 'send-checks' }: { che
 }
 
 /** The dialog's first choice for a route: the one other member, nobody yet for a pick, the studio's approvers when alone (the safer way). */
-const firstChoice = (r: ApprovalRoute): ApprovalChoice | null => (r.kind === 'one' ? { to: 'member', memberId: r.member.id } : r.kind === 'pick' ? null : { to: 'studio' })
+const firstChoice = (r: ApprovalRoute): ApprovalChoice | null => (r.kind === 'one' || r.kind === 'manager' ? { to: 'member', memberId: r.member.id } : r.kind === 'pick' ? null : { to: 'studio' })   // (card c25) a Designer's manager first
 const sameChoice = (a: ApprovalChoice | null, b: ApprovalChoice) => !!a && a.to === b.to && (a.to !== 'member' || (b.to === 'member' && a.memberId === b.memberId))
 
 /**
@@ -76,7 +76,7 @@ export function ApprovalDialog({ open, onClose, route, studioNames, where, place
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) { setWasOpen(open); if (open) { setChoice(firstChoice(route)); setNote(''); setTried(false) } }
   const self = choice?.to === 'self'
-  const named = choice?.to === 'member' ? (route.kind === 'one' ? route.member : route.kind === 'pick' ? route.members.find((m) => m.id === choice.memberId) ?? null : null) : null
+  const named = choice?.to === 'member' ? (route.kind === 'one' || route.kind === 'manager' ? route.member : route.kind === 'pick' ? route.members.find((m) => m.id === choice.memberId) ?? null : null) : null
   const noteFor = named ? `Note for ${firstOf(named.name)}` : 'Note for the approver'
   const pickError = tried && !choice ? 'Pick who approves it' : undefined
   const submit = () => { if (!choice) { setTried(true); return } onSend(choice, self ? '' : note.trim()) }
@@ -92,6 +92,26 @@ export function ApprovalDialog({ open, onClose, route, studioNames, where, place
               <span className={styles.whoGlyph} aria-hidden><Icon name="group" size={20} weight={300} /></span>
               <span className={styles.text}><span className={styles.title}>{studioNames}</span><span className={styles.detail}>An Owner or an Admin approves it</span></span>
             </div>
+          ) : route.kind === 'manager' ? (
+            /* (the pending calls build 2026-11-03 — card c25, as drawn) the Designer's manager by name, why them, and the way to an Owner or Admin instead */
+            <>
+              {choice?.to === 'studio' ? (
+                <div className={styles.who} data-testid="approval-who-studio">
+                  <span className={styles.whoGlyph} aria-hidden><Icon name="group" size={20} weight={300} /></span>
+                  <span className={styles.text}><span className={styles.title}>{studioNames}</span><span className={styles.detail}>An Owner or an Admin approves it</span></span>
+                </div>
+              ) : (
+                <div className={styles.who} data-testid="approval-who-manager">
+                  <span className={styles.whoGlyph} aria-hidden><Icon name="person" size={20} weight={300} /></span>
+                  <span className={styles.text}><span className={styles.title}>{route.member.name}</span><span className={styles.detail}>{managerWords(route.member.name)}</span></span>
+                </div>
+              )}
+              <p className={styles.alt}>
+                {choice?.to === 'studio'
+                  ? <Button appearance="text" onPress={() => setChoice({ to: 'member', memberId: route.member.id })} data-testid="approval-to-member">Send to {firstOf(route.member.name)} instead</Button>
+                  : <>An Owner or Admin can approve it too. <Button appearance="text" onPress={() => setChoice(studioCard)} data-testid="approval-to-studio">Send to an Owner or Admin instead</Button></>}
+              </p>
+            </>
           ) : route.kind === 'one' ? (
             <>
               <div role="radiogroup" aria-labelledby="approval-who">

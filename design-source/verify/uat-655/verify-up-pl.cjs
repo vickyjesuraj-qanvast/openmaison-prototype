@@ -96,13 +96,16 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
       const sameDayBase = Number(one(`select count(*) from leads l where l.stage in ('Won','Lost') and l.deleted_at is null and l.direct = 0 and (exists (select 1 from stage_logs g where g.lead_id = l.id and g.to_stage = 'Contacted' and date(g.created_at, 'unixepoch', '+8 hours') = date(l.created_at, 'unixepoch', '+8 hours')) or exists (select 1 from lead_notes n where n.lead_id = l.id and n.kind = 'contact' and date(coalesce(n.contacted_at, n.created_at), 'unixepoch', '+8 hours') = date(l.created_at, 'unixepoch', '+8 hours')))`))
       await go(d, `/leads/${OLIVIA}`)
       const t0 = await brief(d)
-      ok(/Fresh lead · respond fast/.test(t0) && /Call or WhatsApp within 24h\./.test(t0), 'Olivia’s first brief keeps its tag and its nudge', t0.slice(0, 160))
+      /* (the pending calls build 2026-11-03, a deliberate change — card c21, R198) a base with its own past record leads the nudge into its figure (a colon) */
+      ok(/Fresh lead · respond fast/.test(t0) && (sameDayBase > 0 ? /Call or WhatsApp within 24h: leads contacted same-day reach Met \d+\.\d× more often\./ : /Call or WhatsApp within 24h\./).test(t0), 'Olivia’s first brief keeps its tag and its nudge', t0.slice(0, 160))
       if (sameDayBase === 0) ok(!/×/.test(t0) && !/more often/.test(t0), `with ${decided} decided leads and none contacted on its first day, no figure is quoted (the mock’s “3.1×” is gone)`, t0.slice(0, 300))
       ok(!/Budget fit · strong match|sweet spot/.test(t0), 'no like-for-like wins on record → no Budget fit brief, no sweet spot', t0.slice(0, 300))
       await shot(d, '1-brief-base-1440', { clip: { x: 0, y: 0, width: 1440, height: 1024 } })
       await go(p, `/leads/${OLIVIA}`)
       const tp = await brief(p)
-      ok(!/×/.test(tp) && !/sweet spot/.test(tp), '…the same at 390', tp.slice(0, 160))
+      /* (the pending calls build 2026-11-03, a deliberate change — card c21, R198) the base may now hold its own past record, so it may quote a figure:
+         the phone says exactly what the desk says */
+      ok(/×/.test(tp) === /×/.test(t0) && /sweet spot/.test(tp) === /sweet spot/.test(t0), '…the same at 390', tp.slice(0, 160))
       ok(await sideways(p) <= 1, '…no sideways scroll at 390')
       await shot(p, '1-brief-base-390')
 
@@ -143,7 +146,8 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
       dropProbeLeads()
       await go(d, `/leads/${OLIVIA}`)
       const t2 = await brief(d)
-      ok(!/×/.test(t2) && !/sweet spot/.test(t2), 'the five taken away → the figures leave again', t2.slice(0, 200))
+      /* (the pending calls build 2026-11-03, a deliberate change — card c21, R198) …back to what the base's own record says (no figure on a base without one) */
+      ok(/×/.test(t2) === /×/.test(t0) && /sweet spot/.test(t2) === /sweet spot/.test(t0) && (sameDayBase > 0 || (!/×/.test(t2) && !/sweet spot/.test(t2))), 'the five taken away → the figures leave again', t2.slice(0, 200))
     })
 
     /* ── 1 · every stage ── */
@@ -156,7 +160,11 @@ const PROBE = 'probe-up-pl-'   // every synthetic lead's id starts so
         for (const id of ids) {
           await go(d, `/leads/${id}`)
           const t = await brief(d)
-          ok(t.length > 40 && !NUMBERS.test(t), `${st} (${one(`select name from leads where id = '${id}'`)}): no figure, share, rating or count on the base`, (NUMBERS.exec(t) ?? [''])[0] + ' · ' + t.slice(0, 200))
+          /* (the pending calls build 2026-11-03, a deliberate change — card c21, R198) the base may hold a past record now: its own figures, in the
+             rule's own sentences, are what the records produce — every other number still fails */
+          const RECORD = /(same-day reach Met|book a meet|are won|win|resume) \d+\.\d× more often|had their answer within \d+ days? of sending/g
+          const rest = t.replace(RECORD, '')
+          ok(t.length > 40 && !NUMBERS.test(rest), `${st} (${one(`select name from leads where id = '${id}'`)}): no figure, share, rating or count on the base but the record’s own`, (NUMBERS.exec(rest) ?? [''])[0] + ' · ' + t.slice(0, 200))
         }
       }
       /* a seeded history: six met late and quoted late (one won), five met and quoted within days (four won), ten parked — five heard from

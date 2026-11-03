@@ -6,7 +6,7 @@ import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { diffFields, logLeadEvent, logTaskEvent, printField } from '@/lib/leads/events'
 import { notify } from '@/lib/notifications/emit'
 import { leadDeskIds, leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'   // (S44R) studioRunnerIds moved with notifyStageChange (lib/leads/stage-notify.ts)
-import { assignHint, assignableIds, runsStudio } from '@/lib/leads/assign-policy'
+import { assignHint, assignableIds } from '@/lib/leads/assign-policy'
 import { and, eq, inArray, isNotNull, isNull, sql, gte, asc } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { randomUUID } from 'node:crypto'
@@ -33,7 +33,8 @@ import { syncPreparedSnapshot } from '@/lib/quotes/prepared-server'   // (pendin
 import { notifyStageChange, stageChangeBody } from '@/lib/leads/stage-notify'   // (S44R) one writer for every move
 import { PARK_MAX, isParkStage, parkedNoticeTitle, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
 import { stageSlug } from '@/lib/leads/listing-url'
-import { isAccounting, roleGate } from '@/lib/settings/roles'
+import { deletesLeads, isAccounting, roleGate } from '@/lib/settings/roles'
+import { taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 
 /* (REG-286 · REG-667 · pending modules S43A) Every write stamp is the signed-in member — this browser's (`sessionMemberId()`), read before a
    transaction opens and passed in as a value. */
@@ -324,7 +325,7 @@ export async function setFollowUp(leadId: string, input: { title: string; dueAt:
 /** (REG-607, parity Q-41) Only Owners and Admins delete leads — 1.0's default for `leads.delete`; the menus hide the item, the server refuses it. */
 async function assertCanDelete(): Promise<void> {
   const viewer = await fetchViewer()
-  if (!runsStudio(viewer.role)) throw new Error('Only Owners and Admins can delete leads')
+  if (!deletesLeads(viewer)) throw new Error('Only Owners and Admins can delete leads')   // (p1-b1) the studio's tick, or the member's exception
 }
 
 /** (REG-607, parity Q-04) What Delete warns about, as 1.0's archive did: contracts of these leads whose signing link is still live with the client. */
@@ -502,7 +503,7 @@ export async function addTask(leadId: string, title: string, /** (Leads on the m
   const due = typeof dueAt === 'number' && Number.isFinite(dueAt) ? new Date(dueAt) : null
   // Stamped like createTask(): without a creator the same task read as 'System' in Activity and '—' in the drawer.
   await db.insert(leadTasks).values({
-    id: randomUUID(), leadId, title, kind: 'General', createdAt: now, creatorId: await sessionMemberId(), updatedAt: now, ...(due ? { dueAt: due } : {}),
+    id: randomUUID(), leadId, title: taskTitleOf(title), kind: 'General', createdAt: now, creatorId: await sessionMemberId(), updatedAt: now, ...(due ? { dueAt: due } : {}),   // (card v1-blank-task) a blank name is "Follow up"
   })
   revalidateLead(leadId)
 }

@@ -186,13 +186,18 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   const receiptNext = (x: MoneyInPayment): Next => ({ label: 'View receipt', run: () => openReceipt(x.projectId, x.id), testId: 'money-in-view-receipt' })
   /* ── each kind's verb (5-11): only a step that waits — a door to the project's Money on that step, which does what the viewer may and says why
      when they can't. (the restore 2026-10-31 — R-275) every viewer of the list sees it again, not only whoever runs the books (C-93) ── */
+  /* (the pending calls build 2026-11-03, card c01b — R-275 reversed for a member who may not do the step, C-93 not restored as written) each verb
+     shows to whoever may do it, by the project's Payments tab's own rule (`MoneyInProject.may`): Send and Remind to the project's team, Owners,
+     Admins and Accounting; Confirm to whoever confirms (Settings › Projects › Payments), Owners, Admins and Accounting. Anyone else sees Open,
+     which every row already carries — never a press that lands on a panel with no step and no reason */
+  const may = (projectId: string) => projectOf(projectId)?.may ?? { sends: false, confirms: false }
   const invoiceVerb = (x: MoneyInInvoice): Next => {
-    if (x.status === 'ready') return { label: 'Send', run: () => onMoney(x.projectId, x.id, '&send=1'), testId: 'money-in-send' }
-    if (x.status === 'to_confirm') return { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' }
-    if (x.overdueMinor > 0) return { label: 'Remind', run: () => onMoney(x.projectId, x.id, '&do=remind'), testId: 'money-in-remind' }
+    if (x.status === 'ready') return may(x.projectId).sends ? { label: 'Send', run: () => onMoney(x.projectId, x.id, '&send=1'), testId: 'money-in-send' } : null
+    if (x.status === 'to_confirm') return may(x.projectId).confirms ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null
+    if (x.overdueMinor > 0) return may(x.projectId).sends ? { label: 'Remind', run: () => onMoney(x.projectId, x.id, '&do=remind'), testId: 'money-in-remind' } : null
     return null
   }
-  const paymentVerb = (x: MoneyInPayment): Next => (x.status === 'to_confirm' ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null)
+  const paymentVerb = (x: MoneyInPayment): Next => (x.status === 'to_confirm' && may(x.projectId).confirms ? { label: 'Confirm', run: () => onMoney(x.projectId, x.id, '&do=confirm'), testId: 'money-in-confirm' } : null)
   /* a confirmed payment shows View receipt on the row; its ⋮ keeps Open on the project's Money (a second door); one with no receipt shows Open */
   const paymentOpen = (x: MoneyInPayment): Next => (x.receiptNumber ? receiptNext(x) : openNext(x.projectId, x.id))
   const paymentItems = (x: MoneyInPayment): RowAction[] => (x.receiptNumber ? [openItem(x.projectId, x.id)] : [])

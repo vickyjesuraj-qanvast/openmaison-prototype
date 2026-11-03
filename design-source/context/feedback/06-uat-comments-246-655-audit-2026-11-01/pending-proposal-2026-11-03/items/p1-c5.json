@@ -1,0 +1,43 @@
+{
+  "id": "p1-c5",
+  "call": "",
+  "group": "Quotes",
+  "title": "A code before the client’s quote link opens",
+  "source": "Round-6 plan scope C · Left-out row Q5 · FROM-1.0-TO-2.0 Q5 (“A code before a quote link opens is not built”) · REG-1684 · REG-1685 · REG-1712",
+  "v1": "On PLG the client’s quote link (/quote/<token>) asks for an SMS code sent to their mobile before the quote opens.",
+  "today": "The view-only link and the confirmation link open straight away for anyone who has them — on the client’s phone, the total, the lines and Confirm quote. Valid until marks a quote but never blocks it; Stop the link ends one. The signing link already asks for a code.",
+  "proposal": "Settings › Quotes & pricing gets a card after Signing links: “A code before a quote opens”, one switch, “Ask the client for a code”. On, the client’s quote links first show the client portal sign-in’s own code step — “Your quote from Demo Studio · Enter the 6-digit code we sent to 9823 0785 to open quote OM-10007”, six boxes, Open my quote — then the quote. The code goes to the lead’s mobile; Not your number? says to ask the designer. Off by default in 2.0; a PLG studio that has it today starts with it on.",
+  "recommendation": "Build",
+  "why": "A quote carries the client’s address and prices; PLG protects it today and Yash keeps its code page. The step is the portal sign-in’s code screen, so nothing new is drawn. REG-1712 had filed the code as the developers’, but it needs a switch and a screen, so it is yours to approve.",
+  "alternatives": [
+    "Keep 2.0’s open links and let PLG keep its own code page beside them (two client experiences)."
+  ],
+  "keeps": "The links, Stop the link, Viewed and Confirm work as today; the signing page’s own code is unchanged.",
+  "size": "M",
+  "schema": "settings quote_rules.askCode + a code session on the quote link — additive",
+  "reverses": "none",
+  "copy": "invented copy: “A code before a quote opens” · “Before a quote’s link opens — the view-only link and the confirmation link — your client types a 6-digit code we text to their mobile. The signing link already asks for one.” · “Ask the client for a code” · “Your quote from {studio}” · “Enter the 6-digit code we sent to {mobile} to open quote {number}.” · “Open my quote”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c5-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › Signing links (1440)"
+    },
+    {
+      "src": "img/p1-c5-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s page: the new card after Signing links (1440)"
+    },
+    {
+      "src": "img/p1-c5-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Serena’s confirmation link opens straight away (390)"
+    },
+    {
+      "src": "img/p1-c5-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on the client portal sign-in’s own code step, the screen it would reuse (390)"
+    }
+  ]
+}

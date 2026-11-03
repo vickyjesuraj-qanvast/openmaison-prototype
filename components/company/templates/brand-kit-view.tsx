@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type InputHTMLAttributes } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -15,7 +15,9 @@ import { Dialog } from '@/components/om/dialog'
 import { saveBrand } from '@/app/company/templates-actions'
 import { reasonOf, settle } from './refusal'
 import { couldnt } from '@/components/leads/tasks/use-run'
-import { COLOR_KEYS, COLOR_LABEL, FONT_ROLES, FONT_ROLE_LABEL, fontOptions, fontStack, type BrandKit, type BrandOverrides, type ColorKey, type FontFace, type FontRole, type TemplateDesign } from '@/lib/templates/model'
+import { COLOR_KEYS, COLOR_LABEL, FONT_ROLES, FONT_ROLE_LABEL, OWN_COLORS_MAX, fontOptions, fontStack, type BrandKit, type BrandOverrides, type ColorKey, type FontFace, type FontRole, type OwnColor, type OwnColorKey, type TemplateDesign } from '@/lib/templates/model'
+import { freeOwnSlot, OWN_NAME_MAX } from '@/lib/templates/brand'   // (pending calls 2026-11-03, v1-hex)
+import { MSG } from '@/lib/forms'
 import type { StudioFontsData } from '@/lib/company/studio-fonts'
 import { StudioFontFaces } from '@/components/templates/render/studio-font-faces'
 import { OwnFonts } from './brand-fonts'
@@ -31,6 +33,7 @@ import { ReadOnlyScope } from '@/components/om/read-only'
 import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { LeaveGuard } from '@/components/company/leave-guard'
 
+const subscribeNoop = () => () => {}
 const WEIGHTS: { label: string; value: 400 | 600 | 700 }[] = [{ label: 'Regular', value: 400 }, { label: 'Semibold', value: 600 }, { label: 'Bold', value: 700 }]
 
 const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -60,7 +63,8 @@ function ownBrandNote(name: string, o: BrandOverrides | undefined): string | nul
  * of Templates, beside the kinds that inherit it. The company details it prints stay under Company › Profile. Saved as
  * one record with them (`settings` key `brand`); the default template's first page on the right redraws as you edit.
  */
-export function BrandKitView({ brand, previewDesign, previewName, sample, from, canRun = true, ownFonts = { fonts: [], uses: {} } }: { brand: BrandSetting; previewDesign: TemplateDesign | null; previewName: string | null; sample: DocData; from?: string; /** (REG-646, settings parity Q-07) */ canRun?: boolean; /** (pending modules S11) the studio's uploaded fonts */ ownFonts?: StudioFontsData }) {
+export function BrandKitView({ brand, previewDesign, previewName, sample, from, canRun = true, ownFonts = { fonts: [], uses: {} }, addColour = false }: { brand: BrandSetting; previewDesign: TemplateDesign | null; previewName: string | null; sample: DocData; from?: string; /** (REG-646, settings parity Q-07) */ canRun?: boolean; /** (pending modules S11) the studio's uploaded fonts */ ownFonts?: StudioFontsData
+  /** (pending calls 2026-11-03 — card v1-hex) arrived from a menu's "Add a colour to the kit…": the new colour's dialog opens */ addColour?: boolean }) {
   const snackbar = useSnackbar()
   const [kit, setKit] = useState<BrandKit>(brand.kit)
   const [saved, setSaved] = useState<BrandKit>(brand.kit)
@@ -68,6 +72,8 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
      wherever the page draws type — the role boxes' lists, the samples, the preview */
   const [faces, setFaces] = useState<FontFace[]>(brand.kit.faces ?? [])
   const shownKit = useMemo<BrandKit>(() => ({ ...kit, faces }), [kit, faces])
+  /* (v1-hex) arrived from "Add a colour to the kit…": the Colours card in view under its dialog */
+  useEffect(() => { if (addColour) document.getElementById('colours')?.scrollIntoView({ block: 'start' }) }, [addColour])
   const [busy, setBusy] = useState(false)
   const details = brand.details
   const logoInput = useRef<HTMLInputElement>(null)
@@ -100,6 +106,36 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
   const dirty = JSON.stringify(kit) !== JSON.stringify(saved) || Object.keys(colorDraft).length > 0
   const setColour = (key: ColorKey, h: string) => {
     setKit((k) => ({ ...k, colors: { ...k.colors, [key]: h } }))
+    setColorDraft((d) => { const n = { ...d }; delete n[key]; return n })
+    setColorShown((d) => { const n = { ...d }; delete n[key]; return n })
+  }
+  /* (pending calls 2026-11-03 — card v1-hex, his "As recommended"; keeps REG-556) The studio's own named colours, up to six beside the seven:
+     "+ Add a colour" names one and gives its hex ("Gold, #B8860B"); every kit colour menu then lists it by name, and a change here is followed by
+     every line, word and template using it. Like the rest of the kit they save with Save changes; a remove takes Undo. In the Colours card each
+     follows the seven — its swatch and hex as theirs, then Rename and Remove — and "+ Add a colour" stands under them; a seventh of the studio's
+     own says why it can't (invented copy). (No comment inside that card's JSX: the lint reads `accept="image/*"` above it as a comment's start.) */
+  const own = kit.own ?? []
+  const [ownDialog, setOwnDialog] = useState<{ key: OwnColorKey | null; name: string; hex: string; tried: boolean } | null>(() => (addColour && canRun && freeOwnSlot(brand.kit) ? { key: null, name: '', hex: '', tried: false } : null))
+  /* the dialog an arrival asks for opens once the page is live in the browser — the server's page never draws it (a hydration-safe flag, as the
+     house date picker reads one) */
+  const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false)
+  const ownHex = ownDialog ? hexOf(ownDialog.hex) : null
+  const ownNameTaken = !!ownDialog && [...COLOR_KEYS.map((k) => COLOR_LABEL[k]), ...own.filter((c) => c.key !== ownDialog.key).map((c) => c.name)].some((n) => n.toLowerCase() === ownDialog.name.trim().toLowerCase())
+  const saveOwn = () => {
+    const d = ownDialog; if (!d) return
+    if (!d.name.trim() || !ownHex || ownNameTaken) { setOwnDialog({ ...d, tried: true }); return }
+    const name = d.name.trim().slice(0, OWN_NAME_MAX)
+    if (d.key) setKit((k) => ({ ...k, own: (k.own ?? []).map((c) => (c.key === d.key ? { ...c, name, hex: ownHex } : c)) }))
+    else { const slot = freeOwnSlot(kit); if (!slot) return; setKit((k) => ({ ...k, own: [...(k.own ?? []), { key: slot, name, hex: ownHex }] })) }
+    setOwnDialog(null)
+  }
+  const removeOwn = (c: OwnColor) => {
+    const before = kit.own ?? []
+    setKit((k) => ({ ...k, own: (k.own ?? []).filter((x) => x.key !== c.key) }))
+    snackbar({ message: `${c.name} removed from the kit`, actionLabel: 'Undo', onAction: () => setKit((k) => ({ ...k, own: before })) })   // (invented copy)
+  }
+  const setOwnHex = (key: OwnColorKey, h: string) => {
+    setKit((k) => ({ ...k, own: (k.own ?? []).map((c) => (c.key === key ? { ...c, hex: h } : c)) }))
     setColorDraft((d) => { const n = { ...d }; delete n[key]; return n })
     setColorShown((d) => { const n = { ...d }; delete n[key]; return n })
   }
@@ -177,7 +213,7 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           </section>
 
           <section id="colours" className={styles.card} aria-labelledby="brand-colours">
-            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2><p className={styles.cardHelp}>Seven named colours every template refers to by name — change one here and every template that uses it follows.</p></div>
+            <div className={styles.cardHead}><h2 id="brand-colours" className={styles.cardTitle}>Colours</h2><p className={styles.cardHelp}>Seven named colours every template refers to by name, and your own — change one here and every template, line and text box that uses it follows.</p></div>
             <div className={styles.colours}>
               {COLOR_KEYS.map((key: ColorKey) => (
                 <div key={key} className={styles.colour}>
@@ -201,7 +237,31 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
                   </div>
                 </div>
               ))}
+              {own.map((c) => (
+                <div key={c.key} className={styles.colour} data-testid="own-colour" data-key={c.key}>
+                  <label className={styles.swatch} data-sw="" style={{ ['--sw' as string]: c.hex }}>
+                    <input type="color" value={c.hex} aria-label={`${c.name} colour`} onChange={(e) => setOwnHex(c.key, e.target.value.toUpperCase())} />
+                  </label>
+                  <div className={styles.colourField}>
+                    <TextField label={c.name} value={colorDraft[c.key] ?? c.hex} maxLength={7}
+                               error={colorShown[c.key] && colorDraft[c.key] !== undefined && !hexOf(colorDraft[c.key]!) ? 'Six hex digits, like #5500FF' : undefined}
+                               onChange={(v) => { const t = hexTyped(v), h = hexOf(t); if (h && t.replace('#', '').length === 6) setOwnHex(c.key, h); else setColorDraft((d) => ({ ...d, [c.key]: t })) }}
+                               onBlur={() => { const t = colorDraft[c.key]; if (t === undefined) return; const h = hexOf(t); if (h) setOwnHex(c.key, h); else setColorShown((d) => ({ ...d, [c.key]: true })) }} />
+                  </div>
+                  {canRun ? <>
+                    <Tooltip label={`Rename ${c.name}`}><IconButton icon="edit" label={`Rename ${c.name}`} size={36} variant="bare" iconSize={20} onClick={() => setOwnDialog({ key: c.key, name: c.name, hex: c.hex, tried: false })} /></Tooltip>
+                    <Tooltip label={`Remove ${c.name}`}><IconButton icon="close" label={`Remove ${c.name}`} size={36} variant="bare" iconSize={20} onClick={() => removeOwn(c)} /></Tooltip>
+                  </> : null}
+                </div>
+              ))}
             </div>
+            {canRun ? (
+              <div className={styles.ownAdd}>
+                {own.length < OWN_COLORS_MAX
+                  ? <Button appearance="text" iconStart={<Icon name="add" size={20} />} onPress={() => setOwnDialog({ key: null, name: '', hex: '', tried: false })} data-testid="add-own-colour">Add a colour</Button>
+                  : <span className={styles.cardHelp} data-testid="own-colours-full">Six of your own is the most — remove one to add another.</span>}
+              </div>
+            ) : null}
           </section>
 
           <section id="type" className={styles.card} aria-labelledby="brand-type">
@@ -255,6 +315,26 @@ export function BrandKitView({ brand, previewDesign, previewName, sample, from, 
           <TemplatePreviewPages paper={previewDesign.page.paper} design={kitDesign ?? previewDesign} brand={shownKit} sample={previewData} onPages={(n) => setPageCount((c) => (c === n ? c : n))} />
         </Dialog>
       ) : null}
+      {/* (v1-hex) a colour of the studio's own: its name, as every menu will say it ("Gold text"), and its hex (invented copy) */}
+      <Dialog open={isClient && !!ownDialog} onClose={() => setOwnDialog(null)} title={ownDialog?.key ? `Rename ${own.find((c) => c.key === ownDialog.key)?.name ?? 'the colour'}` : 'Add a colour'} size="form" width={400} portal
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setOwnDialog(null)}>Cancel</Button><Button onPress={saveOwn} data-testid="own-colour-save">{ownDialog?.key ? 'Save' : 'Add'}</Button></>}>
+        {ownDialog ? (
+          <div className={styles.ownForm}>
+            <TextField label="Name" required autoFocus value={ownDialog.name} maxLength={OWN_NAME_MAX} onChange={(v) => setOwnDialog((d) => (d ? { ...d, name: v } : d))}
+                       error={ownDialog.tried && !ownDialog.name.trim() ? MSG.required : ownDialog.tried && ownNameTaken ? 'The kit already has a colour by that name' : undefined}
+                       helper={`Menus list it as “${ownDialog.name.trim() || 'Gold'} text”`} inputProps={{ 'data-testid': 'own-colour-name' } as InputHTMLAttributes<HTMLInputElement>} />
+            <div className={styles.colour}>
+              <label className={styles.swatch} data-sw="" style={{ ['--sw' as string]: ownHex ?? 'transparent' }}>
+                <input type="color" value={ownHex ?? '#888888'} aria-label="Pick the colour" onChange={(e) => setOwnDialog((d) => (d ? { ...d, hex: e.target.value.toUpperCase() } : d))} />
+              </label>
+              <div className={styles.colourField}>
+                <TextField label="Colour" required value={ownDialog.hex} maxLength={7} onChange={(v) => setOwnDialog((d) => (d ? { ...d, hex: hexTyped(v) } : d))}
+                           error={ownDialog.tried && !ownHex ? 'Six hex digits, like #B8860B' : undefined} inputProps={{ 'data-testid': 'own-colour-hex' } as InputHTMLAttributes<HTMLInputElement>} />
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </Dialog>
     </CompanyShell>
   )
 }

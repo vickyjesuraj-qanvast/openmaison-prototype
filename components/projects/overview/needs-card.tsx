@@ -50,6 +50,9 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
   const second = r.secondary
   if (back) buttons.push({ label: back, onPress: () => h.sendBack(r), busy: h.busy === r.key, testId: 'need-send-back' })   // the words open the record — its old "Open" is theirs
   else if (second && (second.href || second.run || r.kind === 'hold')) buttons.push({ label: second.label, onPress: (el) => h.act(second, el, r), testId: 'need-secondary' })
+  /* (the pending calls build 2026-11-03, card c02-r114) one milestone, one row: the other row's step (a late Mark done, a late Start) is a text
+     button after the row's own verbs — on a phone and an upright tablet it folds into the row's ⋮ with the rest (below) */
+  for (const a of r.also ?? []) buttons.push({ label: a.label, onPress: (el) => h.act(a, el, r), testId: 'need-also' })
   /* (Projects on the move 2026-11-02, P-10 — PM-11; the Dashboard's rule, REG-3065) On a phone the row keeps ONE text verb — its own step, always
      first (Approve before Send back / Decline, Confirm before See the bank's confirmation, Pay before Open) — and its ⋮ holds the other, through
      the house Row's fold (PK1's `phoneFold`); held upright (P-08 gives it the width) the row folds the same way here. Each folded verb keeps its

@@ -1,0 +1,28 @@
+{
+  "id": "p1-x-countries",
+  "call": "",
+  "group": "Data",
+  "title": "Studios outside Singapore: other countries, currencies, languages",
+  "source": "Round-6 plan scope E row 1 · scope F rows 2–3 · scope A row 11 · FROM-1.0-TO-2.0 §8 Whole areas · steps.md S33 (on hold, your words 2026-10-12)",
+  "v1": "PLG runs studios in Singapore, Malaysia, the UAE, India and Egypt — each with its currency and tax, its own compliance checklists, FX in the finance reports, a UAE sign-up page, and Arabic read right to left.",
+  "today": "2.0 is Singapore only: every amount is S$, GST is Singapore’s, a mobile is +65 and eight digits (the New lead form), the compliance lists are Singapore’s. Countries beyond Singapore and languages are on hold by your word.",
+  "proposal": "No screen change now. Two things to settle with Yash: PLG studios outside Singapore stay on the classic UI (the per-studio switch off) until the hold lifts, so nobody’s currency or tax changes under them; and the developers keep PLG’s region config under 2.0’s formatting, so the day the hold lifts the screens need words, not plumbing.",
+  "recommendation": "Hold",
+  "why": "He put countries and languages on hold (S33, 2026-10-12). Moving a Malaysian or UAE studio onto S$-only screens would change their money — the one thing rule P-1 must not do.",
+  "alternatives": [
+    "Lift the hold for the countries PLG already serves and design the country choice now (Company › Profile, per issuing entity)."
+  ],
+  "keeps": "Every Singapore studio moves as planned; PLG’s other-country studios keep what they have.",
+  "size": "L",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "The P-1 ledger filed these rows as “Stays out”; Hold is closer — it is your hold, not a decision against.",
+  "images": [
+    {
+      "src": "img/p1-x-countries-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Leads › New lead: a Singapore mobile, +65 (1440)"
+    }
+  ]
+}

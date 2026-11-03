@@ -107,7 +107,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       await go(d, '/company/members')
       ok(await d.getByTestId('members-seats').count() === (seatLimit != null && takers > seatLimit ? 1 : 0), 'the seats note shows only while more members use the AI tools than the plan has seats')
       await d.getByRole('button', { name: 'Add member' }).first().click()
-      const dlg = d.getByRole('dialog', { name: 'Add member' })
+      let dlg = d.getByRole('dialog', { name: 'Add member' })
       ok(/Add a mobile number or an email to send them an invitation/.test(await text(dlg.getByTestId('add-member-invite'))), 'with nothing typed: it asks for a mobile or an email to send an invitation')
       await dlg.getByLabel('Name').fill('Nadia Lim')
       await dlg.getByLabel('Phone').fill('91230077')
@@ -116,12 +116,24 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       ok(/by WhatsApp and email/.test(await text(dlg.getByTestId('add-member-invite'))), '…and an email: “by WhatsApp and email”')
       const seats = await text(dlg.getByTestId('add-member-seats'))
       const takers0 = Number(sql(`select count(*) from members where is_active = 1 and role not in ('Accounting', 'Marketing')`))   // (S44O — call C6, a deliberate change of this rule) Marketing takes no seat either
-      if (seatLimit != null && takers0 + 1 > seatLimit) ok(seats === `info Your plan has ${seatLimit} ${seatLimit === 1 ? 'seat' : 'seats'} and ${takers0} ${takers0 === 1 ? 'member uses' : 'members use'} the AI tools — Nadia makes ${takers0 + 1}. A seat more is S$35 a month. Change seats`, `every seat in use: the dialog says so, and where seats change — never a refusal (${seats})`)   // (pending modules, a deliberate change of this rule — S19: the Owner on Pro — Studio changes the seats from here)
+      /* (the pending calls build 2026-11-03, a deliberate change) p1-a5 — reverses REG-1780: with every seat in use the line is the reason and Add member rests ("Add a seat first") — the
+         studio adds a seat first; a member who takes no seat is never refused */
+      const full = seatLimit != null && takers0 + 1 > seatLimit
+      if (full) ok(seats === `info All ${seatLimit} seats on your plan are used — add a seat for Nadia first. A seat more is S$35 a month. Change seats` && await dlg.getByRole('button', { name: 'Add member' }).isDisabled(), `every seat in use: the dialog says so, with where seats change — and Add member rests (${seats})`)   // (pending modules, a deliberate change of this rule — S19: the Owner on Pro — Studio changes the seats from here)
       else ok(seats === '', 'seats to spare: no seats line')
       await dlg.getByLabel('Role').click(); await d.getByRole('option', { name: 'Accounting', exact: true }).click(); await settle(d, 300)
-      ok(await dlg.getByTestId('add-member-seats').count() === 0, 'Accounting takes no seat: the seats line goes (REG-1669)')
+      ok(await dlg.getByTestId('add-member-seats').count() === 0 && !(await dlg.getByRole('button', { name: 'Add member' }).isDisabled()), 'Accounting takes no seat: the seats line goes and Add member is live (REG-1669)')
       await dlg.getByLabel('Role').click(); await d.getByRole('option', { name: 'Designer', exact: true }).click(); await settle(d, 300)
       await shot(d, '01-add-member-1440')
+      if (full) {
+        /* a seat added first, as Change seats does — the rest of this probe adds members freely (its over-limit branches read the plan as raised) */
+        seatLimit = takers0 + 20
+        sql(`update subscriptions set seats = ${seatLimit} where cancelled_at is null`)
+        await dlg.getByRole('button', { name: 'Cancel' }).click(); await settle(d, 400)
+        await go(d, '/company/members')
+        dlg = await addMember(d, { name: 'Nadia Lim', phone: '91230077', email: 'nadia@demostudio.sg' })
+        ok(await dlg.getByTestId('add-member-seats').count() === 0, 'a seat added: no line, Add member live')
+      }
       await dlg.getByRole('button', { name: 'Add member' }).click()
       const sn = await waitSnack(d, /Nadia Lim added/)
       ok(/Nadia Lim added and invited/.test(sn), `the snackbar: “Nadia Lim added and invited” (${sn})`)

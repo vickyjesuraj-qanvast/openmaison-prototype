@@ -10,6 +10,7 @@ export const BOOK_FIELDS = [
   { key: 'costMinor', label: 'Cost' }, { key: 'markupMinor', label: 'Markup' }, { key: 'category', label: 'Trade' }   /* (the calm UI build 2026-10-27, the UI audit's 4-01 · W-536) the item dialog's own names */, { key: 'vendor', label: 'Vendor' },
   /* (REG-653, price book parity Q-08) */ { key: 'link', label: 'Link' }, { key: 'thumb', label: 'Photo' },
   /* (pending modules S12) */ { key: 'wastePct', label: 'Waste' },
+  /* (the pending calls build 2026-11-03, card p1-c8) More details */ { key: 'sku', label: 'SKU' }, { key: 'subCategory', label: 'Sub-category' }, { key: 'internalNote', label: 'Internal note' },
 ] as const
 /** (pending modules S41b-1) The one money line History shows a member who doesn't see costs (lib/company/price-book-history.ts) — the item's
     unit price, in place of its Cost and Markup lines. */
@@ -27,6 +28,6 @@ export const CHANGE_WORD: Record<BookChangeKind, string> = { created: 'Added', i
 export function changeLine(field: string, [before, after]: [unknown, unknown]): string {
   if (field === 'thumb') return !before ? 'Photo added' : !after ? 'Photo removed' : 'Photo replaced'
   const f = [...BOOK_FIELDS, PRICE_FIELD].find((x) => x.key === field)
-  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : field === 'wastePct' ? `${Number(v) || 0}%` : field === 'costMinor' || field === 'markupMinor' || field === 'price' ? money2(Number(v)) : field === 'kind' ? (isItemKind(String(v)) ? ITEM_KIND_LABEL[String(v) as keyof typeof ITEM_KIND_LABEL] : String(v)) : field === 'description' ? `“${String(v).slice(0, 60)}${String(v).length > 60 ? '…' : ''}”` : String(v))
+  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : field === 'wastePct' ? `${Number(v) || 0}%` : field === 'costMinor' || field === 'markupMinor' || field === 'price' ? money2(Number(v)) : field === 'kind' ? (isItemKind(String(v)) ? ITEM_KIND_LABEL[String(v) as keyof typeof ITEM_KIND_LABEL] : String(v)) : field === 'description' || field === 'internalNote' ? `“${String(v).slice(0, 60)}${String(v).length > 60 ? '…' : ''}”` : String(v))
   return `${f?.label ?? field} ${show(before)} → ${show(after)}`
 }

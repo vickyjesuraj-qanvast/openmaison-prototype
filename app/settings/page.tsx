@@ -11,6 +11,7 @@ import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { isAccounting, isMarketing, runsLeadSetup } from '@/lib/settings/roles'   // (parity map, FB-114) Accounting's Settings open on Finance — read-only, as every member's are; (pending modules S06 — the role's open question 5, as recommended) and are Finance alone
 import { fetchBrand } from '@/lib/templates/queries'
+import { kitColorMap } from '@/lib/templates/model'   // (pending calls 2026-11-03, cards c30 · v1-hex)
 import { readFrom } from '@/lib/nav'
 import { parseSettingsModule } from '@/lib/settings/modules'
 import { SettingsView } from './settings-view'
@@ -93,7 +94,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const setup = openModule === 'studio' ? await fetchStudioSetup({ asked: sp.setup === '1' }) : null
   const meetings = openModule === 'meetings' ? await readMeetingsSettings() : null   /* (pending modules S23) read only when the module is open */
   /* (one-home N-06) Settings › Studio no longer lists the issuing entities — Company › Profile holds them. */
-  return <SettingsView stageMovement={stageMovement} quoteApproval={quoteApproval} templateApproval={templateApproval} numbering={numbering} trades={trades.trades} tradesManaged={trades.managed} units={units.units} unitsManaged={units.managed} tradeNotes={tradeNotes} tradeMarkups={tradeMarkups} meName={me?.name ?? ''}
+  return <SettingsView stageMovement={stageMovement} quoteApproval={quoteApproval} templateApproval={templateApproval} numbering={numbering} trades={trades.trades} tradesManaged={trades.managed} units={units.units} unitsManaged={units.managed} tradeNotes={tradeNotes} tradeNoteColors={kitColorMap(brand.kit)} /* (pending calls 2026-11-03, card c30) the note's colours are the kit's */ tradeMarkups={tradeMarkups} meName={me?.name ?? ''}
                        section={openModule} setup={setup} onlyBooks={isAccounting(viewer.role)} onlyLeads={desk} from={readFrom(sp.from)} rules={rules} team={team} studio={studio} quoteNumbers={desk ? [] : numbers.map((q) => q.number)}
                        leadReasons={reasonList.reasons} reasonsManaged={reasonList.managed} reasonCounts={reasonCounts} canManage={desk ? runsLeadSetup(viewer.role) : runsStudio(viewer.role)} customFields={customFields}
                        leadSources={leadSources.sources} sourcesManaged={leadSources.managed} sourceCounts={Object.fromEntries(sourceRows.map((c) => [c.source, Number(c.n)]))} propertyTypes={propertyTypes} leadVisibility={leadVisibility}
@@ -111,5 +112,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                        countersignRule={await (await import('@/lib/contracts/countersign-server')).fetchCountersignRule()}
                        leadStages={{ rules: leadStageRules, counts: Object.fromEntries(stageRows.map((r) => [r.stage, Number(r.n)])) }} meetings={meetings}
                        costVisibility={await fetchCostVisibility()}
-                       twoGrades={desk ? undefined : await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()} />   // (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades
+                       twoGrades={desk ? undefined : await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()}   /* (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
+                       roleTable={openModule === 'studio' ? await (await import('@/lib/settings/role-table')).loadRoleTable() : undefined} editsRoles={viewer.role === 'Owner'} />   // (the pending calls build 2026-11-03, card p1-b1) the roles editor, an Owner's
 }

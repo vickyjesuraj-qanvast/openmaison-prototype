@@ -1,0 +1,33 @@
+{
+  "id": "p1-x-cookies",
+  "call": "",
+  "group": "Website",
+  "title": "The Cookie Policy must say what PLG’s site really sets",
+  "source": "Round-6 plan scope F row 1 (also A·13, B·7, E·10) · FROM-1.0-TO-2.0 §8 Whole areas (no tracking) · components/site/legal.tsx",
+  "v1": "PLG’s site and app run Google Analytics, Mixpanel, Microsoft Clarity and the Meta pixel (with Meta’s server events) for its sign-up funnel and its advertising.",
+  "today": "2.0’s /site/cookies says “We do not use advertising or tracking cookies. We do not share cookie data with advertising networks.” True for 2.0, which tracks nothing.",
+  "proposal": "Nothing changes in 2.0. When PLG takes 2.0’s website, that sentence is replaced with what PLG sets — for example “On openmaison.ai we also use Google Analytics, Mixpanel and Microsoft Clarity to see how the website and the app are used, and the Meta pixel to measure our advertising. They are set only after you agree, and you can change your mind under Cookie settings at the foot of every page.” The words, and whether a consent choice is needed, are for you and OpenMaison’s legal adviser.",
+  "recommendation": "Developers'",
+  "why": "The tracking itself is invisible and stays PLG’s (P-1 keeps its track() calls); but a policy that denies it would be untrue on PLG. Flagged so the port doesn’t publish 2.0’s sentence as it stands.",
+  "alternatives": [
+    "PLG drops the Meta pixel and keeps 2.0’s sentence as written."
+  ],
+  "keeps": "2.0’s own site keeps its sentence; Studio health stays on records.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy (a draft for legal): the replacement paragraph above",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-x-cookies-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · /site/cookies › Third-Party Cookies (1440)"
+    },
+    {
+      "src": "img/p1-x-cookies-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed for PLG’s site · drawn on today’s page: the sentence names what PLG sets (1440)"
+    }
+  ]
+}

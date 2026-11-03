@@ -1,0 +1,28 @@
+{
+  "id": "p1-q1",
+  "call": "",
+  "group": "Leads",
+  "title": "“Not opened yet” (Unseen) on PLG",
+  "source": "Yash’s handoff 2026-10-28 §4, question 1 · REG-2505 · REG-3114",
+  "v1": "PLG doesn’t record whether anyone has opened a new lead.",
+  "today": "Leads › All leads ▾ › Needs your attention › Not opened yet (2), the listing’s left band on a new lead nobody has opened, and the rail’s count of new leads (REG-2505) all read a lead’s first open.",
+  "proposal": "Port it as 2.0 has it: a lead records the first time any member opens it. At the switch every lead already there counts as opened, so day one has no wave of “new”; only leads that arrive afterwards start unopened. Until that lands on PLG, the scope row, the band and the count stay hidden rather than showing nothing.",
+  "recommendation": "Developers'",
+  "why": "The screens exist; only the record is missing on PLG. Marking old leads opened avoids a false alarm on every lead a studio already knows.",
+  "alternatives": [
+    "Count a lead as opened if it has a contact log or a member; leave the rest unopened."
+  ],
+  "keeps": "The scope, the band and the rail count work as they do in 2.0.",
+  "size": "S",
+  "schema": "leads.seen_at — additive",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-q1-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Leads › All leads ▾ with Not opened yet, and the band on two new leads (1440)"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "p1-b1",
+  "call": "",
+  "group": "Settings",
+  "title": "A studio’s own roles, and one member’s exceptions",
+  "source": "Round-6 plan scope B · Left-out row 1 (also A·4, E·11) · REG-1824 (your Q-40) · REG-645 · REG-2394",
+  "v1": "PLG studios edit what each role may do in a permission matrix, add roles of their own, and give a member an exception; every action is checked against it (resolveCanPerformAction in src/lib/access-control.ts).",
+  "today": "Settings › Roles & access › What each role can do lists six fixed roles against every action, read-only, worked out from the rules the app enforces. Its help says “Roles are fixed”. There is no way to add a role or give one member an exception.",
+  "proposal": "The same table becomes the editor, for Owners: each role’s column takes a tick box per action (the Designer column shown), and the help reads “Tick a box to change it for every member with that role — the Owner keeps everything.” New role, under the help, makes a role from a copy of another, with its own name. On Company › Members a member’s Role box reads “Designer · 1 exception”, set from the same Role menu. Every tick saves with Undo; a box the app can’t allow (an Owner-only rule) rests and says why on a tap.",
+  "recommendation": "Build",
+  "why": "His Q-40 held the editor because 1.0’s matrix enforced little (REG-1824). PLG’s does enforce it, so a PLG studio with custom roles would lose real access rules at the switch. 2.0 already works the table out from its rules; the work is making each rule read a role table first.",
+  "alternatives": [
+    "Port each PLG custom role as the nearest fixed role and list, per studio, who gains or loses what (no editor)."
+  ],
+  "keeps": "The six roles, Who sees leads and Who sees costs and margins stay as they are; the Owner can never lose anything.",
+  "size": "L",
+  "schema": "roles (name · copied from) + role_permissions (role × action) + member_permission_exceptions — additive",
+  "reverses": "REG-1824 (the roles editor held, your Q-40)",
+  "copy": "invented copy: “Tick a box to change it for every member with that role — the Owner keeps everything.” · “New role” · “Designer · 1 exception” · “Also approves quotes — beyond a Designer”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-b1-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Roles & access › What each role can do, read-only (1440)"
+    },
+    {
+      "src": "img/p1-b1-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s table: the Designer column as tick boxes, New role (1440)"
+    },
+    {
+      "src": "img/p1-b1-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Members, Michelle’s row (1440)"
+    },
+    {
+      "src": "img/p1-b1-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s row: her exception named in the Role box (1440)"
+    }
+  ]
+}

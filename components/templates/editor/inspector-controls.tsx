@@ -9,7 +9,10 @@ import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { resolveFields } from '@/lib/templates/fields'
-import { COLOR_KEYS, COLOR_LABEL, fontOptions, FONT_ROLE_LABEL, FONT_ROLES, isColorKey, type Align, type BrandKit, type TextStyle } from '@/lib/templates/model'
+import { COLOR_KEYS, COLOR_LABEL, fontOptions, FONT_ROLE_LABEL, FONT_ROLES, isKitColorKey, kitColorMap, type Align, type BrandKit, type TextStyle } from '@/lib/templates/model'
+import { useKitColorDoor } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
+import { useRouter } from 'next/navigation'
+import { ADD_KIT_COLOR } from '@/lib/quotes/items-model'
 import { FIELD_GROUPS } from '@/lib/templates/fields'
 import { WritingHelp } from '@/components/writing/writing-help'
 import { htmlToText, plainOf, textToHtml } from '@/lib/writing/html'
@@ -150,7 +153,7 @@ export function RichTxt({ label, value, onChange, brand, values, help = false, p
   const editor = useRef<RichEditorHandle>(null)
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLSpanElement>(null)
-  const colors = useMemo(() => kitTextColors(brand.colors), [brand.colors])
+  const colors = useMemo(() => kitTextColors(kitColorMap(brand)), [brand])   // (pending calls 2026-11-03, v1-hex) + the studio's own
   const shown = useMemo(() => kitHtml(value, brand), [value, brand])   // the editor paints a coloured run in the kit's colour as the kit has it today
   const words = plainOf(value)
   const preview = values && /\{[a-z_]+\}/.test(words) ? resolveFields(words, values).replace(/\s+/g, ' ').trim() : null
@@ -175,7 +178,9 @@ export function RichTxt({ label, value, onChange, brand, values, help = false, p
     `none` allows "no colour". (UAT round 2026-11-01 — row 482, call C2) `kitOnly`: the kit's colours alone, no custom hex — a box's fill
     follows the kit when the studio changes it. */
 export function ColorPick({ label, value, onChange, brand, none, wide, kitOnly = false }: { label: string; value: string | undefined; onChange: (v: string | undefined) => void; brand: BrandKit; none?: boolean; wide?: boolean; kitOnly?: boolean }) {
-  const custom = value && !isColorKey(value) ? value : null
+  const custom = value && !isKitColorKey(value) ? value : null   // (pending calls 2026-11-03, v1-hex) an own colour's key is the kit's, not a custom hex
+  const door = useKitColorDoor()
+  const router = useRouter()
   return (
     <Field label={label} wide={wide}>
       <div className={styles.swatches} role="radiogroup" aria-label={label}>
@@ -187,6 +192,19 @@ export function ColorPick({ label, value, onChange, brand, none, wide, kitOnly =
             <button type="button" role="radio" aria-checked={value === k} className={styles.swatch} data-on={value === k || undefined} style={{ background: brand.colors[k] }} onClick={() => onChange(k)} aria-label={COLOR_LABEL[k]} />
           </Tooltip>
         ))}
+        {/* (pending calls 2026-11-03 — card v1-hex, his "As recommended") the studio's own named colours, after the seven, by name */}
+        {(brand.own ?? []).map((c) => (
+          <Tooltip key={c.key} label={c.name}>
+            <button type="button" role="radio" aria-checked={value === c.key} className={styles.swatch} data-on={value === c.key || undefined} data-own-colour={c.key} data-sw="" style={{ ['--sw' as string]: c.hex }} onClick={() => onChange(c.key)} aria-label={c.name} />
+          </Tooltip>
+        ))}
+        {/* …and a kit-only list ends with the door to the kit's Colours card — or, for a member who may not change the kit, its rule */}
+        {kitOnly && door ? (
+          <Tooltip label={'refused' in door ? door.refused : ADD_KIT_COLOR}>
+            <button type="button" className={styles.swatch} data-custom data-add-colour aria-disabled={'refused' in door || undefined} aria-label={ADD_KIT_COLOR} data-testid="add-kit-colour"
+                    onClick={() => { if ('href' in door) router.push(door.href) }}><Icon name="add" size={14} weight={300} /></button>
+          </Tooltip>
+        ) : null}
         {kitOnly ? null : (
         <Tooltip label={custom ? `Custom ${custom}` : 'Custom colour'}>
           <label className={styles.swatch} data-custom data-on={custom ? '' : undefined} style={{ background: custom ?? undefined }}>

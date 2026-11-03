@@ -1,0 +1,28 @@
+{
+  "id": "p1-q2",
+  "call": "",
+  "group": "Leads",
+  "title": "The untouched-lead delay on PLG",
+  "source": "Yash’s handoff 2026-10-28 §4, question 2 · REG-798 · REG-1852",
+  "v1": "PLG has no rule that flags a new lead nobody has contacted.",
+  "today": "Settings › Lead management › Untouched leads: “Mark a new lead untouched after 30 minutes” (15 minutes to 1 day). It raises “A new lead is untouched” to the members on it.",
+  "proposal": "Keep the card. PLG works out the same rule — a lead still New, no contact logged, older than the delay — only for leads that arrive after the switch, so no studio gets a burst of old leads flagged on day one. 30 minutes by default, as in 2.0.",
+  "recommendation": "Developers'",
+  "why": "The setting and the notice exist; PLG needs the check behind them.",
+  "alternatives": [
+    "Hide the card on PLG until the rule is built."
+  ],
+  "keeps": "Studio notifications’ untouched event and each member’s mute are unchanged.",
+  "size": "S",
+  "schema": "none (a settings key)",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-q2-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Lead management › Untouched leads (1440)"
+    }
+  ]
+}

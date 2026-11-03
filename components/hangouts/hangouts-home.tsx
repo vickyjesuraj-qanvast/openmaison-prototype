@@ -8,6 +8,7 @@ import { Icon } from '@/components/om/icon'
 import { Chips } from '@/components/om/chips'
 import { ChipRail } from '@/components/om/chip-rail'
 import { MetaChip } from '@/components/om/meta-chip'
+import { DemoNote } from '@/components/om/demo-note'   // (REG-4867)
 import { EmptyState } from '@/components/om/empty-state'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { Tabs } from '@/components/om/tabs'
@@ -38,7 +39,9 @@ import styles from './hangouts.module.css'
  * samples and the page says so. *(invented copy: the scope words, the cards' lines, the empty state, the sample line)*
  * (the calm UI build 2026-10-27, 2-26 · T-03) No filled button on a card but the day's one job (Open today's chats) — Apply is outlined; the facts'
  * labels in sentence case. (the restore 2026-10-31, R-77) "Sample" on each sample card and the sample line under the list are back — the calm
- * build had put them behind a "?" beside the search (a tap showed nothing).
+ * build had put them behind a "?" beside the search (a tap showed nothing). (REG-4867, his call 2 on c02-r73 — the pending calls build 2026-11-03)
+ * one house Demo chip beside the search carries the sample sentence, word for word, on a hover, a focus and a tap (the restore's touch fix,
+ * RS1), and the cards' "Sample" became that chip; a real feed, with no sample events, has no chip — as it had no line.
  */
 export function HangoutsHome({ data }: { data: HangoutsData }) {
   const router = useRouter()
@@ -100,6 +103,7 @@ export function HangoutsHome({ data }: { data: HangoutsData }) {
                          options={scopeLabels(data.events)} /></ChipRail>
                 </div>
                 <div className={styles.tools}>
+                  {data.sample ? <DemoNote text={SAMPLE_LINE} testId="hangouts-sample" /> : null}
                   <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search Hangouts" label="Search Hangouts" />
                 </div>
               </div>
@@ -110,7 +114,6 @@ export function HangoutsHome({ data }: { data: HangoutsData }) {
                   {shown.map((e) => <EventCard key={e.id} e={e} runs={data.runs} busy={busy === e.id} onApply={() => { void apply(e) }} onWithdraw={() => { void withdraw(e) }} onOpen={() => router.push(hangoutHref(e.id, defaultView(e.phase, true)))} />)}
                 </div>
               )}
-              {data.sample ? <p className={styles.source} data-testid="hangouts-sample">Sample Hangouts written for the demo — Qanvast’s own events come through its feed.</p> : null}
             </>
           )}
         </div>
@@ -119,13 +122,16 @@ export function HangoutsHome({ data }: { data: HangoutsData }) {
   )
 }
 
+/** (REG-4867) the demo's note, word for word — the Demo chip's sentence beside the search */
+const SAMPLE_LINE = 'Sample Hangouts written for the demo — Qanvast’s own events come through its feed.'
+
 function EventCard({ e, runs, busy, onApply, onWithdraw, onOpen }: { e: HangoutListItem; runs: boolean; busy: boolean; onApply: () => void; onWithdraw: () => void; onOpen: () => void }) {
   const taking = e.participation === 'confirmed'
   const href = hangoutHref(e.id, taking ? defaultView(e.phase, true) : undefined)   // the view it opens on rides the address, so its loader draws it
   const line = eventLine(e)
   const press = eventPress(e, runs)
   return (
-    <Card title={e.daysLine} metaRight={e.sample ? 'Sample' : undefined} testId="hangout-card">
+    <Card title={e.daysLine} testId="hangout-card">   {/* (REG-4867) a sample card's "Sample" is the bar's Demo chip now */}
       <div className={styles.cardBody} data-kb-row data-kb-id={e.id} data-phase={e.phase} data-participation={e.participation}>
         <div className={styles.cardTop}>
           <div className={styles.headText}>

@@ -1,0 +1,33 @@
+{
+  "id": "c21",
+  "call": "21",
+  "group": "Data",
+  "title": "A past record in the demo, so the AI brief can quote real figures",
+  "source": "Pending pass PL item 1 (REG-4640…4654) · held list Cut 2 §2c · lib/leads/brief-figures.ts",
+  "v1": "",
+  "today": "The AI brief on a lead quotes a figure only when the studio's won and lost leads support it: at least 10 decided leads, at least 3 on each side, and a ratio above 1.0×. The demo has 10 decided leads and none was contacted on its first day, so every brief gives advice with no figure. Rahul Menon's (New) reads \"… No contact yet. Call or WhatsApp within 24h.\"",
+  "proposal": "A repair writes a believable past: about 20 leads won or lost between March and August, each with its full trail (member assigned, Contacted log with when, Met log for those that met, quote sent where it got there, the Won or Lost move with its reason; a Won lead with its project). Then the baseline is retaken. With a sketch history like that on a copy of the demo, Rahul's brief reads \"Call or WhatsApp within 24h: leads contacted same-day reach Met 2.3× more often.\" A second brief also appears, \"Budget fit · strong match\": \"S$100K on a Landed — Terrace sits in your studio's sweet spot … leads like this one book a meet 3.1× more often.\" The figures come from the existing rule, not from new copy.",
+  "recommendation": "Build",
+  "why": "In a live demo the briefs would show what they're built to say, worked out by the real rule from real records (REG-343: every state backed by its trail). Dating the history before the last 90 days leaves the Dashboard's 90-day tiles unchanged.",
+  "alternatives": [
+    "Lost leads only (no new Won, so no new projects or money): the same-day figure still shows; the sweet spot then shows for an HDB 5-Room lead (Benjamin and Aisha are won HDB 5-Rooms)."
+  ],
+  "keeps": "Every lead, project and figure the demo shows today; the briefs' rule and words.",
+  "size": "M",
+  "schema": "none (a repair rule + db:baseline)",
+  "reverses": "none",
+  "copy": "none (the figures come from the existing rule)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c21-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Rahul Menon (New) › Overview › Maison AI, Show more: advice, no figure (1440)"
+    },
+    {
+      "src": "img/c21-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same page rendered on a copy of the demo with 20 sketch leads added (16 lost, 4 won, stage trails only): the rule now quotes 2.3× and adds the Budget fit brief"
+    }
+  ]
+}

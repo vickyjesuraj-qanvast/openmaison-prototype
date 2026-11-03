@@ -1,0 +1,39 @@
+{
+ "id": "v1x-name-spaces",
+ "call": "",
+ "group": "Quotes",
+ "title": "Keep the spaces typed into an item's name on the print",
+ "source": "1.0 deployment/qanvast 058aabcc9 (line breaks and runs of spaces kept; such names print as typed) · UAT row 327 (Spaces Studio) · V1 ledger B-8",
+ "v1": "Spaces Studio writes long item names and spaces out the dimensions inside them (\"TV console      L 2,400 mm      H 2,700 mm\"). 1.0 now keeps those runs of spaces in the grid, the editor's preview and the PDF; names without them print as before.",
+ "today": "In the quote editor's Items table the name box shows the spaces as they were typed. The printed quote collapses each run to a single space: \"TV console and feature wall L 2,400 mm H 2,700 mm\". A name typed in Words on this line is saved with single spaces, so whether the gaps survive depends on where it was typed.",
+ "proposal": "A name prints with the spaces it was typed with — on the Preview, the PDF and the client's pages — as the Items table already shows it, and Words on this line keeps them too. A name with single spaces prints exactly as today.",
+ "recommendation": "Build",
+ "why": "What a designer sees in the Items table should be what prints; today the box shows the gaps and the paper drops them. It is a print setting on the name only and reverses nothing. Gaps in a proportional font won't line up from one line to the next, so line breaks in Words on this line remain the better tool for structure.",
+ "alternatives": [
+  "Keep as is, but have the Items table save single spaces too, so the box and the print agree.",
+  "Point Spaces at line breaks in Words on this line (built) instead of spaces."
+ ],
+ "keeps": "Line breaks, bold, colours and the plain name used by search and exports stay as they are.",
+ "size": "S",
+ "schema": "none",
+ "reverses": "none",
+ "copy": "none",
+ "changed": "",
+ "images": [
+  {
+   "src": "img/v1x-name-spaces-today-1440.jpg",
+   "kind": "today",
+   "caption": "Today · Quote editor › Items: the name box keeps the spaces — OM-10001's TV console line renamed (made on a copy of the demo data) (1440)"
+  },
+  {
+   "src": "img/v1x-name-spaces-today-1440-b.jpg",
+   "kind": "today",
+   "caption": "Today · Preview: the same name with each run of spaces printed as one (1440)"
+  },
+  {
+   "src": "img/v1x-name-spaces-proposed-1440.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: the name printed with its spaces (1440)"
+  }
+ ]
+}

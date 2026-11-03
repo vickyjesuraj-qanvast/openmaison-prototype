@@ -4,7 +4,7 @@ import { and, count, desc, eq, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { members, notificationOutbox } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
-import { runsStudio } from '@/lib/leads/assign-policy'
+import { readsStudioMessages } from '@/lib/settings/roles'
 import { EVENTS } from '@/lib/notifications/model'
 import { CLIENT_EVENTS } from '@/lib/portal/client-messages'   // (gaps build H, H-Q17) the client's messages are in the log too
 import { INVITE_EVENT } from '@/lib/company/invitations'
@@ -26,7 +26,7 @@ export async function fetchSentMessages(q: Partial<SentQuery> = {}): Promise<Sen
   await releaseHeldMessages()   // (simplify round 2, R2-C) what came due goes before the log is read — a held row says when it goes
   await sendDueSummaries()   // (pending modules S18) and the morning's summaries, from 8 AM
   const [me] = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId())).limit(1)
-  const everyone = runsStudio(me?.role)
+  const everyone = readsStudioMessages(me)   // (p1-b1) the studio's tick, or the member's exception
   const mine = everyone ? null : eq(notificationOutbox.memberId, me?.id ?? '')
   const channel = q.channel === 'email' || q.channel === 'whatsapp' ? q.channel : null
   const event = q.event && q.event !== 'all' && ALL_EVENTS.includes(q.event) ? q.event : null

@@ -600,7 +600,7 @@ Each of these was Vicky's call, recorded in the audit named.
 - Temperature (hot / warm / cold) and AI fit / intent scores.
 - Archive and revive as a state of its own. An archived lead lands in Lost ("Archived in 1.0") and Resume brings it back; a delete is soft
   for 30 days, then for good.
-- Renaming, adding or reordering stages; custom roles; per-member permission overrides (all on hold).
+- Renaming, adding or reordering stages (on hold). ~~Custom roles; per-member permission overrides~~ **built 3 Nov** (card `p1-b1`, see below).
 - Settings saved in 1.0 but never read: Lead Categories, `pipeline_stages`, AI Assignment Logic, Quote Sharing, `ads_enabled`,
   `id_buddy_enabled`.
 - Raise Complaint and Promote; Hangout vouchers; SMS sign-in on the Hangout page.
@@ -610,10 +610,10 @@ Each of these was Vicky's call, recorded in the audit named.
 - A design stored on each quote. The quote points to a published template version instead.
 - Per-entity quote templates, contract templates and T&Cs.
 - The hard lock after Draft (Revise instead), approval thresholds and line status (Pending / Approved / Declined).
-- Per-line waste %, per-line tax and a flat S$ line discount. The port folds these in.
+- Per-line waste % and per-line tax. The port folds these in. ~~A flat S$ line discount~~ **built 3 Nov** (card `p1-c1`).
 - Good / Better / Best packages; sorting the Items table by a column head.
-- Price tiers; SKU, tags, notes, order, sub-category and source on items; market rates, drift, suggestions and embeddings.
-- Generation rules (Starter Quote); a round-off line; GST-inclusive printing (on hold).
+- Price tiers; tags, order and source on items; market rates, drift, suggestions and embeddings. (SKU, sub-category and an internal note **built 3 Nov**, card `p1-c8`.)
+- Generation rules (Starter Quote); GST-inclusive printing (on hold). (A round-off line **built 3 Nov**, card `p1-c13`.)
 - Emailing a composed contract PDF. The signing link goes on WhatsApp.
 - X-Ray win / loss, an X-Ray PDF or public link, X-Ray settings.
 
@@ -644,14 +644,51 @@ Each of these was Vicky's call, recorded in the audit named.
 
 | # | Question | Who decides |
 | --- | --- | --- |
-| 1 | **Quote revisions on `deployment/qanvast`** are separate quote rows (`quotes.revision_of`, migration 427). 2.0 keeps one quote and its earlier versions in `quote_versions`. No port rule is written yet. | Vicky |
-| 2 | **1.0's `quotes.preview_token`.** Build step S02 maps it to `view_token` (view only); S04 maps it to `confirm_token` (the confirmation link). Decide which, or both. | Vicky |
+| 1 | ~~Quote revisions on `deployment/qanvast`~~ **Settled 3 Nov (card `c24-1`):** each `revision_of` chain becomes **one** 2.0 quote. The newest row gives the quote its lines, payments, status, links and number (e.g. QT-014-R2, version 3); each older row becomes a kept version in `quote_versions` (its lines, payments and totals, dated the day the next revision was made); 1.0's New / Edited / Omitted marks are dropped (2.0 works out what changed); anything that pointed at an older row (a task, a comment, an X-Ray reading) points at the one quote; an older row's client link opens the studio's "This link is no longer active" notice. Set the studio's Quote numbers › Revisions to "Add -R1, -R2 …" so new revisions keep 1.0's look. | done |
+| 2 | ~~1.0's `quotes.preview_token`~~ **Settled 3 Nov (card `c24-2`):** port it into `view_token` (and its date into `view_token_at`) — look, don't act, as 1.0's link promised. Never into `confirm_token`; the confirmation link stays 2.0's own, made when the studio sends for confirmation. The view-only page's notices (updating · closed · gone) already exist. | done |
 | 3 | ~~1.0's `/sign/document/<token>` links~~ **Settled 19 Oct (S46D):** they go to `/sign/<token>` when a contract or set carries the token (the port keeps 1.0's request token in `contracts.sign_token`), else the studio's notice. A PDF in Files has *Send for signature*. | done |
-| 4 | **A 1.0 member tagged only "accounting".** Map 12 lands them inactive, but it was written before 2.0 had an Accounting role. They should most likely become Accounting. | Vicky |
+| 4 | ~~A 1.0 member tagged only "accounting"~~ **Settled 3 Nov (card `c24-4`):** map them to 2.0's **Accounting** role, active (they see what Priya Tan sees). A member with accounting plus another role keeps that role's mapping, as map 12 says. | done |
 | 5 | **Dodo's env names.** 2.0 says `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY` and `/api/webhooks/payments`. plg reads `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `DODO_ENVIRONMENT`, `DODO_TOPUP_PRODUCT_ID`, `DODO_TOPUP_CURRENCY`, `DODO_CREDIT_ENTITLEMENT_ID`, `NEXT_PUBLIC_DODO_ENVIRONMENT` and serves `/api/webhooks/dodo`. Pick one set. | You (nothing visible) |
 | 6 | **Price book item photos** have no storage seam in the registry (they are data URLs in `thumb`). Choose where they go with the other pictures. | You |
 | 7 | **Accounting's refusal** is not the first line of every action family yet (build note S45C). Pages already refuse; some server actions rely on the page. | You, then Vicky reviews |
-| 8 | **1.0's 394 furniture models** for the 3D planner wait for a content port. 2.0 has 42 drawn pieces. | Vicky |
+| 8 | ~~1.0's 394 furniture models~~ **Settled 3 Nov (card `c24-8`):** 1.0's 393 pieces join the planner's library now as 2.0's own drawn shapes (1.0's names, rooms and sizes in cm; 2.0's own pieces win where both have one). The 330 detailed model files (113 MB) are a later content step: load them on demand from storage for a detailed 3D view, never into the repo. | done (the library); the models are yours |
+
+**Port rules settled on 3 Nov 2026** (Vicky's "As recommended" on the drawn report, `design-source/context/feedback/06-uat-comments-246-655-audit-2026-11-01/pending-proposal-2026-11-03/` — read the card
+named before you port that part; nothing here changes a screen unless it says so):
+
+| Card | 1.0 data or service | The rule |
+| --- | --- | --- |
+| `v1-units-count` | Units with a count in them ("1 Lot", "2 Lot", the Qty / Quantity header) | When the port fills a studio's Settings › Units, skip values that start with a number and the Qty / Quantity header, and trim a trailing backslash. A line or Price book item whose unit carries its count (Spaces: 59 items, 216 lines) ports as Qty 1 and Unit "Lot". |
+| `v1-desc-text` | Descriptions that repeat the item's name, or hold an "OPTION n (…)" line | No print rule. Drop a description's first line when it equals the line's name; turn an "OPTION n (…)" line into a sub-section of that name holding the line. |
+| `v1-frozen-pdf` | The PDF a client signs | When you plug in the PDF service: draw the PDF when a quote or contract goes to the client, store it once with its fingerprint, stamp the signature onto that stored file at signing; Download a copy and the Signing record serve that file. |
+| `v1-whitelabel-plan` | A studio billed outside the product (Urban Home) | One more deployment switch beside `PLAN_GATING_DISABLED`: the rail's credits slot, Company › Plan & AI credits, Plans, Top up and the metered prices don't show; `/upgrade` and `/company/plan` land on the Dashboard; AI presses don't spend credits. No studio sees a setting. |
+| `c29` | 1.0's long lists (3,000 leads, 2,440 items) | Draw only the rows near the screen in the listing's table model (frozen columns and selection kept) and the two Price book lists; each kanban column draws 50 cards, then a text button "Show 50 more · 75 not shown" in the house "Show n more" look (each press adds 50; the head keeps the full count; search and filters narrow first). The button is the one visible part — build it as drawn on the card. |
+| `p1-q1` | "Not opened yet" (`leads.seen_at`) on PLG | Port it as 2.0 has it. At the switch every existing lead counts as opened; only leads that arrive afterwards start unopened. Until it lands, hide the scope row, the band and the count. |
+| `p1-q2` | The untouched-lead delay on PLG | Keep 2.0's card (30 minutes by default). PLG works out the rule only for leads that arrive after the switch. |
+| `p1-q3` | How ownership passes, on PLG | Port 2.0's rule (an Owner makes an Owner; the studio keeps one). If PLG must keep a single Owner, the Owner's row gets "Make {name} the Owner" (a confirm naming what passes: the plan, the bills, Settings; you become an Admin) — that screen needs Vicky's review. |
+| `p1-q4` | Contracts already numbered "…2" on PLG | Never rename a contract the client has seen or signed. Rename only drafts never sent, at the port, to 2.0's numbering and only where the new name is free; list every rename in the port log. New contracts follow REG-788 from the switch. |
+| `p1-x-stages` | A PLG studio's own lead stages | Keep the seven. Map each studio's stages onto them, every lead kept in place; the first time an Owner opens Lead stages after the switch, one note says what moved ("Brought over from OpenMaison 1.0 — your stages … are now … ; every lead kept its place. See the leads it moved"). |
+| `p1-x-cookies` | The Cookie Policy on PLG's site | 2.0's sentence "We do not use advertising or tracking cookies" is untrue on PLG (GA4, Mixpanel, Clarity, the Meta pixel). Replace it when PLG takes 2.0's website; the words, and whether a consent choice is needed, are for Vicky and OpenMaison's legal adviser. |
+
+**Built 3 Nov 2026, and how 1.0's data meets it** (the pending calls build — each card in
+`design-source/context/feedback/06-uat-comments-246-655-audit-2026-11-01/pending-proposal-2026-11-03/items/`, migration `0123_pending_calls`):
+
+| 1.0 / PLG | 2.0 now | The port |
+| --- | --- | --- |
+| PLG's role matrix and member overrides (`resolveCanPerformAction`) | Settings › Roles & access › What each role can do (an Owner's ticks, New role) + Company › Members › Role › Exceptions…; one resolver `lib/settings/role-resolve.ts` | A PLG studio's custom roles → `studio_roles` (base = the nearest built-in role) + `role_permissions` deltas; member overrides → `member_permission_exceptions`; 1.0's action slugs map to the rows' keys in `lib/settings/permissions.ts` (the map is yours). |
+| PLG's approver list; Dyel's approval gate | Who approves › Their manager; Backup approvers (several); Hold downloads until approved | `settings.workflow.approvers.quoteApproval` → `quote_rules.backupApproverIds`; Dyel → `quote_rules.approver = 'manager'` + `holdDownloads = true`, its approver map → `members.manager_id`. |
+| PLG's SMS code before a quote opens | Settings › Quotes & pricing › A code before a quote opens (`quote_link_sessions`, cookie `om_qcode`) | A studio with the code on starts with `quote_rules.askCode = true`. |
+| PLG's flat line discount; the grand total's round-off | `quote_items.discount_mode · discount_minor`; `quotes.total_round_step · total_round_mode` | Carry both as they are. |
+| A built-up part priced past the cent (`d08175e87`) | `quote_items.rate_e4` (four decimals); the line rounds once | Port the part's full rate. |
+| 1.0's per-category contractor (`f32987f83`) | The trade's Vendor in View by: Trade (`quotes.trade_vendors_json`) | Carry it per quote. |
+| 1.0's per-line name / description colours (`e3b2433e5`, migration 521) | The studio's own named kit colours (Brand kit › Colours, up to six) — never a free hex | Once per distinct hex, `adoptHexAsKitColor(kit, hex, name?)` (`lib/templates/brand.ts`) → the line's highlight takes the key (a description colour → a `data-kit` span); with six taken, the line ports plain. |
+| SKU, sub-category, internal note on items | The Price book item dialog's More details (`price_book_items.sku · sub_category · internal_note`) | Carry them. |
+| Seats on the plan | Add member / Invite again refused past the plan's seats (`seatLimitOf`; REG-1780 reversed) | — |
+| Sign-up's "send me news" (`f866ac2de`, migration 453) | Sign-up's box, unticked (`members.marketing_opt_in · marketing_opt_in_at` on the Owner) | A production provisioner's `create(s, { via, at, marketingOptIn? })` writes them only when ticked. |
+| Tax invoice layout (`4dac80b9c`) | Settings › Finance › Invoice paper › Layout: Like an accounting package | — |
+| Contractor Dashboard's Add contractor (`0fdf14e28`) | Projects › Workload › Contractors › New contractor | — |
+| "This link is tied to {old}" (`3ba78f542`) | The contract's send / reminder: "Before it goes" + Use {new} | — |
+| Excel exports (`36e513dbc`) | Real number, money, % and date cells, a header that stays, totals (`lib/leads/export.ts`) | — |
 
 ---
 

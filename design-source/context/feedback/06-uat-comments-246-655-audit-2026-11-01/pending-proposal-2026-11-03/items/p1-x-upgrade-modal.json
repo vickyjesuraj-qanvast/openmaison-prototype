@@ -1,0 +1,28 @@
+{
+  "id": "p1-x-upgrade-modal",
+  "call": "",
+  "group": "Shell",
+  "title": "The Free plan’s upgrade offer: a bell row, not a pop-up",
+  "source": "Round-6 plan scope F row 10 · plan wave 2 (“Free-plan modal kept per P-1”) · REG-2135…2142 · pending call #19",
+  "v1": "PLG shows a modal on the Free plan at 17 moments — a second render, the first quote read, a teammate joining, credits running low.",
+  "today": "The same moments raise one quiet row in the Owner’s bell: “Enjoying OpenMaison? Pro gives 1,500 AI credits a seat every month, with Quote X-Ray, your own quote templates and approvals. Pro starts with 14 days free.” with See plans · Not now.",
+  "proposal": "Keep the bell row on both products; no modal. Tell Yash the modal is a design choice, not a capability: every moment, offer and answer is kept, only the way it is shown differs.",
+  "recommendation": "Keep as is",
+  "why": "He chose one quiet row over 1.0’s modal (REG-2135), and pending call #19 says no again to a nudge after five minutes. Rule P-1 protects capabilities; how an offer is shown is design.",
+  "alternatives": [
+    "Keep PLG’s modal for Free studios only during the switch, then retire it."
+  ],
+  "keeps": "All 17 moments, their once-ever rules and the out-of-credits sheet stay.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-x-upgrade-modal-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the bell on the Free plan — this lane’s copy switched to Free; the app raised the offer itself (1440)"
+    }
+  ]
+}

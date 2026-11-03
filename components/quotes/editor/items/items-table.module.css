@@ -180,6 +180,10 @@
   text-overflow: ellipsis;
 }
 .input::placeholder { color: var(--om-color-on-surface-secondary); opacity: 1; }
+/* (the pending calls build 2026-11-03 — card c02-r175) a cell holding its default — a 0% discount, the studio's GST — reads in the grey of "None";
+   typed into, it reads as text again. (card c06) a confirmed or signed quote's name and words are read, never typed: no box on focus. */
+.input.input[data-muted]:not(:focus) { color: var(--om-color-on-surface-secondary); }
+.input.input[data-locked], .input.input[data-locked]:focus, .input.input[data-locked]:hover { border-color: transparent; box-shadow: none; background: transparent; cursor: default; }
 /* (REG-417) A money box that shares its cell (the markup's "(x%)") is as wide as its figure — `field-sizing` where the browser
    has it, the `size` attribute the cell sets elsewhere — so the amount is never squeezed into "S$60…". */
 .input[data-fit] { width: auto; max-width: 100%; flex: 0 1 auto; field-sizing: content; }
@@ -386,6 +390,11 @@
 .sumRow .cell, .sumRow .colSel, .sumRow .colNum, .sumRow .colItem, .sumRow .colTotal { background: var(--om-color-surface-bg); }
 .sumRow .colItem { padding: var(--om-spacing-4); align-items: center; font: var(--om-type-subheading-m); }
 .sumRow .colTotal .sum { font-weight: 700; }
+/* (the pending calls build 2026-11-03 — card c02-r182) "Mixed units" in the grey of "None", its tooltip the sum per unit; the Unit price sum's caption */
+.sumMixed { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); outline: none; cursor: default; }
+.sumMixed:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.sumStack { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.sumCaption { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 
 /* (REG-497) The client eye on a head: 14px, secondary, 4 after the label; it never takes the head's click. */
 .clientEye { display: inline-flex; margin-left: 4px; vertical-align: middle; color: var(--om-color-on-surface-secondary); }
@@ -663,3 +672,9 @@
 .gradeSame { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .gradeTotals { display: inline-grid; grid-template-columns: 1fr 1fr; column-gap: var(--om-spacing-4); width: 100%; justify-items: end; align-items: center; }
 .colTotal.colTotal[data-grades] { width: 304px; }
+
+/* (the pending calls build 2026-11-03 — card p1-c1) the line's Discount: the % ▾ / S$ ▾ select beside its value */
+.discCell { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; width: 100%; }
+.discValue { flex: 1 1 auto; min-width: 0; display: inline-flex; }
+/* (card c06) a locked row keeps the selection cell's width where the handle and the + stood */
+.lockGap { display: inline-block; width: 44px; flex-shrink: 0; }   /* the handle and the + (20 + 4 + 20) stood here */

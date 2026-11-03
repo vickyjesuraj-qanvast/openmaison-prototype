@@ -23,7 +23,7 @@ import type { Member, Quote } from '@/lib/db/schema'
 import { Avatar } from '@/components/om/avatar'
 import { displayDate, displayDateLong, money } from '@/lib/format'
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
-import { STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
+import { reminderWarning, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteApproval } from '@/lib/settings/types'
@@ -370,9 +370,11 @@ function QuoteRowView({
         ) : (
           /* (the restore 2026-10-31, R-197 — the calm UI build's 4-12 · 4-13 had shown it on hover only, and on no Confirmed / Signed quote) the
              mock's calendar_add_on at rest on every empty cell (910:36324) */
-          <Tooltip label="Set a follow-up date">
-            <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant="primary"
-                        onClick={(e) => onDue(quote, e.currentTarget)} />
+          /* (the pending calls build 2026-11-03 — card c02-r197) on a Confirmed or Signed quote the add stays, drawn in grey, and its tooltip says a
+             reminder set now isn't closed by the quote (its follow-up closes on confirm / sign, lib/quotes/follow-up.ts) — the same picker, the same task */
+          <Tooltip label={reminderWarning(quote.status) ?? 'Set a follow-up date'}>
+            <IconButton icon="calendar_add_on" label={`Set a follow-up date for ${quote.title}`} size={24} variant={reminderWarning(quote.status) ? 'secondary' : 'primary'}
+                        data-settled={reminderWarning(quote.status) ? '' : undefined} onClick={(e) => onDue(quote, e.currentTarget)} />
           </Tooltip>
         )}
       </div>

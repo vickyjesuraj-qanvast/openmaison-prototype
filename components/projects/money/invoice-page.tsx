@@ -63,9 +63,10 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
   const [recording, setRecording] = useState(false)
   /* (fix-D, D-39 → simplify round 2, R2-A, REG-708) the bar's shape — the link icon, the next step, Record a payment — told to the reveal and
      remembered for the loader's next time, so both ghosts draw the buttons this page shows */
-  const shape: InvoiceGhostShape = { copy: !!i.shareToken && i.status !== 'draft' && i.kind !== 'external', next: !!next, record: records }
+  const shape: InvoiceGhostShape = { copy: !!i.shareToken && i.status !== 'draft' && i.kind !== 'external', next: !!next, record: records, accounting: d.layout?.layout === 'accounting' }
   const keys = invoiceGhostKeys(i.id)
   useRememberShape(keys.copy, shape.copy); useRememberShape(keys.next, shape.next); useRememberShape(keys.record, shape.record)
+  useRememberShape(keys.accounting, !!shape.accounting)   // (the pending calls build 2026-11-03, card c28) the paper's layout, for the loader's next time
   const record = (o: Parameters<Parameters<typeof RecordPaymentDialog>[0]['onSave']>[0]) => {
     setBusy(true)
     void recordPayment(i.id, { amountMinor: o.amountMinor, paidOn: o.paidOn, method: o.method, reference: o.reference, note: o.note || null, proof: o.proof ? { name: o.proof.name, dataUrl: o.proof.dataUrl } : null }).then((r) => {

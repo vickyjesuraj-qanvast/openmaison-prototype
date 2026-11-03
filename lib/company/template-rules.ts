@@ -4,6 +4,7 @@
  * template keeps no author, so it is theirs alone. Pure, client-safe: the galleries' menus and the actions read the same words.
  */
 type Viewer = { id: string | null; role: string | null | undefined }
+import { blocks } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 export const TEMPLATE_CHANGE_RULE = 'Only its author, an Owner or an Admin renames or deletes it'
 export const TEMPLATE_RUNNER_RULE = 'Only an Owner or an Admin renames or deletes a quote template'
 /** (verify round 3) A template no one wrote — the payment presets (created_by null) — is the Owners' and Admins' alone: never "only its author". */
@@ -24,7 +25,8 @@ export const BRAND_RULE = 'Only an Owner or an Admin changes the company details
 const runs = (v: Viewer) => v.role === 'Owner' || v.role === 'Admin'
 /** Why `viewer` may not rename, delete or restore a template written by `createdBy` (null = none recorded), else null. */
 export const templateChangeBlock = (viewer: Viewer, createdBy: string | null | undefined): string | null =>
-  runs(viewer) || (!!viewer.id && !!createdBy && createdBy === viewer.id) ? null : createdBy === undefined ? TEMPLATE_RUNNER_RULE : createdBy === null ? TEMPLATE_PRESET_RULE : TEMPLATE_CHANGE_RULE
+  blocks(viewer, 'file-template', runs(viewer) || (!!viewer.id && !!createdBy && createdBy === viewer.id) ? null : changeRuleFor(createdBy), changeRuleFor(createdBy))   // (p1-b1) through the resolver
+const changeRuleFor = (createdBy: string | null | undefined) => (createdBy === undefined ? TEMPLATE_RUNNER_RULE : createdBy === null ? TEMPLATE_PRESET_RULE : TEMPLATE_CHANGE_RULE)
 /** Why `viewer` may not make a template the studio's default, else null. */
 export const templateDefaultBlock = (viewer: Viewer): string | null => (runs(viewer) ? null : TEMPLATE_DEFAULT_RULE)
 

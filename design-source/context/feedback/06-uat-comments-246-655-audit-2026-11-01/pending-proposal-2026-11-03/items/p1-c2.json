@@ -1,0 +1,33 @@
+{
+  "id": "p1-c2",
+  "call": "",
+  "group": "Quotes",
+  "title": "More than one backup approver",
+  "source": "Round-6 plan scope C · Left-out row Q2 · REG-590 · REG-3840 · REG-3847 · REG-1824 · pending call #25",
+  "v1": "PLG lists several named members beside the Owner who may approve a quote (settings.workflow.approvers.quoteApproval). PLG has no amount thresholds either.",
+  "today": "Settings › Quotes & pricing has Quote approval (Required / Not required), Who approves (Owners and Admins, or another member on the lead), a margin floor that flags lines, and one Backup approver.",
+  "proposal": "Backup approver becomes Backup approvers: the same select takes several members (“James, Germaine”). Each of them hears a quote that waits for approval and may approve it; the first to answer decides and the others’ rows clear. Who may do what’s Approve a quote row names them.",
+  "recommendation": "Build",
+  "why": "It is the one approval setting PLG studios use that 2.0 can’t hold — a list of three would shrink to one at the port. The rest of PLG’s approval is already in 2.0. Pending call #25 (“Their manager”) sits in the same card and doesn’t clash.",
+  "alternatives": [
+    "Port the first name on PLG’s list as the backup approver and tell the studio the others were dropped."
+  ],
+  "keeps": "Owners and Admins always approve; Another member on the lead and the margin floor are unchanged.",
+  "size": "S",
+  "schema": "settings quote_rules.backupApproverIds (a list; today’s one id read as a list of one)",
+  "reverses": "none",
+  "copy": "invented copy: “Backup approvers” · “Members who may approve quotes and publish templates beside the Owners and Admins — pick one or more. Each one hears a quote that waits for approval; the first to answer decides.”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c2-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › Backup approver (1440)"
+    },
+    {
+      "src": "img/p1-c2-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s card: several members in the one select (1440)"
+    }
+  ]
+}

@@ -3,14 +3,15 @@
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
 import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, QUIETER_WORDS, WORDING_WORDS, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { Fragment, useRef, useState, type SyntheticEvent } from 'react'
 import { Button, Switch, TextArea } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
 import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { CHANNELS, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, changesFromDefaults, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { CHANNELS, DEFAULT_RULES, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, changesFromDefaults, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { AREA_WORDS, EVENT_AREAS, wordedEvents, type AreaKey } from '@/lib/notifications/areas'   // (REG-4874) the folds by area
 import { applyQuieterDefaults, setMessageTemplate, setNotificationRules, undoQuieterDefaults } from '@/app/notifications/actions'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (the pending pass 2026-11-03, PL item 2)
 import { ReadOnlyScope } from '@/components/om/read-only'
@@ -35,6 +36,10 @@ import styles from './settings.module.css'
  * (the restore 2026-10-31, R-296) the *Message wording* card is back on the page, every event's WhatsApp and Email open as before with its Edit
  * (`notification-messages`, `message-<event>-<channel>`); the row's *Edit wording* stays as a second door (its drawer's test ids are its own:
  * `notification-wording`, `wording-message-<event>-<channel>`).
+ * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) the page folds by area (lib/notifications/areas.ts): the events gather
+ * under eleven area heads with their counts, the first open and any area holding a change (a channel off the house defaults · a message off
+ * the house draft) open too; Message wording folds by the same areas; each of the two cards' heads has Open all. Every event, switch and
+ * message stays on the page — a closed area's rows are there, hidden, one press away.
  */
 export function NotificationsSettings({ rules: initial, templates: initialTemplates, canManage = true, clientMessages, studio = 'Demo Studio' }: { rules: NotificationRules; templates: MessageTemplate[]; /** (REG-646, settings parity Q-07 · Q-08) Owners and Admins change it; everyone else reads it. */ canManage?: boolean
   /** (pending modules S31) the open studio's name — the messages' samples print it (the demo's in its base) */
@@ -124,6 +129,26 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
       {!readOnly && differ ? <span className={styles.settingHelp} data-testid="notifications-differ">{QUIETER_WORDS.line(differ)}</span> : null}
     </div>
   )
+  /* (REG-4874) which areas are open, per card: the first, and any that holds a change — read once, on arrival */
+  const [openEvents, setOpenEvents] = useState<ReadonlySet<AreaKey>>(() => new Set(EVENT_AREAS.filter((a, i) => i === 0 || a.events.some((e) => CHANNELS.some((c) => !(c.key !== 'in_app' && IN_APP_ONLY.has(e.key)) && !!initial.channels[e.key]?.[c.key] !== DEFAULT_RULES.channels[e.key][c.key]))).map((a) => a.key)))
+  const [openWords, setOpenWords] = useState<ReadonlySet<AreaKey>>(() => new Set(EVENT_AREAS.filter((a, i) => i === 0 || wordedEvents(a).some((e) => (['whatsapp', 'email'] as const).some((ch) => {
+    const t = templateFor(initialTemplates, e.key, ch), h = house(t)
+    return t.body !== h.body || t.subject !== h.subject
+  }))).map((a) => a.key)))
+  const flip = (set: (f: (s: ReadonlySet<AreaKey>) => ReadonlySet<AreaKey>) => void, key: AreaKey) => set((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
+  const wordAreas = EVENT_AREAS.filter((a) => wordedEvents(a).length > 0)
+  const allEventsOpen = EVENT_AREAS.every((a) => openEvents.has(a.key)), allWordsOpen = wordAreas.every((a) => openWords.has(a.key))
+  /* the head's Open all (Close all once every area is open) — the house text button */
+  const openAll = (all: boolean, on: () => void, off: () => void, testId: string) => (
+    <Button appearance="text" iconStart={<Icon name={all ? 'unfold_less' : 'unfold_more'} size={20} weight={300} />} onPress={all ? off : on} data-testid={testId}>{all ? AREA_WORDS.closeAll : AREA_WORDS.openAll}</Button>
+  )
+  /* the event card's head row: the head, then the quieter defaults' press (while the rules differ from them) and Open all */
+  const eventsTools = (
+    <span className={styles.areaTools}>
+      {!readOnly && differ ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="restart_alt" size={20} />} isDisabled={quieting} onPress={() => { void toQuieter() }} data-testid="notifications-quieter">{QUIETER_WORDS.button}</Button> : null}
+      {openAll(allEventsOpen, () => setOpenEvents(new Set(EVENT_AREAS.map((a) => a.key))), () => setOpenEvents(new Set()), 'events-open-all')}
+    </span>
+  )
   /* (the calm UI build, 5-05) the event whose wording is open in the drawer */
   const [wordingFor, setWordingFor] = useState<EventKey | null>(null)
   const wordingEvent = EVENTS.find((e) => e.key === wordingFor) ?? null
@@ -134,21 +159,30 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
 
       <div className={styles.setting} data-testid="notification-channels">
         {/* (the pending pass 2026-11-03, PL item 2) while the rules differ from the quieter defaults, the head takes a line saying so and the press
-            beside it (the "New quotes start with" card's head row) — Owners and Admins only, as the switches */}
-        {!readOnly && differ ? (
-          <div className={styles.settingHeadRow}>
-            {eventsHead}
-            <Button variant="secondary" appearance="outlined" iconStart={<Icon name="restart_alt" size={20} />} isDisabled={quieting} onPress={() => { void toQuieter() }} data-testid="notifications-quieter">{QUIETER_WORDS.button}</Button>
-          </div>
-        ) : eventsHead}
+            beside it (the "New quotes start with" card's head row) — Owners and Admins only, as the switches · (REG-4874) Open all beside it */}
+        <div className={styles.settingHeadRow}>
+          {eventsHead}
+          {eventsTools}
+        </div>
         <div className={`${styles.eventTable} ${styles.wording}`} role="table" aria-label="Events and channels" data-card-table="">
           <div className={styles.eventHead} role="row">
             <span role="columnheader">Event</span><span role="columnheader">Who</span>
             {CHANNELS.map((c) => <span key={c.key} role="columnheader" className={styles.eventCol}>{c.label}</span>)}
             <span role="columnheader" className={styles.srOnly}>{WORDING_WORDS.column}</span>
           </div>
-          {EVENTS.map((e) => (
-            <div key={e.key} className={styles.eventRow} role="row" data-testid={`event-${e.key}`}>
+          {EVENT_AREAS.map((a) => { const areaOpen = openEvents.has(a.key); return (
+            <Fragment key={a.key}>
+            {/* (REG-4874) the area's head: its name and count, the fold's one press — its events under it, hidden while it is closed */}
+            <div className={styles.areaRow} role="row" data-open={areaOpen || undefined}>
+              <span role="cell" className={styles.areaCell}>
+                <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenEvents, a.key)} data-testid={`events-area-${a.key}`}>
+                  <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+                  <span className={styles.areaName}>{a.label}</span><span className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</span>
+                </button>
+              </span>
+            </div>
+          {a.events.map((e) => (
+            <div key={e.key} className={styles.eventRow} role="row" data-testid={`event-${e.key}`} hidden={!areaOpen}>
               <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{e.label}</span><span className={styles.eventHelp}>{e.help}</span></span></span>
               <span role="cell" className={styles.eventWho} data-label="Who">{e.who}</span>   {/* (sweep S4 #9) stacked on a phone, it says what it is */}
               {CHANNELS.map((c) => {
@@ -175,6 +209,8 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
               </span>
             </div>
           ))}
+            </Fragment>
+          ) })}
         </div>
       </div>
       <ReadOnlyScope readOnly={readOnly}>
@@ -194,15 +230,28 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
         </label>
       </div>
 
+      </ReadOnlyScope>
+
       {/* (one-home N-08) "Message wording" — "Messages" is the client conversations' word (the rail's Messages, a project's Messages tab)
-          (the restore 2026-10-31, R-296) back on the page — every event's words, open */}
+          (the restore 2026-10-31, R-296) back on the page — every event's words, open · (REG-4874) folded by the events' areas, the first open; it
+          sits outside the read-only scope so a reader opens its folds too (its Edit is an Owner's or an Admin's, as before) */}
       <div className={styles.setting} data-testid="notification-messages">
-        <div className={styles.settingHead}>
-          <span className={styles.settingTitle}>{WORDING_WORDS.title}</span>
-          <span className={styles.settingHelp}>Every email and WhatsApp the rules can send, with its fields filled the way a recipient reads it. The link always points at the record.</span>
+        <div className={styles.settingHeadRow}>
+          <div className={styles.settingHead}>
+            <span className={styles.settingTitle}>{WORDING_WORDS.title}</span>
+            <span className={styles.settingHelp}>Every email and WhatsApp the rules can send, with its fields filled the way a recipient reads it. The link always points at the record.</span>
+          </div>
+          <span className={styles.areaTools}>{openAll(allWordsOpen, () => setOpenWords(new Set(wordAreas.map((a) => a.key))), () => setOpenWords(new Set()), 'words-open-all')}</span>
         </div>
-        <ul className={styles.messages}>
-          {EVENTS.filter((e) => !IN_APP_ONLY.has(e.key)).map((e) => (['whatsapp', 'email'] as const).map((ch) => {   /* (pending modules S41b-4) nothing to word for a notice that stays in the app */
+        <div className={styles.areaFolds}>
+        {wordAreas.map((a) => { const areaOpen = openWords.has(a.key); return (
+        <section key={a.key} className={styles.areaFold} data-open={areaOpen || undefined} aria-label={a.label}>
+          <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenWords, a.key)} data-testid={`words-area-${a.key}`}>
+            <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+            <span className={styles.areaName}>{a.label}</span><span className={styles.areaCount}>{AREA_WORDS.messages(wordedEvents(a).length * 2)}</span>
+          </button>
+        <ul className={`${styles.messages} ${styles.areaMessages}`} hidden={!areaOpen}>
+          {wordedEvents(a).map((e) => (['whatsapp', 'email'] as const).map((ch) => {   /* (pending modules S41b-4) nothing to word for a notice that stays in the app */
             const t = templateFor(templates, e.key, ch)
             const on = rules.channels[e.key][ch]
             return (
@@ -218,9 +267,11 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
             )
           }))}
         </ul>
+        </section>
+        ) })}
+        </div>
       </div>
-      {clientMessages ? <ClientMessagesSettings rules={clientMessages} readOnly={readOnly} studio={studio} /> : null}   {/* (gaps build H, H-Q18) */}
-      </ReadOnlyScope>
+      {clientMessages ? <ClientMessagesSettings rules={clientMessages} readOnly={readOnly} studio={studio} /> : null}   {/* (gaps build H, H-Q18) · (REG-4874) outside the read-only scope: its switches and Edit say no to a reader themselves, its fold opens for everyone */}
 
       {/* (gaps build E, item 5) what the rules above sent — readable by everyone (their own messages), so it sits outside the read-only scope */}
       <SentMessages />

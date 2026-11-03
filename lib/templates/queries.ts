@@ -18,13 +18,14 @@ import { docDataFromRecords, sampleFor, type DocData, toDocItem } from './data'
 import type { PickerExtras } from './picker'
 
 /** (REG-538) What every picker names beside a template's defaults: the payment library's names and the live text templates' titles. */
+import { splitWord } from '@/lib/quotes/payments'   // (the pending calls build 2026-11-03 — card c02-r200)
 export async function pickerExtras(): Promise<PickerExtras> {
   const [splits, texts, folders] = await Promise.all([
     fetchPaymentSplits(),
     db.select({ id: quoteTextTemplates.id, kind: quoteTextTemplates.kind, title: quoteTextTemplates.title }).from(quoteTextTemplates).where(isNull(quoteTextTemplates.deletedAt)).orderBy(asc(quoteTextTemplates.createdAt)),
     fetchFolders('quotes'),   // (REG-664)
   ])
-  return { splits: splits.map((s) => ({ id: s.id, name: s.name })), texts, folders: folders.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId })) }
+  return { splits: splits.map((s) => ({ id: s.id, name: s.name, word: splitWord(s.rows) })), texts, folders: folders.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId })) }   // (the pending calls build 2026-11-03 — card c02-r200) each split's figures for New quote's tiles
 }
 import { readiness, type Readiness } from './readiness'
 import { pickerTemplates, type PickerData } from './picker'
@@ -161,7 +162,7 @@ export async function fetchTemplateEditor(id: string): Promise<TemplateEditorDat
   const twoRule = await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
   return {
     twoGrades: twoRule.on ? { names: twoRule.names, noun: twoRule.noun, trades: twoRule.trades } : null,
-    approval, canApprove: await isApprover(me?.id, me?.role),   // (REG-590) the backup approver counts
+    approval, canApprove: await isApprover(me?.id, me?.role, 'publish'),   // (p1-b1) the template row's tick   // (REG-590) the backup approver counts
     template, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), quotes: recent, textTemplates: texts,
     paymentPresets: splits.map((p) => ({ key: p.id, label: p.name })), paymentSplits: splits, trades: trades.trades, me: me ? { id: me.id, name: me.name, role: me.role } : null, now: Date.now(),
   }

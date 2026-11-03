@@ -18,7 +18,7 @@ import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, U
 import { costGstLabel, costGstOf, groupInternal, lineInternal, profitPctText, sumInternal, type VendorGst } from '@/lib/quotes/internal-figures'   // (UAT round 2026-11-01 — item 6a)
 import { useItemsCost } from './cost-context'
 import { gradeHead, SameCell, splitsByGrade, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
-import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, numberItems, pct, rollUp, unitPriceMinor } from '@/lib/quotes/math'
+import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, money4, numberItems, pct, pricedPastCents, rollUp, unitPriceE4, unitPriceMinor, discountsAmount } from '@/lib/quotes/math'
 import type { PriceBookSection } from '@/lib/db/schema'
 import { parseSavedSection, parseSavedUnder, parseSectionTags, savedSectionCount, savedUnderWords } from '@/lib/quotes/items-model'
 import { ItemRow, COL_CLASS, Guides, decoProps, decoStyle, type ColWidths, type Layout, type RowHandlers, type RowLabels, type Split } from './item-row'
@@ -31,6 +31,8 @@ import { useItemsLayout } from './items-layout'   // (Quotes on the move — P-0
 import { Drawer } from '@/components/om/drawer'
 import { SideScrollbar } from '@/components/om/side-scrollbar'   // (REG-570) moved to the house pieces — the Schedule's timeline scrolls on it too (fix-B, B-31)
 import styles from './items-table.module.css'
+import { VendorMenu } from './vendor-menu'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category) the trade's own Vendor cell
+import { tradeVendorOf } from '@/lib/quotes/trade-vendors'
 
 /** The table's key in the user's stored column widths (lib/table-widths.ts). */
 export const ITEMS_TABLE = 'quote-items'
@@ -57,7 +59,7 @@ function sumText(key: ColumnKey, sums: ReturnType<typeof sumLines>, inner?: Retu
   return key === 'qty' ? fmtNum(sums.qty) : key === 'cost' ? money2(sums.costMinor) : key === 'markup' ? money2(sums.markupMinor) : key === 'unitPrice' ? money2(sums.unitPriceMinor) : ''
 }
 /** What a column shows on every display row, as [text, extra px] — the extra is a glyph / chevron / chip chrome beside the text. */
-function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rate = 9, vendorGst?: VendorGst): [string, number][] {
+function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rate = 9, vendorGst?: VendorGst, tradeVendors?: Record<string, string>): [string, number][] {
   const out: [string, number][] = []
   /* (UAT round 2026-11-01 — item 6a) the internal workspace's figures, as the cells print them */
   if (key === 'totalCost' || key === 'costAfterGst' || key === 'profit' || key === 'profitPct' || key === 'costGst' || key === 'clientQty') {
@@ -79,6 +81,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
       const lines = d.lines.filter((l) => counted.has(l.id))
       const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0), markup = lines.reduce((s, l) => s + lineMarkupMinor(l), 0), price = lines.reduce((s, l) => s + lineGrossMinor(l), 0)   // (item 3)
       if (key === 'cost') out.push([money2(cost), 0]); else if (key === 'markup') out.push([money2(markup), 0]); else if (key === 'unitPrice') out.push([money2(price), 0])
+      else if (key === 'vendor' && tradeVendors && d.key !== UNLABELLED.category) out.push([tradeVendorOf(tradeVendors, d.key) ?? 'Add vendor', 24])   // (the pending calls build 2026-11-03 — card v1-contractor-per-category)
       continue
     }
     const i = d.item
@@ -91,10 +94,10 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
       case 'markup': {
         const m = isGroup ? sums!.markupMinor : i.markupMinor
         const p = isGroup ? (sums!.costMinor > 0 ? (sums!.markupMinor / sums!.costMinor) * 100 : 0) : markupPct(i)
-        out.push([`${money2(m)} (${pct(Number(p.toFixed(2)))})`, 0]); break
+        out.push([`${!isGroup && pricedPastCents(i) ? money4(unitPriceE4(i) - i.costMinor * 100) : money2(m)} (${pct(Number(p.toFixed(2)))})`, 0]); break   // (card v1x-part-cents) a part past the cent
       }
-      case 'unitPrice': out.push([money2(isGroup ? sums!.unitPriceMinor : unitPriceMinor(i)), 0]); break
-      case 'discount': if (!isGroup) out.push([`${fmtNum(i.discountPct)}%`, 0]); break
+      case 'unitPrice': out.push([!isGroup && pricedPastCents(i) ? money4(unitPriceE4(i)) : money2(isGroup ? sums!.unitPriceMinor : unitPriceMinor(i)), 0]); break
+      case 'discount': if (!isGroup) out.push([discountsAmount(i) ? (i.discountMinor / 100).toFixed(2) : `${fmtNum(i.discountPct)}%`, 80]); break   // (the pending calls build 2026-11-03 — card p1-c1) + the % ▾ / S$ ▾ select (50), its gap and the box's padding
       case 'gst': if (!isGroup) out.push([fmtNum(i.gstPct), 0]); break
       case 'room': out.push([i.room ?? 'Add room', 24]); break   // (the calm UI build) the cells' own words (item-row.tsx)
       case 'category': out.push([i.category ?? 'Add trade', 24]); break
@@ -214,7 +217,15 @@ export function ItemsTable({
   onSelectAll, onToggleBucket, onToggleAllBuckets, onCreate, onPickPriceBook, onPickSection, onViewPriceBook, onExport, addInputRef, addOpenTick, matchCount = 0, onMatch,
   query, only = null, onPasteBlock, clientColumns, onAddColumn, propertyType = null, commentCounts = {}, changes, onAddToBucket, onMoveBucket, onDropMany, sectionsFold = null, chainId = null,
   openLine = null, showCost, showMarkup, revision = null, tints,
+  locked = false, costs = true, tradeVendors = {}, onTradeVendor,
 }: {
+  /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines read only: no feet, no Add Item box, no handles or adders */
+  locked?: boolean
+  /** (card v1x-book-cost) the viewer sees costs (Viewer.costs) — the Add Item list says each item's cost */
+  costs?: boolean
+  /** (card v1-contractor-per-category) the quote's vendor per trade, and the trade's row's pick */
+  tradeVendors?: Record<string, string>
+  onTradeVendor?: (trade: string, vendor: string | null) => void
   /** (UAT round 2026-11-01, wave A — item 5, row 570) The All · R1 · R2 chips' pick: only that revision's lines, each under its section. */
   revision?: number | null
   /** (UAT round 2026-11-01 — item 6a, row 502) the columns the studio tints, with the kit's Light or Band */
@@ -407,15 +418,16 @@ export function ItemsTable({
     return { changes: changes ?? null, filter: revision, shownOf, column: !!changes?.revision && !touchGrid }
   }, [changes, revision, revKeep, found, items, touchGrid])
   const shown = useMemo(() => {
-    if (!found) return withTree(display, items)
+    if (!found) return withTree(locked ? display.filter((d) => d.kind !== 'foot') : display, items)   // (card c06) a locked quote's sections have no adds at their end
     /* while Find is on there are no feet and no divider — only what matches, under its section and its bucket */
     const buckets = new Set(display.flatMap((d) => (d.kind === 'row' && found.has(d.item.id) ? [d.bucket] : [])))
     return withTree(display.filter((d) => (d.kind === 'row' ? found.has(d.item.id) : d.kind === 'bucket' ? buckets.has(d.key) : false)), items)
-  }, [display, found, items])
+  }, [display, found, items, locked])
   /* (sweep S1) while Find is on, the Sum row adds up what it shows — never every line beside two rows · (wave B landing, REG-4038) a built-up line
      is summed as ALL its parts make it, whichever of them Find, Show lines or "Used by" kept: rolled up first, the parts then left out */
   const foundRows = useMemo(() => (found ? rollUp(items).filter((i) => found.has(i.id) && !isPart(i)) : items), [items, found])
   const sums = useMemo(() => sumLines(foundRows), [foundRows])
+  const unitTally = useMemo(() => unitSums(countedLines(foundRows)), [foundRows])   // (the pending calls build 2026-11-03 — card c02-r182)
   /* (wave C — item 1) the same lines summed in the second grade */
   const sums2 = useMemo(() => { if (!grades.offer) return null; const ids = new Set(foundRows.map((r) => r.id)); return sumLines(grades.all2.filter((l) => ids.has(l.id))) }, [grades, foundRows])
   const inner2 = useMemo(() => { if (!grades.offer) return undefined; const ids = new Set(foundRows.map((r) => r.id)); return sumInternal(countedLines(grades.all2).filter((l) => ids.has(l.id)), cost.gstRate, cost.vendorGst, grades.all2) }, [grades, foundRows, cost.gstRate, cost.vendorGst])
@@ -460,8 +472,9 @@ export function ItemsTable({
     const next: Partial<Record<ColumnKey | 'total', number>> = {}
     for (const c of columns) {
       let w = measure(COLUMN_LABEL[c].toUpperCase(), headFont)
-      for (const [text, extra] of columnTexts(c, fullDisplay, items, cost.gstRate, cost.vendorGst)) w = Math.max(w, measure(text, bodyFont) + extra)
+      for (const [text, extra] of columnTexts(c, fullDisplay, items, cost.gstRate, cost.vendorGst, tradeVendors)) w = Math.max(w, measure(text, bodyFont) + extra)
       w = Math.max(w, measure(sumText(c, sums, innerSums), bodyFont))   // the sum row's figure (REG-477)
+      if (c === 'unit' && unitTally.mixed) w = Math.max(w, measure('Mixed units', bodyFont))   // (card c02-r182)
       next[c] = Math.max(MIN_COL, Math.ceil(w) + 36)   // the cell's 32 of padding + the input's 2 of border + 2 of slack (the box rounds up past the canvas measure)
     }
     /* (UAT round 2026-11-01 — item 6a) split: the Total is a column of the client's block — as wide as its widest amount or its head */
@@ -473,7 +486,7 @@ export function ItemsTable({
     }
     const keys = Object.keys(next) as (ColumnKey | 'total')[]
     setFit((cur) => (keys.every((c) => cur[c] === next[c]) && Object.keys(cur).length === keys.length ? cur : next))
-  }, [columns, fullDisplay, items, sums, innerSums, fontsReady, touchGrid, split, cost.gstRate, cost.vendorGst])
+  }, [columns, fullDisplay, items, sums, innerSums, fontsReady, touchGrid, split, cost.gstRate, cost.vendorGst, tradeVendors, unitTally])
   // What every row lays its cells to: the user's width, else the fit, else the stylesheet's mocked width (item-row.tsx COL_CLASS).
   const colW: ColWidths = useMemo(() => {
     const w: ColWidths = {}
@@ -686,7 +699,7 @@ export function ItemsTable({
   /* (P-07) the rest of a line in the house 400 drawer — non-modal at a tablet, so the grid or the cards stay live beside it */
   const paneDrawer = touchGrid || (cards && !inlinePane) ? (
     <Drawer open={!!paneItem} title={paneItem?.name || (paneItem?.kind === 'group' ? 'Section' : 'Item')} width="standard" onClose={() => setPaneId(null)} label={paneItem ? `Edit ${paneItem.name || 'item'}` : 'Edit item'}
-            footer={paneItem ? <><Button variant="secondary" appearance="outlined" onPress={() => h.onMenu(paneItem, 'remove')} data-testid="line-delete">{paneItem.kind === 'group' ? 'Remove' : 'Delete'}</Button><Button onPress={() => setPaneId(null)}>Done</Button></> : null}>
+            footer={paneItem ? <>{locked ? null : <Button variant="secondary" appearance="outlined" onPress={() => h.onMenu(paneItem, 'remove')} data-testid="line-delete">{paneItem.kind === 'group' ? 'Remove' : 'Delete'}</Button>}<Button onPress={() => setPaneId(null)}>Done</Button></> : null}>
       {paneItem && paneFields ? <div className={styles.drawerFields} data-testid="line-pane"><LineFields key={paneItem.id} item={paneItem} {...paneFields} mode={touchGrid ? 'rest' : 'all'} nested focusName={paneFocus} /></div> : null}
     </Drawer>
   ) : null
@@ -786,8 +799,9 @@ export function ItemsTable({
           {shown.map((d) => d.kind === 'bucket' ? (
             <BucketRow key={`b-${d.key}`} d={d} all={items} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} folded={collapsedBuckets.has(d.key)} onToggle={() => onToggleBucket(d.key)}
                        fresh={fresh.has(`bucket:${d.key}`)} drag={byCategory ? R.rowProps(`bucket:${d.key}`) : undefined}
-                       onAdd={byCategory && onAddToBucket ? () => onAddToBucket(d.key) : undefined}
-                       onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found ? (e) => R.start(`bucket:${d.key}`, e) : undefined} />
+                       onAdd={byCategory && onAddToBucket && !locked ? () => onAddToBucket(d.key) : undefined}
+                       onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found && !locked ? (e) => R.start(`bucket:${d.key}`, e) : undefined}
+                       trade={byCategory && d.key !== UNLABELLED.category && costs ? { vendor: tradeVendorOf(tradeVendors, d.key), onPick: locked || !onTradeVendor ? undefined : (v) => onTradeVendor(d.key, v), onAdd: (name) => h.onAddLabel('vendor', undefined, name) } : undefined} />
           ) : d.kind === 'foot' ? (
             <SectionFoot key={`f-${d.section.id}`} d={d} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} onFoot={h.onFoot} drag={R.rowProps(`foot:${d.section.id}`)} />
           ) : d.kind === 'divider' ? (
@@ -800,8 +814,9 @@ export function ItemsTable({
                      runCol={run && runSet.has(d.item.id) ? run.col : null} runEnd={runLast === d.item.id} brandColors={brandColors} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null} />
           ))}
           {q && found && !shown.some((d) => d.kind === 'row') ? <div className={styles.findEmpty} role="row" data-testid="find-empty"><span role="cell">No items match “{query.trim()}”</span></div> : null}   {/* (sweep S1) */}
-          <SumRow sums={sums} sums2={sums2} inner2={inner2} inner={innerSums} priced={priced} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} />
-          <AddItemRow number={nextNumber} autonumber={autonumber} priceBook={priceBook} sections={priceBookSections} propertyType={propertyType} onCreate={onCreate} onPick={onPickPriceBook} onPickSection={onPickSection} onViewPriceBook={onViewPriceBook} onExport={onExport} inputRef={addInputRef} openTick={addOpenTick} matchCount={matchCount} onMatch={onMatch} />
+          <SumRow sums={sums} sums2={sums2} inner2={inner2} inner={innerSums} priced={priced} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} units={unitTally} />
+          <AddItemRow number={nextNumber} autonumber={autonumber} priceBook={priceBook} sections={priceBookSections} propertyType={propertyType} onCreate={onCreate} onPick={onPickPriceBook} onPickSection={onPickSection} onViewPriceBook={onViewPriceBook} onExport={onExport} inputRef={addInputRef} openTick={addOpenTick} matchCount={matchCount} onMatch={onMatch}
+                      locked={locked} costs={costs} />   {/* (the pending calls build 2026-11-03 — cards c06 · v1x-book-cost) */}
         </div>
       </div>
       <SideScrollbar scroller={scroller} />
@@ -838,16 +853,41 @@ function RestCells({ columns, layout, colW, colStyle, body, total, totalClass, b
   )
 }
 
+/* ── (the pending calls build 2026-11-03 — card c02-r182; the restore's R-182 kept, REG-3211's one-unit rule back as a sum per unit) Qty adds up only
+   what shares a unit: one unit — "1,055 sqft"; units that mix — Qty blank, "Mixed units" in grey with each unit's sum in the house tooltip. The
+   Unit price sum says what it is: Qty × Unit price added up, "before discounts". ── */
+const fmtQty = (v: number) => new Intl.NumberFormat('en-SG', { maximumFractionDigits: 2 }).format(v)
+export type UnitSums = { one: string | null; mixed: boolean; parts: { unit: string | null; qty: number }[] }
+/** The counted lines' quantities by unit — biggest first. */
+export function unitSums(lines: readonly { qty: number; unit: string | null }[]): UnitSums {
+  const by = new Map<string, { unit: string | null; qty: number }>()
+  for (const l of lines) { const k = (l.unit ?? '').trim().toLowerCase(); const cur = by.get(k) ?? { unit: l.unit?.trim() || null, qty: 0 }; cur.qty += l.qty; by.set(k, cur) }
+  const parts = [...by.values()].sort((a, b) => b.qty - a.qty)
+  return { one: parts.length === 1 ? parts[0]!.unit : null, mixed: parts.length > 1, parts }
+}
+/** "2,356 sqft · 102 ft run · 46 point · 7 Pieces · 5 Lot" (invented copy, the card's tooltip) — a line with no unit says so. */
+export const unitSumsWords = (u: UnitSums) => u.parts.map((p) => (p.unit ? `${fmtQty(p.qty)} ${p.unit}` : `${fmtQty(p.qty)} without a unit`)).join(' · ')
+
 /** The sum row (REG-477): the number columns' totals over the lines that price — a spreadsheet's SUM line under the table. */
-function SumRow({ sums, sums2 = null, inner2, inner, priced, columns, layout, colW, colStyle, autonumber, itemStyle }: { sums: ReturnType<typeof sumLines>; /** (wave C — item 1) the second grade's */ sums2?: ReturnType<typeof sumLines> | null; inner2?: ReturnType<typeof sumInternal>; inner?: ReturnType<typeof sumInternal>; priced: { n: number; of: number }; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties }) {
+function SumRow({ sums, sums2 = null, inner2, inner, priced, columns, layout, colW, colStyle, autonumber, itemStyle, units }: { sums: ReturnType<typeof sumLines>; /** (wave C — item 1) the second grade's */ sums2?: ReturnType<typeof sumLines> | null; inner2?: ReturnType<typeof sumInternal>; inner?: ReturnType<typeof sumInternal>; priced: { n: number; of: number }; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; itemStyle?: CSSProperties
+  /** (card c02-r182) the counted lines' quantities by unit */ units: UnitSums }) {
+  /* (card c02-r182) Qty · Unit · Unit price say what each sum is; every other column as before */
+  const cell = (c: ColumnKey, s: ReturnType<typeof sumLines>, inn?: ReturnType<typeof sumInternal>): ReactNode => {
+    if (c === 'qty') return units.mixed ? null : <span className={styles.sum} data-testid="sum-qty">{fmtQty(s.qty)}</span>
+    if (c === 'unit') return units.mixed
+      ? <Tooltip label={unitSumsWords(units)}><span className={styles.sumMixed} tabIndex={0} data-testid="sum-mixed-units">Mixed units</span></Tooltip>
+      : units.one ? <span className={styles.sum} data-testid="sum-unit">{units.one}</span> : null
+    if (c === 'unitPrice') return <span className={styles.sumStack}><span className={styles.sum}>{sumText(c, s, inn)}</span><span className={styles.sumCaption} data-testid="sum-before-discounts">before discounts</span></span>
+    return <span className={styles.sum}>{sumText(c, s, inn)}</span>
+  }
   return (
     <div className={styles.sumRow} role="row" aria-label="Sum">
       <div role="cell" className={`${styles.cell} ${styles.colSel}`} />
       {autonumber ? <div role="cell" className={`${styles.cell} ${styles.colNum}`} /> : null}
       <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={itemStyle} data-testid="sum-label">Sum · {priced.n === priced.of ? `${priced.n} ${priced.n === 1 ? 'item' : 'items'}` : `${priced.n} of ${priced.of} items priced`}</div>   {/* (REG-576) "priced": the title's count is every line; this one is the lines that carry a price — (wave E, desktop-6) "0 of 2 priced" while lines wait at S$0 */}
-      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => <span className={styles.sum}>{sumText(c, sums, inner)}</span>} total={<span className={styles.sum}>{money2(sums.totalMinor)}</span>}
-                 body2={sums2 ? (c) => <span className={styles.sum}>{sumText(c, sums2, inner2)}</span> : undefined} total2={sums2 ? <span className={styles.sum} data-grade-total="2">{money2(sums2.totalMinor)}</span> : undefined} />
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => cell(c, sums, inner)} total={<span className={styles.sum}>{money2(sums.totalMinor)}</span>}
+                 body2={sums2 ? (c) => cell(c, sums2, inner2) : undefined} total2={sums2 ? <span className={styles.sum} data-grade-total="2">{money2(sums2.totalMinor)}</span> : undefined} />
     </div>
   )
 }
@@ -904,8 +944,10 @@ function DividerRow({ count, columns, layout, colW, colStyle, autonumber, itemSt
 
 /** A view bucket's header row (reference "1 · Design Time"): name, fold chevron and the sums of its lines. (Dane UAT, Figma 1549:34) In
  *  View by › Category its selection cell holds the drag handle (Uncategorized stays last, so it has none) and the "+" that adds a line in it. */
-function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
-  onAdd?: () => void; onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void; drag?: { dragging: boolean; dragStyle?: CSSProperties }; fresh?: boolean }) {
+function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false, trade }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
+  onAdd?: () => void; onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void; drag?: { dragging: boolean; dragStyle?: CSSProperties }; fresh?: boolean
+  /** (the pending calls build 2026-11-03 — card v1-contractor-per-category) View by: Trade — the trade's own vendor on this quote, and its pick (none = read only) */
+  trade?: { vendor: string | null; onPick?: (vendor: string | null) => void; /** a name typed that the directory doesn't hold: into Finance › Vendors */ onAdd?: (name: string) => void } }) {
   const here = new Set(d.lines.map((l) => l.id))
   const lines = countedLines(all).filter((l) => here.has(l.id))   // (wave B landing) the counted lines as rolled up — a built-up line's figures its parts' exactly
   const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0)
@@ -920,6 +962,24 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
   const g = useItemsGrades()
   const g2 = bucketSecond(g, d.lines.map((l) => l.id))
   const inner2 = g2 ? sumInternal(countedLines(g.all2).filter((l) => here.has(l.id)), costCtx.gstRate, costCtx.vendorGst, g.all2) : null
+  /* (card v1-contractor-per-category, the drawing) the trade's Vendor cell, as a line's: "Add vendor ▾", the trade's vendors first; its GST on cost
+     reads from that vendor ("9% · vendor"). Internal — never printed. */
+  const [vendorOpen, setVendorOpen] = useState(false)
+  const vendorRef = useRef<HTMLButtonElement>(null)
+  const tradeCell = (c: ColumnKey): ReactNode | undefined => {
+    if (!trade) return undefined
+    if (c === 'vendor') return trade.onPick ? (
+      <>
+        <button ref={vendorRef} type="button" className={styles.pick} data-edit="" data-empty={trade.vendor ? undefined : ''} data-testid="trade-vendor" aria-haspopup="menu" aria-expanded={vendorOpen}
+                aria-label={trade.vendor ? `Vendor for every ${d.name} line: ${trade.vendor}` : `Add a vendor for every ${d.name} line`} onClick={() => setVendorOpen((o) => !o)}>
+          <span className={trade.vendor ? styles.sum : undefined}>{trade.vendor ?? 'Add vendor'}</span><span className={styles.pickChev}><Icon name="expand_more" size={16} /></span>
+        </button>
+        <VendorMenu open={vendorOpen} anchor={vendorRef} value={trade.vendor} first={d.name} onClose={() => setVendorOpen(false)} onPick={(v) => trade.onPick?.(v)} onAddNamed={(name) => { trade.onAdd?.(name); trade.onPick?.(name) }} />
+      </>
+    ) : trade.vendor ? <span className={styles.sum} data-testid="trade-vendor">{trade.vendor}</span> : null
+    if (c === 'costGst' && trade.vendor) { const g = costGstOf({ costGst: null, vendor: trade.vendor }, costCtx.vendorGst); return g.fromVendor ? <span className={styles.sum} data-testid="trade-cost-gst">{`${costGstLabel(g.mode, costCtx.gstRate)} · vendor`}</span> : null }
+    return undefined
+  }
   const sum2 = (key: ColumnKey): ReactNode => (!g2 ? <SameCell /> : <span className={styles.sum}>{key === 'cost' ? money2(g2.cost) : key === 'markup' ? money2(g2.markup) : key === 'unitPrice' ? money2(g2.price) : inner2 ? (key === 'totalCost' ? money2(inner2.totalCostMinor) : key === 'costAfterGst' ? money2(inner2.costAfterGstMinor) : key === 'profit' ? money2(inner2.profitMinor) : key === 'profitPct' ? profitPctText(inner2.profitPct) : '') : ''}</span>)
   return (
     <div className={styles.bucket} role="row" data-bucket={d.key} data-drag-id={`bucket:${d.key}`} data-dragging={drag?.dragging || undefined} data-fresh={fresh || undefined} style={drag?.dragStyle}>
@@ -945,7 +1005,7 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
           </button>
         </Tooltip>
       </div>
-      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => <span className={styles.sum}>{sum(c)}</span>} total={<span className={styles.sum}>{money2(total)}</span>}
+      <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => tradeCell(c) ?? <span className={styles.sum}>{sum(c)}</span>} total={<span className={styles.sum}>{money2(total)}</span>}
                  body2={g.offer ? sum2 : undefined} total2={g.offer ? (g2 ? <span className={styles.sum} data-grade-total="2">{money2(g2.total)}</span> : <SameCell />) : undefined} />
     </div>
   )
@@ -966,9 +1026,13 @@ function bucketSecond(g: ItemsGrades, ids: string[]): { cost: number; markup: nu
  * matches, Enter adds the active one — or, with nothing active, a blank line named as typed ("Item" when nothing is typed,
  * like Create ▾ › New Item). "Create New Item" is always live (spec 04 draws it enabled). The field keeps focus for the next line.
  */
-function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onCreate, onPick, onPickSection, onViewPriceBook, onExport, inputRef, openTick, matchCount = 0, onMatch }: {
+function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onCreate, onPick, onPickSection, onViewPriceBook, onExport, inputRef, openTick, matchCount = 0, onMatch, locked = false, costs = true }: {
   number: number; autonumber: boolean; priceBook: PriceBookItem[]; sections: PriceBookSection[]; propertyType: string | null; onCreate: (name: string) => void; onPick: (id: string) => void; onPickSection: (id: string) => void; onViewPriceBook: () => void; onExport: () => void
   matchCount?: number; onMatch?: () => void
+  /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote: no Add Item box, no Price book, no Match — Export stays */
+  locked?: boolean
+  /** (card v1x-book-cost) the viewer sees costs: each item says its cost, "· Cost S$8.50" */
+  costs?: boolean
   inputRef: React.RefObject<HTMLInputElement | null>
   openTick: number
 }) {
@@ -989,7 +1053,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
      vendor, category or kind, as the Company page's search finds them. */
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase()
-    return s ? priceBook.filter((p) => [p.name, p.description ?? '', p.vendor ?? '', p.category ?? '', ITEM_KIND_LABEL[isItemKind(p.kind) ? p.kind : 'purchase']].some((f) => f.toLowerCase().includes(s))) : priceBook
+    return s ? priceBook.filter((p) => [p.name, p.description ?? '', p.vendor ?? '', p.category ?? '', p.sku ?? '', ITEM_KIND_LABEL[isItemKind(p.kind) ? p.kind : 'purchase']]   /* (card p1-c8) by SKU too */.some((f) => f.toLowerCase().includes(s))) : priceBook
   }, [q, priceBook])
   /* (REG-566) The saved sections that match, with their line counts; a pick inserts the whole section at the end of the table.
      (REG-619, parity Q-27) A section made for another property type waits under "Show all" — 1.0's "the lead's type, or none" — and a tag finds it. */
@@ -1032,6 +1096,14 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
   }
   // Focus leaving the field closes the popover — unless it went INTO the popover (a row or Create New Item press).
   const onBlur = (e: FocusEvent<HTMLInputElement>) => { const t = e.relatedTarget; if (!(t instanceof Element && t.closest('[data-om-menu]'))) shut() }
+  if (locked) return (
+    /* (card c06) nothing is added to a confirmed or signed quote: the row keeps only Export… (read-only) */
+    <div className={styles.addRow} role="row" data-add-item="" data-locked="">
+      <div className={styles.addInner} role="cell">
+        <button type="button" className={styles.link} onClick={onExport}>Export…</button>
+      </div>
+    </div>
+  )
   return (
     <div className={styles.addRow} role="row" data-add-item="">
       <div className={styles.addInner} role="cell">
@@ -1054,7 +1126,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
                     </span>
                     <span className={sec.popText}>
                       <span className={sec.popName}>{p.name}</span>
-                      <span className={sec.popMeta}>{money2(p.costMinor + p.markupMinor)} / {p.unit}{p.vendor ? ` · by ${p.vendor}` : ''}{savedUnderWords(parseSavedUnder(p.linesJson)) ? ` · ${savedUnderWords(parseSavedUnder(p.linesJson))}` : ''}{p.status === 'proposed' ? ' · Waiting for approval' : p.status === 'personal' ? ' · Personal' : ''}</span>   {/* (REG-594; REG-652 a proposal of your own says so — the calm UI build: T-01's word for it) */}
+                      <span className={sec.popMeta}>{money2(p.costMinor + p.markupMinor)} / {p.unit}{p.vendor ? ` · by ${p.vendor}` : ''}{savedUnderWords(parseSavedUnder(p.linesJson)) ? ` · ${savedUnderWords(parseSavedUnder(p.linesJson))}` : ''}{p.status === 'proposed' ? ' · Waiting for approval' : p.status === 'personal' ? ' · Personal' : ''}{costs ? <span data-testid="add-item-cost">{` · Cost ${money2(p.costMinor)}`}</span> : null}</span>   {/* (REG-594; REG-652 a proposal of your own says so — the calm UI build: T-01's word for it) · (the pending calls build 2026-11-03 — card v1x-book-cost) its cost, for a member who sees costs */}
                     </span>
                   </button>
                 ) })}

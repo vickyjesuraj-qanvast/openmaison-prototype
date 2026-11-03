@@ -1,0 +1,44 @@
+{
+ "id": "v1x-book-cost",
+ "call": "",
+ "group": "Quotes",
+ "title": "See an item's cost when picking from the Price book",
+ "source": "1.0 port/urbanhome-ready-2026-10-15 43c120f0d (“Browse price book shows vendor + cost, ‘No sell price’ instead of S$0”) · Urban Home · V1 ledger A-49",
+ "v1": "When a designer browses the price book from a quote, each item shows its vendor and its cost beside the sell price. An item with no sell price reads \"No sell price\" rather than S$0.",
+ "today": "In the quote editor, the Price book dialog and the Add Item list show each item's name, type, vendor (\"by Hafary\") and unit price. The cost never shows, even to an Owner, so the same tiles from two vendors at S$11.00 a sq ft look alike though one costs S$0.30 less. An item that sells at S$0 reads \"S$0.00 / Lot\".",
+ "proposal": "For members who see costs, each item in the Price book dialog gets a grey line under its price, \"Cost S$8.50\", and each row of the Add Item list ends its line with \"· Cost S$8.50\". A member who doesn't see costs sees both lists exactly as today. An item that sells at S$0 keeps \"S$0.00 / Lot\" and shows its cost beside it (\"· Cost S$1,800.00\"), so a complimentary item reads as given away, not as unpriced. Picking still adds the item at its price.",
+ "recommendation": "Build",
+ "why": "Urban Home price from cost (a markup per trade, R6), and choosing between two vendors' versions of the same item is exactly where the cost matters. It reads the cost-sight rule a member already has (S41b-1), so nobody sees a cost they couldn't see before. REG-2346 makes S$0 a deliberate price, so 1.0's \"No sell price\" would mislabel a complimentary item.",
+ "alternatives": [
+  "1.0's words: \"No sell price\" in place of S$0.00 when an item's price is 0 — reads wrong for an item the studio gives away on purpose (REG-2346).",
+  "The cost only in the house tooltip on hover or a tap — quieter, but two rows can't be compared at a glance."
+ ],
+ "keeps": "Price, vendor and type stay where they are; nothing changes for a member who doesn't see costs; no new control.",
+ "size": "S",
+ "schema": "none",
+ "reverses": "none",
+ "copy": "invented copy: \"Cost S$8.50\" (Price book dialog, under the price) · \"· Cost S$8.50\" (Add Item list)",
+ "changed": "",
+ "images": [
+  {
+   "src": "img/v1x-book-cost-today-1440.jpg",
+   "kind": "today",
+   "caption": "Today · Quote editor › Price book › Wet works: prices and vendors, no cost (1440)"
+  },
+  {
+   "src": "img/v1x-book-cost-proposed-1440.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: \"Cost S$x\" under each price, for members who see costs (1440)"
+  },
+  {
+   "src": "img/v1x-book-cost-today-1440-b.jpg",
+   "kind": "today",
+   "caption": "Today · Quote editor › Items › Add Item, typed \"ti\"; Design consultation set to sell at S$0 (made on a copy of the demo data) (1440)"
+  },
+  {
+   "src": "img/v1x-book-cost-proposed-1440-b.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: \"· Cost S$x\" on each row; the S$0 item keeps S$0.00 with its cost (1440)"
+  }
+ ]
+}

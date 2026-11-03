@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Switch, TextArea } from '@/components/ds'
+import { Button, Link, Switch, TextArea } from '@/components/ds'
 import { MOBILE } from '@/lib/breakpoint'
 import { Dialog } from '@/components/om/dialog'
 import { MSG } from '@/lib/forms'
@@ -27,13 +27,14 @@ import { GradePickAsk } from '@/components/quotes/grades/grade-pick-dialog'   //
 import { gradeName, type GradeNo } from '@/lib/quotes/grades'
 import type { PickAsk } from '@/lib/quotes/grade-pick-server'
 import { contractGradeAsk } from '@/app/contracts/actions'   // (B-Q1) the grades, read as the dialog opens
+import { numberChangeParts, numberUseLabel, type NumberChange } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 
 /* The contract editor's dialogs (REG-534): Send for signature (1.0's WhatsApp link, on our m 600 Dialog) · Mark as
    signed · Edit recipient · Save as template — and the Automation popover. */
 
 /** Send: the signing card's fields (client name · phone for the code) over the message the link travels in. Send via
  *  WhatsApp opens the chat with the message and marks the contract Sent to Client; Copy link copies the signing page. */
-export function SendContractDialog({ open, onClose, defaults, link, draft, onSend, onCopy, notes, extra, busy = false, title = 'Send for signature', subtitle, subtitleShort, copyDone = 'Signing link copied', phoneLabel = 'Client phone (for the code)', nameLabel, messageLabel, onMarkSigned, sendLabel = 'Send on WhatsApp' }: {
+export function SendContractDialog({ open, onClose, defaults, link, draft, onSend, onCopy, notes, extra, busy = false, title = 'Send for signature', subtitle, subtitleShort, copyDone = 'Signing link copied', phoneLabel = 'Client phone (for the code)', nameLabel, messageLabel, onMarkSigned, sendLabel = 'Send on WhatsApp', numberChange = null }: {
   open: boolean; onClose: () => void
   defaults: { name: string; phone: string }
   /** The address the message carries — Copy link and the link row show it. (REG-1076) Absent when there is none to give: a project's invoice
@@ -60,6 +61,10 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
   extra?: ReactNode
   /** (fix-D, D-09) The host's send is on its way: the primary rests, so a second press never opens WhatsApp twice. */
   busy?: boolean
+  /** (the pending calls build 2026-11-03, card c33) A contract whose recipient number isn't its lead's any more: "Before it goes" says so, and
+      "Use {new}" puts the lead's number in the phone box — nothing changes unless pressed (the host keeps it once sent, or moves a live link's
+      code to it on a reminder). */
+  numberChange?: NumberChange | null
 }) {
   const [name, setName] = useState(defaults.name)
   const [phone, setPhone] = useState(defaults.phone)
@@ -104,10 +109,16 @@ export function SendContractDialog({ open, onClose, defaults, link, draft, onSen
             {howOpen ? <p className={styles.howBody}>{fullSubtitle}</p> : null}
           </div>
         ) : null}
-        {notes?.length ? (
+        {notes?.length || (numberChange && digitsOnly(phone) !== numberChange.now) ? (
           <div className={styles.sendNotes} role="note" data-testid="send-notes">
             <span className={styles.sendNotesHead}><Icon name="info" size={18} />Before it goes</span>
-            <ul>{notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            <ul>
+              {(notes ?? []).map((n) => <li key={n}>{n}</li>)}
+              {/* (c33) the lead's number changed after the contract was made — one press puts it in the phone box below */}
+              {numberChange && digitsOnly(phone) !== numberChange.now ? ((p) => (
+                <li data-testid="send-number-change">{p.lead}<b>{p.now}</b>{p.rest} <Link variant="primary" onPress={() => setPhone(numberChange.now)} data-testid="send-number-use">{numberUseLabel(numberChange)}</Link></li>
+              ))(numberChangeParts(numberChange)) : null}
+            </ul>
           </div>
         ) : null}
         <RecipientFields name={name} phone={phone} phoneLabel={phoneLabel} nameLabel={nameLabel} onName={(v) => { setName(v); setText((t) => (t === draft(name) ? draft(v) : t)) }} onPhone={setPhone}

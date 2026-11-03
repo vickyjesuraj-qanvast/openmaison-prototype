@@ -148,7 +148,9 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
           actions={(
             <>
               <Button variant="secondary" appearance="outlined" onPress={onFromScratch}>From scratch</Button>
-              <Button onPress={onFromTemplate}>From template</Button>
+              {/* (the pending calls build 2026-11-03 — card c02-r41, REG-4890) the outlined primary look, as Maison AI's buttons on the same page: on a
+                  record page the header's next step is the page's one filled button (REG-735 kept for first-run pages; the calm build's T-03 here) */}
+              <Button variant="primary" appearance="outlined" onPress={onFromTemplate}>From template</Button>
             </>
           )}
         />

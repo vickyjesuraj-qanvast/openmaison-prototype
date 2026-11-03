@@ -27,6 +27,8 @@ import { SheetAreasRow } from '../areas/sheet-qty'   // (UAT round 2026-11-01, w
 import { useItemsCost } from './cost-context'   // (UAT round 2026-11-01 — item 6)
 import { sectionGraded, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
 import { gradeName, hasSecond } from '@/lib/quotes/grades'
+import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { discountsAmount, unitPriceE4 } from '@/lib/quotes/math'
 import { backTo, defaultCaption, markupDraft, SectionMarkupDialog, typedMarkupPatch } from './markup-cell'
 import { LINE_MARKUP_RULE, MARKUP_HINT, MARKUP_HOLDS, markupDefaultOf, markupOffDefault, markupPctText, tradeDefaultOf } from '@/lib/quotes/markup'
 import { costGstLabel, costGstOf, COST_GST_MODES, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
@@ -71,12 +73,13 @@ export function ItemCards({ rows, items, selected, groups, labels, brandColors, 
   /** (P-07) A tablet: a tap on a line hands it to the pane beside the list instead of a sheet. */
   onOpenLine?: (item: QuoteItem) => void
 }) {
+  const locked = !!useQuoteLock()   // (the pending calls build 2026-11-03 — card c06) no section adds
   return (
     <div className={styles.list} role="list" aria-label="Quote items" data-testid="item-cards">
       {/* (UAT round 2026-11-01 — items 3 · 4, REG-3914 · 3922; the proposal's phone drawings) a line's parts and sub-lines read inside its card — never
           cards of their own — and the parts' foot is the card's own "+ Add a part" */}
       {rows.filter((d) => !(d.kind === 'row' && lineOf(items, d.item)) && !(d.kind === 'foot' && d.parts)).map((d) => d.kind === 'foot' ? (
-        <SectionAdd key={`f-${d.section.id}`} section={d.section} empty={d.empty} top={d.top} depth={depthOf(items, d.section.id) + 1} onFoot={h.onFoot} />
+        locked ? null : <SectionAdd key={`f-${d.section.id}`} section={d.section} empty={d.empty} top={d.top} depth={depthOf(items, d.section.id) + 1} onFoot={h.onFoot} />   /* (card c06, the phone's drawing) no "+ Add to {section}" on a confirmed or signed quote */
       ) : d.kind === 'divider' ? (
         <div key="priced-after" className={styles.divider} role="listitem" data-testid="priced-after-divider"><span className={styles.dividerName}>Priced after the contract</span><span className={styles.dividerHelp}>{d.count === 1 ? 'An estimate' : `${d.count} estimates`} — out of the total and the payment split</span></div>
       ) : d.kind === 'bucket' ? (
@@ -125,6 +128,7 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
   openUnder?: OpenLine | null; openId?: string | null
 }) {
   const blankQty = useBlankQty()   // (UAT round 2026-11-01, row 494)
+  const locked = !!useQuoteLock()   // (the pending calls build 2026-11-03 — card c06)
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<{ open: boolean; focusName: boolean }>({ open: false, focusName: false })
   const [words, setWords] = useState(false)   // (S44I — C2 · §12.6) ⋮ › Words on this line… / Section note…
@@ -150,7 +154,7 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
   const parts = isGroup ? [] : partsOf(all, item.id)
   const subs = isGroup ? [] : subLinesOf(all, item.id)
   const figure = isGroup ? `${childCount} ${childCount === 1 ? 'item' : 'items'}`
-    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
+    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, discountsAmount(item) ? (item.discountMinor > 0 ? `−${money2(item.discountMinor)}` : null) : item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
   return (
     <div className={styles.card} role="listitem" data-testid="item-card" data-item-id={item.id} data-change={!isGroup && change ? change.kind : undefined} data-group={isGroup || undefined} data-depth={depth || undefined} data-selected={selected || undefined}
          data-open={held || undefined} data-optional={(!isGroup && item.optional) || undefined} data-status={item.status !== 'Pending' ? item.status : undefined}>
@@ -193,13 +197,13 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
       {parts.length ? (
         <ul className={styles.subLines} data-parts="" data-testid="card-parts" aria-label={`Parts of ${item.name || 'the line'}`}>
           {parts.map((p) => <UnderRow key={p.id} item={p} all={all} labels={labels} brandColors={brandColors} h={h} showCost={showCost} showMarkup={showMarkup} openLine={openUnder && openUnder.id === p.id ? openUnder : null} held={openId === p.id} onOpenLine={onOpenLine} />)}
-          <li><button type="button" className={styles.subAdd} onClick={() => h.onFoot(item, 'part')} data-testid="card-add-part"><Icon name="add" size={20} />Add a part</button></li>
+          {locked ? null : <li><button type="button" className={styles.subAdd} onClick={() => h.onFoot(item, 'part')} data-testid="card-add-part"><Icon name="add" size={20} />Add a part</button></li>}
         </ul>
       ) : null}
       {subs.length ? (
         <ul className={styles.subLines} data-testid="card-sub-lines" aria-label={`Lines under ${item.name || 'the line'}`}>
           {subs.map((x) => <UnderRow key={x.id} item={x} all={all} labels={labels} brandColors={brandColors} h={h} showCost={showCost} showMarkup={showMarkup} openLine={openUnder && openUnder.id === x.id ? openUnder : null} held={openId === x.id} onOpenLine={onOpenLine} />)}
-          <li><button type="button" className={styles.subAdd} onClick={() => h.onMenu(item, 'addSubLine')} data-testid="card-add-sub-line"><Icon name="add" size={20} />Add a line under</button></li>
+          {locked ? null : <li><button type="button" className={styles.subAdd} onClick={() => h.onMenu(item, 'addSubLine')} data-testid="card-add-sub-line"><Icon name="add" size={20} />Add a line under</button></li>}
         </ul>
       ) : null}
       <RowMenu open={menu} anchor={kebabRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors} compact
@@ -267,6 +271,8 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   focusName?: boolean
 }) {
   const isGroup = item.kind === 'group'
+  /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line reads here, nothing types: its boxes rest */
+  const locked = !!useQuoteLock()
   const [descOpen, setDescOpen] = useState(false)
   const [more, setMore] = useState(false)
   const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6)
@@ -317,7 +323,10 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   )
   const priceTotal = (
     <div key="price" className={styles.pair}>
-      {field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : showCost && showMarkup ? 'Cost + markup' : undefined, disabled: built })}
+      {item.kind === 'part'
+        /* (card v1x-part-cents) a part's unit price to four decimals ("3.325") — its amount worked from it */
+        ? field('Unit price (S$)', String(Number((unitPriceE4(item) / 10000).toFixed(4))), (v) => { const e4 = Math.max(0, Math.round(Number(v.replace(/,/g, '')) * 10000)); if (Number.isFinite(e4)) onPatch({ markupMinor: Math.max(-item.costMinor, Math.round(e4 / 100) - item.costMinor), rateE4: e4 % 100 === 0 ? null : e4, markupPct: null, markupFrom: 'own' }) }, { numeric: 'decimal', helper: showCost && showMarkup ? 'Cost + markup' : undefined })
+        : field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : showCost && showMarkup ? 'Cost + markup' : undefined, disabled: built })}
       <div className={styles.totalBox} data-testid="line-total" aria-live="polite"><span className={styles.totalLabel}>Total</span><span className={styles.totalValue}>{money2(total)}</span></div>
     </div>
   )
@@ -383,7 +392,11 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   ) : null
   const discGst = (
     <div key="disc" className={styles.pair}>
-      {field('Discount (%)', String(item.discountPct), (v) => onPatch({ discountPct: toNum(v, 100) }), { numeric: 'decimal' })}
+      {/* (the pending calls build 2026-11-03 — card p1-c1) the line's discount as % or S$ — the grid's own choice, as a select before its box */}
+      {select('Discount in', discountsAmount(item) ? 'S$' : '%', ['%', 'S$'], (v) => { const amount = v === 'S$'; if (amount === discountsAmount(item)) return; onPatch(amount ? { discountMode: 'amount', discountMinor: 0, discountPct: 0 } : { discountMode: 'pct', discountPct: 0, discountMinor: 0 }) })}
+      {discountsAmount(item)
+        ? field('Discount (S$)', (item.discountMinor / 100).toFixed(2), (v) => onPatch({ discountMinor: toMinor(v) }), { numeric: 'money', helper: item.discountMinor > 0 ? `${money2(item.discountMinor)} off this line` : undefined })
+        : field('Discount (%)', String(item.discountPct), (v) => onPatch({ discountPct: toNum(v, 100) }), { numeric: 'decimal' })}
       {field('GST (%)', String(item.gstPct), (v) => onPatch({ gstPct: toNum(v, 100) }), { numeric: 'decimal', helper: labels.gstPct !== undefined && item.gstPct !== labels.gstPct ? `Own rate — the studio’s is ${labels.gstPct}%` : undefined })}   {/* (S44I — NB-07 (b)) */}
     </div>
   )
@@ -403,13 +416,14 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
     : [{ node: descRow, words: 'description' }, { node: discGst, words: 'discount and GST' }, ...(costGst ? [{ node: costGst, words: 'GST on cost' }] : []), { node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
   const moreWords = rest.map((r) => r.words).slice(0, 4).join(', ') + (rest.length > 4 ? '…' : '')
   return (
-    <div className={styles.fields} data-testid="line-fields" data-mode={mode}>
-      {first}
+    <div className={styles.fields} data-testid="line-fields" data-mode={mode} data-locked={locked || undefined}>
+      {/* (card c06) a fieldset that rests every box of a confirmed or signed quote's line — the More row stays a press */}
+      <fieldset className={styles.lockSet} disabled={locked}>{first}</fieldset>
       <button type="button" className={styles.moreRow} aria-expanded={more} data-testid="line-more" onClick={() => setMore((m) => !m)}>
         <span className={styles.moreText}>{more ? 'Less' : `More: ${moreWords}`}</span>
         <Icon name={more ? 'expand_less' : 'expand_more'} size={20} />
       </button>
-      {more ? rest.map((r) => r.node) : null}
+      {more ? <fieldset className={styles.lockSet} disabled={locked}>{rest.map((r) => r.node)}</fieldset> : null}
       <DescriptionDialog open={descOpen} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setDescOpen(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} nested={nested} brandColors={brandColors}
                          onSave={(p) => onPatch(p)} />
       {isGroup ? <SectionMarkupDialog open={sectionMarkup} item={item} trade={trade} nested={nested} onClose={() => setSectionMarkup(false)} onSave={(typed) => { setSectionMarkup(false); cost.onSectionMarkup(item, typed) }} /> : null}
@@ -420,9 +434,10 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
 /** The line's fields as a bottom sheet (the canvas' rule for every form on a phone, REG-353): Delete and Done pinned in its foot at 48. */
 function LineSheet({ open, focusName, item, onClose, onDelete, ...fields }: FieldsProps & { open: boolean; focusName: boolean; onClose: () => void; onDelete: () => void }) {
   const isGroup = item.kind === 'group'
+  const locked = !!useQuoteLock()   // (card c06) read, never changed: no Delete
   return (
     <Sheet open={open} onClose={onClose} title={item.name || (isGroup ? 'Section' : 'Item')} subtitle={`${isGroup ? 'Section total' : 'Line total'} ${money2(fields.total)}`} label={`Edit ${item.name || 'item'}`}
-           footer={<div className={styles.sheetFoot}><Button variant="secondary" appearance="outlined" size="lg" onPress={onDelete} data-testid="line-delete">{isGroup ? 'Remove' : 'Delete'}</Button><Button size="lg" onPress={onClose}>Done</Button></div>}>
+           footer={<div className={styles.sheetFoot}>{locked ? null : <Button variant="secondary" appearance="outlined" size="lg" onPress={onDelete} data-testid="line-delete">{isGroup ? 'Remove' : 'Delete'}</Button>}<Button size="lg" onPress={onClose}>Done</Button></div>}>
       <div className={styles.sheetBody} data-testid="line-sheet">
         {open ? <LineFields item={item} {...fields} nested focusName={focusName} /> : null}
       </div>
@@ -436,13 +451,14 @@ function LineSheet({ open, focusName, item, onClose, onDelete, ...fields }: Fiel
  */
 export function LinePane({ item, onClose, onDelete, focusName = false, ...fields }: FieldsProps & { onClose: () => void; onDelete: () => void; focusName?: boolean }) {
   const isGroup = item.kind === 'group'
+  const locked = !!useQuoteLock()   // (card c06)
   return (
     <aside className={styles.pane} aria-label={`Edit ${item.name || 'item'}`} data-testid="line-pane">
       <SurfaceHead title={item.name || (isGroup ? 'Section' : 'Item')} subtitle={`${isGroup ? 'Section total' : 'Line total'} ${money2(fields.total)}`} onClose={onClose} />
       <div className={styles.paneBody}>
         <LineFields key={item.id} item={item} {...fields} focusName={focusName} />
       </div>
-      <SurfaceFoot><Button variant="secondary" appearance="outlined" onPress={onDelete} data-testid="line-delete">{isGroup ? 'Remove' : 'Delete'}</Button><Button onPress={onClose}>Done</Button></SurfaceFoot>
+      <SurfaceFoot>{locked ? null : <Button variant="secondary" appearance="outlined" onPress={onDelete} data-testid="line-delete">{isGroup ? 'Remove' : 'Delete'}</Button>}<Button onPress={onClose}>Done</Button></SurfaceFoot>
     </aside>
   )
 }

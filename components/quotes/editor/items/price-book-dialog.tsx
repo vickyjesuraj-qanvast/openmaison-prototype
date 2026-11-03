@@ -36,8 +36,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * table's *Price book* open it; typing in Add Item keeps its dropdown. Editing the book is Company's: the
  * toolbar's *Manage Price book* opens it (the Templates modal's *Manage Templates*), with the way back.
  */
-export function PriceBookDialog({ open, tab, onTab, items, sections, propertyType, onClose, onAdd, onManage, itemFolders = [], sectionFolders = [], place, placeText }: {
+export function PriceBookDialog({ open, tab, onTab, items, sections, propertyType, onClose, onAdd, onManage, itemFolders = [], sectionFolders = [], place, placeText, costs = false }: {
   open: boolean
+  /** (the pending calls build 2026-11-03 — card v1x-book-cost) the member sees costs (Viewer.costs): a grey "Cost S$8.50" under each price */
+  costs?: boolean
   /** (S44I, B6 — the team's sections prototype) opened from a row or a foot: where the ticks go (the footer's start), and those words for the
       subtitle ("below “Tiling”"); absent, an item goes to its trade's section as before (UX audit Q7) */
   place?: PlaceControl
@@ -72,7 +74,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
 
   const kinds = useMemo(() => ITEM_KINDS.filter((k) => items.some((p) => kindOf(p) === k)), [items])
   const shownItems = itemBrowse.hereEntries.filter((p) => (kind === 'all' || kindOf(p) === kind)
-    && (!q || [p.name, p.description ?? '', p.vendor ?? '', p.category ?? '', ITEM_KIND_LABEL[kindOf(p)]].some((f) => f.toLowerCase().includes(q))))
+    && (!q || [p.name, p.description ?? '', p.vendor ?? '', p.category ?? '', p.sku ?? '', ITEM_KIND_LABEL[kindOf(p)]].some((f) => f.toLowerCase().includes(q))))
   const fits = (s: PriceBookSection) => !propertyType || !s.propertyType || s.propertyType === propertyType
   const otherTypes = sections.filter((s) => !fits(s)).length
   const sectionRows = useMemo(() => sections.map((s) => {
@@ -118,7 +120,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
 
         {tab === 'items' ? (
           items.length === 0 ? (
-            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Company › Price book, or save a line from a quote’s Items table (the line’s ⋮ › Save to Price book).</span></div>
+            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Company › Price book, or save a line from a quote’s Items table (the line’s ⋮ › Price book › Save to Price book).</span></div>
           ) : shownItems.length === 0 && itemBrowse.hereFolders.length === 0 && itemBrowse.finding ? <TabSearchEmpty noun="items" searching={q !== ''} onClearAll={clear} /> : (
             <>
             {!itemBrowse.finding && itemBrowse.openAt ? <FolderCrumbs root="Items" trail={itemBrowse.trail} onGo={itemBrowse.go} /> : null}
@@ -137,7 +139,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
                       <span className={styles.name}>{p.name}{p.status === 'proposed' ? <MetaChip color="yellow">Waiting for approval</MetaChip> : p.status === 'personal' ? <MetaChip>Personal</MetaChip> : null}</span>   {/* (UAT round 2026-11-01, row 551) the member's own */}
                       <span className={styles.meta}>{[itemBrowse.where(p) || null, ITEM_KIND_LABEL[kindOf(p)], p.vendor ? `by ${p.vendor}` : null, p.category, savedUnderWords(parseSavedUnder(p.linesJson))].filter(Boolean).join(' · ')}</span>   {/* (UAT round 2026-11-01 — items 3 · 4) "3 parts" — inserting it brings them */}
                     </span>
-                    <span className={styles.price}>{money2(p.costMinor + p.markupMinor)}<span className={styles.unit}> / {p.unit}</span></span>
+                    <span className={styles.price}>{money2(p.costMinor + p.markupMinor)}<span className={styles.unit}> / {p.unit}</span>{costs ? <span className={styles.cost} data-testid="book-item-cost">Cost {money2(p.costMinor)}</span> : null}</span>
                   </div>
                 )
               })}

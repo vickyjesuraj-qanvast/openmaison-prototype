@@ -169,6 +169,7 @@ const TASK = sql(`select t.id from lead_tasks t join task_assignees a on a.task_
     console.log('5 · a muted notice never reaches the member who muted it')
     /* the studio sends comments by email too (Settings › Notifications, as Dane) — so a summary member's email can be seen to wait */
     as('dane'); await go(d, '/settings?section=notifications')
+    if ((await d.getByTestId('events-area-tasks').getAttribute('aria-expanded')) !== 'true') { await d.getByTestId('events-area-tasks').click(); await settle(d, 300) }   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the events fold by area — Tasks and files opens first
     await d.getByTestId('event-task_comment').locator('[data-label="Email"] label').first().click(); await settle(d, 1300)
     ok(sql(`select json_extract(value, '$.channels.task_comment.email') from settings where key = 'notification_rules'`) === '1', 'Settings › Notifications: comments go by email too (the studio’s switch)')
     ok(/\/profile/.test(await d.getByTestId('events-personal-link').getAttribute('href') || '') && /mute one for themselves, or take their emails as one daily summary, on Your profile/.test(await text(d.getByTestId('notification-channels'))), '…and its table says each member mutes for themselves on Your profile (a link)')

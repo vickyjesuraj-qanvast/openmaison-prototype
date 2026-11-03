@@ -19,10 +19,12 @@ export const VendorDirectoryContext = createContext<VendorName[] | null>(null)
  * {name} as a vendor* (F1-Q4: anyone adds a vendor); with nothing typed, *Add vendor* names one in the house name dialog. Clear empties the cell.
  * ↓ from the box steps into the rows, Enter takes the first match (or adds what is typed), Esc closes.
  */
-export function VendorMenu({ open, anchor, value, onClose, onPick, onAdd, onAddNamed }: {
+export function VendorMenu({ open, anchor, value, onClose, onPick, onAdd, onAddNamed, first = null }: {
   open: boolean; anchor: RefObject<HTMLElement | null>; value: string | null; onClose: () => void; onPick: (v: string | null) => void
-  /** *Add vendor* — the name dialog */ onAdd: () => void
+  /** *Add vendor* — the name dialog (none: the row is left out — a name typed still adds one) */ onAdd?: () => void
   /** *Add {name} as a vendor* — that name, into the directory, onto the line */ onAddNamed: (name: string) => void
+  /** (the pending calls build 2026-11-03 — card v1-contractor-per-category) a trade: its vendors lead the list */
+  first?: string | null
 }) {
   const directory = useContext(VendorDirectoryContext)
   const list = directory ?? []
@@ -37,7 +39,9 @@ export function VendorMenu({ open, anchor, value, onClose, onPick, onAdd, onAddN
   }, [open])
   const typed = query.trim()
   const current = findVendor(list, value)
-  const matches = vendorMatches(list, typed)
+  const found = vendorMatches(list, typed)
+  const lead = (v: { trade: string | null }) => !!first && !!v.trade && v.trade.trim().toLowerCase() === first.trim().toLowerCase()
+  const matches = first ? [...found.filter(lead), ...found.filter((v) => !lead(v))] : found
   /* the line's own name when the directory doesn't hold it — shown, marked, while it fits what is typed */
   const ownName = value && !current && (!typed || value.toLowerCase().includes(typed.toLowerCase())) ? value : null
   const addName = typed || ownName || ''
@@ -59,7 +63,7 @@ export function VendorMenu({ open, anchor, value, onClose, onPick, onAdd, onAddN
       {ownName || matches.length ? <DropdownDivider /> : null}
       {canAdd
         ? <DropdownItem onSelect={addTyped}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>{`Add ${addName} as a vendor`}</DropdownItem>
-        : <DropdownItem onSelect={() => { onClose(); onAdd() }}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>Add vendor</DropdownItem>}
+        : onAdd ? <DropdownItem onSelect={() => { onClose(); onAdd() }}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>Add vendor</DropdownItem> : null}
       {value ? <DropdownItem onSelect={() => take(null)}>Clear</DropdownItem> : null}
     </PortalMenu>
   )

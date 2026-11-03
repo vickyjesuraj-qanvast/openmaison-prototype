@@ -13,6 +13,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { HelpLink } from '@/components/company/help-link'
 import { renderTemplate } from '@/lib/notifications/model'
+import { AREA_WORDS } from '@/lib/notifications/areas'   // (REG-4874) the messages' words, folded into one row
 import { setClientChannel, setClientTemplate } from '@/app/notifications/client-messages-actions'
 import { slugFromName } from '@/lib/portal/model'   // (pending modules S31)
 import { CLIENT_CHANNELS, CLIENT_EVENTS, CLIENT_FIELDS, SAMPLE_CLIENT_FIELDS, clientTemplateFor, houseClientTemplate, type ClientChannel, type ClientEvent, type ClientMessageRules, type ClientTemplate } from '@/lib/portal/client-messages'
@@ -23,6 +24,9 @@ import styles from './settings.module.css'
  * studio's switches: the event table (the Events and channels card's grammar, a DS sm switch per channel) and each message's words, edited
  * like the studio's own (subject · message · Insert a field · preview). They go to everyone a home's portal is open to; every one is listed
  * under Sent messages. Owners and Admins change it; the card sits in the module's read-only scope for everyone else.
+ * (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) the table stays as it is; its messages' words fold into one row, "The
+ * words of these messages · n messages, WhatsApp and email", one press away. The card left the read-only scope so a reader opens the fold too —
+ * its switches and its Edit say no to a reader themselves.
  */
 export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Demo Studio' }: { rules: ClientMessageRules; readOnly: boolean; /** (pending modules S31) the open studio's name — the samples print it and its portal's address */ studio?: string }) {
   const sample = studio === 'Demo Studio' ? SAMPLE_CLIENT_FIELDS : { ...SAMPLE_CLIENT_FIELDS, '{studio}': studio, '{link}': `https://app.openmaison.sg/my/${slugFromName(studio)}` }
@@ -31,6 +35,7 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
   const [draft, setDraft] = useState<ClientTemplate | null>(null)
   const [caret, setCaret] = useState<number | null>(null)
   const [fieldsOpen, setFieldsOpen] = useState(false)
+  const [wordsOpen, setWordsOpen] = useState(false)   // (REG-4874) the messages' words, folded
   const anchor = useRef<HTMLSpanElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const label = (e: ClientEvent) => CLIENT_EVENTS.find((x) => x.key === e)?.label ?? e
@@ -88,7 +93,12 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
             </div>
           ))}
         </div>
-        <ul className={styles.messages}>
+        <section className={styles.areaFold} data-open={wordsOpen || undefined} aria-label={AREA_WORDS.clientWords}>
+          <button type="button" className={styles.areaToggle} aria-expanded={wordsOpen} onClick={() => setWordsOpen((o) => !o)} data-testid="client-words-fold">
+            <Icon name={wordsOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
+            <span className={styles.areaName}>{AREA_WORDS.clientWords}</span><span className={styles.areaCount}>{AREA_WORDS.messages(CLIENT_EVENTS.length * 2)}</span>
+          </button>
+        <ul className={`${styles.messages} ${styles.areaMessages}`} hidden={!wordsOpen}>
           {CLIENT_EVENTS.map((e) => (['email', 'whatsapp'] as const).map((ch) => {
             const t = clientTemplateFor(rules.templates, e.key, ch)
             const on = rules.channels[e.key][ch]
@@ -104,6 +114,7 @@ export function ClientMessagesSettings({ rules: initial, readOnly, studio = 'Dem
             )
           }))}
         </ul>
+        </section>
       </div>
       <Dialog open={!!draft} onClose={() => setDraft(null)} title={draft ? `To the client · ${label(draft.event)} · ${draft.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}` : 'Message'} size="modal" width={600}
               subtitle="The fields fill themselves when the message goes — the preview shows a sample client."

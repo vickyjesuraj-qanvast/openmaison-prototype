@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { KitColorDoorContext } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
+import { kitColorDoorFor } from '@/lib/templates/brand'
 import { useShortcutsHere } from '@/lib/keys/store'
 import { TEMPLATE_KEYS } from '@/lib/keys/registry'
 import { useRouter } from 'next/navigation'
@@ -63,6 +65,7 @@ const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5]
 export function TemplateEditor({ data, initialPreview = false, origin = null, initialTab }: { data: TemplateEditorData; initialPreview?: boolean; /** (REG-495) where the editor was opened from: a quote or a lead's Create Quote */ origin?: EditorOrigin | null; /** (UX audit S4) the left tab it opens on — Settings' "Change in … › New quotes" */ initialTab?: 'structure' | 'brand' | 'defaults' }) {
   useShortcutsHere(TEMPLATE_KEYS)   // (REG-714) the ? panel lists the template editor's own keys
   const { template, brand, studio, sample, quotes, textTemplates, paymentPresets } = data
+  const kitDoor = useMemo(() => kitColorDoorFor(data.me?.role, `/templates/${template.id}`), [data.me?.role, template.id])   // (pending calls 2026-11-03, v1-hex)
   const router = useRouter()
   const snackbar = useSnackbar()
   const compact = useMediaQuery(NARROW)
@@ -404,6 +407,8 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
   ]
 
   return (
+    /* (pending calls 2026-11-03 — card v1-hex) every kit colour list here ends with the door to the kit's Colours — an Owner's or an Admin's */
+    <KitColorDoorContext.Provider value={kitDoor}>
     <div className={styles.editor} data-preview={preview || undefined} data-readonly={readOnly || undefined}>
       <EditorTopbar name={name} onName={setName} status={meta.status} version={meta.version} isDefault={meta.isDefault} hasChanges={meta.status !== 'draft' && hasChanges} savedLabel={savedLabel} saving={save.saving} pages={paginated.pages}
                     source={sourceKey} sources={sources} onSource={(k) => { void pickSource(k) }} zoomLabel={`${Math.round(zoom * 100)}%`} onZoom={zoomTo}
@@ -461,5 +466,6 @@ export function TemplateEditor({ data, initialPreview = false, origin = null, in
       <MaisonAiSheet open={aiOpen} suggestions={maison} onClose={() => setAiOpen(false)} anchorRef={aiFabRef} />   {/* (pending modules S10) the shell's one sheet; the FAB's own press toggles it (REG-153) */}
       <span ref={aiFabRef} style={{ display: 'contents' }}><MaisonFab onPress={() => setAiOpen((o) => !o)} /></span>
     </div>
+    </KitColorDoorContext.Provider>
   )
 }

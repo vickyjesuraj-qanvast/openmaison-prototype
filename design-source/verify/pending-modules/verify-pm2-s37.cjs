@@ -298,7 +298,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     const focus = await d.evaluate(() => { const a = document.activeElement; const l = a?.id ? document.querySelector(`label[for="${a.id}"]`) : null; return { label: l?.textContent ?? '', inDetails: !!a?.closest('#details') } })
     ok(await dialog(d).count() === 0 && focus.inDetails && /^UEN/.test(focus.label), 'Add your UEN: the dialog steps aside, Company details’ UEN field takes the focus', focus)
     await d.keyboard.type('201234567M'); await settle(d, 300)
-    await d.getByRole('button', { name: 'Save', exact: true }).click(); await settle(d, 2200)   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
+    await d.getByRole('button', { name: 'Save changes', exact: true }).click(); await settle(d, 2200)   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
     ok(BRAND().uen === '201234567M', 'saved on Company details')
     await card(d).scrollIntoViewIfNeeded()
     await press(d, 'qanvast-apply', 900)

@@ -57,8 +57,9 @@ function ResponseGhost() {
   /* a first visit (nothing remembered yet) draws the demo studio's own shape on 90 days — Studio health's rule for its fallbacks */
   const [assign] = useFlagPref(INSIGHTS_SHAPE.assign, true)
   const [outreach] = useFlagPref(INSIGHTS_SHAPE.outreach, true)
-  const [d0] = useFlagPref(INSIGHTS_SHAPE.delta('assignment'), false)
-  const [d1] = useFlagPref(INSIGHTS_SHAPE.delta('outreach'), false)
+  /* (the pending calls build 2026-11-03 — repair R198) the demo's past record gives the prior 90 days figures, so all three tiles draw their change */
+  const [d0] = useFlagPref(INSIGHTS_SHAPE.delta('assignment'), true)
+  const [d1] = useFlagPref(INSIGHTS_SHAPE.delta('outreach'), true)
   const [d2] = useFlagPref(INSIGHTS_SHAPE.delta('won'), true)
   const rows = useCountPref(INSIGHTS_SHAPE.members, 7)   // (UAT round 2026-11-02, row 473) every active member is a row — the demo's seven
   const delta = [d0, d1, d2]

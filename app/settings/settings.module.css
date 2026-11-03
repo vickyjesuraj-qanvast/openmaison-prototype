@@ -231,3 +231,42 @@
 /* (UAT round 2026-11-01, wave C — item 1) Two grades: the trades' chips under their caption, and the line a save without one says */
 .gradeTrades { display: flex; flex-direction: column; align-items: flex-start; gap: var(--om-spacing-2); }
 .gradeError { font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); }
+
+/* (pending calls 2026-11-03 — card c30) A trade's Note in its dialog: the label over the framed rich editor, as a quote's Section note has it. */
+.tradeNoteArea { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; }
+.tradeNoteLabel { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
+/* (REG-4874, his call 2 on c02-pages — the pending calls build 2026-11-03) Studio notifications folds by area. In the events table an area's head
+   is a row of its own across the table — the chevron, the area's name, its count in the secondary ink — and its events follow it, hidden
+   while it is closed (`[hidden]` restated over the card table's grid, unlayered). Message wording's and Messages to clients' folds are boxes
+   on the card's own frame (r8, the 1px rule), the messages' grid inside when open. Each card's head ends in Open all. */
+.areaTools { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-3); max-width: 100%; }
+@media (max-width: 767px) {
+  /* the quieter defaults' press beside Open all wraps inside its own outline on a narrow phone, as the head row's button does (W4-01) */
+  .areaTools > button[data-size] { max-width: 100%; height: auto; min-height: 36px; padding-block: var(--om-spacing-2); white-space: normal; text-align: start; }
+}
+.eventRow[hidden], .messages[hidden] { display: none; }
+.areaRow { display: flex; align-items: stretch; min-height: 48px; padding: 0; border-top: var(--om-border-1) solid var(--om-color-surface-variant); background: var(--om-color-surface-default); }
+.areaCell { flex: 1; min-width: 0; display: flex; }
+.areaToggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 48px; padding: var(--om-spacing-2) var(--om-spacing-4);
+  border: 0; background: none; cursor: pointer; text-align: left; color: var(--om-color-on-surface-default); font: var(--om-type-body-m);
+  transition: background-color var(--motion-hover);
+}
+@media (hover: hover) { .areaToggle:hover { background: var(--om-color-hover-04p); } }
+.areaToggle:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
+.areaToggle > :first-child { flex: none; color: var(--om-color-on-surface-secondary); }
+.areaName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
+.areaCount { min-width: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.areaFolds { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.areaFold { display: flex; flex-direction: column; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); overflow: hidden; background: var(--om-color-surface-default); }
+.areaFold > .areaToggle { border-radius: 0; }
+.areaMessages { padding: 0 var(--om-spacing-4) var(--om-spacing-4); }
+/* on the move: the heads at the house's 16 / 14 and a 48 target */
+@media (max-width: 1024px) {
+  .areaName { font: var(--om-type-subtitle-l); }
+  .areaCount { font: var(--om-type-body-m); }
+}
+@media (max-width: 767px) {
+  .areaToggle { padding: var(--om-spacing-2) var(--om-spacing-3); }
+  .areaMessages { padding: 0 var(--om-spacing-3) var(--om-spacing-3); }
+}

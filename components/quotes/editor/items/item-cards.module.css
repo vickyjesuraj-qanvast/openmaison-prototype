@@ -110,3 +110,7 @@
    fit beside the line's words; doubled to hold over `.total`'s own type whatever the sheets' order */
 .total.total[data-grades] { font: var(--om-type-subheading-m); white-space: normal; text-align: right; flex-shrink: 1; min-width: 0; }
 .subAmount.subAmount[data-grades] { flex-shrink: 1; min-width: 0; white-space: normal; text-align: right; }
+
+/* (the pending calls build 2026-11-03 — card c06) the fields' own groups, as before: a fieldset is only the lock's (disabled on a confirmed or signed
+   quote) — it lays its fields out as the fields' column does */
+.lockSet { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }

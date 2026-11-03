@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { creditNotes, leadAssignees, leads, projects } from '@/lib/db/schema'
+import { creditNotes, leadAssignees, leads, members, projects } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { seesBooks } from '@/lib/settings/roles'
 import { titleCaseName } from '@/lib/format'
@@ -9,9 +9,10 @@ import { fetchBrand } from '@/lib/templates/queries'
 import { seesMoney } from '@/lib/projects/policy'
 import { moneyOf, variationLabel, variationTone, type InvoiceKind, type InvoiceView } from '@/lib/projects/money'
 import { moneyInputOf } from '@/lib/projects/money-queries'
-import { paymentViewsOf } from '@/lib/projects/payments'
+import { fetchPaymentRules, paymentViewsOf } from '@/lib/projects/payments'
 import { kindWords } from '@/lib/projects/invoices-kinds'
-import type { PaymentStatus } from '@/lib/projects/payments-model'
+import { preparesInvoices } from '@/lib/projects/invoices-model'
+import { confirmersOf, confirmsPayments, type PaymentStatus, type TeamMember } from '@/lib/projects/payments-model'
 import { entityOptions, type EntityOption } from './entity-scope'
 
 /*
@@ -23,7 +24,13 @@ import { entityOptions, type EntityOption } from './entity-scope'
  * A row opens its project's Money on it (`?open=` + `?from=`); nothing here changes a record.
  */
 
-export type MoneyInProject = { id: string; number: string; name: string; client: string }
+export type MoneyInProject = { id: string; number: string; name: string; client: string
+  /** (the pending calls build 2026-11-03, card c01b) what the viewer may do on this project's money, by the project's Payments tab's own rule —
+      `sends`: Send a ready Draft and Remind (`preparesInvoices` = `recordsPayments`: the project's team, Owners, Admins and Accounting);
+      `confirms`: Confirm a client's payment (`confirmsPayments`: whoever Settings › Projects › Payments names, Owners, Admins and Accounting).
+      A row's verb shows only to whoever may do it; anyone else sees Open. The server refuses the same people (SEND_RULE · RECORD_RULE ·
+      CONFIRM_RULE). */
+  may: { sends: boolean; confirms: boolean } }
 /** An invoice's word in the register: its Money state, or *Sent back* (a Draft an approver returned). A stage's plain Draft — its milestone not
     reached — is not listed: it joins once it is ready (it waits on its project's Money until then). */
 export type MoneyInStatus = 'ready' | 'awaiting' | 'sent_back' | 'sent' | 'overdue' | 'part_paid' | 'to_confirm' | 'paid' | 'credited' | 'void'
@@ -74,6 +81,14 @@ export async function fetchMoneyIn(): Promise<MoneyInData> {
   const seen = rows.filter((r) => visible === null || visible.has(r.l.id))
   const team = seen.length ? await db.select({ leadId: leadAssignees.leadId, memberId: leadAssignees.memberId }).from(leadAssignees).where(inArray(leadAssignees.leadId, seen.map((r) => r.l.id))) : []
   const mine = seen.filter((r) => seesMoney(viewer, team.filter((t) => t.leadId === r.l.id).map((t) => t.memberId)))
+  /* (c01b) who confirms on each project — Settings › Projects › Payments, read once (`confirmersOf`, as the Money tab and the server read it) */
+  const [rules, studio] = mine.length ? await Promise.all([fetchPaymentRules(), db.select({ id: members.id, role: members.role, active: members.isActive }).from(members)]) : [null, []]
+  const everyone: TeamMember[] = studio.map((m) => ({ id: m.id, role: m.role, active: m.active !== false }))
+  const mayOn = (leadId: string) => {
+    const ids = team.filter((t) => t.leadId === leadId).map((t) => t.memberId)
+    const confirmers = rules ? confirmersOf(rules, everyone.filter((m) => ids.includes(m.id)), everyone) : []
+    return { sends: preparesInvoices(viewer, ids), confirms: confirmsPayments(viewer, confirmers) }
+  }
   const credits = mine.length ? await db.select().from(creditNotes).where(inArray(creditNotes.projectId, mine.map((r) => r.p.id))).orderBy(asc(creditNotes.issuedAt)) : []
   const out: MoneyInData = { projects: [], invoices: [], payments: [], variations: [], credits: [], entities: entityOptions(brand.details.entities), viewer: { id: viewer.id, runs }, now }
   for (const { p, l } of mine) {
@@ -81,7 +96,7 @@ export async function fetchMoneyIn(): Promise<MoneyInData> {
     const input = await moneyInputOf(p)
     const m = moneyOf(input, now)
     const quoteEntity = input.quote?.issuingEntity ?? null
-    out.projects.push({ id: p.id, number: p.number, name: p.name, client })
+    out.projects.push({ id: p.id, number: p.number, name: p.name, client, may: mayOn(l.id) })
     const byId = new Map(m.invoices.map((i) => [i.id, i]))
     for (const i of m.invoices) {
       const status = moneyInStatusOf(i)

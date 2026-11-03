@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
-import { money2 } from '@/lib/quotes/math'
+import { money2, money4 } from '@/lib/quotes/math'
 import { cleanLink, shortLink } from '@/lib/quotes/items-model'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
@@ -46,7 +46,9 @@ export function useSelectOnPress() {
 /** (S44I — row 290) Words a box offers as it is typed in — a section's name offers the studio's trades. */
 export type Suggest = { title: string; help?: string; options: (typed: string) => string[]; onPick: (v: string) => void }
 
-export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabel, autoFocus, inputRef, onEscape, suggest }: {
+export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabel, autoFocus, inputRef, onEscape, suggest, readOnly = false }: {
+  /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote: read, never typed */
+  readOnly?: boolean
   value: string
   placeholder?: string
   onCommit: (v: string) => void
@@ -79,7 +81,7 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
   const commit = () => { if (!takeCancel() && draft !== null && draft !== value) onCommit(draft); setDraft(null) }
   const shown = draft ?? value
   const options = suggest && focused && !shut ? suggest.options(draft ?? '') : []
-  const listOpen = options.length > 0 && (ready || draft !== null)
+  const listOpen = options.length > 0 && (ready || draft !== null) && !readOnly
   const pick = (v: string) => { setDraft(null); setActive(-1); setShut(true); suggest?.onPick(v) }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (listOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); e.stopPropagation(); setActive((a) => (a < 0 ? (e.key === 'ArrowDown' ? 0 : options.length - 1) : (a + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length)); return }
@@ -94,7 +96,7 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
     <input ref={inputRef} className={styles.input} data-edit="" data-name={kind === 'name' || undefined} data-desc={kind === 'desc' || undefined}
            data-col={kind === 'text' ? undefined : kind} data-dirty={draft !== null && draft !== value ? '' : undefined}
            size={kind === 'name' ? Math.max(1, (shown || placeholder || '').length) : undefined}
-           value={shown} placeholder={placeholder} aria-label={ariaLabel} autoFocus={autoFocus}
+           value={shown} placeholder={readOnly ? undefined : placeholder} aria-label={ariaLabel} autoFocus={autoFocus} readOnly={readOnly} data-locked={readOnly || undefined}
            {...(suggest ? { role: 'combobox', 'aria-expanded': listOpen, 'aria-controls': listOpen ? listId : undefined, 'aria-autocomplete': 'list' as const, 'aria-activedescendant': listOpen && active >= 0 ? `${listId}-${active}` : undefined } : {})}
            onFocus={suggest ? (e) => { setFocused(true); setShut(false); setReady(false); waitStill(e.currentTarget) } : undefined}
            onChange={(e) => { setDraft(e.target.value); setActive(-1); setShut(false) }} onBlur={() => { setFocused(false); setActive(-1); if (still.current) { window.clearTimeout(still.current); still.current = null } commit() }} onKeyDown={onKey} />
@@ -122,7 +124,14 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
  * Money in cents: shows "S$1,000.00", edits as "1000.00" (junk filtered as typed, REG-150; no sign — a price is never
  * negative). `fit` sizes the box to its figure so a neighbour (the markup's "(x%)") never squeezes it into an ellipsis.
  */
-export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false }: { minor: number; onCommit: (minor: number) => void; ariaLabel: string; fit?: boolean; /** (sweep S1) a markup may be below zero — a line sold under its cost keeps its minus while typed */ signed?: boolean }) {
+export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false, precise, muted = false, bare = false }: { minor: number; onCommit: (minor: number) => void; ariaLabel: string; fit?: boolean; /** (sweep S1) a markup may be below zero — a line sold under its cost keeps its minus while typed */ signed?: boolean
+  /** (the pending calls build 2026-11-03 — card v1x-part-cents) a part's price to four decimals: its value in ten-thousandths of a dollar, and what a
+      commit sends (in the same units) — `onCommit` is then left alone */
+  precise?: { e4: number; onCommit: (e4: number) => void }
+  /** (card c02-r175) the value is the default ("None"): it reads in the grey — typing over it works as ever */
+  muted?: boolean
+  /** (card p1-c1) the figure without its "S$" — a select beside it says the unit */
+  bare?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null)
   const { cancel, takeCancel } = useCancel()
   /* (UAT round 2026-11-01 — R6, a bug fix) what the box held when it took the focus: only typing changes the line. Tab from the Markup into Unit
@@ -130,16 +139,17 @@ export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false }: {
      back, undoing the markup just typed. */
   const start = useRef<string | null>(null)
   const commit = () => {
+    if (precise) { if (!takeCancel() && draft !== null && draft !== start.current) { const n = Math.round(readNumber(draft) * 10000); if (Number.isFinite(n) && (signed || n >= 0) && n !== precise.e4) precise.onCommit(n) } setDraft(null); return }
     if (!takeCancel() && draft !== null && draft !== start.current) { const n = Math.round(readNumber(draft) * 100); if (Number.isFinite(n) && (signed || n >= 0) && n !== minor) onCommit(n) }
     setDraft(null)
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') cancel(e) }
-  const base = (minor / 100).toFixed(2)
-  const shown = draft ?? money2(minor)
+  const base = precise ? (precise.e4 % 100 === 0 ? (precise.e4 / 10000).toFixed(2) : String(Number((precise.e4 / 10000).toFixed(4)))) : (minor / 100).toFixed(2)
+  const shown = draft ?? (precise ? money4(precise.e4) : bare ? money2(minor).replace('S$', '') : money2(minor))
   const press = useSelectOnPress()
   return (
     <input className={styles.input} data-edit="" data-money data-fit={fit || undefined} size={fit ? shown.length + 2 : undefined} inputMode="decimal" aria-label={ariaLabel}
-           data-dirty={draft !== null && draft !== base ? '' : undefined}
+           data-dirty={draft !== null && draft !== base ? '' : undefined} data-muted={muted || undefined}
            value={shown}
            onMouseDown={press.onMouseDown} onMouseUp={press.onMouseUp}
            onFocus={(e) => { setDraft(base); start.current = base; press.onFocused(e) }}
@@ -149,8 +159,10 @@ export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false }: {
 }
 
 /** A number (qty, %): filtered as typed; `suffix` prints after the value at rest ("10%"). */
-export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_000_000, decimals = 2, signed = false, blankZero = false }: {
+export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_000_000, decimals = 2, signed = false, blankZero = false, muted = false }: {
   value: number; onCommit: (v: number) => void; ariaLabel: string; suffix?: string; max?: number; decimals?: number
+  /** (the pending calls build 2026-11-03 — card c02-r175) the value is the default (a 0% discount, the studio's GST): it reads in the grey */
+  muted?: boolean
   /** (Projects round 5) A variation order's quantity may be below zero — an omission keeps its minus while typed. */
   signed?: boolean
   /** (UAT round 2026-11-01, row 494) a 0 reads as nothing — a blank quantity — at rest and in the box; leaving it blank is no edit */
@@ -168,7 +180,7 @@ export function NumberCell({ value, onCommit, ariaLabel, suffix = '', max = 1_00
   const press = useSelectOnPress()
   return (
     <input className={styles.input} data-edit="" data-money inputMode={signed ? 'text' : 'decimal'} aria-label={ariaLabel}
-           data-dirty={draft !== null && draft !== shown ? '' : undefined}
+           data-dirty={draft !== null && draft !== shown ? '' : undefined} data-muted={muted || undefined}
            value={draft ?? (shown ? `${shown}${suffix}` : '')}
            onMouseDown={press.onMouseDown} onMouseUp={press.onMouseUp}
            onFocus={(e) => { setDraft(shown); start.current = shown; press.onFocused(e) }}

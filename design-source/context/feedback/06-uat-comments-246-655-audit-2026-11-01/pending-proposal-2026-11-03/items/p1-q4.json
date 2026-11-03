@@ -1,0 +1,33 @@
+{
+  "id": "p1-q4",
+  "call": "",
+  "group": "Contracts",
+  "title": "Contracts already numbered “…2” on PLG",
+  "source": "Yash’s handoff 2026-10-28 §4, question 4 · REG-788 · REG-629…635 (a signed contract keeps its copy)",
+  "v1": "PLG numbered a lead’s first variation order “Variation Order 2” — it counted the main agreement.",
+  "today": "2.0 numbers each title on its own: a lead’s first variation order is “Variation Order”, the second “Variation Order 2” (REG-788). A signed contract keeps its text, title and fingerprint.",
+  "proposal": "Never rename a contract the client has seen or signed — its signed copy, file name and the client’s own copy carry the name (Benjamin’s “Variation Order 2” stays). Rename only drafts that were never sent, at the port, to 2.0’s numbering and only where the new name is free (Olivia’s draft becomes “Variation Order”). List every renamed one in the port log. New contracts follow REG-788 from the switch.",
+  "recommendation": "Developers'",
+  "why": "Renaming a signed document would break the record the client holds; leaving unsent drafts misnumbered keeps the old bug alive.",
+  "alternatives": [
+    "Rename nothing; only new contracts follow 2.0’s numbering."
+  ],
+  "keeps": "Every signed and sent contract, its copy and its fingerprint.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-q4-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Tools › Contracts (1440)"
+    },
+    {
+      "src": "img/p1-q4-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s list with two example variation orders: one kept, one draft renamed (1440)"
+    }
+  ]
+}

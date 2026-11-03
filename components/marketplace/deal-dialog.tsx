@@ -7,7 +7,7 @@ import { Dialog } from '@/components/om/dialog'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
 import { withFrom } from '@/lib/nav'
-import { askAgainLabel, askLabel, askWay, askedLine, dealRun, dealWhen, endsSoon, type DealAsk, type DealView, type MarketViewer } from '@/lib/marketplace/model'
+import { askAgainLabel, askLabel, askWay, askedLine, dealEndChip, dealStartLine, endsSoon, type DealAsk, type DealView, type MarketViewer } from '@/lib/marketplace/model'
 import styles from './marketplace.module.css'
 
 /**
@@ -17,7 +17,8 @@ import styles from './marketplace.module.css'
  * A form-size dialog: a bottom sheet on a phone. *(invented copy: the ask line, the no-way line)*
  * (the calm UI build 2026-10-27, 6-24) Once the studio asked, the button is outlined "Ask again on WhatsApp" (the same press: a second ask is a
  * choice, not the next step). (the restore 2026-10-31, R-330) The date chip is back in the chip row at every point of the deal's run ("Until
- * 31 Dec ’26", "Ends in 5 days"), beside its run line, as before the calm UI build.
+ * 31 Dec ’26", "Ends in 5 days"), beside its run line, as before the calm UI build. (REG-4872, his call 2 on c02-rs6 (d)) the chip keeps the end and
+ * the line says only the start ("Started 14 Oct", "Starts …" before it starts), so the end isn't said twice.
  */
 export function DealDialog({ deal, onClose, viewer, now, here, onBrandPage = false, onGet }: {
   deal: DealView | null
@@ -40,7 +41,8 @@ export function DealDialog({ deal, onClose, viewer, now, here, onBrandPage = fal
   if (!shown) return null
   const ask = asked?.id === shown.id ? asked.ask : shown.asked
   const way = askWay(shown)
-  const when = dealWhen(shown, now), run = dealRun(shown)
+  /* (REG-4872) the chip says the end, the line under the description only the start — never the end twice */
+  const when = dealEndChip(shown, now), run = dealStartLine(shown, now)
   const press = async () => {
     if (busy || !deal) return
     setBusy(true)

@@ -1,0 +1,38 @@
+{
+  "id": "v1-section-word",
+  "call": "",
+  "group": "Quotes",
+  "title": "A section's printed word: 2.0 takes its lines out, 1.0 keeps them",
+  "source": "1.0 deployment/plg f5cd59e12 · a21b845d8 (Spaces Studio, UAT row 323) · REG-2377 · REG-555",
+  "v1": "A category can print a studio's word (\"Complimentary\") where its amount goes, on the band and the sub-total row, even when the template hides section amounts. It is a label only: the lines keep their prices and the document's totals don't change.",
+  "today": "A section's ⋮ › Print as › FOC · Inclusive · KIV · By client · Packaged · Custom word… prints the word in the section band's amount place, prints no amounts on its lines and leaves them out of every total; each choice says \"not counted\". In the grid the section shows \"Complimentary\" over its struck S$3,000.00. A word beside an amount that still counts is Label the sub-total… (\"Sub-total for Masonry (Approximate)\").",
+  "proposal": "No change. 1.0's way, drawn here on 2.0's paper, prints \"Complimentary\" on the band while the line under it still prints and charges S$3,000.00, and the grand total includes it. For Spaces' Professional Services, where every line is complimentary anyway, the two print the same.",
+  "recommendation": "Keep as is",
+  "why": "2.0 already does both jobs: a word that frees a section (Print as) and a word beside an amount that still counts (Label the sub-total…). A label-only word would tell the client something is free while the total charges for it.",
+  "alternatives": [
+    "Add a choice to a section's Print as: \"A word, still counted\" (opt-in, S)."
+  ],
+  "keeps": "Print as on sections and lines, Label the sub-total…, REG-555's counting rules.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-section-word-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · 2.0's editor: a section's ⋮ › Print as, each word \"not counted\"; the section reads Complimentary over its struck S$3,000.00 (1440; the section set up on a test copy)"
+    },
+    {
+      "src": "img/v1-section-word-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · 2.0's paper: \"Complimentary\" on the band, no amount on its line (1440)"
+    },
+    {
+      "src": "img/v1-section-word-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Not recommended · 1.0's way drawn on 2.0's paper: the band says Complimentary while the line still charges S$3,000.00 (1440, composed)"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
+'use client'
+
 import cardStyles from '@/components/leads/detail/card.module.css'
-import { GhostChips, GhostHead, GhostTabs, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostHead, GhostTabs, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { useSeedFlag } from '@/lib/ghost-shape'
 import { GhostLines } from './ghost-lines'
 import { GhostSheet } from '@/components/shell/skeleton'
 import { QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
@@ -12,6 +15,7 @@ import styles from './hangouts.module.css'
  * three facts with their labels (the page's own words), the line under them.
  */
 export function HangoutsGhost() {
+  const sample = useSeedFlag('hangouts.sample', true)   // (REG-4867) the demo's events are samples until Qanvast's feed is plugged in
   return (
     <GhostSheet label="Loading Hangouts" l1>
       <GhostHead title={120} />
@@ -19,7 +23,7 @@ export function HangoutsGhost() {
       <div className={styles.content}>
         <div className={styles.bar}>
           <div className={styles.views}><GhostChips widths={[59, 121, 107, 77]} rail /></div>
-          <div className={styles.tools}><Slot kind="search" w={280} /></div>
+          <div className={styles.tools}>{sample ? <GhostChip label="Demo" icon /> : null}<Slot kind="search" w={280} /></div>   {/* (REG-4867) the samples' Demo chip */}
         </div>
         <div className={styles.list}>
           {[0, 1, 2].map((i) => (

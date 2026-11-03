@@ -1,0 +1,33 @@
+{
+  "id": "c02-r08",
+  "call": "2",
+  "group": "Shell",
+  "title": "Team workload's key explains the bar instead of repeating its rows",
+  "source": "The restore of 31 Oct, R-08 (the calm build's 1-33 · REG-3083)",
+  "v1": "",
+  "today": "On the Dashboard, Team workload's head says \"projects / capacity\". Each row already says it in words: \"2 of 3 projects\", \"1 of 4 projects\", \"Full (2 of 2)\". So the key repeats what every row says, and the bar's two marks (filled and faint) are explained nowhere.",
+  "proposal": "The head's key explains the bar: a filled dash then \"projects\", a faint dash then \"room\", in the same grey words and place. The rows keep their words (\"2 of 3 projects\", \"Full (2 of 2)\"). A member reads the bar at a glance and the figures in the row, and nothing is said twice.",
+  "recommendation": "Build",
+  "why": "R-08 brought the key back into sight, and it stays there. Turned into a real key, it now tells a member what the coloured marks mean, which today nothing does.",
+  "alternatives": [
+    "Keep \"projects / capacity\" and shorten each row to \"2 of 3\" (the unit said once, in the key)."
+  ],
+  "keeps": "The key in the card's head (R-08), every row's words, Show 1 more and the Contractors line.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"projects\" · \"room\" (the key's two words)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r08-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Dashboard › Team workload: \"projects / capacity\" over rows that say the same (1440)"
+    },
+    {
+      "src": "img/c02-r08-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the key reads the bar's marks: filled = projects, faint = room (1440, composed)"
+    }
+  ]
+}

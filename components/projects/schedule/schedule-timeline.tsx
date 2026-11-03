@@ -14,9 +14,10 @@ import { spring } from '@/lib/motion'
 import { SCHEDULE_KEYS } from '@/lib/keys/registry'
 import { useShortcutsHere } from '@/lib/keys/store'
 import {
-  DAY_MS, MILESTONE_STATUSES, STATUS_LABEL, colorOf, dayLabel, dayMonth, isLate, linkLines, mondayOf, moveWith, paymentDay, payShareWord, rangeLabel, rowLine, spanWord,
+  DAY_MS, MILESTONE_STATUSES, STATUS_LABEL, colorOf, criticalPath, dayLabel, dayMonth, isLate, linkLines, mondayOf, moveWith, paymentDay, payShareWord, rangeLabel, rowLine, spanWord,
   type ClientLayer, type Milestone, type MilestoneStatus, type PaymentOption,
 } from '@/lib/projects/schedule-model'
+import { dayWords } from '@/lib/format'
 import styles from './schedule.module.css'
 
 export type Zoom = 'weeks' | 'months'
@@ -64,7 +65,10 @@ function datesOf(m: Milestone, mode: Mode, days: number): { start: number; end: 
  * lifts after a long press, so a swipe scrolls. The arrow keys move a focused bar a day (Shift: a week; Alt: its end). A dashed outline is where
  * the client last saw it. Each row is a real box across the grid (a subgrid), so J / K and ↵ walk the milestones as on every list.
  */
-export function ScheduleTimeline({ list, zoom, today, was, payments, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine }: {
+export function ScheduleTimeline({ list, zoom, today, was, payments, decider, waitingWho, client, mayChange, fresh, todayTick, onOpen, onMove, onAction, moreTo, onReorderTo, crewLine, critical = false }: {
+  /** (the pending calls build 2026-11-03, card p1-d7) the toolbar's Critical path chip: the milestones that set the handover keep a purple outline
+      and their links turn purple; the others fade and say how long they can slip ("16 days to spare") — read live, so a drag shows it too */
+  critical?: boolean
   /** (S45B · H-UHD-2) a milestone's crew words for its line, or its gap */
   crewLine?: (milestoneId: string) => { text: string; warn: boolean } | null
   list: Milestone[]
@@ -331,6 +335,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
   }, [list.length])
   const shownList = list.map((m0) => kbOf.get(m0.id) ?? shownOf.get(m0.id) ?? m0)
   const lines = linkLines(shownList)
+  const cp = critical ? criticalPath(shownList) : null   // (p1-d7) a view only — nothing stored
   const lit = useMemo(() => new Set([...(preview?.followed ?? []), ...(kbPreview?.followed ?? []), ...(drag ? [drag.id] : []), ...(kb ? [kb.id] : [])]), [preview, kbPreview, drag, kb])
   const xOf = (d: number) => ((d - from) / n) * trackW
   const linkPaths = trackW && rowTops.length === list.length ? lines.flatMap((ln) => {
@@ -343,7 +348,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
     const d = x2 - 6 >= x1 + 6
       ? `M ${x1} ${y1} H ${x1 + 6} V ${y2} H ${x2 - 4}`
       : `M ${x1} ${y1} H ${x1 + 6} V ${mid} H ${x2 - 10} V ${y2} H ${x2 - 4}`
-    return [{ key: `${ln.from}-${ln.to}`, d, head: `M ${x2 - 4} ${y2 - 4} L ${x2 + 1} ${y2} L ${x2 - 4} ${y2 + 4} Z`, broken: ln.broken, lit: lit.has(ln.to) || lit.has(ln.from) }]
+    return [{ key: `${ln.from}-${ln.to}`, d, head: `M ${x2 - 4} ${y2 - 4} L ${x2 + 1} ${y2} L ${x2 - 4} ${y2 + 4} Z`, broken: ln.broken, lit: lit.has(ln.to) || lit.has(ln.from), critical: !!cp?.links.has(`${ln.from}-${ln.to}`) }]
   }) : []
 
   return (
@@ -371,7 +376,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
           {linkPaths.length ? (
             <div className={styles.links} style={{ gridRow: `2 / span ${list.length}` }} aria-hidden data-testid="schedule-links">
               <svg>
-                {linkPaths.map((p) => <g key={p.key}><path className={styles.linkPath} d={p.d} data-broken={p.broken || undefined} data-lit={p.lit || undefined} data-testid="schedule-link" /><path className={styles.linkHead} d={p.head} data-broken={p.broken || undefined} data-lit={p.lit || undefined} /></g>)}
+                {linkPaths.map((p) => <g key={p.key}><path className={styles.linkPath} d={p.d} data-broken={p.broken || undefined} data-lit={p.lit || undefined} data-critical={p.critical || undefined} data-testid="schedule-link" /><path className={styles.linkHead} d={p.head} data-broken={p.broken || undefined} data-lit={p.lit || undefined} data-critical={p.critical || undefined} /></g>)}
               </svg>
             </div>
           ) : null}
@@ -392,8 +397,11 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
             const statusWord = late ? `Late (${STATUS_LABEL[m.status].toLowerCase()})` : STATUS_LABEL[m.status]
             /* the drag's date tip stays inside the track: centred on the bar, pulled in at either end */
             const tipAt = isDragging && target ? Math.max(4, Math.min(96, (((target.start + target.end + 1) / 2 - from) / n) * 100)) : 0
+            /* (p1-d7) on the critical path, or faded with what it can slip (a Done one off the path only fades — it can't slip any more) */
+            const onPath = !!cp?.critical.has(m0.id)
+            const spare = cp && !onPath ? cp.spare.get(m0.id) ?? null : null
             return (
-              <div key={m0.id} className={styles.row} role="row" data-kb-row data-kb-id={m0.id} data-moved={w ? '' : undefined} data-fresh={fresh === m0.id || undefined}
+              <div key={m0.id} className={styles.row} role="row" data-kb-row data-kb-id={m0.id} data-moved={w ? '' : undefined} data-fresh={fresh === m0.id || undefined} data-critical={cp ? (onPath ? 'on' : 'off') : undefined}
                    data-lifting={lifting || undefined} data-drop={dropMark(i0)} style={{ gridRow: i0 + 2, ...(lifting ? { '--lift-dy': `${lift!.dy}px` } : {}) } as CSSProperties}>
                 <div className={styles.nameCell} role="cell">
                   {/* (gaps build, package C — 13) the grip: drag the row to a new place in the list (its dates stay), Undo after */}
@@ -422,6 +430,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
                   <Tooltip label={`${m.title} · ${rangeLabel(m.start, m.end)}`} disabled={!!drag}>
                     <motion.button type="button" className={styles.bar} data-s={m.status} data-late={late || undefined} data-waiting={m.waiting && m.status !== 'done' ? '' : undefined}
                                    data-color={col?.key} style={col ? ({ '--bar-c': col.hex } as CSSProperties) : undefined}
+                                   data-critical={(cp && onPath) || undefined} data-faded={(cp && !onPath) || undefined}
                                    data-moved={w ? '' : undefined} data-dragging={isDragging || undefined} data-lifted={(drag?.id === m0.id && drag.touch && drag.lifted && !isDragging) || undefined}
                                    data-following={following.has(m0.id) || (kbPreview?.followed.includes(m0.id) ?? false) || undefined}
                                    data-kb-own="" data-testid="milestone-bar"
@@ -433,6 +442,7 @@ export function ScheduleTimeline({ list, zoom, today, was, payments, decider, wa
                       {mayChange ? <><span className={styles.edge} data-edge="start" onPointerDown={(e) => down(e, m0, 'start')} aria-hidden /><span className={styles.edge} data-edge="end" onPointerDown={(e) => down(e, m0, 'end')} aria-hidden /></> : null}
                     </motion.button>
                   </Tooltip>
+                  {spare !== null && Number.isFinite(spare) && spare > 0 && m.status !== 'done' ? <span className={styles.spare} style={{ left: `calc(${pct(at.end + 1)} + 6px)` }} data-testid="milestone-spare">{`${dayWords(spare)} to spare`}</span> : null}
                   {decider === m0.id && !isDragging ? <span className={styles.cap} style={{ left: `calc(${pct(m.end)} + ${(1 / n) * 100}%)` }} aria-hidden /> : null}   {/* (REG-1057) no hint: it sits on the bar's end handle */}
                   {pay ? <Tooltip label={`${pay.name} falls due`}><span className={styles.diamond} style={{ left: `calc(${pct(paymentDay(m))} + ${(0.5 / n) * 100}%)` }} data-testid="payment-diamond" /></Tooltip> : null}   {/* (REG-1057) the house Tooltip, on a mark that takes the pointer */}
                   {isDragging && target ? <span className={styles.dragTip} style={{ left: `${tipAt}%` }} data-edge={tipAt <= 4 ? 'start' : tipAt >= 96 ? 'end' : undefined} data-testid="drag-tip">{target.start === target.end ? dayLabel(target.start) : `${dayLabel(target.start)} – ${dayLabel(target.end)}`}</span> : null}

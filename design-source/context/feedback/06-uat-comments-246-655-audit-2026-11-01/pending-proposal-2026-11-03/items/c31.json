@@ -1,0 +1,43 @@
+{
+  "id": "c31",
+  "call": "31",
+  "group": "Quotes",
+  "title": "Save as template keeps what your client sees on the quote",
+  "source": "1.0 port/spaces-studio e99792f69 (Spaces Studio) · 1.0 sweep gap A G-7 · app/company/templates-actions.ts saveQuoteAsTemplate",
+  "v1": "Save as template, from a lead's quote editor, now carries the quote's whole layout into the new template: the header band, the columns shown and every pricing-table setting. Before this fix, a template saved from a quote kept the items only and lost its layout.",
+  "today": "Save as template (in the quote editor's ⋮, or Save as new template on the template card) copies the template the quote prints with, at its pinned version. It also takes the payment split, validity, GST and signature settings, plus Terms, Notes and sections if asked. It drops the quote's own What your client sees choices. Example: OM-10001 prints with 4-Room BTO, and Dane hid Qty · Unit and the item descriptions (\"What your client sees · 2\"). The template saved from it, \"Whole-home, no quantities\", prints the Unit column and the bulleted descriptions again.",
+  "proposal": "Save as template builds the quote's What your client sees choices into the new template's design. A column the quote hides is off. Descriptions, photos, Amounts, hidden items, optional works, subtotals, the payment schedule, Terms, Notes, the signature and the \"Powered by OpenMaison\" line all take the quote's setting. The dialog's help line says so, naming the changes only when the quote made some: \"…as its defaults — and what your client sees on it: Qty · Unit hidden, no item descriptions.\" The new draft's Items table reads \"3 columns\" and prints the way the quote did.",
+  "recommendation": "Build",
+  "why": "Spaces hit this in 1.0, and 2.0 has the same gap. A studio tunes a quote for a client and expects Save as template to keep that look. The quote's choices are stored next to the design they started from, so the change sits inside one server action.",
+  "alternatives": [
+    "Ask in the dialog with a switch, \"Also keep what your client sees on this quote\", on by default."
+  ],
+  "keeps": "The source template is untouched, and the quote keeps its own choices. The payment split, validity, GST, signature, Terms, Notes and sections carry over as they do today.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: the dialog's added clause \"— and what your client sees on it: {changes}\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c31-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001 hides Qty · Unit and the item descriptions in What your client sees (1440; on a scratch copy — the demo's templates don't print a Unit price column, so a printed column is hidden instead)"
+    },
+    {
+      "src": "img/c31-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the template saved from it brings back the Unit column and the bulleted descriptions (1440, previewed with OM-10001)"
+    },
+    {
+      "src": "img/c31-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same saved template with the quote's choices built in (draft edited on a scratch copy): 3 columns, no descriptions (1440)"
+    },
+    {
+      "src": "img/c31-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the Save as template dialog says what it keeps (1440)"
+    }
+  ]
+}

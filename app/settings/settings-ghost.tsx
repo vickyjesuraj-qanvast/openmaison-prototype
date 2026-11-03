@@ -6,7 +6,7 @@ import { Bone } from '@/components/shell/skeleton'
 import { GhostChips, GhostField, GhostTextButton, Line, Slot, Words, labelled } from '@/components/shell/ghost-kit'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { MODULE_LINKS, SETTINGS_MODULES, parseSettingsModule, type ModuleLink, type SettingsModule } from '@/lib/settings/modules'
-import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
+import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_TEMPLATE_APPROVAL, LEAD_VISIBILITY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, HOLD_DOWNLOADS_WORDS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, VISIBILITY_HELP, VISIBILITY_POINTER } from '@/lib/settings/types'
 import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
@@ -18,9 +18,11 @@ import { AIMS, DIMENSIONS, FEATURES } from '@/lib/meetings/model'   // (pending 
 import { categoryLabel, checklistFor } from '@/lib/meetings/checklists'
 import meetingsCard from './meetings-settings.module.css'
 import { AREA_LABEL, REACH_LABEL, ROLE_COLUMNS, RULE_PLACES, permissionGroups, permissionRows } from '@/lib/settings/permissions'
+import { NEW_ROLE, ROLES_EDIT_HELP } from '@/lib/settings/role-editor'   // (the pending calls build 2026-11-03, p1-b1)
 import { ALL_STAGES } from '@/lib/leads/enums'
 import { DEFAULT_PROPERTY_TYPES, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
-import { CHANNELS, EVENTS, IN_APP_ONLY } from '@/lib/notifications/model'
+import { CHANNELS, IN_APP_ONLY } from '@/lib/notifications/model'
+import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-4874) the events by area
 import { DOCS, TICKET_DOC } from '@/lib/settings/document-numbers'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'
 import styles from './settings.module.css'
@@ -175,6 +177,8 @@ export function SettingsGhost() {
               <Choices options={QUOTE_APPROVAL_OPTIONS} />
               {/* (UAT round 2026-11-01, item 7) Who approves, under Required (the studio's default) */}
               <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{SEND_CHECKS_WORDS.approver}</Words><Choices options={QUOTE_APPROVER_OPTIONS} /></div>
+              {/* (the pending calls build 2026-11-03, card c26) Downloads — the hold's switch, under Required */}
+              <div className={styles.switchGroup}><Words className={styles.reasonLabel}>{HOLD_DOWNLOADS_WORDS.label}</Words><SwitchWords label={HOLD_DOWNLOADS_WORDS.title} help={`· ${HOLD_DOWNLOADS_WORDS.help}`} /></div>
             </Setting>
             <Setting title={SEND_CHECKS_WORDS.title} help={SEND_CHECKS_WORDS.help}>
               <div className={styles.gstRow}><GhostField say={SEND_CHECKS_WORDS.helper} />{runs ? <Slot kind="btn" w={72} /> : null}</div>
@@ -212,15 +216,18 @@ function StudioCards() {
           ))}
         </div>
       </Setting>
-      {/* (the restore 2026-10-31, R-290) the roles' table on the page again — its title in the calm build's words, its areas by AREA_LABEL */}
-      <Setting title={ROLES_TITLE} help={linkedText(WHO_MAY_HELP)}>
+      {/* (the restore 2026-10-31, R-290) the roles' table on the page again — its title in the calm build's words, its areas by AREA_LABEL;
+          (the pending calls build 2026-11-03, p1-b1 · c02-pages) an Owner's help and New role, Open all, and the areas folded but Studio */}
+      <Setting title={ROLES_TITLE} help={linkedText(owner ? ROLES_EDIT_HELP : WHO_MAY_HELP)}>
+        <div className={own.bar}>{owner ? <GhostTextButton label={NEW_ROLE} icon /> : <span />}<GhostTextButton label="Open all" /></div>
+        <div className={own.scroll}>
         <div className={`${styles.eventTable} ${styles.roleTable} ${own.roles}`}>   {/* (parity map, FB-114) five roles, as the page */}
           {/* each role's head is its name and its count — in words, so a tablet's narrow column wraps it as the page's does */}
           <div className={styles.eventHead}><Bone w={44} h={10} />{ROLE_COLUMNS.map((r) => <span key={r} className={styles.eventCol}><Words>{`${r} · 1`}</Words></span>)}</div>
           {groups.map((g) => (
             <div key={g.area}>
-              <div className={own.group}><Words>{AREA_LABEL[g.area]}</Words></div>
-              {g.rows.map((row) => (
+              <div className={own.group}><span className={own.fold}><Bone w={20} h={20} r={4} /><Words>{AREA_LABEL[g.area]}</Words><Words className={own.count}>{`· ${g.rows.length} action${g.rows.length === 1 ? '' : 's'}`}</Words></span></div>
+              {g.area === 'Studio' ? g.rows.map((row) => (
                 <div key={row.key} className={styles.eventRow}>
                   <EventName icon={false} label={row.action} help={RULE_PLACES[row.key] ? `Set under ${RULE_PLACES[row.key]!.label}` : undefined} />
                   {ROLE_COLUMNS.map((r) => {
@@ -232,9 +239,10 @@ function StudioCards() {
                     )
                   })}
                 </div>
-              ))}
+              )) : null}
             </div>
           ))}
+        </div>
         </div>
       </Setting>
     </>
@@ -407,13 +415,19 @@ function FinanceCards({ runs, keeper }: { runs: boolean; keeper: boolean }) {
   )
 }
 
-/** Notifications: the events, each with who hears it and its three channels — every event the page lists, each channel labelled on a phone. */
+/** Notifications: the events, each with who hears it and its three channels — every event the page lists, each channel labelled on a phone.
+    (REG-4874) by area, as the page opens: the card's Open all, the first area's head and its events, then every other area's head, folded. */
 function NotificationsCards({ runs }: { runs: boolean }) {
+  const head = <div className={styles.settingHead}><Words className={styles.settingTitle}>{EVENTS_CARD.title}</Words><Words className={styles.settingHelp}>{`${EVENTS_CARD.help}${linkedText(EVENTS_PERSONAL)}`}</Words></div>
   return (
-    <Setting title={EVENTS_CARD.title} help={`${EVENTS_CARD.help}${linkedText(EVENTS_PERSONAL)}`}>
+    <div className={styles.setting}>
+      <div className={styles.settingHeadRow}>{head}<span className={styles.areaTools}><GhostTextButton icon label={AREA_WORDS.openAll} /></span></div>
       <div className={`${styles.eventTable} ${styles.wording}`}>
         <div className={styles.eventHead}><Bone w={48} h={10} /><Bone w={32} h={10} /><span className={styles.eventCol}><Bone w={40} h={10} /></span><span className={styles.eventCol}><Bone w={36} h={10} /></span><span className={styles.eventCol}><Bone w={60} h={10} /></span><span /></div>
-        {EVENTS.map((e) => (
+        {EVENT_AREAS.map((a, i) => (
+          <Fragment key={a.key}>
+          <div className={styles.areaRow}><span className={styles.areaCell}><span className={styles.areaToggle}><Bone w={20} h={20} r={4} /><Words className={styles.areaName}>{a.label}</Words><Words className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</Words></span></span></div>
+          {i === 0 ? a.events.map((e) => (
           <div key={e.key} className={styles.eventRow}>
             <EventName label={e.label} help={e.help} />
             <span {...labelled(styles.eventWho, 'Who')}><Words>{e.who}</Words></span>
@@ -421,8 +435,10 @@ function NotificationsCards({ runs }: { runs: boolean }) {
             {/* (the calm UI build, 5-05) the row's Edit wording (See wording for a reader) — none on a notice that stays in the app */}
             <span className={`${styles.eventCol} ${styles.wordingCell}`}>{IN_APP_ONLY.has(e.key) ? null : <GhostTextButton label={runs ? WORDING_WORDS.edit : WORDING_WORDS.see} />}</span>
           </div>
+          )) : null}
+          </Fragment>
         ))}
       </div>
-    </Setting>
+    </div>
   )
 }

@@ -5,7 +5,10 @@ import { Button } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
 import { WritingHelp } from '@/components/writing/writing-help'
 import { descriptionSources, sectionNoteSources, type BookWords } from '@/lib/writing/sources'
-import { keptText, nameFromHtml, narrowNameHtml, plainToHtml } from '@/lib/quotes/items-model'
+import { htmlToPlain, keptText, narrowNameHtml, plainToHtml } from '@/lib/quotes/items-model'
+
+/** (card v1x-name-spaces) A name's plain words with its runs of spaces kept — its breaks read as one space, its ends trimmed. */
+const keepRuns = (html: string) => htmlToPlain(html.replace(/<br\s*\/?>/gi, ' ')).replace(/\n+/g, ' ').trim()
 import { kitTextColors } from '@/lib/templates/kit-html'
 import { sanitizeRichHtml } from '@/lib/rich-html'
 import type { ItemPatch } from '@/app/quotes/items-actions'
@@ -72,7 +75,9 @@ export function DescriptionDialog({ open, name, nameHtml = null, kind = 'item', 
     }
     if (isLine && nameDraft !== first.name) {
       const narrowed = narrowNameHtml(sanitizeRichHtml(nameDraft))
-      const plain = nameFromHtml(nameDraft) || 'Item'
+      /* (the pending calls build 2026-11-03 — card v1x-name-spaces, Spaces Studio's row 327; 1.0 058aabcc9) the words keep the spaces they were typed
+         with ("TV console      L 2,400 mm"), as the Items table's box does — a break still reads as a space */
+      const plain = keepRuns(nameDraft) || 'Item'
       if (plain !== name || narrowed !== (nameHtml ?? null)) { patch.name = plain; patch.nameHtml = narrowed }
     }
     if (Object.keys(patch).length) onSave(patch)

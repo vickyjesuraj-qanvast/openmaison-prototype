@@ -1,0 +1,31 @@
+{
+  "id": "c19",
+  "call": "19",
+  "group": "Shell",
+  "title": "An upgrade offer after five minutes of active use (1.0's T1)",
+  "source": "S41b-4 (REG-2135…2142) T1 · s42 pending-ledger P-23 · 1.0 src/lib/nudges (deployment/plg)",
+  "v1": "On the Free plan, 1.0 counts a member's active seconds (input in the last 30 seconds, tab visible and focused). After five active minutes it offers \"Get more with Pro\" once. T1 is last in 1.0's priority order.",
+  "today": "On the Free plan, 2.0 makes 1.0's other offers from the studio's own records, as one quiet row in the Owner's bell, one at a time: for example \"You’re a pro at this\" after AI credits are used, with See plans · Not now. Nothing counts minutes. The column for it (nudge_state.active_seconds) was ported and stays at 0.",
+  "proposal": "If built: the browser would report active time, and after five active minutes on Free the Owner's bell would show 1.0's \"Get more with Pro\" row once, unless another offer was already waiting.",
+  "recommendation": "Keep as is",
+  "why": "Counting a member's active minutes is the activity tracking you declined (Q-16; \"nothing in 2.0 records what a member opens\"). 2.0 already makes the same pitch from real use: the T11 and T12 offers say \"Get more with Pro\" and \"Enjoying OpenMaison?\".",
+  "alternatives": [],
+  "keeps": "The seven offers 2.0 makes, one at a time, Free only, in the bell.",
+  "size": "S",
+  "schema": "none (nudge_state.active_seconds exists, unused)",
+  "reverses": "none",
+  "copy": "1.0's words: \"Get more with Pro\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c19-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · on Free (switched via View as › Studio plan on my copy) the Owner's bell shows one offer row: \"You’re a pro at this\""
+    },
+    {
+      "src": "img/c19-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · 1.0's T1 row after five active minutes (drawn on today's bell, 1440)"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "c27",
+  "call": "27",
+  "group": "Quotes",
+  "title": "Excel exports that open as real numbers, with a proper header",
+  "source": "1.0 port/urbanhome-ready 36e513dbc (Urban Home) · 1.0 sweep gap A G-3 · lib/leads/export.ts",
+  "v1": "1.0 moved its leads, tasks and quote Excel exports to a styled sheet. The sheet opens with a coloured title band and an \"Exported … · n rows\" line. Below them sits a bold dark header row that stays put, with filter buttons, then light alternating rows with borders and columns sized to their content. Pages print landscape with the header repeated. On the quote's sheet, money has a number format, section sub-totals are bold on grey, and the grand total is highlighted. Cells hold values, never formulas.",
+  "today": "Every Excel file 2.0 makes comes from one writer, and every cell in it is text. The two files were downloaded from the running app: Leads › ⋮ › Export all…, and a quote row's ⋮ › Download as Excel. In Excel:\n- Every budget, date, quantity and price is left-aligned, with the green \"Number Stored as Text\" corner.\n- Selecting four line totals shows only \"Count: 4\" and no Sum.\n- Columns sit at Excel's default width, so names, emails and descriptions are cut off.\n- The header is plain, scrolls away, and has no filter.\n- The quote's sheet ends at its last line, with no subtotal, GST or total.",
+  "proposal": "Change the one writer, so every Excel file 2.0 makes gains this: leads, tasks, a quote's items, the lists' Download as Excel, and the other Export dialogs.\n- Money and quantities become number cells with a thousands comma and two decimals, and percentages show as %.\n- Dates become date cells, as \"01 Nov 2026\". Phone numbers and IDs stay text.\n- Row 1 is a bold header on light grey that stays put, with Excel's filter buttons.\n- Columns are sized to their content, up to a cap.\n- On a quote's sheet, section rows are bold, and # and Item stay put when you scroll sideways. The sheet ends with bold Subtotal · GST · Total rows, taken from the quote's own totals (a two-grade quote gets a total per grade).\nCells hold values, never formulas. There is no title band, so the header stays in row 1 and an exported file still imports straight back. 2.0's own sheet reader learns to read a date cell for the same reason.",
+  "recommendation": "Build",
+  "why": "The first thing a studio does with an export is add it up, and today it can't. This changes the file a studio opens in Excel, not a screen in 2.0. One writer serves every export, so one change fixes all of them, and no new library is needed (the file's style part is written by hand, like the rest of it).",
+  "alternatives": [
+    "1.0's full look: a title band in the brand colour, an \"Exported … · n rows\" line, alternating rows, borders and a landscape print. Prettier, but row 1 is no longer the header, so the file no longer imports back."
+  ],
+  "keeps": "The CSV, XLS and PDF exports, the columns and their order, who sees Cost and Markup, and the file names all stay.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (Subtotal · GST {rate}% · Total are the quote paper's own words)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c27-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · openmaison-leads-2026-11-03.xlsx, downloaded from the app and drawn as Excel shows it: every cell is text, columns sit at the default width, Budget gives only a count (1440)"
+    },
+    {
+      "src": "img/c27-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn: a bold header that stays put, with filters; columns sized to their content; Budget as numbers, with a Sum; dates as dates (1440)"
+    },
+    {
+      "src": "img/c27-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001-items.xlsx from Download as Excel, drawn as Excel shows it: numbers stored as text, no totals (1440)"
+    },
+    {
+      "src": "img/c27-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn: money in number cells, # and Item stay put, bold sections, and Subtotal · GST 9% · Total S$49,838.07, which matches the quote (1440)"
+    }
+  ]
+}

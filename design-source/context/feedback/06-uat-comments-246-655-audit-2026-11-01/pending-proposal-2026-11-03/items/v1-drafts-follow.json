@@ -1,0 +1,33 @@
+{
+  "id": "v1-drafts-follow",
+  "call": "",
+  "group": "Quotes",
+  "title": "Unsent drafts take the studio's newest template",
+  "source": "1.0 port/urbanhome-ready 3ad3aede9 (Urban Home) · REG-489 · REG-579 · components/templates/editor/publish-dialog.tsx",
+  "v1": "In 1.0, an unsent draft that nobody edited by hand follows the studio's current default template on its own, so a template fix shows on every such draft with no button press. That includes the studio picking another template as its default. Once a quote goes out for signature, its design is frozen.",
+  "today": "2.0 already does this, in another form. Publishing a template asks: \"Move open draft quotes to this version — 6 quotes started from this template. Their own settings stay as they are; sent quotes keep the version they were sent with.\" The switch is on by default, so drafts take the fix at once. If the publisher turns it off, each draft on that template shows a banner: \"Default Quote PDF was updated to v2 — Additional notes left off the paper. This quote still prints with v1. Keep v1 · Update to v2\". Quotes that are waiting for approval, approved, sent or signed keep their version.",
+  "proposal": "No change.",
+  "recommendation": "Keep as is",
+  "why": "2.0 does 1.0's job at the moment it matters, on publish: it says so, and it lets the studio say no. The banner covers any drafts left behind. One difference is on purpose: a 2.0 draft keeps the template its designer picked, so making another template the default never swaps it silently (REG-489's pinning).",
+  "alternatives": [
+    "A studio setting, \"Drafts take a new version on their own\", replacing the Publish switch. It would only hide a choice the dialog already offers, with the right default."
+  ],
+  "keeps": "Version pinning, the Publish switch (on by default), the banner's Keep vN · Update to vN+1, and untouched sent and signed quotes all stay.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "You were offered \"keep, or a studio choice\". 2.0 already offers that choice on every publish, on by default, so the recommendation is Keep as is.",
+  "images": [
+    {
+      "src": "img/v1-drafts-follow-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Publish v2 moves open draft quotes to the new version, on by default (1440; published on a scratch copy)"
+    },
+    {
+      "src": "img/v1-drafts-follow-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · published with the switch off: the draft shows Keep v1 · Update to v2 (1440)"
+    }
+  ]
+}

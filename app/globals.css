@@ -399,3 +399,10 @@ textarea[class*='_textarea_']:focus-visible { outline: none; }
 
 /* (REG-571) While a row of the Items grid is being dragged (row-drag.ts): the grab cursor everywhere and no text selection. */
 html.om-row-dragging, html.om-row-dragging * { cursor: grabbing !important; user-select: none !important; }
+
+/* (REG-4877, his call 16 on card c16 — the pending calls build 2026-11-03) While a field holds the on-screen keys on a page the keyboard resized
+   (Android, `interactive-widget=resizes-content`; components/shell/keyboard-room.tsx sets `html[data-om-typing]`), the room the dock took is
+   the content's — the dock steps away (mobile-nav.module.css) — and every other foot fixed or stuck to the screen's foot is marked
+   `data-om-keys-away` and steps away with it. Doubled attribute: over each page's own `body:has(…)` dock height. Nothing at rest changes. */
+html[data-om-typing][data-om-typing] body { --app-mobile-dock-height: 0px; }
+[data-om-keys-away] { visibility: hidden; pointer-events: none; }

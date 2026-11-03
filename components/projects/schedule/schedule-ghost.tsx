@@ -5,7 +5,7 @@ import { Bone } from '@/components/shell/skeleton'
 import { Line, Slot, Words, cycle } from '@/components/shell/ghost-kit'
 import { useMediaQuery, MOBILE, PHONE_SIDEWAYS } from '@/lib/breakpoint'
 import { useFlagPref } from '@/lib/prefs'
-import { SCHEDULE_ROWS, SCHEDULE_SWITCH, VIEW_KEY } from './schedule-phone'
+import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, VIEW_KEY } from './schedule-phone'
 import styles from './schedule.module.css'
 
 /** (simplify S-24) Whether the last schedule this browser opened showed its Share N changes button — the ghost draws its slot (REG-708). */
@@ -26,9 +26,11 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
   const rowsAlways = useMediaQuery(SCHEDULE_ROWS)
   const switchable = useMediaQuery(SCHEDULE_SWITCH)
   const [timelinePick] = useFlagPref(VIEW_KEY, false)
-  const asRows = rowsAlways || (switchable && !timelinePick)
+  const upright = useMediaQuery(SCHEDULE_UPRIGHT)   // (the pending calls build 2026-11-03, card c10) upright, the timeline when ⋮ picked it
+  const asRows = (rowsAlways && !(upright && timelinePick)) || (switchable && !timelinePick)
   const factsLine = phone || sideways
   const [share] = useFlagPref(SHARE_SHAPE_KEY, false)   // (simplify S-24) the toolbar's Share N changes
+  const [critical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the critical path's line under the legend
   const bars = [[2, 10], [12, 26], [22, 36], [34, 56], [58, 70], [71, 76], [77, 81]] as const
   /* (P-12) the rows: the ruler, the done ones folded into one row, then each row's words and its bar on the one track */
   const phoneRows = (
@@ -100,7 +102,8 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
         <>
           <div className={styles.toolbar} data-rows={asRows || undefined}>
             {/* (the restore 2026-10-31, R-127) Weeks · Months, Today, full screen — no "?" (the legend is under the chart again) */}
-            {asRows ? (viewSlot ? <div className={styles.toolStart}>{viewSlot}</div> : null) : <div className={styles.toolStart}>{viewSlot}<Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="icon" /></div>}
+            {/* (the pending calls build 2026-11-03, card p1-d7) the Critical path chip after Today */}
+            {asRows ? (viewSlot ? <div className={styles.toolStart}>{viewSlot}</div> : null) : <div className={styles.toolStart}>{viewSlot}<Slot kind="btn" w={168} /><Slot kind="btn" w={64} /><Slot kind="chip" w={104} /><Slot kind="icon" /></div>}
             <div className={styles.toolEnd}>{share ? <Slot kind="btn" w={140} /> : null}<span className={styles.toolActs}><Slot kind="btn" w={140} /><Slot kind="icon" /></span></div>
           </div>
           {asRows ? phoneRows : (
@@ -121,7 +124,7 @@ export function ScheduleGhost({ first = false }: { first?: boolean }) {
             </div>
           </section>
           )}
-          {asRows ? null : <div className={styles.legend}><Line w="72%" lh={20} h={10} /></div>}   {/* (the restore 2026-10-31, R-127) the legend under the chart */}
+          {asRows ? null : <div className={styles.legend}><Line w="72%" lh={20} h={10} />{critical ? <Line w="64%" lh={20} h={10} /> : null}</div>}   {/* (the restore 2026-10-31, R-127) the legend under the chart */}
         </>
       )}
     </div>

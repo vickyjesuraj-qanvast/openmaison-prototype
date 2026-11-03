@@ -293,6 +293,7 @@ const ACTIVE = Number(one(`select count(*) from members where is_active = 1 and 
     // ── 606 · 336 · quieter email ─────────────────────────────────────────────────────────────────────────────────────────────────────
     await step('606 · Settings › Notifications reads the quieter defaults', async () => {
       await go(p, '/settings?section=notifications')
+      await p.getByTestId('events-open-all').click(); await p.waitForTimeout(400)   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the events fold by area — Open all draws every switch
       const sw = (key, i) => p.getByTestId(`event-${key}`).getByRole('switch').nth(i).isChecked()
       ok(await sw('assigned', 1), 'a lead or project assigned to you: Email on')
       ok(!(await sw('new_lead', 1)) && !(await sw('task_assigned', 1)) && !(await sw('quote_signed', 1)), 'a new lead, a task given to you, a signed contract: Email off by default')

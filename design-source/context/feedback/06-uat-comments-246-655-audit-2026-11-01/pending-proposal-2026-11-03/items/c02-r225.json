@@ -1,0 +1,33 @@
+{
+  "id": "c02-r225",
+  "call": "2",
+  "group": "Quotes",
+  "title": "An empty details row leaves the client's paper again",
+  "source": "The restore of 31 Oct, R-225 (the calm build's 4-47 · C-76 · REG-3257); RS4b ▲ 6; components/templates/render/canvas.tsx",
+  "v1": "",
+  "today": "A template's details rows print even when their field is empty. Vivien Lee has no email on file, so OM-10008 (4-Room BTO) prints \"Email:\" with a blank beside it, on the Preview and on every page the client opens. The IC row no longer goes blank: it prints \"SXXXX\" when no NRIC is on file (REG-3646).",
+  "proposal": "On the client's paper (the Preview, the client's links, the signing page's quote and the PDF), a details row whose fields all come out empty is left off, and what follows closes up. A row with no field at all, such as 5-Room BTO's \"Postal Code\" left for a hand-written answer, prints as designed. In the template editor every row stays on the canvas, filled from the sample quote, so the designer still places and edits it.",
+  "recommendation": "Build",
+  "why": "R-225 brought the row back to the canvas, where a designer needs it, and the blank label came back to the client's paper with it. Splitting the two keeps the row where it's edited and the paper clean.",
+  "alternatives": [
+    "Print a dash (\"Email: —\") instead of leaving the row off."
+  ],
+  "keeps": "Every row in the template and on the editor's canvas (R-225), rows with a value, rows with no field, the template's layout.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none (REG-3257 again, on the paper only)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r225-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10008's Preview: \"Email:\" prints over a blank (1440)"
+    },
+    {
+      "src": "img/c02-r225-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the empty row left off the paper; Name, IC No and Address stay (1440, composed)"
+    }
+  ]
+}

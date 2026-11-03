@@ -1,0 +1,33 @@
+{
+  "id": "p1-d7",
+  "call": "",
+  "group": "Projects",
+  "title": "Show the critical path on the schedule’s timeline",
+  "source": "Round-6 plan scope D · Left-out row P2 (critical path, cascade preview) · plan wave 3 (“the critical-path view is listed for Vicky”) · REG-1213 · REG-937",
+  "v1": "PLG’s Gantt draws several dependencies per milestone, highlights the critical path — the chain that sets the handover date — and previews what a move will push.",
+  "today": "Project › Schedule › Timeline draws payments as diamonds, several predecessors with their links (REG-1213), and a move carries what follows. It doesn’t show which milestones set the handover date and which can slip.",
+  "proposal": "A Critical path chip in the toolbar, after Today. On, the milestones that set the handover keep a purple outline and their links turn purple; the others fade and say how long they can slip (“16 days to spare”). The legend adds “Critical path: the outlined milestones set the handover on Thu 31 Dec — a day late on any of them is a day late handing over. A faded one says how long it can slip.” Remembered per browser; the client’s schedule never shows it.",
+  "recommendation": "Build",
+  "why": "Yash listed it for you, and PLG studios use it to see which delay matters. 2.0 already keeps the links that make it computable, so it is a view, not a new record.",
+  "alternatives": [
+    "Only the slack: “Can slip 16 days” in each milestone’s panel, no toolbar chip."
+  ],
+  "keeps": "The timeline, the rows view, moves, Share changes and the client’s snapshot are unchanged.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: “Critical path” · “{n} days to spare” · the legend sentence",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-d7-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Aisha Rahman’s project › Schedule › Timeline, on this lane’s copy where Electrical & plumbing runs beside Carpentry (1440)"
+    },
+    {
+      "src": "img/p1-d7-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s timeline: the critical chain outlined, Electrical faded with its spare days (1440)"
+    }
+  ]
+}

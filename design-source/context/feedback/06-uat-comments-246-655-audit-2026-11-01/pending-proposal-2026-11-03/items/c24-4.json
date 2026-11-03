@@ -1,0 +1,38 @@
+{
+  "id": "c24-4",
+  "call": "24",
+  "group": "Data",
+  "title": "A 1.0 member tagged only \"accounting\" becomes Accounting",
+  "source": "FROM-1.0-TO-2.0.md §9 #4 · the developers' map 12",
+  "v1": "1.0 tags members with roles. Some studios have a member tagged only \"accounting\", who keeps the books.",
+  "today": "Map 12 was written before 2.0 had an Accounting role, and it lands such a member inactive. 2.0's Accounting role is Priya Tan in the demo. She lands on the Dashboard with the money tiles (To collect · Coming in the next 30 days · To pay · GST this quarter) and money rows in Needs your attention (Pay · Confirm · Remind · Send). Her rail holds only Search, Dashboard, Tasks and Company (Finance). Leads tells her \"You don't have access to Leads\", with Go to Finance.",
+  "proposal": "The port maps a member tagged only \"accounting\" to 2.0's Accounting role, active, so they see what Priya sees. A member with accounting plus another role keeps that role's mapping, as map 12 says. Nothing on screen changes.",
+  "recommendation": "Build",
+  "why": "Landing them inactive would lock out the person who keeps the books on day one. Accounting is exactly their job in 2.0, and an Owner can still change the role in Company › Members.",
+  "alternatives": [
+    "Land them inactive and let the Owner pick a role (map 12 as written)."
+  ],
+  "keeps": "Map 12 for every other tag; the Owner's say in Company › Members.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c24-4-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · viewing as Priya Tan (Accounting): her Dashboard (1440)"
+    },
+    {
+      "src": "img/c24-4-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Finance › Needs your attention, her working page (1440)"
+    },
+    {
+      "src": "img/c24-4-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · Leads refuses her and points to Finance (1440)"
+    }
+  ]
+}

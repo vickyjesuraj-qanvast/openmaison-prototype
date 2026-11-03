@@ -94,7 +94,7 @@ const STAMP_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF
       /* ⌘K finds the card */
       await p.keyboard.press('Meta+k')
       await p.keyboard.type('countersign')
-      ok(await p.getByText('When the studio signs').first().waitFor({ timeout: 8000 }).then(() => true, () => false), '⌘K finds When the studio signs')
+      ok(await p.getByRole('dialog', { name: 'Search' }).getByText('When the studio signs').first().waitFor({ timeout: 8000 }).then(() => true, () => false), '⌘K finds When the studio signs')   // (the pending calls build 2026-11-03, a deliberate change) read in ⌘K's own panel — the roles table's folded Countersign row carries the same words, out of view
       await ctx.close()
     }
 
@@ -203,7 +203,7 @@ const STAMP_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAF
       await rows.first().locator('button').first().click()
       await (await chooser).setFiles({ name: 'stamp.png', mimeType: 'image/png', buffer: STAMP_PNG })
       await p.getByText('Company stamp added').first().waitFor({ timeout: 8000 })
-      await p.getByRole('button', { name: 'Save', exact: true }).click()
+      await p.getByRole('button', { name: 'Save changes', exact: true }).click()   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
       await p.getByText('Company details saved').first().waitFor({ timeout: 10000 })
       stampData = (() => { try { return JSON.parse(one(`select value from settings where key = 'brand'`)).details.entities[0].stamp ?? '' } catch { return '' } })()
       ok(/^data:image\/png;base64,/.test(stampData), 'the studio\'s own stamp is kept on its company card')

@@ -1,0 +1,34 @@
+{
+  "id": "c24-8",
+  "call": "24",
+  "group": "Projects",
+  "title": "1.0's furniture library in the 3D Space Planner",
+  "source": "FROM-1.0-TO-2.0.md §9 #8 · 1.0 src/data/floor-plan-furniture.ts + public/models (deployment/plg) · lib/planner/catalogue.ts",
+  "v1": "1.0's planner catalogue has 393 pieces in ten categories: Storage 76 · Appliances 62 · Decor 58 · Tables 51 · Fixtures 42 · Seating 40 · Lighting 25 · Beds 21 · Human figures 10 · Outdoor 8. Each has a real size, a colour, how it mounts (floor, wall, ceiling) and the rooms it belongs to. 333 also point to a detailed 3D model for its HD mode: 330 model files, 113 MB, 322 of them machine-generated.",
+  "today": "2.0's planner (Tools › 3D Space Planner, Furniture tab) has 42 pieces in seven room groups: Living · Dining · Bedroom · Study · Kitchen · Bathroom · Decor. Each is a simple shape drawn to its own size, with no model files. Living holds eight: 3-seater, 2-seater and L-shaped sofa, armchair, coffee and side table, TV console, bookshelf. Search also finds pieces by a few words.",
+  "proposal": "All of 1.0's pieces join the library under 2.0's room groups, by the rooms 1.0 gives each. They keep 1.0's names in sentence case and sizes in centimetres, e.g. 4-seater sofa 260 × 95 · Sectional sofa, 5 seats 300 × 220 · Chaise lounge · Recliner · Wingback chair · Coffee table, oval. Pieces 2.0 already has stay 2.0's. Lighting and Outdoor need a home: two more groups or Decor. A member gets ten times the pieces, and search finds them. They're drawn as 2.0's shapes (1.0's nine geometry builders are what 2.0 already draws). The 330 detailed models are a later step: loaded on demand from storage for a detailed 3D view, not kept in the repo.",
+  "recommendation": "Build",
+  "why": "Members fill real HDB and condo plans with what studios actually place, and 1.0 has already done the sizing. The entries are text and numbers. The 113 MB of models belong in storage (the developers' content port), so they don't hold up the library.",
+  "alternatives": [
+    "The catalogue entries only, no detailed models ever (S–M).",
+    "Wait for the developers' content port and bring both together."
+  ],
+  "keeps": "2.0's 42 pieces and their keys; every saved layout; the groups and search.",
+  "size": "L",
+  "schema": "none (catalogue in code; the layout check learns the new keys)",
+  "reverses": "none",
+  "copy": "1.0's 393 piece names (1.0's words, in 2.0's sentence case)",
+  "changed": "Given: yes, \"all 394 models\". I count 393 pieces on 1.0's live branch, and 333 have a model file. I recommend the library now and the 113 MB of model files later from storage, not in the repo.",
+  "images": [
+    {
+      "src": "img/c24-8-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · 3D Space Planner › Furniture › Living: 8 of the 42 pieces (Showroom — HDB 4-Room, 1440)"
+    },
+    {
+      "src": "img/c24-8-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · twelve of 1.0's living pieces added with 1.0's sizes, the list scrolled (drawn with today's piece cards)"
+    }
+  ]
+}

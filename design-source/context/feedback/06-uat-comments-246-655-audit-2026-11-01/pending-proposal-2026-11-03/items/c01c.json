@@ -1,0 +1,39 @@
+{
+  "id": "c01c",
+  "call": "1c",
+  "group": "Quotes",
+  "title": "Mark as sent: one press, the snackbar offers Move to Quote Sent",
+  "source": "The restore of 31 Oct · R-192 / R-193 (RS4a, REG-RS4a.12) · it reverses the calm build's 4-22 (REG-3215, C-58)",
+  "v1": "",
+  "today": "In the quote editor or the Preview, Send ▾ › Mark as sent (\"You sent it yourself; nothing goes out.\") marks the quote With client at once. Nothing asks first. On a lead still in New, Contacted or Met, the snackbar reads \"Quote OM-10001 marked “With client”\" and offers Move to Quote Sent, which opens the Move stage window with this quote picked. It has no Undo. The sent banner under the tabs offers the same move. On a lead already at Quote Sent, the snackbar offers Undo instead. To take back a mistake on an early lead, use the status menu (With client ▾).",
+  "proposal": "No change. Mark as sent stays one press. Where the lead may move, its snackbar offers the lead's next stage, as the Ask to confirm and Send to sign snackbars do. Where it may not, the snackbar offers Undo.",
+  "recommendation": "Keep as is",
+  "why": "On 31 Oct you asked to \"bring back everything\", and this is how it worked before. All three sends now end the same way. A mistake is still one menu away: the status pill, and the sent banner says what happened.",
+  "alternatives": [
+    "Back to the calm build's 4-22: first ask \"Mark OM-… as sent? Nothing goes to {client}\", and keep Undo in the snackbar. The move stays on the sent banner (C-58).",
+    "Keep one press, but always offer Undo in the snackbar. The move stays on the sent banner and the lead's stage pill."
+  ],
+  "keeps": "The move to Quote Sent, Undo for a lead past Quote Sent, the status menu and the sent banner all stay.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c01c-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the quote editor's Send ▾ with Mark as sent (1440)"
+    },
+    {
+      "src": "img/c01c-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001 on a New lead: the snackbar offers Move to Quote Sent instead of Undo, and the sent banner offers it too (1440)"
+    },
+    {
+      "src": "img/c01c-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10008 on a lead already at Quote Sent: the snackbar offers Undo (1440)"
+    }
+  ]
+}

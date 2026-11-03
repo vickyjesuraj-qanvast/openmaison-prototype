@@ -10,6 +10,7 @@
  * book, never a proposal. The shared book stays the Owners' and Admins' to change.
  */
 type Viewer = { id: string | null; role: string | null | undefined }
+import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 type Item = { status: string; createdBy: string | null }
 
 export const BOOK_RULE = 'Only an Owner or an Admin changes the price book'
@@ -22,7 +23,7 @@ export const PERSONAL_LINE = 'Only you see it and add it to your quotes — it n
 /** (row 551) …the same, short — a menu row's help line under a narrow menu. *(invented copy)* */
 export const PERSONAL_SHORT = 'Only you see it — never in the studio’s Price book'
 export const PERSONAL = 'personal'
-export const runsBook = (v: Viewer) => v.role === 'Owner' || v.role === 'Admin'
+export const runsBook = (v: Viewer) => allows(v, 'price-book', v.role === 'Owner' || v.role === 'Admin')   // (p1-b1) a role's tick or the member's exception first — approving proposals and the sections follow it
 const made = (v: Viewer, i: Item) => !!v.id && i.createdBy === v.id
 const own = (v: Viewer, i: Item) => i.status === 'proposed' && made(v, i)
 export const isPersonal = (i: { status: string }) => i.status === PERSONAL

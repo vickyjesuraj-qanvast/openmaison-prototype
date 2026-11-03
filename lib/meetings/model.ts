@@ -115,8 +115,12 @@ export const DISCLOSURE = 'I’m using an assistant in our meeting to help me gi
 export const consentLabel = (client: string) => `I’ve told ${client} about Meeting Copilot`
 export const RECORDING_CONSENT = 'Everyone in the meeting agreed to it being recorded and read'
 /** The prototype's honest line where 1.0 listened (Deepgram) — shown in the meeting, never hidden. (the restore 2026-10-31, R-73) the line is back
-    in place as it was — the calm build had shortened it and put the prototype's note behind a "?" (touch showed nothing); today's name for the tool. */
-export const LISTENING_STAND_IN = 'Listening isn’t connected in this prototype — type what’s said, or paste a transcript. Meeting Copilot reads it as you go.'
+    in place as it was — the calm build had shortened it and put the prototype's note behind a "?" (touch showed nothing); today's name for the tool.
+    (REG-4866, his call 2 on c02-r73 — the pending calls build 2026-11-03) the line keeps the studio's half, in today's words; the prototype's half
+    is the house Demo chip at its end (LISTENING_PROTOTYPE_NOTE, its sentence on a hover, a keyboard focus and a tap — the restore's touch fix,
+    RS1). The chip goes when the developers plug in listening (lib/services/registry.ts `transcription`). */
+export const LISTENING_STAND_IN = 'Type what’s said, or paste a transcript — Meeting Copilot reads it as you go.'
+export const LISTENING_PROTOTYPE_NOTE = 'Listening isn’t connected in this prototype — the words come from what you type or paste.'
 export const TRANSCRIBE_STAND_IN = 'Turning a recording into words isn’t connected in this prototype. The recording is kept in Files — paste its transcript or your notes to make the summary.'
 /** (pending modules S34) A build whose server has a transcriber plugged in (lib/meetings/transcribe.ts) — the write-up dialog then takes a
     recording without notes and drops the stand-in's line. Inlined at build time; off on the prototype. */

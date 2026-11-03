@@ -653,7 +653,7 @@ export function useCosts(h: CostsHost) {
                   pos={h.summary.pos} trades={h.trades} bank={h.viewer.seesBank} busy={busy === 'bill'} onClose={() => setBillDialog(null)} onSave={(i) => { void saveBill(i) }} file={billDialog?.file ?? null} waitWords={billWaitHint(billDialog?.initial?.id ?? null)} />
       <ConfirmDialog open={!!dup} title="Record it anyway?" message={dup?.message} confirmLabel="Record anyway" tone="primary" nested onCancel={() => setDup(null)} onConfirm={() => { if (dup) void saveBill({ ...dup.input, force: true }) }} />
       <ExpenseDialog open={!!expenseDialog} initial={expenseDialog?.initial ?? null} fixedProject={h.fixed?.project ?? null} projects={h.projects.filter((p) => p.records)} vendors={vendors} people={h.people} categories={h.categories}
-                     viewer={{ id: h.viewer.id, runs: h.viewer.runs }} waits={expenseWaits(h.viewer.role, h.rules)} gstRate={h.gstRate} busy={busy === 'expense'} onClose={() => setExpenseDialog(null)} onSave={(i) => { void saveExp(i) }}
+                     viewer={{ id: h.viewer.id, runs: h.viewer.runs }} waits={expenseWaits(h.viewer, h.rules)} gstRate={h.gstRate} busy={busy === 'expense'} onClose={() => setExpenseDialog(null)} onSave={(i) => { void saveExp(i) }}
                      entities={h.entities ?? []} />
       <ExternalPoDialog open={recording} fixedProject={h.fixed?.project ?? null} projects={h.projects.filter((p) => p.records && !p.locked)} vendors={vendors} onVendorAdded={(v) => setAdded((a) => [...a, v])}
                         trades={h.trades} bank={h.viewer.seesBank} gstRate={h.gstRate} busy={busy === 'external'} onClose={() => setRecording(false)} onSave={(i) => { void saveExternal(i) }} />

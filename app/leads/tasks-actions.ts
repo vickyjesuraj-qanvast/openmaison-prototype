@@ -15,6 +15,7 @@ import { displayTime, hasTime, phoneDigits } from '@/lib/format'
 import { OUTSIDE_NAME_MAX, isOutsideKind, outsideErrors, outsideOf } from '@/lib/leads/outside'   // (gaps build, package C — M-03)
 import { syncComplianceFromTasks } from '@/lib/compliance/sync'   // (gaps build I)
 import { inviteHref, inviteTaskDescription, inviteTaskTitle } from '@/lib/leads/task-links'   // (parity map, TD-019)
+import { taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 
 /* Lead Details › Tasks (902-36216). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -35,8 +36,10 @@ async function notifyAssigned(taskId: string, leadId: string | null, title: stri
   await notify('task_assigned', memberIds, { title: `New task: ${title}`, body: l ? `On ${l.name}` : 'A studio task', href: leadId ? `/leads/${leadId}/tasks?open=${taskId}` : `/tasks?open=${taskId}`, leadId })
 }
 
-export async function createTask(leadId: string | null, title: string, opts?: { description?: string | null; kind?: string; dueAt?: Date | null; assignees?: string[]; tagIds?: string[]; /** (REG-608) the lead's members join the task — the Contacted reminder's rule */ assignLeadMembers?: boolean }): Promise<string> {
+export async function createTask(leadId: string | null, typed: string, opts?: { description?: string | null; kind?: string; dueAt?: Date | null; assignees?: string[]; tagIds?: string[]; /** (REG-608) the lead's members join the task — the Contacted reminder's rule */ assignLeadMembers?: boolean }): Promise<string> {
   const id = randomUUID(); const now = new Date()
+  /* (the pending calls build 2026-11-03 — card v1-blank-task, REG-4894; 1.0's c49cd85df) every way a task is made: a blank name is "Follow up" */
+  const title = taskTitleOf(typed)
   const assignees = [...new Set([...(opts?.assignees ?? []), ...(opts?.assignLeadMembers && leadId ? await leadMemberIds(leadId) : [])])]
   // A task lands UNSEEN (seenAt null): that is what makes it the first row whatever the sort, and what draws the
   // mock's RW-New treatment on it — the primary band + bold title of 902:26362 frame 191. It stops being new the
@@ -63,7 +66,7 @@ export async function updateTask(taskId: string, patch: { title?: string; descri
      createdAt — a request could move a task to another lead or rewrite its authorship. Each field is copied only
      when it has the right runtime type; anything else is ignored. */
   const set: Partial<typeof leadTasks.$inferInsert> = { updatedAt: new Date() }
-  if (typeof patch.title === 'string') set.title = patch.title
+  if (typeof patch.title === 'string' && patch.title.trim()) set.title = patch.title   // (card v1-blank-task) a rename to blank is refused here too — the name stays
   if (typeof patch.description === 'string' || patch.description === null) set.description = patch.description
   if (patch.dueAt instanceof Date || patch.dueAt === null) set.dueAt = patch.dueAt
   if (typeof patch.done === 'boolean') set.done = patch.done

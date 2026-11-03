@@ -1,0 +1,28 @@
+{
+  "id": "p1-q3",
+  "call": "",
+  "group": "Settings",
+  "title": "How ownership passes, on PLG",
+  "source": "Yash’s handoff 2026-10-28 §4, question 3 · REG-847 · REG-646",
+  "v1": "PLG allows one Owner per studio and has no way to pass ownership.",
+  "today": "On Company › Members the Owner’s own Role box rests and says on hover or tap: “You’re the studio’s Owner — make another member an Owner, then they can change your role.” 2.0’s rule: only an Owner makes an Owner, nobody changes their own role, the studio keeps at least one.",
+  "proposal": "Port 2.0’s rule onto PLG, so the hint stays true word for word. If PLG must keep a single Owner (billing), don’t keep a false hint: the Owner’s row gets “Make {name} the Owner”, a confirm that names what passes (the plan, the bills, Settings) and makes you an Admin.",
+  "recommendation": "Developers'",
+  "why": "The words already exist in 2.0; the gap is PLG’s one-Owner rule. Porting the rule is invisible; the fallback is a screen and needs your eye.",
+  "alternatives": [
+    "Make {name} the Owner as a one-step handover in 2.0 as well (S, invented words)."
+  ],
+  "keeps": "Nobody changes their own role; a studio is never without an Owner.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (the fallback would add invented copy: “Make {name} the Owner”)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-q3-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Members, the Owner’s own Role box and its reason (1440)"
+    }
+  ]
+}

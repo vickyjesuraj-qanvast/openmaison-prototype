@@ -6,8 +6,7 @@ import { and, eq, inArray, isNull, like } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { commissionPayouts, commissionRequests, commissionRules, commissionShares, creditNotes, leadEvents, leadFiles, members, notifications, projectInvoices } from '@/lib/db/schema'
 import { fetchViewer } from '@/lib/leads/visibility'
-import { runsStudio } from '@/lib/leads/assign-policy'
-import { runsMoney } from '@/lib/settings/roles'   // (parity map, MI-007 · FB-114) Accounting issues credit notes and pays commission; the rules stay runsStudio
+import { runsCommission, runsMoney } from '@/lib/settings/roles'   // (parity map, MI-007 · FB-114) Accounting issues credit notes and pays commission; the rules stay runsStudio
 import { notify } from '@/lib/notifications/emit'
 import { money2 } from '@/lib/quotes/math'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
@@ -191,7 +190,7 @@ async function startRule(i: RuleInput, by: string, requestId: string | null): Pr
 /** Set a rule — the studio's, a member's, a project's or a member's on a project. Applies from today; earlier payments keep their rate. */
 export async function setCommissionRule(i: RuleInput): Promise<{ sentence: string; undo: RuleUndo } | Refusal> {
   const viewer = await fetchViewer()
-  if (!runsStudio(viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(viewer)) return { error: COMMISSION_RULE_RULE }
   if (!i || !isBasis(i.basis)) return { error: 'Pick how commission is worked out' }
   if (i.basis === 'none' && (i.memberId || i.projectId)) return { error: 'Remove the rate instead — the next rule up applies' }
   const why = validRule(i); if (why) return { error: why }
@@ -208,7 +207,7 @@ export async function setCommissionRule(i: RuleInput): Promise<{ sentence: strin
 /** Remove an override (a member's, a project's, a member's on a project) — the next rule up applies from today. */
 export async function removeCommissionRule(ruleId: string): Promise<{ sentence: string; undo: RuleUndo } | Refusal> {
   const viewer = await fetchViewer()
-  if (!runsStudio(viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(viewer)) return { error: COMMISSION_RULE_RULE }
   const [r] = await db.select().from(commissionRules).where(eq(commissionRules.id, ruleId)).limit(1)
   if (!r || r.endedAt) return { error: 'That rate is not in force any more' }
   if (!r.memberId && !r.projectId) return { error: 'The studio’s rule stays — set it to No commission instead' }
@@ -220,7 +219,7 @@ export async function removeCommissionRule(ruleId: string): Promise<{ sentence: 
 }
 export async function undoCommissionRule(u: RuleUndo): Promise<{ ok: true } | Refusal> {
   const viewer = await fetchViewer()
-  if (!runsStudio(viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(viewer)) return { error: COMMISSION_RULE_RULE }
   if (u?.added) await db.delete(commissionRules).where(eq(commissionRules.id, u.added))
   if (u?.ended?.length) await db.update(commissionRules).set({ endedAt: null, endedBy: null }).where(inArray(commissionRules.id, u.ended))
   await dropCommissionEvent(u?.eventId)   // (parity map, FB-057)
@@ -231,7 +230,7 @@ export async function undoCommissionRule(u: RuleUndo): Promise<{ ok: true } | Re
 /** A project's shares between its team — always 100% in all (Owners and Admins). An empty list goes back to equal shares. */
 export async function setCommissionShares(projectId: string, o: { shares: { memberId: string; shareBp: number }[] }): Promise<{ sentence: string; undo: { projectId: string; before: { memberId: string; shareBp: number }[] } } | Refusal> {
   const c = await forCosts(projectId); if (isRefusal(c)) return c
-  if (!runsStudio(c.viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   const list = (o?.shares ?? []).filter((x) => x.shareBp > 0)
   if (list.some((x) => !c.team.includes(x.memberId))) return { error: 'Shares go to the project’s team only' }
   if (list.length && list.reduce((s, x) => s + Math.round(x.shareBp), 0) !== 10_000) return { error: 'The shares must add up to 100%' }
@@ -247,7 +246,7 @@ async function writeShares(projectId: string, list: { memberId: string; shareBp:
 }
 export async function undoCommissionShares(u: { projectId: string; before: { memberId: string; shareBp: number }[] }): Promise<{ ok: true } | Refusal> {
   const c = await forCosts(u?.projectId ?? ''); if (isRefusal(c)) return c
-  if (!runsStudio(c.viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   await writeShares(u.projectId, u.before ?? [], c.viewer.id)
   touchCommission(u.projectId)
   return { ok: true }
@@ -392,7 +391,7 @@ export async function answerCommissionAsk(id: string, o: { approve: boolean; rat
   const [r] = await db.select().from(commissionRequests).where(eq(commissionRequests.id, id)).limit(1)
   if (!r || r.status !== 'open') return { error: 'That ask is not open any more' }
   const c = await forCosts(r.projectId); if (isRefusal(c)) return c
-  if (!runsStudio(c.viewer.role)) return { error: COMMISSION_ANSWER_RULE }
+  if (!runsCommission(c.viewer)) return { error: COMMISSION_ANSWER_RULE }
   const note = words(o?.note, 300)
   const basis = isBasis(r.basis) ? r.basis : 'payments'
   const rateBp = o?.rateBp != null ? Math.round(o.rateBp) : r.rateBp

@@ -76,6 +76,8 @@ export function StudioSignUp({ paused, demo, canStart, trial = null, intent = nu
   const [code, setCode] = useState<string[]>(() => emptyCode(CODE_LENGTH))
   const [codeError, setCodeError] = useState<string | null>(null)
   const [remember, setRemember] = useState(true)
+  /* (REG-4876, card c35) OpenMaison's news and offers — unticked: a box the person ticks is consent (PDPA, GDPR), a ticked one isn't */
+  const [news, setNews] = useState(false)
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState(0)
   const first = useRef<HTMLInputElement | null>(null)
@@ -124,7 +126,7 @@ export function StudioSignUp({ paused, demo, canStart, trial = null, intent = nu
     setBusy(true)
     let landed = false
     try {
-      const r = await startStudio({ ...details, code: value, remember })
+      const r = await startStudio({ ...details, code: value, remember, news })
       if ('errors' in r) { setErrors(r.errors); setTaken(!!r.taken); setStep('details'); return }
       if ('error' in r) { setCodeError(r.error); return }
       landed = true
@@ -213,6 +215,8 @@ export function StudioSignUp({ paused, demo, canStart, trial = null, intent = nu
               <CodeBoxes value={code} onChange={(c) => { setCode(c); setCodeError(null) }} onEnter={() => void start()} invalid={!!codeError} testId="sign-up-digit" firstRef={first} />
               {codeError ? <p className={portal.error} role="alert" data-testid="sign-up-code-error">{codeError}</p> : null}
               <span className={signIn.check} data-testid="sign-up-remember"><Checkbox isSelected={remember} onChange={(on: boolean) => setRemember(on)}>Keep me signed in for 30 days</Checkbox></span>
+              {/* (REG-4876, card c35) the house checkbox, unticked — ticked when the studio starts, the Owner's consent and its date are kept */}
+              <span className={signIn.check} data-testid="sign-up-news"><Checkbox isSelected={news} onChange={(on: boolean) => setNews(on)}>{SIGN_UP.news}</Checkbox></span>
               <button type="submit" className={portal.go} disabled={busy} data-testid="sign-up-go">{busy ? SIGN_UP.going : SIGN_UP.go}</button>
               <p className={portal.line} data-testid="sign-up-resend">
                 {left > 0 ? `No code yet? You can ask for a new one in ${left} ${left === 1 ? 'second' : 'seconds'}.`

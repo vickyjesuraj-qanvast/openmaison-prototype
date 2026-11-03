@@ -23,6 +23,7 @@
  */
 import { dayMonth, dayOf, plural, rangeLabel } from './schedule-model'
 import { isAccounting, isMarketing, runsStudio } from '@/lib/settings/roles'
+import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── the record ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -79,11 +80,11 @@ export const clampCrewCapacity = (n: unknown): number | null => {
 /* ── who may (the *Who may do what* rows in lib/settings/permissions.ts read these) ───────────────────────────────────────────── */
 
 /** The Workload view's Contractors: everyone who works on projects — Owners, Admins, Managers and Designers (1.0: owner · admin · id). */
-export const seesContractors = (role: string | null | undefined) => !isAccounting(role) && !isMarketing(role)
+export const seesContractors = (who: Member) => allows(who, 'crew-see', !isAccounting(roleOf(who)) && !isMarketing(roleOf(who)))   // (p1-b1) through the resolver
 /** Putting a contractor on a project, changing or removing them: whoever changes the project (lib/projects/policy.ts `mayChangeProject`). */
 export const ASSIGN_RULE = 'Only the project’s team, their Managers, Owners and Admins put contractors on a project'
 /** "Leader checked": a sign-off — Owners, Admins and Managers (1.0's sheet: a supervisor's column), on a project they change. */
-export const checksCrew = (role: string | null | undefined) => runsStudio(role) || role === 'Manager'
+export const checksCrew = (who: Member) => allows(who, 'crew-check', runsStudio(roleOf(who)) || roleOf(who) === 'Manager')   // (p1-b1) through the resolver
 export const CHECK_RULE = 'Only an Owner, an Admin or a Manager marks a contractor’s work Leader checked'
 export const ROLE_RULE = 'Contractors are put on projects by the people who run them — Accounting and Marketing don’t'
 

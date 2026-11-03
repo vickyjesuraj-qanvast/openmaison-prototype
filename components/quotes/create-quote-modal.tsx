@@ -34,6 +34,7 @@ import { chargeAI, openPlanLock, refundAIWork, usePlanLock } from '@/components/
 import { ProTag } from '@/components/credits/pro-tag'
 import { costOf } from '@/lib/credits/schedule'
 import { money2 } from '@/lib/quotes/math'
+import { findSplit, splitWord } from '@/lib/quotes/payments'   // (the pending calls build 2026-11-03 — card c02-r200) a tile's payment split
 import { draftQuote } from '@/app/quotes/draft-actions'
 import { BRIEF_MAX, type DraftPlan } from '@/lib/quotes/draft'
 import styles from './create-quote-modal.module.css'
@@ -213,6 +214,17 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
      Templates' row says it — never a native title, never a refusal after the press. */
   const defaultWhy = (t: { isDefault: boolean }) => defaultBlock ?? (t.isDefault ? 'Already the default' : null)
   const meta = (t: { version: number; lastUsedAt: number | Date | null }) => [`v${t.version}`, t.lastUsedAt ? `used ${ago(t.lastUsedAt instanceof Date ? t.lastUsedAt.getTime() : t.lastUsedAt, now)}` : null].filter(Boolean).join(' · ')
+  /* (the pending calls build 2026-11-03 — card c02-r200; the restore's R-200 kept) a tile's second line leads with its payment split — the payment
+     template's own figures ("10/30/30/30", "20/40/40"): the studio's library says them (`splits[].word`), a preset its rows */
+  const splitOf = (t: object): string | null => {
+    if (!('defaults' in t)) return null
+    const key = (t as { defaults: { paymentPreset: string | null } }).defaults.paymentPreset ?? 'default'
+    const lib = picker?.splits?.find((x) => x.id === key) as { word?: string } | undefined
+    if (lib?.word) return lib.word
+    const preset = findSplit(key)
+    return preset ? splitWord(preset.rows) : null
+  }
+  const tileMeta = (t: { version: number; lastUsedAt: number | Date | null }) => [splitOf(t), meta(t)].filter(Boolean).join(' · ')
   return (
     <AnimatePresence>
       {open ? (
@@ -392,7 +404,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                               {/* (UX audit Q8) what the new quote gets — its starter sections — not the sample quote's priced lines the page draws */}
                               {/* (the restore 2026-10-31, R-200 — the calm UI build's 4-32 had put the names in a native title) the starter sections on the tile again */}
                               {'defaults' in t ? <span className={styles.meta} data-testid="template-starts">{startsLine(t)}</span> : null}
-                              <span className={styles.meta}>{meta(t)}</span>
+                              <span className={styles.meta} data-testid="template-meta">{tileMeta(t)}</span>
                             </span>
                           </button>
                           <TileMenu name={t.name} open={menuFor === t.id} onToggle={() => setMenuFor((m) => (m === t.id ? null : t.id))} onClose={() => setMenuFor(null)}>

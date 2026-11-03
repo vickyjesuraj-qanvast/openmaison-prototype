@@ -1,0 +1,43 @@
+{
+  "id": "c02-r203",
+  "call": "2",
+  "group": "Quotes",
+  "title": "The view-only link: one badge, and \"View only\" in the card",
+  "source": "The restore of 31 Oct, R-203 (the calm build's 4-09 · 4-34 · REG-3219); the client's /quote/<token>",
+  "v1": "",
+  "today": "A client's view-only link (/quote/<token>) shows a grey \"View only\" chip in its top bar, while the confirmation and signing pages show the green lock and \"Private link\". The card already says \"Hi Serena, here is your quote from Germaine. It stays up to date here — there's nothing to confirm or sign on this page.\" On a phone the chip sits in the same bar, and the sentence in the foot.",
+  "proposal": "The top bar shows the one client-page badge, the lock and \"Private link\", as on /confirm and the signing pages. \"View only\" moves into the card's first line: \"OM-10007 · Version 1 · 3 pages · View only\" (\"OM-10007 · Version 1 · View only\" on a phone). The sentence stays word for word.",
+  "recommendation": "Build",
+  "why": "The restore row's own advice was to bring the sentence back so a client doesn't hunt for a Confirm, and it is back. A different badge on one client page was the calm build's 4-09 problem. One badge everywhere, with \"View only\" kept as words in the card, fixes that and loses nothing.",
+  "alternatives": [
+    "One badge reading \"Private link · View only\" on this page only."
+  ],
+  "keeps": "The words \"View only\", the sentence ending \"there's nothing to confirm or sign on this page.\", Download a copy, Message {designer}, the paper.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none (REG-3219's one badge again, with R-203's words kept)",
+  "copy": "none (existing words, moved)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r203-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Serena Koh's view-only link: the grey \"View only\" chip top right (1440; link made on a test copy, which also shows a Carpentry trade note)"
+    },
+    {
+      "src": "img/c02-r203-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · \"Private link\" as on every client page; \"View only\" in the card's first line (1440, composed)"
+    },
+    {
+      "src": "img/c02-r203-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · the same link on a phone (390)"
+    },
+    {
+      "src": "img/c02-r203-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · on a phone (390, composed)"
+    }
+  ]
+}

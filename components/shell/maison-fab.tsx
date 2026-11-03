@@ -31,7 +31,7 @@ export function MaisonFab({ onPress, raised = false, className, quietTop = false
   const hidden = useFabHidden()
   useFabPresence()
   useTuckOnScroll(wrap, quietTop)
-  useStepAside(wrap)
+  useStepAside(wrap, !className)   // (REG-4865) an app frame's own spot (the Visualizer's, beside its rail) never slides
   useAskKey(onPress)
   useOpenRequest(() => onPress?.())   // (P-01) More › Maison AI and search's row, while the button is hidden
   useLift(wrap, movable ? place?.y ?? 0 : 0, phone)
@@ -223,6 +223,9 @@ function useAskKey(onPress?: () => void) {
  * where it rests now — either edge, at the member's height (P-01).
  */
 const NEAR = 120
+/** (REG-4865, his call 2 on c02-r16 — the pending calls build 2026-11-03) at a desk, how far the button slides out into the page's right margin
+    while words or a control sit under its corner — two thirds of it stay in sight, the spark visible and pressable */
+const EDGE_SLIDE = 28
 /** a filled button — the one a thumb must reach (the DS Button's filled appearance) */
 const FILLED = '[data-appearance="filled"]'
 /** an open conversation — it has its own composer at the foot, which the button never sits on (B3's `project-conversation`) */
@@ -231,7 +234,7 @@ const OVERLAY = '[role="dialog"], [aria-modal="true"], [data-om-menu], [data-om-
 const CONTROL = 'button, a[href], input, textarea, select, [role="button"], [role="link"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [contenteditable="true"]'
 /** Below this movement a resting finger's jitter is not a scroll. */
 const SCROLL_DEADZONE = 6
-function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
+function useStepAside(wrap: RefObject<HTMLDivElement | null>, edge = true) {
   useEffect(() => {
     const el = wrap.current
     if (!el) return
@@ -283,12 +286,20 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
       return false
     }
     const near = () => { if (!pointer) return false; const b = rest(); return pointer.x > b.left - NEAR && pointer.y > b.top - NEAR }
+    /* (REG-4865) at a desk the pointer "comes near" the button where the button itself is — the strip it slid into, 8 round — so a pointer on
+       the ⋮, the count or the Save under its resting place never pulls it back over them; once whole it stays whole while the pointer is
+       on it (the strip starts inside the whole button: no flicker) */
+    const nearEdge = () => { if (!pointer) return false; const b = rest(); return pointer.x >= b.left + EDGE_SLIDE - 8 && pointer.y >= b.top - 8 && pointer.y <= b.top + b.h + 8 }
     const apply = () => {
       frame = 0
       if (el.hasAttribute('data-dragging')) return   // (P-01) a finger is carrying it — what was under its old place no longer counts
       /* (the restore 2026-10-31 — R-16) at a desk the button is in sight at rest, always, as before the calm UI build's fade (5-50 · 1-43): it
          never steps aside there; under a finger any control under it (P-02) — a phone tucks it, a touch tablet lets the tap through */
-      if (desk.matches || document.body.hasAttribute('data-om-no-fab-aside')) { el.removeAttribute('data-aside'); return }
+      if (document.body.hasAttribute('data-om-no-fab-aside')) { el.removeAttribute('data-aside'); return }
+      /* (REG-4865, his call 2 on c02-r16) …and at a desk, while words or a control sit under its corner, it slides 28 px out into the page's right
+         margin (`edge`) — never out of sight (R-16 holds), so the row's ⋮, the count or the Save under it reads and takes a press; it slides
+         back whole when the pointer comes onto it, when it holds keyboard focus (the stylesheet) and wherever nothing sits under it */
+      if (desk.matches) { if (!edge || nearEdge() || !covers()) el.removeAttribute('data-aside'); else el.setAttribute('data-aside', 'edge'); return }
       if (near() || dropped || !covers() || (phone.matches && reaching)) el.removeAttribute('data-aside')
       else el.setAttribute('data-aside', phone.matches ? 'tuck' : 'pass')
     }
@@ -301,14 +312,14 @@ function useStepAside(wrap: RefObject<HTMLDivElement | null>) {
       later()
     }
     const placed = () => { dropped = true; lastY = window.scrollY; later() }
-    const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const was = near(); pointer = { x: e.clientX, y: e.clientY }; if (near() !== was) later() }
+    const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const was = near(), wasEdge = nearEdge(); pointer = { x: e.clientX, y: e.clientY }; if (near() !== was || nearEdge() !== wasEdge) later() }
     const tick = window.setInterval(later, 1000)
     window.addEventListener('scroll', onScroll, { passive: true }); window.addEventListener('resize', later)
     window.addEventListener('pointermove', onMove, { passive: true })
     el.addEventListener('fab:placed', placed)   // (P-01) dropped somewhere new: it stays where the member put it until the page scrolls
     later()
     return () => { window.clearInterval(tick); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', later); window.removeEventListener('pointermove', onMove); el.removeEventListener('fab:placed', placed); if (frame) cancelAnimationFrame(frame); el.removeAttribute('data-aside') }
-  }, [wrap])
+  }, [wrap, edge])
 }
 
 /** (Leads on the move — the landing's FAB rule, 2026-10-23) A touch tablet: 768–1024 with a finger (REG-307's query, above the phone's own). */

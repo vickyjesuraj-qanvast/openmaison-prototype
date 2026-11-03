@@ -392,6 +392,13 @@
 .linkHead { fill: var(--om-color-on-surface-disabled); }
 .linkHead[data-broken] { fill: var(--om-color-tertiary-red-default); }
 .linkHead[data-lit] { fill: var(--om-color-primary-default); }
+/* (the pending calls build 2026-11-03, card p1-d7) the critical path, while its chip is on: the milestones that set the handover keep a purple
+   outline (over Late's red, the colour's edge and Done's green) and their links turn purple; the others fade and say how long they can slip */
+.linkPath[data-critical] { stroke: var(--om-color-primary-default); stroke-width: 2; }
+.linkHead[data-critical] { fill: var(--om-color-primary-default); }
+.bar[data-critical], .bar[data-critical][data-color], .bar[data-critical][data-late], .bar[data-critical][data-s] { border: var(--om-border-2) solid var(--om-color-primary-default); }
+.bar[data-faded] { opacity: 0.4; }
+.spare { position: absolute; top: 24px; z-index: 2; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; pointer-events: none; }
 /* full screen (13): the schedule takes the window — its own bar, the list to the edges; menus, the panel and dialogs stay above it (z 95) */
 .full { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: var(--om-spacing-4) var(--om-spacing-6); background: var(--om-color-surface-bg); overflow: auto; }
 .fullBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); }

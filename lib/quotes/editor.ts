@@ -191,7 +191,7 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
       const m = await moneySummaryOf(p)
       const approved = isApprovedVariation(quote.status)
       const contractNumber = p.quoteId ? (await db.select({ n: quotes.number }).from(quotes).where(eq(quotes.id, p.quoteId)).limit(1))[0]?.n ?? null : null   // (fix-D, D-08) what the print says it changes
-      variation = { projectId: p.id, projectName: p.name, projectNumber: p.number, contractMinor: m.contractMinor - (approved ? quote.amountMinor : 0), approved, marks: marksVariationApproved(viewer.role), locked: completedBlock(p.stage, 'money'), contractNumber, reason: quote.changeReason ?? null,
+      variation = { projectId: p.id, projectName: p.name, projectNumber: p.number, contractMinor: m.contractMinor - (approved ? quote.amountMinor : 0), approved, marks: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money'), contractNumber, reason: quote.changeReason ?? null,
         paper: await (await import('@/lib/projects/invoices-paper-queries')).variationPaperFor(brandSetting.details.entities, quote.issuingEntity ?? null) }
     }
   }

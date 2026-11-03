@@ -11,6 +11,7 @@
  *   · `ACCESS_SECTIONS` (lib/portal/needs.ts) — the Client access panel's "What {client} can see" rows.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /* ── The portal's set-up (settings key `portal`) ─────────────────────────────────────────────────────────────────────────── */
 export const PORTAL_KEY = 'portal'
@@ -120,7 +121,7 @@ export const givenName = (name: string, client?: string | null): string => {
 /* ── Who may do what (checked on the server; Settings › Studio › Who may do what lists both) ─────────────────────────────────── */
 /** (Q-49) The portal's set-up: its address and Live / Paused. Everyone else reads Company › Client portal. */
 export const PORTAL_SETUP_RULE = 'Only Owners and Admins change the client portal'
-export const mayRunPortal = (role: string) => runsStudio(role)
+export const mayRunPortal = (who: Who) => allows(who, 'portal-setup', runsStudio(roleOf(who)))   // (p1-b1) through the resolver — pass the member, not their role
 /** Inviting a client, resending, withdrawing and seeing the portal as them: whoever works on the lead — its members, their Manager, Owners
     and Admins (the project's rule, lib/projects/policy.ts `worksOn`). */
 export const PORTAL_ACCESS_RULE = 'Only the client’s team, Owners and Admins invite a client or withdraw their access'

@@ -156,6 +156,8 @@ async function pick(page, combo, option) { await combo.click(); await page.getBy
 
   /* ── S6 · adding a member ── */
   await step('S6', async () => {
+    /* (the pending calls build 2026-11-03, a deliberate change) p1-a5: Add member is refused once every seat on the plan is used — the studio adds a seat first, as Change seats does, so this step can add */
+    sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
     await page.goto(`${BASE}/company/members`); await page.getByTestId('members').waitFor(); await ready(page)
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg = page.getByRole('dialog', { name: 'Add member' })

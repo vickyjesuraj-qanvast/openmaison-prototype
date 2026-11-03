@@ -1,0 +1,39 @@
+{
+  "id": "v1-recent-90",
+  "call": "",
+  "group": "Leads",
+  "title": "Old untouched leads out of the way (1.0's last-90-days view)",
+  "source": "1.0 0a8bed424 (16 Oct, port/urbanhome-ready-2026-10-15; its row 453) · 2.0 UAT row 458 (Urban Home) · REG-4160…4166",
+  "v1": "1.0's leads listing opens on the last 90 days. It hides only New leads that were created and last changed more than 90 days ago, with no open task and not assigned to the viewer; other stages are never hidden. A chip says \"Last 90 days · Show all (2,237)\", search always covers every lead, and the choice is remembered in the browser.",
+  "today": "2.0 deals with the same backlog by changing the records. Filters › Quick filters › \"Untouched for 90 days\" (still New, never contacted, added 90 or more days ago) shows them. Select all, then Put on hold or Mark as lost, with one Undo. The bell's untouched-lead reminder uses the same rule. Leads ported from 1.0 that were archived land in Lost.",
+  "proposal": "If built as 1.0 did: the listing would open with those leads hidden, and a chip beside the scope pill would read \"Last 90 days · Show all (31)\". Pressing it shows everything; search would still find a hidden lead.",
+  "recommendation": "Keep as is",
+  "why": "2.0 moves the backlog out of New on record, so the stage counts, the Dashboard's Pipeline, Reports and the bell stop counting it. 1.0's view only hides it from the listing, and New still says 2,000 everywhere else. Row 458 was decided this way: the backlog filter lives in Filters, not the pill.",
+  "alternatives": [
+    "Make it easier to find: when 50 or more New leads are untouched for 90 days, the listing shows one line, \"n New leads untouched for 90 days · Review\", which opens the quick filter (S).",
+    "Build 1.0's view as drawn (S–M)."
+  ],
+  "keeps": "Every lead visible by default; the quick filter; the bulk Put on hold / Mark as lost with Undo.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "1.0's words if built: \"Last 90 days · Show all (n)\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-recent-90-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Leads › Filters › Quick filters › Untouched for 90 days (three demo leads aged to June on my copy, 1440)"
+    },
+    {
+      "src": "img/v1-recent-90-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the three selected: Assign · Put on hold · Mark as lost · Export · Delete"
+    },
+    {
+      "src": "img/v1-recent-90-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built as 1.0 · the three hidden and a \"Last 90 days · Show all (31)\" chip (drawn on today's listing)"
+    }
+  ]
+}

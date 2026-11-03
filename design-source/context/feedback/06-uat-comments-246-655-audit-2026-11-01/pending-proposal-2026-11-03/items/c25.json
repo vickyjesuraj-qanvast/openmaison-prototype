@@ -1,0 +1,44 @@
+{
+  "id": "c25",
+  "call": "25",
+  "group": "Quotes",
+  "title": "Their manager approves each designer's quotes",
+  "source": "1.0 dyel/quote-approval-gate 5f1517cf9 · Dyel row 27 · 1.0 sweep gap A G-1",
+  "v1": "Dyel is the only studio with this switched on. A studio keeps a map of who approves whom, so each designer's quotes go to their manager. A person is matched by member first, then by name among active members. Someone with no manager, or whose manager is inactive, goes to the owners. The server refuses an approval from anyone but that approver, and the lead's Review button and the approval task follow them.",
+  "today": "Settings › Quotes & pricing › Quote approval › Who approves offers \"Owners and Admins\" (the default) or \"Another member on the lead\". Company › Members already records which Manager each Designer reports to, but approvals never go there. When Sarah sends her draft, the Send for approval dialog says \"Who approves it: Dane or Hui Min — An Owner or an Admin approves it\". The bar then reads \"Waiting for an Owner, an Admin or the backup approver\". James, a Manager, can't approve a quote today.",
+  "proposal": "Who approves gets a third card, \"Their manager\", with the help line: \"A Designer’s quotes wait for the Manager they report to on Company › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.\" Owners and Admins choose it. When Sarah presses Send, the dialog names James: \"James — Your manager — you report to James on Company › Members\", then \"An Owner or Admin can approve it too. Send to an Owner or Admin instead\", and the note field reads \"Note for James\". After sending, the bar reads \"Sarah sent this quote to James for approval … Waiting for James\". James gets the bell row, sees the quote in his Approvals and on his Dashboard, and has Request changes · Approve in the bar. A Manager's own quotes, and a Designer with no Manager, go to the Owners and Admins. Variation orders follow the same rule, as today's routes do. Settings › Roles & access › Who may do what gets the Managers' line.",
+  "recommendation": "Build",
+  "why": "Dyel asked for it, and 2.0 already records who each Designer reports to (members.manager_id, REG-601). It adds one route beside your answer d (REG-3840…). The dialog, the bar, the lists and the server already read the same rules (lib/quotes/approval-route.ts), so they stay in step. Owners and Admins still approve any quote, so nothing is lost.",
+  "alternatives": [
+    "1.0's own way: a separate who-approves-whom map in Settings, apart from Reports to. That is two records to keep in step.",
+    "One choice that tries the manager first, then another member on the lead. More powerful, but harder to explain."
+  ],
+  "keeps": "Owners, Admins and the backup approver still approve any quote. The two routes there today, the checks before sending, and the server's refusal of anyone else all stay.",
+  "size": "M",
+  "schema": "none (the quote rules' JSON and members.manager_id, which already exists)",
+  "reverses": "none",
+  "copy": "invented copy: \"Their manager\" · the card's help line · \"Your manager — you report to {manager} on Company › Members\" · \"Note for {manager}\" and \"Waiting for {manager}\" (patterns already in 2.0) · a Who may do what line for Managers",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c25-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › Quote approval › Who approves (1440)"
+    },
+    {
+      "src": "img/c25-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · a third card, \"Their manager\", drawn on today's screen (1440)"
+    },
+    {
+      "src": "img/c25-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Sarah's Send for approval says \"Dane or Hui Min\" (1440; Sarah's draft OM-10010 made on a scratch copy)"
+    },
+    {
+      "src": "img/c25-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same dialog names James, her manager, with the way to an Owner or Admin instead (1440)"
+    }
+  ]
+}

@@ -160,8 +160,10 @@ const COMMENT_WORDS = 'Probe QS2 — check the cabinet hinges on site'
       const lineName = one(`select name from quote_items where quote_id = '${Q7}' and kind = 'item' order by position limit 1`)
       const kebab = p.getByRole('button', { name: `More options for ${lineName}` }).first()
       await kebab.scrollIntoViewIfNeeded().catch(() => {}); await kebab.hover().catch(() => {}); await kebab.click({ force: true })
+      /* (the pending calls build 2026-11-03, a deliberate change — card c02-r178) the line's saves sit one level in, under Price book › */
+      await p.getByRole('menuitem', { name: /^Price book/ }).first().click().catch(() => {}); await p.waitForTimeout(250)
       const row = p.getByRole('menuitem', { name: /Save as a personal item/ })
-      ok(await row.isVisible().catch(() => false), '551 · a quote line\'s ⋮ offers "Save as a personal item"')
+      ok(await row.isVisible().catch(() => false), '551 · a quote line\'s ⋮ › Price book offers "Save as a personal item"')
       await p.waitForTimeout(450); await p.screenshot({ path: path.join(dir, '551-line-menu-1440.png') })
       await row.click().catch(() => {})
       await p.waitForTimeout(1500)

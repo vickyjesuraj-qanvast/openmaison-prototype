@@ -1,0 +1,31 @@
+{
+  "id": "v1-template-ask",
+  "call": "",
+  "group": "Quotes",
+  "title": "Ask before a template change reaches the lead's other quotes",
+  "source": "1.0 port/spaces-studio 1daa6c17e (Spaces UAT round 2, row 2)",
+  "v1": "In 1.0 all of a lead's quotes share one layout, so applying a template on one quote rewrote the others. 1.0 now asks first when two or more quotes share it: \"Apply ‘X’ to this lead? This lead’s quotes share one layout. Applying it will change the layout of all n quotes …\". The question adds a line for quotes out for signature and one for signed quotes, and the button reads \"Apply to all n quotes\".",
+  "today": "Each 2.0 quote prints through its own template, at its own version. On the quote's template card, Change opens \"Choose a template — The quote keeps its lines; the template decides how they print and what the client sees.\" Use this template changes this quote only (\"Template changed\"). Then it asks \"Apply 4-Room BTO’s defaults to this quote? … Keep mine · Apply defaults\". The lead's other quotes keep their templates, and a sent or signed quote keeps the version it was sent with.",
+  "proposal": "No change: a lead's quotes never share one layout in 2.0, so there is nothing to warn about.",
+  "recommendation": "Keep as is",
+  "why": "1.0's question fixes a problem 2.0 doesn't have. Adding it would ask about something that can't happen here.",
+  "alternatives": [],
+  "keeps": "Change template, the Keep mine · Apply defaults question and version pinning all stay.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-template-ask-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the quote's Change opens Choose a template, which is about this quote only (1440)"
+    },
+    {
+      "src": "img/v1-template-ask-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · after Use this template, the only question is about this quote's defaults (1440)"
+    }
+  ]
+}

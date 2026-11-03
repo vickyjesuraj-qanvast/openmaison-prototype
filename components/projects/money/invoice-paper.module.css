@@ -80,3 +80,54 @@
   .chipFit.chipFit { flex-shrink: 1; min-width: 0; max-width: 100%; }
   .chipFit > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* (the pending calls build 2026-11-03, card c28 — 1.0's TaxInvoiceLayout) **Like an accounting package**: the title and the logo on one line,
+   Bill to and the company block (right-aligned, in capitals when the paper says so), the strip of Amount due · Due date · Issue date · Invoice
+   number, an accent rule over a plain table, the QR left of the totals, the bank as one line, a band at the foot. On the house tokens; the
+   accent is the paper's (`--paper-accent`), else the ink. */
+.acct { --acct-pad-x: 64px; --acct-pad-b: 64px; overflow: hidden; font: var(--om-type-body-m); }
+.acctTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--om-spacing-6); }
+.acctTitle { margin: 0; font: var(--om-type-heading-h2); }
+.acctLogo { height: 56px; width: auto; max-width: 220px; object-fit: contain; }
+.acctParties { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--om-spacing-6); }
+.acctBill, .acctIssuer { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.acctBill { max-width: 52%; }
+.acctIssuer { align-items: flex-end; text-align: right; max-width: 46%; }
+.acctIssuer[data-caps] { text-transform: uppercase; }
+.acctIssuer[data-caps] .acctAsIs { text-transform: none; }   /* an email is never capitalised */
+.acctLabel { font: var(--om-type-subtitle-s); }
+.acctGap { height: var(--om-spacing-2); }
+.acctStrip { display: flex; flex-wrap: wrap; gap: var(--om-spacing-4) var(--om-spacing-8); margin: 0; }
+.acctStrip > div { display: flex; flex-direction: column; gap: 2px; }
+.acctStrip dt { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
+.acctStrip dd { margin: 0; font: var(--om-type-heading-h5); font-variant-numeric: tabular-nums; }
+.acctStrip .acctDue { font: var(--om-type-heading-h3); }
+.acctLines { width: 100%; border-collapse: collapse; border-top: var(--om-border-2) solid var(--om-color-on-surface-default); }
+.paper[data-accent] .acctLines { border-top-color: var(--paper-accent); }
+.acctLines th { text-align: left; font: var(--om-type-body-m); padding: var(--om-spacing-3) var(--om-spacing-3); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.acctLines td { padding: var(--om-spacing-3) var(--om-spacing-3); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); vertical-align: top; }
+.acctLines .acctNum { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.acctLines .acctHead { font: var(--om-type-subheading-m); }
+.acctBottom { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--om-spacing-6); }
+.acctQr { flex: none; width: 150px; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.acctQrImg { width: 120px; height: 120px; object-fit: contain; }
+.acctQrWords { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
+.acctTotals { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--om-spacing-2) 0; margin: 0; width: 52%; min-width: 260px; }
+.acctTotals dt, .acctTotals dd { margin: 0; }
+.acctTotals dd { padding-left: var(--om-spacing-6); text-align: right; font-variant-numeric: tabular-nums; }   /* the gap inside the figure's cell, so a rule runs across */
+.acctTotals .acctRule { padding-top: var(--om-spacing-3); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+.acctTotals .acctPaid { font-style: italic; }
+.acctTotals .acctDueRow { display: flex; align-items: flex-end; padding-top: var(--om-spacing-3); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }   /* both cells stretch, so their rule is one line */
+.acctTotals dd.acctDueRow { justify-content: flex-end; }
+.acctTotals .acctDue { font: var(--om-type-heading-h3); }
+.acctBank { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.acctBand { flex: none; height: 12px; margin: auto calc(-1 * var(--acct-pad-x)) calc(-1 * var(--acct-pad-b)); background: var(--paper-accent, var(--om-color-on-surface-default)); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+@media screen and (max-width: 767px) {
+  .acct { --acct-pad-x: var(--om-spacing-4); --acct-pad-b: var(--om-spacing-6); }
+  .acctParties, .acctBottom { flex-direction: column; }
+  .acctBill, .acctIssuer { max-width: 100%; }
+  .acctIssuer { align-items: flex-start; text-align: left; }
+  .acctTotals { width: 100%; min-width: 0; }
+  .acctLines th, .acctLines td { padding: var(--om-spacing-2) var(--om-spacing-1); }
+}
+@media print { .acct { --acct-pad-x: 0px; --acct-pad-b: 0px; } }

@@ -1,0 +1,44 @@
+{
+  "id": "c28",
+  "call": "28",
+  "group": "Money",
+  "title": "A tax invoice laid out like the studio's accounting package",
+  "source": "1.0 4dac80b9c (TaxInvoiceLayout) · Urban Home row 457 · the 1.0 sweep G-4",
+  "v1": "Urban Home's invoice template can switch to a layout copied from their Xero invoice. The title sits top left and the logo top right. Bill to is on the left and the company block on the right (in capitals if chosen), then a strip of Amount due · Due date · Issue date · Invoice number and an accent rule. Below come a plain Description · Quantity · Price · Amount table, Subtotal, the GST line in their words (\"Total Local supply of goods and services 9%\"), Total, \"Less amount paid\" and Amount due, the entity's PayNow QR, and an accent bar at the foot. A draft prints \"Draft Tax Invoice\". The default layout is unchanged.",
+  "today": "2.0 prints one invoice paper. The letterhead runs across the top: logo left, company right with UEN and GST Reg. \"Tax invoice\" prints in the accent, with number, issued and due on the right. Below are Bill to and Project, Description · Amount, then Subtotal · GST (9%) · Total due · Paid · Balance due, and How to pay with the bank, PayNow and its QR. Settings › Finance › Invoice paper sets the accent, notes, terms and three switches, and an entity can have its own.",
+  "proposal": "Settings › Finance › Invoice paper gains \"Layout: Standard · Like an accounting package\". It is for Owners and Admins, per entity like the rest, and Standard stays the default. The second layout prints 1.0's arrangement with 2.0's figures. A new field, \"GST line reads\", takes the studio's own words ({rate} is the studio's rate; left blank it prints \"GST 9%\"). An optional switch prints the company block in capitals. A draft prints \"Draft tax invoice\". The bank details switch prints the bank as one line under the totals, and the PayNow QR sits left of the totals. The live preview beside the card follows the choice. The layout reaches the invoice page, /invoice/<token>, the portal's invoice and the PDF.",
+  "recommendation": "Build",
+  "why": "1.0 built it, and it is a studio's choice that changes nothing for a studio that never picks it. It is the studio's own document, so following its accountant's layout breaks no house rule.",
+  "alternatives": [
+    "Keep one layout and show Urban Home today's paper first: it already reads \"Tax invoice\" with UEN, GST Reg, Paid and Balance due.",
+    "Call the choice \"Tax invoice\" as 1.0 does (today's Standard paper already says Tax invoice, so the name wouldn't tell the two apart)."
+  ],
+  "keeps": "The Standard paper as it is, every figure, the bank details and PayNow QR, each entity's own paper settings.",
+  "size": "M",
+  "schema": "none (the paper settings' JSON gains layout · gstLine · capitals)",
+  "reverses": "none",
+  "copy": "invented copy: \"Layout\" · \"Standard\" · \"Like an accounting package\" · its helper line · \"GST line reads\" · \"Draft tax invoice\"; 1.0's: \"Amount due\" · \"Issue date\" · \"Invoice number\" · \"Less amount paid\" · \"Scan to pay via PayNow\"",
+  "changed": "Was \"hold: ask the studio\". Under the new instruction it's a Build as a studio choice. Standard stays the default, so no studio's paper changes until it picks the new layout.",
+  "images": [
+    {
+      "src": "img/c28-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan's INV-2026-002 on 2.0's one invoice paper (1440)"
+    },
+    {
+      "src": "img/c28-proposed-794.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn · the same invoice in the accounting-package layout, an A4 page after 1.0's TaxInvoiceLayout (Urban Home's GST words and capitals as the example)"
+    },
+    {
+      "src": "img/c28-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Finance › Invoice paper (1440)"
+    },
+    {
+      "src": "img/c28-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Layout and \"GST line reads\" at the card's top; the preview follows (drawn on today's card, 1440)"
+    }
+  ]
+}

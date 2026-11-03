@@ -54,6 +54,8 @@
 .chipRail.chipRail { flex-wrap: nowrap; overflow: hidden; }   /* a chip rail's one row (components/om/chip-rail), cut at the screen's edge as the rail's is */
 /* (pending modules S17) A MetaChip's box (meta-chip.module.css .chip) in the bone colour: its letters hidden, its width the words'. */
 .chipBox { display: inline-flex; align-items: center; height: 20px; padding: var(--om-spacing-1) var(--om-spacing-2); box-sizing: border-box; border-radius: var(--om-radius-1); background: var(--om-color-surface-variant); color: transparent; font: var(--om-type-caption-xs); text-transform: uppercase; white-space: nowrap; flex-shrink: 0; user-select: none; }
+.chipBox.chipBoxIcon { padding-left: var(--om-spacing-1); gap: var(--om-spacing-1); }   /* (REG-4867) MetaChip[data-icon]: p-left 4, the 12 icon, gap 4 */
+.chipIcon { flex: none; width: 12px; height: 12px; }
 /* (pending modules S17) A line a phone draws and a desk doesn't (a name that wraps to a second line in a phone's narrow column). */
 .phoneOnly { display: none; }
 @media (max-width: 767px) { .phoneOnly.phoneOnly { display: flex; } }

@@ -1,0 +1,33 @@
+{
+  "id": "c24-1",
+  "call": "24 #1",
+  "group": "Data",
+  "title": "1.0's revision rows become one quote with its earlier versions kept",
+  "source": "FROM-1.0-TO-2.0.md §9 #1 · 1.0 deployment/qanvast migration 427 (quote revisions, docs/features/quote-revisions/spec.md) · REG-565",
+  "v1": "On deployment/qanvast a revision is a full copy: QT-014, then QT-014-R1, then QT-014-R2, each its own quote row on the same lead, linked by revision_of. The older rows are superseded and locked, and each line is marked New, Edited or Omitted against the version before. A signed quote is never revised; the change goes through a variation order instead.",
+  "today": "2.0 keeps one quote and its earlier versions. Revise keeps the version as sent and starts the next one under the same number; Quote numbers › Revisions can add R1, R2. Version History lists Version 3 · current, then Version 2 and Version 1 as kept versions. Each shows its date, who kept it, the client's request, who approved it and what changed. Open shows a kept version read-only, and Bring back restores it. There is no port rule yet for 1.0's chains.",
+  "proposal": "The port rule, drawn below. Each chain, from oldest to newest by revision_of, becomes one 2.0 quote:\n- The newest row gives the quote its lines, payments, status, links and number (QT-014-R2, version 3).\n- Each older row becomes a kept version in quote_versions, with its lines, payments and totals, dated the day the next revision was made.\n- 1.0's New / Edited / Omitted marks are dropped, because 2.0 works out what changed itself.\n- Anything that pointed at an older row (a task, a comment, an X-Ray reading) points at the one quote.\n- An older row's client link opens the studio's \"This link is no longer active\" notice.\nThe studio's Quote numbers › Revisions is set to \"Add -R1, -R2 …\", so new revisions keep 1.0's look. After the port, Version History on QT-014-R2 reads exactly as it does for a quote revised in 2.0.",
+  "recommendation": "Developers'",
+  "why": "It keeps 2.0's model of one quote per job: one number, one Version History, one set of links. Nothing 1.0 held is lost, because every older revision's lines and totals survive as a read-only version. Nothing on 2.0's screens changes; this is a rule for the data port.",
+  "alternatives": [
+    "Port each 1.0 revision as its own 2.0 quote, archived and linked only by its number. Every lead would then show two or three quotes for one job, which breaks 2.0's one-quote model."
+  ],
+  "keeps": "Every revision's lines, totals and dates, plus the newest revision's number and live links, are kept.",
+  "size": "M",
+  "schema": "none (quote_versions as it stands)",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c24-1-proposed-1200.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn: three 1.0 revision rows become one 2.0 quote with two kept versions"
+    },
+    {
+      "src": "img/c24-1-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Version History on a quote revised twice, which is what a ported chain would show (1440; revised on a scratch copy)"
+    }
+  ]
+}

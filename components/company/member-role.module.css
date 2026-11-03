@@ -1,0 +1,16 @@
+/* (the pending calls build 2026-11-03, card p1-b1) A member's exceptions: the role's actions an Owner may change, by area — each area folds as
+   Settings › Roles & access's do (Studio open, and an area holding an exception), each action a box with its words beside it. */
+.list { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.area { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.fold {
+  display: inline-flex; align-items: center; gap: var(--om-spacing-2); align-self: flex-start; min-height: 36px; padding: 0 var(--om-spacing-1);
+  border: 0; border-radius: var(--om-radius-1); background: none; cursor: pointer;
+  font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary);
+}
+.fold:hover { background: color-mix(in srgb, var(--om-color-on-surface-default) 6%, transparent); }
+.fold:focus-visible { outline: 2px solid var(--om-color-primary-default); outline-offset: 2px; }
+.count { text-transform: none; font: var(--om-type-body-s); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-3); min-height: 44px; padding-inline-start: var(--om-spacing-1); }
+.words { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.differs { font: var(--om-type-body-s); color: var(--om-color-primary-default); }
+@media (hover: none) { .fold { min-height: 44px; } }

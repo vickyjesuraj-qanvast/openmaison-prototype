@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghost-kit'
 import { Bone } from '@/components/shell/skeleton'
-import { PROJECTS_SHOWN, PROJECTS_SHOWN_PHONE, SITE_SHOWN, TEAM_SHOWN, encodeDayActs, type DayAct } from '@/lib/dashboard/cards'
+import { PROJECTS_SHOWN, PROJECTS_SHOWN_PHONE, SITE_SHOWN, TEAM_KEY, TEAM_SHOWN, encodeDayActs, type DayAct } from '@/lib/dashboard/cards'
 import styles from './cards.module.css'
 
 /*
@@ -139,11 +139,21 @@ export function ProjectsGhost({ rows }: { rows: number }) {
   )
 }
 
+/** (REG-4863) Team workload's key as a ghost: its two marks at rest and its two words as bars, in the card's own boxes. */
+function TeamKeyGhost() {
+  return (
+    <span className={`${styles.headFact} ${styles.teamKey}`}>
+      <span className={styles.keyItem}><i className={styles.keyMark} /><Words>{TEAM_KEY.filled}</Words></span>
+      <span className={styles.keyItem}><i className={styles.keyMark} /><Words>{TEAM_KEY.room}</Words></span>
+    </span>
+  )
+}
+
 /** Team load: `rows` members (five, then Show n more) and, when the studio keeps contractors, the foot. */
 export function TeamGhost({ rows, crew }: { rows: number; crew: boolean }) {
   const shown = Math.min(rows, TEAM_SHOWN)
   return (
-    <CardGhost card="team" title="Team workload" legend={rows ? <Words className={styles.headFact}>projects / capacity</Words> : null}>
+    <CardGhost card="team" title="Team workload" legend={rows ? <TeamKeyGhost /> : null}>
       <div className={styles.teamList}>
         {Array.from({ length: shown }, (_, i) => (
           <span key={i} className={styles.teamRow}>

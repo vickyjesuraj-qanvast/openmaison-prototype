@@ -22,6 +22,7 @@ import { AssignPopover } from '@/components/leads/assign-popover'
 import { DeleteLeadDialog } from '@/components/leads/delete-dialog'
 import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
 import { useSheetLayout } from '@/components/om/sheet'
+import { PHONE_SIDEWAYS, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'   // (the pending calls build 2026-11-03 — card c14)
 import { LeadFormModal, type LeadFormField, type LeadFormOpen } from '@/components/leads/lead-form'
 import { LostDialog, OnHoldDialog } from '@/components/leads/move-stage/dialogs'
 import { AskClientDialog, askedLine } from '@/components/leads/questionnaire/ask-client-dialog'
@@ -75,9 +76,9 @@ import { carriesLeadTab, projectTabHref } from '@/lib/projects/tabs'   // (one-h
 import { useRememberLeadShape } from '@/components/leads/detail/tab-ghost-for'
 import { useLeadMaison, type LeadMaisonDoors } from '@/components/leads/detail/use-lead-maison'   // (parity P-33)
 import { ProjectLayoutsDialog } from '@/components/planner/project-layouts-dialog'   // (one-home N-04)
-import { remakeRefusal } from '@/lib/projects/handover-model'   // (fix-E, E-05)
+import { deletesProject, remakeRefusal } from '@/lib/projects/handover-model'   // (fix-E, E-05) · (p1-b1) deletesProject
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { isMarketing, opensPath } from '@/lib/settings/roles'   // (S44O — call C6) Marketing's lead page: the lead's own work, never its quote
+import { deletesLeads, isMarketing, opensPath, readsLeadReports } from '@/lib/settings/roles'   // (p1-b1) the keyed rules · (S44O — call C6) Marketing's lead page: the lead's own work, never its quote
 import { liveReasonNames } from '@/lib/settings/types'
 import { openLeadDesign } from '@/app/visualizer/actions'
 import { openLeadProject } from '@/app/projects/actions'
@@ -200,6 +201,13 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   /* (audit 2026-09-26, D7) ≤767 the Create quick links are gone (quick-links.module.css), so the kebab's sheet carries the lead's way
      into its AI Visualizer design — as Quote X-Ray reached the phone through the quote rows' menu (REG-639, E-81). */
   const phoneSheet = useSheetLayout()
+  /* (the pending calls build 2026-11-03 — card c14, REG-4895; reverses REG-4275's "the lead page keeps its strip") …and under a finger up to 1024 (a
+     phone held sideways included) the strip is not drawn either — nine 28-wide glyphs whose names only showed in tooltips a finger never sees. The
+     ⋮ opens with the same Create group, the strip's own handlers, as a project's does (REG-4275). A mouse at a tablet's width keeps the strip;
+     the page keeps its tab strip (REG-2734). quick-links.module.css keeps it off the first paint. */
+  const touchTablet = useMediaQuery(TOUCH_TABLET)
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const createInMenu = phoneSheet || touchTablet || sideways
   const [assign, setAssign] = useState<Anchored>(null)
   const [tasksFor, setTasksFor] = useState<({ el: HTMLElement } & TasksPos) | null>(null)
   const [leadForm, setLeadForm] = useState<LeadFormOpen | null>(null)
@@ -320,7 +328,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
   /* (Projects round 7, Q-26) a Won lead whose project was deleted stays Won: its primary makes the project again */
   const remake = primaryKind === 'won' && !detail.project && !!detail.deletedProject
   /* (fix-E, E-05) only an Owner or an Admin removes the old one to make it again: anyone else reads why on the locked button, no confirm */
-  const remakeLocked = remake && !canDelete ? remakeRefusal(detail.deletedProject!.number) : null
+  const remakeLocked = remake && !deletesProject(detail.viewer) ? remakeRefusal(detail.deletedProject!.number) : null   // (p1-b1) the server's rule (deletesProject), through the resolver
   const [remakeOpen, setRemakeOpen] = useState(false)
   /* (the calm UI build 2026-10-27 — audit 2-05, W-558 · W-504) The filled button never offers a move the page will refuse: a lead with no member
      reads "Assign a member" — the Assign popover opens under it and, once someone is saved, the move it would have made follows (the phone's
@@ -679,7 +687,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                 {/* (simplify S-14 · Q-04, the owner's "build everything" 2026-10-09) ≤767, where the Create strip is hidden, the sheet opens with its
                     Create group — the strip's own eight, its own handlers (the AI Visualizer row it used to carry, audit 2026-09-26 D7, is one of them) —
                     then the lead's rows as before */}
-                {phoneSheet ? <QuickLinkItems busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
+                {createInMenu ? <QuickLinkItems busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
                                               onTask={onQuickTask} onQuote={onNewQuote} onCallLog={onNewContactLog} onNote={onNewNote} onOther={onQuickOther} /> : null}
                 <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit</DropdownItem>
                 {desk ? null : <DropdownItem onSelect={() => { setKebabOpen(false); setInviteOpen(true) }}>Client portal</DropdownItem>}   {/* (S44O — C6) a client's access is whoever works on the lead (`worksOn`) — never Marketing */}
@@ -687,7 +695,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                   <DropdownItem onSelect={() => { setKebabOpen(false); openReturn() }}>{appealable ? 'Appeal the return' : 'Return to Qanvast'}</DropdownItem>
                 ) : null}
                 <DropdownItem onSelect={() => { setKebabOpen(false); void copyLink() }}>Copy link</DropdownItem>
-                {canDelete ? (
+                {deletesLeads(detail.viewer) ? (   /* (the pending calls build 2026-11-03, p1-b1) the studio's tick, or the member's exception */
                   /* (REG-728) the house danger row, where a red span in a plain row stood. (fix-E, A-09 · E-10 · Q-27) A lead with a live project
                      is refused in the row before the press — never after a reason was typed into the dialog. */
                   <DropdownItem tone="danger" disabled={!!detail.project} title={detail.project ? projectHoldsDelete(detail.project.number) : undefined}
@@ -761,7 +769,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     <LeadStagesCard
                       lastContact={lead.lastContact} onOpenContact={() => router.push(href('notes'))}
                       nextFollowUp={nextFollowUp} onOpenFollowUp={() => { if (nextFollowUp) openTaskPanel(nextFollowUp.id) }} onSetFollowUp={() => setFollowUpOpen(true)}
-                      responseTime={responseLine(responseTime)} onOpenInsights={canDelete ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
+                      responseTime={responseLine(responseTime)} onOpenInsights={readsLeadReports(detail.viewer) ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
                       timeline={timeline} parked={parked} daysInPipeline={daysInPipeline}
                       blocked={(stage) => blockedReason(lead, stage as Stage, stageMovement, role)}
                       onOpenStage={openStageStep}
@@ -793,7 +801,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             )}
           </div>
 
-          <QuickLinks busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined}   /* (S44O — C6) Marketing's: Task · Note · Contact Log */
+          {touchTablet || sideways ? null : <QuickLinks busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined}   /* (S44O — C6) Marketing's: Task · Note · Contact Log — (card c14) none under a finger up to 1024 */
             /* Same shape as Quote / Note / Question above: in place on its own tab, otherwise land on the Tasks tab
                with the add row already open. It used to open the MY TASKS popover, whose anchor only exists on the
                Overview — so from Quotes, Files, Notes … the link did nothing at all (user 2026-08-30). */
@@ -802,7 +810,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             onCallLog={onNewContactLog}
             onNote={onNewNote}
             onOther={onQuickOther}
-          />
+          />}
         </div>
       </div>
 

@@ -22,6 +22,8 @@ const TOKEN = sql(`select json_extract(value,'$.webhooks[0].token') from setting
 
   await step('members', async () => {
     const { ctx, page } = await desk()
+    /* (the pending calls build 2026-11-03, a deliberate change) p1-a5: Add member is refused once every seat on the plan is used — the studio adds a seat first, as Change seats does, so this step can add */
+    sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
     sql(`insert or replace into settings (key, value, updated_at) values ('quote_rules', '{\"roundStep\":0,\"paymentLock\":false,\"backupApproverId\":\"james\",\"preparedBy\":\"member\"}', strftime('%s','now'))`)
     await page.goto(`${BASE}/company/members`); await ready(page)
     // #1 Add member shows at once

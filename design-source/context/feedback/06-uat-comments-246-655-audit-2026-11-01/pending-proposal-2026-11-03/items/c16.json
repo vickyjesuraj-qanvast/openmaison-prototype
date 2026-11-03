@@ -1,0 +1,33 @@
+{
+  "id": "c16",
+  "call": "16",
+  "group": "Shell",
+  "title": "On an Android phone the page fits above the keyboard",
+  "source": "Projects on the move, P-15 (PK3 R-1 held: `interactiveWidget` in app/layout.tsx's viewport); your call 16",
+  "v1": "",
+  "today": "When a member types on a phone, the keyboard covers the bottom of the page. The page keeps its full height and the browser slides it up so the box being typed in sits on the keyboard. In a project's Messages that means the project's name, Stage and tabs go off the top, and the Send button and the line under the box sit under the keys until the keyboard closes.",
+  "proposal": "Set the page to resize with the keyboard (interactive-widget=resizes-content). On Android phones (Chrome, Samsung Internet, Firefox) the whole app then lays itself out in the space above the keys. The name, Stage and tabs stay at the top, the conversation shrinks, and the box sits on the keyboard with Send beside it. iPhone's Safari doesn't read this setting today, so nothing changes on an iPhone. It is turned on only after a check of every sheet and form on a phone.",
+  "recommendation": "Build",
+  "why": "The keyboard pushing the page is what a messaging app does, and Send stays in reach. It is one line, but it touches every fixed foot on a phone, hence the check first.",
+  "alternatives": [
+    "Keep the keyboard covering the page and lift only the Messages composer above it (the Maison AI dock already does this with the screen's visible area)."
+  ],
+  "keeps": "Every screen at rest (no keyboard) exactly as today; iPhones as today; the Maison AI dock's own lift (its sum reads 0 once the page resizes, so it can't lift twice).",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "Kept as Build, with what the check must cover. (1) Fixed feet would ride on the keys: the phone's dock (Dashboard · Leads · Tools · Projects · More), a project's site bar (Photos · Done · Note · Message), the Maison AI button and sticky foots such as the Quote screen's and the Contract screen's. Each should step away while a field has focus. (2) The Messages pane's 320 px floor: with about 524 px left above the keys, Send sits right at the keyboard's edge, so the floor may need to give. (3) Bottom sheets' pinned foots will sit above the keys, which is wanted, but tall sheets get short.",
+  "images": [
+    {
+      "src": "img/c16-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan D'Souza's project › Client › Messages on a phone, no keyboard (390, touch)"
+    },
+    {
+      "src": "img/c16-proposed-drawn.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn: the same conversation with the keyboard open. Left, today: the keyboard covers and Send is under the keys. Right, with the setting: the page fits above the keys (real screens at 844 px and at the 524 px left above a 320 px keyboard, keyboard drawn)"
+    }
+  ]
+}

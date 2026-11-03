@@ -1,0 +1,33 @@
+{
+  "id": "p1-x-telemetry",
+  "call": "",
+  "group": "Data",
+  "title": "Studio health stays counted from the studio’s own records",
+  "source": "Round-6 plan scope B row 7 · plan wave 5 (“Studio health shows records plus PLG telemetry (P-1)”) · REG-2088 (your Q-16 “No”)",
+  "v1": "PLG records page views and events (usage_events, a nightly rollup, last active) and reads some of its Studio Health figures from them.",
+  "today": "Company › Reports › Studio health shows fifteen tiles counted from what people did — sign-ins, leads moved, quotes sent, AI uses — and says at its foot “OpenMaison doesn’t track the pages people open.”",
+  "proposal": "Keep it as it is. PLG keeps its product analytics for itself, out of sight, and the studio’s tiles stay counted from records — no “pages opened” or “time in the app”. If Yash’s wave 5 adds telemetry tiles, the foot line becomes untrue and your Q-16 is reversed, so it needs your yes first.",
+  "recommendation": "Keep as is",
+  "why": "He said no to telemetry on this page (Q-16, REG-2088). The records already answer who works and how much; page views add a figure a studio can’t act on.",
+  "alternatives": [
+    "Add one “Time in the app” tile from PLG’s telemetry and rewrite the foot line (reverses Q-16)."
+  ],
+  "keeps": "PLG’s platform analytics keep running for OpenMaison; nothing a studio sees changes.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "The ledger filed B·7 as Developers’ (PLG’s analytics); for the screen itself the call is Keep as is.",
+  "images": [
+    {
+      "src": "img/p1-x-telemetry-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Reports › Studio health, Members (1440)"
+    },
+    {
+      "src": "img/p1-x-telemetry-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the same page’s foot line (1440)"
+    }
+  ]
+}

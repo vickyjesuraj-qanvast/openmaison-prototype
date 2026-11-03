@@ -11,9 +11,11 @@ import { Icon } from '@/components/om/icon'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import type { QuoteItem } from '@/lib/db/schema'
-import { HIGHLIGHTS, HIGHLIGHT_LABEL, isHighlight, isPrintAs, ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, PRINT_AS, PRINT_AS_HELP, PRINT_AS_LABEL, printAsWord, VISIBILITIES, VISIBILITY_LABEL, type Highlight, type ItemKind, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
+import { highlightLabel, highlightOptions, isHighlight, isPrintAs, ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, PRINT_AS, PRINT_AS_HELP, PRINT_AS_LABEL, printAsWord, VISIBILITIES, VISIBILITY_LABEL, type Highlight, type ItemKind, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
+import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
 import { ancestorIds, GROUP_DEPTH_RULE, groupLevel, lineOf } from '@/lib/quotes/math'
 import { useVariation } from './variation-context'   // (S44T — call C1) a variation order has no work priced after the contract
+import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line keeps three rows
 import styles from './items-section.module.css'
 
 type Anchor = RefObject<HTMLElement | null>
@@ -169,7 +171,8 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
   const variation = !!useVariation()
   const sectionsLocked = usePlanLock('package_creation').locked   // (pending modules S19) My Sections are Pro
   const home = addOnly ? 'add' : null
-  const [sub, setSub] = useState<'add' | 'several' | 'move' | 'group' | 'printAs' | 'highlight' | 'all' | null>(home)
+  const [sub, setSub] = useState<'add' | 'several' | 'move' | 'group' | 'printAs' | 'highlight' | 'all' | 'book' | null>(home)   // (card c02-r178) 'book': Price book ›
+  const locked = !!useQuoteLock()
   const [several, setSeveral] = useState(5)
   const level = useLevelFocus(sub)
   const close = () => { setSub(home); setSeveral(5); onClose() }
@@ -215,7 +218,10 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {/* (UAT round 2026-11-01 — items 4 · 3, rows 511 · 643; the proposal's drawing) the row's + names the two ways a line holds lines (invented copy, drawn) */}
             {isItem && !under ? <DropdownItem onSelect={() => act('addSubLine')} testId="add-sub-line">{ico('subject')}Add a line under this one</DropdownItem> : null}
             {isItem && !under ? <DropdownItem onSelect={() => act('addPart')} testId="add-part">{ico('layers')}Add a part (build-up)</DropdownItem> : null}
+            {/* (the pending calls build 2026-11-03 — card c02-r178, the drawing) Add item › gains Break into parts and Add section — every row the ⋮ had, one level in */}
+            {isItem && !under && !hasParts ? <DropdownItem onSelect={() => act('breakParts')} testId="break-parts" help="Its price becomes the first part — nothing changes for the client">{ico('layers')}Break into parts</DropdownItem> : null}
             {under ? null : <DropdownItem submenu onSelect={() => setSub('several')}>{ico('library_add')}Add several…<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
+            {isItem && !under ? <DropdownItem onSelect={() => act('group')} disabled={typeof lvl === 'object'} title={typeof lvl === 'object' ? (lvl.refused || GROUP_DEPTH_RULE) : undefined}>{ico('create_new_folder')}{lvl === 'sub-section' ? 'Add sub-section' : 'Add section'}</DropdownItem> : null}   {/* (REG-2539) it makes the section of this line, or of the ticked lines */}
             {top ? <DropdownItem onSelect={() => act('addSub')}>{ico('create_new_folder')}Add sub-section</DropdownItem> : null}   {/* (S44I, B3) the way to start a sub-section in a section */}
             <DropdownDivider />
             {/* (S44I, B6 · B7) the Price book modal and Paste lines, landing where this row asks */}
@@ -235,9 +241,33 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
           </>
         ) : sub === 'move' ? (
           <>
-            {back(isItem ? 'Move item' : 'Move section')}
+            {/* (the pending calls build 2026-11-03 — card c02-r178, the drawing) Move › is Up, Down, then the sections it may go into ("Into a section") */}
+            {back('Move')}
             <DropdownItem onSelect={() => act('moveUp')}><span className={styles.menuIcon}><Icon name="arrow_upward" size={20} /></span>Up</DropdownItem>
             <DropdownItem onSelect={() => act('moveDown')}><span className={styles.menuIcon}><Icon name="arrow_downward" size={20} /></span>Down</DropdownItem>
+            {canMove ? (
+              <>
+                <DropdownDivider />
+                <div className={styles.menuHead} data-testid="move-into">Into a section</div>
+                {targets.map((g) => (
+                  <DropdownItem key={g.id} role="menuitemradio" checked={g.id === item.parentId} selected={g.id === item.parentId} help={g.parentId ? `in ${nameOf(g.parentId)}` : undefined} onSelect={() => { close(); onChooseGroup(g.id) }}>
+                    <span className={styles.menuIcon} data-sub={g.parentId ? '' : undefined}><Icon name="folder" size={20} weight={g.parentId ? 300 : 400} /></span>{g.name}
+                  </DropdownItem>
+                ))}
+                {item.parentId ? <DropdownItem onSelect={() => { close(); onChooseGroup(null) }}>No section</DropdownItem> : null}
+                {targets.length === 0 && !item.parentId ? <div className={styles.menuHead}>No sections yet</div> : null}
+              </>
+            ) : null}
+          </>
+        ) : sub === 'book' ? (
+          <>
+            {/* (card c02-r178) Price book ›: the line's source, and its three saves */}
+            {back('Price book')}
+            {source ? <div className={styles.menuHead} data-testid="line-source">From the Price book · {source.name}</div> : null}
+            {source ? <DropdownItem onSelect={() => act('libraryUpdate')} disabled={!bookRule.runsBook && source.status !== 'personal'} title={bookRule.runsBook || source.status === 'personal' ? undefined : BOOK_RULE}>Update the item from this line</DropdownItem> : null}
+            <DropdownItem onSelect={() => act('library')}>{source ? (bookRule.runsBook ? 'Save as a new item' : 'Propose as a new item') : bookRule.runsBook ? 'Save to Price book' : 'Propose to Price book'}</DropdownItem>
+            {/* (UAT round 2026-11-01, row 551 — Style ID) a line kept for the member alone: on their quotes, never in the studio's book */}
+            <DropdownItem onSelect={() => act('libraryPersonal')} help={PERSONAL_SHORT}>Save as a personal item</DropdownItem>
           </>
         ) : sub === 'group' ? (
           <>
@@ -264,6 +294,17 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
                 <span className={styles.menuText}><span>{v === 'custom' && printAs === 'custom' && item.printAsText ? `Custom word — ${item.printAsText}` : PRINT_AS_LABEL[v]}</span><span className={styles.menuHelp}>{PRINT_AS_HELP[v]}</span></span>
               </DropdownItem>
             ))}
+            {/* (the pending calls build 2026-11-03 — card c02-r178) a section's other print rows, under its words */}
+            {!isItem ? (
+              <>
+                <DropdownDivider />
+                <DropdownItem onSelect={() => act('oneLine')}>{item.printOneLine ? 'Print every line' : 'Print as one line'}</DropdownItem>
+                <DropdownItem onSelect={() => act('subtotalLabel')}>{item.printAsText ? `Sub-total label: ${item.printAsText}` : 'Label the sub-total…'}</DropdownItem>
+                {item.printAsText ? <DropdownItem onSelect={() => act('subtotalClear')}>Remove the sub-total label</DropdownItem> : null}   {/* (sweep S1) the name dialog can't save an empty word */}
+                {/* (S44T — call C1, Dyel's Estimation Direct) a top section's work priced once the contract is signed: out of the total, printed after the items */}
+                {!item.parentId && !variation ? <DropdownItem onSelect={() => act('pricedAfter')} help={item.pricedAfter ? undefined : 'Out of the total — printed after the items'}>{item.pricedAfter ? 'Price with the contract' : 'Price after the contract'}</DropdownItem> : null}   {/* (REG-585) the client sees the section's name and its total; the lines stay the studio's */}
+              </>
+            ) : null}
           </>
         ) : sub === 'highlight' ? (
           <>
@@ -271,11 +312,21 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             <DropdownItem role="menuitemradio" checked={!highlight} selected={!highlight} onSelect={() => { close(); onHighlight(null) }}>
               <span className={styles.menuIcon}><span className={styles.swatch} data-none="" /></span>None
             </DropdownItem>
-            {HIGHLIGHTS.map((k) => (
-              <DropdownItem key={k} role="menuitemradio" checked={highlight === k} selected={highlight === k} onSelect={() => { close(); onHighlight(k) }}>
-                <span className={styles.menuIcon}><span className={styles.swatch} style={{ background: brandColors[k] }} /></span>{HIGHLIGHT_LABEL[k]}
+            {/* (pending calls 2026-11-03, v1-hex) the kit's inks, the studio's own colours by name ("Gold text"), the two fills — then the door to the kit */}
+            {highlightOptions(brandColors).map((o) => (
+              <DropdownItem key={o.key} role="menuitemradio" checked={highlight === o.key} selected={highlight === o.key} onSelect={() => { close(); onHighlight(o.key) }}>
+                <span className={styles.menuIcon}><span className={styles.swatch} style={{ background: o.swatch }} /></span>{o.label}
               </DropdownItem>
             ))}
+            <DropdownDivider />
+            <KitColorDoorItem onPick={close} />
+          </>
+        ) : locked ? (
+          <>
+            {/* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote's line keeps three rows: nothing here changes it */}
+            <DropdownItem onSelect={() => act('copyName')}>Copy name</DropdownItem>
+            <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
+            {isItem ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}
           </>
         ) : compact && sub === null ? (
           <>
@@ -294,18 +345,13 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {/* (the restore 2026-10-31, R-178 · R-179 · R-180 — the calm UI build's 4-07 had put these under More ›, Price book › and Print as ›) the
                 row's ⋮ as it was: every choice at its top level. (REG-653, price book parity Q-09 · Q-18) A line from the Price book says so, and its
                 save names what it does — update that item (an Owner's or an Admin's) or add a new one; a Designer proposes. */}
-            {source ? <div className={styles.menuHead} data-testid="line-source">From the Price book · {source.name}</div> : null}
-            {source ? <DropdownItem onSelect={() => act('libraryUpdate')} disabled={!bookRule.runsBook && source.status !== 'personal'} title={bookRule.runsBook || source.status === 'personal' ? undefined : BOOK_RULE}>Update the item from this line</DropdownItem> : null}
-            {isItem ? <DropdownItem onSelect={() => act('library')}>{source ? (bookRule.runsBook ? 'Save as a new item' : 'Propose as a new item') : bookRule.runsBook ? 'Save to Price book' : 'Propose to Price book'}</DropdownItem>
+            {/* (the pending calls build 2026-11-03 — card c02-r178, the drawing; REG-3210's "More ›" stays gone) a line's ⋮ in named groups: Price book ›
+                holds the "From the Price book" note and the three saves, Add item › gains Add section and Break into parts, Move › joins Up · Down with
+                "Into a section" — every row the restore brought back (R-178 · R-179 · R-180), one press from the top, Remove in view */}
+            {isItem ? <DropdownItem submenu onSelect={() => setSub('book')} testId="row-price-book">Price book<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
               : <DropdownItem onSelect={() => act('saveSection')} disabled={!bookRule.runsBook} title={bookRule.runsBook ? undefined : SECTION_RULE} meta={sectionsLocked && bookRule.runsBook ? <ProTag /> : undefined}>Save to Price book</DropdownItem>}
-            {/* (UAT round 2026-11-01, row 551 — Style ID) a line kept for the member alone: on their quotes, never in the studio's book */}
-            {isItem ? <DropdownItem onSelect={() => act('libraryPersonal')} help={PERSONAL_SHORT}>Save as a personal item</DropdownItem> : null}
             <DropdownItem onSelect={() => act('duplicate')}>Duplicate</DropdownItem>
             <DropdownItem onSelect={() => act('copyName')}>Copy name</DropdownItem>
-            {/* (S44I, B8) says what it makes — a sub-section in the one section the lines share — and, refused, why (in the row) */}
-            {isItem && !under ? <DropdownItem onSelect={() => act('group')} disabled={typeof lvl === 'object'} title={typeof lvl === 'object' ? (lvl.refused || GROUP_DEPTH_RULE) : undefined}>{lvl === 'sub-section' ? 'Add sub-section' : 'Add section'}</DropdownItem> : null}   {/* (REG-2539) the words only: it still makes the section of this line, or of the ticked lines */}
-            {/* (UAT round 2026-11-01 — item 3, rows 510 · 643; the proposal: "Break into parts from its ⋮") its own price becomes its first part */}
-            {isItem && !under && !hasParts ? <DropdownItem onSelect={() => act('breakParts')} testId="break-parts" help="Its price becomes the first part — nothing changes for the client">Break into parts</DropdownItem> : null}
             <DropdownDivider />
             {/* (S44I — call C2 · the triage's §12.6) the line's words — its name and description — or the section's note, in their dialog */}
             <DropdownItem onSelect={() => act('description')}>{isItem ? 'Words on this line…' : 'Section note…'}</DropdownItem>
@@ -314,17 +360,11 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {isItem && !isPartRow ? <DropdownItem onSelect={() => act('optional')}>{item.optional ? 'Clear optional mark' : 'Mark as optional'}</DropdownItem> : null}   {/* (REG-492) prints in its own section, out of the totals · (item 3) a part never prints */}
             {/* (S44I — M17, UAT row 323) a section prints a word too, its lines no amounts */}
             {isPartRow ? null : <DropdownItem submenu onSelect={() => setSub('printAs')}>Print as{printAs ? `: ${printAs === 'package' ? PRINT_AS_LABEL.package : printAsWord(item)}` : ''}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
-            {isPartRow ? null : <DropdownItem submenu onSelect={() => setSub('highlight')}>Highlight{highlight ? `: ${HIGHLIGHT_LABEL[highlight]}` : ''}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
+            {isPartRow ? null : <DropdownItem submenu onSelect={() => setSub('highlight')}>Highlight{highlight ? `: ${highlightLabel(highlight, brandColors)}` : ''}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
             {isItem && !under ? <DropdownItem onSelect={() => act('noNumber')}>{item.noNumber ? 'Number this line' : 'No number'}</DropdownItem> : null}   {/* (item 4) a sub-line never takes a number */}
-            {!isItem ? <DropdownItem onSelect={() => act('subtotalLabel')}>{item.printAsText ? `Sub-total label: ${item.printAsText}` : 'Label the sub-total…'}</DropdownItem> : null}
-            {!isItem && item.printAsText ? <DropdownItem onSelect={() => act('subtotalClear')}>Remove the sub-total label</DropdownItem> : null}   {/* (sweep S1) the name dialog can't save an empty word */}
-            {!isItem ? <DropdownItem onSelect={() => act('oneLine')}>{item.printOneLine ? 'Print every line' : 'Print as one line'}</DropdownItem> : null}
-            {/* (S44T — call C1, Dyel's Estimation Direct) a top section's work priced once the contract is signed: out of the total, printed after the items */}
-            {!isItem && !item.parentId && !variation ? <DropdownItem onSelect={() => act('pricedAfter')} help={item.pricedAfter ? undefined : 'Out of the total — printed after the items'}>{item.pricedAfter ? 'Price with the contract' : 'Price after the contract'}</DropdownItem> : null}   {/* (REG-585) the client sees the section's name and its total; the lines stay the studio's */}
             <DropdownDivider />
             <DropdownItem submenu onSelect={() => setSub('add')}>Add item<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
-            <DropdownItem submenu onSelect={() => setSub('move')}>{isItem ? 'Move item' : 'Move section'}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
-            {canMove ? <DropdownItem submenu onSelect={() => setSub('group')}>Move to section<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem> : null}
+            <DropdownItem submenu onSelect={() => setSub('move')} testId="row-move">Move<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
             {!isItem ? <DropdownItem onSelect={() => act('ungroup')}>Ungroup — keep the lines</DropdownItem> : null}
             <DropdownDivider />
             <DropdownItem tone="danger" onSelect={() => act('remove')}>Remove</DropdownItem>

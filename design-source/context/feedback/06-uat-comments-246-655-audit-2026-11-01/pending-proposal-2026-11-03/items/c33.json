@@ -1,0 +1,38 @@
+{
+  "id": "c33",
+  "call": "33",
+  "group": "Contracts",
+  "title": "Say when the client's number changed after the contract was made",
+  "source": "1.0 3ba78f542 · the 1.0 sweep G-9",
+  "v1": "When a signing link is live and the lead's number was changed after the link was made, 1.0's Send for signature says: \"This link is tied to {old}. The lead's number is now {new}, so the code will still go to the old number. Regenerate the link to use {new}.\" Regenerate makes a new link whose code goes to the new number.",
+  "today": "A 2.0 contract keeps its own recipient number from when it was made. On the lane's copy, Olivia Martinez's number on her lead was changed to 8812 3456 after her contract was made. The contract's details row still reads \"Olivia Martinez · 9123 4567\", and Send for signature fills \"Client phone (for the code)\" with 9123 4567. Nothing says the lead's number changed, so the code goes to the old phone.",
+  "proposal": "When the contract's recipient number isn't the lead's, Send for signature's \"Before it goes\" adds: \"Olivia's number on the lead is now 8812 3456. This contract still sends the code to 9123 4567.\" A text button, \"Use 8812 3456\", puts the new number in the phone box, and the contract keeps it once sent. The same line shows in Remind / Send again: a press there moves a live link's code to the new number, with the same link. The details row's recipient shows a small note with the same press. It's shown to whoever may send the contract.",
+  "recommendation": "Build",
+  "why": "A wrong number fails silently at the client's end. One line at the moment of sending catches it, and changes nothing unless pressed.",
+  "alternatives": [
+    "Fill the dialog with the lead's new number and name the old one in the line (\"was 9123 4567\")."
+  ],
+  "keeps": "The contract's own recipient (Edit recipient), the link, the message; nothing changes unless pressed.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"{first}'s number on the lead is now {new}. This contract still sends the code to {old}.\" · \"Use {new}\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c33-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia's contract: the details row still reads 9123 4567 after her lead's number became 8812 3456 (changed on the lane's copy, 1440)"
+    },
+    {
+      "src": "img/c33-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Send for signature fills the old number; nothing says it changed (1440)"
+    },
+    {
+      "src": "img/c33-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · one line in Before it goes, with Use 8812 3456 (drawn on today's dialog, 1440)"
+    }
+  ]
+}

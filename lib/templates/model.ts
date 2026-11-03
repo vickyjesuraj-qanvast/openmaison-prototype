@@ -7,6 +7,7 @@
  */
 import type { ColumnKey, ColumnTints } from '@/lib/quotes/items-model'
 import { parseTints } from '@/lib/quotes/items-model'   // (UAT round 2026-11-01 — item 6a) pure
+import { isOwnColorKey, OWN_COLOR_KEYS, ownNameKey, type OwnColorKey } from '@/lib/quotes/items-model'   // (pending calls 2026-11-03, v1-hex) pure
 import { sanitizeContractHtml } from '@/lib/contracts/sanitize'   // (S44T — handed over by S44Q) the house allowlist, pure
 
 /* ── paper ── */
@@ -20,8 +21,10 @@ export const isPaper = (s: unknown): s is Paper => typeof s === 'string' && (PAP
 
 export type Margins = { top: number; right: number; bottom: number; left: number }
 /** (REG-592) How `{date}` and `{valid_until}` print: "17 Sep ’26" · "17 September 2026" · "Sunday, 17 September 2026". */
-export type DateFormat = 'short' | 'long' | 'weekday'
-export const isDateFormat = (v: unknown): v is DateFormat => v === 'short' || v === 'long' || v === 'weekday'
+/** (REG-592) How a template's dates print — (pending calls 2026-11-03, card v1x-date-zero) `longPad` is the long date with a two-digit day,
+    "07 September 2026" (Style ID's own format, 1.0's 08f177ccb); a day of 10 or later prints as `long` does. */
+export type DateFormat = 'short' | 'long' | 'longPad' | 'weekday'
+export const isDateFormat = (v: unknown): v is DateFormat => v === 'short' || v === 'long' || v === 'longPad' || v === 'weekday'
 export type PageSettings = { paper: Paper; margins: Margins; watermark: string; dateFormat: DateFormat; /** (REG-618, parity Q-18) the watermark's strength in %, 3–40; unset = 7 */ watermarkOpacity?: number }
 export const WATERMARK_OPACITY = 7
 export const DEFAULT_PAGE: PageSettings = { paper: 'A4', margins: { top: 18, right: 18, bottom: 18, left: 18 }, watermark: '', dateFormat: 'short' }
@@ -155,6 +158,26 @@ export type BrandKit = {
   fonts: Record<FontRole, FontSpec>
   /** (pending modules S11) The studio's uploaded font files (Company › Templates › Brand kit › Fonts) — read in, never saved with the kit. */
   faces?: FontFace[]
+  /** (pending calls 2026-11-03 — card v1-hex, his "As recommended") The studio's own named colours, up to six beside the seven — saved with the
+      kit; every line, word, text box and template refers to one by its key, so a change here is followed everywhere. */
+  own?: OwnColor[]
+}
+export type { OwnColorKey }
+export type OwnColor = { key: OwnColorKey; name: string; hex: string }
+export const OWN_COLORS_MAX = OWN_COLOR_KEYS.length
+/** (v1-hex) A kit colour by key: one of the seven, or one of the studio's own. */
+export type KitColorKey = ColorKey | OwnColorKey
+export const isKitColorKey = (s: unknown): s is KitColorKey => isColorKey(s) || isOwnColorKey(s)
+/** (v1-hex) The studio's own colour by key, if the kit still holds it. */
+export const ownColorOf = (brand: Pick<BrandKit, 'own'>, key: string) => brand.own?.find((c) => c.key === key) ?? null
+/** (v1-hex) A kit colour's name — "Accent", "Gold". */
+export const kitColorLabel = (brand: Pick<BrandKit, 'own'>, key: KitColorKey) => (isColorKey(key) ? COLOR_LABEL[key] : ownColorOf(brand, key)?.name ?? 'Your colour')
+/** (v1-hex) The kit's colours as one map by key — the seven, each own colour's hex under its key and its name under `<key>:name` — for the
+    pieces that take the colours as one object (the quote editor's `brandColors`, Settings' trade note). */
+export function kitColorMap(brand: Pick<BrandKit, 'colors' | 'own'>): Record<string, string> {
+  const out: Record<string, string> = { ...brand.colors }
+  for (const c of brand.own ?? []) { out[c.key] = c.hex; out[ownNameKey(c.key)] = c.name }
+  return out
 }
 export const DEFAULT_BRAND: BrandKit = {
   logo: '/figma-assets/logo.svg', logoDark: null, stamp: null, badges: [],
@@ -171,11 +194,13 @@ export function mergeBrand(base: BrandKit, o: BrandOverrides | undefined): Brand
     logo: o.logo !== undefined ? o.logo : base.logo, logoDark: o.logoDark !== undefined ? o.logoDark : base.logoDark, stamp: o.stamp !== undefined ? o.stamp : base.stamp,
     badges: o.badges ?? base.badges, colors: { ...base.colors, ...(o.colors ?? {}) }, fonts,
     ...(base.faces ? { faces: base.faces } : {}),   // (pending modules S11) the studio's own fonts ride with the kit a template draws with
+    ...(base.own?.length ? { own: base.own } : {}),   // (pending calls 2026-11-03, v1-hex) the studio's own colours ride with it too
   }
 }
 /** A colour is a brand key or a hex. */
 export const isColorKey = (s: unknown): s is ColorKey => typeof s === 'string' && (COLOR_KEYS as readonly string[]).includes(s)
-export const resolveColor = (c: string | undefined, brand: BrandKit, fallback: ColorKey = 'ink') => (c ? (isColorKey(c) ? brand.colors[c] : c) : brand.colors[fallback])
+/* (pending calls 2026-11-03, v1-hex) an own colour's key resolves to its hex in the kit — one the kit no longer holds prints in the fallback */
+export const resolveColor = (c: string | undefined, brand: BrandKit, fallback: ColorKey = 'ink') => (c ? (isColorKey(c) ? brand.colors[c] : isOwnColorKey(c) ? ownColorOf(brand, c)?.hex ?? brand.colors[fallback] : c) : brand.colors[fallback])
 
 /* ── text style ── */
 export type Align = 'left' | 'center' | 'right'
@@ -315,6 +340,14 @@ export type ItemsBlock = BlockBase & {
   continuedWord?: string
   /** (UAT row 521) A line shown without its price prints a dash (unset, as always) or nothing in its amount. */
   noPriceMark?: 'dash' | 'blank'
+  /* ── (pending calls 2026-11-03, his "As recommended" on the drawn report's cards) unset prints exactly as before ── */
+  /** (card c32 — 1.0's a5ef2dea8 `style.boldSpecs`, Style ID row 544) The spec words in a plain description print bold: a whole line naming a
+      CU / FCU model, a compressor or fan coil unit, a JOTUN, NIPPON or anti-mould paint; the value after "> Size:"; "Up to S$X psf". A formatted
+      description prints as it was set. Print only — the stored words and the editor's grid don't change. */
+  boldSpecs?: boolean
+  /** (card c31) "The total only" — the client sees no price on the lines or the sections, only the total (a quote's Amounts, carried by Save as
+      template); unset = the lines or the lump sum, as always. */
+  totalOnly?: boolean
   /** (UAT row 521, wave A — his answer 1) What a package line's total row reads — `{trade}` = the line's trade, else its section's name; unset =
       "Total {trade} Cost:". */
   packageLabel?: string
@@ -389,11 +422,19 @@ export type SummaryBlock = BlockBase & { kind: 'summary'; title: string; titleSt
 export type PaymentsBlock = BlockBase & { kind: 'payments'; title: string; layout: 'table' | 'list' | 'cards'; showAmounts: boolean; showDue: boolean; letters: boolean; style: TextStyle; titleStyle: TextStyle; band: boolean; /** (REG-560) a Total line under the milestones */ showTotal?: boolean
   /** (REG-618, parity Q-16) the milestones marked 1st · 2nd · 3rd (over `letters`); a small-print footnote under the schedule */ ordinals?: boolean; footnote?: string
   /** (S44T — UAT row 354, M6) the milestones marked (a) · (b) · (c) (over `letters` and `ordinals`) */ parens?: boolean
-  /** (S44T — UAT row 355, M6) where the share prints: before the words (unset, as always), in a column of its own (the table), or not at all */ pctAt?: 'inline' | 'column' | 'none'
+  /** (S44T — UAT row 355, M6) where the share prints: before the words (unset, as always), in a column of its own (the table), or not at all —
+      (pending calls 2026-11-03, card v1x-pay-mark) `auto`: before the words, unless a stage's own words already say that same figure */ pctAt?: 'inline' | 'auto' | 'column' | 'none'
   /** (S44T — M2) how its amounts print; unset = "S$1,234.00", as always */ currency?: Currency
   /** (S44T — call C5, UAT row 294) the issuing entity's PayNow QR beside the schedule, at this size in mm */ qr?: boolean; qrWidth?: number
   /** (UAT round 2026-11-01 — rows 406 · 486 · 580) a "Paid: ………" blank first on each stage, to tick off by hand on the printed paper —
       "Paid: ……… – stage – amount"; its words (unset = "Paid:") */ paid?: boolean; paidLabel?: string }
+/** (pending calls 2026-11-03 — card v1x-pay-mark, 1.0's 88f92d94a `textContainsPercent`) Whether a stage's words already print its share —
+    "10% deposit upon signing" carries 10 — digit-boundary aware, so "110%" never reads as 10 and "50% completion" never stands for a 30% stage. */
+export function wordsCarryPct(words: string, pct: number): boolean {
+  if (!Number.isFinite(pct)) return false
+  const n = String(Math.round(pct * 100) / 100).replace('.', '\\.')
+  return new RegExp(`(^|[^\\d.])${n}(\\.0+)?\\s*%`).test(words)
+}
 /** (rows 406 · 580) What the hand-fill blank before each stage reads when the template says nothing. */
 export const PAID_LABEL = 'Paid:'
 /** (REG-562) Bank details: the issuing entity's bank, account and PayNow, with its QR beside — from Company › Profile. */
@@ -406,7 +447,7 @@ export type BankBlock = BlockBase & { kind: 'bank'; title: string; titleStyle: T
   /** (row 580) the rows that print as one line, each its word then its value — "DBS Acc No: 0720195019" — in bold unless the Rows style sets a weight */
   oneLine?: boolean
   /** (row 482) the Tinted box's fill — a brand-kit colour (call C2: never a free hex); unset = the Table band colour, as always */
-  fill?: ColorKey }
+  fill?: KitColorKey }   // (pending calls 2026-11-03, v1-hex) + the studio's own
 export const BANK_ROWS = ['bank', 'accountName', 'accountNo', 'swift', 'payNow'] as const
 export type BankRowKey = (typeof BANK_ROWS)[number]
 export const BANK_ROW_LABEL: Record<BankRowKey, string> = { bank: 'Bank', accountName: 'Account name', accountNo: 'Account number', swift: 'SWIFT', payNow: 'PayNow' }
@@ -414,7 +455,7 @@ export type TextSourceBlock = BlockBase & { kind: 'terms' | 'notes'; title: stri
 export type SignatureBlock = BlockBase & SignatureLook & { kind: 'signature'; columns: SignatureColumn[]; lineWeight: number; lineColor: string; style: TextStyle; headingStyle: TextStyle; preamble?: string }
 export type TextBlock = BlockBase & { kind: 'text'; html: string; style: TextStyle; box: 'none' | 'tint' | 'outline'
   /** (UAT round 2026-11-01 — row 482) the Tinted box's fill — a brand-kit colour (call C2: never a free hex); unset = the Table band colour, as always */
-  fill?: ColorKey }
+  fill?: KitColorKey }   // (pending calls 2026-11-03, v1-hex) + the studio's own
 export type ImageBlock = BlockBase & { kind: 'image'; src: string; width: number; align: Align; caption?: string }
 export type DividerBlock = BlockBase & { kind: 'divider'; weight: number; color: string
   /** (UAT round 2026-11-01 — row 481) how far it runs: between the page's margins (unset, as always) or the paper's full width, edge to edge */
@@ -442,7 +483,10 @@ export const isCanvas = (b: Block): b is CanvasBlock => b.kind === 'header' || b
 export const SINGLETON_KINDS: readonly BlockKind[] = ['cover', 'header', 'footer', 'items', 'totals', 'summary', 'payments', 'bank', 'terms', 'notes']
 
 /* ── the template ── */
-export type TemplateDesign = { page: PageSettings; brand: BrandOverrides; blocks: Block[] }
+export type TemplateDesign = { page: PageSettings; brand: BrandOverrides; blocks: Block[]
+  /** (pending calls 2026-11-03 — card c31) `false`: the "Powered by OpenMaison" line is off on this template's quotes (a quote's What your client
+      sees, kept by Save as template); unset = on, as always. */
+  branding?: false }
 export type TemplateDefaults = {
   /** The member's working columns a new quote starts with (null = the editor's own default). */
   columns: ColumnKey[] | null
@@ -558,7 +602,7 @@ export function parseDesign(json: string | null | undefined, fallback: TemplateD
       /* (S44T — triage §12.1, handed over by S44Q) a Text block's words keep only the house allowlist's markup — every design read and every
          save goes through here, so a stray tag, a handler or a script link never reaches the editor, the print or a client's page */
       .map((b) => (b.kind === 'text' ? { ...b, html: typeof b.html === 'string' ? sanitizeContractHtml(b.html) : '' } : b))
-    return { page, brand: raw.brand ?? {}, blocks }
+    return { page, brand: raw.brand ?? {}, blocks, ...(raw.branding === false ? { branding: false as const } : {}) }   // (card c31)
   } catch { return fallback }
 }
 export function parseDefaults(json: string | null | undefined): TemplateDefaults {

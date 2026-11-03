@@ -99,7 +99,11 @@ const KEPT = ['project_updates', 'project_update_files', 'expenses', 'project_pa
   const keys = (p) => rows(p).evaluateAll((els) => els.map((e) => e.getAttribute('data-inbox-row')))
   const rowOf = (p, prefix) => card(p).locator(`[data-inbox-row^="${prefix}"]`).first()
   /* (the calm pass 2026-10-26, a deliberate change) "Show all n" (was "Show n more") — (the calm UI build 2026-10-27, a deliberate change) "See all n", opening the drawer */
-  const expand = async (p) => { const m = p.locator('section[data-card="needs"] [data-testid="needs-more"]'); if (await m.count() && /See all \d+/.test(await m.innerText())) { await m.click(); await settle(p, 600) } }
+  const expand = async (p) => {
+    const m = p.locator('section[data-card="needs"] [data-testid="needs-more"]'); if (await m.count() && /See all \d+/.test(await m.innerText())) { await m.click(); await settle(p, 600) }
+    /* (the pending calls build 2026-11-03, a deliberate change) c02-r05: See all's All view gathers the projects' to-dos at its end, the first three shown — the rest open in place */
+    const s = p.getByTestId('needs-standing-more'); if (await s.count() && (await s.getAttribute('aria-expanded')) !== 'true') { await s.click(); await settle(p, 400) }
+  }
   /* (the calm pass 2026-10-26, a deliberate change) the cleared ring is gone (his correction 4); what the records say this member cleared
      today still rides on the card (`data-cleared`) — the same record the ring read, checked the same way */
   const ring = async (p) => { const r = p.locator('div[data-card="needs"][data-cleared]').first(); return (await r.count()) ? { cleared: Number(await r.getAttribute('data-cleared')) } : null }

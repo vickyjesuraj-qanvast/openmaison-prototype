@@ -1,0 +1,43 @@
+{
+  "id": "p1-c13",
+  "call": "",
+  "group": "Quotes",
+  "title": "Round the grand total, printed as its own line",
+  "source": "Round-6 plan scope C · Left-out row Q14 · FROM-1.0-TO-2.0 §8 (a round-off line) · REG-479 · REG-584",
+  "v1": "PLG rounds selling prices in bulk and can round the grand total on the printed quote (the PDF layout’s round-off).",
+  "today": "The totals card’s Round prices opens Round selling prices: every line’s price rounds to 1 · 5 · 10 · 50 · 100 (Nearest / Round up / Round down), and Settings can round prices as they’re typed. Nothing rounds the grand total — Olivia’s quote ends at S$49,838.07.",
+  "proposal": "The same dialog, titled Round prices, first asks what to round: “Each line’s price” (today’s) or “The grand total”. With The grand total and 10 it says “The total S$49,838.07 becomes S$49,840.00 — a ‘Rounding +S$1.93’ line prints above the Total. Line prices don’t change.” Apply adds “Rounding · to S$10 +S$1.93” under GST in the totals card, on the print and on the client’s pages; the payments split the rounded total. Undo takes it off.",
+  "recommendation": "Build",
+  "why": "Money wins on the port: a PLG quote that printed a rounded total must keep that total. Today a studio can only fake it with a named discount typed by hand.",
+  "alternatives": [
+    "Port PLG’s round-off as a named discount called “Rounding” (prints as a discount and goes stale when a line changes)."
+  ],
+  "keeps": "Rounding each line, the Settings step and every printed line price are unchanged.",
+  "size": "S",
+  "schema": "quotes.total_round_step — additive",
+  "reverses": "none",
+  "copy": "invented copy: “Round prices” (the title) · “Each line’s price” · “The grand total” · “The total {before} becomes {after} — a ‘Rounding {±amount}’ line prints above the Total. Line prices don’t change.” · “Rounding · to S${step}”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c13-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia Martinez’s quote, the totals card (1440)"
+    },
+    {
+      "src": "img/p1-c13-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Round prices › Round selling prices (1440)"
+    },
+    {
+      "src": "img/p1-c13-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s dialog: Round · The grand total, to S$10 (1440)"
+    },
+    {
+      "src": "img/p1-c13-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s card: the Rounding line and the rounded Total (1440)"
+    }
+  ]
+}

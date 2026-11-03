@@ -38,6 +38,15 @@ export const FIELD_GROUPS: { label: string; fields: { key: string; label: string
 ]
 export const FIELD_LABEL: Record<string, string> = Object.fromEntries(FIELD_GROUPS.flatMap((g) => g.fields.map((f) => [f.key, f.label])))
 
+/** (REG-592) A date as the template's page says it prints — the quote's date, Valid until, the signed and countersigned dates and the
+    revisions' days alike. (pending calls 2026-11-03 — card v1x-date-zero) `longPad`: "07 September 2026", the day in two digits. */
+export function docDate(x: Date, dateFormat: DateFormat = 'short'): string {
+  if (dateFormat === 'weekday') return displayDateFullWeekday(x)
+  if (dateFormat === 'long') return displayDateFull(x)
+  if (dateFormat === 'longPad') { const s = displayDateFull(x); return x.getDate() < 10 ? `0${s}` : s }
+  return displayDate(x)
+}
+
 export type PageInfo = { page: number; pages: number }
 
 /** Every field's value on this quote; `{page}` and `{pages}` come from the page being drawn. */
@@ -51,7 +60,7 @@ export function fieldValues(d: DocData, t: DocTotals, page: PageInfo = { page: 1
   // (REG-618, parity Q-25) Settings › Quotes › Prepared by: the member, every member on the lead, or the studio.
   const mode = d.studio.preparedByMode ?? 'member'
   const preparedName = mode === 'studio' ? head.name : mode === 'team' && d.preparedBy.team?.length ? d.preparedBy.team.join(' · ') : d.preparedBy.name
-  const fmtDate = (x: Date) => (dateFormat === 'weekday' ? displayDateFullWeekday(x) : dateFormat === 'long' ? displayDateFull(x) : displayDate(x))   // (REG-592)
+  const fmtDate = (x: Date) => docDate(x, dateFormat)   // (REG-592) · (pending calls 2026-11-03, v1x-date-zero) one rule for every printed date
   /* (UAT round 2026-11-01, wave C — item 1) a money field while two grades are offered: both grades' figures, each named — the paper never prints one
      grade's total as if it were the quote's; once chosen, the chosen one's (the document already is that grade) */
   const t2 = docOffersTwo(d) && d.grades ? docTotalsOf(d, 2) : null

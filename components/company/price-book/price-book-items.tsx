@@ -189,7 +189,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={(t) => (isPersonal(t) ? block(t) : runsBook ? null : BOOK_RULE)}   /* (row 551) a personal item's maker copies it */
       restoreBlock={block} purgeBlock={runsBook ? null : BOOK_RULE}
       kebab={(t) => (runsBook && t.status === 'proposed' ? [{ label: 'Approve', onSelect: () => { void approve(t) } }, { label: 'Send back…', onSelect: () => askSendBack(t) }] : moveRows(t))}
-      searchText={(t) => [t.description, t.category, t.vendor, ITEM_KIND_LABEL[kindOf(t)]].filter(Boolean).join(' ')}
+      searchText={(t) => [t.description, t.category, t.vendor, ITEM_KIND_LABEL[kindOf(t)], t.sku /* (the pending calls build 2026-11-03, card p1-c8) its own code finds it */].filter(Boolean).join(' ')}
       thumb={(t) => (
         <span className={styles.itemThumb} data-kind={kindOf(t)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -232,7 +232,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         : t.usedBy === 1 ? 'It’s on 1 quote — it keeps its line. New quotes can’t pick it until you restore it from Deleted items.' : 'You can restore it from Deleted items.')}
       onRestore={(ids) => restorePriceBookItems(ids)} onDeleteForever={(ids) => deletePriceBookItemsForever(ids)} onEmptyTrash={() => emptyPriceBookItemTrash()}
       deletedMeta={{ label: 'Unit price', value: (t) => `${money2(unitPrice(t))} / ${t.unit}` }}
-      empty={{ title: 'No items yet', help: runsBook ? 'Add an item, import your list from a spreadsheet, or save a line from a quote’s Items table (the line’s ⋮ › Save to Price book).' : 'Propose an item — an Owner or an Admin approves it for the studio.',
+      empty={{ title: 'No items yet', help: runsBook ? 'Add an item, import your list from a spreadsheet, or save a line from a quote’s Items table (the line’s ⋮ › Price book › Save to Price book).' : 'Propose an item — an Owner or an Admin approves it for the studio.',
         /* (REG-735) the first run carries New ▾'s rows: a studio moving in has its list already, so Import leads; a Designer proposes */
         start: (place) => (runsBook
           ? { primary: { label: 'Import from a spreadsheet', icon: 'upload_file', onPress: () => setImportOpen(true) }, secondary: { label: 'New item', icon: 'add', onPress: () => setEdit({ open: true, item: null, folderId: place.folderId }) } }

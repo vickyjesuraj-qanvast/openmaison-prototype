@@ -24,6 +24,8 @@ import { DEMO_CHROME } from '@/lib/studios/model'
 import { fetchPropertyTypes } from '@/lib/settings/queries'   // (UAT round 2026-11-02, row 655) the studio's property types
 import { PropertyTypesProvider } from '@/components/leads/property-types-context'
 import styles from './app-shell.module.css'
+import { RoleTableInstall } from '@/lib/settings/role-install'   // (the pending calls build 2026-11-03, card p1-b1)
+import { loadRoleTable } from '@/lib/settings/role-table'
 
 /**
  * Shared frame for every page: canvas, side rail and snackbar host live here so
@@ -37,17 +39,19 @@ export async function AppShell({ children, railBadges, ungated = false }: { chil
   /* (pending modules S30) signed out — a session ended elsewhere or ran out, an account deactivated: sign-in, then back here (proxy.ts sends a
      browser whose cookies already say "signed out" before this runs) */
   await requireStudioSignIn()
-  const [team, credits, shapes, welcome, studio, propertyTypes] = await Promise.all([
+  const [team, credits, shapes, welcome, studio, propertyTypes, roleTable] = await Promise.all([
     fetchSessionTeam(),   // (REG-667) Demo Studio › View as — the rail's block and the phone's More sheet
     fetchCreditsChrome().catch(() => null),   // (REG-701) the plan and the AI credits — the rail's slot, More's first row, Plans and the moments
     fetchFirstRunShapes().catch(() => ({})),   // (REG-817) which pages open on their first run — the ghosts' seed
     fetchWelcome().catch(() => null),   // (pending modules S08) a member's first visit — their one welcome, while they are owed it
     fetchStudioChrome().catch(() => DEMO_CHROME),   // (pending modules S31) the studio this prototype has open — the block's name, owner, picture, Studios
     fetchPropertyTypes().then((r) => r.types).catch(() => null),   // (UAT round 2026-11-02, row 655) every picker's property types — the studio's own
+    loadRoleTable().catch(() => null),   // (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — every rule in this browser reads it
   ])
   const me = team.find((m) => m.isYou)
   return (
     <SnackbarProvider>
+      <RoleTableInstall table={roleTable} />
       <PropertyTypesProvider types={propertyTypes ?? []}>
       <div className={styles.page}>
         {/* (REG-286, a11y audit "no main landmark and no skip link"): the first focusable element in the

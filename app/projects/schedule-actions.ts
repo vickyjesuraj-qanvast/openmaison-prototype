@@ -510,7 +510,7 @@ export async function setMilestoneStatus(id: string, status: MilestoneStatus, o:
   const me = g.list.find((m) => m.id === id)
   const before = { id, status: was, doneAt: g.row.doneAt?.getTime() ?? null, startedAt: g.row.startedAt?.getTime() ?? null, doneAsked: g.row.doneAskedAt ? { by: g.row.doneAskedBy, at: g.row.doneAskedAt.getTime() } : null,
     ...(g.row.resumeOn ? { resumeOn: g.row.resumeOn.getTime() } : {}) }   // (parity map, CP-064)
-  if (status === 'done' && !doneAtOnce(g.viewer.role, await fetchScheduleRules())) {
+  if (status === 'done' && !doneAtOnce(g.viewer, await fetchScheduleRules())) {
     if (g.row.doneAskedAt) return { error: `${shortTitle(g.row.title)} already waits for an Owner or an Admin to approve it as done` }
     await db.update(projectMilestones).set({ doneAskedBy: stampBy, doneAskedAt: now, updatedAt: now }).where(eq(projectMilestones.id, id))
     const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_milestone_done_asked', { ...ev(g.p), id, title: g.row.title })
@@ -556,7 +556,7 @@ export async function approveMilestoneDone(id: string, o: { bringForward?: boole
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const g = await forMilestone(id)
   if ('error' in g) return g
-  if (!answersSchedule(g.viewer.role)) return { error: ANSWER_RULE }
+  if (!answersSchedule(g.viewer)) return { error: ANSWER_RULE }
   if (!g.row.doneAskedAt) return { error: g.row.status === 'done' ? 'It is already done' : 'Nobody asked for it to be approved as done' }
   const now = new Date()
   const asked = g.row.doneAskedAt, by = g.row.doneAskedBy
@@ -591,7 +591,7 @@ export async function sendBackMilestoneDone(id: string, input: { note: string })
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const g = await forMilestone(id)
   if ('error' in g) return g
-  if (!answersSchedule(g.viewer.role)) return { error: ANSWER_RULE }
+  if (!answersSchedule(g.viewer)) return { error: ANSWER_RULE }
   if (!g.row.doneAskedAt) return { error: 'Nobody asked for it to be approved as done' }
   const note = clean(input?.note, 300)
   if (!note) return { error: 'Say what is still to do' }
@@ -612,7 +612,7 @@ export async function withdrawMilestoneDone(id: string): Promise<{ undo: StatusU
   if ('error' in g) return g
   if (!g.row.doneAskedAt) return { error: 'Nothing waits on it' }
   const me = await sessionMemberId()
-  if (g.row.doneAskedBy !== me && !answersSchedule(g.viewer.role)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
+  if (g.row.doneAskedBy !== me && !answersSchedule(g.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
   const before: Omit<StatusUndo, 'eventId'> = { id, status: g.row.status as MilestoneStatus, doneAt: g.row.doneAt?.getTime() ?? null, doneAsked: { by: g.row.doneAskedBy, at: g.row.doneAskedAt.getTime() }, ticksBefore: g.row.doneAskJson ?? null }
   await db.update(projectMilestones).set({ doneAskedBy: null, doneAskedAt: null, doneAskJson: null, updatedAt: new Date() }).where(eq(projectMilestones.id, id))   // (simplify S-18) its ticks with it
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_milestone_done_withdrawn', { ...ev(g.p), id, title: g.row.title })
@@ -702,8 +702,8 @@ export async function readMarkDone(id: string): Promise<MarkDoneRead | Refusal> 
     followers: followersOf(g.list, id).map((f) => g.list.find((m) => m.id === f)).filter((m): m is Milestone => !!m && m.status !== 'done').map((m) => ({ id: m.id, title: m.title })),
     handover: h?.id === id,
     askDefault: h?.id === id || me.confirm.askedAt !== null,
-    approval: !doneAtOnce(g.viewer.role, rules),
-    share: { mode: sharesAtOnce(g.viewer.role, rules) ? 'now' : 'ask', first: !last, others: changes.map((c) => ({ id: c.id, title: c.title, ...changeWords(c, h?.id ?? null) })) },
+    approval: !doneAtOnce(g.viewer, rules),
+    share: { mode: sharesAtOnce(g.viewer, rules) ? 'now' : 'ask', first: !last, others: changes.map((c) => ({ id: c.id, title: c.title, ...changeWords(c, h?.id ?? null) })) },
     portal: tell ? { live: tell.live, withdrawn: tell.withdrawn, phone: tell.phone, mobile: tell.mobile, path: tell.path, studio: tell.studio, paused: tell.paused } : { live: false, withdrawn: false, phone: null, mobile: false, path: '', studio: '', paused: false },
     review: !publishesAtOnce(review, g.viewer.role, { id: g.viewer.id, reviewers }),
     invoice,
@@ -728,7 +728,7 @@ export async function markMilestoneDone(id: string, input: MarkDoneInput): Promi
     askConfirm: input?.askConfirm === true, fileIds: (Array.isArray(input?.fileIds) ? input.fileIds : []).filter((x): x is string => typeof x === 'string').slice(0, 12), invoiceId: typeof input?.invoiceId === 'string' && input.invoiceId ? input.invoiceId : null }
   const before = { id, status: g.row.status as MilestoneStatus, doneAt: g.row.doneAt?.getTime() ?? null, startedAt: g.row.startedAt?.getTime() ?? null, doneAsked: g.row.doneAskedAt ? { by: g.row.doneAskedBy, at: g.row.doneAskedAt.getTime() } : null, ticksBefore: g.row.doneAskJson ?? null }
   /* (gaps build, package C — 8) a Designer's or a Manager's Done waits for an Owner or an Admin — now with its ticks on the record */
-  if (!doneAtOnce(g.viewer.role, await fetchScheduleRules())) {
+  if (!doneAtOnce(g.viewer, await fetchScheduleRules())) {
     if (g.row.doneAskedAt) return { error: `${shortTitle(g.row.title)} already waits for an Owner or an Admin to approve it as done` }
     await db.update(projectMilestones).set({ doneAskedBy: stampBy, doneAskedAt: now, doneAskJson: JSON.stringify(ticks), updatedAt: now }).where(eq(projectMilestones.id, id))
     const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_milestone_done_asked', { ...ev(g.p), id, title: g.row.title })
@@ -987,7 +987,7 @@ export async function saveMilestone(id: string, patch: MilestonePatch): Promise<
   if (patch.status !== undefined && patch.status !== row.status) {
     if (!isMilestoneStatus(patch.status)) return { error: 'Choose a status' }
     /* (gaps build, package C — 8) a Designer's or a Manager's Done waits for an Owner or an Admin while the studio asks for approval */
-    if (patch.status === 'done' && !doneAtOnce(g.viewer.role, await fetchScheduleRules())) {
+    if (patch.status === 'done' && !doneAtOnce(g.viewer, await fetchScheduleRules())) {
       if (!row.doneAskedAt) { set.doneAskedAt = now; fields.push({ key: 'done_asked', label: 'Done', from: 'no', to: 'asked' }) }
     } else {
       set.status = patch.status; set.doneAt = patch.status === 'done' ? now : null
@@ -1305,7 +1305,7 @@ export async function shareSchedule(projectId: string, input: { note: string; on
   if (last && !changes.length) return { error: 'Tick at least one change to share' }
   const note = clean(input?.note, 500) || null
   const now = new Date()
-  if (!sharesAtOnce(g.viewer.role, await fetchScheduleRules())) {
+  if (!sharesAtOnce(g.viewer, await fetchScheduleRules())) {
     /* (8) the ask — one per project: a new one takes the place of the one waiting */
     await db.update(projectShareRequests).set({ status: 'withdrawn', answeredAt: now }).where(and(eq(projectShareRequests.projectId, p.id), eq(projectShareRequests.status, 'pending')))
     await db.insert(projectShareRequests).values({ id: randomUUID(), projectId: p.id, milestoneIds: changes.map((c) => c.id), note, status: 'pending', requestedBy: stampBy, requestedAt: now })
@@ -1351,7 +1351,7 @@ export async function sendBackShareAsk(askId: string, input: { note: string }): 
   if (!a || a.status !== 'pending') return { error: 'Nothing waits to be shared any more' }
   const g = await forProject(a.projectId)
   if ('error' in g) return g
-  if (!answersSchedule(g.viewer.role)) return { error: ANSWER_RULE }
+  if (!answersSchedule(g.viewer)) return { error: ANSWER_RULE }
   const note = clean(input?.note, 300)
   if (!note) return { error: 'Say why it isn’t shared yet' }
   await db.update(projectShareRequests).set({ status: 'sent_back', answeredBy: stampBy, answeredAt: new Date(), answerNote: note }).where(eq(projectShareRequests.id, a.id))
@@ -1368,7 +1368,7 @@ export async function withdrawShareAsk(askId: string): Promise<{ undo: { askId: 
   if (!a || a.status !== 'pending') return { error: 'Nothing waits to be shared any more' }
   const g = await forProject(a.projectId)
   if ('error' in g) return g
-  if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer.role)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
+  if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
   await db.update(projectShareRequests).set({ status: 'withdrawn', answeredBy: stampBy, answeredAt: new Date() }).where(eq(projectShareRequests.id, a.id))
   const eventId = await logProjectEvent(db, g.p.leadId, g.p.id, 'project_schedule_share_withdrawn', { ...ev(g.p) })
   touch(g.p.id, g.p.leadId)
@@ -1395,7 +1395,7 @@ export async function askForMoreTime(milestoneId: string, input: { end: string; 
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const g = await forMilestone(milestoneId)
   if ('error' in g) return g
-  if (!asksForTime(g.viewer.role)) return { error: 'You move its dates yourself — open When' }
+  if (!asksForTime(g.viewer)) return { error: 'You move its dates yourself — open When' }
   const m = g.list.find((x) => x.id === milestoneId)!
   if (m.status === 'done') return { error: 'It is done — there is nothing to extend' }
   const end = dayArg(input?.end)
@@ -1423,7 +1423,7 @@ export async function withdrawMoreTime(askId: string, o: { undo?: boolean } = {}
   if (!a || a.status !== 'pending') return { error: 'That ask is answered already' }
   const g = await forMilestone(a.milestoneId)
   if ('error' in g) return g
-  if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer.role)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
+  if (a.requestedBy !== (await sessionMemberId()) && !answersSchedule(g.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes the ask back' }
   if (o.undo) {
     const [line] = await db.select({ id: leadEvents.id }).from(leadEvents).where(and(eq(leadEvents.projectId, g.p.id), eq(leadEvents.kind, 'project_milestone_more_asked'), gte(leadEvents.at, new Date(a.requestedAt.getTime() - 2000)))).orderBy(asc(leadEvents.at)).limit(1)
     await db.delete(projectMilestoneExtensions).where(eq(projectMilestoneExtensions.id, a.id))
@@ -1447,7 +1447,7 @@ export async function answerMoreTime(askId: string, input: { approve: boolean; n
   if (!a || a.status !== 'pending') return { error: 'That ask is answered already' }
   const g = await forMilestone(a.milestoneId)
   if ('error' in g) return g
-  if (!answersSchedule(g.viewer.role)) return { error: ANSWER_RULE }
+  if (!answersSchedule(g.viewer)) return { error: ANSWER_RULE }
   const m = g.list.find((x) => x.id === a.milestoneId)!
   const note = clean(input?.note, 300) || null
   const requester = await nameOf(a.requestedBy)

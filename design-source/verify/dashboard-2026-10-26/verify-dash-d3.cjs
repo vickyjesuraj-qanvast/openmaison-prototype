@@ -325,7 +325,7 @@ const AMBER = 'rgb(241, 158, 43)'
     const fill = segs.find(([k]) => k === 'over')?.[1]
     ok(segs.length === gProjects && segs.filter(([k]) => k === 'over').length === gProjects - 1 && fill === AMBER && fill !== RED, `…the segments past capacity in amber, never red — a load, not a lateness (${segs.map(([k]) => k).join(' ')})`)
     /* (the restore 2026-10-31 — R-08, a new check) the head's key is back, as the calm pass had it */
-    ok((await tc.getByTestId('team-legend').innerText().catch(() => '')).trim() === 'projects / capacity' && await tc.getByTestId('team-legend').isVisible(), 'the head says what the figures are: “projects / capacity”')
+    ok((await tc.getByTestId('team-legend').innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === 'projects room' && await tc.getByTestId('team-legend').isVisible(), 'the head\'s key explains the bar: a filled dash “projects”, a faint one “room”')   // (the pending calls build 2026-11-03, a deliberate change) c02-r08: the key reads the bar's marks (was “projects / capacity”)
     const figures = await tc.getByTestId('team-load').allInnerTexts()
     ok(figures.every((f) => /^(Full \(\d+ of \d+\)|\d+ of \d+ projects?|\d+ over)$/.test(f.trim())), `each member's figure in words: "Full (2 of 2)" · "2 of 3 projects" · "1 over" (${figures.join(' · ')})`)   // (the calm UI build 2026-10-27, a deliberate change) (was "Full" · "2/3")
     ok(/closed to new leads/.test(await tc.getByTestId('team-row').filter({ hasText: 'Alex' }).innerText()), 'a member closed to new leads says so')

@@ -44,7 +44,7 @@ export function PlannerEditorGhost() {
         <div className={editor.editor} aria-hidden>
           <header className={bar.bar}>
             <Bone w={24} h={24} r={4} />
-            <span className={bar.titles}><Bone w={160} h={18} /><Bone w={110} h={24} r={12} className={styles.wide} /></span>
+            <span className={bar.titles} data-whose=""><Bone w={110} h={20} r={4} className={styles.wide} /><Bone w={160} h={18} /></span>   {/* (REG-4869) the chip above the name */}
             {/* the view switch and (parity map, TD-081) the View ▾ beside it */}
             <span className={styles.middle}><Bone w={190} h={36} r={18} className={styles.wide} /><Bone w={64} h={36} r={4} className={styles.wide} /></span>
             <span className={bar.end}><span className={styles.wide}><Bone w={24} h={24} r={4} /><Bone w={24} h={24} r={4} /></span><Bone w={150} h={40} r={4} /><Bone w={24} h={24} r={4} /></span>

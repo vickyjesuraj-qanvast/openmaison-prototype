@@ -79,6 +79,11 @@
    to that button. Reduced motion: at once (the rules above). */
 .wrap[data-aside]:not(:has(:focus-visible)) { transform: translateY(16px) scale(0.92); opacity: 0; }
 .wrap[data-aside="pass"]:not(:has(:focus-visible)) { pointer-events: none; }
+/* (REG-4865, his call 2 on c02-r16 — the pending calls build 2026-11-03) At a desk (`edge`) the button no longer fades: it slides 28 px out into the
+   page's right margin, two thirds of it in sight and pressable, so the row's ⋮, the count or the Save under its corner can be read and pressed;
+   whole again when the pointer comes onto it, when it holds keyboard focus, wherever nothing sits under it. Doubled class: order-proof over the
+   fade above, which any `data-aside` would otherwise take. */
+.wrap.wrap[data-aside='edge']:not(:has(:focus-visible)) { transform: translateX(28px); opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .wrap[data-aside] { transition: none; } }
 
 /* (gaps build E, item 3) The file viewer's strip of the folder's files runs along the bottom edge: while it is up the button steps over it
@@ -129,3 +134,7 @@
   .wrap[data-lifted][data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(100% + 56px)); }
   .wrap[data-lifted][data-side='left'][data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 56px)); }
 }
+
+/* (REG-4877, card c16) while a field holds the keys on a page the keyboard resized (Android; components/shell/keyboard-room.tsx) the button steps
+   away — it would ride on the keys; ⌘J and More › Maison AI still open it */
+:global(html[data-om-typing]) .wrap { visibility: hidden; pointer-events: none; }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Button } from '@/components/ds'
 import { MSG } from '@/lib/forms'
 import { Dialog } from '@/components/om/dialog'
@@ -39,8 +39,9 @@ import { UNITS_RULE } from '@/lib/settings/units'
 import { PERSONAL_LINE } from '@/lib/company/price-book-rules'   // (UAT round 2026-11-01, row 551)
 
 type Draft = { name: string; description: string; html: string; kind: string; unit: string; cost: string; markup: string; /** (S44P, M8) the unit price as typed — cost + markup */ price: string; category: string; vendor: string; link: string; thumb: string | null; waste: string
-  /** (UAT round 2026-11-01 — item 6b) on a quote it takes its trade's default markup */ follows: boolean }
-const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '', follows: !!i?.markupFollowsTrade })
+  /** (UAT round 2026-11-01 — item 6b) on a quote it takes its trade's default markup */ follows: boolean
+  /** (the pending calls build 2026-11-03, card p1-c8) More details */ sku: string; sub: string; note: string }
+const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '', follows: !!i?.markupFollowsTrade, sku: i?.sku ?? '', sub: i?.subCategory ?? '', note: i?.internalNote ?? '' })
 const toMinor = (s: string) => { const n = Number(s.replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }   // (REG-651) dollars and cents, as typed
 const fmt = (minor: number) => (minor / 100).toFixed(2)
 /** (S44P, M8 — rows 346 · 347) A markup as typed may carry a minus — an item sold under its cost; dollars and cents after it (REG-651). */
@@ -103,6 +104,10 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   onBringBack?: (h: ItemChange) => void | Promise<unknown>
 }) {
   const [d, setD] = useState<Draft>(() => toDraft(item))
+  /* (card p1-c8) More details: open on its own press, or while the item holds any of its three (a fresh item: folded) */
+  const [moreAsked, setMore] = useState<boolean | null>(null)
+  const moreOpen = moreAsked ?? !!(d.sku || d.sub || d.note)
+  const moreId = useId()
   /* (S44P, row 319) trades added from this dialog's "New category…" — offered at once, before the page reads the list again */
   const [added, setAdded] = useState<string[]>([])
   const [naming, setNaming] = useState(false)
@@ -119,7 +124,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   const [allHistory, setAllHistory] = useState(false)
   /* (Dane UAT 3.10) the item as last read — a newer one (a Bring back, its Undo) moves the boxes the member left alone and reloads History */
   const [base, setBase] = useState<PriceBookItem | null>(item)
-  if (open !== wasOpen || (item?.id ?? null) !== seen) { setWasOpen(open); setSeen(item?.id ?? null); setBase(item); if (open) { setD(toDraft(item)); setTouched(false); setAllHistory(false); setAdded([]); setNaming(false); setAddedUnits([]); setNamingUnit(false) } }
+  if (open !== wasOpen || (item?.id ?? null) !== seen) { setWasOpen(open); setSeen(item?.id ?? null); setBase(item); if (open) { setD(toDraft(item)); setTouched(false); setAllHistory(false); setAdded([]); setNaming(false); setAddedUnits([]); setNamingUnit(false); setMore(null) } }
   else if (item && base && item !== base && item.id === base.id && (item.updatedAt?.getTime() ?? 0) !== (base.updatedAt?.getTime() ?? 0)) { setBase(item); setD((cur) => follow(cur, toDraft(base), toDraft(item))); setHistoryTry((n) => n + 1) }
   const itemId = open ? item?.id ?? null : null
   useEffect(() => {
@@ -171,7 +176,7 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   const draftInput = (): PriceBookItemInput | null => {
     setTouched(true); if (!nameOk || !linkOk || !wasteOk) return null
     const kept = keptText(d.html, isBlankHtml(d.html))
-    return { ...(personal && !item ? { personal: true } : {}), name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN), ...(costs ? { markupFollowsTrade: following } : {}) }   // (item 6b)
+    return { ...(personal && !item ? { personal: true } : {}), name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN), ...(costs ? { markupFollowsTrade: following } : {}), sku: d.sku.trim() || null, subCategory: d.sub.trim() || null, internalNote: d.note.trim() || null }   // (item 6b) · (card p1-c8)
   }
   const dirty = !!item && JSON.stringify(d) !== JSON.stringify(toDraft(item))
   const save = async () => { const v = draftInput(); if (!v || busy) return; setBusy(true); try { await onSave(v) } finally { setBusy(false) } }
@@ -241,6 +246,21 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
             </div>
           ) : null}
           <TextField label="Website link" value={d.link} onChange={set('link')} maxLength={500} helper="A product or spec page — the line keeps it; it never prints" error={touched && !linkOk ? MSG.url : undefined} />
+          {/* (the pending calls build 2026-11-03 — card p1-c8, PLG's SKU, sub-category and internal notes; as drawn) under Website link, a fold: the
+              studio's own records on the item, open while any of them holds something */}
+          <div className={styles.how} data-open={moreOpen || undefined} data-testid="item-more">
+            <Button appearance="text" variant="secondary" iconEnd={<span className={styles.howChev} aria-hidden><Icon name="expand_more" size={20} /></span>}
+                    aria-expanded={moreOpen} aria-controls={moreId} onPress={() => setMore(!moreOpen)} data-testid="item-more-toggle">More details</Button>
+          </div>
+          {moreOpen ? (
+            <div id={moreId} className={styles.fields} data-testid="item-more-fields">
+              <div className={styles.pair}>
+                <TextField label="SKU" value={d.sku} onChange={set('sku')} maxLength={40} helper="Your own code — searchable, never printed" />
+                <TextField label="Sub-category" value={d.sub} onChange={set('sub')} maxLength={60} helper="A line from this item lands under it in its trade’s section" />
+              </div>
+              <TextField label="Internal note" value={d.note} onChange={set('note')} maxLength={500} helper="For the studio only — never on a quote or the client’s page" />
+            </div>
+          ) : null}
           <div className={styles.photoRow} data-testid="item-photo">
             <button type="button" className={styles.photoWell} onClick={pickPhoto} disabled={!!readOnly} aria-label={d.thumb ? 'Replace the photo' : 'Add a photo'}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

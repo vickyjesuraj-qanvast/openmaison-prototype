@@ -5,6 +5,7 @@
  * Never a cost, a markup, a vendor or a rebate (S04's rule for anything client-facing: `clientSafe`). Pure and client-safe.
  */
 import { plainToHtml } from '@/lib/quotes/items-model'
+import { isNoteHtml } from '@/lib/settings/types'
 import { aiNotes, aiTerms, resolveTokens, TEMPLATE_SEED, type TextContext, type TextKind, type TokenValues } from '@/lib/quotes/text'
 import { matchWords } from '@/lib/company/price-book-match'
 import { clausesOf, NOTES_TOPICS, TERMS_TOPICS } from './expand'
@@ -72,5 +73,5 @@ export function descriptionSources(line: { name: string; priceBookItemId?: strin
 }
 /** A section note: its trade's note from Settings › Quotes & pricing (null when the trade has none). */
 export function sectionNoteSources(tradeNote: string | null | undefined): WritingSources {
-  return { words: tradeNote?.trim() ? { html: plainToHtml(tradeNote.trim()), from: 'the trade’s note from Settings' } : null }
+  return { words: tradeNote?.trim() ? { html: isNoteHtml(tradeNote) ? tradeNote.trim() : plainToHtml(tradeNote.trim()), from: 'the trade’s note from Settings' } : null }   // (pending calls 2026-11-03, card c30) a formatted note as written
 }

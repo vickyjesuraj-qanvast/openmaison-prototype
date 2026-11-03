@@ -280,6 +280,24 @@ export function reviewKeyOf(a: { kind: string; id: string; projectId: string | n
  * `standing` names a project's to-do (the producer's mark); `name` the project's name.
  */
 export const FOLD_MENU_MAX = 6
+/** A project's standing to-do — a set-up step, a start, a schedule to share, a week's update, a contractor to book, a compliance item: a
+    project's Needs-you row of the `work` group, or a compliance row (the producers' mark; the fold above and See all's gathering read it). */
+export function isStandingToDo(r: InboxRow): boolean {
+  return (r.kind.startsWith('need:') && r.group === 'work') || r.kind === 'compliance'
+}
+/** (REG-4864, his call 2 on c02-r05 — the pending calls build 2026-11-03) A project's standing to-do as See all gathers it, by what the heading
+    names: its set-up steps (`setup-*`), a start (the project's, a milestone's), a schedule to share, a week's update, a contractor to book, a
+    compliance item. A hold's Resume, late or waiting work, an approval, a client, money and the handover stay among the decisions. */
+const PROJECT_TO_DO = new Set(['need:start', 'need:milestone-start', 'need:share', 'need:week-update', 'need:crew-gap', 'compliance'])
+export const isProjectToDo = (r: Pick<InboxRow, 'kind'>): boolean => PROJECT_TO_DO.has(r.kind) || r.kind.startsWith('need:setup-')
+/** …gathered at the list's end, under one heading, the first `STANDING_SHOWN` with their own verbs and the rest one press away *(invented copy)* */
+export const STANDING_SHOWN = 3
+export const STANDING_WORDS = {
+  title: 'Project to-dos',
+  caption: 'set-up steps, starts, a schedule to share, a weekly update, a contractor to book, compliance',
+  more: (n: number) => `Show ${n} more project ${n === 1 ? 'to-do' : 'to-dos'}`,
+  less: 'Show less',
+} as const
 export function foldStanding(rows: InboxRow[], standing: (r: InboxRow) => boolean, name: (projectId: string) => { name: string; href: string; leadId?: string } | null): InboxRow[] {
   const byProject = new Map<string, InboxRow[]>()
   for (const r of rows) {

@@ -126,6 +126,8 @@
    search · People and files · ⋮ are 44 a side under a finger. Tablets and the desk keep the card. ── */
 @media (max-width: 767px) {
   .card[data-pane], .tab > .card, .pane > .card { height: max(320px, calc(100dvh - var(--pane-top, 236px) - var(--app-mobile-dock-height, 0px) - var(--om-spacing-2))); overflow: hidden; }
+  /* (the pending calls build 2026-11-03, card c16) while the keys are up the pane's floor gives, so Send stays above them on a shorter room */
+  :global(html[data-om-typing]) .card[data-pane], :global(html[data-om-typing]) .tab > .card, :global(html[data-om-typing]) .pane > .card { height: max(200px, calc(100dvh - var(--pane-top, 236px) - var(--app-mobile-dock-height, 0px) - var(--om-spacing-2))); }
   .card[data-pane] > .scroll, .tab > .card > .scroll, .pane > .card > .scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
   .card[data-pane] > .foot, .tab > .card > .foot, .pane > .card > .foot { flex: none; padding-bottom: var(--om-spacing-3); }
   .convHead { position: relative; z-index: 1; min-height: 60px; flex: none; }

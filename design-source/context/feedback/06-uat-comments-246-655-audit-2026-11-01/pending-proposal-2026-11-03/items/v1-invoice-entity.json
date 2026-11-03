@@ -1,0 +1,31 @@
+{
+  "id": "v1-invoice-entity",
+  "call": "",
+  "group": "Money",
+  "title": "An invoice shows the quote's issuing entity",
+  "source": "1.0 b753cb075 · e40b8a4ab · rows 456 · 586 · 636 · reader B §1.4",
+  "v1": "An invoice shows the issuing entity of its quote (UEN, bank details, PayNow QR) on every invoice surface. With no entity it shows the studio's payment details, and the default entity fills any gaps.",
+  "today": "Built. On the lane's copy a second entity was added (Demo Studio Projects Pte Ltd: OCBC, PayNow UEN 202512345K) and Ryan's quote OM-10004 put under it. INV-2026-002's paper then prints that entity's letterhead (name, address, UEN, GST Reg) and How to pay (OCBC, account, SWIFT, PayNow and its QR code). Ryan's portal pay box reads \"Pay to Demo Studio Projects Pte Ltd\" with the same bank and PayNow. A stage, one-off or VO invoice takes its quote's entity, and with none the studio's own (the first) prints.",
+  "proposal": "Nothing to build.",
+  "recommendation": "Keep as is",
+  "why": "2.0 already prints the quote's entity on the paper, the client's link, the portal and the signing page's deposit (lib/projects/invoices.ts, payments-portal.ts, payments-paynow.ts).",
+  "alternatives": [],
+  "keeps": "Everything as it is.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-invoice-entity-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · INV-2026-002 under the quote's second entity (set on the lane's copy): its letterhead, UEN, bank and PayNow QR (1440)"
+    },
+    {
+      "src": "img/v1-invoice-entity-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan's portal, Payments: \"Pay to Demo Studio Projects Pte Ltd\" with its bank and PayNow (390, the studio's See it as Ryan)"
+    }
+  ]
+}

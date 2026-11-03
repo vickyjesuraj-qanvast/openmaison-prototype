@@ -76,7 +76,7 @@ async function raise(now: number): Promise<number> {
       continue
     }
     const [maker] = root.createdBy ? await db.select({ id: members.id, name: members.name, role: members.role, active: members.isActive }).from(members).where(eq(members.id, root.createdBy)).limit(1) : []
-    const waits = !maker || maker.active === false || expenseWaits(maker.role, rules)
+    const waits = !maker || maker.active === false || expenseWaits(maker, rules)
     let cur = root.repeatNext.getTime()
     for (let step = 0; step < REPEAT_CATCH_UP && cur <= today; step++) {
       const series = await db.select().from(expenses).where(and(or(eq(expenses.id, root.id), eq(expenses.repeatOf, root.id)), isNull(expenses.deletedAt))).orderBy(asc(expenses.spentOn))

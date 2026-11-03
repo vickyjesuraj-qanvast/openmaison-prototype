@@ -171,6 +171,11 @@
 .load i[data-s='filled'] { background: var(--tone-4); }
 .teamRow[data-full] .load i[data-s='filled'] { background: var(--tone-5); }
 .load i[data-s='over'] { background: var(--om-color-tertiary-yellow-default); }
+/* (REG-4863) the head's key: the bar's two marks, each a short segment as the rows draw it, then its word in the head's grey */
+.teamKey { display: inline-flex; align-items: center; gap: var(--om-spacing-3); }
+.keyItem { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
+.keyMark { flex: none; width: 14px; height: 6px; border-radius: var(--om-radius-full); background: var(--track); }
+.keyMark[data-s='filled'] { background: var(--tone-4); }
 .loadFigure { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .teamRow[data-full] .loadFigure { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .teamRow[data-over] .loadFigure { font: var(--om-type-subheading-m); color: var(--om-color-on-tertiary-yellow-variant); }

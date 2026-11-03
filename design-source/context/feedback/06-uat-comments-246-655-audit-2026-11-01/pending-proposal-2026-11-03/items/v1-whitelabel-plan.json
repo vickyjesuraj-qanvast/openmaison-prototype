@@ -1,0 +1,38 @@
+{
+  "id": "v1-whitelabel-plan",
+  "call": "",
+  "group": "Shell",
+  "title": "A deployment switch hides plans and AI credits for a studio billed outside",
+  "source": "1.0 urbanhomedemo / port/urbanhome-ready-2026-10-15 d69b00afc · Urban Home row 450 (white-label marked Skip, decisions-2026-11-01)",
+  "v1": "Urban Home's own deployment of 1.0 has no plans, credits or billing. Company › Plan and Settings › Usage & credits are gone, and /upgrade, /settings/usage and /company/plan send the member to the Dashboard. It is a setting of that deployment, not something a studio switches.",
+  "today": "2.0 shows the plan and AI credits to every studio: the AI credits slot in the rail, Company › Plan & AI credits (Usage · Plan & billing), Plans and Top up, and the price on every metered press. For a deployment, PLAN_GATING_DISABLED=1 opens every Pro lock and UPGRADE_NUDGES_DISABLED stops the nudges, but the plan and credits pages and the rail's slot stay, and AI presses still spend credits.",
+  "proposal": "One more deployment switch for the developers, next to those two. When it is on, the rail's credits slot, Company › Plan & AI credits, Plans, Top up and the metered prices don't show; /upgrade and /company/plan land on the Dashboard; and AI presses don't spend credits. With it off, as in the standard product, nothing changes. No studio sees a setting.",
+  "recommendation": "Developers'",
+  "why": "You skipped white-label as a product theme, and this keeps it out of the product. It isn't a studio's choice but how a deployment is sold. A switch beside PLAN_GATING_DISABLED lets a contract like Urban Home's run 2.0 without plan screens.",
+  "alternatives": [
+    "Hold until a white-label contract is signed."
+  ],
+  "keeps": "The standard product exactly as today; the credits ledger and plans for every other deployment.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "No recommendation was given; this recommends Developers', a deployment switch with no studio-visible setting. Row 450 itself was Urban Home's logo at the top left, which stays Skip with white-label.",
+  "images": [
+    {
+      "src": "img/v1-whitelabel-plan-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Plan & AI credits and the rail's AI credits slot (outlined) (1440)"
+    },
+    {
+      "src": "img/v1-whitelabel-plan-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the Company panel: Plan & AI credits (outlined) (1440)"
+    },
+    {
+      "src": "img/v1-whitelabel-plan-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · with the switch on in such a deployment: no credits slot in the rail and no Plan & AI credits in Company (1440, composed; outlines mark where they were)"
+    }
+  ]
+}

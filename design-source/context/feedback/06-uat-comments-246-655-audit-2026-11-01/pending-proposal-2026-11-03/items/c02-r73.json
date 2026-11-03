@@ -1,0 +1,48 @@
+{
+  "id": "c02-r73",
+  "call": "2",
+  "group": "Shell",
+  "title": "The prototype's notes sit in a Demo chip, not in the studio's lines",
+  "source": "The restore of 31 Oct, R-73 · R-77 · R-87 (the calm build's 2-09 · 2-26 · C-81, REG-3139 · 3141 · 3143); the house DemoNote; RS1's touch fix",
+  "v1": "",
+  "today": "Three studio screens speak about the prototype in full sentences. A meeting's Get ready card ends with \"Listening isn’t connected in this prototype — type what’s said, or paste a transcript. Meeting Copilot reads it as you go.\" Qanvast Ops › Hangouts marks every card \"Sample\" and ends with \"Sample Hangouts written for the demo — Qanvast’s own events come through its feed\"; a Hangout's page has a Sample chip. Lead credits and Reviews end with \"Simulated on this prototype — the credits follow your Qanvast leads …\". The Hangouts and Lead credits lines go by themselves once Qanvast's feed is connected; the meeting's line is always drawn today.",
+  "proposal": "The line keeps the studio's half: \"Type what’s said, or paste a transcript — Meeting Copilot reads it as you go.\" The prototype's half moves into the house Demo chip at the line's end, whose sentence opens on hover, on keyboard focus and on a tap. Hangouts: one Demo chip beside the search carries the sample sentence, and the cards' \"Sample\" and a Hangout page's Sample chip become that chip. Lead credits and Reviews: the foot sentence becomes the Demo chip in the view's bar. A connected feed still removes its chip with the sentence, as it removes the line today; the meeting's chip goes when the developers plug in listening.",
+  "recommendation": "Build",
+  "why": "The restore put these sentences back as lines because a tooltip never opened under a finger. Since the restore's touch fix (RS1) the house tooltip answers a tap, so the Demo chip is readable on every device. The studio reads its own words and the demo's notes stay one tap away.",
+  "alternatives": [
+    "Keep the Hangout cards' \"Sample\": it marks sample records, which only the demo holds, and only the sentence moves."
+  ],
+  "keeps": "Every sentence, word for word, in its chip; the meeting's how-to line; the stand-ins' rule that a real service removes them.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "The restore's R-73 · R-77 · R-87, placement only (back to the calm build's Demo chip, C-81)",
+  "copy": "\"Type what’s said, or paste a transcript — Meeting Copilot reads it as you go.\" (today's words, the prototype half moved to the chip) · \"Demo\" (the house DemoNote's word)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r73-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · a planned meeting's Get ready: the prototype's line (1440)"
+    },
+    {
+      "src": "img/c02-r73-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the studio's half stays a line, the prototype's half in the Demo chip, shown answering (1440, composed)"
+    },
+    {
+      "src": "img/c02-r73-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Qanvast Ops › Hangouts: \"Sample\" on every card and the sample line at the end (1440)"
+    },
+    {
+      "src": "img/c02-r73-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · one Demo chip beside the search carries the sentence (1440, composed)"
+    },
+    {
+      "src": "img/c02-r73-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · Qanvast Ops › Lead credits: \"Simulated on this prototype — …\" at the foot (1440). Reviews ends the same way."
+    }
+  ]
+}

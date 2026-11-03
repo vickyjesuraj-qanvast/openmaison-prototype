@@ -1,0 +1,38 @@
+{
+  "id": "c20",
+  "call": "20",
+  "group": "Shell",
+  "title": "One not-found page for the app, in each record's own words",
+  "source": "S41b-2 · S42A A-11 / A-14; the pending ledger's P-22; your call 20",
+  "v1": "",
+  "today": "A lead or a project a member can't open shows the house card in its own words: \"This lead isn’t one you can open\" with Back to Leads (\"This project …\" with Back to Projects). It says why: a team they aren't on, or deleted for good. Any other wrong address shows \"Page not found · This page isn’t here\" with Go to the Dashboard. What P-22 asked about is underneath: six kinds of record (a lead, an X-Ray reading, a template, a member's public profile, a brand, an article) answer the browser with \"found\" (200) on that card, where projects, quotes and contracts answer \"not found\" (404).",
+  "proposal": "Nothing changes on screen. One app-wide not-found page stays, with the record's own words where the page knows the kind. If the developers' monitoring needs a true 404 for those six kinds, it is a server change with the same card on screen.",
+  "recommendation": "Keep as is",
+  "why": "A member already reads what kind of thing is missing and the way back. A layout per kind would draw the same card six more times. The status code matters only to crawlers and monitoring, and these pages sit behind sign-in.",
+  "alternatives": [
+    "A not-found layout for each of the six kinds (per segment), so each answers 404 with the same card."
+  ],
+  "keeps": "The card's words per kind, its way back and the app-wide not-found.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c20-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · /leads/<an id that doesn't exist>: the lead's own words and Back to Leads (1440)"
+    },
+    {
+      "src": "img/c20-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · any other wrong address: Page not found (1440)"
+    },
+    {
+      "src": "img/c20-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · a project that doesn't exist, on a phone (390, touch)"
+    }
+  ]
+}

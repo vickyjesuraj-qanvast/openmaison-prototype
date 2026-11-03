@@ -7,7 +7,7 @@
 //             lists every view with its count and a tick on the current one, a pick going to that view's address; (the pending pass 2026-11-03) views that
 //             don't fit take the pill whatever their count — Tasks' two at 390 — and views that fit stay segmented (Tasks' two at 430)
 //   3 · P-07  under a finger up to 1024 (a phone held sideways too) the project page draws no Create strip and its ⋮ opens with the Create
-//             group (the strip's own links, in order) before the record rows; a mouse at 768 keeps the strip; the LEAD page keeps its strip
+//             group (the strip's own links, in order) before the record rows; a mouse at 768 keeps the strip; the LEAD page too since c14 (the pending calls build 2026-11-03)
 //             under a finger (REG-2734)
 //   4 · P-08  held upright (and a phone held sideways) the Overview's info column is the phone's form across the page above the cards —
 //             identity + View details (its sheet holds the sections) — and the cards take the width; a tablet held sideways keeps the 300
@@ -255,7 +255,12 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
     if (LEAD) {
       const c = await ctxOf(UPRIGHT); const p = await c.newPage(); watch(p, 'p07-lead')
       await go(p, `/leads/${LEAD}`)
-      ok(await shown(p.locator('aside[aria-label="Create"]').first()), '768 touch: a LEAD page keeps its Create strip (REG-2734)')
+      /* (the pending calls build 2026-11-03, a deliberate change — card c14, REG-4895, reversing REG-4275's "the lead page keeps its strip") the lead's
+         page follows the project's rule: no strip under a finger, its ⋮ opens with the Create group */
+      ok(!(await shown(p.locator('aside[aria-label="Create"]').first())), '768 touch: a LEAD page draws no Create strip either (c14)')
+      await p.getByRole('button', { name: 'More options' }).first().click(); await p.waitForTimeout(400)
+      ok((await p.locator('[role="menu"]').first().innerText()).trim().startsWith('Create'), '768 touch: …its ⋮ opens with the Create group (c14)')
+      await p.keyboard.press('Escape').catch(() => {})
       ok(!(await p.locator('aside[aria-label="Lead info"][data-compact]').count()) && await shown(p.locator('aside[aria-label="Lead info"]').first()), '768 touch: …and its info column as it was (no compact form)')
       await c.close()
     }

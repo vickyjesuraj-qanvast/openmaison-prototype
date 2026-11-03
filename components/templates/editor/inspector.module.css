@@ -100,3 +100,6 @@
 .lookText { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .lookName { font: var(--om-type-body-m); }
 .lookLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+
+/* (pending calls 2026-11-03 — card v1-hex) A studio's own colour's swatch: its hex as a custom property. */
+.swatch[data-sw] { background: var(--sw); }

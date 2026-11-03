@@ -17,6 +17,7 @@ import type { InviteView } from './invitations'
 /** (REG-646) `openLeads` · `openQuotes`: the work a Deactivate names before it is confirmed — leads not yet Won or Lost they are on, quotes they prepared that are not yet signed. */
 export type MemberRow = Member & { leadCount: number; reportsTo: string | null; openLeads: number; openQuotes: number }
 export type MembersData = { members: MemberRow[]; viewer: Viewer; now: number; /** (sweep S4 #6) the Deactivate confirm names the seat it frees */ backupApproverId: string | null
+  /** (the pending calls build 2026-11-03, card p1-c2) every backup approver — the Deactivate confirm's line for any of them (SX's request) */ backupApproverIds: string[]
   /** (one-home N-17) the studio's default project capacity (Settings › Projects › Workload) — what a member with no number of their own runs */
   defaultCapacity: number
   /** (pending modules S09) each member's latest invitation by member id — its link's token only for Owners and Admins, who manage it */
@@ -43,7 +44,7 @@ export async function fetchMembersData(): Promise<MembersData> {
   const rows = team.map((m) => ({ ...m, paynow: seesPayNow(m.id) ? m.paynow : null, leadCount: n.get(m.id) ?? 0, reportsTo: m.managerId ? byId.get(m.managerId)?.name ?? null : null, openLeads: openN.get(m.id) ?? 0, openQuotes: draftN.get(m.id) ?? 0 }))
     .sort((a, b) => (rank[a.role] ?? 9) - (rank[b.role] ?? 9) || Number(b.isYou) - Number(a.isYou) || a.name.localeCompare(b.name))
   const invites = Object.fromEntries(await fetchInvitationViews(team.map((m) => m.id), runsStudio(viewer.role)))   // (pending modules S09)
-  return { members: rows, viewer, now: Date.now(), backupApproverId: rules.backupApproverId ?? null, defaultCapacity, invites }
+  return { members: rows, viewer, now: Date.now(), backupApproverId: rules.backupApproverId ?? null, backupApproverIds: rules.backupApproverIds, defaultCapacity, invites }
 }
 
 /** (REG-612, parity Q-27 · B-35) Per member, what the suggestion's Performance leg reads — 1.0's close rate · projects in the last 12 months ·

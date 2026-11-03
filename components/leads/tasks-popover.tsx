@@ -17,6 +17,7 @@ import { Chips } from '@/components/om/chips'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { DUE_PRESETS, presetDue, type DuePreset } from '@/lib/leads/quick-due'
 import styles from './tasks-popover.module.css'
+import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 
 export type TasksPos = { top: number; left: number; seq: number }
 
@@ -187,10 +188,11 @@ export function TasksPopover({
   }, [open, adding, onClose, anchor, sheet])
 
   const save = async () => {
-    if (!lead || !draft.trim() || savingRef.current) return
+    if (!lead || savingRef.current) return
     savingRef.current = true
     setSaving(true)
-    const ok = await onAddTask(lead, draft.trim(), finger ? due : null)
+    /* (the pending calls build 2026-11-03 — card v1-blank-task, REG-4894; 1.0's c49cd85df) Save with nothing typed adds "Follow up" — the word the field shows */
+    const ok = await onAddTask(lead, taskTitleOf(draft), finger ? due : null)
     setSaving(false)
     savingRef.current = false
     // Failure keeps the draft in place for a retry.
@@ -272,11 +274,11 @@ export function TasksPopover({
         {adding ? (
           <div className={styles.addArea}
                onKeyDown={(e) => { if (e.key === 'Enter' && !saving && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void save() } }}>
-            <TextField label="Describe your task" required value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
+            <TextField label="Describe your task" placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
             {dueRow}
             <div className={styles.addBtns}>
               <Button variant="secondary" onPress={() => { setAdding(false); setDraft(''); setPreset(null); setDue(null) }} isDisabled={saving}>Cancel</Button>
-              <Button onPress={() => { void save() }} isDisabled={!draft.trim() || saving}>Save</Button>
+              <Button onPress={() => { void save() }} isDisabled={saving}>Save</Button>
             </div>
           </div>
         ) : null}
@@ -303,11 +305,11 @@ export function TasksPopover({
             <div className={styles.addArea}
                  onKeyDown={(e) => { if (e.key === 'Enter' && !saving && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void save() } }}>
               {/* The composer always opens focused — it only exists because the user asked to write something. */}
-              <TextField label="Describe your task" required value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
+              <TextField label="Describe your task" placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
               {dueRow}
               <div className={styles.addBtns}>
                 <Button variant="secondary" onPress={() => { setAdding(false); setDraft(''); setPreset(null); setDue(null) }} isDisabled={saving}>Cancel</Button>
-                <Button onPress={() => { void save() }} isDisabled={!draft.trim() || saving}>Save</Button>
+                <Button onPress={() => { void save() }} isDisabled={saving}>Save</Button>
               </div>
             </div>
           ) : (

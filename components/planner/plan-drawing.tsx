@@ -235,6 +235,13 @@ function Outline({ shape, w, d, fill, sw }: { shape: Shape; w: number; d: number
     case 'plant': return <g><circle r={Math.min(w, d) / 2} fill={fill} className={styles.body} strokeWidth={sw} />{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={Math.cos((a * Math.PI) / 180) * w * 0.2} cy={Math.sin((a * Math.PI) / 180) * d * 0.2} r={Math.min(w, d) * 0.16} className={styles.detail} strokeWidth={sw} fill="none" />)}</g>
     case 'lamp': return <g><circle r={Math.min(w, d) / 2} fill={fill} className={styles.body} strokeWidth={sw} /><circle r={Math.min(w, d) / 6} className={styles.detail} strokeWidth={sw} fill="none" /></g>
     case 'pendant': return <g><circle r={Math.min(w, d) / 2} className={styles.hanging} strokeWidth={sw} strokeDasharray={`${4 * sw} ${3 * sw}`} fill="none" /><circle r={4} className={styles.detail} strokeWidth={sw} fill="none" /></g>
+    /* (the pending calls build 2026-11-03 — card c24-8) a person seen from above — the shoulders and the head; a flight of stairs — its treads,
+       the rise marked by the arrow's line up the middle */
+    case 'figure': return <g><ellipse cx={0} cy={0} rx={w / 2} ry={d / 2} fill={fill} className={styles.body} strokeWidth={sw} /><circle r={Math.min(w, d) * 0.28} className={styles.detail} strokeWidth={sw} fill="none" /></g>
+    case 'stairs': {
+      const treads = Math.max(4, Math.round(d / 25))
+      return <g>{base}{Array.from({ length: treads - 1 }, (_, i) => line(x, z + (d / treads) * (i + 1), x + w, z + (d / treads) * (i + 1), `t${i}`))}{line(0, z + d - 6, 0, z + 6, 'up')}</g>
+    }
     default: return base
   }
 }

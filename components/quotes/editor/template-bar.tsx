@@ -76,7 +76,8 @@ export function TemplateUpdateBanner({ current, busy, onUpdate, onKeep }: { curr
 }
 
 /** ⋯ › Save as template (REG-489): a Draft template from this quote's settings, opened in the editor on request. */
-export function SaveAsTemplateDialog({ open, defaultName, busy, onClose, onSave }: { open: boolean; defaultName: string; busy: boolean; onClose: () => void; onSave: (name: string, opts: { includeText: boolean; includeSections: boolean }) => void }) {
+export function SaveAsTemplateDialog({ open, defaultName, busy, onClose, onSave, clientChanges = [] }: { open: boolean; defaultName: string; busy: boolean; onClose: () => void; onSave: (name: string, opts: { includeText: boolean; includeSections: boolean }) => void
+  /** (pending calls 2026-11-03 — card c31) what this quote changed in What your client sees — the new template keeps it, and the help line names it */ clientChanges?: string[] }) {
   const [name, setName] = useState(defaultName)
   const [includeText, setIncludeText] = useState(true)   /* (REG-538) the quote's Terms and Notes ride along as text templates */
   const [includeSections, setIncludeSections] = useState(true)   /* (REG-582) its top-level sections become the starter sections */
@@ -85,7 +86,7 @@ export function SaveAsTemplateDialog({ open, defaultName, busy, onClose, onSave 
   return (
     <Dialog open={open} onClose={onClose} title="Save as template" size="form" width={400}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => onSave(name, { includeText, includeSections })} isDisabled={busy || !name.trim()}>{busy ? 'Saving…' : 'Save template'}</Button></>}>
-      <TextField label="Template name" required value={name} onChange={setName} autoFocus helper="Saved as a draft under Company › Templates › Quotes, with this quote’s payment split, validity, GST and signature settings as its defaults." onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && !busy) { e.preventDefault(); onSave(name, { includeText, includeSections }) } }} />
+      <TextField label="Template name" required value={name} onChange={setName} autoFocus helper={`Saved as a draft under Company › Templates › Quotes, with this quote’s payment split, validity, GST and signature settings as its defaults${clientChanges.length ? ` — and what your client sees on it: ${clientChanges.join(', ')}` : ''}.`} onKeyDown={(e) => { if (e.key === 'Enter' && name.trim() && !busy) { e.preventDefault(); onSave(name, { includeText, includeSections }) } }} />
       <label className={styles.saveRow}>Also save its Terms and Notes as text templates <Switch size="sm" isSelected={includeText} onChange={setIncludeText} aria-label="Also save its Terms and Notes as text templates" /></label>
       <label className={styles.saveRow}>Also use its sections as the starter sections <Switch size="sm" isSelected={includeSections} onChange={setIncludeSections} aria-label="Also use its sections as the starter sections" /></label>
     </Dialog>

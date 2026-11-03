@@ -28,6 +28,11 @@ export type Line = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'status' | 'qty'
   /** (UAT round 2026-11-01 — item 3, REG-3910) On a line built from parts: its parts' sums (`rollUp` sets them). Its total is theirs and its
       quantity never multiplies it again (row 419); its cost and markup are those sums per unit, for show. */
   parts?: PartsSum | null
+  /** (the pending calls build 2026-11-03 — card p1-c1) 'amount' = `discountMinor` S$ off the whole line; anything else = `discountPct` */
+  discountMode?: string | null
+  discountMinor?: number | null
+  /** (card v1x-part-cents) a part's unit price to four decimals, in ten-thousandths of a dollar — null = its cents */
+  rateE4?: number | null
 }
 /** (item 3, REG-3910) What a built-up line's parts add up to: their cost (Σ Qty × Cost), their total (Σ each part's total — what the line sells
     for, before its own discount), their rebates, and how many there are. */
@@ -36,7 +41,10 @@ export type NamedDiscount = { id: string; label: string; mode: 'pct' | 'amount';
 export type QuotePricing = { additionalDiscountMode: string; additionalDiscountValue: number; gstEnabled: boolean; /** (REG-559) the named discounts after the additional one */ discounts?: NamedDiscount[]
   /** (S44O — call C3) how the quote's GST is rounded: the rule stamped on it when it first went to its client (`quotes.gst_rule`); null = a
       quote not yet with its client, which follows today's rule (`GST_RULE_NOW`) */
-  gstRule?: string | null }
+  gstRule?: string | null
+  /** (the pending calls build 2026-11-03 — card p1-c13) the grand total rounded: the step in whole dollars and the way (`quotes.total_round_*`);
+      null = not rounded */
+  totalRoundStep?: number | null; totalRoundMode?: string | null }
 
 /**
  * (S44O — call C3 · UAT rows 282 · 283, Dyel's GST drifting by cents; as recommended — his UAT ask 2026-10-15) How GST is rounded.
@@ -62,21 +70,59 @@ export function parseDiscounts(json: string | null | undefined): NamedDiscount[]
 }
 
 export const unitPriceMinor = (l: Pick<Line, 'costMinor' | 'markupMinor'>) => l.costMinor + l.markupMinor
-export const markupPct = (l: Pick<Line, 'costMinor' | 'markupMinor'>) => (l.costMinor > 0 ? (l.markupMinor / l.costMinor) * 100 : 0)
+/* ── (the pending calls build 2026-11-03 — card v1x-part-cents; 1.0 d08175e87, Urban Home's row 420 / 507) A part may price between cents:
+   S$2.50 × 1.33 = S$3.325 a sq ft. Its unit price is kept to four decimals (`rate_e4`, ten-thousandths of a dollar), its amount worked from it,
+   and its line adds its parts' exact amounts and rounds once — so the line matches the studio's sheet. Every total stays in cents. ── */
+type Rated = { rateE4?: number | null }
+/** A row's unit price in cents, unrounded — a part's four-decimal rate when it has one. */
+export const unitPriceExact = (l: Pick<Line, 'costMinor' | 'markupMinor'> & Rated) => (typeof l.rateE4 === 'number' && Number.isFinite(l.rateE4) ? l.rateE4 / 100 : unitPriceMinor(l))
+/** A row's unit price in ten-thousandths of a dollar (S$3.325 = 33250). */
+export const unitPriceE4 = (l: Pick<Line, 'costMinor' | 'markupMinor'> & Rated) => Math.round(unitPriceExact(l) * 100)
+/** Whether a row prices between cents (a part's rate past the cent). */
+export const pricedPastCents = (l: Rated) => typeof l.rateE4 === 'number' && Number.isFinite(l.rateE4) && l.rateE4 % 100 !== 0
+/** A held markup's exact rate in ten-thousandths of a dollar: cost × (1 + %), or null when it lands on a whole cent. */
+export function rateE4Of(costMinor: number, pctHeld: number): number | null {
+  const e4 = Math.round(costMinor * 100 * (1 + pctHeld / 100))
+  return e4 % 100 === 0 ? null : e4
+}
+/** "S$3.325" — up to four decimals, never fewer than two (a money figure past the cent: a part's rate, its markup). */
+export function money4(e4: number): string {
+  const v = e4 / 10000
+  const s = new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Math.abs(v))
+  return `${v < 0 ? '−' : ''}S$${s}`
+}
+export const markupPct = (l: Pick<Line, 'costMinor' | 'markupMinor'> & Rated) => (l.costMinor > 0 ? ((unitPriceExact(l) - l.costMinor) / l.costMinor) * 100 : 0)
 type Rolled = { parts?: PartsSum | null }
+/* ── (the pending calls build 2026-11-03 — card p1-c1, PLG's flat discount) A line's discount is a % (today's) or S$ off the whole line. ── */
+type Discounted = { discountPct: number; discountMode?: string | null; discountMinor?: number | null }
+/** Whether the line's discount is an amount in S$. */
+export const discountsAmount = (l: Pick<Line, 'discountMode'>) => l.discountMode === 'amount'
+/** The gross (before the line's discount, unrounded) less the line's discount: a % scales it; an amount comes off its size, never past nothing —
+    a variation order's omission (a minus gross) keeps its sign, as a % keeps it. */
+function afterDiscount(gross: number, l: Discounted): number {
+  if (l.discountMode === 'amount') { const off = Math.max(0, Number.isFinite(l.discountMinor ?? 0) ? l.discountMinor ?? 0 : 0); return Math.sign(gross) * Math.max(0, Math.abs(gross) - off) }
+  return gross * (1 - clampPct(l.discountPct) / 100)
+}
+/** Whether the line carries a discount at all (a % above nothing, or an amount). */
+export const hasLineDiscount = (l: Discounted) => (l.discountMode === 'amount' ? (l.discountMinor ?? 0) > 0 : clampPct(l.discountPct) > 0)
 /** (item 3) A built-up line's sign: a variation order's omission (a minus quantity) credits the whole product; any other quantity — blank, 0,
     1 or 8 — leaves its parts' total as it is (row 419: "the line's quantity never multiplies it again"). */
 const partsSign = (qty: number) => (qty < 0 ? -1 : 1)
+/** Qty × Unit Price, before the line's discount, unrounded — (item 3) a built-up line's parts' total; (card v1x-part-cents) a part's rate past the cent. */
+const lineGrossExact = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor'> & Rolled & Rated) => (l.parts ? partsSign(l.qty) * l.parts.totalMinor : l.qty * unitPriceExact(l))
 /** Qty × Unit Price, before the line's discount — (item 3) a built-up line's parts' total. */
-export const lineGrossMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * l.parts.totalMinor : Math.round(l.qty * unitPriceMinor(l)))
-/** Qty × Unit Price × (1 − Discount%), rounded to the cent. (item 3, row 419) A built-up line: its parts' total, less its own discount. */
-export const lineTotalMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled) =>
-  l.parts ? Math.round(partsSign(l.qty) * l.parts.totalMinor * (1 - clampPct(l.discountPct) / 100)) : Math.round(l.qty * unitPriceMinor(l) * (1 - clampPct(l.discountPct) / 100))
-export const lineDiscountMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled) =>
+export const lineGrossMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor'> & Rolled & Rated) => Math.round(lineGrossExact(l))
+/** The line's amount after its own discount, unrounded — what a built-up line adds up from its parts before it rounds once (card v1x-part-cents). */
+export const lineExactMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled & Rated & Discounted) => afterDiscount(lineGrossExact(l), l)
+/** Qty × Unit Price × (1 − Discount%) — or less its S$ discount (card p1-c1) — rounded to the cent. (item 3, row 419) A built-up line: its parts'
+    total, less its own discount. */
+export const lineTotalMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled & Rated & Discounted) => Math.round(lineExactMinor(l))
+export const lineDiscountMinor = (l: Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct'> & Rolled & Rated & Discounted) =>
   lineGrossMinor(l) - lineTotalMinor(l)
 export const lineCostMinor = (l: Pick<Line, 'qty' | 'costMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * l.parts.costMinor : Math.round(l.qty * l.costMinor))
-/** Qty × Markup — (item 3) a built-up line's: its parts' total less their cost. */
-export const lineMarkupMinor = (l: Pick<Line, 'qty' | 'markupMinor'> & Rolled) => (l.parts ? partsSign(l.qty) * (l.parts.totalMinor - l.parts.costMinor) : Math.round(l.qty * l.markupMinor))
+/** Qty × Markup — (item 3) a built-up line's: its parts' total less their cost; (card v1x-part-cents) a part past the cent: its amount less its cost. */
+export const lineMarkupMinor = (l: Pick<Line, 'qty' | 'markupMinor'> & Rolled & Rated & { costMinor?: number }) =>
+  (l.parts ? partsSign(l.qty) * (l.parts.totalMinor - l.parts.costMinor) : typeof l.rateE4 === 'number' && typeof l.costMinor === 'number' ? Math.round(l.qty * (l.rateE4 / 100)) - Math.round(l.qty * l.costMinor) : Math.round(l.qty * l.markupMinor))
 const clampPct = (p: number) => Math.min(100, Math.max(0, Number.isFinite(p) ? p : 0))
 
 /* ── (UAT round 2026-11-01 — items 3 · 4, rows 510 · 643 · 419 · 600 · 565 · 511 · 281, Urban Home's Q-N3 · Q-N4; REG-3910…) A line that holds
@@ -108,10 +154,11 @@ export const partsOf = <T extends TreeRow & { position?: number }>(items: readon
 /** A line's sub-lines, in order. */
 export const subLinesOf = <T extends TreeRow & { position?: number }>(items: readonly T[], lineId: string): T[] => items.filter((i) => i.parentId === lineId && i.kind === 'item').sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
 /** What a list of parts adds up to (their own discounts and rebates taken). */
-export function partsSum(parts: readonly Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor'>[]): PartsSum {
-  let costMinor = 0, totalMinor = 0, rebateMinor = 0
-  for (const p of parts) { costMinor += lineCostMinor(p); totalMinor += lineTotalMinor(p); rebateMinor += Math.round(p.qty * (p.rebateMinor ?? 0)) }
-  return { costMinor, totalMinor, rebateMinor, count: parts.length }
+/** (card v1x-part-cents — 1.0's "component roll-up keeps full component precision") The parts' exact amounts added, rounded once. */
+export function partsSum(parts: readonly (Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor'> & Rated & Discounted)[]): PartsSum {
+  let costMinor = 0, exact = 0, rebateMinor = 0
+  for (const p of parts) { costMinor += lineCostMinor(p); exact += lineExactMinor(p); rebateMinor += Math.round(p.qty * (p.rebateMinor ?? 0)) }
+  return { costMinor, totalMinor: Math.round(exact), rebateMinor, count: parts.length }
 }
 /** (item 3) The per-unit figures a built-up line shows — its parts' sums ÷ its quantity, rounded to the cent only for show (a blank or zero
     quantity reads as one, 1.0's `buildUpDivisor`). Its total never comes from these: `lineTotalMinor` reads the sums. */
@@ -125,7 +172,7 @@ export function perUnitOfParts(sum: PartsSum, qty: number): { costMinor: number;
  * list (they count nowhere: `counts` takes lines only). A line whose parts aren't in the list keeps what it carries — the stored figures, which
  * the server keeps equal to its parts' (`settleParts`), or the sums an earlier roll set. Pure; the same list back when there's nothing to roll.
  */
-export function rollUp<T extends TreeRow & Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor' | 'optional'> & { position?: number } & Rolled>(items: T[]): T[] {
+export function rollUp<T extends TreeRow & Pick<Line, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'rebateMinor' | 'optional'> & { position?: number } & Rolled & Rated & Discounted>(items: T[]): T[] {
   const byLine = new Map<string, T[]>()
   for (const i of items) if (i.kind === PART && i.parentId) { const l = byLine.get(i.parentId); if (l) l.push(i); else byLine.set(i.parentId, [i]) }
   /* (item 4) a sub-line of an optional line is optional with it — out of every sum, as its line is */
@@ -312,11 +359,34 @@ export type QuoteTotals = {
   /** (REG-559) Each named discount's applied amount, in order — the Totals block prints one line per entry. */
   discountLines: { id: string; label: string; minor: number }[]
   gstMinor: number
+  /** (the pending calls build 2026-11-03 — card p1-c13) what rounding the grand total added (or took), printed as its own line above the Total;
+      0 = not rounded */
+  roundingMinor: number
   totalMinor: number
   costMinor: number
   marginMinor: number
   marginPct: number
 }
+
+/* ── (the pending calls build 2026-11-03 — card p1-c13, PLG's round-off line) The grand total rounded to a step, as its own printed line. ── */
+export const TOTAL_ROUND_STEPS = [1, 5, 10, 50, 100] as const
+export type TotalRoundMode = 'nearest' | 'up' | 'down'
+export const isTotalRoundMode = (v: unknown): v is TotalRoundMode => v === 'nearest' || v === 'up' || v === 'down'
+/** A step the quote may round its total to — whole dollars from the list — else null. */
+export const cleanTotalStep = (v: unknown): number | null => (typeof v === 'number' && (TOTAL_ROUND_STEPS as readonly number[]).includes(v) ? v : null)
+/** The total rounded to `step` dollars by `mode` (a minus total — a variation order's — rounds the same way on its size). */
+export function roundTotalMinor(totalMinor: number, step: number | null | undefined, mode: string | null | undefined): number {
+  const st = cleanTotalStep(step)
+  if (!st) return totalMinor
+  const unit = st * 100, m = isTotalRoundMode(mode) ? mode : 'nearest'
+  const size = Math.abs(totalMinor) / unit
+  const k = m === 'up' ? Math.ceil(size - 1e-9) : m === 'down' ? Math.floor(size + 1e-9) : Math.round(size)
+  return Math.sign(totalMinor) * k * unit
+}
+/** "Rounding · to S$10" — the line's words (the print's, the totals card's, the client's pages'). */
+export const roundingLabel = (step: number | null | undefined) => `Rounding · to S$${cleanTotalStep(step) ?? 1}`
+/** "+S$1.93" · "−S$0.07" — the rounding line's figure, always signed. */
+export const roundingFigure = (minor: number) => `${minor < 0 ? '−' : '+'}${money2(Math.abs(minor)).replace(/^−/, '')}`
 
 export function quoteTotals(items: Line[], q: QuotePricing): QuoteTotals {
   items = withSectionWords(rollUp(items))   // (S44I — M17) · (item 3) a built-up line is its parts' total, once
@@ -341,10 +411,13 @@ export function quoteTotals(items: Line[], q: QuotePricing): QuoteTotals {
   // GST on each line's share of what is left after the discounts; an "On behalf" line carries none (REG-555).
   const scale = subtotalMinor !== 0 ? net / subtotalMinor : 0   // (Projects round 5) a variation order's net omission (below zero) keeps its GST
   const gstMinor = q.gstEnabled ? gstOfLines(lines, scale, gstRuleOf(q.gstRule)) : 0   // (S44O — call C3) rounded once per rate
-  const totalMinor = net + gstMinor
+  /* (card p1-c13) the grand total rounded to the quote's step, the difference its own line — line prices, GST and the margin never move */
+  const unrounded = net + gstMinor
+  const totalMinor = roundTotalMinor(unrounded, q.totalRoundStep, q.totalRoundMode)
+  const roundingMinor = totalMinor - unrounded
   const marginMinor = net - costMinor
   /* (fix-D, D-07) a variation order's net can be below zero (an omission): its margin is the change less the change in cost, on the change's size */
-  return { itemCount: lines.length, subtotalMinor, discountMinor, additionalMinor, discountLines, gstMinor, totalMinor, costMinor, marginMinor, marginPct: net !== 0 ? (marginMinor / Math.abs(net)) * 100 : 0 }
+  return { itemCount: lines.length, subtotalMinor, discountMinor, additionalMinor, discountLines, gstMinor, roundingMinor, totalMinor, costMinor, marginMinor, marginPct: net !== 0 ? (marginMinor / Math.abs(net)) * 100 : 0 }
 }
 
 /** (S44O — call C3) The quote's GST from its counted lines and the discounts' scale, by the rounding rule it carries: once per rate (each rate's

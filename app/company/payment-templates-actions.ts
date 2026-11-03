@@ -10,7 +10,8 @@ import { fetchViewer } from '@/lib/leads/visibility'
 import { db } from '@/lib/db'
 import { paymentTemplates, quotePayments, quotes, quoteTemplates } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { DEFAULT_SPLIT_ID, PRESET_SPLITS, isFixedRow, parseSplitRows, parseSplitRule, type SplitRow, type SplitRule } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, FEE_FIRST_RULE, PRESET_SPLITS, isFixedRow, parseSplitRows, parseSplitRule, type SplitRow, type SplitRule } from '@/lib/quotes/payments'
+import { fetchInvoiceRules } from '@/lib/projects/money-queries'   // (pending calls 2026-11-03, card p1-c7) the studio's fixed-fee rule
 import { SPLIT_RULE_RULE, lockedSplitBlock } from '@/lib/company/payment-templates'   // (UAT round 2026-11-01, rows 414 · 554)
 import { answersPaymentAsks } from '@/lib/settings/types'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
@@ -20,9 +21,16 @@ import { deskRefusal } from '@/lib/quotes/desk'   // (S45C) the editors' role ru
 
 const touch = (id?: string) => { revalidatePath('/company/templates/payments'); revalidatePath('/company', 'layout'); if (id) revalidatePath(`/templates/payments/${id}`) }
 const clean = (s: string | null | undefined, max = 80) => (s ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max)
-/** Rows as the editor sends them: names trimmed, shares clamped to 0–100 with two decimals, at most twelve. */
+/** Rows as the editor sends them: names trimmed, shares clamped to 0–100 with two decimals, at most twelve — (pending calls 2026-11-03, card
+    p1-c7) the first may be a fixed fee (whole cents, while another payment is there to share what it leaves), with its word. */
 function cleanRows(rows: SplitRow[]): SplitRow[] {
-  return rows.slice(0, 12).map((r) => ({ name: clean(r.name, 60) || 'Payment', description: clean(r.description, 120) || null, pct: Math.max(0, Math.min(100, Math.round((Number.isFinite(r.pct) ? r.pct : 0) * 100) / 100)) }))
+  const list = rows.slice(0, 12)
+  return list.map((r, i) => {
+    const fee = i === 0 && list.length > 1 && typeof r.fixedMinor === 'number' && Number.isFinite(r.fixedMinor) && r.fixedMinor > 0 ? Math.min(1e11, Math.round(r.fixedMinor)) : null
+    const word = fee && typeof r.fixedLabel === 'string' ? clean(r.fixedLabel, 30) : ''
+    return { name: clean(r.name, 60) || 'Payment', description: clean(r.description, 120) || null, pct: fee ? 0 : Math.max(0, Math.min(100, Math.round((Number.isFinite(r.pct) ? r.pct : 0) * 100) / 100)),
+      ...(fee ? { fixedMinor: fee, ...(word && word.toLowerCase() !== 'fixed fee' ? { fixedLabel: word } : {}) } : {}) }
+  })
 }
 const row = async (id: string) => { const [r] = await db.select().from(paymentTemplates).where(eq(paymentTemplates.id, id)); if (!r) throw new Error('template not found'); return r }
 /** (wave E, E7) Why the viewer may not rename or delete this one — its rule, or the split gone from under a stale page — else null. */
@@ -45,9 +53,9 @@ export async function createPaymentTemplate(input: CreatePaymentTemplateInput): 
   } else if (input.source.kind === 'quote') {
     const pays = await db.select().from(quotePayments).where(eq(quotePayments.quoteId, input.source.quoteId)).orderBy(asc(quotePayments.position))
     if (!pays.length) throw new Error('no schedule')
-    /* (S44O — UAT row 297) a template holds shares only (MI-021): a fixed fee first stays the quote's own — its shares are the split, never a
-       "0%" row that would land on every quote the template starts */
-    rows = pays.filter((p, i) => !isFixedRow(p, i)).map((p) => ({ name: p.name, description: p.description, pct: p.pct }))
+    /* (pending calls 2026-11-03 — card p1-c7, his "As recommended"; reverses REG-1563's "a template holds shares only") a fixed fee first
+       rides into the template as its fee — its amount and its word — and the others' shares of what it leaves */
+    rows = pays.map((p, i) => (isFixedRow(p, i) ? { name: p.name, description: p.description, pct: 0, fixedMinor: p.fixedMinor!, fixedLabel: p.fixedLabel ?? null } : { name: p.name, description: p.description, pct: p.pct }))
     if (!clean(input.name)) { const [q] = await db.select({ title: quotes.title }).from(quotes).where(eq(quotes.id, input.source.quoteId)); name = `${q?.title ?? 'Quote'} split` }
   }
   const viewer = await fetchViewer()
@@ -63,7 +71,14 @@ export async function savePaymentTemplate(id: string, patch: { name?: string; ro
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const t = await row(id)
   if (patch.name !== undefined || patch.rows !== undefined) { const block = await lockedSplitBlock(t.createdBy, t.isPreset); if (block) return refuse(block) }
-  if (patch.rule !== undefined && !answersPaymentAsks((await fetchViewer()).role)) return refuse(SPLIT_RULE_RULE)
+  if (patch.rule !== undefined && !answersPaymentAsks((await fetchViewer()))) return refuse(SPLIT_RULE_RULE)
+  /* (card p1-c7) a fixed fee first is the studio's rule (Settings › Finance › Invoices › a fixed first payment), as on a quote: a fee the
+     template already holds may stay whatever the rule says now (the record wins); a new one needs the rule on */
+  if (patch.rows !== undefined) {
+    const fee = cleanRows(patch.rows)[0]?.fixedMinor ?? null
+    const had = parseSplitRows(t.rowsJson)[0]?.fixedMinor ?? null
+    if (fee && fee !== had && !(await fetchInvoiceRules()).feeFirst) return refuse(FEE_FIRST_RULE)
+  }
   const now = new Date()
   const set: Partial<typeof paymentTemplates.$inferInsert> = { updatedAt: now }
   if (patch.name !== undefined) set.name = clean(patch.name) || 'Untitled split'

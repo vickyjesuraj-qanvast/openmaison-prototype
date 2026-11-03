@@ -46,6 +46,8 @@ const row = (page, name) => page.getByTestId('member-row').filter({ has: page.lo
   })
 
   await step('an Owner adds a member', async () => {
+    /* (the pending calls build 2026-11-03, a deliberate change) p1-a5: Add member is refused once every seat on the plan is used — the studio adds a seat first, as Change seats does, so this step can add */
+    sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
     await page.goto(`${BASE}/company/members`); await page.getByTestId('members').waitFor(); await ready(page)
     await page.getByRole('button', { name: 'Add member' }).click()
     const dlg = page.getByRole('dialog', { name: 'Add member' })

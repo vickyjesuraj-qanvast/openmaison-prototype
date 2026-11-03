@@ -204,4 +204,16 @@ add('up-pq', 'uat-655/verify-up-pq.cjs', { args: ['$DB', '$L/shots', '$BASE'], p
 // The pending pass (2026-11-03) — PH: the Maison AI button's stay on keyboard focus, offline-aware inline errors, the money tables' frozen shadow,
 // the project's views that don't fit, a photo run's "Who sees it" (+ up-ph-pure.mts: every "try again" string, online letter for letter)
 add('up-ph', 'uat-655/verify-up-ph.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The pending calls build (2026-11-03) — his 98 picks "As recommended", the 58 Build cards (pending-proposal-2026-11-03/items/*.json):
+// QE the Items table and the editor · QP the print, templates, the brand kit · QA approval, client links, downloads, Excel, the Price book ·
+// PX projects, money, contracts · SX the shell, Settings, Company, the website · LD leads, Activity, the demo's past record (R198), furniture ·
+// RO a studio's own roles. A probe that climbs to the repo from its own folder (`path.resolve(__dirname, '../../..')`) is pointed at the checkout.
+const ROOTED_R = (c) => c.replace("path.resolve(__dirname, '../../..')", JSON.stringify(REPO))
+add('pc-qe', 'pending-calls/verify-pc-qe.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-qp', 'pending-calls/verify-pc-qp.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-qa', 'pending-calls/verify-pc-qa.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-px', 'pending-calls/verify-pc-px.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-sx', 'pending-calls/verify-pc-sx.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+add('pc-ld', 'pending-calls/verify-pc-ld.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R, timeout: 1500 })
+add('pc-ro', 'pending-calls/verify-pc-ro.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

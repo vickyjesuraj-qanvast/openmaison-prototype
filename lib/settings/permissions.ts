@@ -1,7 +1,9 @@
 /**
  * (REG-645, settings parity Q-03) Settings › Studio › Who may do what — the four roles against every action 2.0 checks, computed from the
- * same rule functions the actions and pages call, so the table cannot drift from what the app enforces. Read-only: custom roles and a
- * permissions editor stay held (leads parity Q-40). Pure, client-safe.
+ * same rule functions the actions and pages call, so the table cannot drift from what the app enforces. Pure, client-safe.
+ * (the pending calls build 2026-11-03, card p1-b1 — REVERSES REG-1824's hold, his Q-40) It is the editor now, for Owners: a role's tick or a
+ * member's exception is read by the same rule functions through lib/settings/role-resolve.ts, so a row worked out here with a role's ticks in
+ * place (lib/settings/role-editor.ts `columnReach`) is what the app enforces for that role.
  * (parity map, FB-114 · PR-022 · MO-098) A fifth column, Accounting: the books' areas (Studio, Money in, Money out, Profit and commission) read
  * the same rule functions; every other area is closed to them by the one rule the shell's gate and the pages read (lib/settings/roles.ts
  * `opensPath` — the Leads pipeline, a project's other views, the Tools and Company's other sections), so its cells say No — but for a project's
@@ -22,16 +24,17 @@ import { templateChangeBlock } from '@/lib/company/template-rules'
 import { mayBuyCredits, mayChangePlan, maySetAmounts, usageReach } from '@/lib/credits/policy'
 import { mayRunPortal } from '@/lib/portal/model'
 import { worksOn } from '@/lib/projects/policy'
+import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
 import { approvesInvoices, marksVariationApproved, voidsInvoices } from '@/lib/projects/invoices-model'
 import { mayCreateProject } from '@/lib/projects/policy'   // (Projects round 7)
 import { mayReviewUpdate, publishesAtOnce } from '@/lib/projects/updates-model'
 import { completesAnyway, completesAtOnce, deletesProject, reopensProject, reviewsHandover } from '@/lib/projects/handover-model'
 import { recordsPayments, reversesPayments } from '@/lib/projects/payments-model'   // (Projects round 6)
 import { answersSchedule, asksForTime, doneAtOnce, sharesAtOnce } from '@/lib/projects/schedule-rules'   // (gaps build, package C)
-import { isAccounting, isMarketing, onLeads, runsLeadSetup, runsMoney, seesBooks } from '@/lib/settings/roles'   // (parity map, FB-114) · (S44O — C6)
+import { deletesLeads, isAccounting, isMarketing, onLeads, readsLeadReports, readsStudioMessages, runsCommission, runsLeadSetup, runsMoney, seesBooks } from '@/lib/settings/roles'   // (parity map, FB-114) · (S44O — C6)
 import { seesMoney } from '@/lib/projects/policy'
 import { DEFAULT_INVOICE_RULES, preparesInvoices, sendsAtOnce } from '@/lib/projects/invoices-model'
-import { changesVendor, expenseWaits, paysOut, recordsBill, seesCostFigures } from '@/lib/finance/rules'
+import { approvesBill, approvesExpense, approvesPo, changesVendor, expenseWaits, paysOut, recordsBill, seesCostFigures } from '@/lib/finance/rules'
 import { confirmsPayments } from '@/lib/projects/payments-model'
 import { listingBlock } from '@/lib/qanvast-listing/model'   // (pending modules S37)
 import { DEFAULT_COST_VISIBILITY, seesCostsAs, type CostVisibility } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
@@ -48,7 +51,8 @@ export type Reach = 'yes' | 'no' | 'own' | 'team' | 'backup' | 'submit'
   /** (parity map, PR-022) Accounting: a project opened for its Money and its Files only · a project's files, never a lead's */ | 'money' | 'project'
   /** (S44O — call C6) Marketing: a lead's, never a project's */ | 'lead'
   /** (UAT round 2026-11-01, item 7) "Another member on the lead": a quote on their lead, when it is sent to them */ | 'peer'
-export const REACH_LABEL: Record<Reach, string> = { yes: 'Yes', no: 'No', own: 'Their own', team: 'Their team’s', backup: 'If the backup approver', submit: 'Submits for approval', 'submit-team': 'Submits for approval — their team’s', 'submit-own': 'Submits for approval — their own',
+export const REACH_LABEL: Record<Reach, string> = { yes: 'Yes', no: 'No', own: 'Their own', team: 'Their team’s', backup: 'If a backup approver',   // (card p1-c2) one of several
+  submit: 'Submits for approval', 'submit-team': 'Submits for approval — their team’s', 'submit-own': 'Submits for approval — their own',
   money: 'Its Money and Files', project: 'A project’s', lead: 'A lead’s', peer: 'When sent to them' }   // (item 7) invented copy   // (parity map, FB-114) invented copy · (S44O — C6) "A lead’s"
 
 export type StudioRules = { /** (gaps build F1) Settings › Finance › Costs: POs over the limit · expenses need approval (unset = on) */ poApproval?: boolean; expenseApproval?: boolean
@@ -193,16 +197,16 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
       const ids = assignableIds(viewer(r), team)
       return ids.includes(OTHER) ? 'yes' : ids.includes(MINE) ? 'team' : ids.includes(ME) ? 'own' : 'no'
     }),
-    row('delete-lead', 'Delete a lead', (r) => (runsStudio(r) ? 'yes' : 'no')),
-    row('insights', 'See Company › Reports › Leads', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),   // (parity P-38) the page REG-1361 moved it to · (S44O — C6) Marketing's too
+    row('delete-lead', 'Delete a lead', (r) => (deletesLeads({ id: ME, role: r }) ? 'yes' : 'no')),   // (p1-b1) every routed row reads the rule its gates read — through the resolver
+    row('insights', 'See Company › Reports › Leads', (r) => (readsLeadReports({ id: ME, role: r }) ? 'yes' : 'no')),   // (parity P-38) the page REG-1361 moved it to · (S44O — C6) Marketing's too
     /* (S44O — call C6) the lead set-up: Settings › Lead management and Company › Integrations' lead capture */
     row('lead-setup', 'Change Settings › Lead management and Company › Integrations’ lead capture', (r) => (runsLeadSetup(r) ? 'yes' : 'no')),
   ]
   /* (UAT round 2026-11-01, item 7) "Another member on the lead": a Manager or a Designer approves a quote sent to them; Owners and Admins any
      quote; the backup approver any quote too (they approve beside the Owners and Admins) */
-  if (rules.quoteApproval === 'required') rows.push(row('approve', 'Approve a quote', (r) => (approves(r, ME, null) ? 'yes' : rules.quoteApprover === 'lead' && onLeads(r) ? 'peer' : approves(r, ME, ME) ? 'backup' : 'no')))
+  if (rules.quoteApproval === 'required') rows.push(row('approve', 'Approve a quote', (r) => (allows({ id: ME, role: r }, 'approve', approves(r, ME, null)) ? 'yes' : rules.quoteApprover === 'lead' && onLeads(r) ? 'peer' : rules.quoteApprover === 'manager' && r === 'Manager' ? 'team' : approves(r, ME, ME) ? 'backup' : 'no')))   // (p1-b1) isApprover's tick · (the pending calls build 2026-11-03, card c25) a Manager approves their Designers' quotes
   rows.push(
-    row('publish', 'Publish a quote template', (r) => (rules.templateApproval === 'not-required' || approves(r, ME, null) ? 'yes' : 'submit')),   // the backup approver publishes too — the card's footnote says so
+    row('publish', 'Publish a quote template', (r) => (rules.templateApproval === 'not-required' || allows({ id: ME, role: r }, 'publish', approves(r, ME, null)) ? 'yes' : 'submit')),   // the backup approver publishes too — the card's footnote says so
     /* (UAT round 2026-11-01, rows 554 · 642) locked, everyone else asks — an Owner or an Admin approves — and picks one of the studio's schedules */
     row('payments', 'Change a quote’s payment schedule', (r) => (changesPayments(r, rules.paymentLock) ? 'yes' : 'submit')),
     ...(rules.paymentLock ? [
@@ -327,7 +331,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
       const v = viewer(r)
       return canSeeLead(v, [OTHER]) ? 'yes' : canSeeLead(v, [MINE]) ? 'team' : canSeeLead(v, [ME]) ? 'own' : 'no'
     }, 'no', 'lead'),   // (pending modules S06 — a deliberate change of this rule) Accounting reads a project's files and changes none (was "A project's", PR-022) · (S44O — C6) Marketing a lead's
-    row('sent-messages', 'Read the emails and WhatsApp messages the studio sent', (r) => own(runsStudio(r), true)),
+    row('sent-messages', 'Read the emails and WhatsApp messages the studio sent', (r) => own(readsStudioMessages({ id: ME, role: r }), true)),
   )
   /* (gaps build F1 — F1-Q2 · Q3) money out: a project's costs are its money (F-17); the totals are the Owners' and Admins' (Q-20); the team
      prepares POs (over the limit or with an advance, a Designer's or a Manager's waits while Settings › Finance › Costs asks), records bills and
@@ -337,17 +341,17 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     /* (pending modules S41b-1) a PO's margin against the quote is a margin — it moved to the profit row, which the Owner's cost switch reads */
     row('cost-figures', 'See cost totals and vendors’ balances', (r) => (seesCostFigures({ role: r }) ? 'yes' : 'no')),
     row('po-prepare', 'Raise a purchase order and send it under the approval limit', onTeam, 'yes'),   // (pending modules S06) Accounting raises POs on any project (1.0's managePOs)
-    row('po-send', 'Send a purchase order over the limit, or with an advance', (r) => (runsStudio(r) || rules.poApproval === false ? onTeam(r) : submitOn(r)), rules.poApproval === false ? 'yes' : 'submit'),   // (pending modules S06) theirs wait for an Owner or an Admin
-    row('po-approve', 'Approve a purchase order', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    row('po-send', 'Send a purchase order over the limit, or with an advance', (r) => (approvesPo(r) || rules.poApproval === false ? onTeam(r) : submitOn(r)), rules.poApproval === false ? 'yes' : 'submit'),   // (pending modules S06) theirs wait for an Owner or an Admin
+    row('po-approve', 'Approve a purchase order', (r) => (approvesPo(r) ? 'yes' : 'no')),   // (p1-b1) the rule its gates read
     row('bill-record', 'Record a supplier bill', (r) => (recordsBill({ id: ME, role: r, teamIds: [] }, null) ? 'yes' : onTeam(r))),   // (parity map, MO-098) the studio's overhead bills too
     /* (S44R — UAT row 361, call C8, as recommended; REVERSES F1-Q10) a bill over the limit with no PO, or more than its PO by over the tolerance,
        waits for an Owner's or an Admin's OK before it is paid (invented copy) */
-    row('bill-approve', 'Approve a supplier bill over the limit or off its PO, before it is paid', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    row('bill-approve', 'Approve a supplier bill over the limit or off its PO, before it is paid', (r) => (approvesBill(r) ? 'yes' : 'no')),
     /* (UAT round 4 2026-11-02, rows 561 · 361) a bill sent to the project's person in charge to check — the member asked changes its amount and answers (invented copy) */
     row('bill-check', 'Ask a member to check a supplier bill — the member asked changes its amount and answers', (r) => (recordsBill({ id: ME, role: r, teamIds: [] }, null) ? 'yes' : onTeam(r))),
-    row('expense-log', 'Log an expense or a claim', (r) => (runsStudio(r) ? 'yes' : rules.expenseApproval === false ? 'own' : 'submit-own'),
+    row('expense-log', 'Log an expense or a claim', (r) => (approvesExpense(r) ? 'yes' : rules.expenseApproval === false ? 'own' : 'submit-own'),
       expenseWaits('Accounting', { expenseApproval: rules.expenseApproval !== false }) ? 'submit' : 'yes'),   // (parity map, MO-098) on any project; theirs wait as a member's do
-    row('expense-approve', 'Approve an expense or a claim', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    row('expense-approve', 'Approve an expense or a claim', (r) => (approvesExpense(r) ? 'yes' : 'no')),
     row('pay-out', 'Pay a vendor or a claim, and reverse a payment out', (r) => (paysOut(r) ? 'yes' : 'no')),
     row('vendor-add', 'Add a vendor to the directory', () => 'yes'),
     row('vendor-change', 'Change, deactivate or merge a vendor; see its bank details', (r) => (changesVendor(r) ? 'yes' : 'no')),
@@ -364,7 +368,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     row('commission-see', 'See commission — what is earned, paid and owed', (r) => (seesBooks(r) ? 'yes' : 'own')),
     row('commission-ask', 'Ask for another commission rate on a project', (r) => (runsStudio(r) ? 'yes' : onTeam(r))),
     /* (parity map, FB-114 — a deliberate change of this row) paying commission is running the money (Accounting); setting it is the studio's */
-    row('commission-run', 'Set commission rates and shares, and answer rate requests', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    row('commission-run', 'Set commission rates and shares, and answer rate requests', (r) => (runsCommission(r) ? 'yes' : 'no')),
     row('commission-pay', 'Pay commission', (r) => (runsMoney(r) ? 'yes' : 'no')),
     row('credit-issue', 'Issue, void or refund a credit note', (r) => (runsMoney(r) ? 'yes' : 'no')),   // (parity map, MI-007) app/finance/books-actions.ts
     row('xero', 'Connect Xero and push the books', (r) => (runsMoney(r) ? 'yes' : 'no')),   // (parity map, FB-114) app/finance/xero-actions.ts

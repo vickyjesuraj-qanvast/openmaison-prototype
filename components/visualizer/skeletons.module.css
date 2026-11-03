@@ -7,6 +7,8 @@
 .editor { flex: 1; min-height: 0; height: 100%; display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
 .top { flex-shrink: 0; display: flex; align-items: center; gap: var(--om-spacing-3); height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) var(--om-spacing-3) 0; min-width: 0; overflow: hidden; background: var(--om-color-surface-default); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
 .topTitle { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+/* (REG-4869) the kind chip above the name, as the bar draws it (≥768; a phone hides the chip) */
+.topTitleStack { flex-direction: column; align-items: flex-start; gap: 2px; }
 .topRooms { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--om-spacing-2); padding-left: var(--om-spacing-3); border-left: var(--om-border-1) solid var(--om-color-surface-variant); overflow: hidden; }
 .topEnd { margin-left: auto; flex-shrink: 0; display: inline-flex; gap: var(--om-spacing-3); align-items: center; }
 .wide { display: inline-flex; gap: var(--om-spacing-3); }

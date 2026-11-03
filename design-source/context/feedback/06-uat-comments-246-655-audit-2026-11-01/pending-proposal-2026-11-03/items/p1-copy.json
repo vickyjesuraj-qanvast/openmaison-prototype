@@ -1,0 +1,33 @@
+{
+  "id": "p1-copy",
+  "call": "",
+  "group": "Quotes",
+  "title": "The port’s own words (copy-for-vicky.md) against 2.0’s",
+  "source": "1.0 quotes/port docs/features/quote-editor-v2/copy-for-vicky.md (148 lines) · the calm UI build’s vocabulary (ui-audit-2026-10-27/build/brief.md §2) · lib/quotes/status-words.ts · C-122 (REG-3433…3435)",
+  "v1": "The port wrote about 250 strings for states 2.0 never shows — snackbars, failure lines, singular forms, loading and empty states, lock banners, tooltips, the mention email and WhatsApp — and asks you to sign them off.",
+  "today": "2.0’s words for the same things: quote states Draft · Waiting for approval · Approved · With client · Confirmed · Signed; a section’s foot reads Add item · Add sub-section · Price book · Paste lines; the client and the client portal; a line’s grouping is a Trade; Section, not Package; “the Price book” everywhere outside the book.",
+  "proposal": "Take 2.0’s words wherever the port’s contradict them: “Sent to client” → With client; “homeowner portal” → client portal; “Add Category”, “Rename category…”, “Category name” → Trade; “Add line” → Add item; “From price book”, “your price book”, “Accounts › Price book” and “My Items” outside the book → the Price book · Add from Price book… · Company › Price book; “Use a Package”, “Package tier” → Section; “ - ” as a dash → “ — ”; Title Case kind chips (“Quote Template”) → sentence case. Drop the words for things 2.0 decided against: the lock lines at Sent / Approved (REG-624; see p1-x-sentlock), “Item ID / SKU” and price tiers (unless p1-c8 is built), sorting the Items by a head (REG-483), “Re-sync PDF”, the Digitizer’s hero lines. The international phone field follows the countries hold. Sign off the rest — singular forms, failure lines, empty states — as written.",
+  "recommendation": "Keep as is",
+  "why": "One product, one vocabulary (the calm build’s rule). Most of the port’s strings are fine; the contradictions are a short, known list. Its note that the prototype says “Collapse All” is out of date — 2.0 now says “Collapse all”, as the port does.",
+  "alternatives": [
+    "Go through all ~250 strings one by one with Yash on a review page."
+  ],
+  "keeps": "Every string that doesn’t contradict 2.0 stays as the port wrote it.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-copy-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Tools › Quotes: “With client”, “New quote” (1440)"
+    },
+    {
+      "src": "img/p1-copy-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · a quote’s Items: “Add item · Add sub-section · Price book · Paste lines”, Trade-free section heads (1440)"
+    }
+  ]
+}

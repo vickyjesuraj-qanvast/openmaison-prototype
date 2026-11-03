@@ -58,7 +58,10 @@ export type PriceBookItemInput = { name: string; description?: string | null; ki
   /** (UAT round 2026-11-01 — item 6b) on a quote, the item takes its trade's default markup (Settings › Trades) instead of its own */ markupFollowsTrade?: boolean
   /** (UAT round 2026-11-01, row 551) who uses it: true = a personal item, its maker's alone; false = the studio's (an Owner's or an Admin's
       joins the book, anyone else's is proposed). On an edit it moves only the maker's own personal item or proposal. */
-  personal?: boolean }
+  personal?: boolean
+  /** (the pending calls build 2026-11-03 — card p1-c8) More details: the studio's own code (searchable, never printed), the sub-category a line
+      from it lands under in its trade's section, a note for the studio alone (never on a quote or a client's page) */
+  sku?: string | null; subCategory?: string | null; internalNote?: string | null }
 
 /* (REG-653, Q-08) A formatted description goes through the house allowlist (the contracts' one); plain paragraphs need no HTML.
    A photo is the picture itself, downscaled in the browser (the brand kit's rule) — a data URL of an image, or a path the app serves. */
@@ -74,6 +77,7 @@ const row = (id: string, i: PriceBookItemInput, now: Date, createdAt = now) => {
     id, name: clean(i.name) ?? 'Item', description: html ? clean(htmlToPlain(html), 2000) : clean(i.description, 2000), descriptionHtml: html, kind: isItemKind(i.kind) ? i.kind : 'purchase', unit: clean(i.unit, 40) ?? 'Pieces',
     costMinor: Math.max(0, minor(i.costMinor)), markupMinor: Math.max(-Math.max(0, minor(i.costMinor)), minor(i.markupMinor)), category: clean(i.category, 60), thumb: cleanThumb(i.thumb), vendor: clean(i.vendor, 80),
     link: cleanLink(i.link) ?? null, wastePct: cleanWaste(i.wastePct), markupFollowsTrade: i.markupFollowsTrade === true,
+    sku: clean(i.sku, 40), subCategory: clean(i.subCategory, 60), internalNote: clean(i.internalNote, 500),   // (card p1-c8) bounded as every field is
     createdAt, updatedAt: now, deletedAt: null as Date | null,
   }
 }
@@ -140,8 +144,9 @@ async function writeItem(cur: PriceBookItem, patch: Partial<PriceBookItemInput>,
   const keep = <K extends keyof PriceBookItemInput>(k: K, fallback: PriceBookItemInput[K]) => (patch[k] === undefined ? fallback : patch[k])
   /* a new plain description without its formatted copy drops the old formatting — the plain words are what was typed */
   const html = patch.descriptionHtml !== undefined ? patch.descriptionHtml : patch.description !== undefined ? null : cur.descriptionHtml
-  const next = row(id, { name: patch.name ?? cur.name, description: keep('description', cur.description), descriptionHtml: html, kind: patch.kind ?? cur.kind, unit: patch.unit ?? cur.unit, costMinor: patch.costMinor ?? cur.costMinor, markupMinor: patch.markupMinor ?? cur.markupMinor, category: keep('category', cur.category), vendor: keep('vendor', cur.vendor), link: keep('link', cur.link), thumb: keep('thumb', cur.thumb), wastePct: patch.wastePct ?? cur.wastePct, markupFollowsTrade: v.costs === false ? cur.markupFollowsTrade : patch.markupFollowsTrade ?? cur.markupFollowsTrade }, new Date(), cur.createdAt)   // (item 6b) the rule is the cost's business
-  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, markupFollowsTrade: next.markupFollowsTrade, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
+  const next = row(id, { name: patch.name ?? cur.name, description: keep('description', cur.description), descriptionHtml: html, kind: patch.kind ?? cur.kind, unit: patch.unit ?? cur.unit, costMinor: patch.costMinor ?? cur.costMinor, markupMinor: patch.markupMinor ?? cur.markupMinor, category: keep('category', cur.category), vendor: keep('vendor', cur.vendor), link: keep('link', cur.link), thumb: keep('thumb', cur.thumb), wastePct: patch.wastePct ?? cur.wastePct, markupFollowsTrade: v.costs === false ? cur.markupFollowsTrade : patch.markupFollowsTrade ?? cur.markupFollowsTrade,
+    sku: keep('sku', cur.sku), subCategory: keep('subCategory', cur.subCategory), internalNote: keep('internalNote', cur.internalNote) }, new Date(), cur.createdAt)   // (item 6b) the rule is the cost's business · (card p1-c8)
+  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, markupFollowsTrade: next.markupFollowsTrade, sku: next.sku, subCategory: next.subCategory, internalNote: next.internalNote, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
   const changeId = await logBookChange(id, 'edited', v.id, diffItem(cur, next), note, next.updatedAt)
   if (changeId && logged) logged.push(changeId)
   touch()

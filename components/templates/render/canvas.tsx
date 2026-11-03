@@ -86,7 +86,8 @@ export function SignatureColumns({ columns, style, headingStyle, lineWeight, lin
 
 /** (S44T — M5) The Details rows, for the block and the header's Details element alike: each row's label and value, either in bold when the
     row says so, with no lines, a line under each value, or every cell boxed. */
-export function KvTable({ rows, values, lines, gap, labelWidth, valueCss, labelCss, ink, valueClass }: { rows: KVRow[]; values: Record<string, string>; lines: KvLines; gap: number; labelWidth: number; valueCss: CSSProperties; labelCss: CSSProperties; ink: string; valueClass?: string }) {
+export function KvTable({ rows, values, lines, gap, labelWidth, valueCss, labelCss, ink, valueClass, keepEmpty = false }: { rows: KVRow[]; values: Record<string, string>; lines: KvLines; gap: number; labelWidth: number; valueCss: CSSProperties; labelCss: CSSProperties; ink: string; valueClass?: string
+  /** (pending calls 2026-11-03 — card c02-r225) the template editor's canvas: every row stays, so the designer still places and edits it */ keepEmpty?: boolean }) {
   const boxed = lines === 'boxed'
   /* The cells' looks are the template's own (its styles, its ink, its widths in mm) — computed here, as the rest of the print's are. */
   const cellBox: CSSProperties = boxed ? { border: `1px solid ${ink}`, padding: `${mm(0.8)}px ${mm(1.4)}px` } : {}
@@ -95,8 +96,11 @@ export function KvTable({ rows, values, lines, gap, labelWidth, valueCss, labelC
   const valueOf = (r: KVRow): CSSProperties => ({ ...valueCss, ...(r.valueBold ? { fontWeight: 700 } : {}), ...(lines === 'under' ? { borderBottom: `1px solid ${ink}` } : {}), ...cellBox })
   return (
     <table className={styles.kv} data-lines={lines} style={tableCss}><tbody>
-      {/* (the restore 2026-10-31, R-225) every row prints, as before the calm build — a row whose fields came out empty prints its label over a blank */}
-      {rows.map((r) => (
+      {/* (the restore 2026-10-31, R-225) every row stays in the template and on the editor's canvas — (pending calls 2026-11-03, card c02-r225, his
+          "As recommended") on the client's paper (the Preview, the client's links, the signing page's quote, the PDF) a row whose fields all came out
+          empty (an "Email:" with no email on file) is left off and what follows closes up; a row with no field at all (a "Postal Code" left for a
+          hand-written answer) prints as designed (REG-3257 again, on the paper only) */}
+      {(keepEmpty ? rows : rows.filter((r) => !isEmptyResolved(r.value, values))).map((r) => (
         <tr key={r.id}>
           <td className={styles.kvLabel} style={labelOf(r)}>{resolveFields(r.label, values)}</td>
           <td className={valueClass} style={valueOf(r)}>{resolveFields(r.value, values) || '\u00a0'}</td>
@@ -172,7 +176,7 @@ function Element({ el, block, ctx, width, shift = 0 }: { el: CanvasElement; bloc
       break
     }
     case 'kv':   // (S44T — UAT rows 248 · 322) bold per row; no lines, a line under each value, or boxed cells
-      inner = <KvTable rows={el.rows} values={values} lines={el.lines} gap={el.gap} labelWidth={el.labelWidth} valueCss={textCss(el.style, brand)} labelCss={textCss(el.labelStyle, brand)} ink={resolveColor('ink', brand)} valueClass={styles.kvValue} />
+      inner = <KvTable rows={el.rows} values={values} lines={el.lines} gap={el.gap} labelWidth={el.labelWidth} valueCss={textCss(el.style, brand)} labelCss={textCss(el.labelStyle, brand)} ink={resolveColor('ink', brand)} valueClass={styles.kvValue} keepEmpty={!!interactive} />
       break
     case 'rule': inner = <div className={styles.rule} style={{ borderTopWidth: pt(el.weight), borderTopColor: resolveColor(el.color, brand) }} />; break
     case 'box': inner = <div className={styles.box} style={{ background: el.fill ? resolveColor(el.fill, brand) : 'transparent', border: el.stroke ? `${pt(el.weight ?? 0.5)}px solid ${resolveColor(el.stroke, brand)}` : undefined }} />; break

@@ -30,7 +30,8 @@ import { serviceSlot } from '@/lib/services/slots'   // (pending modules S34)
 export type MadeStudio = { key: string; ownerId: string }
 export type StudioProvisioner = {
   name: string
-  create(s: NewStudio, o: { via: StudioOrigin['via']; at: number }): Promise<MadeStudio | { error: string }>
+  /** (REG-4876) `marketingOptIn`: the Owner ticked sign-up's news box — their consent and its moment go on their member record */
+  create(s: NewStudio, o: { via: StudioOrigin['via']; at: number; marketingOptIn?: boolean }): Promise<MadeStudio | { error: string }>
 }
 
 /** OpenMaison's own feeds — the studio's copy of each, as the feed writes it (Marketplace, Market Insights, Qanvast's Hangouts); parents first. */
@@ -70,7 +71,9 @@ const PROTOTYPE: StudioProvisioner = {
       const origin: StudioOrigin = { madeAt: at, ownerId, kind: s.kind, via: o.via }
       await d.batch([
         /* the Owner (1.0: role owner, tags owner · admin · id) — owed the first-visit welcome (S08); the studio's first, so no invitation (S09) */
-        d.insert(members).values({ id: ownerId, name: s.ownerName, role: 'Owner', color: MEMBER_TINTS[0]!, standingYou: true, email: s.email, phone: s.phone, isActive: true, managerId: null, acceptingLeads: true, welcomeDue: true }),
+        d.insert(members).values({ id: ownerId, name: s.ownerName, role: 'Owner', color: MEMBER_TINTS[0]!, standingYou: true, email: s.email, phone: s.phone, isActive: true, managerId: null, acceptingLeads: true, welcomeDue: true,
+          /* (REG-4876, card c35) OpenMaison's news and offers: only a ticked box is consent — then its moment is kept; nothing otherwise */
+          ...(o.marketingOptIn === true ? { marketingOptIn: true, marketingOptInAt: sec(at) } : {}) }),
         d.insert(settings).values([
           { key: 'studio', value: JSON.stringify(studio), updatedAt: sec(at) },
           { key: BRAND_KEY, value: JSON.stringify(emptyBrandSetting(s.studioName)), updatedAt: sec(at) },
@@ -101,7 +104,7 @@ const PROTOTYPE: StudioProvisioner = {
 /* (pending modules S34) the slot (lib/services/slots.ts) — on globalThis, so the tenancy set at start-up is the one every bundle asks */
 const slot = serviceSlot<StudioProvisioner>('studios', PROTOTYPE)
 /** Make a studio and its Owner — sign-up's and the Qanvast line's one call. */
-export const createStudio = (s: NewStudio, o: { via: StudioOrigin['via']; at?: number }): Promise<MadeStudio | { error: string }> => slot.use().create(s, { via: o.via, at: o.at ?? Date.now() })
+export const createStudio = (s: NewStudio, o: { via: StudioOrigin['via']; at?: number; marketingOptIn?: boolean }): Promise<MadeStudio | { error: string }> => slot.use().create(s, { via: o.via, at: o.at ?? Date.now(), marketingOptIn: o.marketingOptIn === true })
 /** The developers' call at start-up (beside `setSignInProvider`; lib/services/install.ts): their tenancy makes the studio. */
 export function setStudioProvisioner(p: StudioProvisioner): void { slot.set(p) }
 /** Whether the prototype's own database-per-studio still makes them. */

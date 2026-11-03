@@ -23,7 +23,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
+const openRoles = async (p) => { await p.getByTestId('roles-open-all').click().catch(() => {}); await p.waitForTimeout(300) }   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side · (the pending calls build 2026-11-03, a deliberate change) c02-pages: its areas fold — Open all opens them
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'pm2-s44o')
@@ -63,6 +63,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
   const putVo = () => { const v = voKept.split('§'); sql(`update quotes set ${voCols.split(', ').map((c, i) => `${c} = ${v[i]}`).join(', ')} where id = '${VO2}'`) }
   const invKept = sql(`select id || '§' || amount_minor || '§' || gst_minor from project_invoices where project_id = '${P1}'`).split('\n').filter(Boolean)
   /* every studio setting as it was — the VO rule, the lead sources, the email logo's copy, the project numbers a duplicate takes */
+  let seats0 = null   // (the pending calls build 2026-11-03, a deliberate change) p1-a5: the plan's seats, put back in finally
   const settings0 = sql(`select quote(key) || '§' || quote(value) || '§' || quote(updated_at) from settings`).split('\n').filter(Boolean)
   const trail = ['projects', 'leads', 'lead_assignees', 'questions', 'lead_events', 'notifications', 'notification_outbox', 'project_invoices', 'project_milestones', 'lead_tasks', 'task_assignees', 'lead_notes', 'members', 'studio_invitations', 'studio_member_credit_caps', 'quotes', 'quote_items', 'quote_payments', 'quote_versions', 'maison_questions']
   const ids = (t) => new Set(sql(`select rowid from ${t}`).split('\n').filter(Boolean))   // rowid: every table has one, whatever its key
@@ -113,6 +114,9 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
 
     // ── 2 · a mobile when the phone is the only sign-in key (row 344) ─────────────────────────────────────────────────────────────
     console.log('2 · Company › Members: a landline as the only sign-in key is refused (row 344)')
+    /* (the pending calls build 2026-11-03, a deliberate change) p1-a5: Add member is refused once every seat on the plan is used — the studio adds a seat first, as Change seats does, so this step can add */
+    seats0 = sql(`select seats from subscriptions where cancelled_at is null`)
+    sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
     await go(p, '/company/members')
     await p.getByRole('button', { name: 'Add member' }).first().click(); await settle(p, 500)
     const add = p.getByRole('dialog', { name: 'Add member' })
@@ -285,6 +289,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     fail++; console.log('  ✗ the probe stopped:', String(e).split('\n')[0])
   } finally {
     /* put back everything it changed */
+    if (seats0 !== null) sql(`update subscriptions set seats = ${seats0} where cancelled_at is null`)   // (the pending calls build 2026-11-03, a deliberate change) p1-a5
     sql(`update projects set payment_template = ${split0} where id = '${P4}'`)
     putQ(Q1, q1Kept)
     putVo()

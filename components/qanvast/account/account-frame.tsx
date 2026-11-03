@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import pageStyles from '@/app/leads/leads.module.css'
 import leadsStyles from '@/components/qanvast/qanvast-leads.module.css'
+import { DemoNote } from '@/components/om/demo-note'
 import { EmptyState } from '@/components/om/empty-state'
 import { Tabs } from '@/components/om/tabs'
 import { PageHeader } from '@/components/shell/page-header'
@@ -23,7 +24,8 @@ import styles from './account.module.css'
  * body, the strip still there; a Qanvast that doesn't answer is said, with Try again; the stand-in says it is one under the view.
  * (the calm UI build 2026-10-27, 2-10 · T-10) the views are the house Tabs at the second level (a Hangout's page's), chips only filter.
  * (the restore 2026-10-31, R-87) the stand-in's line is back under the view, in words — the calm build had made it a Demo chip's tooltip, which
- * a finger never opened.
+ * a finger never opened. (REG-4868, his call 2 on c02-r73 — the pending calls build 2026-11-03) the foot sentence is the house Demo chip in the
+ * view's bar again, word for word: the house tooltip answers a tap since the restore's touch fix (RS1). A connected Qanvast drops the chip.
  */
 export function AccountFrame({ tab, views, view, tools, actions, ghost, state, children, testId }: {
   tab: 'credits' | 'reviews'
@@ -70,14 +72,16 @@ export function AccountFrame({ tab, views, view, tools, actions, ghost, state, c
               <div className={styles.viewTabsWrap} data-testid="qanvast-account-views">
                 <Tabs items={views.map((v) => ({ label: v.label, href: v.href }))} activeHref={viewHref} aria-label={`${tab === 'credits' ? 'Lead credits' : 'Reviews'} views`} className={styles.viewTabs} />
               </div>
-              {tools ? (
+              {tools || standIn ? (
                 <div className={styles.bar} data-testid="qanvast-account-bar">
                   <div className={styles.views} />
-                  <div className={styles.tools}>{tools}</div>
+                  <div className={styles.tools}>
+                    {tools}
+                    {standIn ? <DemoNote text={SIMULATED_WORDS.qanvastAccount} testId="qanvast-account-sample" /> : null}   {/* (REG-4868) the house Demo chip, as Integrations' */}
+                  </div>
                 </div>
               ) : null}
               {children}
-              {standIn ? <p className={styles.source} data-testid="qanvast-account-sample">{SIMULATED_WORDS.qanvastAccount}</p> : null}
             </>
           )}
         </div>

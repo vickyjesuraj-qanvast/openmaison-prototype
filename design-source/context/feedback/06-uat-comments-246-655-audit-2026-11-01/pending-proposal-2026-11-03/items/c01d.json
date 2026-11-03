@@ -1,0 +1,33 @@
+{
+  "id": "c01d",
+  "call": "1d",
+  "group": "Leads",
+  "title": "On a phone, the note composer waits at the foot of Notes & logs",
+  "source": "The restore of 31 Oct, R-63 (reverses the calm build's 2-46 · REG-3148; brings back REG-381 · REG-402 and the mock 995:23383)",
+  "v1": "",
+  "today": "On a phone and on an upright tablet, a lead's or a project's Notes & logs opens with the note composer docked at the tab's foot: Title, \"Write a note…\", the list and attach buttons and Save. A member can start typing a note without pressing anything. The calm build had closed it at rest behind New note ▾ › Note; the restore brought it back on every visit.",
+  "proposal": "Nothing changes. The composer stays docked at the foot of Notes & logs on a phone and an upright tablet, as the mock draws it. New note ▾ › Note and the Note quick link still open it too. The two fixes the calm build made around it stay: New › Note doesn't open a second pane over it, and a draft never saves itself mid-sentence.",
+  "recommendation": "Keep as is",
+  "why": "The mock (995:23383) draws the composer at the foot, and a note with no press is the fastest way to write one on site. It takes about a quarter of a phone's screen, but the list above it scrolls, and on an upright tablet it is a strip.",
+  "alternatives": [
+    "Back to the calm build's 2-46: closed at rest, opened by New note ▾ › Note (one more press for every note)."
+  ],
+  "keeps": "Every note, log and button on the tab; New note ▾ and the Note quick link stay as second doors.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c01d-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Kevin Ng › Notes & logs on a phone: the composer docked at the foot (390, touch). The Maison AI button rests beside Save without covering it."
+    },
+    {
+      "src": "img/c01d-today-768.jpg",
+      "kind": "today",
+      "caption": "Today · the same tab on an upright tablet: the composer is a strip at the list's foot (768, touch)"
+    }
+  ]
+}

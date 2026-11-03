@@ -227,10 +227,37 @@ export function printAsWord(l: { printAs?: string | null; printAsText?: string |
  */
 /* (UAT round 2026-11-01, wave A — answer 5) + the kit's Second accent, as words */
 export const HIGHLIGHTS = ['accent', 'second', 'red', 'grey', 'light', 'band'] as const
-export type Highlight = (typeof HIGHLIGHTS)[number]
-export const isHighlight = (s: unknown): s is Highlight => typeof s === 'string' && (HIGHLIGHTS as readonly string[]).includes(s)
-export const HIGHLIGHT_LABEL: Record<Highlight, string> = { accent: 'Accent text', second: 'Second accent text', red: 'Red text', grey: 'Grey text', light: 'Light fill', band: 'Band fill' }
-export const HIGHLIGHT_KIND: Record<Highlight, 'text' | 'fill'> = { accent: 'text', second: 'text', red: 'text', grey: 'text', light: 'fill', band: 'fill' }
+/* ── (pending calls 2026-11-03 — card v1-hex, his "As recommended"; keeps REG-556) The studio's own named colours join the kit: up to six beside
+   the seven (Company › Templates › Brand kit › Colours, "Gold, #B8860B"), each held by a slot key every line, word and template refers to — so a
+   colour changed in the kit is followed everywhere, and no free hex ever lands on a line. A colour map that travels as one object (the quote
+   editor's `brandColors`) carries each own colour's hex under its key and its name under `<key>:name` (`kitColorMap`, lib/templates/model.ts). ── */
+export const OWN_COLOR_KEYS = ['own1', 'own2', 'own3', 'own4', 'own5', 'own6'] as const
+export type OwnColorKey = (typeof OWN_COLOR_KEYS)[number]
+export const isOwnColorKey = (s: unknown): s is OwnColorKey => typeof s === 'string' && (OWN_COLOR_KEYS as readonly string[]).includes(s)
+/** Where a colour map keeps an own colour's name. */
+export const ownNameKey = (k: OwnColorKey) => `${k}:name`
+/** The studio's own colours a colour map carries, in slot order: their keys, names and hexes. */
+export const ownColorsInMap = (map: Record<string, string> | undefined): { key: OwnColorKey; name: string; hex: string }[] =>
+  !map ? [] : OWN_COLOR_KEYS.filter((k) => map[k]).map((k) => ({ key: k, name: map[ownNameKey(k)] || 'Your colour', hex: map[k]! }))
+export type Highlight = (typeof HIGHLIGHTS)[number] | OwnColorKey
+export const isHighlight = (s: unknown): s is Highlight => typeof s === 'string' && ((HIGHLIGHTS as readonly string[]).includes(s) || isOwnColorKey(s))
+/** The labels by key — (v1-hex) an own colour's falls back to "Your colour text"; `highlightLabel` names it from a colour map. */
+export const HIGHLIGHT_LABEL: Record<Highlight, string> = { accent: 'Accent text', second: 'Second accent text', red: 'Red text', grey: 'Grey text', light: 'Light fill', band: 'Band fill',
+  ...(Object.fromEntries(OWN_COLOR_KEYS.map((k) => [k, 'Your colour text'])) as Record<OwnColorKey, string>) }
+/** (v1-hex) An own colour colours the line's words, as the three inks do. */
+export const HIGHLIGHT_KIND: Record<Highlight, 'text' | 'fill'> = { accent: 'text', second: 'text', red: 'text', grey: 'text', light: 'fill', band: 'fill',
+  ...(Object.fromEntries(OWN_COLOR_KEYS.map((k) => [k, 'text'])) as Record<OwnColorKey, 'text'>) }
+/** (v1-hex) A highlight's words — "Gold text" for the studio's own Gold, the kit's names for the rest. (invented copy: "{name} text") */
+export const highlightLabel = (k: Highlight, map?: Record<string, string>) => (isOwnColorKey(k) ? `${map?.[ownNameKey(k)] || 'Your colour'} text` : HIGHLIGHT_LABEL[k])
+/** (v1-hex) The Highlight menu's rows, in the drawing's order: the kit's inks, the studio's own colours as inks, then the two fills — each with
+    its swatch from the map. */
+export const highlightOptions = (map: Record<string, string> | undefined): { key: Highlight; label: string; swatch: string | undefined }[] => [
+  ...(['accent', 'second', 'red', 'grey'] as const).map((k) => ({ key: k as Highlight, label: HIGHLIGHT_LABEL[k], swatch: map?.[k] })),
+  ...ownColorsInMap(map).map((c) => ({ key: c.key as Highlight, label: `${c.name} text`, swatch: c.hex })),
+  ...(['light', 'band'] as const).map((k) => ({ key: k as Highlight, label: HIGHLIGHT_LABEL[k], swatch: map?.[k] })),
+]
+/** (v1-hex, invented copy) Where every kit colour menu ends: the door to the kit's Colours card. */
+export const ADD_KIT_COLOR = 'Add a colour to the kit…'
 
 /**
  * (REG-566) A section saved to My Items: the group's name and note, its lines and — one level down — its sub-sections with theirs.
@@ -245,7 +272,9 @@ export type SavedLine = { name: string; description: string | null; descriptionH
   /** (UAT round 2026-11-01 — item 6) the client's quantity in words, the markup's rule (a held % and where it comes from) and the supplier's GST */
   qtyText?: string | null; markupPct?: number | null; markupFrom?: string | null; costGst?: string | null
   /** (items 3 · 4, REG-3910…) a line saved with what hangs under it: its parts (its build-up) and its sub-lines — inserting it brings them back */
-  partLines?: SavedLine[]; subLines?: SavedLine[] }
+  partLines?: SavedLine[]; subLines?: SavedLine[]
+  /** (the pending calls build 2026-11-03 — card p1-c1) a discount in S$ off the line · (card v1x-part-cents) a part's rate past the cent (S$3.325 = 33250) */
+  discountMode?: string | null; discountMinor?: number; rateE4?: number | null }
 /** (REG-653, Q-10) A saved section's own marks, and each sub-section's: printed as one line, the word beside its sub-total, its highlight, its visibility. */
 export type SavedGroupMarks = { printOneLine?: boolean; printAsText?: string | null; highlight?: string | null; visibility?: Visibility }
 export type SavedSection = SavedGroupMarks & { name: string; description: string | null; descriptionHtml: string | null; lines: SavedLine[]; subs: (SavedGroupMarks & { name: string; description: string | null; descriptionHtml: string | null; lines: SavedLine[] })[] }
@@ -306,6 +335,9 @@ function parsedSection(r: Partial<SavedSection>): SavedSection {
       /* (UAT round 2026-11-01 — item 6) older saved sections carry none: the number prints, the markup is the amount, GST from the vendor */
       qtyText: typeof l.qtyText === 'string' ? cleanQtyText(l.qtyText) : null, markupPct: typeof l.markupPct === 'number' && Number.isFinite(l.markupPct) ? l.markupPct : null,
       markupFrom: typeof l.markupFrom === 'string' ? l.markupFrom : null, costGst: typeof l.costGst === 'string' ? l.costGst : null,
+      /* (the pending calls build 2026-11-03 — cards p1-c1 · v1x-part-cents) older saved lines carry neither: a % discount, the cents */
+      ...(l.discountMode === 'amount' ? { discountMode: 'amount', discountMinor: typeof l.discountMinor === 'number' && l.discountMinor > 0 ? Math.round(l.discountMinor) : 0 } : {}),
+      ...(typeof l.rateE4 === 'number' && Number.isFinite(l.rateE4) ? { rateE4: Math.round(l.rateE4) } : {}),
     })
     return {
       name: typeof r.name === 'string' ? r.name : 'Section', description: typeof r.description === 'string' ? r.description : null, descriptionHtml: typeof r.descriptionHtml === 'string' ? r.descriptionHtml : null,
@@ -358,7 +390,7 @@ export function narrowNameHtml(clean: string | null | undefined): string | null 
     .replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (m, close: string, tag: string, attrs: string) => {
       if (!NAME_TAGS.test(tag)) return ''
       if (tag.toLowerCase() !== 'span' || close) return `<${close}${tag.toLowerCase()}>`
-      const kit = /\bdata-kit="([a-z]+)"/i.exec(attrs)?.[1]
+      const kit = /\bdata-kit="([a-z0-9]+)"/i.exec(attrs)?.[1]   // (pending calls 2026-11-03, v1-hex) + the studio's own (own1…own6)
       return kit ? `<span data-kit="${kit}">` : '<span>'
     })
     .replace(/(<br>\s*)+$/i, '').replace(/^(\s*<br>)+/i, '')

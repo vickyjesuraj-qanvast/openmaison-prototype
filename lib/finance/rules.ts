@@ -9,6 +9,7 @@ import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
 import { runsMoney, seesBooks } from '@/lib/settings/roles'
 import { seesProfit, type CostSighted } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { worksOn } from '@/lib/projects/policy'
+import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { formatProjectNumber, nextProjectSeq, type ProjectNumbering } from '@/lib/projects/model'
 
 type Who = Pick<Viewer, 'id' | 'role' | 'teamIds'>
@@ -107,7 +108,7 @@ export const PO_RECORD_RULE = 'Only the project’s team, Owners, Admins and Acc
 
 /** (F1-Q2, Q-20) The cost figures — the Costs tiles, a PO's margin against the quote, a vendor's balance — are the Owners' and Admins' —
     (parity map, MO-098) and Accounting's, who keeps the books. */
-export const seesCostFigures = (v: Pick<Viewer, 'role'>) => seesBooks(v.role)
+export const seesCostFigures = (v: Pick<Viewer, 'role'> & { id?: string | null }) => allows(v, 'cost-figures', seesBooks(v.role))   // (p1-b1) through the resolver
 /** (pending modules S41b-1 — 1.0: "POs themselves still show vendor amounts … only the margin variance is hidden") A PO's margin against the
     quote — what the client pays for its lines beside it — is a margin: the books' and the Owner's cost switch (Who sees costs and margins). The
     totals and the vendors' balances above stay the books'. */
@@ -116,8 +117,8 @@ export const seesPoMargin = (v: CostSighted) => seesProfit(v)
     Accounting, on every project (1.0's `managePOs`). */
 export const preparesPo = (v: Who, teamIds: readonly string[]) => runsMoney(v.role) || worksOn(v, teamIds)
 /** (F1-Q6) Whether this PO waits for an Owner or an Admin: while the rule is on, over the limit or with an advance — never theirs. */
-export function poWaits(v: Pick<Viewer, 'role'>, rules: CostRules, po: { totalMinor: number; advanceMinor: number }): boolean {
-  if (runsStudio(v.role) || !rules.poApproval) return false
+export function poWaits(v: Pick<Viewer, 'role'> & { id?: string | null }, rules: CostRules, po: { totalMinor: number; advanceMinor: number }): boolean {
+  if (approvesPo(v) || !rules.poApproval) return false   // (p1-b1) an approver's own PO never waits
   return po.totalMinor > rules.poLimitMinor || po.advanceMinor > 0
 }
 /** Why it waits, in words — the dialog's button and the PO's band. */
@@ -125,11 +126,11 @@ export function waitWhy(rules: CostRules, po: { totalMinor: number; advanceMinor
   if (po.advanceMinor > 0 && po.totalMinor <= rules.poLimitMinor) return 'It asks for an advance, so an Owner or an Admin approves it first'
   return `It is over ${money(rules.poLimitMinor)}, so an Owner or an Admin approves it first`
 }
-export const approvesPo = (role: string) => runsStudio(role)
+export const approvesPo = (who: Member) => allows(who, 'po-approve', runsStudio(roleOf(who)))   // (p1-b1) through the resolver
 /** (parity map, MO-094 · MO-038 · MO-098) A PO made elsewhere and a PO's delivery: whoever prepares the project's POs (Accounting among them). */
 export const recordsPo = (v: Who, teamIds: readonly string[]) => preparesPo(v, teamIds)
 /** (F1-Q12) Paying out — a PO, a bill, a claim — and reversing a payment out: Owners and Admins (parity map, MO-098: and Accounting). */
-export const paysOut = (role: string) => runsMoney(role)
+export const paysOut = (who: Member) => allows(who, 'pay-out', runsMoney(roleOf(who)))   // (p1-b1) through the resolver
 /** (F1-Q10) A project's bills: its team; the studio's overhead bills: Owners and Admins. `teamIds` null = overhead. (parity map, MO-098)
     Accounting records both. */
 export const recordsBill = (v: Who, teamIds: readonly string[] | null) => runsMoney(v.role) || (teamIds !== null && worksOn(v, teamIds))
@@ -137,8 +138,8 @@ export const recordsBill = (v: Who, teamIds: readonly string[] | null) => runsMo
     Accounting on any project. */
 export const logsExpense = (v: Who, teamIds: readonly string[] | null) => (teamIds === null ? true : runsMoney(v.role) || worksOn(v, teamIds))
 /** (F1-Q11) Whether this member's expense waits for approval: while the rule is on, a Designer's or a Manager's. */
-export const expenseWaits = (role: string, rules: Pick<CostRules, 'expenseApproval'>) => rules.expenseApproval && !runsStudio(role)
-export const approvesExpense = (role: string) => runsStudio(role)
+export const expenseWaits = (role: Member, rules: Pick<CostRules, 'expenseApproval'>) => rules.expenseApproval && !approvesExpense(role)   // (p1-b1) an approver's own never waits
+export const approvesExpense = (who: Member) => allows(who, 'expense-approve', runsStudio(roleOf(who)))   // (p1-b1) through the resolver
 
 /* ── (S44R — UAT row 361, call C8, as recommended — his UAT ask 2026-10-15; REVERSES F1-Q10 "bills: no approval") A bill's OK ─────────────
    Approval only where it earns its place: a bill on no PO over the PO approval limit, or a bill that takes its PO's bills over the PO by more
@@ -147,10 +148,10 @@ export const approvesExpense = (role: string) => runsStudio(role)
    gate. Every other bill is paid as before. */
 export const BILL_APPROVE_RULE = 'Only an Owner or an Admin approves a bill'   // invented copy (S44R)
 export type BillWaitWhy = 'limit' | 'differs'
-export const approvesBill = (role: string) => runsStudio(role)
+export const approvesBill = (who: Member) => allows(who, 'po-approve', runsStudio(roleOf(who)))   // (p1-b1) through the resolver — a bill's OK follows the PO's (Finance › To do shows both to whoever approves POs)
 /** Why this bill waits, else null: `po` = its PO's total and what its other live bills already come to. */
-export function billWaitWhy(v: Pick<Viewer, 'role'>, rules: Pick<CostRules, 'billApproval' | 'poLimitMinor' | 'billTolerancePct'>, bill: { totalMinor: number }, po: { totalMinor: number; otherBilledMinor: number } | null): BillWaitWhy | null {
-  if (approvesBill(v.role) || !rules.billApproval) return null
+export function billWaitWhy(v: Pick<Viewer, 'role'> & { id?: string | null }, rules: Pick<CostRules, 'billApproval' | 'poLimitMinor' | 'billTolerancePct'>, bill: { totalMinor: number }, po: { totalMinor: number; otherBilledMinor: number } | null): BillWaitWhy | null {
+  if (approvesBill(v) || !rules.billApproval) return null
   if (!po) return bill.totalMinor > rules.poLimitMinor ? 'limit' : null
   return billOverPo(rules, bill.totalMinor, po) > 0 ? 'differs' : null
 }
@@ -172,7 +173,7 @@ export function billWaitWords(why: BillWaitWhy, o: { limitMinor: number; po?: { 
 export const BILL_WAITS_RULE = 'An Owner or an Admin approves this bill before it is paid'
 /** (F1-Q4) Changing, deactivating and merging a vendor, and its bank details: Owners and Admins. Anyone adds one. (parity map, MO-098)
     Accounting too — they pay the vendor. */
-export const changesVendor = (role: string) => runsMoney(role)
+export const changesVendor = (who: Member) => allows(who, 'vendor-change', runsMoney(roleOf(who)))   // (p1-b1) through the resolver — marking a vendor a contractor follows it
 export const seesBank = (role: string) => seesBooks(role)
 /** (parity map, MO-098) Changing someone else's bill or expense (before it is paid back): Owners, Admins and Accounting. An Owner's or an
     Admin's edit of a sent-back expense still approves it (app/finance/cost-actions.ts) — Accounting's never does. */

@@ -16,9 +16,13 @@ import styles from './items-section.module.css'
 import { useVariation } from './variation-context'
 import { signedMoney } from '@/lib/projects/money'
 import { gradeName, type GradeNo, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
+import { roundingFigure, roundingLabel } from '@/lib/quotes/math'   // (the pending calls build 2026-11-03 — card p1-c13)
+import { useQuoteLock } from './lock-context'   // (card c06)
 
 export type Pricing = { additionalDiscountMode: 'pct' | 'amount'; additionalDiscountValue: number; gstEnabled: boolean; issuingEntity: string | null; /** (REG-559) the named discounts after the additional one */ discounts: NamedDiscount[]
-  /** (S44O — call C3) the GST rounding stamped on the quote at its first send ('line' · 'rate'); null = today's rule for a quote not yet sent */ gstRule?: string | null }
+  /** (S44O — call C3) the GST rounding stamped on the quote at its first send ('line' · 'rate'); null = today's rule for a quote not yet sent */ gstRule?: string | null
+  /** (the pending calls build 2026-11-03 — card p1-c13) the grand total rounded: the step in whole dollars and the way; null = not rounded */
+  totalRoundStep?: number | null; totalRoundMode?: string | null }
 
 /** The most an additional discount can be in its mode: 100 % or the whole subtotal (REG-417 — the card shows the applied value). */
 export const maxAdditional = (mode: Pricing['additionalDiscountMode'], subtotalMinor: number) => (mode === 'pct' ? 100 : Math.max(0, subtotalMinor) / 100)
@@ -64,13 +68,14 @@ export function ItemsSummary({ shares, onPickCategory, ...rest }: SummaryProps &
 
 /** The Issuing Entity select with its GST line (REG-562 · REG-593 · NB-06). */
 export function EntityField({ pricing, studio, entities, billsProject = null, onPricing }: Pick<SummaryProps, 'pricing' | 'studio' | 'entities' | 'billsProject' | 'onPricing'>) {
+  const locked = !!useQuoteLock()   // (the pending calls build 2026-11-03 — card c06) who issued it and its GST stay as the client agreed
   const entity = pricing.issuingEntity ?? studio.name
   const entityOptions = [...new Set([studio.name, ...entities.filter((e) => !e.retired).map((e) => e.name), ...(pricing.issuingEntity ? [pricing.issuingEntity] : [])])]   // (REG-647) retired entities stay where named
   /* (REG-593) The picked entity's GST registration — the studio's own from Settings, the others' from Company › Profile. */
   const registered = pricing.issuingEntity ? (entities.find((e) => e.name === pricing.issuingEntity)?.gstRegistered ?? true) : studio.gstRegistered
   return (
     <div className={styles.entity}>
-      <TextField label="Issued by" value={entity} mode="select" size="s" options={entityOptions} disabled={!!billsProject}
+      <TextField label="Issued by" value={entity} mode="select" size="s" options={entityOptions} disabled={!!billsProject || locked}
                  onChange={(v) => { const e = entities.find((x) => x.name === v); const reg = v === studio.name ? studio.gstRegistered : (e?.gstRegistered ?? true); onPricing({ issuingEntity: v === studio.name ? null : v, gstEnabled: reg }) }} />   {/* (REG-593) the entity brings its GST with it */}
       <span className={styles.entityHelper} data-testid="entity-helper">{billsProject ? `It bills ${billsProject.number}’s invoices — they are issued from ${billsProject.from}` : registered ? 'GST registered' : 'Not GST registered — no GST on this quote'}</span>
     </div>
@@ -91,6 +96,9 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
     return <span className={`${styles.tvalues}${strong ? ` ${styles.total}` : ''}`} data-testid="grade-values"><span data-grade="1" data-picked={picked === 1 || undefined}>{m(a)}</span><span data-grade="2" data-picked={picked === 2 || undefined}>{m(b)}</span></span>
   }
   const variation = useVariation()   // (Projects round 5) a variation order's total is its change to the contract
+  /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's totals read only: the discounts, the GST switch and the rounding
+     stay as the client agreed — the figures show, the controls rest */
+  const locked = !!useQuoteLock()
   const [modeOpen, setModeOpen] = useState(false)
   const modeRef = useRef<HTMLButtonElement>(null)
   const [draft, setDraft] = useState<string | null>(null)
@@ -132,7 +140,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
       <div className={`${styles.trow} ${styles.trowStack}`}>   {/* (wave E, phone-4) on a phone the label takes its line, the % | S$ and the amount the next */}
         <span className={styles.tlabel}>Additional discount</span>
         <span className={styles.tcontrols}>
-          <button ref={modeRef} type="button" className={`${styles.mini} ${styles.miniSelect}`} aria-haspopup="menu" aria-expanded={modeOpen} aria-label="Additional discount unit" onClick={() => setModeOpen((o) => !o)}>
+          <button ref={modeRef} type="button" className={`${styles.mini} ${styles.miniSelect}`} aria-haspopup="menu" aria-expanded={modeOpen} aria-label="Additional discount unit" disabled={locked} onClick={() => setModeOpen((o) => !o)}>
             {pricing.additionalDiscountMode === 'amount' ? 'S$' : '%'}<Icon name="expand_more" size={16} />
           </button>
           {/* (REG-728) the standard 200 */}
@@ -142,29 +150,39 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
           </PortalMenu>
           {touch ? (
             <span className={styles.touchBox}>
-              <TextField label="Additional discount" size="s" numeric="decimal" value={draft ?? shown} onChange={(v) => setDraft(v)} onBlur={commit} onKeyDown={onKey}
+              <TextField label="Additional discount" size="s" numeric="decimal" value={draft ?? shown} onChange={(v) => setDraft(v)} onBlur={commit} onKeyDown={onKey} disabled={locked}
                          inputProps={{ onFocus: () => setDraft(applied ? String(applied) : '') }} />
             </span>
           ) : (
-            <input className={`${styles.mini} ${styles.miniInput}`} inputMode="decimal" aria-label="Additional discount" value={draft ?? shown}
+            <input className={`${styles.mini} ${styles.miniInput}`} inputMode="decimal" aria-label="Additional discount" value={draft ?? shown} readOnly={locked}
                    onFocus={() => setDraft(applied ? String(applied) : '')}
                    onChange={(e) => setDraft(e.target.value.replace(/[^0-9.]/g, ''))} onBlur={commit} onKeyDown={onKey} />
           )}
         </span>
       </div>
-      {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} applied2={totals2 ? totals2.discountLines.find((x) => x.id === d.id)?.minor ?? 0 : null} subtotalMinor={totals.subtotalMinor} touch={touch} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
-      {discounts.length < 10 ? (
+      {discounts.map((d) => <DiscountRow key={d.id} d={d} applied={totals.discountLines.find((x) => x.id === d.id)?.minor ?? 0} applied2={totals2 ? totals2.discountLines.find((x) => x.id === d.id)?.minor ?? 0 : null} subtotalMinor={totals.subtotalMinor} touch={touch} locked={locked} onPatch={(p) => patchDiscount(d.id, p)} onRemove={() => setDiscounts(discounts.filter((x) => x.id !== d.id))} />)}
+      {discounts.length < 10 && !locked ? (
         <button type="button" className={styles.addDisc} data-testid="add-discount" onClick={() => setDiscounts([...discounts, { id: `d-${Date.now().toString(36)}`, label: '', mode: 'pct', value: 0 }])}>
           <Icon name="add" size={16} />Add a discount
         </button>
       ) : null}
       <div className={styles.trow}>
-        <span className={`${styles.tlabel} ${styles.switchLabel}`}>{gstLabel} <Switch size="sm" isSelected={pricing.gstEnabled} onChange={(v: boolean) => onPricing({ gstEnabled: v })} aria-label="Apply GST" /></span>
+        <span className={`${styles.tlabel} ${styles.switchLabel}`}>{gstLabel} <Switch size="sm" isSelected={pricing.gstEnabled} isDisabled={locked} onChange={(v: boolean) => onPricing({ gstEnabled: v })} aria-label="Apply GST" /></span>
         {V(totals.gstMinor, totals2?.gstMinor ?? null)}
       </div>
+      {/* (the pending calls build 2026-11-03 — card p1-c13, the drawing) the grand total rounded: its own line under GST, as it prints above the Total;
+          the ✕ takes it off (with Undo, the section's snackbar) */}
+      {pricing.totalRoundStep ? (
+        <div className={styles.trow} data-testid="rounding-row">
+          <span className={styles.tlabel}>{roundingLabel(pricing.totalRoundStep)}
+            {locked ? null : <Tooltip label="Stop rounding the total"><button type="button" className={styles.discRemove} aria-label="Stop rounding the total" data-testid="rounding-remove" onClick={() => onPricing({ totalRoundStep: null, totalRoundMode: null })}><Icon name="close" size={16} /></button></Tooltip>}</span>
+          {two && totals2 ? <span className={styles.tvalues} data-testid="grade-values"><span data-grade="1" data-picked={picked === 1 || undefined}>{roundingFigure(totals.roundingMinor)}</span><span data-grade="2" data-picked={picked === 2 || undefined}>{roundingFigure(totals2.roundingMinor)}</span></span>
+            : <span className={styles.tvalue} data-testid="rounding-value">{roundingFigure(totals.roundingMinor)}</span>}
+        </div>
+      ) : null}
       <div className={styles.rule} />
       <div className={styles.trow}>
-        <span className={`${styles.tlabel} ${styles.totalLabel}`}><span className={styles.total}>{variation ? 'Change to the contract' : 'Total'}</span>{variation ? null : <button type="button" className={styles.roundLink} onClick={onRound} data-testid="items-round">Round prices</button>}</span>{/* (the restore 2026-10-31, R-172) the mock's link beside the figure it rounds, at every width again (the calm UI build had moved the desk's into the Items ⋮) */}
+        <span className={`${styles.tlabel} ${styles.totalLabel}`}><span className={styles.total}>{variation ? 'Change to the contract' : 'Total'}</span>{variation || locked ? null : <button type="button" className={styles.roundLink} onClick={onRound} data-testid="items-round">Round prices</button>}</span>{/* (the restore 2026-10-31, R-172) the mock's link beside the figure it rounds, at every width again (the calm UI build had moved the desk's into the Items ⋮) */}
         {two ? V(totals.totalMinor, totals2?.totalMinor ?? null, true) : <span className={`${styles.tvalue} ${styles.total}`}>{money2(totals.totalMinor)}</span>}
       </div>
       {owner ? (
@@ -184,7 +202,7 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
  * % | S$ select, the value, and the applied amount on the right — rows of the totals card's own 24px boxes. Remove drops the row.
  * `touch` (C-09): the word and the value in the DS `s` field, the remove on the house 24 icon button (its own 44 box).
  */
-function DiscountRow({ d, applied, applied2 = null, subtotalMinor, touch, onPatch, onRemove }: { d: NamedDiscount; applied: number; /** (wave C — item 1) the second grade's */ applied2?: number | null; subtotalMinor: number; touch: boolean; onPatch: (p: Partial<NamedDiscount>) => void; onRemove: () => void }) {
+function DiscountRow({ d, applied, applied2 = null, subtotalMinor, touch, locked = false, onPatch, onRemove }: { d: NamedDiscount; applied: number; /** (wave C — item 1) the second grade's */ applied2?: number | null; subtotalMinor: number; touch: boolean; /** (card c06) read only */ locked?: boolean; onPatch: (p: Partial<NamedDiscount>) => void; onRemove: () => void }) {
   const [modeOpen, setModeOpen] = useState(false)
   const modeRef = useRef<HTMLButtonElement>(null)
   const [label, setLabel] = useState<string | null>(null)
@@ -195,7 +213,7 @@ function DiscountRow({ d, applied, applied2 = null, subtotalMinor, touch, onPatc
   const onKey = (commit: () => void) => (e: KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } if (e.key === 'Escape') { e.preventDefault(); setLabel(null); setValue(null); e.currentTarget.blur(); commit() } }
   const unit = (
     <>
-      <button ref={modeRef} type="button" className={`${styles.mini} ${styles.miniSelect}`} aria-haspopup="menu" aria-expanded={modeOpen} aria-label="Discount unit" onClick={() => setModeOpen((o) => !o)}>
+      <button ref={modeRef} type="button" className={`${styles.mini} ${styles.miniSelect}`} aria-haspopup="menu" aria-expanded={modeOpen} aria-label="Discount unit" disabled={locked} onClick={() => setModeOpen((o) => !o)}>
         {d.mode === 'amount' ? 'S$' : '%'}<Icon name="expand_more" size={16} />
       </button>
       {/* (REG-728) the standard 200 */}
@@ -208,25 +226,25 @@ function DiscountRow({ d, applied, applied2 = null, subtotalMinor, touch, onPatc
   if (touch) {
     return (
       <div className={`${styles.trow} ${styles.discRow} ${styles.discRowTouch}`} data-testid="named-discount">
-        <span className={styles.touchBox}><TextField label="Discount name" size="s" value={label ?? d.label} onChange={(v) => setLabel(v)} onBlur={commitLabel} onKeyDown={onKey(commitLabel)} inputProps={{ onFocus: () => setLabel(d.label) }} /></span>
+        <span className={styles.touchBox}><TextField label="Discount name" size="s" value={label ?? d.label} onChange={(v) => setLabel(v)} onBlur={commitLabel} onKeyDown={onKey(commitLabel)} disabled={locked} inputProps={{ onFocus: () => setLabel(d.label) }} /></span>
         <span className={styles.discTouchRight}>
           {unit}
-          <span className={styles.touchBox}><TextField label="Value" size="s" numeric="decimal" value={value ?? (d.value ? String(d.value) : '0.00')} onChange={(v) => setValue(decimalTyped(v, 2))} onBlur={commitValue} onKeyDown={onKey(commitValue)} inputProps={{ onFocus: () => setValue(d.value ? String(d.value) : '') }} /></span>
+          <span className={styles.touchBox}><TextField label="Value" size="s" numeric="decimal" value={value ?? (d.value ? String(d.value) : '0.00')} onChange={(v) => setValue(decimalTyped(v, 2))} onBlur={commitValue} onKeyDown={onKey(commitValue)} disabled={locked} inputProps={{ onFocus: () => setValue(d.value ? String(d.value) : '') }} /></span>
           <span className={styles.discAmount}>−{money2(applied)}{applied2 !== null ? ` · −${money2(applied2)}` : ''}</span>
-          <Tooltip label="Remove this discount"><IconButton icon="close" label="Remove this discount" size={24} variant="bare" iconSize={20} onClick={onRemove} /></Tooltip>
+          {locked ? null : <Tooltip label="Remove this discount"><IconButton icon="close" label="Remove this discount" size={24} variant="bare" iconSize={20} onClick={onRemove} /></Tooltip>}
         </span>
       </div>
     )
   }
   return (
     <div className={`${styles.trow} ${styles.discRow}`} data-testid="named-discount">
-      <input className={`${styles.mini} ${styles.discLabel}`} aria-label="Discount name" placeholder="Discount name" value={label ?? d.label}
+      <input className={`${styles.mini} ${styles.discLabel}`} aria-label="Discount name" placeholder="Discount name" value={label ?? d.label} readOnly={locked}
              onFocus={() => setLabel(d.label)} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={onKey(commitLabel)} />
       {unit}
-      <input className={`${styles.mini} ${styles.miniInput} ${styles.discValue}`} inputMode="decimal" aria-label="Discount value" value={value ?? (d.value ? String(d.value) : '0.00')}
+      <input className={`${styles.mini} ${styles.miniInput} ${styles.discValue}`} inputMode="decimal" aria-label="Discount value" value={value ?? (d.value ? String(d.value) : '0.00')} readOnly={locked}
              onFocus={() => setValue(d.value ? String(d.value) : '')} onChange={(e) => setValue(decimalTyped(e.target.value, 2))} onBlur={commitValue} onKeyDown={onKey(commitValue)} />
       <span className={styles.discAmount}>−{money2(applied)}{applied2 !== null ? ` · −${money2(applied2)}` : ''}</span>
-      <Tooltip label="Remove this discount"><button type="button" className={styles.discRemove} aria-label="Remove this discount" onClick={onRemove}><Icon name="close" size={16} /></button></Tooltip>
+      {locked ? null : <Tooltip label="Remove this discount"><button type="button" className={styles.discRemove} aria-label="Remove this discount" onClick={onRemove}><Icon name="close" size={16} /></button></Tooltip>}
     </div>
   )
 }

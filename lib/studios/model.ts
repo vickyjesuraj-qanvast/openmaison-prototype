@@ -144,6 +144,8 @@ export const SIGN_UP = {
   planPicked: (name: string) => `You start on Free, and Plans opens on ${name} as soon as your studio is ready.`,
   codeTitle: 'Enter your code',
   go: 'Start my studio',
+  /** (REG-4876, card c35 — 1.0's f866ac2de, unticked) the code step's consent to OpenMaison's own news *(invented copy, from 1.0's)* */
+  news: 'Send me OpenMaison’s news and offers on WhatsApp and email',
   going: 'Starting your studio…',
   prototype: 'Demo only — your studio opens on its own here, and the demo studio stays as it is: switch between them from the studio menu.',
   haveAccount: 'Already on OpenMaison?',

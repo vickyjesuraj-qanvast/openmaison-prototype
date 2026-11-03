@@ -326,7 +326,7 @@ export function SplitDialog({ open, split, valueMinor, busy, onClose, onSave }: 
   const setRow = (id: string, patch: Partial<SplitDraft>) => setF((x) => ({ ...x, rows: x.rows.map((r) => (r.id === id ? { ...r, ...patch } : r)) }))
   const useTemplate = (name: string) => {
     const t = split?.templates.find((x) => x.name === name)
-    if (t) setF((x) => ({ ...x, template: t.id, feeFirst: false, rows: t.rows.map((r) => ({ id: `s${++seq}`, name: r.name, pct: String(r.pct), fixed: '', milestone: NO_MILESTONE })) }))
+    if (t) setF((x) => ({ ...x, template: t.id, feeFirst: !!t.rows[0]?.fixedMinor && !!split?.feeFirst, rows: t.rows.map((r, i) => ({ id: `s${++seq}`, name: r.name, pct: i === 0 && r.fixedMinor && split?.feeFirst ? '' : String(r.pct), fixed: i === 0 && r.fixedMinor && split?.feeFirst ? fromMinor(r.fixedMinor) : '', milestone: NO_MILESTONE })) }))   // (card p1-c7) a template opening with a fee opens the split with it
   }
   const save = () => { setTried(true); if (why) return; onSave({ rows, template: f.template }) }
   const msOptions = [NO_MILESTONE, ...(split?.milestones ?? []).map((m) => m.title)]

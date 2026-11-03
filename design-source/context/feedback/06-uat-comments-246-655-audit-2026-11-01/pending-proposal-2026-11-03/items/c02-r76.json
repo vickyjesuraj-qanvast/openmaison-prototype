@@ -1,0 +1,33 @@
+{
+  "id": "c02-r76",
+  "call": "2",
+  "group": "Leads",
+  "title": "A held meeting's two Saves read as the same press",
+  "source": "The restore of 31 Oct, R-76 (the calm build's 2-21 · REG-3138)",
+  "v1": "",
+  "today": "On a held meeting's page that isn't saved yet, the header's filled button says \"Save to the lead\" and the On the lead card says \"Not saved to the lead yet · Save it — the details heard and a follow-up task\" with its own \"Save\". Both open the same dialog, but with two names they read like two different saves.",
+  "proposal": "The card's text button reads \"Save to the lead\", the header's words. Both doors stay where they are and open the same dialog. Once saved, both turn into today's \"Saved to the lead {date}\" line.",
+  "recommendation": "Build",
+  "why": "One press, one name: a member sees at once that the card and the header do the same thing. It keeps both doors, the same as your call to keep second doors in ⋮.",
+  "alternatives": [
+    "The card keeps its line and caption with no button of its own, and the header's button is the only one (the calm build's choice, which the restore reversed)."
+  ],
+  "keeps": "Both doors, the card's status line and caption, the dialog and what it saves.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (the header's existing \"Save to the lead\")",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r76-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Kevin Ng's held first consultation: \"Save to the lead\" in the header, \"Save\" on the card (1440)"
+    },
+    {
+      "src": "img/c02-r76-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the card's button reads \"Save to the lead\" too (1440, composed)"
+    }
+  ]
+}

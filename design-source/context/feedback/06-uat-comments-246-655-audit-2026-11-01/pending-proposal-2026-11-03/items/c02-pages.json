@@ -1,0 +1,44 @@
+{
+  "id": "c02-pages",
+  "call": "2",
+  "group": "Settings",
+  "title": "Studio notifications and Roles & access fold by area",
+  "source": "The restore of 31 Oct: page lengths (R-290 · R-296 · R-241…R-255; the calm build's C-79 · C-85 · C-86)",
+  "v1": "",
+  "today": "Measured at 1440 today. Company › Members: 1,451 px for nine members (1.4 screens). Settings › Studio notifications: 27,792 px. That is Events and channels (105 events, 6,414 px), Message wording (every WhatsApp and email, 14,938 px), Messages to clients (4,062 px) and Sent messages (1,688 px). Settings › Roles & access: 8,292 px, almost all of it the What each role can do table (7,030 px, eleven areas).",
+  "proposal": "Studio notifications: the 105 events gather under eleven area heads (Leads · Quotes and contracts · Tasks and files · Price book · AI credits and plan · Projects · Client payments · Costs · Commission · Issues and messages · Studio), each with its count (\"Leads · 11 events\"). The first area is open, and an area holding a change opens too. Message wording folds by the same areas (\"Projects · 46 messages, WhatsApp and email\"), and Messages to clients keeps its table and folds its messages' words into one row. Each card's head gets \"Open all\". With one area open the page is about 5,800 px. Roles & access: the table's area captions, already there, become folds with their counts (\"Projects · 31 actions\"), Studio open: about 2,400 px. Members stays as it is.",
+  "recommendation": "Build",
+  "why": "Every event, switch, message and role cell stays on its page, one press away, grouped by the area a studio thinks in. This was the calm build's own next step (C-85), done without its drawers. Members at 1.4 screens is not long, and every control on a row is that member's own; folding them would bring back the drawer the restore removed.",
+  "alternatives": [
+    "A filter instead of folds: \"Show: All areas ▾\" over each table.",
+    "Roles & access only: a role chip (Owner · Admin · Manager · Designer · Accounting · Marketing · All) over the table (the calm build's C-86, kept with All)."
+  ],
+  "keeps": "All 105 events with their three switches and Edit wording, every message with its Edit, the client messages, Sent messages, and every cell of the roles table.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: the eleven area names · \"· n events\" · \"· n messages, WhatsApp and email\" · \"The words of these messages\" · \"· n actions\" · \"Open all\"",
+  "changed": "Members is left as it is: 1,451 px for nine members is 1.4 screens, and folding its rows would undo the restore's R-241…R-255. The fix goes to the two long Settings pages.",
+  "images": [
+    {
+      "src": "img/c02-pages-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Studio notifications, the first screen of 27,792 px (1440)"
+    },
+    {
+      "src": "img/c02-pages-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the events under area heads, Leads open, Message wording folded by area: about 5,800 px in all (1440, composed; the first 2,400 px)"
+    },
+    {
+      "src": "img/c02-pages-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Roles & access, the first screen of What each role can do, on a page of 8,292 px (1440)"
+    },
+    {
+      "src": "img/c02-pages-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · each area a fold with its count, Studio open: about 2,400 px (1440, composed)"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "p1-c1",
+  "call": "",
+  "group": "Quotes",
+  "title": "A discount on one line in S$, as well as %",
+  "source": "Round-6 plan scope C · Left-out row Q1 · FROM-1.0-TO-2.0 §8 (“the port folds these in”) · REG-2393",
+  "v1": "PLG quotes take a flat S$ discount on a line as well as a percentage, and print it.",
+  "today": "The Items table’s Discount column takes a percentage only (“0%”). A line’s GST (%) is already its own column, so tax per line is in 2.0. A S$ discount has to be turned into a percentage by hand, or folded into the price.",
+  "proposal": "The Discount cell gets the same small % ▾ / S$ ▾ choice the Additional discount already has under the totals. Pick S$ and type 200.00: the line’s total drops by S$200.00 and the print shows the discount the way it shows a percentage. One choice per line; % stays the default.",
+  "recommendation": "Build",
+  "why": "Money wins on the port: PLG quotes with S$ line discounts would otherwise be refolded into their prices and print differently. The control already exists in the totals card. (The Sent / Confirmed lock in the same scope row is a separate call: p1-x-sentlock.)",
+  "alternatives": [
+    "Port each S$ discount as the matching percentage (cents can drift on a long quote)."
+  ],
+  "keeps": "Percentage discounts, GST per line and the totals card are unchanged; no line changes until someone picks S$.",
+  "size": "S",
+  "schema": "quote_items.discount_mode (pct | amount) + discount_minor — additive",
+  "reverses": "none",
+  "copy": "none (the % ▾ / S$ ▾ select is the Additional discount’s own)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c1-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Serena Koh’s quote › Items, scrolled to Discount and GST (%) (1440)"
+    },
+    {
+      "src": "img/p1-c1-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s table: % ▾ / S$ ▾ in each Discount cell, S$200.00 on line 1.2 (1440)"
+    }
+  ]
+}

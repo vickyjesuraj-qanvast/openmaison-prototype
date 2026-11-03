@@ -17,7 +17,10 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { applyTemplateDefaults, deleteQuotes, duplicateQuote } from '@/app/leads/quotes-actions'
 import { DeleteQuotesDialog } from '@/components/leads/quotes/delete-dialog'
 import { RenameQuoteDialog } from './rename-dialog'
-import { clientViewFromDesign, parseClientView } from '@/lib/templates/client-view'
+import { clientViewFromDesign, clientViewWords, parseClientView } from '@/lib/templates/client-view'
+import { tradeNotesPlain } from '@/lib/settings/trade-notes'
+import { KitColorDoorContext } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
+import { kitColorDoorFor } from '@/lib/templates/brand'
 import { saveQuoteAsTemplate, setQuoteTemplate, updateQuoteTemplateVersion } from '@/app/company/templates-actions'
 import { SaveAsTemplateDialog, TemplateCard, TemplateUpdateBanner } from './template-bar'
 import { ClientViewPane } from './client-view-pane'
@@ -52,18 +55,20 @@ import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's r
 import type { QuoteItemComment } from '@/lib/db/schema'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { readiness } from '@/lib/templates/readiness'
-import { canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsTemplate, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { QuoteLockContext, lockRuleOf, type QuoteLock } from './items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { parseTradeVendors } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
 import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
 import { useQuoteSend } from '@/components/quotes/send/use-quote-send'
 import { ChecksSheet } from '@/components/quotes/send/approval-checks'   // (UAT round 2026-11-01, item 7)
-import { approvalRoute, firstOf, mayApprove, memberOnWords, studioApproverNames } from '@/lib/quotes/approval-route'
+import { approvalRoute, firstOf, heldFromDownloads, holdWho, holdWords, mayApprove, memberOnWords, studioApproverNames } from '@/lib/quotes/approval-route'
 import { sendChecks, type SendCheck } from '@/lib/quotes/send-checks'
 import { SendButton } from '@/components/quotes/send/send-button'
 import { useViewLink } from '@/components/quotes/send/view-link'
 import { useQuoteStatus } from '@/components/leads/quotes/use-quote-status'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { keptSteps, lineChanges } from './items/line-change'
-import { changeMarkOf, type ItemsBlock } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
+import { changeMarkOf, kitColorMap, type ItemsBlock } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5) · (pending calls 2026-11-03, v1-hex) kitColorMap
 import { ReviseDialog } from './revise-dialog'
 import { VersionHistoryDrawer } from './version-history'
 import { gradeName, gradesJson as gradesJsonOf, gradesOf, inGrade, pickOf, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
@@ -95,7 +100,7 @@ import { FilesCard, type FilesSeed } from './files/files-section'
 import { TextCard, type TextSeed } from './text/text-section'
 import { SignatureCard, type SignatureSeed } from './signature/signature-section'
 import { ActivityBody } from './activity/activity-section'
-import { countedLines, flattenItems, money2, parseDiscounts, pct, quoteTotals } from '@/lib/quotes/math'
+import { countedLines, flattenItems, money2, parseDiscounts, pct, quoteTotals, type NamedDiscount } from '@/lib/quotes/math'
 import { changeSummary, snapshotState, summaryText, usesRNames, versionPhrase, versionState, versionTitle } from '@/lib/quotes/diff'   // (S44F — NB-02 (b)) · (UAT round 2026-11-01, wave A — item 5) a version's name
 import { LIVE_STUDIO_TOKENS, quoteTokenValues, type TextContext, type TextKind, type TokenValues } from '@/lib/quotes/text'
 import { isFixedRow, paymentAmounts, splitWord, toRows } from '@/lib/quotes/payments'
@@ -109,6 +114,7 @@ import { markVariationApproved, undoVariationApproval } from '@/app/projects/mon
 import { MarkApprovedDialog } from '@/components/projects/money/money-dialogs'
 import { memberSignatureOf } from '@/lib/quotes/signature'
 import { movedSinceSigning } from '@/lib/quotes/contract-value'
+import { changesPayments } from '@/lib/settings/types'   // (the pending calls build 2026-11-03, card p1-b1) the payment schedule's tick, through the resolver
 import styles from './quote-editor.module.css'
 
 /** Header 76 + tab strip 48: what a section scrolls under when a tab selects it. */
@@ -136,7 +142,7 @@ const firstLine = (plain: string, max = 56): string => { const l = plain.split('
  */
 export function QuoteEditor({ data, from, section, apply, restored, drafted = false, send: sendOnArrival }: { data: QuoteEditorData; /** (simplify round 2, R2-A) `?send=confirm` — Money's *Send VO-n*: Send ▾ › Send for confirmation opens on arrival */ send?: string; /** (REG-625) back from Bring back: the version that returned, said once */ restored?: number; /** (fix-C, C-13) a variation order drafted from a pick on Choices — its confirmation said here, once */ drafted?: boolean; from?: string; /** (REG-490) the preview's Open links land on a section */ section?: string; /** (REG-579) the template whose new version this quote just moved to — the "Apply defaults · Keep mine" question opens on arrival */ apply?: string }) {
   const { contract, quote, lead, siblings, members, quoteApproval, items, priceBook, priceBookSections, trades, teamIds, versions, studio, files, me, payments, quoteFiles, textTemplates, paymentSplits, activity, now, brand, studioDetails, rules, canApprove, changes } = data
-  const paymentsLocked = rules.paymentLock && !(me?.role === 'Owner' || me?.role === 'Admin')   /* (REG-589) */
+  const paymentsLocked = !changesPayments(me, rules.paymentLock)   /* (REG-589) · (the pending calls build 2026-11-03, p1-b1) the studio's tick for the role, or the member's exception */
   const router = useRouter()
   const xrayLock = usePlanLock('quote_xray')   // (pending modules S19 — 1.0's plan gating) Quote X-Ray is Pro
   /* (pending modules S19 — 1.0's plan gating: the template editor is Pro — making templates and picking one for a quote) a press on a Free
@@ -335,7 +341,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const [scheduleRows, setScheduleRows] = useState<QuotePayment[]>(payments)
   const payAsk = usePaymentAsk(quote.id, data.paymentAsk)   // (UAT round 2026-11-01, rows 554 · 642) the section list says an ask waits
   /* (S44F — NB-02 (b)) the quote's own pricing as the Items card holds it — Version History's "what changed" reads the live quote */
-  const [livePricing, setLivePricing] = useState(() => ({ additionalDiscountMode: quote.additionalDiscountMode, additionalDiscountValue: quote.additionalDiscountValue, gstEnabled: quote.gstEnabled, discounts: parseDiscounts(quote.discountsJson) }))
+  const [livePricing, setLivePricing] = useState<{ additionalDiscountMode: string; additionalDiscountValue: number; gstEnabled: boolean; discounts: NamedDiscount[]; totalRoundStep?: number | null; totalRoundMode?: string | null }>(() => ({ additionalDiscountMode: quote.additionalDiscountMode, additionalDiscountValue: quote.additionalDiscountValue, gstEnabled: quote.gstEnabled, discounts: parseDiscounts(quote.discountsJson), totalRoundStep: quote.totalRoundStep ?? null, totalRoundMode: quote.totalRoundMode ?? null }))   // (the pending calls build 2026-11-03 — card p1-c13) the rounded total too
   /* (UAT round 2026-11-01, row 414) the quote's total before GST, live — a payment template's rule measured "before GST" reads it */
   const netMinor = useMemo(() => { const t = quoteTotals(lines, { ...livePricing, gstRule: quote.gstRule ?? null }); return t.totalMinor - t.gstMinor }, [lines, livePricing, quote.gstRule])
   const amount2Live = useMemo(() => (liveGrades ? quoteTotals(inGrade(lines, 2), { ...livePricing, gstRule: quote.gstRule ?? null }).totalMinor : null), [liveGrades, lines, livePricing, quote.gstRule])   // (wave C — item 1)
@@ -531,6 +537,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* Preview, Download as PDF and Print open the quote through its template (REG-490); Save as Template makes a draft template
      (REG-489); Rename, Duplicate and Edit, Export and Delete are live (REG-538); Version History and Comments still answer coming soon (owner 2026-09-11). */
   const onMenu = (action: HeaderMenuAction) => {
+    if ((action === 'pdf' || action === 'print' || action === 'export') && downloadHold) { snackbar({ message: downloadHold }); return }   // (the pending calls build 2026-11-03, card c26) held until approved — the desk's rows grey with the words, the phone's ⋮ says them
     if (action === 'preview') { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview`, from)); return }
     if (action === 'pdf' || action === 'print') { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?print=1`, from)); return }
     if (action === 'template') { openSaveAs(); return }
@@ -558,6 +565,10 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const deleteWhy = (data.variation ? variationDeleteBlock(status) : null) ?? (canDeleteQuote({ id: me?.id ?? null, role: me?.role }, quote) ? null : DELETE_RULE)
   const voReviseBlock = voApproved && data.variation ? data.variation.locked ?? (data.variation.marks ? null : REVISE_VO_RULE) : null
   const clientFirst = lead.name.trim().split(/\s+/)[0] ?? lead.name
+  /* (the pending calls build 2026-11-03 — card c06) Revise — new version, from the banner or a section's lock line: what's typed lands first */
+  const pressRevise = () => { void flushRef.current(); if (voReviseBlock) snackbar({ message: couldnt(`revise ${quote.number}`, voReviseBlock) }); else setReviseOpen(true) }
+  /* (card c06, his call 6) a confirmed or signed quote's lines, Terms and Notes read only — every section reads the lock; the server keeps it too */
+  const lineLock: QuoteLock | null = keepsItsLines(status) ? { status, client: lead.name, variation: !!data.variation, onRevise: pressRevise } : null
   const doRevise = (note: string) => {
     setReviseOpen(false)
     const was = { version, status, record }
@@ -666,10 +677,14 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const approvalPlace: 'lead' | 'project' = data.variation ? 'project' : 'lead'
   const approvalWhere = data.variation ? data.variation.projectName : `${lead.name}’s lead`
   const approvalRouteNow = useMemo(() => approvalRoute({ mode: rules.approver, senderId: me?.id ?? null, leadMemberIds: teamIds, members }), [rules.approver, me?.id, teamIds, members])
-  const studioNames = useMemo(() => studioApproverNames(members, rules.backupApproverId), [members, rules.backupApproverId])
+  const studioNames = useMemo(() => studioApproverNames(members, rules.backupApproverIds), [members, rules.backupApproverIds])   // (the pending calls build 2026-11-03, card p1-c2) every backup approver
   const sendCheckList = useMemo(() => sendChecks(lines, { costs: data.costs, floorPct: rules.marginFloorPct, pricing: { ...livePricing, gstRule: quote.gstRule ?? null }, tradeMarkups: data.tradeMarkups /* (item 6b, the wave's landing) the studio's trade defaults — {} for a member who doesn't see costs */, trades,
     grades: liveGrades ? [gradeName(liveGrades, 1), gradeName(liveGrades, 2)] : null, pick: gradePick }), [lines, data.costs, rules.marginFloorPct, livePricing, quote.gstRule, data.tradeMarkups, trades, liveGrades, gradePick])   // (wave C — item 1) R7's checks read both grades
   const canApproveThis = mayApprove({ id: me?.id ?? null, approver: canApprove }, { status, approverId: record.approverId })
+  /* (the pending calls build 2026-11-03 — card c26, Dyel's 1.0 approval gate) Download as PDF, Export and Print wait for the quote's approval while the
+     studio holds them (Settings › Quotes & pricing › Quote approval › Downloads) — for anyone who can't approve it; the server refuses the file too */
+  const downloadHold = heldFromDownloads({ on: rules.holdDownloads, approval: quoteApproval }, { kind: quote.kind, status, approverId: record.approverId }, { id: me?.id ?? null, approver: canApprove })
+    ? holdWords(holdWho({ kind: quote.kind, status, approverId: record.approverId }, approvalRouteNow, members)) : null
   /* Show lines: the hook, the bar and the sheet hold a stable door — the latest `showLines` (set once `reveal` exists, below) runs on a press */
   const showLinesRef = useRef<(c: SendCheck) => void>(() => {})
   const onShowLines = useCallback((c: SendCheck) => showLinesRef.current(c), [])
@@ -677,6 +692,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* who checks it, as the Quote screen's Next line says it before it is sent (invented copy) — null: the studio's approvers, as always */
   const approverWords = quoteApproval !== 'required' || canApprove ? null
     : approvalRouteNow.kind === 'one' ? `${firstOf(approvalRouteNow.member.name)}, ${memberOnWords(approvalRouteNow.senderOnLead, approvalWhere)}, checks it`
+    : approvalRouteNow.kind === 'manager' ? `${firstOf(approvalRouteNow.member.name)}, your manager, checks it`   // (card c25; invented copy)
     : approvalRouteNow.kind === 'pick' ? `a member on the ${approvalPlace} you pick checks it`
     : approvalRouteNow.kind === 'alone' ? `you’re alone on the ${approvalPlace}: approve it yourself after its checks, or send it to an Owner or an Admin,` : null
   const quoteSend = useQuoteSend({
@@ -760,6 +776,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     book: data.priceBook,   // (pending modules S12) the lines that match My Items — the review opens from the sheet
     costs: data.costs,   // (pending modules S41b-1) no cost or margin hint for a member who doesn't see costs
     onMatch: () => { reveal('items'); setItemsCommand((c) => ({ kind: 'match', ids: [], n: (c?.n ?? 0) + 1 })) },
+    locked: keepsItsLines(status),   // (the pending calls build 2026-11-03 — card c06)
   })
 
   const bodyOf = (k: SectionKey) => {
@@ -815,10 +832,12 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const movable = sections.filter((s) => !isFixedSection(s.key) && !(data.variation && s.key === 'payment'))
   // The Items section's seed never changes for a mounted editor (its own state takes over from the first render).
   const [itemsSeed, setItemsSeed] = useState<ItemsSeed>(() => ({
-    quoteId: quote.id, leadId: lead.id, number: quote.number, items, priceBook, priceBookSections, bookFolders: { items: data.libraryFolders.bookItems, sections: data.libraryFolders.bookSections }, runsBook: data.runsBook, trades, units: data.units, tradeMarkups: data.tradeMarkups, billsProject: data.billsProject, tradeNotes: studioDetails.tradeNotes, brandColors: brand.colors, entities: studioDetails.entities.map((e, i) => ({ name: e.name, gstRegistered: i === 0 ? studio.gstRegistered : e.gstRegistered, retired: e.retired })), roundStep: rules.roundStep, studio, files, me,
+    quoteId: quote.id, leadId: lead.id, number: quote.number, items, priceBook, priceBookSections, bookFolders: { items: data.libraryFolders.bookItems, sections: data.libraryFolders.bookSections }, runsBook: data.runsBook, trades, units: data.units, tradeMarkups: data.tradeMarkups, billsProject: data.billsProject, tradeNotes: tradeNotesPlain(studioDetails.tradeNotes) /* (pending calls 2026-11-03, card c30) the Section note's hint reads the trade note's plain words */, brandColors: kitColorMap(brand) /* (pending calls 2026-11-03, v1-hex) the seven and the studio's own, by name */, entities: studioDetails.entities.map((e, i) => ({ name: e.name, gstRegistered: i === 0 ? studio.gstRegistered : e.gstRegistered, retired: e.retired })), roundStep: rules.roundStep, studio, files, me,
     /* (S44O — call C3) the quote's GST rounding rides the totals' pricing, so the totals card counts GST as the paper does — the rule stamped when
        it went out (`quotes.gst_rule`), today's for a quote not yet sent. (The Items package may name it in `Pricing`; it travels as it is.) */
-    pricing: Object.assign({ additionalDiscountMode: quote.additionalDiscountMode === 'amount' ? 'amount' as const : 'pct' as const, additionalDiscountValue: quote.additionalDiscountValue, gstEnabled: quote.gstEnabled, issuingEntity: quote.issuingEntity, discounts: parseDiscounts(quote.discountsJson) }, { gstRule: quote.gstRule ?? null }),
+    pricing: Object.assign({ additionalDiscountMode: quote.additionalDiscountMode === 'amount' ? 'amount' as const : 'pct' as const, additionalDiscountValue: quote.additionalDiscountValue, gstEnabled: quote.gstEnabled, issuingEntity: quote.issuingEntity, discounts: parseDiscounts(quote.discountsJson) }, { gstRule: quote.gstRule ?? null },
+      { totalRoundStep: quote.totalRoundStep ?? null, totalRoundMode: quote.totalRoundMode ?? null }),   // (the pending calls build 2026-11-03 — card p1-c13) the rounded grand total
+    tradeVendors: parseTradeVendors(quote.tradeVendorsJson),   // (card v1-contractor-per-category) one vendor for a whole trade
     view: quote.itemsView, density: quote.itemsDensity, columnsJson: quote.itemsColumns, labelsJson: quote.itemsLabels,
     costs: data.costs,   // (pending modules S41b-1)
     /* (UAT round 2026-11-01, wave C — item 1) the quote's offer, its client's pick and who chose, the studio's rule */
@@ -939,8 +958,12 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     snackbar({ message: `Reminder sent to ${name} on WhatsApp` })
   }
   const screenOf = (k: SectionKey) => (shownKey === k ? openScreen : null)
+  const kitDoor = kitColorDoorFor(me?.role, `/quotes/${quote.id}`)   // (pending calls 2026-11-03, v1-hex)
 
   return (
+    /* (pending calls 2026-11-03 — card v1-hex) every kit colour menu on the quote (a line's Highlight ›, Words on this line) ends with the door to
+       the kit's Colours — an Owner's or an Admin's; anyone else reads the rule in the row */
+    <KitColorDoorContext.Provider value={kitDoor}>
     <PageReveal skeleton={<EditorSkeleton general={generalOpen ? 'open' : 'folded'} />}>   {/* (REG-4564) the reveal knows how this quote opens */}
       <div className={styles.page} data-testid="quote-editor" data-strip={stripExpanded ? 'expanded' : 'collapsed'} data-shell={mode === 'desk' ? undefined : split ? 'split' : 'phone'} data-mode={mode}>
         {mode === 'desk' ? (
@@ -954,7 +977,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
               onSend={quoteSend.send} onMenu={onMenu} onClose={close}
               clientViewOn={clientView} onClientView={() => setClientView((o) => !o)}
               contract={contract} contractHref={contract ? withFrom(`/contracts/${contract.id}`, here) : undefined}
-              variation={data.variation ?? null} from={from} viewLink={viewLinkUi.offered}
+              variation={data.variation ?? null} from={from} viewLink={viewLinkUi.offered} downloadHold={downloadHold}
             />
             {data.variation ? <VariationBar v={data.variation} changeMinor={amountMinor} status={status} quoteId={quote.id} /> : null}
             <EditorTabs items={tabs} active={active} onSelect={selectTab} className={styles.stickyTabs} />
@@ -972,7 +995,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             {cs ? <CountersignBar view={cs} noun={data.variation ? 'variation order' : 'quote'} onCountersign={() => setCsOpen(true)} /> : null}
             {/* (REG-624, parity Q-04) No hard lock: a quote the client has says so and offers Revise. */}
             {status === 'Sent to Client' || status === 'Confirmed' || status === 'Signed' ? (
-              <SentBanner status={status} version={version} r={usesRNames(quote.number, version, revisionMark)} now={clock} closed={data.linkClosed ?? null} confirmedBy={record.confirmedBy} markedBy={record.confirmedVia === 'marked' ? nameOf(record.confirmedMarkedBy) ?? 'the studio' : null} variation={!!data.variation} onRevise={() => { void flushRef.current(); if (voReviseBlock) snackbar({ message: couldnt(`revise ${quote.number}`, voReviseBlock) }); else setReviseOpen(true) }}
+              <SentBanner status={status} version={version} r={usesRNames(quote.number, version, revisionMark)} now={clock} closed={data.linkClosed ?? null} confirmedBy={record.confirmedBy} markedBy={record.confirmedVia === 'marked' ? nameOf(record.confirmedMarkedBy) ?? 'the studio' : null} variation={!!data.variation} onRevise={pressRevise} client={lead.name}
                           onMove={offersQuoteSent(lead.stage, status) ? () => { void flushRef.current(); router.push(moveStageHref(lead.id, 'quote-sent', { quote: quote.id })) } : null}
                           validityEnded={validityEnded}
                           at={status === 'Sent to Client' ? record.clientSentAt ?? record.sentAt : status === 'Confirmed' ? record.confirmedAt : null}
@@ -994,7 +1017,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                          primarySlot={<SendButton kind={quoteSend.kind} canSend={quoteSend.canSend} hint={quoteSend.hint} status={status} onSend={quoteSend.send} variation={!!data.variation} side="up" align="right" />}
                          onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: `Back to ${lead.name}` })}
                          onMenu={onScreenMenu}
-                         menu={{ canApprove: canApproveThis, waitingApproval: status === 'Sent for Approval', deleteBlock: deleteWhy, viewLink: viewLinkUi.offered, tplLocked: tplLock.locked, xrayLocked: xrayLock.locked, hasTemplate: !!templateState.current, templateDeleted: !!templateState.current?.deleted, keepsTemplate: keepsItsTemplate(status) }}
+                         menu={{ canApprove: canApproveThis, waitingApproval: status === 'Sent for Approval', deleteBlock: deleteWhy, viewLink: viewLinkUi.offered, tplLocked: tplLock.locked, xrayLocked: xrayLock.locked, hasTemplate: !!templateState.current, templateDeleted: !!templateState.current?.deleted, keepsTemplate: keepsItsTemplate(status), held: downloadHold }}
                          reading={reading} onAsPrinted={() => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?paper=1`, from)) }}
                          folds={folds} onComments={() => setCommentsView({ open: true, focus: null })} totalMinor={amountMinor} total2Minor={liveGrades && !gradePick && amount2Live !== null ? amount2Live : undefined} />
             {/* (P-02 · Q-02) Edit is the section list, every time; a landscape tablet keeps it as the left pane */}
@@ -1007,6 +1030,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                      onApprove={() => { setChecksSheet(false); approve() }} onRequestChanges={() => { setChecksSheet(false); setChangesOpen(true) }} />
         <NoteDialog open={changesOpen} title="Request changes" label="What should change?" help={`Goes back to ${nameOf(record.submittedBy) ?? 'whoever sent it'} at the top of the quote; the quote returns to Draft.`} action="Send back"
                     busy={approvalBusy} required maxLength={300} onClose={() => setChangesOpen(false)} onSubmit={requestChanges} />
+        <QuoteLockContext.Provider value={lineLock}>   {/* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines, Terms and Notes read only */}
         <div className={styles.body}>
           <div ref={mainRef} className={styles.main}>
             {/* (P-02) every section stays mounted and live on every width; on the move its host shows it only as the open screen */}
@@ -1025,7 +1049,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             <SectionHost screen={screenOf('items')}>
             <HomeAreasContext.Provider value={areasCtx}>
             <VariationContext.Provider value={!!data.variation}><BlankQtyContext.Provider value={rules.newLineQty === 'blank'}>   {/* (UAT round 2026-11-01, row 494) */}
-            <ItemsCard key={`items-${seedNonce}`} seed={itemsSeed} open={openOf('items')} onToggle={() => toggle('items')} exportTick={exportTick}
+            <ItemsCard key={`items-${seedNonce}`} exportHold={downloadHold} seed={itemsSeed} open={openOf('items')} onToggle={() => toggle('items')} exportTick={exportTick}
                        onSaved={(t, _amount) => stamp(t)} onOpenAi={() => setAiOpen(true)} onCount={setItemCount} command={itemsCommand}
                        onTotal={setAmountMinor} onLines={setLines} onPricing={(p) => { setGstOn(p.gstEnabled); setLivePricing(p) }} clientColumns={clientColumns} forceView={forceView} bookTick={bookTick} propertyType={general.propertyType || null}
                        commentCounts={commentCounts} onOpenComments={(itemId) => setCommentsView({ open: true, focus: itemId })} changes={lineChangeMap}
@@ -1069,8 +1093,9 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                               templateName={templateState.current?.name ?? 'Studio default'} version={templateState.current?.pinned ?? null} onOpenPreview={() => onMenu('preview')} onClose={() => setClientView(false)} signed={keepsItsClientView(status)} />   {/* (the restore 2026-10-31) a signed quote keeps what the client signed */}
             </aside>
           ) : null}
-          {mode === 'desk' ? <CreateStrip onOpen={(link) => { if (link === 'ai') setAiOpen(true); else if (link === 'templates') openTemplates(); else { if (!openOf('items')) toggle('items'); setBookTick((t) => t + 1) } }} /> : null}
+          {mode === 'desk' ? <CreateStrip onOpen={(link) => { if (link === 'ai') setAiOpen(true); else if (link === 'templates') openTemplates(); else if (lineLock) snackbar({ message: `${lockRuleOf(lineLock)} — to add a line, revise` }); else { if (!openOf('items')) toggle('items'); setBookTick((t) => t + 1) } }} /> : null}   {/* (card c06) a confirmed or signed quote takes no new lines */}
         </div>
+        </QuoteLockContext.Provider>
         {/* (Q-07) Remind — a nudge on WhatsApp with the same confirmation link; nothing changes on the quote */}
         <SendContractDialog open={remindOpen} onClose={() => setRemindOpen(false)} link={confirmLink(confirmKeyOf(quote))} defaults={{ name: lead.name, phone: lead.phone }}
                             title="Send a reminder" subtitle={`A nudge on WhatsApp with the same link — the ${data.variation ? 'variation order' : 'quote'} stays as it is.`} copyDone="Confirmation link copied" phoneLabel="Client phone (WhatsApp)" sendLabel="Send on WhatsApp"
@@ -1086,7 +1111,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                        message={regroup ? `${regroup.label}. Your lines stay as they are; only View by changes, and you can change it back.` : ''}
                        onCancel={() => setRegroup(null)} onConfirm={() => { if (regroup) doRegroup(regroup.view) }} />
         <MaisonAiSheet open={aiOpen} suggestions={[...maison, ...textMaison]} onClose={() => setAiOpen(false)} anchorRef={fabRef} />   {/* (sweep S2 #30) the FAB's own press toggles it · (pending modules S04) its hints · (S10) the shell's one sheet */}
-        <SaveAsTemplateDialog open={saveAsOpen} defaultName={`${general.title || quote.number} template`} busy={templateBusy} onClose={() => setSaveAsOpen(false)} onSave={saveAsTemplate} />
+        <SaveAsTemplateDialog open={saveAsOpen} defaultName={`${general.title || quote.number} template`} busy={templateBusy} onClose={() => setSaveAsOpen(false)} onSave={saveAsTemplate}
+                              clientChanges={saveAsOpen ? clientViewWords(clientPaneView, clientViewFromDesign(clientPaneDesign)) : []} />   {/* (pending calls 2026-11-03, card c31) */}
         {/* (REG-538) Change template on a Draft: apply its defaults? — then the regroup question, if any. */}
         <ConfirmDialog open={applyTpl !== null} title={applyTpl ? `Apply ${applyTpl.name}’s defaults to this quote?` : ''} tone="primary" confirmLabel="Apply defaults" cancelLabel="Keep mine"
                        message="Its payment schedule, validity, GST and signature settings, Terms and Notes templates and working columns replace what this quote has. Your lines stay as they are."
@@ -1130,6 +1156,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         {overFoot && (ticking || footStill) ? null : <span ref={fabRef} style={{ display: 'contents' }}><MaisonFab onPress={() => setAiOpen((o) => !o)} raised={mode === 'read' || (overFoot && footLift > 0)} /></span>}   {/* (P-01) above the Quote screen's foot · (W5-06) above the phone's Items foot */}
       </div>
     </PageReveal>
+    </KitColorDoorContext.Provider>
   )
 }
 

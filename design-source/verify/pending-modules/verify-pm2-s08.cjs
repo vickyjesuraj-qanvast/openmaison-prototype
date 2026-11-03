@@ -279,6 +279,7 @@ const lockCheck = (tag) => { if (!process.env.LOCKS) return; try { execSync(`sql
       await p.keyboard.press('Escape'); await settle(p, 1200)
       ok(await welcome(p).count() === 0 && sql(`select welcome_due from members where id = 'huimin'`) === '0', 'Escape closes it and records it')
       /* a member added on Company › Members is owed theirs */
+      sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)   // (the pending calls build 2026-11-03, a deliberate change) p1-a5: with every seat in use Add member is refused — a seat added first, as Change seats does (put back with the rest)
       as('dane'); await go(p, '/company/members')
       await p.getByRole('button', { name: 'Add member' }).click()
       const dlg = p.getByRole('dialog', { name: 'Add member' })

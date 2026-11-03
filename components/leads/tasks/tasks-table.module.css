@@ -207,6 +207,8 @@
   font: var(--om-type-body-m); color: var(--om-color-on-surface-default);
   caret-color: var(--om-color-on-surface-default);
 }
+/* (the pending calls build 2026-11-03 — card v1-blank-task) the add row's "Follow up" — what an Add with nothing typed saves — in the house grey */
+.editInput::placeholder { color: var(--om-color-on-surface-secondary); opacity: 1; }
 /* (REG-472) The ✕ / ✓ pair under the box's right end, outside it — payments-section.module.css's `.confirm`, the same 24px
    boxes on the level-2 lift, so the field keeps its full width and the pair reads as a control of the edit, not a cell value.
    (REG-729) The two are the house IconButton — ✕ the outlined secondary, ✓ `filled` — so they share its hover, focus and touch target;

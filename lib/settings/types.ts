@@ -1,4 +1,5 @@
 import type { PreparedByMode } from '@/lib/templates/model'
+import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
 /**
  * Stage movement — studio-level policy set under Settings › Leads (user brief 2026-08-29).
  *   linear   one stage at a time: changing stage opens the Move stage window for the next stage only;
@@ -222,11 +223,17 @@ export function parseTrades(v: unknown): string[] {
   return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter(Boolean))].slice(0, 60) : []
 }
 
+/** (pending calls 2026-11-03 — card c30) A trade's note is plain words (as every note written before) or the rich editor's HTML — bold, lists,
+    alignment and the kit's colours. Told apart by its first tag; a plain note reads and prints as it always did. */
+export const isNoteHtml = (n: string | null | undefined): boolean => !!n && /^\s*<(p|div|ul|ol|h[1-4]|blockquote|span|b|strong|i|em|u|s|strike|br)\b/i.test(n)
+/** (card c30) How long a stored note may be: plain words as always, the HTML of a formatted one more. */
+export const TRADE_NOTE_MAX = 600
+export const TRADE_NOTE_HTML_MAX = 6000
 /** (REG-617, parity Q-08) A default note per trade, keyed by the trade's name in lower case; empty notes are dropped. */
 export function parseTradeNotes(v: unknown): Record<string, string> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
   const out: Record<string, string> = {}
-  for (const [k, n] of Object.entries(v as Record<string, unknown>)) { const key = k.trim().toLowerCase(); if (key && typeof n === 'string' && n.trim()) out[key] = n.trim().slice(0, 600) }
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) { const key = k.trim().toLowerCase(); if (key && typeof n === 'string' && n.trim()) out[key] = n.trim().slice(0, isNoteHtml(n) ? TRADE_NOTE_HTML_MAX : TRADE_NOTE_MAX) }
   return out
 }
 export const tradeKey = (name: string) => name.trim().toLowerCase()
@@ -237,7 +244,13 @@ export const tradeKey = (name: string) => name.trim().toLowerCase()
  */
 export type RoundStep = 0 | 1 | 5 | 10
 export const ROUND_STEP_OPTIONS: { key: RoundStep; label: string }[] = [{ key: 0, label: 'Not rounded' }, { key: 1, label: 'The nearest S$1' }, { key: 5, label: 'The nearest S$5' }, { key: 10, label: 'The nearest S$10' }]
-export type QuoteRules = { roundStep: RoundStep; paymentLock: boolean; backupApproverId: string | null; /** (REG-618, parity Q-25) what `{prepared_by}` prints */ preparedBy: PreparedByMode
+export type QuoteRules = { roundStep: RoundStep; paymentLock: boolean
+  /** (the pending calls build 2026-11-03 — card p1-c2, PLG's several named approvers) every backup approver, in the order picked — each approves
+      quotes and publishes templates beside the Owners and Admins; a studio's one backup from before reads as a list of one */
+  backupApproverIds: string[]
+  /** the first of `backupApproverIds` — kept for the readers that name one (null = none) */
+  backupApproverId: string | null
+  /** (REG-618, parity Q-25) what `{prepared_by}` prints */ preparedBy: PreparedByMode
   /** (S44Q — row 357, his UAT ask 2026-10-15) the confirmation link lets the client tick the optional works they want (on — as it always has);
       off, the link lists them with their prices, read-only, and the client asks the designer to add one */
   clientPicksOptional: boolean
@@ -250,14 +263,27 @@ export type QuoteRules = { roundStep: RoundStep; paymentLock: boolean; backupApp
   approver: QuoteApprover
   /** (item 7) the margin under which Send and the approval bar flag a line, and the quote's overall margin — 15 % to start (1.0's margin
       panel warned under 15 % overall) */
-  marginFloorPct: number }
-/** (item 7) Who approves a quote: 'studio' — the Owners, the Admins and the backup approver (today's rule); 'lead' — another member on the lead. */
-export type QuoteApprover = 'studio' | 'lead'
-/** (item 7) The choice's words — his answer d names the second one (invented copy: the help lines). */
+  marginFloorPct: number
+  /** (the pending calls build 2026-11-03 — card c26, Dyel's 1.0 approval gate) while approval is required: a quote in Draft or Waiting for approval
+      can't be downloaded, exported or printed by anyone who can't approve it — off by default */
+  holdDownloads: boolean
+  /** (card p1-c5, PLG's code before the quote link opens) the client's quote links — the view-only link and the confirmation link — ask for a
+      6-digit code sent to their mobile before the quote opens — off by default */
+  askCode: boolean }
+/** (item 7) Who approves a quote: 'studio' — the Owners, the Admins and the backup approvers (today's rule); 'lead' — another member on the lead;
+    (the pending calls build 2026-11-03 — card c25, Dyel's 1.0 approver map) 'manager' — the Manager a Designer reports to on Company › Members. */
+export type QuoteApprover = 'studio' | 'lead' | 'manager'
+/** (item 7) The choice's words — his answer d names the second one (invented copy: the help lines); (card c25) the third. */
 export const QUOTE_APPROVER_OPTIONS: { key: QuoteApprover; title: string; help: string }[] = [
   { key: 'studio', title: 'Owners and Admins', help: 'A quote waits for an Owner, an Admin or the backup approver.' },
   { key: 'lead', title: 'Another member on the lead', help: 'The other member on the quote’s lead approves it; with three or more, whoever sends it picks. Alone on a lead, a member approves it themselves after a warning, or sends it to an Owner or an Admin. Owners and Admins can approve any quote.' },
+  { key: 'manager', title: 'Their manager', help: 'A Designer’s quotes wait for the Manager they report to on Company › Members. With no Manager set, or one who is inactive, a quote waits for an Owner or an Admin. Owners and Admins can approve any quote.' },
 ]
+/** (the pending calls build 2026-11-03 — cards c26 · p1-c2 · p1-c5) Settings › Quotes & pricing's new words — the page's and its ghost's (invented
+    copy, his now: each card's `copy`). */
+export const HOLD_DOWNLOADS_WORDS = { label: 'Downloads', title: 'Hold Download PDF and print until a quote is approved', help: 'its maker sees why; whoever approves it is never held' } as const
+export const BACKUP_APPROVERS_WORDS = { title: 'Backup approvers', help: 'Members who may approve quotes and publish templates beside the Owners and Admins — pick one or more. Each one hears a quote that waits for approval; the first to answer decides.', label: 'Backup approvers' } as const
+export const QUOTE_CODE_WORDS = { title: 'A code before a quote opens', help: 'Before a quote’s link opens — the view-only link and the confirmation link — your client types a 6-digit code we text to their mobile. The signing link already asks for one.', label: 'Ask the client for a code' } as const
 export const DEFAULT_MARGIN_FLOOR_PCT = 15
 /** (item 7) Settings › Quotes & pricing › Checks before sending — the card's words, the page's and its ghost's (invented copy). */
 export const SEND_CHECKS_WORDS = {
@@ -272,21 +298,32 @@ export type NewLineQty = 'one' | 'blank'
 export const NEW_LINE_QTY_OPTIONS: { key: NewLineQty; label: string }[] = [{ key: 'one', label: 'A quantity of 1' }, { key: 'blank', label: 'No quantity — typed in each time' }]
 /** (UAT row 494) The quantity a new line starts with — 0 is the blank one. */
 export const newLineQtyOf = (rules: Pick<QuoteRules, 'newLineQty'>): number => (rules.newLineQty === 'blank' ? 0 : 1)
-/** (REG-590) Who approves a quote or publishes a template under approval: an Owner, an Admin, or the backup approver. Pure — `isApprover` and Settings' roles table read it. */
-export const approves = (role: string | null | undefined, memberId: string | null | undefined, backupApproverId: string | null) =>
-  role === 'Owner' || role === 'Admin' || (!!memberId && backupApproverId !== null && backupApproverId === memberId)
+/** (REG-590) Who approves a quote or publishes a template under approval: an Owner, an Admin, or a backup approver. Pure — `isApprover` and Settings' roles table read it.
+    (card p1-c2) `backup` is the studio's backup approvers — a list, or one id as older callers pass it. */
+export const approves = (role: string | null | undefined, memberId: string | null | undefined, backup: readonly string[] | string | null) =>
+  role === 'Owner' || role === 'Admin' || (!!memberId && backup !== null && (typeof backup === 'string' ? backup === memberId : backup.includes(memberId)))
 /** (REG-589) Who changes a quote's payment schedule: everyone, or only Owners and Admins while the studio locks it. */
-export const changesPayments = (role: string | null | undefined, paymentLock: boolean) => !paymentLock || role === 'Owner' || role === 'Admin'
+/* (the pending calls build 2026-11-03, card p1-b1) read through the one resolver — a role's tick or a member's exception decides first; `who` is
+   the member (their id reaches their studio role and their exceptions) or a bare role */
+export const changesPayments = (who: Who, paymentLock: boolean) => !paymentLock || answersPaymentAsks(who)   // the tick counts while the schedule is locked
 /** (UAT round 2026-11-01, row 554 · 642) While the studio locks the schedule, who answers an ask to change it: the ones who may change it. */
-export const answersPaymentAsks = (role: string | null | undefined) => role === 'Owner' || role === 'Admin'
-export const DEFAULT_QUOTE_RULES: QuoteRules = { roundStep: 0, paymentLock: false, backupApproverId: null, preparedBy: 'member', clientPicksOptional: true, newLineQty: 'one', approver: 'studio', marginFloorPct: DEFAULT_MARGIN_FLOOR_PCT }
+export const answersPaymentAsks = (who: Who) => allows(who, 'payments', roleOf(who) === 'Owner' || roleOf(who) === 'Admin')   // (p1-b1) through the resolver — the one tick: who may change it answers the asks
+export const DEFAULT_QUOTE_RULES: QuoteRules = { roundStep: 0, paymentLock: false, backupApproverIds: [], backupApproverId: null, preparedBy: 'member', clientPicksOptional: true, newLineQty: 'one', approver: 'studio', marginFloorPct: DEFAULT_MARGIN_FLOOR_PCT, holdDownloads: false, askCode: false }
+/** (card p1-c2) The backup approvers as stored: the list, else the one id a studio kept before (or an older writer set beside an empty list) —
+    distinct, at most twenty. */
+export function backupIdsOf(r: { backupApproverIds?: unknown; backupApproverId?: unknown }): string[] {
+  const list = Array.isArray(r.backupApproverIds) && r.backupApproverIds.length ? r.backupApproverIds : typeof r.backupApproverId === 'string' && r.backupApproverId ? [r.backupApproverId] : []
+  return [...new Set(list.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 64))].slice(0, 20)
+}
 export const PREPARED_BY_OPTIONS: { key: PreparedByMode; label: string }[] = [{ key: 'member', label: 'The member who prepared the quote' }, { key: 'team', label: 'Every member on the lead' }, { key: 'studio', label: 'The studio’s name' }]
 export function parseQuoteRules(v: unknown): QuoteRules {
   const r = (v ?? {}) as Partial<Record<keyof QuoteRules, unknown>>
-  return { roundStep: r.roundStep === 1 || r.roundStep === 5 || r.roundStep === 10 ? r.roundStep : 0, paymentLock: r.paymentLock === true, backupApproverId: typeof r.backupApproverId === 'string' && r.backupApproverId ? r.backupApproverId : null,
+  const backups = backupIdsOf(r)   // (card p1-c2)
+  return { roundStep: r.roundStep === 1 || r.roundStep === 5 || r.roundStep === 10 ? r.roundStep : 0, paymentLock: r.paymentLock === true, backupApproverIds: backups, backupApproverId: backups[0] ?? null,
+    holdDownloads: r.holdDownloads === true, askCode: r.askCode === true,   // (cards c26 · p1-c5) off unless switched on
     preparedBy: r.preparedBy === 'team' || r.preparedBy === 'studio' ? r.preparedBy : 'member', clientPicksOptional: r.clientPicksOptional !== false,
     newLineQty: r.newLineQty === 'blank' ? 'blank' : 'one',   // (UAT row 494)
-    approver: r.approver === 'lead' ? 'lead' : 'studio', marginFloorPct: cleanMarginFloor(r.marginFloorPct) }   // (item 7)
+    approver: r.approver === 'lead' ? 'lead' : r.approver === 'manager' ? 'manager' : 'studio', marginFloorPct: cleanMarginFloor(r.marginFloorPct) }   // (item 7) · (card c25)
 }
 /** (REG-651, price book parity Q-02) A unit whose price is a rate per area or length — rounding it to a whole step moves every line priced by it. */
 export const isRateUnit = (unit: string | null | undefined): boolean => !!unit && /\b(sq\.?\s*ft|sqft|sq\.?\s*m|sqm|m2|m²|ft\s*run|m\s*run|ft|m|metres?|meters?|feet|foot)\b/i.test(unit.trim())

@@ -1,0 +1,43 @@
+{
+  "id": "c30",
+  "call": "30",
+  "group": "Quotes",
+  "title": "A trade's note takes bold, lists and kit colours",
+  "source": "1.0 port/urbanhome-ready 299933f01 (My Sections studio descriptions, migration 503) · 1.0 sweep A G-6 · REG-617",
+  "v1": "Company › Settings › Quote categories gives each category a \"Formatted description\" (\"+ Add a formatted description\"), written in the quote body's rich editor with bold, underline, colours, alignment and lists. It prints under the category's heading on every quote whose template shows category descriptions, unless the quote has its own.",
+  "today": "In Settings › Quotes & pricing › Trades, pressing a trade opens its dialog, where Note is one line of plain text (300 characters). Carpentry's three sentences show only their end in the box. The note prints under the Carpentry section as one plain paragraph when a quote writes no note of its own. A quote's own Section note already takes formatting.",
+  "proposal": "The Note in the trade's dialog becomes the rich editor a quote's Section note uses: bold, italic, underline, strike, lists, alignment and the kit's text colours (no picture). The help line adds \"Bold, lists and your kit's colours print as you see them here.\" The note prints formatted under the trade's section, cleaned by the same rule as every rich text. The Trades table's \"On the print\" tooltip and the Section note's \"Left empty…\" hint read its plain words.",
+  "recommendation": "Build",
+  "why": "1.0 built it for Urban Home, and a studio writes these notes once to print on every quote. The editor, the cleaning and the print of rich section notes already exist in 2.0, so this puts the same piece in one more place.",
+  "alternatives": [
+    "Keep the trade note plain, so studios format a quote's own Section note instead."
+  ],
+  "keeps": "Trades, their order, rename and merge, default markups; a quote's own section note still wins; existing plain notes print as they do.",
+  "size": "S",
+  "schema": "none (the settings value holds the note's HTML; a plain note reads as text)",
+  "reverses": "none",
+  "copy": "invented copy: \"Bold, lists and your kit's colours print as you see them here.\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c30-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › Trades › Carpentry: the note is one plain line (1440; the note set on a test copy)"
+    },
+    {
+      "src": "img/c30-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the house rich editor in the same dialog, no picture button (1440, composed with the editor from a quote's Section note)"
+    },
+    {
+      "src": "img/c30-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the note on the print, one plain paragraph under Carpentry (1440; OM-10001 on 5-Room BTO, a test copy)"
+    },
+    {
+      "src": "img/c30-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same note printed with its bold and list (1440, composed)"
+    }
+  ]
+}

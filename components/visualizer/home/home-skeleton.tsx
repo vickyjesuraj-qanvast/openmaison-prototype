@@ -31,7 +31,8 @@ export function VisualizerHomeGhost({ intro = 'auto', hasDesigns = true, folders
       <div className={styles.gHead}><Bone w={150} h={28} /></div>
       <div className={pageStyles.content} aria-hidden>
         {intro === 'auto' ? <VisualizerIntroGhost hasDesigns={hasDesigns} /> : intro === 'line' ? <VisualizerIntro ghost /> : intro ? <VisualizerIntroCard ghost hasDesigns={hasDesigns} /> : null}
-        <LibraryGalleryGhost pill folders={folders} cards={cards} />
+        {/* (the pending calls build 2026-11-03, card c02-rs6 b) the card's foot wraps on a phone, as the page */}
+        <LibraryGalleryGhost pill folders={folders} cards={cards} footLinesPhone={4} />
       </div>
     </GhostSheet>
   )

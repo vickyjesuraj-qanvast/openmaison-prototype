@@ -1,0 +1,34 @@
+{
+  "id": "c15",
+  "call": "15",
+  "group": "Projects",
+  "title": "The Projects listing on an upright tablet stays a table",
+  "source": "Projects on the move P-11 (held list Cut 2 §1) · REG-2734",
+  "v1": "",
+  "today": "At 768 upright under a finger, the Projects listing is the tablet's table (Project · Stage · Next milestone · Progress …) with Project and ⋮ frozen. It scrolls about 210 px sideways, and long names and the reasons line end in \"…\". Below 768 it becomes the phone's cards: full name, the client's number with WhatsApp, the dates, where it stands, the reasons in red, members and stage.",
+  "proposal": "No change: keep the five columns at 768. The second picture shows what the phone's cards would look like at that width.",
+  "recommendation": "Keep as is",
+  "why": "Every listing on a tablet (Leads, Quotes, Contracts, Tasks, Meetings) is a table from 768, with Column settings. Cards at 768 would make Projects the only one that changes model there. The name opens the project, and turning the tablet sideways shows the whole table.",
+  "alternatives": [
+    "Phone cards from 768 to 1023 upright for Projects only: nothing cut, no sideways scroll.",
+    "A narrower upright set (Project · Stage · ⋮) so nothing scrolls sideways."
+  ],
+  "keeps": "The tablet table, its frozen Project and ⋮, Column settings, the phone's cards ≤767.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c15-today-768.jpg",
+      "kind": "today",
+      "caption": "Today · Projects at 768 upright, touch: the table, names cut, Progress beyond the edge"
+    },
+    {
+      "src": "img/c15-proposed-768.jpg",
+      "kind": "proposed",
+      "caption": "Not recommended · the phone's cards opened at 767 under a finger, to show what cards at 768 would look like (at 768 the tablet's rail would stay)"
+    }
+  ]
+}

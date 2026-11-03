@@ -9,6 +9,8 @@ import { MetaChip } from '@/components/om/meta-chip'
 import { displayDate } from '@/lib/format'
 import type { ComplianceAnswer, ComplianceItem, ComplianceState, ComplianceTask } from '@/lib/compliance/model'
 import { onRecordWords } from '@/lib/compliance/studio-proof'
+import type { RegistrationCertificate } from '@/lib/compliance/certificates'
+import { CertificateLink } from '@/components/company/registration-certificate'   // (REG-4721)
 import styles from './compliance.module.css'
 
 export const TIMING: Record<ComplianceItem['timing'], string> = { before_permit: 'Before the permit is applied for', before_start: 'Before works start', during_works: 'While the works run', on_completion: 'When the works are done' }
@@ -19,10 +21,12 @@ export const TIMING: Record<ComplianceItem['timing'], string> = { before_permit:
  * with the authority and who answered and when, Details opening in place under it — what to do, the steps, the rule it comes from, the
  * penalty in the warning tone and the official source. A project's row adds Mark done and ⋮; the Navigator's reads only.
  */
-export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onMenu, menuOpen, busy, mayChange }: {
+export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onMenu, menuOpen, busy, mayChange, certificate }: {
   item: ComplianceItem
   /** The project's answer — none on the Navigator, none while to do. */
   answer?: ComplianceAnswer | null
+  /** (REG-4721) the certificate of the registration that answers this item, when one is on record */
+  certificate?: RegistrationCertificate | null
   task?: ComplianceTask | null
   open: boolean
   fresh?: boolean
@@ -59,6 +63,8 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
             {/* (UAT round 4, row 468) an item the studio's record answers says so — "On record since 3 Oct 2026 · Dane" — and where (the tooltip) */}
             {answer?.studio ? <Tooltip label={`${answer.studio.short} is on the studio’s record, on Company › Profile`}><span data-testid="compliance-who" data-record="">{onRecordWords(answer, displayDate(new Date(answer.at)))}</span></Tooltip>
               : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${displayDate(new Date(answer.at))}`}</span> : null}
+            {/* (the follow-ups 2026-11-03 — REG-4721) the registration's certificate, as the Navigator's record shows it: its name opens it */}
+            {answer?.studio && certificate ? <CertificateLink certificate={certificate} testId="compliance-certificate" /> : null}
             {task ? <span>{task.done ? 'Its task is done' : 'Has a task'}</span> : null}
           </span>
         </span>

@@ -18,11 +18,13 @@ import styles from './items-touch-foot.module.css'
  * own body, so it holds in the editor's page and in a screen that scrolls itself alike; never rendered at a desktop width (the totals
  * block stays where 1271:36761 draws it, 1,300px further down a phone no longer scrolls).
  */
-export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCategory, onAddItem, onAddSection, ...summary }: SummaryProps & {
+export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCategory, onAddItem, onAddSection, onRevise, ...summary }: SummaryProps & {
   shares: CategoryShare[]
   onPickCategory: (name: string) => void
   onAddItem: () => void
   onAddSection: () => void
+  /** (the pending calls build 2026-11-03 — card c06, the phone's drawing) a confirmed or signed quote: the foot is one Revise — new version */
+  onRevise?: () => void
 }) {
   const variation = useVariation()
   const [open, setOpen] = useState<'adjust' | 'breakdown' | null>(null)
@@ -47,8 +49,10 @@ export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCate
         </div>
       </div>
       <div className={styles.adds}>
+        {onRevise ? <Button variant="secondary" appearance="outlined" size="lg" onPress={onRevise} data-testid="touch-revise">Revise — new version</Button> : <>
         <Button variant="secondary" appearance="outlined" size="lg" onPress={onAddSection} data-testid="touch-add-section">Add section</Button>
         <Button variant="primary" size="lg" iconStart={<Icon name="add" size={20} />} onPress={onAddItem} data-testid="touch-add-item">Add item</Button>
+        </>}
       </div>
       {/* the desktop's totals card and By category, each in a form (a bottom sheet on the phone, REG-353); Done closes — every change is live */}
       <Dialog open={open === 'adjust'} onClose={() => setOpen(null)} title="Totals" subtitle="Issued by, discounts, GST and rounding — every change lands at once" size="form" portal

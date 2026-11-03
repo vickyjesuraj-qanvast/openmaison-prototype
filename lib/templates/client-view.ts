@@ -2,7 +2,7 @@
  * "What your client sees" (REG-490, the Houzz preview panel done our way): the client-facing switches a quote can turn
  * per quote, seeded from its template. Cost and markup are never among them. Client-safe.
  */
-import { changeMarkOf, ITEM_COLUMN_KEYS, type ItemsBlock, type ItemsColumnKey, type TemplateDesign } from './model'
+import { changeMarkOf, ITEM_COLUMN_KEYS, ITEM_COLUMN_LABEL, type Block, type ItemsBlock, type ItemsColumnKey, type TemplateDesign } from './model'
 
 export type ClientView = {
   columns: Record<ItemsColumnKey, boolean>
@@ -36,8 +36,8 @@ export function clientViewFromDesign(design: TemplateDesign): ClientView {
   return {
     columns, descriptions: (items?.descriptions ?? 'none') !== 'none', photos: items?.photos ?? false, hiddenItems: items?.hiddenItems ?? 'omit', optionalWorks: items?.optionalSection ?? true,
     subtotalBreakdown: totals?.kind === 'totals' ? totals.lines.some((l) => l.on && l.key !== 'total') : true, paymentSchedule: has('payments'), terms: has('terms'), notes: has('notes'), signature: has('signature') || design.blocks.some((b) => (b.kind === 'footer' || b.kind === 'header') && !b.hidden && b.elements.some((e) => e.kind === 'signature')),
-    approvePerLine: false, branding: true,
-    amounts: items?.lumpSum ? 'sections' : 'lines',
+    approvePerLine: false, branding: design.branding !== false,   // (pending calls 2026-11-03, card c31) a template may carry the line off
+    amounts: items?.totalOnly ? 'total' : items?.lumpSum ? 'sections' : 'lines',   // (card c31) …and the total only
     changes: true,
     /* (S44F — NB-01) today's default · (UAT round 2026-11-01, wave A — item 5) a template that marks changes with revision numbers prints every
        revision's mark with the key of them all at the top (Urban Home's Q-N7: "Keep the R1, R2, R3 dates and labels at the top"); a quote can
@@ -97,4 +97,59 @@ export function carryClientView(json: string | null | undefined, from: TemplateD
   const next: ClientView = { ...newBase, ...own, columns: { ...newBase.columns, ...cols } }
   const kept = clientViewChoices(next, newBase)
   return kept ? JSON.stringify(kept) : null
+}
+
+/* ── (pending calls 2026-11-03 — card c31, his "As recommended"; Spaces Studio in 1.0, e99792f69) Save as template keeps what the client sees ──
+   A studio tunes a quote for its client — Qty · Unit hidden, no item descriptions — and expects the template saved from it to print the same
+   way. The quote's choices are laid into the new template's design: a column the quote hides is off; descriptions, photos, Amounts, hidden
+   items, optional works, the sub-totals, the payment schedule, Terms, Notes, the signature and the "Powered by OpenMaison" line take the
+   quote's setting. The source template and the quote are untouched. Pure. */
+
+/** The design with the view's choices built in — what `clientViewFromDesign` then reads back as the template's own view. */
+export function designForClientView(design: TemplateDesign, view: ClientView): TemplateDesign {
+  const base = clientViewFromDesign(design)
+  const blocks = design.blocks.map((b): Block => {
+    if (b.kind === 'items') {
+      const descriptions = view.descriptions === base.descriptions ? b.descriptions : view.descriptions ? (b.descriptions === 'none' ? 'full' : b.descriptions) : 'none'
+      const { totalOnly: _t, ...rest } = b; void _t
+      return { ...rest, columns: b.columns.map((c) => (c.key in view.columns && view.columns[c.key] !== base.columns[c.key] ? { ...c, on: view.columns[c.key] } : c)),
+        descriptions, photos: view.photos, hiddenItems: view.hiddenItems, optionalSection: view.optionalWorks,
+        lumpSum: view.amounts === 'sections', ...(view.amounts === 'total' ? { totalOnly: true } : {}) }
+    }
+    if (b.kind === 'totals' && view.subtotalBreakdown !== base.subtotalBreakdown) {
+      /* off: the grand total alone; on (from a template that printed none): the sub-total, the discounts and GST again */
+      return { ...b, lines: b.lines.map((l) => (l.key === 'total' ? l : { ...l, on: view.subtotalBreakdown && l.key !== 'pages' })) }
+    }
+    const shown = b.kind === 'payments' ? view.paymentSchedule : b.kind === 'terms' ? view.terms : b.kind === 'notes' ? view.notes : b.kind === 'signature' ? view.signature : null
+    if (shown === null) return b
+    const was = b.kind === 'payments' ? base.paymentSchedule : b.kind === 'terms' ? base.terms : b.kind === 'notes' ? base.notes : base.signature
+    return shown === was ? b : { ...b, hidden: !shown }
+  })
+  const { branding: _b, ...rest } = design; void _b
+  return { ...rest, blocks, ...(view.branding ? {} : { branding: false as const }) }
+}
+
+const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+/** (card c31) What the quote changed from its template, in a few plain words — the Save as template dialog's "— and what your client sees on it:
+    Qty · Unit hidden, no item descriptions". Empty when the quote changed nothing. (invented copy: each phrase) */
+export function clientViewWords(view: ClientView, base: ClientView): string[] {
+  const out: string[] = []
+  const cols = (Object.keys(base.columns) as ItemsColumnKey[])
+  const hidden = cols.filter((k) => base.columns[k] && view.columns[k] === false).map((k) => ITEM_COLUMN_LABEL[k])
+  const shown = cols.filter((k) => !base.columns[k] && view.columns[k] === true).map((k) => ITEM_COLUMN_LABEL[k])
+  if (hidden.length) out.push(`${listOf(hidden)} hidden`)
+  if (shown.length) out.push(`${listOf(shown)} shown`)
+  const flip = (k: keyof ClientView, on: string, off: string) => { if (view[k] !== base[k]) out.push(view[k] ? on : off) }
+  flip('descriptions', 'item descriptions', 'no item descriptions')
+  flip('photos', 'item photos', 'no item photos')
+  if (view.amounts !== base.amounts) out.push(AMOUNTS_LABEL[view.amounts].replace(/^./, (c) => c.toLowerCase()))
+  if (view.hiddenItems !== base.hiddenItems) out.push(view.hiddenItems === 'no-price' ? 'hidden items shown without a price' : 'hidden items left out')
+  flip('optionalWorks', 'optional works', 'no optional works')
+  flip('subtotalBreakdown', 'the subtotal and discounts', 'the grand total only')
+  flip('paymentSchedule', 'the payment schedule', 'no payment schedule')
+  flip('terms', 'the Terms and Conditions', 'no Terms and Conditions')
+  flip('notes', 'the additional notes', 'no additional notes')
+  flip('signature', 'the signature block', 'no signature block')
+  flip('branding', '“Powered by OpenMaison”', 'no “Powered by OpenMaison”')
+  return out
 }

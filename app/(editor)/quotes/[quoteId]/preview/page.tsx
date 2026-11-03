@@ -7,7 +7,7 @@ import { readFrom } from '@/lib/nav'
 import { canOpenLead, fetchViewer, refusesPath } from '@/lib/leads/visibility'
 import { fetchQuoteApproval, fetchTrades, isApprover } from '@/lib/settings/queries'
 import { fetchTradeMarkups } from '@/lib/settings/trade-markups'   // (UAT round 2026-11-01 — item 6b)
-import { fetchApprovalAskInput } from '@/lib/quotes/approval-route-server'   // (UAT round 2026-11-01, item 7)
+import { downloadHoldFor, fetchApprovalAskInput } from '@/lib/quotes/approval-route-server'   // (UAT round 2026-11-01, item 7)
 import { opensWorkspace } from '@/lib/settings/roles'
 import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 
@@ -41,5 +41,8 @@ export default async function QuotePreviewPage({ params, searchParams }: { param
   /* (UAT round 2026-11-01 — item 7 ← 6b, the wave's landing) the trade defaults for "markups changed from the trade's default" — to a member who sees costs only */
   const trades = sight.costs ? (await fetchTrades()).trades : []
   const markups = sight.costs ? { tradeMarkups: await fetchTradeMarkups(trades), trades } : {}
-  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1'} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} />
+  /* (the pending calls build 2026-11-03 — card c26) Download PDF and print wait for the quote's approval while the studio holds them — the current
+     version only (a kept one went to the client approved); `?print=1` then reads on, unprinted */
+  const downloadHold = version === undefined && against === undefined ? await downloadHoldFor(quoteId, viewer) : null
+  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1' && !downloadHold} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} downloadHold={downloadHold} />
 }

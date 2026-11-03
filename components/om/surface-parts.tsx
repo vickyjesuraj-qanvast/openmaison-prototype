@@ -21,7 +21,7 @@ export function SurfaceHead({ title, chips, eyebrow, subtitle, leading, actions,
   chips?: ReactNode
   /** A 12/16 secondary line ABOVE the title — a crumb ("Terms and Conditions Templates /", "Task /", "Company / Leads"). */
   eyebrow?: ReactNode
-  /** One 12/16 secondary line under the title (REG-511). */
+  /** One 12/16 secondary line under the title (REG-511); 14/20 on a phone (REG-4860). */
   subtitle?: ReactNode
   /** A control before the title block — a back arrow. */
   leading?: ReactNode
@@ -43,7 +43,7 @@ export function SurfaceHead({ title, chips, eyebrow, subtitle, leading, actions,
         {chips ? (
           <div className={styles.titleRow}><h2 className={styles.title} id={titleId}>{title}</h2><span className={styles.chips}>{chips}</span></div>
         ) : <h2 className={styles.title} id={titleId}>{title}</h2>}
-        {/* (REG-511) The subtitle is the house 12/16 secondary line, whatever the caller passes. */}
+        {/* (REG-511) The subtitle is the house 12/16 secondary line, whatever the caller passes — 14/20 on a phone (REG-4860). */}
         {subtitle ? <span className={styles.subtitle}>{subtitle}</span> : null}
       </div>
       {actions || onClose ? (

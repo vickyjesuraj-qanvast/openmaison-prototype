@@ -267,7 +267,7 @@ const one = (id, col) => sql(`select ${col} from quote_items where id = '${id}'`
     console.log('\nI · B9 Move to section names a sub-section’s section')
     sql(`insert into quote_items (id, quote_id, parent_id, kind, position, name, status, qty, cost_minor, markup_minor, discount_pct, gst_pct, visibility, collapsed, created_at, updated_at) values ('s44i-cab-k', '${Q}', '${KITCHEN}', 'group', 9, 'Cabinetry', 'Pending', 1, 0, 0, 0, 9, 'visible', 0, 0, 0), ('s44i-cab-d', '${Q}', '${BED}', 'group', 9, 'Cabinetry', 'Pending', 1, 0, 0, 0, 9, 'visible', 0, 0, 0)`)
     await open()
-    await kebab(T1); await item('Move to section').click(); await settle(200)
+    await kebab(T1); await item('Move').click(); await settle(200)   // (the pending calls build 2026-11-03, a deliberate change — card c02-r178) Move › holds Up · Down and "Into a section"
     const helps = await page.getByRole('menuitemradio', { name: /Cabinetry/ }).allInnerTexts()
     ok(helps.some((t) => /in Kitchen/.test(t)) && helps.some((t) => /in Bedrooms/.test(t)), `each “Cabinetry” names its section (${helps.map((t) => t.replace(/\n/g, ' ')).join(' · ')})`)
     await page.keyboard.press('Escape')
@@ -324,7 +324,8 @@ const one = (id, col) => sql(`select ${col} from quote_items where id = '${id}'`
     restoreItems(); await open()
 
     console.log('\nL · C1 the divider over the sections priced after the contract')
-    await kebab(KITCHEN); await page.getByRole('menuitem', { name: /^Price after the contract/ }).last().click(); await settle(1800)   // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices at the ⋮'s top level again
+    await kebab(KITCHEN); await page.getByRole('menuitem', { name: /^Print as/ }).last().click(); await settle(250)   // (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a section's print rows sit under Print as ›
+    await page.getByRole('menuitem', { name: /^Price after the contract/ }).last().click(); await settle(1800)   // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices at the ⋮'s top level again
     const dv = await page.evaluate(({ k, bed }) => { const all = [...document.querySelectorAll('[role="row"]')]; const at = (sel) => all.findIndex((e) => e.matches(sel)); return { div: at('[data-testid="priced-after-divider"]'), k: at(`[data-item-id="${k}"]`), bed: at(`[data-item-id="${bed}"]`) } }, { k: KITCHEN, bed: BED })
     ok(dv.div >= 0 && dv.k === dv.div + 1 && dv.bed < dv.div, 'the marked section gathers at the end, under “Priced after the contract”')
     await page.screenshot({ path: path.join(dir, 'l-priced-after-divider-1440.png') })

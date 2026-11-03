@@ -191,3 +191,7 @@
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .dock { transition: transform var(--motion-toggle); }   /* the room comes at once; the auto-hide's slide (REG-401) stays as it was */
 }
+
+/* (REG-4877, card c16) the dock frame — the studio's dock, the client portal's bar and a project's site bar, which compose it — steps away while a
+   field holds the keys on a page the keyboard resized (Android; components/shell/keyboard-room.tsx) */
+:global(html[data-om-typing]) .dockFrame { visibility: hidden; pointer-events: none; }

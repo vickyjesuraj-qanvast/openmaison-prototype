@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Bone } from '@/components/shell/skeleton'
+import { phoneOnly } from '@/components/shell/ghost-kit'
 import folderStyles from '@/components/om/folders/folder-card.module.css'
 import gallery from './quote-templates-gallery.module.css'
 import table from './templates-table.module.css'
@@ -52,7 +53,7 @@ export function GhostFolderGroup({ count, min, check = false, head = true }: { c
  * the bones stand where the page lands: two cards a row at 390, one at 320, the kebab-free body a phone gets. The host draws its header (and
  * an intro) around it; `loading.tsx` and the page's PageReveal draw the same thing.
  */
-export function LibraryGalleryGhost({ pill = false, todos = [], filters = false, newFolder = true, folders = 0, cards = 8, footLines = 1, newW, list, first = false, rows = 0 }: {
+export function LibraryGalleryGhost({ pill = false, todos = [], filters = false, newFolder = true, folders = 0, cards = 8, footLines = 1, footLinesPhone, newW, list, first = false, rows = 0 }: {
   /** A scope pill leads the tools (the AI Visualizer's Kind) — its words, when given, size the bone as the page's pill ("Type: All"). */
   pill?: boolean | string
   /** (the calm UI build 2026-10-27) The to-do twins before the pill ("1 approval", "1" ≤1024), as the page draws them while something waits —
@@ -66,6 +67,8 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
   cards?: number
   /** (audit 2026-09-26) Lines in the card's foot — Materials says where it is quoted and who edited it on two. */
   footLines?: 1 | 2
+  /** (the pending calls build 2026-11-03, card c02-rs6 b) On a phone the card's foot wraps to this many lines (the Visualizer's rooms line). */
+  footLinesPhone?: number
   /** (UX audit S12) The New button's desk width when it is not New ▾ (Materials' "New material"). */
   newW?: number
   /** (UX audit S8) The list view (the listing's table model) from 768 up — its tracks, the name column's selection box, how many rows —
@@ -129,7 +132,7 @@ export function LibraryGalleryGhost({ pill = false, todos = [], filters = false,
                   <span className={gallery.nameRow}><Bone w={['72%', '56%', '64%', '48%'][i % 4]!} h={14} /></span>
                   <span className={gallery.meta}><Bone w={['52%', '64%', '44%', '58%'][i % 4]!} h={12} className={styles.gLine} /></span>
                 </span>
-                <span className={gallery.usage}><Bone w={['66%', '50%', '60%', '46%'][i % 4]!} h={12} className={styles.gLine} />{footLines === 2 ? <Bone w={['48%', '58%', '42%', '54%'][i % 4]!} h={12} className={`${styles.gLine} ${styles.gFoot2}`} /> : null}</span>
+                <span className={gallery.usage}><Bone w={['66%', '50%', '60%', '46%'][i % 4]!} h={12} className={styles.gLine} />{footLines === 2 ? <Bone w={['48%', '58%', '42%', '54%'][i % 4]!} h={12} className={`${styles.gLine} ${styles.gFoot2}`} /> : null}{footLinesPhone && footLinesPhone > footLines ? Array.from({ length: footLinesPhone - footLines }, (_, n) => <Bone key={n} w={['52%', '44%', '58%'][n % 3]!} h={12} className={`${styles.gLine} ${styles.gFoot2} ${phoneOnly}`} />) : null}</span>
               </div>
             ))}
           </div>

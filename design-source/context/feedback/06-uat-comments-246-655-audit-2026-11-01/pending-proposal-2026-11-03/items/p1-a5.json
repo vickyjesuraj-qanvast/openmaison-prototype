@@ -1,0 +1,33 @@
+{
+  "id": "p1-a5",
+  "call": "",
+  "group": "Settings",
+  "title": "Add member is refused once every seat on the plan is used",
+  "source": "Round-6 plan scope A · Left-out row 5 (rule P-1; Yash, 21 Oct) · REG-1780 · REG-1891",
+  "v1": "On PLG the plan’s seats are enforced: Add member is refused when every seat is in use, and the Owner adds a seat first (seat add-ons, PLG migrations 415 and 451).",
+  "today": "Company › Members › Add member says it but lets it through: “Your plan has 7 seats and 7 members use the AI tools — Nadia makes 8. A seat more is S$35 a month. Change seats”. Add member stays live, so the studio goes past its plan.",
+  "proposal": "Same dialog, same place. When the new member would take a seat and none is free, the line becomes the reason: “All 7 seats on your plan are used — add a seat for Nadia first. A seat more is S$35 a month.” with Change seats (the Owner; an Admin reads “Dane changes the plan’s seats.”). Add member rests, and a tap on it says “Add a seat first”. Picking Accounting, who takes no seat, brings Add member back at once. The server refuses the same way, in the same words.",
+  "recommendation": "Build",
+  "why": "PLG enforces seats today; a port that only says it would let PLG studios add members they don’t pay for. The line, the Change seats door and the Accounting exception already exist — only the refusal is new.",
+  "alternatives": [
+    "Keep 2.0’s “said, never refused” and let PLG enforce seats in its own billing (the two products would behave differently)."
+  ],
+  "keeps": "Accounting takes no seat; a cancelled invitation frees its seat; People and roles keeps its line and Change seats.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-1780 (seats are said, never refused)",
+  "copy": "invented copy: “All 7 seats on your plan are used — add a seat for {first} first.” · “Add a seat first”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-a5-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Members › Add member, the plan’s 7 seats all used (1440)"
+    },
+    {
+      "src": "img/p1-a5-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s dialog: the line refuses, Add member rests (1440)"
+    }
+  ]
+}

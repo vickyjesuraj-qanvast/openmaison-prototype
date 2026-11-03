@@ -20,6 +20,8 @@
 .meta { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .price { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .unit { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (the pending calls build 2026-11-03 — card v1x-book-cost) the item's cost under its price, grey — only for a member who sees costs */
+.cost { display: block; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* (REG-729) Empty: the house library empty's recipe (components/om/folders/folder-empty — the 72 well, heading-h4, the grey line, p80 in a
    bordered r8 box), composed rather than copied; it was a dashed box with a heading-h5 and no glyph. */
 .empty { composes: empty from '../../../om/folders/folder-empty.module.css'; }

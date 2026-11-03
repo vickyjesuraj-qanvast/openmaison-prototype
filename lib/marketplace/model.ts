@@ -144,6 +144,20 @@ export function dealRun(d: { startsAt: number | null; endsAt: number | null }): 
   if (e) return `Runs until ${displayDate(e)}`
   return null
 }
+/** (REG-4872, his call 2 on c02-rs6 (d) — the pending calls build 2026-11-03) The deal dialog says each day once: its chip the END ("Until 18 Dec
+    ’26", "Ends in 3 days" — `dealWhen`; a deal yet to start says its end there too) and the line under the description only the START —
+    "Started 14 Oct", or "Starts 14 Oct" before it starts (the year when it isn't this one). A deal with no first day has no line. *(invented
+    copy: "Started …" · "Starts …")* */
+export function dealEndChip(d: { startsAt: number | null; endsAt: number | null }, now: number): string | null {
+  if (dealUpcoming(d, now)) return d.endsAt != null ? `Until ${displayDate(new Date(d.endsAt))}` : null
+  return dealWhen(d, now)
+}
+export function dealStartLine(d: { startsAt: number | null }, now: number): string | null {
+  if (d.startsAt == null) return null
+  const s = new Date(d.startsAt)
+  const day = s.getFullYear() === new Date(now).getFullYear() ? displayDayShortMonth(s) : displayDate(s)
+  return `${dealUpcoming(d, now) ? 'Starts' : 'Started'} ${day}`
+}
 /** A deal that ends within three days is close (the card's words lead with it). */
 export const endsSoon = (d: { endsAt: number | null }, now: number) => d.endsAt != null && daysLeft(d.endsAt, now) >= 0 && daysLeft(d.endsAt, now) <= 3
 

@@ -11,7 +11,8 @@ import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/comp
 import type { QuoteItem } from '@/lib/db/schema'
 import { costGstLabel, costGstOf, COST_GST_HELP, COST_GST_MODES, type CostGst } from '@/lib/quotes/internal-figures'
 import { LINE_MARKUP_RULE, MARKUP_HINT, MARKUP_HOLDS, markupDefaultOf, markupOffDefault, markupPctText, parseMarkup, tradeDefaultOf, type MarkupDefault } from '@/lib/quotes/markup'
-import { money2, pct } from '@/lib/quotes/math'
+import { markupPct, money2, money4, pct, pricedPastCents, unitPriceE4 } from '@/lib/quotes/math'
+import { readNumber } from '@/lib/quotes/arith'
 import type { ItemPatch } from '@/app/quotes/items-actions'
 import { useCancel, useSelectOnPress } from './cell-input'
 import { useItemsCost } from './cost-context'
@@ -31,6 +32,13 @@ export function typedMarkupPatch(raw: string, line: QuoteItem, def: MarkupDefaul
   if (read === undefined) return undefined
   if (read === null) return null
   if ('pct' in read) return def && Math.abs(read.pct - def.pct) < 0.005 ? { markupPct: def.pct, markupFrom: 'default' } : { markupPct: read.pct, markupFrom: 'own' }
+  /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part's markup typed past the cent ("S$0.825") keeps its fraction as the part's rate */
+  if (line.kind === 'part') {
+    const n = readNumber(raw.trim().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/^(-?)S?\$/i, '$1'))
+    const e4 = Number.isFinite(n) ? Math.round(n * 10000) : NaN
+    if (Number.isFinite(e4) && e4 % 100 !== 0) { const rate = line.costMinor * 100 + e4; return { markupMinor: Math.max(-line.costMinor, Math.round(rate / 100) - line.costMinor), rateE4: Math.max(0, rate), markupPct: null, markupFrom: 'own' } }
+    return { markupMinor: Math.max(-line.costMinor, read.minor), markupPct: null, markupFrom: 'own', rateE4: null }
+  }
   return { markupMinor: Math.max(-line.costMinor, read.minor), markupPct: null, markupFrom: 'own' }
 }
 
@@ -49,8 +57,12 @@ export function MarkupCell({ item, all, onPatch, onNote }: { item: QuoteItem; al
   const def = markupDefaultOf(all, item, cost.tradeMarkups, cost.trades)
   const onDefault = item.markupFrom === 'default' && !!def
   const off = markupOffDefault(all, item, cost.tradeMarkups, cost.trades)
-  const share = typeof item.markupPct === 'number' ? item.markupPct : item.costMinor > 0 ? (item.markupMinor / item.costMinor) * 100 : 0
-  const base = typeof item.markupPct === 'number' ? markupPctText(item.markupPct).replace('−', '-') : (item.markupMinor / 100).toFixed(2)
+  /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part priced past the cent shows its markup to four decimals: "S$0.825 (33%)" */
+  const fine = pricedPastCents(item)
+  const markupE4 = unitPriceE4(item) - item.costMinor * 100
+  const shownAmount = fine ? money4(markupE4) : money2(item.markupMinor)
+  const share = typeof item.markupPct === 'number' ? item.markupPct : item.costMinor > 0 ? (fine ? markupPct(item) : (item.markupMinor / item.costMinor) * 100) : 0
+  const base = typeof item.markupPct === 'number' ? markupPctText(item.markupPct).replace('−', '-') : fine ? String(Number((markupE4 / 10000).toFixed(4))) : (item.markupMinor / 100).toFixed(2)
   const start = useRef<string | null>(null)   // what the box held when it took the focus — only typing changes the line (cell-input's rule)
   const commit = () => {
     const skipped = skip.current; skip.current = false
@@ -68,9 +80,9 @@ export function MarkupCell({ item, all, onPatch, onNote }: { item: QuoteItem; al
   return (
     <>
       <span ref={wrap} className={styles.markupBox} data-own={off ? '' : undefined}>
-        <input className={styles.input} data-edit="" data-money data-fit size={(draft ?? money2(item.markupMinor)).length + 2} inputMode="text" aria-label={`Markup of ${item.name}`}
+        <input className={styles.input} data-edit="" data-money data-fit size={(draft ?? shownAmount).length + 2} inputMode="text" aria-label={`Markup of ${item.name}`}
                data-dirty={draft !== null && draft !== base ? '' : undefined} data-testid="markup-input"
-               value={draft ?? money2(item.markupMinor)}
+               value={draft ?? shownAmount}
                onMouseDown={press.onMouseDown} onMouseUp={press.onMouseUp}
                onFocus={(e) => { setDraft(base); start.current = base; press.onFocused(e) }}
                onChange={(e) => setDraft(e.target.value.replace(/[^0-9.,%×xX*=+\-−–/S$s ]/g, ''))}

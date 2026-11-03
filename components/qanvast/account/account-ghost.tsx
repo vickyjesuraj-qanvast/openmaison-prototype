@@ -7,7 +7,7 @@ import tile from '@/components/om/stat-tile.module.css'
 import chart from '@/components/market-insights/chart.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
-import { GhostChips, GhostHead, GhostTable, GhostTabs, Line, Para, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostHead, GhostTable, GhostTabs, Line, Para, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
 import { QANVAST_TAB_ITEMS } from '@/components/qanvast/qanvast-tabs'
 import empty from '@/components/om/empty-state.module.css'
 import { useSeedFlag, useViewerShape } from '@/lib/ghost-shape'
@@ -22,6 +22,7 @@ import styles from './account.module.css'
  */
 export function CreditsGhost({ view }: { view: CreditViewKey }) {
   const owner = useViewerShape('role.owner')   // anyone else meets the tab's gate
+  const standIn = useSeedFlag('qanvast.standIn', true)   // (REG-4868) the stand-in's Demo chip in the bar
   return (
     <GhostSheet label="Loading lead credits" l1>
       <GhostHead title={120} />
@@ -29,12 +30,12 @@ export function CreditsGhost({ view }: { view: CreditViewKey }) {
       <div className={pageStyles.content}>
         {owner ? <>
         {/* (the calm UI build 2026-10-27, 2-10) the views as the second-level tabs, then the bar of the view's tools — (the restore 2026-10-31, R-87)
-            the stand-in's line is under the view again, no Demo chip in the bar */}
+            the stand-in's line is under the view again, no Demo chip in the bar · (REG-4868) the stand-in's Demo chip in the bar again */}
         <div className={styles.viewTabsWrap}><GhostTabs labels={CREDIT_VIEWS.map((v) => v.label)} active={Math.max(0, CREDIT_VIEWS.findIndex((v) => v.value === view))} /></div>
-        {view === 'transactions' ? (
+        {view === 'transactions' || standIn ? (
           <div className={styles.bar}>
             <div className={styles.views} />
-            <div className={styles.tools}><Slot kind="btn" w={160} /></div>
+            <div className={styles.tools}>{view === 'transactions' ? <Slot kind="btn" w={160} /> : null}{standIn ? <GhostChip label="Demo" icon /> : null}</div>
           </div>
         ) : null}
         {view === 'overview' ? <CreditsOverviewGhost /> : view === 'transactions' ? (
@@ -138,6 +139,7 @@ function CreditsOverviewGhost() {
 
 export function ReviewsGhost({ view }: { view: ReviewViewKey }) {
   const owner = useViewerShape('role.runs')   // (S42E, call E·2) an Owner or an Admin reads Reviews; anyone else meets the tab's gate
+  const standIn = useSeedFlag('qanvast.standIn', true)   // (REG-4868) the stand-in's Demo chip in the view's bar
   return (
     <GhostSheet label="Loading reviews" l1>
       <GhostHead title={120} actions={owner ? [163] : []} />
@@ -145,6 +147,7 @@ export function ReviewsGhost({ view }: { view: ReviewViewKey }) {
       <div className={pageStyles.content}>
         {owner ? <>
         <div className={styles.viewTabsWrap}><GhostTabs labels={REVIEW_VIEWS.map((v) => v.label)} active={Math.max(0, REVIEW_VIEWS.findIndex((v) => v.value === view))} /></div>
+        {standIn ? <div className={styles.bar}><div className={styles.views} /><div className={styles.tools}><GhostChip label="Demo" icon /></div></div> : null}
         {view === 'reviews' ? <ReviewsListGhost /> : view === 'ranking' ? <RankingGhost /> : <FeedbackGhost />}
         </> : <GateGhost words={GATE_WORDS.reviews} />}
       </div>

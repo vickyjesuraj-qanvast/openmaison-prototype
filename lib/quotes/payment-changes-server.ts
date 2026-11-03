@@ -39,7 +39,7 @@ export async function fetchPaymentAskView(quoteId: string, viewer: { id: string 
   const pending = asks.find((c) => c.status === 'pending')
   const answered = viewer.id ? asks.filter((c) => c.byId === viewer.id && (c.status === 'approved' || c.status === 'sent_back')).sort((a, b) => (b.answeredAt?.getTime() ?? 0) - (a.answeredAt?.getTime() ?? 0))[0] : undefined
   const ask = pending ?? answered ?? null
-  const canAnswer = answersPaymentAsks(viewer.role)
+  const canAnswer = answersPaymentAsks(viewer)
   return { ask: ask ? askOf(ask, nameOf) : null, canAnswer, meId: viewer.id, locked: rules.paymentLock && !canAnswer }
 }
 

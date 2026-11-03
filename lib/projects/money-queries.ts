@@ -288,7 +288,7 @@ export type SplitEditor = {
   rows: { name: string; pct: number; fixedMinor: number | null; milestoneId: string | null }[]
   /** null = it may change; else why not (the rule's words) */ block: string | null
   /** Settings › Projects › *A fixed fee first* — the first stage may be a fixed amount */ feeFirst: boolean
-  templates: { id: string; name: string; rows: { name: string; pct: number }[] }[]
+  templates: { id: string; name: string; rows: { name: string; pct: number; fixedMinor?: number | null }[] }[]
   milestones: { id: string; title: string; ref: string | null; due: 'start' | 'end' }[]
   template: string | null
 }
@@ -321,7 +321,7 @@ async function fetchProjectMoneyNow(projectId: string): Promise<ProjectMoneyData
     client: { name: client, firstName: client.split(' ')[0] ?? client, phone: l.phone },
     money: input ? moneyOf(input, now) : null,
     rules,
-    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', prepares: sees && preparesInvoices(viewer, teamIds), sendsAtOnce: sendsAtOnce(viewer.role, rules), approves: approvesInvoices(viewer.role), voids: voidsInvoices(viewer.role), marksApproved: marksVariationApproved(viewer.role), locked: completedBlock(p.stage, 'money') },
+    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', prepares: sees && preparesInvoices(viewer, teamIds), sendsAtOnce: sendsAtOnce(viewer.role, rules), approves: approvesInvoices(viewer.role), voids: voidsInvoices(viewer), marksApproved: marksVariationApproved(viewer), locked: completedBlock(p.stage, 'money') },
     people,
     portalUrl: portalPath(slug),
     portalAccess: access.length > 0,
@@ -364,7 +364,7 @@ async function moneyExtras(p: Project, input: Awaited<ReturnType<typeof moneyInp
       rows: (own?.rows ?? []).map((r, i) => ({ name: r.name, pct: r.pct, fixedMinor: r.fixedMinor ?? null, milestoneId: msRows.find((x) => x.ref === `split:${i}`)?.id ?? null })),
       block: completedBlock(p.stage, 'money') ?? (sentStage ? 'A stage’s invoice has been sent — the split agreed then stays' : waiting ? 'A stage’s invoice is waiting for approval — send it back first' : null),
       feeFirst: !!rules.feeFirst,
-      templates: tpls.map((t) => ({ id: t.id, name: t.name, rows: parseSplitRows(t.rowsJson).map((r) => ({ name: r.name, pct: r.pct })) })).filter((t) => t.rows.length),
+      templates: tpls.map((t) => ({ id: t.id, name: t.name, rows: parseSplitRows(t.rowsJson).map((r) => ({ name: r.name, pct: r.pct, fixedMinor: r.fixedMinor ?? null })) })).filter((t) => t.rows.length),   // (the pending calls build 2026-11-03, card p1-c7) a template's fixed fee rides
       milestones: msRows.map((x) => ({ id: x.id, title: x.title, ref: x.ref, due: x.due === 'start' ? 'start' : 'end' })),
       template: own?.template ?? null,
     }

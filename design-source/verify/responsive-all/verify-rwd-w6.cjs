@@ -148,7 +148,16 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       ok(!drawn, '844 × 390 · projects at its end: no Create strip drawn (its links are in ⋮), so no quick-link glyph under the Maison AI button')   // (Projects on the move wave 2's landing 2026-11-02, a deliberate change)
       await shot(p, '1-quick-links-projects-844'); await c.close()
     }
-    for (const url of [`/leads/${LEAD}`]) {
+    {
+      /* (the pending calls build 2026-11-03, a deliberate change — card c14) a lead takes the project's rule (REG-4275): a phone held sideways
+         draws no Create strip on a lead's page either — its links are the ⋮'s Create group — so no glyph can sit under the Maison AI button */
+      const { c, p } = await page(844, `/leads/${LEAD}`)
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
+      const drawn = await p.evaluate(() => [...document.querySelectorAll('[class*="quick-links-module__"][class*="__aside"]')].some((e) => e.getBoundingClientRect().width > 0))
+      ok(!drawn, '844 × 390 · leads at its end: no Create strip drawn (its links are in ⋮), so no quick-link glyph under the Maison AI button')
+      await shot(p, '1-quick-links-leads-844'); await c.close()
+    }
+    for (const url of []) {
       const { c, p } = await page(844, url)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
       const m = await p.evaluate(() => {

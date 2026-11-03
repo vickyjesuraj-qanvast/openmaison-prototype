@@ -6,7 +6,7 @@
  */
 import type { QuoteItem } from '@/lib/db/schema'
 import { cleanLink, ITEM_KINDS, ITEM_KIND_LABEL, UNITS } from './items-model'
-import { countedLines, flattenItems, groupTotals, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, numberItems, PART, rollUp, unitPriceMinor } from './math'
+import { countedLines, discountsAmount, flattenItems, groupTotals, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, numberItems, PART, pricedPastCents, rollUp, unitPriceE4, unitPriceMinor } from './math'
 
 /* ── in: a pasted block ── */
 
@@ -206,7 +206,11 @@ export function exportRows(items: QuoteItem[], only?: Set<string>): SheetCell[][
       const s = groupTotals(items, i.id)
       out.push([n, i.name, i.description ?? '', null, null, dollars(s.costMinor), dollars(s.markupMinor), dollars(s.unitPriceMinor), null, null, i.room ?? '', i.category ?? '', i.section ?? '', '', '', dollars(s.totalMinor), ''])
     } else {
-      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), dollars(i.markupMinor), dollars(unitPriceMinor(i)), i.discountPct, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i)), i.qtyText ?? ''])
+      /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part priced past the cent keeps its four decimals in the sheet (3.325); (card p1-c1)
+         a S$ discount reads as the share of the line it takes, so a sheet pasted back gives the same total */
+      const fine = pricedPastCents(i)
+      const disc = discountsAmount(i) ? (lineGrossMinor(i) !== 0 ? Math.round((Math.min(Math.abs(lineGrossMinor(i)), i.discountMinor) / Math.abs(lineGrossMinor(i))) * 10000) / 100 : 0) : i.discountPct
+      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), fine ? (unitPriceE4(i) - i.costMinor * 100) / 10000 : dollars(i.markupMinor), fine ? unitPriceE4(i) / 10000 : dollars(unitPriceMinor(i)), disc, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i)), i.qtyText ?? ''])
     }
   }
   return out

@@ -7,14 +7,21 @@
  * Pure: no DOM, the server and the browser alike.
  */
 import { isColorKey, type BrandKit } from './model'
-import { NAME_TEXT_COLORS } from '@/lib/quotes/items-model'
+import { isOwnColorKey, NAME_TEXT_COLORS, ownColorsInMap } from '@/lib/quotes/items-model'
 
-const KIT_SPAN = /<span\b([^>]*?)\bdata-kit="([a-z]+)"([^>]*)>/gi
+/* (pending calls 2026-11-03 — card v1-hex) a kit key may carry a digit — the studio's own colours are own1…own6 */
+const KIT_SPAN = /<span\b([^>]*?)\bdata-kit="([a-z0-9]+)"([^>]*)>/gi
 /** `<u><span data-kit="k">words</span></u>` → `<span data-kit="k"><u>words</u></span>` (and `<s>` · `<strike>`): the decoration then draws in the run's colour. */
-const DECORATED = /<(u|s|strike)>(\s*)(<span\b[^>]*\bdata-kit="[a-z]+"[^>]*>)((?:(?!<\/?span\b)[\s\S])*?)<\/span>(\s*)<\/\1>/gi
+const DECORATED = /<(u|s|strike)>(\s*)(<span\b[^>]*\bdata-kit="[a-z0-9]+"[^>]*>)((?:(?!<\/?span\b)[\s\S])*?)<\/span>(\s*)<\/\1>/gi
 
+/** (v1-hex) A kit key's colour: one of the seven, or the studio's own — from the kit (`own`) or from a colour map holding it by its key. */
+function kitHex(brand: Pick<BrandKit, 'colors'> & { own?: BrandKit['own'] }, key: string): string | null {
+  if (isColorKey(key)) return brand.colors[key]
+  if (!isOwnColorKey(key)) return null
+  return brand.own?.find((c) => c.key === key)?.hex ?? (brand.colors as Record<string, string>)[key] ?? null
+}
 /** The words with every kit mark coloured as the kit says; a mark naming no kit colour prints in the text's own colour. */
-export function kitHtml(html: string, brand: Pick<BrandKit, 'colors'>): string {
+export function kitHtml(html: string, brand: Pick<BrandKit, 'colors'> & { own?: BrandKit['own'] }): string {
   if (!html || !html.includes('data-kit')) return html
   let out = html
   for (let i = 0; i < 3; i++) {   // nested decorations (an underline in a strike) unwrap one level a pass
@@ -23,9 +30,11 @@ export function kitHtml(html: string, brand: Pick<BrandKit, 'colors'>): string {
     out = next
   }
   return out.replace(KIT_SPAN, (m, before: string, key: string, after: string) => {
-    if (!isColorKey(key)) return m
+    const hex = kitHex(brand, key)
     const rest = `${before} ${after}`.replace(/\sstyle="[^"]*"/i, '').trim()
-    return `<span${rest ? ` ${rest}` : ''} data-kit="${key}" style="color: ${brand.colors[key]}">`
+    /* (v1-hex) a colour of the studio's own the kit no longer holds prints in the text's own colour — never the hex it was written with */
+    if (!hex) return isOwnColorKey(key) ? `<span${rest ? ` ${rest}` : ''} data-kit="${key}">` : m
+    return `<span${rest ? ` ${rest}` : ''} data-kit="${key}" style="color: ${hex}">`
   })
 }
 
@@ -33,6 +42,8 @@ export function kitHtml(html: string, brand: Pick<BrandKit, 'colors'>): string {
     editor's colour tool offers them (never the two fills) — (UAT round 2026-11-01, wave A) five with the Second accent. */
 export function kitTextColors(brandColors: Record<string, string> | undefined): { key: string; label: string; value: string }[] {
   if (!brandColors) return []
-  return NAME_TEXT_COLORS.filter((k) => brandColors[k]).map((k) => ({ key: k, label: KIT_TEXT_LABEL[k], value: brandColors[k]! }))
+  /* (pending calls 2026-11-03 — card v1-hex) …then the studio's own, by name, from the kit's colour map (`kitColorMap`) */
+  return [...NAME_TEXT_COLORS.filter((k) => brandColors[k]).map((k) => ({ key: k as string, label: KIT_TEXT_LABEL[k], value: brandColors[k]! })),
+    ...ownColorsInMap(brandColors).map((c) => ({ key: c.key as string, label: c.name, value: c.hex }))]
 }
 const KIT_TEXT_LABEL: Record<(typeof NAME_TEXT_COLORS)[number], string> = { ink: 'Ink', accent: 'Accent', second: 'Second accent', red: 'Red', grey: 'Grey' }   // (UAT round 2026-11-01, wave A — answer 5)

@@ -1,0 +1,44 @@
+{
+  "id": "c06",
+  "call": "6",
+  "group": "Quotes",
+  "title": "A signed or confirmed quote's lines and terms stay as agreed",
+  "source": "your call 6 (2026-11-03); the restore's RS4a ▲ 11; REG-3597 (keepsItsClientView); REG-624 Q-04",
+  "v1": "",
+  "today": "A Signed quote opens in the editor with a banner (\"Signed — version 1 is the agreed quote. To change it, revise — this version stays as signed.\") and \"Revise — new version\". Only What your client sees is locked (REG-3597). Every line still edits: the drag handles and + adders, Add item and Paste lines under each section, New section, Maison AI, the cells and the sections' markups. Terms and conditions and Additional notes keep their toolbar, Write with AI, Templates and the Show in client view switch. On a phone the Items screen keeps Add section · Add item and \"+ Add to {section}\". A Confirmed quote is the same.",
+  "proposal": "Once a quote is Confirmed or Signed, its lines, Terms and Notes read only, on the screen and on the server. The banner says so: \"Signed — version 1 is the agreed quote. Its lines, Terms and Notes stay as Ryan signed them; to change them, revise — this version stays as signed.\" The Items card's note line becomes the lock line, \"Signed — these lines stay as Ryan signed them. To change a line, revise.\", with \"Revise — new version\". The handles, adders, New section, Maison AI and the sections' markups go; a line's ⋮ keeps Copy name, Show full content and Comment. Terms and Notes lose the toolbar, Write with AI and Templates, their switch rests, and the same lock line shows. On a phone the Items screen's foot is one \"Revise — new version\". A save from a page left open is refused with \"A signed quote keeps what the client signed\". With client stays editable.",
+  "recommendation": "Build",
+  "why": "What the client signed or confirmed should be what the studio keeps. REG-3597 already locks the client view, and the lines and terms change the same paper. Revise already keeps the signed version whole and opens the next one, so it becomes the one way to change it. This reverses REG-624 Q-04's \"no hard lock\" for Confirmed and Signed quotes only.",
+  "alternatives": [
+    "Also lock the Payment schedule — the client signed its split too (not in the call).",
+    "Leave internal-only columns (Type, Vendor, Rebate) editable after signing."
+  ],
+  "keeps": "Revise and Version history, the client-view lock, Comments on lines, Copy name, Show full content, Files, Activity, the status menu, editing while With client.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "REG-624 Q-04 (no hard lock), for Confirmed and Signed quotes only",
+  "copy": "invented copy: the banner's \"Its lines, Terms and Notes stay as Ryan signed them; to change them, revise\" · \"Signed — these lines stay as Ryan signed them. To change a line, revise.\" · \"Signed — the terms stay as Ryan signed them. To change them, revise.\" · the Confirmed twins (\"…as Serena confirmed them\") · \"A confirmed quote keeps what the client confirmed\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c06-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan D'Souza's Signed OM-10004: the banner offers Revise, but every line, adder and tool still edits (1440)"
+    },
+    {
+      "src": "img/c06-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the banner names what is locked, the Items lock line with Revise; no handles, adders, New section or Maison AI (1440, composed on today's editor)"
+    },
+    {
+      "src": "img/c06-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Terms and conditions read only: the lock line where the toolbar was, Templates gone, the switch at rest (1440, composed)"
+    },
+    {
+      "src": "img/c06-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · on a phone, Edit › Items: the lock line, no \"+ Add to Kitchen\", one \"Revise — new version\" where Add section · Add item were (390, composed)"
+    }
+  ]
+}

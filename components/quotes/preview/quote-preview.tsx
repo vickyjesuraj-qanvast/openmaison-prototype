@@ -71,7 +71,8 @@ const useMounted = () => useSyncExternalStore(noop, () => true, () => false)
  * was 8.5–10px at zoom 0.85). Copy link ("for the team"), Share PDF, Internal copy, What your client sees and Change template live under ⋮ at
  * those widths. The desk (≥1025) is as it was.
  */
-export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false }: { data: QuotePreviewData; from?: string; print: boolean;
+export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false, downloadHold = null }: { data: QuotePreviewData; from?: string; print: boolean;
+  /** (the pending calls build 2026-11-03, card c26) Download PDF waits for the quote's approval — its words, else null; the page reads on */ downloadHold?: string | null;
   /** (S44I — row 352) `?panel=client`: arrive with What your client sees open (the Items' Column settings link here) */ openPanel?: boolean;
   /** (K3 — P-05) `?paper=1`: a phone arrives on the paper viewer (the Quote screen's "As printed") */ paper?: boolean;
   /** (pending modules S41b-1) the member sees costs — else no Internal copy (its cost and margin): the lines came without them */ costs?: boolean; /** (UX audit Q2) what the quote's Send needs: the studio's approval rule and whether this member approves */ send: { approval: QuoteApproval; canApprove: boolean; /** (UAT round 2026-11-01, item 7) who approves it, the margin floor */ ask?: ApprovalAskInput }
@@ -228,7 +229,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     const q = data.data.quote
     return {
       route: approvalRoute({ mode: ask.mode, senderId: ask.meId, leadMemberIds: ask.leadMemberIds, members: ask.members }),
-      studioNames: studioApproverNames(ask.members, ask.backupApproverId),
+      studioNames: studioApproverNames(ask.members, ask.backupApproverIds),   // (the pending calls build 2026-11-03, card p1-c2)
       where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${data.data.client.name}’s lead`, place,
       checks: sendChecks(data.data.items, { costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
       onShowLines: () => router.push(`${back}${back.includes('?') ? '&' : '?'}section=items`),
@@ -292,7 +293,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
       <Tooltip label="More"><IconButton icon="more_vert" label="More" size={36} variant="bare" iconSize={24} iconWeight={300} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} data-testid="preview-more" /></Tooltip>
       <Dropdown open={menuOpen} onClose={() => setMenuOpen(false)} align="right" width={MENU_WIDTH.detail} sheetTitle="Preview" sheetSubtitle={quote.number}>
         <DropdownItem onSelect={() => { setMenuOpen(false); void copy() }} help="For the team — it opens with a sign-in, never for the client">Copy preview link</DropdownItem>
-        <DropdownItem onSelect={() => { setMenuOpen(false); void sharePdf() }} help="Through WhatsApp, mail or AirDrop">Share PDF</DropdownItem>
+        <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={() => { setMenuOpen(false); void sharePdf() }} help={downloadHold ? undefined : 'Through WhatsApp, mail or AirDrop'}>Share PDF</DropdownItem>   {/* (card c26) held until approved */}
         {(costs || (!fixed && !readOnly)) ? <DropdownDivider /> : null}
         {costs ? <DropdownItem role="menuitemcheckbox" checked={internal} onSelect={() => { setMenuOpen(false); setInternal((v) => !v) }} help="Cost and margin on the page — never printed for the client">Internal copy</DropdownItem> : null}
         {!fixed && !readOnly ? <DropdownItem onSelect={() => { setMenuOpen(false); setPanel(true) }} help={viewKept ? SIGNED_VIEW_RULE : changed ? `${changed} setting${changed === 1 ? '' : 's'} differ from the template` : 'Columns, descriptions, the schedule, the terms'}>What your client sees</DropdownItem> : null}
@@ -315,7 +316,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <h1 className={styles.touchH}>{barTitle}</h1>
         <span className={styles.touchSub} data-testid="preview-sub">{barSub}</span>
       </div>
-      {!phone ? <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => printPaper()} data-testid="preview-download" /></Tooltip> : null}   {/* a phone downloads from the viewer's own bar */}
+      {!phone ? (downloadHold
+        ? <Tooltip label={downloadHold}><span><IconButton icon="download" label="Download PDF" size={36} variant="bare" iconSize={24} iconWeight={300} disabled data-testid="preview-download" /></span></Tooltip>   /* (card c26) held until approved */
+        : <Tooltip label="Download PDF"><IconButton icon="download" label="Download PDF" size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => printPaper()} data-testid="preview-download" /></Tooltip>) : null}   {/* a phone downloads from the viewer's own bar */}
       {menu}
       {!phone && sendSlot ? <span className={`${header.anchor} ${styles.barSend}`}>{sendSlot}</span> : null}
     </header>
@@ -435,7 +438,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
       {phone && sendSlot ? <div className={styles.foot} data-testid="preview-foot"><span className={header.anchor}>{sendSlot}</span></div> : null}
       {/* (K3 — P-05 · Q-06) the house "As printed" viewer over the cards: the A4 fit to the width, one page per swipe, pinch to zoom, Download in its bar */}
       {phone && reading ? (
-        <PaperViewer open={viewerOpen} onClose={closeViewer} title="As printed" subtitle={`${quote.number}${pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`} onDownload={() => printPaper()} onFit={onFit}>
+        <PaperViewer open={viewerOpen} onClose={closeViewer} title="As printed" subtitle={`${quote.number}${pages ? ` · ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`} onDownload={() => { if (downloadHold) snackbar({ message: downloadHold }); else printPaper() }} onFit={onFit}>
           <div className={styles.viewerDoc}><TemplateDocument design={design} brand={brand} data={data.data} view={shownView} zoom={fitW ? Math.max(0.3, fitW / pageW) : 0.45} onPaginated={onPaginated} watermark={internal && costs ? 'Internal copy' : null} /></div>
         </PaperViewer>
       ) : null}
@@ -467,7 +470,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
           {costs ? <label className={styles.internal}><Switch size="sm" isSelected={internal} onChange={(v: boolean) => setInternal(v)} aria-label="Internal copy" /> Internal copy</label> : null}
           {fixed || readOnly ? null : <Button appearance="text" variant="secondary" iconStart={<Icon name="visibility" size={20} />} onPress={() => setPanel((o) => !o)} aria-pressed={panel}>What your client sees{changed ? ` · ${changed}` : ''}</Button>}   {/* (4-08) quote-only, a text button beside the bar's own pair */}
           <Button appearance="outlined" variant="secondary" iconStart={<Icon name={copied ? 'check' : 'link'} size={20} />} onPress={() => { void copy() }}>{copied ? 'Copied' : 'Copy link'}</Button>
-          <Button appearance="outlined" variant="secondary" iconStart={<Icon name="download" size={20} />} onPress={() => printPaper()}>Download PDF</Button>
+          {downloadHold
+            ? <Tooltip label={downloadHold}><span><Button appearance="outlined" variant="secondary" iconStart={<Icon name="download" size={20} />} isDisabled data-testid="preview-download-pdf">Download PDF</Button></span></Tooltip>   /* (the pending calls build 2026-11-03, card c26) waits for the quote's approval — the house tooltip says why, a tap too */
+            : <Button appearance="outlined" variant="secondary" iconStart={<Icon name="download" size={20} />} onPress={() => printPaper()} data-testid="preview-download-pdf">Download PDF</Button>}
           {readOnly || (compare && !kept) ? null /* (S44F) comparing the current version: the bar's Stop comparing is the way back */ : fixed ? <Button onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Current version</Button>
             /* (sweep S1) this press sends nothing — no link, no WhatsApp — it records that the quote went out; the editor's Send ▾ sends */
             : <span className={header.anchor}><SendButton kind={quoteSend.kind} canSend={quoteSend.canSend && !busy} hint={quoteSend.hint} status={status} onSend={quoteSend.send} variation={quote.kind === 'variation'} align="right" /></span>}   {/* (responsive audit 2026-10-23, W5-12) the bar's last control: its 320 menu opens leftwards — from the button's left it ran 205px past a 1280 screen (and 205 past 1440) */}

@@ -3,6 +3,7 @@
    whoever made them, an Owner or an Admin (Quote X-Ray's rule, REG-641). */
 
 type Viewer = { id: string | null; role: string | null | undefined }
+import { blocks } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 /* (verify round 1) A refusal names the maker when the page knows them ("Only Dane, an Owner or an Admin…"), and says every thing the rule
    covers — Move to Folder included; restoring and deleting for good say so in their own words. */
 const who = (name: string | null | undefined, fallback: string) => name?.trim() || fallback
@@ -24,8 +25,9 @@ export const MATERIALS_DELETE_RULE = 'Only whoever added a material, an Owner or
 export const MATERIALS_RESTORE_RULE = 'Only whoever added a material, an Owner or an Admin can restore it'
 const runs = (v: Viewer) => v.role === 'Owner' || v.role === 'Admin'
 /** `fixed` — a lead's design (Move to Folder and Rename are never offered on it): the refusal says only Delete (wave E, gallery-2). */
-export const designChangeBlock = (v: Viewer, createdBy: string | null | undefined, maker?: string | null, fixed = false): string | null => (runs(v) || (!!v.id && v.id === createdBy) ? null : designRule(maker, fixed))
-export const materialChangeBlock = (v: Viewer, uploadedBy: string | null | undefined, maker?: string | null): string | null => (runs(v) || (!!v.id && v.id === uploadedBy) ? null : materialRule(maker))
+/* (the pending calls build 2026-11-03, card p1-b1) each read through the one resolver, by its row of Settings › Roles & access */
+export const designChangeBlock = (v: Viewer, createdBy: string | null | undefined, maker?: string | null, fixed = false): string | null => blocks(v, 'viz-design', runs(v) || (!!v.id && v.id === createdBy) ? null : designRule(maker, fixed), designRule(maker, fixed))
+export const materialChangeBlock = (v: Viewer, uploadedBy: string | null | undefined, maker?: string | null): string | null => blocks(v, 'materials', runs(v) || (!!v.id && v.id === uploadedBy) ? null : materialRule(maker), materialRule(maker))
 /** (verify round 1, critic §4) A lead returned to Qanvast or deleted: its design's links stay off, and Share with client says so. */
 export const LEAD_CLOSED_SHARE = 'This lead was returned or deleted — its links stay off'
 /** (audit 2026-09-26, F076 · F202) A room goes with its maker's say, or the design's maker's (they may delete the whole design), an Owner's
@@ -34,7 +36,7 @@ export const LEAD_CLOSED_SHARE = 'This lead was returned or deleted — its link
     once, under the rows it greys. */
 export const ROOM_RULE = 'Only whoever made it or its design, an Owner or an Admin can rename this room, change its photo or delete it'
 export const roomDeleteBlock = (v: Viewer, roomCreatedBy: string | null | undefined, designCreatedBy: string | null | undefined): string | null =>
-  runs(v) || (!!v.id && (v.id === roomCreatedBy || v.id === designCreatedBy)) ? null : ROOM_RULE
+  blocks(v, 'viz-room', runs(v) || (!!v.id && (v.id === roomCreatedBy || v.id === designCreatedBy)) ? null : ROOM_RULE, ROOM_RULE)   // (p1-b1)
 /** (wave E, E12) Why this viewer may not rename a room or change its photo — the Delete-room rule, word for word. */
 export const roomChangeBlock = roomDeleteBlock
 /** (wave E, files-9) A lead deleted (in the leads' trash): its design opens, but nothing more goes onto the lead from it — no filing, no

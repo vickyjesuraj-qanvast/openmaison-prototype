@@ -145,7 +145,9 @@ export async function createQuote(leadId: string, templateId: string | null = nu
   /* (UAT round 2026-11-01, row 414) …unless a payment template's rule wants another for its total: an empty quote is S$0, under every line */
   const splits = await fetchPaymentSplits()
   const rows = presetRows(startingSplit(splits, defaults?.paymentPreset ?? 'default')?.id ?? defaults?.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: now, propertyType: lead.propertyType }), splits)   // (REG-538) the Payments library
-  await db.insert(quotePayments).values(rows.map((r, position) => ({ id: randomUUID(), quoteId: id, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt, createdAt: now, updatedAt: now })))
+  await db.insert(quotePayments).values(rows.map((r, position) => ({ id: randomUUID(), quoteId: id, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt,
+    fixedMinor: position === 0 ? r.fixedMinor ?? null : null, fixedLabel: position === 0 && r.fixedMinor ? r.fixedLabel ?? null : null,   // (pending calls 2026-11-03, card p1-c7) a split's fixed fee first starts the quote
+    createdAt: now, updatedAt: now })))
   touch(leadId); return id
 }
 
@@ -193,14 +195,16 @@ export async function applyTemplateDefaults(quoteId: string, templateId: string)
   const splits = await fetchPaymentSplits()
   const rows = presetRows(wantedSplit(splits, await quoteTotalsFor(quoteId), defaults.paymentPreset ?? 'default')?.id ?? defaults.paymentPreset ?? 'default', scheduleAnchors({ estimatedStart: lead.estimatedStartDate, quoteCreated: q.createdAt, propertyType: q.propertyType ?? lead.propertyType }), splits)
   /* (REG-589) With the schedule locked to Owners and Admins, a designer's Apply defaults leaves the milestones as they are. */
-  const [rules, [meRole]] = await Promise.all([fetchQuoteRules(), db.select({ role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
-  const keepPayments = !changesPayments(meRole?.role, rules.paymentLock)
+  const [rules, [meRole]] = await Promise.all([fetchQuoteRules(), db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
+  const keepPayments = !changesPayments(meRole, rules.paymentLock)
   if (!keepPayments) {
     /* (S44O — UAT row 297, his UAT ask 2026-10-15) a quote that opens with a fixed design fee keeps it first, with its own word: the template's
        split (shares only, MI-021) shares what the fee leaves — Apply defaults rewrote the schedule as % rows and the fee was gone */
     const [first] = await db.select().from(quotePayments).where(eq(quotePayments.quoteId, quoteId)).orderBy(quotePayments.position).limit(1)
     const fee = first && isFixedRow(first, 0) ? first : null
-    const next = fee ? [{ name: fee.name, description: fee.description, pct: 0, dueKind: fee.dueKind, dueAt: fee.dueAt, fixedMinor: fee.fixedMinor, fixedLabel: fee.fixedLabel }, ...rows] : rows
+    /* (pending calls 2026-11-03, card p1-c7) a split that opens with its own fee: the quote's own fee wins its place; else the split's fee starts it */
+    const shares = fee && rows[0] && isFixedRow(rows[0], 0) ? rows.slice(1) : rows
+    const next = fee ? [{ name: fee.name, description: fee.description, pct: 0, dueKind: fee.dueKind, dueAt: fee.dueAt, fixedMinor: fee.fixedMinor, fixedLabel: fee.fixedLabel }, ...shares] : rows
     await db.delete(quotePayments).where(eq(quotePayments.quoteId, quoteId))
     await db.insert(quotePayments).values(next.map((r, position) => ({ id: randomUUID(), quoteId, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt,
       fixedMinor: position === 0 ? r.fixedMinor ?? null : null, fixedLabel: position === 0 && r.fixedMinor ? r.fixedLabel ?? null : null, createdAt: now, updatedAt: now })))

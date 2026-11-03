@@ -25,7 +25,7 @@ export function HangoutGhost() {
   const view: View | null = isView(asked) ? asked : null
   return (
     <GhostSheet label="Loading the Hangout">
-      <GhostHead2 crumb={150} title={300} chips={[52, 64]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none */}
+      <GhostHead2 crumb={150} title={300} chips={[52, 58]} actions={view === 'plan' || view === 'meetings' ? [206] : []} />   {/* Your booking page ▾ — an ended Hangout (How it went's) has none · (REG-4867) the Demo chip, 58 */}
       {view ? <GhostTabs labels={LABELS} active={(['plan', 'meetings', 'results'] as const).indexOf(view)} /> : null}   {/* (S43E, F3-03 W3-04) the open view’s place */}
       <div className={styles.content}>
         <div className={styles.stack}>

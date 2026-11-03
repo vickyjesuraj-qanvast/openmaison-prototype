@@ -11,7 +11,7 @@ import { LeaveGuard } from '@/components/company/leave-guard'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { setInvoicePaper } from '@/app/projects/money-actions'
 import { invoicePaperSample } from '@/app/projects/paper-actions'
-import { PAPER_TERMS_MAX, PAPER_TEXT_MAX, type InvoicePaperLayout, type PaperSettings } from '@/lib/projects/invoices-paper'
+import { GST_LINE_MAX, PAPER_TERMS_MAX, PAPER_TEXT_MAX, type InvoicePaperLayout, type PaperLayoutKind, type PaperSettings } from '@/lib/projects/invoices-paper'
 import { sampleInvoice, type PaperSampleBrand } from '@/lib/projects/invoices-paper-sample'
 import { InvoicePaper } from './invoice-paper'
 import { AccentField } from './accent-field'
@@ -106,6 +106,20 @@ export function InvoicePaperSetting({ paper, entities, canManage, sample: given 
               ) : null}
               {!entity || own ? (
                 <>
+                  {/* (the pending calls build 2026-11-03, card c28 — 1.0's TaxInvoiceLayout) the layout an invoice prints in: Standard (the default) or
+                      the studio's accounting package's arrangement, with its GST line in the studio's words and the company block in capitals */}
+                  <div className={c.accentRow} data-testid="invoice-paper-layout">
+                    <span className={s.reasonLabel}>Layout</span>
+                    <Chips label="Layout" disabled={!canManage} testId="invoice-paper-layout-choice" value={shown.layout}
+                           options={[{ value: 'standard', label: 'Standard' }, { value: 'accounting', label: 'Like an accounting package' }]}
+                           onChange={(v) => set({ layout: v as PaperLayoutKind })} />
+                    {shown.layout === 'accounting' ? <span className={s.settingHelp}>Title and logo on one line, the amount due first, a plain table and a band at the foot — as Xero prints an invoice. The figures and the bank details stay the same.</span> : null}
+                  </div>
+                  {shown.layout === 'accounting' ? <>
+                    <TextField label="GST line reads" value={shown.gstLine} onChange={(v) => set({ gstLine: v })} maxLength={GST_LINE_MAX}
+                               helper="{rate} prints the studio’s GST rate — “GST 9%” when blank" inputProps={{ 'data-testid': 'invoice-paper-gst-line' } as never} />
+                    <label className={s.switchRow} data-testid="invoice-paper-capitals"><Switch size="sm" isSelected={shown.capitals} isDisabled={!canManage} onChange={(v: boolean) => set({ capitals: v })} aria-label="The company details in capitals" /><span>The company details in capitals <span className={s.settingHelp}>· the name, address and numbers on the right; the email stays as written</span></span></label>
+                  </> : null}
                   {/* (parity map, MI-065 · FB-101) the accent: the title, the rule under the letterhead and the total take it */}
                   <div className={c.accentRow} data-testid="invoice-paper-accent">
                     <span className={s.reasonLabel}>Accent colour</span>

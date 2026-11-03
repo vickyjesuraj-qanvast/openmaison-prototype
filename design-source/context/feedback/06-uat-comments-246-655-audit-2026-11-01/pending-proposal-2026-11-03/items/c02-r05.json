@@ -1,0 +1,34 @@
+{
+  "id": "c02-r05",
+  "call": "2",
+  "group": "Shell",
+  "title": "See all on the Dashboard gathers the projects' standing to-dos at its end",
+  "source": "The restore of 31 Oct, R-05 (the calm build's 1-01 · REG-3076 · C-17); the Dashboard's Needs your attention",
+  "v1": "",
+  "today": "The Dashboard says \"50 need your attention\". The card already shows the first five rows and \"See all 50\". The See all drawer lists all 50 rows in rank order: 11 of them are projects' standing to-dos (Start the project, Painting's start, a contractor to book, this week's update, schedule changes to share, the signed contract, Invite the client, and four compliance rows), spread among approvals and money. The tabs All · Approvals 8 · Clients waiting 8 · Overdue 6 count the rest.",
+  "proposal": "Inside See all, the All view gathers the projects' standing to-dos at the list's end under one heading: \"Project to-dos · 11\". The first three show with their own verbs (Start, Add a contractor…), then \"Show 8 more project to-dos\" opens the rest in place. Every other row keeps its rank order, so approvals, clients and money come first. The card on the Dashboard, the count of 50, the greeting and the tabs don't change.",
+  "recommendation": "Build",
+  "why": "R-05 brought each standing to-do back as its own row with its own verb, and that stays. The noise was that eleven of them sat between decisions; at the list's end, the first few shown and the rest one press away, the decisions read first and nothing folds into a ⋮ as in the calm build.",
+  "alternatives": [
+    "A fifth tab, \"Project to-dos 11\", beside Overdue, with All as today.",
+    "One heading per project (\"Ryan D'Souza · 4 to-dos\"), each opening in place."
+  ],
+  "keeps": "Every row with its own verb (R-05), the count 50, the card's five rows and See all, the tabs and their counts.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"Project to-dos · 11\" · \"Show 8 more project to-dos\" · the heading's caption \"set-up steps, starts, a schedule to share, a weekly update, a contractor to book, compliance\"",
+  "changed": "The given \"the first n + Show all\" already exists on the card (five rows + See all 50); the long list is the See all drawer, so the proposal applies the same rule inside it.",
+  "images": [
+    {
+      "src": "img/c02-r05-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Dashboard › See all 50, scrolled to its end: the projects' standing to-dos (outlined) sit among the other rows (1440)"
+    },
+    {
+      "src": "img/c02-r05-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same list: \"Project to-dos · 11\" at the end, the first three with their verbs, then \"Show 8 more project to-dos\" (1440, composed on today's drawer)"
+    }
+  ]
+}

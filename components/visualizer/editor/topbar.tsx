@@ -52,10 +52,11 @@ export function EditorTopbar({ backLabel, onBack, title, chip = null, rooms, roo
   return (
     <header className={styles.bar} data-compact={compact || undefined} data-short={short || undefined} data-testid="viz-topbar">
       <Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={onBack} data-testid="viz-back" /></Tooltip>
-      <div className={styles.titles}>
+      {/* (REG-4869) the kind chip above the name, as a crumb — the name keeps the whole width */}
+      <div className={styles.titles} data-whose={chip ? '' : undefined}>
+        {chip ? <span className={styles.whose} data-testid="viz-kind-chip"><MetaChip>{chip}</MetaChip></span> : null}
         {/* (phone-5) a name made unique by its number ("Design · 26 Sep (2)") keeps the number when the bar cuts it — the stem gives way */}
         <Tooltip label={title}><h1 className={styles.title} data-split={suffix ? '' : undefined}>{suffix ? <><span className={styles.titleStem}>{title.slice(0, -suffix.length)}</span><span className={styles.titleTail}>{suffix}</span></> : title}</h1></Tooltip>
-        {chip ? <span className={styles.whose} data-testid="viz-kind-chip"><MetaChip>{chip}</MetaChip></span> : null}
       </div>
       {!compact ? (
         <div className={styles.rooms}>

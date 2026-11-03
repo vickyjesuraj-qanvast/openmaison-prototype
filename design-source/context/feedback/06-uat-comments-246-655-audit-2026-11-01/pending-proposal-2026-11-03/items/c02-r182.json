@@ -1,0 +1,44 @@
+{
+  "id": "c02-r182",
+  "call": "2",
+  "group": "Quotes",
+  "title": "The Items sum row adds quantities only when they share a unit",
+  "source": "The restore of 31 Oct, R-182 (the calm build's 4-44 · REG-3211; REG-477's sum row); quote editor › Items",
+  "v1": "",
+  "today": "The Items table's Sum row adds every counted line's Qty, whatever its unit. On Olivia Martinez's OM-10001 it reads \"2516\": 2,356 sqft, 102 ft run, 46 point, 7 Pieces and 5 Lot added together, with the Unit cell empty. The Unit price sum (S$45,723.00) is really Qty × Unit price added up, the amount before line discounts, but it reads like a sum of unit prices.",
+  "proposal": "The Sum row keeps every figure the restore brought back and says what each one is. When every counted line shares a unit, Qty shows its sum with the unit beside it (\"1,055 sqft\" when Find narrows the table to the tile lines). When units mix, Qty stays blank and the Unit cell reads \"Mixed units\" in grey. Hovering or tapping it opens the house tooltip with each unit's sum: \"2,356 sqft · 102 ft run · 46 point · 7 Pieces · 5 Lot\". The Unit price sum stays, with \"before discounts\" under it. Cost, Markup and Total don't change.",
+  "recommendation": "Build",
+  "why": "R-182 brought the sums back so the table works like a spreadsheet again; adding square feet to points was the old problem. A sum per unit keeps every number and drops the one figure nobody can use. The caption explains the Unit price sum, which differs from the Total only when a line has a discount.",
+  "alternatives": [
+    "Stack the per-unit sums inside the Sum row (a taller row, no tooltip).",
+    "Leave the Unit price sum without its caption."
+  ],
+  "keeps": "Every sum on the row (Qty, Cost, Markup, Unit price, Total), the sums of what Find shows, the row's count and place.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none — R-182's sums stay; REG-3211's one-unit rule comes back as a sum per unit, not a blank",
+  "copy": "invented copy: \"Mixed units\" · \"before discounts\" · the tooltip \"{qty} {unit} · …\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r182-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001's Items table, Sum row: Qty \"2516\" adds sqft, ft run, point, Pieces and Lot (1440; one line's 5% discount set on a test copy)"
+    },
+    {
+      "src": "img/c02-r182-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · mixed units: Qty blank, \"Mixed units\" with each unit's sum in the house tooltip; \"before discounts\" under the Unit price sum (1440, composed on today's table)"
+    },
+    {
+      "src": "img/c02-r182-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Find \"tiles\": the two tile lines are both sqft, yet the sum reads \"1055\" with no unit (1440)"
+    },
+    {
+      "src": "img/c02-r182-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · one unit: \"1,055 sqft\" (1440, composed)"
+    }
+  ]
+}

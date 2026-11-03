@@ -69,13 +69,15 @@ const FIRST_FIVE = ['Scandinavian', 'Industrial', 'Japandi', 'Bohemian', 'Dubai 
 const NEW_LOOKS = STYLE_NAMES.filter((s) => !FIRST_FIVE.includes(s))
 const ROOMS = ['living-room', 'bedroom', 'kitchen']
 /* the five made on 2026-10-15 (pending modules S43C, from the owner's photos), byte for byte as committed — `--missing` never rewrites them */
+/* (the pending calls build 2026-11-03, a deliberate change — card c23) every made-ahead look, the first five included, was made again by
+   scripts/viz/sample-looks.mts at JPEG quality 80 with mozjpeg (was 90) — these are their bytes now; the pictures read the same */
 const FIVE_SHA = {
-  'living-room/scandinavian.jpg': '62efe1cfedcc91f05e070a2a30715624547d0e41', 'living-room/industrial.jpg': 'ebc3f494d75bb13766c41f1198eb65cfc06a7ee4', 'living-room/japandi.jpg': '964e521a8f1f0e64f9b16bca106a56f94046fdbd',
-  'living-room/bohemian.jpg': '273d4b47d7e76bc33445e7692a12ccf441080265', 'living-room/dubai-luxury.jpg': 'c2e4680788a65ca177f4e471b8d5de1c38d90708',
-  'bedroom/scandinavian.jpg': '5987a4c763a8fd83881dab71aedfb67e71284f27', 'bedroom/industrial.jpg': '52cedbf0401cbe6308a4671f0acb50e68a094914', 'bedroom/japandi.jpg': '0bfcf17c63f1ee54f95b6484512219cb1a02a626',
-  'bedroom/bohemian.jpg': '2fcfe19fa794f58368cc6f1dcb36098c9a35188b', 'bedroom/dubai-luxury.jpg': '2fa832a729d292579f1508711a6f35bf11d58a1a',
-  'kitchen/scandinavian.jpg': '9697e386c7c3285b1dad0a497a4eb9b72e11e5b1', 'kitchen/industrial.jpg': '450104de2ddad82f4c647f3dcbf09be8e9de7744', 'kitchen/japandi.jpg': 'af0da5331aa40090913383480ebcc70884e3bfb3',
-  'kitchen/bohemian.jpg': '06d3f44f879ddc6b8d343a529526ee59aecd04fe', 'kitchen/dubai-luxury.jpg': '8a22c31d1e49586a4591381743b667b30fb2450a',
+  'living-room/scandinavian.jpg': '43f87bef89d3d3753461ec9bb96a7d1f80c47b31', 'living-room/industrial.jpg': 'e5c1f33a30a47343a35d8a54f3c3be72c7423305', 'living-room/japandi.jpg': 'fe53ad794505d39f2e690fd668b41232ba4dc183',
+  'living-room/bohemian.jpg': '1b42ea9e93fe221caaa5505a120fd334e5fafcf8', 'living-room/dubai-luxury.jpg': '660087d66ac2b2470a584c5faf104e1cb129aec8',
+  'bedroom/scandinavian.jpg': '026f717836596331dc8665ea397f824eb8a28c63', 'bedroom/industrial.jpg': 'ca144b07e82f8351daeae9292c0dc7c0914fdc3f', 'bedroom/japandi.jpg': 'f80ab3a3a36de4c55d1eb59897985984277a90a1',
+  'bedroom/bohemian.jpg': '6084be1725694f9cf99113acbfa293492cb779ba', 'bedroom/dubai-luxury.jpg': 'cd2c995c73a50b9ac3c5b68a9d3bcbe12cb4dde1',
+  'kitchen/scandinavian.jpg': '68c5adfee234fa397b336f520a5cb1ffa6009898', 'kitchen/industrial.jpg': '7745942f44a8f1b5fe42f61b049b1c859b6417e3', 'kitchen/japandi.jpg': '650d78207ef2c6b73fec20766cac810372bdc456',
+  'kitchen/bohemian.jpg': '61e4acd25b6986bc463a1c24e2e0df29dc9b5796', 'kitchen/dubai-luxury.jpg': '91695d1a536de3804018a5a30959e1b2352861ec',
 }
 
 /* the server's action ids (the build's manifest) — a call made by hand */
@@ -285,7 +287,7 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       ok(!wrong.length, 'each a 900 × 603 JPEG, as the photo and the first five', wrong)
       console.log(`  · the 20 new looks × 3 rooms weigh ${(bytes / 1048576).toFixed(2)} MiB`)
       const changed = Object.entries(FIVE_SHA).filter(([f, h]) => sha1(fs.readFileSync(path.join(PUB, 'visualizer/samples', f))) !== h).map(([f]) => f)
-      ok(!changed.length, `the five made on 2026-10-15 are untouched (${changed.join(', ') || 'byte for byte'})`)
+      ok(!changed.length, `the five made on 2026-10-15 are as the pending calls build made them again at quality 80 (${changed.join(', ') || 'byte for byte'}) (the pending calls build 2026-11-03, a deliberate change)`)
       const served = await Promise.all(['living-room/coastal.jpg', 'bedroom/art-deco.jpg', 'kitchen/mid-century-modern.jpg'].map((f) => fetch(`${BASE}/visualizer/samples/${f}`).then((r) => r.ok && /image\/jpeg/.test(r.headers.get('content-type') ?? ''))))
       ok(served.every(Boolean), 'the server serves them')
     })

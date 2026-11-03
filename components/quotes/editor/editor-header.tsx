@@ -41,12 +41,14 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 
 export function EditorHeader({
   lead, quoteId, title, number, version, status, siblings, savedLabel, canSend, sendHint, statusSlot,
-  onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false,
+  onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null,
 }: {
   /** (the calm UI build, 4-10) the quote prints through a template of its own that still exists — the ⋮ offers Edit template */
   editTemplate?: boolean
   /** (pending modules S02) The kebab's *Share a view-only link* — offered on a quote (not a variation order); `block` greys it with the rule in the row. */
   viewLink?: { block: string | null } | null
+  /** (the pending calls build 2026-11-03, card c26) Download as PDF, Export and Print held until the quote is approved — the rows grey with these words */
+  downloadHold?: string | null
   /** (fix-C, C-13) Where the editor was opened from — a variation order's crumb names that tab of its project (Choices, Money). */
   from?: string
   /** (Projects round 5, F-06) A variation order: the crumb is its project's Money tab, the header says what it is, and the kebab keeps what a
@@ -191,9 +193,10 @@ export function EditorHeader({
             <DropdownItem onSelect={pick(() => onMenu('confirmLink'))}>Copy confirmation link</DropdownItem>   {/* (REG-587) */}
             {viewLink ? <DropdownItem disabled={!!viewLink.block} title={viewLink.block ?? undefined} onSelect={pick(() => onMenu('viewLink'))}>Share a view-only link</DropdownItem> : null}   {/* (pending modules S02 — 1.0's live preview link) */}
             <DropdownDivider />
-            <DropdownItem onSelect={pick(() => onMenu('pdf'))}>Download as PDF</DropdownItem>
-            <DropdownItem onSelect={pick(() => onMenu('export'))}>Export</DropdownItem>
-            <DropdownItem onSelect={pick(() => onMenu('print'))}>Print</DropdownItem>
+            {/* (the pending calls build 2026-11-03, card c26) held until the quote is approved: the rule in the row, as Share a view-only link's */}
+            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('pdf'))} testId="quote-menu-pdf">Download as PDF</DropdownItem>
+            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('export'))} testId="quote-menu-export">Export</DropdownItem>
+            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('print'))} testId="quote-menu-print">Print</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('history'))}>Version history</DropdownItem>
             <DropdownDivider />
             <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>

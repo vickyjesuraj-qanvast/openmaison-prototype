@@ -61,10 +61,28 @@ async function inflate(e: Entry): Promise<string> {
 const unescape = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
 const colIndex = (ref: string) => { let n = 0; for (const ch of ref.replace(/\d+$/, '')) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1 }
 
+/* (the pending calls build 2026-11-03 — card c27) A date cell is a number with a date's format: 2.0's own sheets write their dates so now, and every
+   spreadsheet app does. It reads back as the app's own date, d/m/yyyy — what the import's date reader takes (lib/leads/import-values.ts). */
+const BUILTIN_DATES = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57])
+const isDateCode = (code: string) => { const bare = code.replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\\./g, ''); return /[dmy]/i.test(bare) && !/[#0?]/.test(bare) }
+/** Which cell styles (`s`) carry a date format, from the workbook's style part. */
+function dateStyles(xml: string): Set<number> {
+  const custom = new Map<number, string>()
+  for (const f of xml.match(/<numFmt\b[^>]*>/g) ?? []) { const id = Number(f.match(/numFmtId="(\d+)"/)?.[1]); const code = unescape(f.match(/formatCode="([^"]*)"/)?.[1] ?? ''); if (Number.isFinite(id)) custom.set(id, code) }
+  const xfs = xml.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)?.[0] ?? ''
+  const out = new Set<number>()
+  ;(xfs.match(/<xf\b[^>]*>/g) ?? []).forEach((x, k) => { const id = Number(x.match(/numFmtId="(\d+)"/)?.[1] ?? 0); if (BUILTIN_DATES.has(id) || (custom.has(id) && isDateCode(custom.get(id)!))) out.add(k) })
+  return out
+}
+/** An Excel day number as the app writes a date (the 1900 system; a time of day is dropped). */
+const dateText = (serial: number) => { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86_400_000); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}` }
+
 /** The first worksheet as rows of text; empty when the file is not a spreadsheet. */
 export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
   const list = entries(buf)
   const byName = new Map(list.map((e) => [e.name, e]))
+  const stylesPart = byName.get('xl/styles.xml')
+  const dates = stylesPart ? dateStyles(await inflate(stylesPart)) : new Set<number>()   // (card c27)
   const sst = byName.get('xl/sharedStrings.xml')
   const strings: string[] = []
   if (sst) {
@@ -86,7 +104,8 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<string[][]> {
       if (type === 'inlineStr') value = unescape((c.match(/<t[^>]*>([\s\S]*?)<\/t>/g) ?? []).map((t) => t.replace(/<t[^>]*>|<\/t>/g, '')).join(''))
       else {
         const v = c.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? ''
-        value = type === 's' ? strings[Number(v)] ?? '' : unescape(v)
+        const style = Number(c.match(/\bs="(\d+)"/)?.[1] ?? -1)
+        value = type === 's' ? strings[Number(v)] ?? '' : !type && v && dates.has(style) && Number.isFinite(Number(v)) ? dateText(Number(v)) : unescape(v)   // (card c27) a date cell reads as a date
       }
       while (cells.length < idx) cells.push('')
       cells[idx] = value

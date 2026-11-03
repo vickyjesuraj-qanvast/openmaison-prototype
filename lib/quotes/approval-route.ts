@@ -21,7 +21,7 @@ import type { QuoteApprover } from '@/lib/settings/types'
  * (REG-624, parity Q-23).
  */
 
-export type RouteMember = { id: string; name: string; role: string; isActive?: boolean | null }
+export type RouteMember = { id: string; name: string; role: string; isActive?: boolean | null; /** (card c25) the Manager a Designer reports to (Company › Members) */ managerId?: string | null }
 export type RoutePerson = { id: string; name: string }
 export type ApprovalRoute =
   /** the studio's approvers — Owners, Admins, the backup approver */
@@ -32,11 +32,27 @@ export type ApprovalRoute =
   | { kind: 'pick'; members: RoutePerson[] }
   /** nobody else on the lead: approve it yourself, or send it to an Owner or Admin */
   | { kind: 'alone'; senderOnLead: boolean }
+  /** (the pending calls build 2026-11-03 — card c25, Dyel's 1.0 approver map) the Manager the sending Designer reports to */
+  | { kind: 'manager'; member: RoutePerson }
 
 /** Who may be named to approve: an active member who works leads, other than the sender. */
 const eligible = (m: RouteMember, senderId: string | null) => m.id !== senderId && m.isActive !== false && onLeads(m.role)
 
+/**
+ * (the pending calls build 2026-11-03 — card c25; 1.0's dyel/quote-approval-gate 5f1517cf9) 'manager': a Designer's quote waits for the Manager they
+ * report to on Company › Members (`members.manager_id`, REG-601) — an active Manager, never the sender; with no Manager set, or one who is inactive
+ * (or no longer a Manager), and for anyone but a Designer (a Manager's own quotes), it waits for the studio's approvers. Owners, Admins and the
+ * backup approvers still approve any quote (`mayApprove`), and may send it to an Owner or an Admin instead, as the other routes do.
+ */
+export function managerOf(senderId: string | null, members: RouteMember[]): RoutePerson | null {
+  const sender = senderId ? members.find((m) => m.id === senderId) : undefined
+  if (!sender || sender.role !== 'Designer' || !sender.managerId) return null
+  const m = members.find((x) => x.id === sender.managerId)
+  return m && m.id !== senderId && m.isActive !== false && m.role === 'Manager' ? { id: m.id, name: m.name } : null
+}
+
 export function approvalRoute(o: { mode: QuoteApprover; senderId: string | null; leadMemberIds: string[]; members: RouteMember[] }): ApprovalRoute {
+  if (o.mode === 'manager') { const m = managerOf(o.senderId, o.members); return m ? { kind: 'manager', member: m } : { kind: 'studio' } }   // (card c25)
   if (o.mode !== 'lead') return { kind: 'studio' }
   const onLead = new Set(o.leadMemberIds)
   const others = o.members.filter((m) => onLead.has(m.id) && eligible(m, o.senderId)).map((m) => ({ id: m.id, name: m.name }))
@@ -51,12 +67,14 @@ export type ApprovalChoice = { to: 'member'; memberId: string } | { to: 'studio'
 
 /** The route's own choice when the sender makes none (a status menu's "Waiting for approval", an older caller): the one other member, else
     the studio's approvers — never a pick made for them, never a self-approval (that needs the warning first). */
-export const defaultChoice = (r: ApprovalRoute): ApprovalChoice => (r.kind === 'one' ? { to: 'member', memberId: r.member.id } : { to: 'studio' })
+export const defaultChoice = (r: ApprovalRoute): ApprovalChoice => (r.kind === 'one' || r.kind === 'manager' ? { to: 'member', memberId: r.member.id } : { to: 'studio' })   // (card c25) a Designer's manager
 
 /** The rules a choice can break, in the rule's own words (invented copy). */
 export const PICK_RULE = 'Pick who approves it — one of the other members on the lead'
 export const SELF_RULE = 'Another member is on the lead — send it to them, or to an Owner or an Admin'
 export const NOT_ON_LEAD_RULE = 'That member isn’t on the lead any more — pick another'
+/** (card c25) the route names a Designer's manager: they approve it, or an Owner or an Admin — never another member, never the sender alone (invented copy) */
+export const MANAGER_RULE = 'Your manager approves it — send it to them, or to an Owner or an Admin'
 
 /**
  * Whether a choice holds for this route: the member it names is one the route offers, self only when alone. `null` = it holds; else the rule.
@@ -64,6 +82,7 @@ export const NOT_ON_LEAD_RULE = 'That member isn’t on the lead any more — pi
  */
 export function choiceBlock(r: ApprovalRoute, c: ApprovalChoice): string | null {
   if (c.to === 'studio') return null
+  if (r.kind === 'manager') return c.to === 'member' && c.memberId === r.member.id ? null : MANAGER_RULE   // (card c25)
   if (c.to === 'self') return r.kind === 'alone' ? null : SELF_RULE
   if (r.kind === 'one') return c.memberId === r.member.id ? null : NOT_ON_LEAD_RULE
   if (r.kind === 'pick') return r.members.some((m) => m.id === c.memberId) ? null : NOT_ON_LEAD_RULE
@@ -89,11 +108,13 @@ export const waitsOn = (v: ApprovalViewer, q: RoutedQuote) => q.status === 'Sent
 /** Approved by its sender, alone on the lead (the self-approval the warning asks about): named to themselves, and approved by them. */
 export const approvedAlone = (q: RoutedQuote) => !!q.approverId && q.approverId === q.submittedBy && q.approvedBy === q.approverId
 
-/** "Dane or Hui Min" — the studio's approvers by name, as the dialog and the bar say them (the backup approver last). */
-export function studioApproverNames(members: RouteMember[], backupApproverId: string | null): string {
+/** "Dane or Hui Min" — the studio's approvers by name, as the dialog and the bar say them (the backup approvers last, in the order picked —
+    card p1-c2: one or more; one id as older callers pass it). */
+export function studioApproverNames(members: RouteMember[], backup: readonly string[] | string | null): string {
   const names = members.filter((m) => m.isActive !== false && (m.role === 'Owner' || m.role === 'Admin')).map((m) => m.name)
-  const backup = backupApproverId ? members.find((m) => m.id === backupApproverId && m.isActive !== false)?.name : null
-  const all = [...names, ...(backup && !names.includes(backup) ? [backup] : [])]
+  const ids = backup === null ? [] : typeof backup === 'string' ? [backup] : backup
+  const backups = ids.map((id) => members.find((m) => m.id === id && m.isActive !== false)?.name).filter((n): n is string => !!n && !names.includes(n))
+  const all = [...names, ...backups]
   if (!all.length) return 'an Owner or an Admin'
   return all.length === 1 ? all[0]! : `${all.slice(0, -1).join(', ')} or ${all[all.length - 1]}`
 }
@@ -107,7 +128,7 @@ export const memberOnWords = (senderOnLead: boolean, where: string) => `${sender
 /** (item 7) What a page's Send for approval needs beside the quote's own lines: the studio's rule, the lead's members, the margin floor and who is
     asking — the Preview builds the same route and checks the editor does (lib/quotes/approval-route-server.ts `fetchApprovalAskInput`). */
 export type ApprovalAskInput = {
-  mode: QuoteApprover; floorPct: number; backupApproverId: string | null; meId: string | null
+  mode: QuoteApprover; floorPct: number; /** (card p1-c2) every backup approver */ backupApproverIds: string[]; meId: string | null
   members: RouteMember[]
   leadMemberIds: string[]
   /** (item 6b, the wave's landing) the studio's default markup per trade and its trades — "markups changed from the trade's default"; the page
@@ -120,4 +141,33 @@ export type ApprovalAskInput = {
 export function approvalWords(q: RoutedQuote & { approvedAt?: unknown }, who: (id: string) => string, place: 'lead' | 'project' = 'lead'): string | null {
   if (!q.approvedBy || !q.approvedAt) return null
   return approvedAlone(q) ? `Approved by ${who(q.approvedBy)}, alone on the ${place}` : `Approved by ${who(q.approvedBy)}`
+}
+
+/** (card c25) The words under a manager's name in Send for approval (invented copy, the card's): "Your manager — you report to James on Company › Members". */
+export const managerWords = (name: string) => `Your manager — you report to ${firstOf(name)} on Company › Members`
+
+/* ── (the pending calls build 2026-11-03 — card c26; 1.0's dyel/quote-approval-gate 5f1517cf9, "Needs approval from J… before it can be downloaded
+   or printed") Download PDF, Export and Print held until a quote is approved — Settings › Quotes & pricing › Quote approval › Downloads, off by
+   default. Pure: the editor's ⋮, the Preview's bar, the lists' downloads, the phone's and the server (lib/quotes/approval-route-server.ts
+   `downloadHoldOf`) read the one rule. ── */
+
+/** What the hold reads of a quote. */
+export type HeldQuote = { kind: string; status: string; approverId?: string | null }
+/**
+ * Whether this viewer is held from downloading, exporting and printing this quote: the studio's switch is on, approval is required, the quote (never a
+ * variation order — 1.0 left them out) is a Draft or Waiting for approval, and the viewer can't approve it. Whoever can is never held: an Owner, an
+ * Admin, a backup approver, and the member a waiting quote was sent to. Approval releases it; Revise (back to a Draft) holds it again.
+ */
+export function heldFromDownloads(o: { on: boolean; approval: string }, q: HeldQuote, v: ApprovalViewer): boolean {
+  if (!o.on || o.approval !== 'required' || q.kind === 'variation') return false
+  if (q.status !== 'Draft' && q.status !== 'Sent for Approval') return false
+  return !mayApprove(v, q)
+}
+/** The hold's words (invented copy, the card's): "Waits for James’s approval — it opens once it’s approved"; with nobody named yet, the approval alone. */
+export const holdWords = (who: string | null) => (who ? `Waits for ${firstOf(who)}’s approval — it opens once it’s approved` : 'Waits for approval — it opens once it’s approved')
+/** Who a held quote waits for, by name: the member a waiting quote was sent to, else (a Draft) the one member its route would name — a Designer's
+    manager, the one other member on the lead — else nobody by name (the studio's approvers, or a pick still to make). */
+export function holdWho(q: HeldQuote, route: ApprovalRoute | null, members: { id: string; name: string }[]): string | null {
+  if (q.status === 'Sent for Approval') return q.approverId ? members.find((m) => m.id === q.approverId)?.name ?? null : null
+  return route && (route.kind === 'one' || route.kind === 'manager') ? route.member.name : null
 }

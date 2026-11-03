@@ -200,8 +200,8 @@ export type CostViewer = {
       they may approve is in the flags above, never in this one */ runs: boolean
 }
 const viewerFlags = (v: Viewer, name: string): CostViewer => ({
-  id: v.id, role: v.role, name, seesFigures: seesCostFigures(v), costs: seesCost(v), margins: seesPoMargin(v), approvesPo: approvesPo(v.role), pays: paysOut(v.role), approvesExpense: approvesExpense(v.role),
-  changesVendor: changesVendor(v.role), seesBank: seesBank(v.role), runs: seesBooks(v.role),
+  id: v.id, role: v.role, name, seesFigures: seesCostFigures(v), costs: seesCost(v), margins: seesPoMargin(v), approvesPo: approvesPo(v), pays: paysOut(v), approvesExpense: approvesExpense(v),
+  changesVendor: changesVendor(v), seesBank: seesBank(v.role), runs: seesBooks(v.role),
   approvesInvoices: approvesInvoices(v.role), answersAsks: runsStudio(v.role),
 })
 /** (F1-Q2, Q-20) Figures handed to a viewer who may not see them: none — the records stay (they work on them), the totals don't. */
@@ -238,7 +238,7 @@ async function projectFacts(rows: { p: typeof projects.$inferSelect; l: typeof l
 /** Every member as money out names them. `viewer` decides whose PayNow comes along: everyone's for whoever pays (a claim's Pay back, Pay {member}),
     only their own for anyone else — never a colleague's number (simplify round 2). */
 export async function fetchPeople(viewer: { id: string; role: string } | null = null): Promise<CostPerson[]> {
-  const all = viewer !== null && paysOut(viewer.role)
+  const all = viewer !== null && paysOut(viewer)
   return (await db.select({ id: members.id, name: members.name, role: members.role, active: members.isActive, paynow: members.paynow }).from(members))
     .map((m) => ({ id: m.id, name: m.name, role: m.role, active: m.active !== false, paynow: all || m.id === viewer?.id ? m.paynow || null : null }))
 }

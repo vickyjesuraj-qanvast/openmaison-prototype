@@ -1,0 +1,34 @@
+{
+  "id": "v1-contractor-per-category",
+  "call": "",
+  "group": "Quotes",
+  "title": "One contractor for a whole trade on the quote",
+  "source": "1.0 f32987f83 (quote-sections.ts, migration 502) · Urban Home row 501 · REG-3873",
+  "v1": "In the quote's internal workspace each category (trade) can name the contractor doing its work and set the GST on its cost (Default · GST · No GST). Its lines take that GST on their cost unless a line sets its own. None of it prints.",
+  "today": "2.0 already does the cost side per line. A line's Vendor, picked from Finance › Vendors, sets its GST on cost: \"9% · vendor\" when the vendor charges GST, \"None\" when not, and a line's own choice wins (REG-3873). Several lines can take one vendor at once: tick them and use Set value › Vendor/Sub, or drag-fill. What's missing is naming it once for the trade. In View by: Trade, the Carpentry row has no Vendor of its own.",
+  "proposal": "In View by: Trade, the trade's row gets a Vendor cell like a line's (\"Add vendor ▾\", with that trade's contractors first). Picking Woodcraft Carpentry Pte Ltd fills Vendor on every Carpentry line that has none, as one step with Undo. Their GST on cost then reads \"9% · vendor\", and the trade's row shows it too. A Carpentry line added later on this quote takes it. A line with its own vendor or GST choice keeps it. It's internal: never printed, never on a client page, hidden from a member who doesn't see costs.",
+  "recommendation": "Build",
+  "why": "Urban Home quotes trade by trade from a sheet that names a contractor for each. One pick replaces ticking lines. It reuses the Vendor cell and the vendor's own GST, so no new figure or setting is added.",
+  "alternatives": [
+    "Keep as is: tick the trade's lines and use Set value › Vendor/Sub (works today, but later lines don't follow).",
+    "Per section, as 1.0 does (1.0's sections are trades; a 2.0 section can mix trades, so the trade is the right home)."
+  ],
+  "keeps": "A line's own Vendor and GST choice; Set value and drag-fill; the print and every client page unchanged.",
+  "size": "S",
+  "schema": "quotes.trade_vendors_json (additive), so a line added later follows its trade",
+  "reverses": "none",
+  "copy": "none (the line's own \"Add vendor\" and \"9% · vendor\")",
+  "changed": "Row 501 was marked \"ask the studio\". Under the new instruction it's a Build in 2.0's form: the GST-on-cost half already exists per line through the vendor (REG-3873), and only the once-per-trade pick is new.",
+  "images": [
+    {
+      "src": "img/v1-contractor-per-category-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001 in View by: Trade with GST on cost and Vendor shown: the Carpentry row has no Vendor, the line reads None (1440)"
+    },
+    {
+      "src": "img/v1-contractor-per-category-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the trade's row takes Woodcraft Carpentry; its lines follow, \"9% · vendor\" (drawn on today's grid, 1440)"
+    }
+  ]
+}

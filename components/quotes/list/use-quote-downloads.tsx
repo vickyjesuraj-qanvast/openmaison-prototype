@@ -5,8 +5,8 @@ import { ExportDialog } from '@/components/leads/export-dialog'
 import { useSnackbar } from '@/components/om/snackbar'
 import { usePaperDownload } from '@/components/om/use-paper-download'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
-import { quoteItemsSheet } from '@/app/quotes/export-actions'
-import { downloadQuoteItems, itemsCount } from '@/lib/quotes/items-export'
+import { quoteDownloadHold, quoteItemsSheet } from '@/app/quotes/export-actions'
+import { downloadQuoteItems, itemsCount, type SheetTotalsOf } from '@/lib/quotes/items-export'
 import type { QuoteItem } from '@/lib/db/schema'
 
 /**
@@ -22,18 +22,25 @@ export type QuoteForDownload = { id: string; number: string; title: string }
 export function useQuoteDownloads(here: string): { pdf: (q: QuoteForDownload) => void; excel: (q: QuoteForDownload) => void; dialog: ReactNode } {
   const snackbar = useSnackbar()
   const paper = usePaperDownload(here)
-  const [sheet, setSheet] = useState<{ number: string; items: QuoteItem[]; costs: boolean } | null>(null)
-  const pdf = (q: QuoteForDownload) => paper({ path: `/quotes/${q.id}/preview`, id: q.id, name: q.number })
+  const [sheet, setSheet] = useState<{ number: string; items: QuoteItem[]; costs: boolean; totals: SheetTotalsOf } | null>(null)
+  /* (the pending calls build 2026-11-03, card c26) a quote held until it is approved says why, and nothing prints */
+  const pdf = (q: QuoteForDownload) => {
+    void quoteDownloadHold(q.id).then((r) => {
+      if ('error' in r) { snackbar({ message: couldnt(`download ${q.number}`, r.error) }); return }
+      if (r.held) { snackbar({ message: r.held }); return }
+      paper({ path: `/quotes/${q.id}/preview`, id: q.id, name: q.number })
+    }, (e: unknown) => snackbar({ message: couldnt(`download ${q.number}`, refusalOf(e)) }))
+  }
   const excel = (q: QuoteForDownload) => {
     void quoteItemsSheet(q.id).then((r) => {
-      if ('error' in r) { snackbar({ message: couldnt(`export ${q.number}`, r.error) }); return }
-      setSheet({ number: r.number, items: r.items, costs: r.costs })
+      if ('error' in r) { snackbar({ message: 'held' in r ? r.error : couldnt(`export ${q.number}`, r.error) }); return }   // (card c26) the hold's own words
+      setSheet({ number: r.number, items: r.items, costs: r.costs, totals: { pricing: r.pricing, grades: r.grades, pick: r.pick } })   // (card c27) the quote's own totals close the sheet
     }, (e: unknown) => snackbar({ message: couldnt(`export ${q.number}`, refusalOf(e)) }))
   }
   const n = sheet ? itemsCount(sheet.items) : 0
   const dialog = (
     <ExportDialog open={!!sheet} title="Export Items" initialFormat="XLSX" onClose={() => setSheet(null)}
-                  download={(format) => (sheet ? downloadQuoteItems(sheet.items, { costs: sheet.costs, number: sheet.number, format }) : '')}
+                  download={(format) => (sheet ? downloadQuoteItems(sheet.items, { costs: sheet.costs, number: sheet.number, format, ...sheet.totals }) : '')}
                   onDone={(name, format) => snackbar({ message: `Exported ${n} ${n === 1 ? 'item' : 'items'} as ${format} · ${name}` })} />
   )
   return { pdf, excel, dialog }

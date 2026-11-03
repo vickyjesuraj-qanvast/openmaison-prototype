@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { Bone } from '@/components/shell/skeleton'
-import { GhostChips, GhostField, GhostHead2, GhostTextButton, Line, Slot, Words } from '@/components/shell/ghost-kit'
+import { GhostChip, GhostChips, GhostField, GhostHead2, GhostTextButton, Line, Slot, Words } from '@/components/shell/ghost-kit'
 import card from '@/components/leads/detail/card.module.css'
 import overview from '@/components/projects/project-overview.module.css'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
@@ -152,7 +152,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
               <Words as="p" className={styles.disclosure}>{`“${DISCLOSURE}”`}</Words>
               {first ? <GCheck label={consentLabel(first)} /> : <span className={styles.ghostCheck}><Bone w={20} h={20} r={4} /><Line w={240} lh={24} /></span>}
               <p className={styles.price}><Bone w={16} h={16} r={4} /><Words>{price}</Words></p>
-              <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words>{LISTENING_STAND_IN}</Words></p>
+              <p className={`${styles.standIn} ${styles.standInDemo}`}><Bone w={16} h={16} r={4} /><Words className={styles.standInText}>{LISTENING_STAND_IN}</Words><GhostChip label="Demo" icon /></p>
             </div>
           </GCard>
         )}
@@ -171,7 +171,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
       <div className={`${styles.column} ${styles.act}`}>
         <GCard title="What’s being said">
           <div className={styles.cardBody}>
-            <p className={styles.standIn}><Bone w={16} h={16} r={4} /><Words>{LISTENING_STAND_IN}</Words></p>
+            <p className={`${styles.standIn} ${styles.standInDemo}`}><Bone w={16} h={16} r={4} /><Words className={styles.standInText}>{LISTENING_STAND_IN}</Words><GhostChip label="Demo" icon /></p>
             <div className={styles.notesBar}><GhostTextButton label="Client:" /><GhostTextButton label="Me:" /></div>
             <span className={`${styles.notes} ${styles.ghostNotes}`} />
             <div className={styles.tools}>{[148, 164, 148, 132, 212].map((w, i) => <Slot key={i} kind="btn" w={w} />)}</div>

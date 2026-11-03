@@ -1,4 +1,5 @@
 import type { FolderNode } from '@/lib/folders'
+import { blocks } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /*
  * (REG-664) The libraries that keep folders — each its own set (the owner's pick, 2026-09-25): the five template tabs and the Price
@@ -26,7 +27,7 @@ export type Folder = FolderNode & { library: FolderLibrary; createdAt: number; u
     whoever may rename it may file it (`mayChange` on each gallery). */
 export const FOLDER_RULE = 'Only an Owner or an Admin makes, renames and deletes folders'
 type Viewer = { id?: string | null; role: string | null | undefined }
-export const folderBlock = (v: Viewer): string | null => (v.role === 'Owner' || v.role === 'Admin' ? null : FOLDER_RULE)
+export const folderBlock = (v: Viewer): string | null => blocks(v, 'folders', v.role === 'Owner' || v.role === 'Admin' ? null : FOLDER_RULE, FOLDER_RULE)   // (p1-b1) through the resolver
 /** (REG-673) A library's own folder rule: the AI Visualizer's folders hold personal designs, and anyone files their own (1.0 A B-10). */
 export const folderBlockFor = (library: FolderLibrary, v: Viewer): string | null => (library === 'visualizer' ? null : folderBlock(v))
 /** (audit 2026-09-26, F124) An AI Visualizer folder, once made, is its maker's — as a design is: they, an Owner or an Admin rename, move or
@@ -36,7 +37,7 @@ export const OWN_FOLDER_RULE = 'Only whoever made the folder, an Owner or an Adm
     delete this folder", as a design's and a material's rules do. */
 export const ownFolderRule = (maker?: string | null) => (maker?.trim() ? `Only ${maker.trim()}, an Owner or an Admin can rename, move or delete this folder` : OWN_FOLDER_RULE)
 export const folderChangeBlockFor = (library: FolderLibrary, v: Viewer, createdBy: string | null | undefined, maker?: string | null): string | null =>
-  library === 'visualizer' ? (v.role === 'Owner' || v.role === 'Admin' || (!!v.id && v.id === createdBy) ? null : ownFolderRule(maker)) : folderBlock(v)
+  library === 'visualizer' ? blocks(v, 'viz-folder', v.role === 'Owner' || v.role === 'Admin' || (!!v.id && v.id === createdBy) ? null : ownFolderRule(maker), ownFolderRule(maker)) : folderBlock(v)   // (p1-b1) through the resolver
 
 /** What a folder's delete moved up a level — handed back to Undo, which puts it all where it was. */
 export type FolderUndo = { id: string; library: FolderLibrary; parentId: string | null; folders: string[]; entries: string[] }

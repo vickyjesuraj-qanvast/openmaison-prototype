@@ -1,0 +1,39 @@
+{
+  "id": "c35",
+  "call": "35",
+  "group": "Website",
+  "title": "Sign-up asks \"send me news\", unticked",
+  "source": "1.0 f866ac2de (6 Oct, deployment/plg) · migration 453 · reader B G2 (33-v1-sweep)",
+  "v1": "1.0's sign-up has two checkboxes above Start: the Terms & Privacy agreement and \"Send me important updates and offers on WhatsApp and email.\" Both have been ticked by default since 6 Oct, on the owner's word. The code notes that a pre-ticked box isn't valid consent under GDPR and that PDPA wants clear consent. The date is stored only when the box is ticked.",
+  "today": "2.0's /sign-up has three steps: how you work, the studio's details, then the code with \"Keep me signed in for 30 days\". It never asks about news or offers, so OpenMaison has no record of consent to market to a new studio.",
+  "proposal": "On the code step, under \"Keep me signed in for 30 days\", the house checkbox, unticked: \"Send me OpenMaison’s news and offers on WhatsApp and email\". If it's ticked when the studio starts, the owner's consent and its date are stored with the new studio. Nothing is stored if it's left unticked. The terms line stays as it is.",
+  "recommendation": "Build",
+  "why": "It brings 1.0's new line to 2.0, but unticked: a box the person ticks is consent; a pre-ticked one isn't, under PDPA and GDPR, as 1.0's own code says. The date makes the consent provable.",
+  "alternatives": [
+    "Put it on the details step under Work email (optional).",
+    "Ticked by default as 1.0 does (not recommended: consent assumed)."
+  ],
+  "keeps": "Every sign-up step, Keep me signed in, the terms line.",
+  "size": "S",
+  "schema": "members.marketing_opt_in + marketing_opt_in_at on the new studio's owner (additive)",
+  "reverses": "none",
+  "copy": "invented copy (from 1.0's): \"Send me OpenMaison’s news and offers on WhatsApp and email\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c35-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · /sign-up › Enter your code: Keep me signed in, no news opt-in (1440, signed out)"
+    },
+    {
+      "src": "img/c35-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the house checkbox, unticked, under Keep me signed in (drawn on today's screen, 1440)"
+    },
+    {
+      "src": "img/c35-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same on a phone (390)"
+    }
+  ]
+}

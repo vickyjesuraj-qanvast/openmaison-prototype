@@ -9,6 +9,7 @@ import { FootStart } from '@/components/om/dialog'
 import type { Member } from '@/lib/db/schema'
 import { DuePresetChips } from './due-presets'
 import styles from './quick-add.module.css'
+import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 
 /** The pill's words for the new task's members: "Dane", "Dane +1", or "Assign" while nobody is on it. */
 export function whoWords(members: Member[]): string {
@@ -72,8 +73,9 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   }, [focusKey, sheet])
   const open = active || title.trim() !== '' || due !== null
   const submit = () => {
-    const t = title.trim()
-    if (!t) return
+    /* (the pending calls build 2026-11-03 — card v1-blank-task, REG-4894) an explicit Add — the sheet's Add, the row's Enter or Add — with nothing typed
+       adds 1.0's "Follow up", the word the empty field shows; letting the row go (Esc, a tap away, the sheet's ✕) still adds nothing */
+    const t = taskTitleOf(title)
     onSubmit(t, due)
     setTitle(''); setDue(null)
     if (sheet) { setSheetOpen(false); setActive(false); return }   // the sheet's Add saves and closes; the snackbar says it was added
@@ -87,8 +89,8 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
     <div className={styles.line}>
       <Icon name="add" size={24} className={styles.lead} />
       <input ref={field} className={styles.input} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={onKeyDown} autoFocus={sheet}
-             placeholder="Add a task…" aria-label="New task" enterKeyHint="done" autoComplete="off" data-testid="task-quick-input" />
-      {!sheet && title.trim() ? <Button className={styles.add} onPress={submit} data-testid="task-quick-save">Add</Button> : null}
+             placeholder={sheet || open ? BLANK_TASK_TITLE : 'Add a task…'} aria-label="New task" enterKeyHint="done" autoComplete="off" data-testid="task-quick-input" />
+      {!sheet && open ? <Button className={styles.add} onPress={submit} data-testid="task-quick-save">Add</Button> : null}
     </div>
   )
   const dues = <DuePresetChips value={due} onChange={(d) => { setDue(d); if (!sheet) field.current?.focus() }} now={now} scroll testId="task-quick-due" />
@@ -112,7 +114,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
       <Sheet open={sheetOpen} onClose={letGo} title="New task" bodyClassName={styles.sheetBody}
              footer={<>
                <FootStart><span className={styles.sheetPicks}>{who}{lead}</span></FootStart>
-               <Button onPress={submit} isDisabled={!title.trim()} data-testid="task-quick-save">Add</Button>
+               <Button onPress={submit} data-testid="task-quick-save">Add</Button>
              </>}>
         <div className={styles.sheetForm} data-task-sheet="">{line}<div className={styles.opts} data-testid="task-quick-opts">{dues}</div></div>
       </Sheet>

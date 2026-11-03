@@ -77,7 +77,7 @@ export type AssignInput = { projectId: string; vendorId: string; trade: string; 
 export async function assignContractor(i: AssignInput): Promise<{ id: string; eventId: string; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!seesContractors(viewer.role)) return { error: ROLE_RULE }
+  if (!seesContractors(viewer)) return { error: ROLE_RULE }
   const g = await forProject(i.projectId, viewer); if ('error' in g) return g
   const [v] = await db.select().from(vendors).where(eq(vendors.id, i.vendorId)).limit(1)
   if (!v || v.mergedInto) return { error: 'This contractor is not in Finance › Vendors any more' }
@@ -117,7 +117,7 @@ export type CrewPatch = { status?: CrewStatus; milestoneId?: string | null; star
 export async function updateCrew(id: string, patch: CrewPatch): Promise<{ ok: true; eventId: string | null; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!seesContractors(viewer.role)) return { error: ROLE_RULE }
+  if (!seesContractors(viewer)) return { error: ROLE_RULE }
   const g = await forRow(id, viewer); if ('error' in g) return g
   if (g.row.removedAt) return { error: GONE }
   const { p, row } = g
@@ -171,8 +171,8 @@ export async function updateCrew(id: string, patch: CrewPatch): Promise<{ ok: tr
 export async function setCrewChecked(id: string, checked: boolean): Promise<{ ok: true; eventId: string; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!seesContractors(viewer.role)) return { error: ROLE_RULE }
-  if (!checksCrew(viewer.role)) return { error: CHECK_RULE }
+  if (!seesContractors(viewer)) return { error: ROLE_RULE }
+  if (!checksCrew(viewer)) return { error: CHECK_RULE }
   const g = await forRow(id, viewer); if ('error' in g) return g
   if (g.row.removedAt) return { error: GONE }
   const name = shortVendor(g.vendorName)
@@ -187,7 +187,7 @@ export async function setCrewChecked(id: string, checked: boolean): Promise<{ ok
 export async function removeCrew(id: string): Promise<{ ok: true; eventId: string; sentence: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!seesContractors(viewer.role)) return { error: ROLE_RULE }
+  if (!seesContractors(viewer)) return { error: ROLE_RULE }
   const g = await forRow(id, viewer); if ('error' in g) return g
   if (g.row.removedAt) return { error: GONE }
   const m = await milestoneOf(g.p.id, g.row.milestoneId)
@@ -202,12 +202,12 @@ export async function removeCrew(id: string): Promise<{ ok: true; eventId: strin
 export async function undoCrew(eventId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!seesContractors(viewer.role)) return { error: ROLE_RULE }
+  if (!seesContractors(viewer)) return { error: ROLE_RULE }
   const [e] = await db.select().from(leadEvents).where(eq(leadEvents.id, eventId)).limit(1)
   if (!e || !e.kind.startsWith('project_contractor_')) return { error: 'This can’t be undone any more' }
   const d = (e.detail ?? {}) as { id?: string; before?: Record<string, string | number | null> }
   if (!d.id) return { error: 'This can’t be undone any more' }
-  if ((e.kind === 'project_contractor_checked' || e.kind === 'project_contractor_unchecked') && !checksCrew(viewer.role)) return { error: CHECK_RULE }
+  if ((e.kind === 'project_contractor_checked' || e.kind === 'project_contractor_unchecked') && !checksCrew(viewer)) return { error: CHECK_RULE }
   const g = await forRow(d.id, viewer); if ('error' in g) return g
   const b = d.before ?? {}
   const asDay = (x: unknown) => (typeof x === 'number' ? dateOfDay(x) : null)

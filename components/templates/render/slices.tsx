@@ -1,8 +1,8 @@
 'use client'
 
-import { cloneElement, createContext, useContext, type CSSProperties, type ReactNode } from 'react'
+import { cloneElement, createContext, Fragment, useContext, type CSSProperties, type ReactNode } from 'react'
 import { AFTER_TITLE, BANK_ROW_LABEL, CONTINUED_WORD, detailsLook, headingStyleOf, mm, PACKAGE_LABEL, SUB_OPTIONAL, PHOTO_MM, resolveColor, rowLinesOf, subtotalStyleOf, type BrandKit, type ItemsSpaceKey, type BankBlock, type DetailsBlock, type ItemsBlock, type ItemsColumn, type ItemsColumnKey, type PaymentsBlock, type SignatureBlock, type SummaryBlock, type TextSourceBlock, type TitleBlock, type TotalBand, type TotalsBlock, type TemplateDesign, BANK_ROWS, defaultGapMm, PAID_LABEL } from '@/lib/templates/model'
-import { fieldValues, resolveFields, resolveFieldsOnly, variationTotalsLabel } from '@/lib/templates/fields'
+import { docDate, fieldValues, resolveFields, resolveFieldsOnly, variationTotalsLabel } from '@/lib/templates/fields'
 import type { ClientView } from '@/lib/templates/client-view'
 import { docEntity, docInGrade, docOffersTwo, docTotals, docTotalsOf, fixedWord, type DocItem, type DocTotals } from '@/lib/templates/data'
 import { chosenWords, gradeLabel, gradeName, type GradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
@@ -10,9 +10,9 @@ import { gradedRowIds, GRADE_SPLIT } from '@/lib/templates/grades-print'
 import { lineTotalMinor, printsWord, unitPriceMinor } from '@/lib/quotes/math'
 import { sections, showsRemoved, type Line, type Section } from '@/lib/templates/item-sections'   // (S44F — NB-03)
 import { revName, specLine, usesRNames, versionInk, versionTitle } from '@/lib/quotes/diff'   // (S44F — NB-01) · (UAT round 2026-11-01, wave A — item 5)
-import { changeMarkOf, DEFAULT_BRAND, mergeBrand, removedInkOf, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
-import { displayDate, displayDateFull, displayDateFullWeekday } from '@/lib/format'
+import { changeMarkOf, DEFAULT_BRAND, mergeBrand, removedInkOf, wordsCarryPct, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
 import { kitHtml } from '@/lib/templates/kit-html'   // (S44T — call C2's print side)
+import { specRuns } from '@/lib/templates/spec-words'   // (pending calls 2026-11-03 — card c32)
 import { sanitizeContractHtml } from '@/lib/contracts/sanitize'
 import { clientQtyWords, HIGHLIGHT_KIND, htmlToPlain, isHighlight, isPackageLine, printAsWord } from '@/lib/quotes/items-model'
 import { KvTable, SignatureColumns, type RenderCtx } from './canvas'
@@ -173,7 +173,7 @@ function readingMark(l: Line, view: ClientView, rv: RevisionLook, version: numbe
 /** (item 5) The key's revisions as the cards' "What changed" lists them — the same ones the print's key does. */
 function readingRevisions(data: RenderCtx['data'], view: ClientView, rv: RevisionLook, dateFormat: TemplateDesign['page']['dateFormat']): ReadingRevision[] {
   const list = (view.changesSince === 'all' ? data.revisions ?? [] : (data.revisions ?? []).filter((r) => r.version === data.quote.version)).filter((r) => r.version <= data.quote.version)
-  const day = (at: number) => { const d = new Date(at); return dateFormat === 'weekday' ? displayDateFullWeekday(d) : dateFormat === 'long' ? displayDateFull(d) : displayDate(d) }
+  const day = (at: number) => docDate(new Date(at), dateFormat)   // (pending calls 2026-11-03, v1x-date-zero) the page's one date rule
   return list.map((r) => ({ name: revName(r.version, rv.r), day: day(r.at), note: r.note }))
 }
 
@@ -184,7 +184,7 @@ function readingSchedule(design: TemplateDesign, data: RenderCtx['data'], view: 
   if (!p || !view.paymentSchedule || data.quote.kind === 'variation' || !pays.length) return null
   const shares = (p.pctAt ?? 'inline') !== 'none'
   const two = docOffersTwo(data) && pays.some((x) => typeof x.amount2Minor === 'number')   // (wave C — item 1) each stage per grade
-  const rows = pays.map((x, i) => ({ mark: payMark(p, i), label: x.description || x.name, share: shares ? (x.fixed ? fixedWord(x) : `${x.pct}%`) : null, amountMinor: p.showAmounts ? x.amountMinor : null, due: p.showDue && x.due ? x.due : null, ...(two ? { amount2Minor: p.showAmounts ? x.amount2Minor ?? x.amountMinor : null } : {}) }))
+  const rows = pays.map((x, i) => ({ mark: payMark(p, i), label: x.description || x.name, share: shares ? (x.fixed ? fixedWord(x) : p.pctAt === 'auto' && wordsCarryPct(x.description || x.name, x.pct) ? null : `${x.pct}%`) : null, /* (v1x-pay-mark) the words say it */ amountMinor: p.showAmounts ? x.amountMinor : null, due: p.showDue && x.due ? x.due : null, ...(two ? { amount2Minor: p.showAmounts ? x.amount2Minor ?? x.amountMinor : null } : {}) }))
   const total = p.showTotal && (shares || p.showAmounts) ? { share: shares ? `${pays.reduce((s, x) => s + (x.fixed ? 0 : x.pct), 0)}%` : null, amountMinor: p.showAmounts ? pays.reduce((s, x) => s + x.amountMinor, 0) : null, ...(two ? { amount2Minor: p.showAmounts ? pays.reduce((s, x) => s + (x.amount2Minor ?? x.amountMinor), 0) : null } : {}) } : null
   return { title: p.title ? resolveFields(p.title, fieldValues(data, docTotals(data), undefined, design.page.dateFormat)) : '', rows, total }
 }
@@ -219,7 +219,7 @@ function revisionKey(b: ItemsBlock, data: RenderCtx['data'], view: ClientView, b
   if (rv.look !== 'numbers' || !view.changes || data.quote.version < 2 || !data.revisions?.length) return null
   const list = (view.changesSince === 'all' ? data.revisions : data.revisions.filter((r) => r.version === data.quote.version)).filter((r) => r.version <= data.quote.version)
   if (!list.length) return null
-  const day = (at: number) => { const d = new Date(at); return dateFormat === 'weekday' ? displayDateFullWeekday(d) : dateFormat === 'long' ? displayDateFull(d) : displayDate(d) }
+  const day = (at: number) => docDate(new Date(at), dateFormat)   // (pending calls 2026-11-03, v1x-date-zero) the page's one date rule
   const box: CSSProperties = { ...textCss({ role: 'table' }, brand), borderColor: resolveColor('light', brand) }
   return (
     <div className={styles.revKey} data-rev-key style={box}>
@@ -290,6 +290,9 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   }
   /* (REG-555) The word a line prints in place of its amount, bold like the zero-amount word; "On behalf" keeps its amount and adds the note. */
   const wordCell = (l: Line) => <span className={styles.amt}><span /><span className={styles.foc}>{printAsWord(l)}</span></span>
+  /* (pending calls 2026-11-03 — card c32, his "As recommended") "Bold the spec words in descriptions": a plain description line's sizes, paint
+     brands, aircon models and "Up to S$X psf" allowances print bold (1.0's rule, lib/templates/spec-words.ts); a formatted one prints as set */
+  const specNode = (d: string): ReactNode => (b.boldSpecs ? specRuns(d).map((r, i) => (r.bold ? <b key={i} data-spec>{r.text}</b> : <Fragment key={i}>{r.text}</Fragment>)) : d)
   const cellAt = (c: PrintCol, content: ReactNode, extra?: CSSProperties, colSpan?: number) => (
     <td key={ck(c)} colSpan={colSpan} style={{ textAlign: c.align, color: c.color ? resolveColor(c.color, brand) : undefined, ...extra }}>{content}</td>
   )
@@ -478,6 +481,10 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
       return a !== b && a ? a : null
     }
     const amount = (minor: number, zeroText: boolean) => (word ? wordCell(l) : l.printAs === 'behalf' ? <>{money(minor, l.noPrice, zeroText)}<div style={{ ...textCss(b.descriptionStyle, brand, 'small'), textAlign: 'right' }}>on behalf</div></> : money(minor, l.noPrice, zeroText))
+    /* (pending calls 2026-11-03 — card c34, his "As recommended") A S$0 line's Unit price follows "A line that costs nothing prints" as its amount
+       does: Nothing leaves it blank; FOC or Inclusive leave it blank too, the word printed once in the amount column (as a Print as word does,
+       REG-555); "0.00" prints 0.00. Only the print — the editor's grid keeps its figures. */
+    const unitCell = (minor: number) => (minor === 0 && !l.noPrice && b.zeroAmount !== '0.00' ? null : amount(minor, false))
     const tds = cols.map((c) => {
       /* (UAT row 521, wave A) a package's scope row leaves its values blank; its total row says what it totals, then the values, the amount boxed */
       if (pkg === 'scope' && c.key !== 'no' && c.key !== 'item' && c.key !== 'photo') return cell(c, null, st)
@@ -492,10 +499,10 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
           <div className={styles.item} data-photo={inlinePhoto && l.thumb ? '' : undefined} data-photo-at={inlinePhoto && l.thumb && photoAt === 'right' ? 'right' : undefined}>
             {inlinePhoto && l.thumb ? <LinePhoto id={l.id} src={l.thumb} name={l.name} px={photoPx} /> : null}   {/* (UAT rows 518 · 619) before or after the name, at its size */}
             <div>
-              <div>{l.nameHtml ? <span className={styles.nameRich} style={inkName ? inkCss : undefined} dangerouslySetInnerHTML={{ __html: kitHtml(sanitizeContractHtml(l.nameHtml), brand) }} /> : inkName ? <span data-ink style={inkCss}>{l.name}</span> : l.name}{l.subOf && l.optional && !optCol ? <span data-sub-optional> {SUB_OPTIONAL}</span> : null}{tags}</div>
+              <div>{l.nameHtml ? <span className={styles.nameRich} style={inkName ? inkCss : undefined} dangerouslySetInnerHTML={{ __html: kitHtml(sanitizeContractHtml(l.nameHtml), brand) }} /> : inkName ? <span data-ink style={inkCss}>{keepSpaces(l.name)}</span> : keepSpaces(l.name)}{l.subOf && l.optional && !optCol ? <span data-sub-optional> {SUB_OPTIONAL}</span> : null}{tags}</div>
               {was && was.name !== l.name ? <div className={styles.was} style={{ ...textCss(b.descriptionStyle, brand, 'small'), ...wasInk }}>{was.name}</div> : null}
               {richDesc ? <div className={styles.rich} style={{ ...textCss(b.descriptionStyle, brand, 'small'), ...(inkRich ? inkCss : {}) }} dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(richDesc) }} />
-                : descLines.map((d, i) => <div key={i} data-ink={inkOn && inkSpec(d) ? '' : undefined} style={inkOn && inkSpec(d) ? { ...textCss(b.descriptionStyle, brand, 'small'), ...inkCss } : textCss(b.descriptionStyle, brand, 'small')}>{descriptions === 'bullets' && !d.startsWith('• ') ? `• ${d}` : d}</div>)}
+                : descLines.map((d, i) => <div key={i} data-ink={inkOn && inkSpec(d) ? '' : undefined} style={inkOn && inkSpec(d) ? { ...textCss(b.descriptionStyle, brand, 'small'), ...inkCss } : textCss(b.descriptionStyle, brand, 'small')}>{descriptions === 'bullets' && !d.startsWith('• ') ? <>{'• '}{specNode(d)}</> : specNode(d)}</div>)}
             </div>
           </div>
         ), st)
@@ -503,8 +510,8 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
         case 'unit': return cell(c, l.unit ?? '', st)
         case 'qtyUnit': { const qu = (n: number) => (!n && zeroQty ? zeroQty : n && l.unit ? `${n} ${l.unit}` : l.unit ?? (n > 1 ? String(n) : '')); const old = wasQty(qu); return cell(c, <>{old ? <span className={styles.was} style={wasInk}>{old}</span> : null}{nowWords ?? qu(l.qty)}</>, st) }   /* (REG-595) the old quantity struck before the new · (item 6a) the Client qty's words stand for the quantity and its unit */
         /* (wave C — item 1) the second grade's column: its own figure — and, in Words, its old one struck where the revision moved it (diff.ts `g2`) */
-        case 'unitPrice': return c.grade === 2 ? cell(c, hideAmount || word ? null : <>{was2 && was2.unitPriceMinor !== unitPriceMinor(l2) ? strike(was2.unitPriceMinor) : null}{amount(unitPriceMinor(l2), false)}</>, st) : cell(c, hideAmount ? null : word ? null : <>{was && was.unitPriceMinor !== unitPriceMinor(l) ? strike(was.unitPriceMinor) : null}{amount(unitPriceMinor(l), false)}</>, withInk(inkPrice))
-        case 'discount': return cell(c, l.discountPct && !word ? `${l.discountPct}%` : '', st)
+        case 'unitPrice': return c.grade === 2 ? cell(c, hideAmount || word ? null : <>{was2 && was2.unitPriceMinor !== unitPriceMinor(l2) ? strike(was2.unitPriceMinor) : null}{unitCell(unitPriceMinor(l2))}</>, st) : cell(c, hideAmount ? null : word ? null : <>{was && was.unitPriceMinor !== unitPriceMinor(l) ? strike(was.unitPriceMinor) : null}{unitCell(unitPriceMinor(l))}</>, withInk(inkPrice))   // (c34) a S$0 unit price follows the zero choice
+        case 'discount': return cell(c, word ? '' : l.discountMode === 'amount' ? (l.discountMinor ? amount(l.discountMinor, false) : '') : l.discountPct ? `${l.discountPct}%` : '', st)   // (the pending calls build 2026-11-03 — card p1-c1) a S$ discount prints as its amount
         /* (REG-617, parity Q-11) With the Optional price column on, an optional line's price stands there and its Total stays empty — out of every sum. */
         case 'optional': return c.grade === 2 ? cell(c, hideAmount || !l.optional ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || !l.optional ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
         case 'total': return c.grade === 2 ? cell(c, hideAmount || (optCol && l.optional) ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || (optCol && l.optional) ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
@@ -552,7 +559,7 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
       {cols.map((c) => cell(c, c.key === 'item' ? (
         <div className={styles.item} data-photo={inlinePhoto && l.thumb ? '' : undefined} data-photo-at={inlinePhoto && l.thumb && photoAt === 'right' ? 'right' : undefined}>
           {inlinePhoto && l.thumb ? <span className={styles.thumbGap} style={photoPx ? { width: photoPx } : undefined} aria-hidden /> : null}
-          <div>{piece.html ? <div className={styles.rich} style={textCss(b.descriptionStyle, brand, 'small')} dangerouslySetInnerHTML={{ __html: printedLinks(kitHtml(sanitizeContractHtml(piece.html), brand)) }} /> : <div style={textCss(b.descriptionStyle, brand, 'small')}>{descriptions === 'bullets' && piece.text && !piece.text.startsWith('• ') ? `• ${piece.text}` : piece.text}</div>}</div>
+          <div>{piece.html ? <div className={styles.rich} style={textCss(b.descriptionStyle, brand, 'small')} dangerouslySetInnerHTML={{ __html: printedLinks(kitHtml(sanitizeContractHtml(piece.html), brand)) }} /> : <div style={textCss(b.descriptionStyle, brand, 'small')}>{descriptions === 'bullets' && piece.text && !piece.text.startsWith('• ') ? <>{'• '}{specNode(piece.text)}</> : specNode(piece.text ?? '')}</div>}</div>
         </div>
       ) : null, hlStyle(l.highlight)))}
     </tr>,
@@ -771,6 +778,13 @@ function descPieces(l: DocItem, descriptions: ItemsBlock['descriptions']): DescP
 }
 
 /* ── the other flow blocks ── */
+/* (the pending calls build 2026-11-03 — card p1-c13) the rounding line's words and figure: "Rounding · to S$10" · "+S$1.93" */
+const roundStepOf = (d: { quote: object }): number | null => (d.quote as { totalRoundStep?: number | null }).totalRoundStep ?? null
+const roundingLabel = (step: number | null) => `Rounding · to S$${step ?? 1}`   // (invented copy, the card's — lib/quotes/math.ts says the same)
+const signedFigure = (minor: number, m: (minor: number) => string) => `${minor < 0 ? '−' : '+'}${m(Math.abs(minor))}`
+/* (the pending calls build 2026-11-03 — card v1x-name-spaces, Spaces Studio's row 327; 1.0 058aabcc9) a name prints with the spaces it was typed
+   with — a run keeps its width (no-break spaces with one plain space to wrap at); a name with single spaces prints as ever */
+const keepSpaces = (name: string) => (/ {2}/.test(name) ? name.replace(/ {2,}/g, (run) => `${'\u00a0'.repeat(run.length - 1)} `) : name)
 /** (UAT round 2026-11-01 — rows 529 · 520) The grand total's band: the section headings' fills — the kit's table band with its ink, the accent
     (wave A) or the second accent, or black with white words. Unset = plain words. */
 const totalBandInk = (band: TotalBand | undefined, brand: BrandKit): { bg: string; fg: string } | null =>
@@ -812,7 +826,10 @@ function totalsNode(b: TotalsBlock, ctx: RenderCtx, view: ClientView, t: DocTota
           break
         }
         case 'gst': if (data.quote.gstEnabled) rows.push({ label, value: m(t.gstMinor), ...v2((x) => m(x.gstMinor)) }); break
-        case 'total': rows.push({ label, value: m(t.totalMinor), strong: true, ...v2((x) => m(x.totalMinor)) }); break
+        case 'total':
+          /* (the pending calls build 2026-11-03 — card p1-c13, PLG's round-off) the rounded grand total's own line, just above the Total */
+          if (t.roundingMinor || t2?.roundingMinor) rows.push({ label: roundingLabel(roundStepOf(data)), value: signedFigure(t.roundingMinor, m), ...v2((x) => signedFigure(x.roundingMinor, m)) })
+          rows.push({ label, value: m(t.totalMinor), strong: true, ...v2((x) => m(x.totalMinor)) }); break
       }
     }
     const discStyle: CSSProperties = discInk ? { ...style, color: discInk } : style   // (item 5, row 617)
@@ -869,6 +886,8 @@ function summaryNode(b: SummaryBlock, design: TemplateDesign, ctx: RenderCtx, vi
     if (t.additionalMinor - named > 0 || (two && t2 && t2.additionalMinor - named2 > 0)) extras.push({ key: 'disc', label: 'Discount', value: m(-(t.additionalMinor - named)), ...w2((x) => -(x.additionalMinor - named2)) })
     t.discountLines.forEach((d, i) => { const d2 = t2?.discountLines[i]; if (d.minor > 0 || (two && (d2?.minor ?? 0) > 0)) extras.push({ key: `disc-${i}`, label: d.label || 'Discount', value: m(-d.minor), ...(two ? { value2: m(-(d2?.minor ?? 0)) } : {}) }) })
     if (data.quote.gstEnabled) extras.push({ key: 'gst', label: resolveFields('GST {gst_rate}', values), value: m(t.gstMinor), ...w2((x) => x.gstMinor) })
+    /* (the pending calls build 2026-11-03 — card p1-c13) the rounded grand total's own line, above the grand total */
+    if (t.roundingMinor || (two && t2?.roundingMinor)) extras.push({ key: 'rounding', label: roundingLabel(roundStepOf(data)), value: signedFigure(t.roundingMinor, (x) => moneyText(x, cur).figure), ...(two && t2 ? { value2: signedFigure(t2.roundingMinor, (x) => moneyText(x, cur).figure) } : {}) })
   }
   const ink = resolveColor('ink', brand)
   const discInk = revisionLook(items, data, brand).discountInk   // (UAT round 2026-11-01, wave A — item 5, row 617) the discount lines' kit colour
@@ -916,7 +935,12 @@ function paymentsNode(b: PaymentsBlock, ctx: RenderCtx, view: ClientView, items?
   const marked = b.letters || b.ordinals || b.parens   // the list and the cards print a mark only when it is more than a count
   /* (S44T — M6, UAT rows 355 · 310) Where the share prints — before the words (as always), in a column of its own, or not at all — and a
      fixed row's own word in its place. */
-  const pctAt = b.pctAt === 'column' && b.layout !== 'table' ? 'inline' : b.pctAt ?? 'inline'
+  const pctRule = b.pctAt === 'column' && b.layout !== 'table' ? 'inline' : b.pctAt ?? 'inline'
+  /* (pending calls 2026-11-03 — card v1x-pay-mark, his "As recommended") "Before the words, unless they say it": the share prints before the
+     words, except on a stage whose printed words already carry that same figure — "(a)  10% deposit upon signing", while "30% - 50% completion"
+     keeps its 30%. A fixed fee prints its own word as before. */
+  const pctAt = pctRule === 'auto' ? 'inline' : pctRule
+  const sayIt = (p: (typeof data.payments)[number], words: string | null | undefined) => pctRule === 'auto' && !p.fixed && wordsCarryPct(words ?? '', p.pct)
   const share = (p: (typeof data.payments)[number]) => (p.fixed ? fixedWord(p) : `${p.pct}%`)
   const foot = b.footnote?.trim() ? <div className={styles.payFoot} style={textCss({ role: 'small', color: 'grey' }, brand)}>{resolveFields(b.footnote, values)}</div> : null
   const style = textCss(b.style, brand)
@@ -991,7 +1015,7 @@ function paymentsNode(b: PaymentsBlock, ctx: RenderCtx, view: ClientView, items?
     <div style={style}>{title}
       {withQr(<>
       <ol className={styles.payList} data-letters={marked || undefined} data-paid-list style={{ ['--share' as string]: resolveColor('red', brand) }}>
-        {rows.map((p, i) => { const r = rev(p); return <li key={i} data-pay-change={p.change} data-rev={r.revWords || undefined} style={r.rowCss} className={styles.paidRow}>{r.gutter}{paid(p)}<span className={styles.paidDash}>{p.change === 'removed' ? '' : '–'}</span><span className={styles.paidStage}>{marked ? `${mark(i)}  ` : ''}{struck(r, <>{r.oldWords}{r.words}</>)}{pctAt !== 'none' ? <> - <b className={styles.paidShare}>{r.oldShare}{struck(r, share(p))}</b></> : null}{b.showDue && p.due ? ` · ${p.due}` : ''}{r.tag}</span>{b.showAmounts ? <span className={styles.paidAmt}>{r.oldAmount(mText)}{struck(r, both(p))}</span> : null}</li> })}
+        {rows.map((p, i) => { const r = rev(p); return <li key={i} data-pay-change={p.change} data-rev={r.revWords || undefined} style={r.rowCss} className={styles.paidRow}>{r.gutter}{paid(p)}<span className={styles.paidDash}>{p.change === 'removed' ? '' : '–'}</span><span className={styles.paidStage}>{marked ? `${mark(i)}  ` : ''}{struck(r, <>{r.oldWords}{r.words}</>)}{pctAt !== 'none' && !sayIt(p, r.words) ? <> - <b className={styles.paidShare}>{r.oldShare}{struck(r, share(p))}</b></> : null}{b.showDue && p.due ? ` · ${p.due}` : ''}{r.tag}</span>{b.showAmounts ? <span className={styles.paidAmt}>{r.oldAmount(mText)}{struck(r, both(p))}</span> : null}</li> })}
       </ol>
       {totalLine}
       </>)}
@@ -1002,7 +1026,7 @@ function paymentsNode(b: PaymentsBlock, ctx: RenderCtx, view: ClientView, items?
     <div style={style}>{title}
       {withQr(<>
       <ol className={styles.payList} data-letters={marked || undefined}>
-        {rows.map((p, i) => { const r = rev(p); return <li key={i} data-pay-change={p.change} data-rev={r.revWords || undefined} style={r.rowCss}>{r.gutter}<span>{marked ? `${mark(i)}  ` : ''}{struck(r, <>{r.oldWords}{r.words}</>)}{pctAt !== 'none' ? <> - <b style={{ color: resolveColor('red', brand) }}>{r.oldShare}{struck(r, share(p))}</b></> : null}{b.showAmounts ? <> ({r.oldAmount(mText)}{struck(r, both(p))})</> : ''}{b.showDue && p.due ? ` · ${p.due}` : ''}{r.tag}</span></li> })}
+        {rows.map((p, i) => { const r = rev(p); return <li key={i} data-pay-change={p.change} data-rev={r.revWords || undefined} style={r.rowCss}>{r.gutter}<span>{marked ? `${mark(i)}  ` : ''}{struck(r, <>{r.oldWords}{r.words}</>)}{pctAt !== 'none' && !sayIt(p, r.words) ? <> - <b style={{ color: resolveColor('red', brand) }}>{r.oldShare}{struck(r, share(p))}</b></> : null}{b.showAmounts ? <> ({r.oldAmount(mText)}{struck(r, both(p))})</> : ''}{b.showDue && p.due ? ` · ${p.due}` : ''}{r.tag}</span></li> })}
       </ol>
       {totalLine}
       </>)}
@@ -1013,7 +1037,7 @@ function paymentsNode(b: PaymentsBlock, ctx: RenderCtx, view: ClientView, items?
     <div style={style}>{title}
       {withQr(<>
       <div className={styles.payCards}>
-        {rows.map((p, i) => { const r = rev(p); return <div key={i} className={styles.payCard} data-pay-change={p.change} style={{ borderColor: resolveColor('light', brand), ...r.rowCss }}><div className={styles.payPct}>{r.revWords ? <span className={styles.revMarkInline} data-rev-mark={r.revWords} style={rv.markCss}>{r.revWords}</span> : null}{marked && mark(i) ? `${mark(i)} · ` : ''}{struck(r, p.name)}{pctAt !== 'none' ? <> · {r.oldShare}{struck(r, share(p))}</> : ''}{r.tag}</div>{b.showAmounts ? <div className={styles.payAmt}>{r.oldAmount(mText)}{struck(r, both(p))}</div> : null}<div className={styles.muted}>{r.oldWords}{struck(r, p.description)}{b.showDue && p.due ? ` · ${p.due}` : ''}</div>{paid(p)}</div> })}
+        {rows.map((p, i) => { const r = rev(p); return <div key={i} className={styles.payCard} data-pay-change={p.change} style={{ borderColor: resolveColor('light', brand), ...r.rowCss }}><div className={styles.payPct}>{r.revWords ? <span className={styles.revMarkInline} data-rev-mark={r.revWords} style={rv.markCss}>{r.revWords}</span> : null}{marked && mark(i) ? `${mark(i)} · ` : ''}{struck(r, p.name)}{pctAt !== 'none' && !sayIt(p, `${p.name} ${p.description ?? ''}`) ? <> · {r.oldShare}{struck(r, share(p))}</> : ''}{r.tag}</div>{b.showAmounts ? <div className={styles.payAmt}>{r.oldAmount(mText)}{struck(r, both(p))}</div> : null}<div className={styles.muted}>{r.oldWords}{struck(r, p.description)}{b.showDue && p.due ? ` · ${p.due}` : ''}</div>{paid(p)}</div> })}
       </div>
       {totalLine}
       </>)}
@@ -1044,7 +1068,7 @@ function paymentsNode(b: PaymentsBlock, ctx: RenderCtx, view: ClientView, items?
               {paidWord !== null ? <td className={styles.paidCell} data-rev-cell={r.gutter ? '' : undefined}>{r.gutter}{paid(p)}</td> : null}
               <td style={{ width: mm(b.ordinals ? 10 : 8), textAlign: 'center' }} data-rev-cell={r.gutter && paidWord === null ? '' : undefined}>{paidWord === null ? r.gutter : null}{mark(i)}</td>
               {pctAt === 'column' ? <td data-pay-share style={{ width: mm(p.fixed || rows.some((x) => x.fixed) ? 22 : 14), textAlign: 'right' }}><b>{r.oldShare}{struck(r, share(p))}</b></td> : null}
-              <td>{pctAt === 'inline' ? <><b>{r.oldShare}{struck(r, share(p))}</b> - </> : null}{r.oldWords}{struck(r, r.words)}{r.tag}</td>
+              <td>{pctAt === 'inline' && !sayIt(p, r.words) ? <><b>{r.oldShare}{struck(r, share(p))}</b> - </> : null}{r.oldWords}{struck(r, r.words)}{r.tag}</td>
               {b.showDue ? <td style={{ width: mm(28) }}>{p.due}</td> : null}
               {b.showAmounts ? <td style={{ width: mm(30), textAlign: 'right' }}>{r.oldAmount(m)}{struck(r, m(p.amountMinor))}</td> : null}
               {b.showAmounts && gNames ? <td style={{ width: mm(30), textAlign: 'right' }} data-grade="2">{struck(r, m(p.amount2Minor ?? p.amountMinor))}</td> : null}
@@ -1146,7 +1170,7 @@ function detailsNode(b: DetailsBlock, ctx: RenderCtx): ReactNode {
   /* (S44T — UAT rows 248 · 322, M5) A row's label or value in bold; the rows' lines — none, under the values (Form lines), or boxed cells. */
   const look = detailsLook(b)
   const kv = (rows: DetailsBlock['left']) => (
-    <KvTable rows={rows} values={values} lines={look.lines} gap={1} labelWidth={b.labelWidth} valueCss={textCss(b.style, brand)} labelCss={textCss(b.labelStyle, brand)} ink={resolveColor('ink', brand)} />
+    <KvTable rows={rows} values={values} lines={look.lines} gap={1} labelWidth={b.labelWidth} valueCss={textCss(b.style, brand)} labelCss={textCss(b.labelStyle, brand)} ink={resolveColor('ink', brand)} keepEmpty={!!ctx.interactive} />   // (pending calls 2026-11-03, c02-r225) an empty row leaves the client's paper
   )
   if (look.layout === 'stacked') return <div>{kv([...b.left, ...b.right])}</div>
   return <div className={styles.detailsCols}>{kv(b.left)}{kv(b.right)}</div>

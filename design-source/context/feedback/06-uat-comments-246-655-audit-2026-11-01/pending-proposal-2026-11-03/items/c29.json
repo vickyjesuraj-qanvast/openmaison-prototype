@@ -1,0 +1,39 @@
+{
+  "id": "c29",
+  "call": "29",
+  "group": "Leads",
+  "title": "A kanban column shows 50 leads, then Show more",
+  "source": "1.0 fab7cc868 · fe0cd1351 · Urban Home row 458 · the 1.0 sweep G-5",
+  "v1": "At Urban Home's volume (about 3,000 leads) 1.0 now draws only the table rows near the screen. Each board column draws 50 cards and then \"Show 50 more (n not shown)\", and its head still counts them all. The Browse price book list (2,440 items) is drawn the same way, and its search waits a moment before filtering.",
+  "today": "The Leads table, the kanban, the Price book dialog and Add Item draw every row. With 125 leads in New (added on the lane's copy) the New column draws all 125 cards and its head reads 125.",
+  "proposal": "Each kanban column draws 50 cards. Under the 50th sits a text button, \"Show 50 more · 75 not shown\", in the house \"Show n more\" look, and each press adds 50. The head keeps the full count, and a search or filter narrows the column first. The rest is unseen: the table draws only the rows near the screen (frozen columns and selection kept), and the Price book lists do the same. That part is the developers' work with the data port.",
+  "recommendation": "Developers'",
+  "why": "Nothing changes on screen until a column passes 50. The only visible part is the Show more button, drawn here for your OK. The developers do the rest when real volumes arrive.",
+  "alternatives": [
+    "1.0's words: \"Show 50 more (75 not shown)\".",
+    "No cap on the kanban; draw only the cards near the screen as the table will (no button at all)."
+  ],
+  "keeps": "Every lead reachable; the head's full count; dragging between columns; search finding beyond the first 50.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"Show 50 more · 75 not shown\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c29-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the kanban with 125 leads in New (added on the lane's copy, then removed) (1440)"
+    },
+    {
+      "src": "img/c29-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the foot of New: every card is drawn (1440)"
+    },
+    {
+      "src": "img/c29-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · after the 50th card, Show 50 more (drawn on today's column, 1440)"
+    }
+  ]
+}

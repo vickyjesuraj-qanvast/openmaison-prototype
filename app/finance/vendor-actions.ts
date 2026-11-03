@@ -83,7 +83,7 @@ export async function createVendor(i: VendorInput): Promise<{ vendor: VendorReco
 export async function updateVendor(id: string, i: VendorInput): Promise<{ vendor: VendorRecord } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!changesVendor(viewer.role)) return { error: VENDOR_RULE }
+  if (!changesVendor(viewer)) return { error: VENDOR_RULE }
   const [v] = await db.select().from(vendors).where(eq(vendors.id, id)).limit(1)
   if (!v || v.mergedInto) return { error: GONE }
   const why = problem(i); if (why) return { error: why }
@@ -106,7 +106,7 @@ export async function updateVendor(id: string, i: VendorInput): Promise<{ vendor
 export async function setVendorActive(id: string, active: boolean): Promise<{ ok: true; name: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!changesVendor(viewer.role)) return { error: VENDOR_RULE }
+  if (!changesVendor(viewer)) return { error: VENDOR_RULE }
   const [v] = await db.select().from(vendors).where(eq(vendors.id, id)).limit(1)
   if (!v || v.mergedInto) return { error: GONE }
   if (active) { const twin = await sameName(v.name, id); if (twin) return { error: `${twin.name} is active already — merge the two instead` } }
@@ -135,7 +135,7 @@ async function pair(fromId: string, intoId: string): Promise<{ from: Vendor; int
 export async function previewMerge(fromId: string, intoId: string): Promise<MergePreview | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!changesVendor(viewer.role)) return { error: VENDOR_RULE }
+  if (!changesVendor(viewer)) return { error: VENDOR_RULE }
   const pr = await pair(fromId, intoId); if (isRefusal(pr)) return pr
   const [pos, bills, exps, pays, book, lines] = await Promise.all([
     db.select({ id: purchaseOrders.id }).from(purchaseOrders).where(eq(purchaseOrders.vendorId, fromId)),
@@ -154,7 +154,7 @@ export async function previewMerge(fromId: string, intoId: string): Promise<Merg
 export async function mergeVendors(fromId: string, intoId: string): Promise<{ sentence: string; undo: MergeUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!changesVendor(viewer.role)) return { error: VENDOR_RULE }
+  if (!changesVendor(viewer)) return { error: VENDOR_RULE }
   const pr = await pair(fromId, intoId); if (isRefusal(pr)) return pr
   const { from, into } = pr
   const undo: MergeUndo = { fromId, intoId, pos: [], bills: [], expenses: [], payments: [], book: [], quoteLines: [], filled: {}, fromName: from.name }
@@ -189,7 +189,7 @@ export async function mergeVendors(fromId: string, intoId: string): Promise<{ se
 export async function undoMerge(u: MergeUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!changesVendor(viewer.role)) return { error: VENDOR_RULE }
+  if (!changesVendor(viewer)) return { error: VENDOR_RULE }
   const [from] = await db.select().from(vendors).where(eq(vendors.id, u.fromId)).limit(1)
   if (!from || from.mergedInto !== u.intoId) return { error: 'This merge can’t be undone any more' }
   await db.transaction(async (tx) => {

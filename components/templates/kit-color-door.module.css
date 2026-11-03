@@ -1,0 +1,2 @@
+/* (pending calls 2026-11-03 — card v1-hex) The door's "+" sits where a menu row's icon or swatch sits. */
+.icon { display: inline-flex; color: var(--om-color-on-surface-secondary); }

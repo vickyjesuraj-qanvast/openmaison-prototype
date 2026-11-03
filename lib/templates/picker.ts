@@ -25,7 +25,7 @@ export type PickerTemplate = {
   folderId: string | null
 }
 /** (REG-538) `splits` and `texts` name what a template's defaults point at — the payment library and the text library — so the facts read "Deposit-heavy 20/40/40" and "Standard T&Cs", not a key. */
-export type PickerData = { templates: PickerTemplate[]; brand: BrandKit; sample: DocData; splits?: { id: string; name: string }[]; texts?: { id: string; kind: string; title: string }[]
+export type PickerData = { templates: PickerTemplate[]; brand: BrandKit; sample: DocData; splits?: { id: string; name: string; /** (the pending calls build 2026-11-03 — card c02-r200) its figures, "10/30/30/30" */ word?: string }[]; texts?: { id: string; kind: string; title: string }[]
   /** (REG-664) The studio's quote-template folders — the picker browses them as the gallery does. */
   folders?: FolderNode[] }
 export type PickerExtras = Pick<PickerData, 'splits' | 'texts' | 'folders'>

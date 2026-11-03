@@ -1,0 +1,33 @@
+{
+  "id": "v1-counters-clear",
+  "call": "",
+  "group": "Shell",
+  "title": "Rail counts clear when the work is done, not when the tab is opened",
+  "source": "1.0 port/urbanhome-ready-2026-10-15 0a8bed424 (lib/om/nav-last-seen.ts) · Urban Home rows 426 / 439 (439 marked Skip)",
+  "v1": "In 1.0 the Leads and Projects badges used to count every open lead and every active project, so a studio with 2,000 leads wore a permanent \"99+\". The commit made those two count only what was added since this person last opened the tab, remembered per browser: opening the tab clears them. Messages, Tasks and Escalations kept counting what still needs action.",
+  "today": "2.0 never counts a running total. The rail's marks are red dots (REG-3413) for what waits on you, with the number in the item's name for a screen reader (\"Leads (2 new)\"). Leads counts leads nobody has opened yet, and each clears the moment its lead is opened from anywhere. Projects counts projects that need attention, Tasks your overdue tasks, Company the approvals, Tools the quotes waiting for you. A press lands on exactly those (REG-3414). Opening the Leads tab without opening the leads leaves the dot, because they still wait.",
+  "proposal": "Nothing changes on screen. The developers' port should mark 1.0's existing leads as already seen when they move them in. Otherwise every old lead would light the Leads dot on the first day, the same \"always on\" problem 1.0 fixed.",
+  "recommendation": "Keep as is",
+  "why": "1.0's problem was a total that a visit could never clear; 2.0's counts already fall as the work is done. Clearing on a visit would hide leads nobody has opened, against 2.0's rule that a count is what waits on you.",
+  "alternatives": [
+    "Build 1.0's rule for Leads only: the dot clears when the Leads tab is opened, and comes back when a new lead arrives."
+  ],
+  "keeps": "Every dot, its count in the item's name and where its press lands.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "Recommendation added: Keep as is, with one line for the developers' port (stamp 1.0's leads as seen).",
+  "images": [
+    {
+      "src": "img/v1-counters-clear-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the rail's red dots: Tasks, Projects, Leads, Company (1440)"
+    },
+    {
+      "src": "img/v1-counters-clear-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · a press on Leads lands on \"Not opened yet · 2\", and the dot stays until those two are opened (1440)"
+    }
+  ]
+}

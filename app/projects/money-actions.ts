@@ -116,7 +116,7 @@ export async function markVariationApproved(quoteId: string, o: { on: number; vi
   const [q] = await db.select().from(quotes).where(and(eq(quotes.id, quoteId), isNull(quotes.deletedAt))).limit(1)
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: 'This variation order is not there any more' }
   const c = await forMoney(q.projectId); if (isRefusal(c)) return c
-  if (!marksVariationApproved(c.viewer.role)) return { error: MARK_RULE }
+  if (!marksVariationApproved(c.viewer)) return { error: MARK_RULE }
   if (isApprovedVariation(q.status)) return { error: `${q.number} is already approved` }
   if (!q.amountMinor) return { error: `${q.number} changes nothing yet — add its lines first` }   // (fix-D, D-17) nothing to approve
   if (!APPROVAL_VIA.some((v) => v.value === o.via)) return { error: 'Say how the client approved it' }
@@ -136,7 +136,7 @@ export async function undoVariationApproval(undo: VariationUndo): Promise<{ ok: 
   const [q] = await db.select().from(quotes).where(eq(quotes.id, undo?.quoteId ?? '')).limit(1)
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: 'Nothing to undo' }
   const c = await forMoney(q.projectId); if (isRefusal(c)) return c
-  if (!marksVariationApproved(c.viewer.role)) return { error: MARK_RULE }
+  if (!marksVariationApproved(c.viewer)) return { error: MARK_RULE }
   const d = (n: number | null) => (typeof n === 'number' && Number.isFinite(n) ? new Date(n) : null)
   const s = (v: string | null) => (typeof v === 'string' ? v.slice(0, 200) : null)
   await db.update(quotes).set({ status: typeof undo.status === 'string' ? undo.status.slice(0, 40) : 'Draft', visibility: undo.visibility === 'Shared' ? 'Shared' : 'Private', sentAt: d(undo.sentAt), clientSentAt: d(undo.clientSentAt), confirmedAt: d(undo.confirmedAt), confirmedBy: s(undo.confirmedBy), confirmedVia: s(undo.confirmedVia), confirmedMarkedBy: s(undo.confirmedMarkedBy), updatedAt: new Date() }).where(eq(quotes.id, q.id))
@@ -338,7 +338,7 @@ export type VoidUndo = { invoiceId: string; freshId: string | null; amounts: Amo
 export async function voidInvoice(invoiceId: string, o: { reason: string }): Promise<{ sentence: string; undo: VoidUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(invoiceId); if (isRefusal(c)) return c
-  if (!voidsInvoices(c.viewer.role)) return { error: VOID_RULE }
+  if (!voidsInvoices(c.viewer)) return { error: VOID_RULE }
   if (c.i.status !== 'sent') return { error: c.i.status === 'void' ? `${c.i.number ?? 'It'} is already void` : 'Only a sent invoice is voided — a Draft is edited' }
   const reason = (o?.reason ?? '').trim().slice(0, 300)
   if (!reason) return { error: 'Say why it is void' }
@@ -359,7 +359,7 @@ export async function voidInvoice(invoiceId: string, o: { reason: string }): Pro
 export async function undoVoidInvoice(undo: VoidUndo): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forInvoice(undo?.invoiceId ?? ''); if (isRefusal(c)) return c
-  if (!voidsInvoices(c.viewer.role)) return { error: VOID_RULE }
+  if (!voidsInvoices(c.viewer)) return { error: VOID_RULE }
   if (c.i.status !== 'void') return { ok: true }
   if (undo.freshId) {
     const [f] = await db.select({ status: projectInvoices.status }).from(projectInvoices).where(eq(projectInvoices.id, undo.freshId)).limit(1)
@@ -878,7 +878,7 @@ export async function omitFromContract(voId: string, o: { ids: string[] }): Prom
   const start = mine.filter((m) => m.parentId === group!.id).length
   const made = picked.map((i, k) => ({
     id: randomUUID(), quoteId: c.q.id, parentId: group!.id, kind: 'item' as const, position: start + k, name: i.name, description: i.description, descriptionHtml: i.descriptionHtml,
-    status: 'Pending' as const, qty: -Math.abs(i.qty), unit: i.unit, costMinor: i.costMinor, markupMinor: i.markupMinor, discountPct: i.discountPct, gstPct: i.gstPct,
+    status: 'Pending' as const, qty: -Math.abs(i.qty), unit: i.unit, costMinor: i.costMinor, markupMinor: i.markupMinor, discountPct: i.discountPct, discountMode: i.discountMode, discountMinor: i.discountMinor, gstPct: i.gstPct,   // (card p1-c1) an omission carries the line's S$ discount
     room: i.room, category: i.category, section: i.section, visibility: 'visible' as const, omitsId: i.id, createdAt: now, updatedAt: now,
   }))
   await db.insert(quoteItems).values(made)

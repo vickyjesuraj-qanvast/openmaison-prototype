@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     .where(and(eq(homeownerHouseholdLinks.id, person), eq(homeownerHouseholdLinks.leadId, l.id), isNull(homeownerHouseholdLinks.removedAt))).limit(1) : []
   if (person && !hh) return new Response('Not found', { status: 404 })
   const id = await startPreview({ leadId: l.id, personId: hh?.id ?? null, memberId: viewer.id, frame: url.searchParams.get('frame') === '1', money: await portalSeesMoney(l.id, viewer) })
-  if (url.searchParams.get('test') === '1' && mayRunPortal(viewer.role)) {
+  if (url.searchParams.get('test') === '1' && mayRunPortal(viewer)) {
     const s = await fetchPortalSettings()
     if (!s.testedAt) await savePortalSettings({ ...s, testedAt: Date.now() })
   }

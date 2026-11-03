@@ -19,7 +19,7 @@ import { shortStudioName } from '@/lib/settings/types'
 type Refusal = { error: string }
 async function forSetup(): Promise<Refusal | null> {
   const viewer = await fetchViewer()
-  return mayRunPortal(viewer.role) ? null : { error: PORTAL_SETUP_RULE }
+  return mayRunPortal(viewer) ? null : { error: PORTAL_SETUP_RULE }
 }
 const touch = async () => { revalidatePath('/company/portal', 'layout'); revalidatePath(`/my/${await currentPortalSlug()}`, 'layout') }
 

@@ -32,7 +32,8 @@ const ELEC = sql(`select id from price_book_items where name='Electrical point, 
 const row = (page, id) => page.locator(`[data-item-id="${id}"]`).first()
 const rowMenu = async (page, id, name) => { const r = row(page, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.getByRole('button', { name: `More options for ${name}`, exact: true }).click(); await page.waitForTimeout(250); return page.getByRole('menu').last() }
 /* (the restore 2026-10-31, a deliberate change) R-179: a line's saves to the book are the row ⋮'s top-level rows again (the calm UI build had put them under Price book ›) */
-const bookMenu = (page, id, name) => rowMenu(page, id, name)
+/* (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a line's saves sit one level in, under ⋮ › Price book (the note with them) */
+const bookMenu = async (page, id, name) => { const m = await rowMenu(page, id, name); await m.getByRole('menuitem', { name: /^Price book/ }).first().click(); await page.waitForTimeout(250); return page.getByRole('menu').last() }
 const addBox = async (page, text) => { const a = page.getByRole('combobox', { name: 'Add Item' }).first(); await a.scrollIntoViewIfNeeded(); await a.click(); await a.fill(text); await page.waitForTimeout(500); return a }
 
 ;(async () => {

@@ -146,9 +146,12 @@ const fmt = (n) => n.toLocaleString('en-SG')
 
   console.log('Settings: the new events and the rules')
   await page.goto(`${BASE}/settings?section=notifications`, { waitUntil: 'networkidle' }); await page.waitForTimeout(600)
+  /* (the pending calls build 2026-11-03, a deliberate change — card c02-pages) Studio notifications folds by area: Open all before reading */
+  if (await page.getByTestId('events-open-all').count()) { const t = await page.getByTestId('events-open-all').innerText(); if (/Open all/.test(t)) { await page.getByTestId('events-open-all').click(); await page.waitForTimeout(400) } }
   const notif = await page.locator('main').innerText()
   ok(['AI credits are running low', 'A member asks for more AI credits', 'This month’s AI credits are in', 'A payment for the plan doesn’t go through', 'A receipt for a purchase'].every((t) => notif.includes(t)), 'Settings › Notifications lists the credit events')
   await page.goto(`${BASE}/settings`, { waitUntil: 'networkidle' }); await page.waitForTimeout(600)
+  await page.getByTestId('roles-open-all').click().catch(() => {}); await page.waitForTimeout(300)   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all
   const studio = await page.locator('main').innerText()   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again
   ok(['Buy AI credits', 'Set members’ monthly AI credit limits', 'Change the plan, seats and billing', 'See the studio’s AI usage'].every((t) => studio.includes(t)), 'Who may do what has the AI credits rows')
 

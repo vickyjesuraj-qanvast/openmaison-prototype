@@ -84,7 +84,7 @@ export async function applyPaymentSplit(quoteId: string, splitId: string, why: '
   const [who, rules, splits] = await Promise.all([me(), fetchQuoteRules(), fetchPaymentSplits()])
   const split = findSplit(typeof splitId === 'string' ? splitId : '', splits)
   if (!split) return { error: 'That payment schedule is not there any more' }
-  const locked = rules.paymentLock && !answersPaymentAsks(who.role)
+  const locked = rules.paymentLock && !answersPaymentAsks(who)
   if (locked && !split.byStudio && !(why === 'rule' && split.rule)) return { error: NOT_STUDIO_SPLIT }
   const before = await list(q.id)
   const next = splitRows(split, await anchorsOf(q))
@@ -100,7 +100,7 @@ export async function undoPaymentChange(changeId: string): Promise<{ updatedAt: 
   if (!c || c.kind === 'ask' || c.status !== 'done') return { error: 'Nothing to undo' }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
   const who = await me()
-  if (c.byId !== who.id && !answersPaymentAsks(who.role)) return { error: 'Only whoever made the change, an Owner or an Admin undoes it' }
+  if (c.byId !== who.id && !answersPaymentAsks(who)) return { error: 'Only whoever made the change, an Owner or an Admin undoes it' }
   if (!sameSchedule(changeRowsOf(await list(q.id)), parseChangeRows(c.rowsJson))) return { error: CHANGED_SINCE }
   const rows = await writeSchedule(q.id, paymentRowsOf(parseChangeRows(c.prevJson)))
   await db.update(quotePaymentChanges).set({ status: 'undone', answeredBy: who.id, answeredAt: now0() }).where(eq(quotePaymentChanges.id, c.id))
@@ -121,7 +121,7 @@ export async function askPaymentChange(quoteId: string, input: { rows: ChangeRow
   { const no = await deskRefusal(); if (no) return no }
   const q = await quoteFor(quoteId); if (!q) return { error: QUOTE_GONE }
   const [who, rules] = await Promise.all([me(), fetchQuoteRules()])
-  if (!rules.paymentLock || answersPaymentAsks(who.role)) return { error: 'You can change the payment schedule yourself — no ask is needed' }
+  if (!rules.paymentLock || answersPaymentAsks(who)) return { error: 'You can change the payment schedule yourself — no ask is needed' }
   const rows = cleanChangeRows(input?.rows)
   const note = typeof input?.note === 'string' ? input.note.replace(/\s+/g, ' ').trim().slice(0, 300) : ''
   if (!rows.length) return { error: 'Add at least one payment' }
@@ -178,7 +178,7 @@ export type AskApproval = { updatedAt: number; rows: QuotePayment[]; ask: Paymen
 export async function approvePaymentAsk(askId: string): Promise<AskApproval | Refusal> {
   { const no = await deskRefusal(); if (no) return no }
   const who = await me()
-  if (!answersPaymentAsks(who.role)) return { error: ASK_ANSWER_RULE }
+  if (!answersPaymentAsks(who)) return { error: ASK_ANSWER_RULE }
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!c || c.kind !== 'ask' || c.status !== 'pending') return { error: ASK_GONE }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
@@ -194,7 +194,7 @@ export async function approvePaymentAsk(askId: string): Promise<AskApproval | Re
 export async function undoPaymentAskApproval(askId: string): Promise<{ updatedAt: number; rows: QuotePayment[]; ask: PaymentAsk } | Refusal> {
   { const no = await deskRefusal(); if (no) return no }
   const who = await me()
-  if (!answersPaymentAsks(who.role)) return { error: ASK_ANSWER_RULE }
+  if (!answersPaymentAsks(who)) return { error: ASK_ANSWER_RULE }
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!c || c.kind !== 'ask' || c.status !== 'approved') return { error: 'Nothing to undo' }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
@@ -208,7 +208,7 @@ export async function undoPaymentAskApproval(askId: string): Promise<{ updatedAt
 export async function sendBackPaymentAsk(askId: string, input: { note: string }): Promise<{ ask: PaymentAsk } | Refusal> {
   { const no = await deskRefusal(); if (no) return no }
   const who = await me()
-  if (!answersPaymentAsks(who.role)) return { error: ASK_ANSWER_RULE }
+  if (!answersPaymentAsks(who)) return { error: ASK_ANSWER_RULE }
   const note = typeof input?.note === 'string' ? input.note.replace(/\s+/g, ' ').trim().slice(0, 300) : ''
   if (!note) return { error: 'Say why you’re sending it back' }
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof askId === 'string' ? askId : '')).limit(1)

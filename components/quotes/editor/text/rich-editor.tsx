@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { isBlankHtml } from '@/lib/quotes/text'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
 import { sanitizeRichHtml } from '@/lib/rich-html'
 import styles from './rich-editor.module.css'
 
@@ -73,7 +74,9 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   /** (S44I — S43D's NB-07 (a), 1.0's 91fbb81e9) a picture in the words — a section's note — at the caret, aligned by the paragraph's own
       alignment tools; downscaled and kept in the words (the allowlist keeps a picture's data). */
   pictures?: boolean
-}>(function RichEditor({ value, onChange, placeholder, label, right, framed, fill, minHeight = 361, tools = 'all', colors, pictures = false, dense = false }, ref) {
+  /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's Terms or Notes: the words as they stand — no toolbar, nothing typed */
+  readOnly?: boolean
+}>(function RichEditor({ value, onChange, placeholder, label, right, framed, fill, minHeight = 361, tools = 'all', colors, pictures = false, dense = false, readOnly = false }, ref) {
   const body = useRef<HTMLDivElement>(null)
   /** (S44G — NB-08) Where the caret last was inside the body: a field picked from a menu goes there. */
   const lastRange = useRef<Range | null>(null)
@@ -234,8 +237,8 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   }), [emit])
 
   return (
-    <div className={styles.editor} data-framed={framed || undefined} data-fill={fill || undefined} data-dense={dense || undefined}>
-      <div className={styles.toolbar} role="toolbar" aria-label={`${label} formatting`}>
+    <div className={styles.editor} data-framed={framed || undefined} data-fill={fill || undefined} data-dense={dense || undefined} data-readonly={readOnly || undefined}>
+      {readOnly ? null : <div className={styles.toolbar} role="toolbar" aria-label={`${label} formatting`}>
         <div className={styles.tools}>
           {shownGroups.map((g, gi) => (
             <span key={gi} className={styles.group}>
@@ -260,6 +263,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
               <PortalMenu open={colorOpen} anchor={colorRef} onClose={() => setColorOpen(false)} role="menu" width={MENU_WIDTH.wide} sheetTitle="Text colour">
                 {colors.map((c) => <DropdownItem key={c.key} onSelect={() => applyColor(c.key)}><span className={styles.swatch} style={{ ['--sw' as string]: c.value }} aria-hidden />{c.label}</DropdownItem>)}
                 <DropdownItem onSelect={() => applyColor(null)}><span className={styles.swatch} data-none="" aria-hidden />The text’s own colour</DropdownItem>
+                <KitColorDoorItem onPick={() => setColorOpen(false)} />   {/* (pending calls 2026-11-03, v1-hex) the door to the kit's Colours, where the page provides one */}
               </PortalMenu>
             </span>
           ) : null}
@@ -280,8 +284,8 @@ export const RichEditor = forwardRef<RichEditorHandle, {
           )}
         </div>
         {right ? <div className={styles.right}>{right}</div> : null}
-      </div>
-      <div ref={body} className={styles.body} style={{ minHeight: fill ? 0 : minHeight }} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label}
+      </div>}
+      <div ref={body} className={styles.body} style={{ minHeight: fill ? 0 : readOnly ? 0 : minHeight }} contentEditable={!readOnly} suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} aria-readonly={readOnly || undefined}
            data-placeholder={placeholder}
            onKeyDown={(e) => {
              if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); document.execCommand('redo') }   /* (REG-714) ⌘Y redoes, as in the other editors */

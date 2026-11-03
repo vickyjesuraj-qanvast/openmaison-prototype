@@ -188,8 +188,9 @@ async function measure(b, opts, url, blocks, max = 6) {
     if (latestActive) ok(aug.includes(fmt(byMonth(latestActive).reduce((s, l) => s + l.budget_minor / 100, 0))) && aug.includes(fmt(200 * byMonth(latestActive).length)), `${latestActive}: the leads’ budgets and the credits they took`, aug)
     const won = qleads.filter((l) => l.stage === 'Won').length
     ok(num(await tileValue(d, 'closures-contracts')) === won && (await tileValue(d, 'closures-rate')).endsWith('%'), `Closures: the Qanvast leads won (${won})`)
-    /* (the restore 2026-10-31, a deliberate change — R-87) the prototype note is a line under the view again, in words */
-    ok(/Simulated on this prototype/.test(await text(d.getByTestId('qanvast-account-sample'))), 'the stand-in says it is one')
+    /* (the restore 2026-10-31, a deliberate change — R-87) the prototype note is a line under the view again, in words · (the pending calls build 2026-11-03, a deliberate change) c02-r73: the
+       sentence is the house Demo chip in the view's bar again — its words on a hover, a focus or a tap */
+    ok(/Simulated on this prototype/.test(await d.getByTestId('qanvast-account-sample').first().getAttribute('aria-label') ?? '') && await d.getByTestId('qanvast-account-bar').getByTestId('qanvast-account-sample').count() === 1, 'the stand-in says it is one — the Demo chip in the view’s bar')
     await shot(d, '01-credits-overview-1440', true)
     /* Maison AI answers from the page */
     await fab(d)

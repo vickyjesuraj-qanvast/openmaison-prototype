@@ -60,6 +60,9 @@
 .recipientName { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recipientMeta { color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .recipientEdit { display: inline-flex; color: var(--om-color-on-surface-secondary); }
+/* (the pending calls build 2026-11-03, card c33) the lead's number changed after the contract was made: the house InfoTip with the line, then the
+   press — beside the recipient on the meta row */
+.numberNote { display: inline-flex; align-items: center; gap: var(--om-spacing-1); flex-shrink: 0; font: var(--om-type-body-m); white-space: nowrap; }
 .dateBox { width: 200px; }
 /* (REG-729) Quote · Issued by: the house compact select (components/om/select-trigger), the value led by its glyph and capped as the
    recipient chip beside it. Signed, the chevron steps aside (the recipient's pencil does the same). */

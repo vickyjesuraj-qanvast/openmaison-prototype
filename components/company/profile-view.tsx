@@ -172,7 +172,9 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
   return (
     <CompanyShell title="Profile" from={from} skeleton={<ProfileGhost />} actions={canRun ? <>
       <Button variant="secondary" appearance="outlined" onPress={discard} isDisabled={!dirty || busy}>Discard</Button>
-      <Button onPress={() => { void save() }} isDisabled={!dirty || busy}>{busy ? 'Saving…' : 'Save'}</Button>   {/* (the calm UI build, 5-18) "Save" */}
+      {/* (the calm UI build, 5-18) "Save" · (REG-4862, his call 4 — the pending calls build 2026-11-03) "Save changes" again, as at the reference and
+          on Your profile, so the page's own Save reads apart from the About card's "Save" (R-259); it still saves the company details only */}
+      <Button onPress={() => { void save() }} isDisabled={!dirty || busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
     </> : null}>
       {canRun ? null : <ReadOnlyNote />}
       {/* (UX audit S2) Unsaved edits are not lost to a move inside the app — nor to a tab or a reload (checklist: discarding edits asks first). */}

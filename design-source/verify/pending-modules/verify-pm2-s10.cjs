@@ -45,7 +45,7 @@ const id = (q) => sql(q).split('\n')[0]
 const Q1 = id(`select id from quotes where number = 'OM-10001'`)
 const EDITORS = [
   ['quote editor', `/quotes/${Q1}`],
-  ['contract editor', `/contracts/${id(`select id from contracts where deleted_at is null order by created_at limit 1`)}`],
+  ['contract editor', `/contracts/${id(`select id from contracts where deleted_at is null and source != 'uploaded' order by created_at limit 1`)}`],   // (the pending calls build 2026-11-03, a deliberate change — repair R198) the past record's uploaded signed agreements are now the oldest; the editor's sheet is read on a composed one
   ['contract template editor', `/templates/contracts/${id(`select id from contract_templates where deleted_at is null and kind <> 'pdf' order by created_at limit 1`)}`],
   ['quote template editor', `/templates/${id(`select id from quote_templates where deleted_at is null and is_default = 1 limit 1`)}`],
   ['T&Cs template editor', `/templates/terms/${id(`select id from quote_text_templates where deleted_at is null order by created_at limit 1`)}`],

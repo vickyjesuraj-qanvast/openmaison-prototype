@@ -1,0 +1,44 @@
+{
+ "id": "v1x-pay-mark",
+ "call": "",
+ "group": "Quotes",
+ "title": "Print a stage's % only where its words don't already say it",
+ "source": "1.0 port/spaces-studio-2026-10-22 88f92d94a (letterParen marks · markerColumn · percentMode \"auto\") · UAT rows 354 · 355 (Spaces Studio) · V1 ledger A-4",
+ "v1": "1.0's payment terms can be marked (a) (b) (c), and in a table the mark can sit in its own narrow first column. The automatic percentage has three modes: always, never, or \"auto\". Auto skips the % on a stage whose own words already carry that same figure, such as \"10% deposit upon signing\".",
+ "today": "Template editor › Payment schedule already marks stages (a) · (b) · (c), and in the Table look the mark already sits in a narrow column of its own (the Preview shows it). The percentage offers Before the words · In its own column · Not printed. A stage whose words already say its share prints it twice: \"10% - 10% deposit upon signing\". The only way out is Not printed, which drops the % from every stage, including those whose words don't carry it.",
+ "proposal": "The percentage gains a fourth choice, \"Before the words, unless they say it\". The share prints before a stage's words, except on a stage whose words already carry that same figure. On the Preview the first stage then reads \"(a)  10% deposit upon signing\", while the others keep \"30% - Works commence\". A different figure in the words still prints its share (\"30% - 50% completion\"). Whoever edits the template picks it there; a template that doesn't pick it prints as today.",
+ "recommendation": "Build",
+ "why": "Spaces writes the share into some stages' words, so a schedule with a deposit worded with its % and later stages without it prints a double % or none at all. 1.0's rule only matches the same figure, so it never touches a 30% stage paid \"on 50% completion\".",
+ "alternatives": [
+  "Make Before the words skip a repeated % by itself (no new choice) — simpler, but it changes how every existing template prints.",
+  "Keep as is: the studio types the % into every stage's words and picks Not printed."
+ ],
+ "keeps": "(a) · (b) · (c), the mark's own column, In its own column and Not printed stay; amounts and the total row are unchanged.",
+ "size": "S",
+ "schema": "none (one more value of the Payment schedule block's percentage setting)",
+ "reverses": "none",
+ "copy": "invented copy: \"Before the words, unless they say it\"",
+ "changed": "The card asked for the mark in its own narrow column too. 2.0's Table look already prints (a) · (b) · (c) in a narrow column of its own (today's Preview shot), so only the percentage rule is proposed. The V1 ledger's row A-4 is corrected to match.",
+ "images": [
+  {
+   "src": "img/v1x-pay-mark-today-1440.jpg",
+   "kind": "today",
+   "caption": "Today · Preview › Payment schedule: the (a) mark in its own column, and \"10% - 10% deposit upon signing\" — OM-10001 printed through 5-Room BTO with (a) marks, the deposit worded with its % (made on a copy of the demo data) (1440)"
+  },
+  {
+   "src": "img/v1x-pay-mark-proposed-1440.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: the repeated 10% left off; the other stages unchanged (1440)"
+  },
+  {
+   "src": "img/v1x-pay-mark-today-1440-b.jpg",
+   "kind": "today",
+   "caption": "Today · Template editor › Payment schedule › The percentage (1440)"
+  },
+  {
+   "src": "img/v1x-pay-mark-proposed-1440-b.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: a fourth choice, \"Before the words, unless they say it\" (1440)"
+  }
+ ]
+}

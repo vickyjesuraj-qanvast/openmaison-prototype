@@ -167,7 +167,7 @@ async function fetchProjectRowsUncached(): Promise<ProjectsListData> {
       updatesToReview: reviews ? updateFacts.get(p.id)?.inReview ?? 0 : 0,
       invoicesToReview: reviews ? invoicesAwaiting.get(p.id) ?? 0 : 0,   // (Projects round 5) the same reviewers: Owners and Admins
       schedule: sf,
-      ends: { mayHandover: mayChangeProject(viewer, teamIds), runs: reviewsHandover(viewer.role), requested: !!p.handoverRequestedAt,   // (Projects round 7) the row's menu
+      ends: { mayHandover: mayChangeProject(viewer, teamIds), runs: reviewsHandover(viewer), requested: !!p.handoverRequestedAt,   // (Projects round 7) the row's menu
         /* (fix-E, E-21) who asked and when — the reviewer's menu and the Needs my review row say it */
         requestedBy: p.handoverRequestedBy ? byMember.get(p.handoverRequestedBy)?.name ?? null : null, requestedAt: p.handoverRequestedAt?.getTime() ?? null },
       collectedMinor: studioMoney ? payF.get(p.id)?.collectedMinor ?? 0 : null,   // (Projects round 6)
@@ -195,7 +195,7 @@ async function fetchProjectRowsUncached(): Promise<ProjectsListData> {
     viewer who approves them (an Owner or an Admin, lib/finance/rules.ts `approvesPo` · `approvesExpense`); none for anyone else. */
 async function costApprovalsBy(projectIds: string[], viewer: Pick<Viewer, 'role'>): Promise<Map<string, { pos: number; expenses: number }>> {
   const out = new Map<string, { pos: number; expenses: number }>()
-  const po = approvesPo(viewer.role), ex = approvesExpense(viewer.role)
+  const po = approvesPo(viewer), ex = approvesExpense(viewer)
   if (!projectIds.length || (!po && !ex)) return out
   const [pos, exs] = await Promise.all([
     po ? db.select({ projectId: poRows.projectId, n: sql<number>`count(*)` }).from(poRows)
@@ -554,7 +554,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   const firstOfClient = titleCaseName(l.name).split(/\s+/)[0] ?? titleCaseName(l.name)
   const memberName = (id: string | null | undefined) => (id ? studio.find((m) => m.id === id)?.name ?? null : null)
   const reviewsUpdates = mayReviewUpdate(viewer.role, { id: viewer.id, reviewers: await fetchUpdateReviewers() })   // (gaps build D, item 10) named reviewers too
-  const answers = answersSchedule(viewer.role)
+  const answers = answersSchedule(viewer)
   const [reviewRows, [lastPub], moreRows, shareRows, readAt, ticketRows, markRows, schedRules, access] = await Promise.all([
     reviewsUpdates ? db.select({ id: projectUpdates.id, title: projectUpdates.title, status: projectUpdates.status, authorId: projectUpdates.authorId, submittedBy: projectUpdates.submittedBy, submittedAt: projectUpdates.submittedAt, createdAt: projectUpdates.createdAt, pending: projectUpdates.pending })
       .from(projectUpdates).where(and(eq(projectUpdates.projectId, p.id), isNull(projectUpdates.deletedAt), inArray(projectUpdates.status, ['in_review', 'published']))) : Promise.resolve([]),
@@ -583,7 +583,7 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
   const reviewList = reviewRows.filter((u) => u.status === 'in_review' || (u.status === 'published' && pendingWaits(parsePending(u.pending))))
     .map((u) => { const held = u.status === 'published' ? parsePending(u.pending) : null
       return { id: u.id, title: held?.title ?? u.title, author: memberName(held?.by ?? u.submittedBy ?? u.authorId) ?? null, at: held?.at ?? (u.submittedAt ?? u.createdAt).getTime(), change: !!held } })   // (simplify round 2) a change held on a published update
-  const sharesNow = sharesAtOnce(viewer.role, schedRules)
+  const sharesNow = sharesAtOnce(viewer, schedRules)
   const moneyRows: NeedRow[] = money ? await fetchMoneyNeeds(p.id, viewer, now).catch(() => []) : []   // (contract B) K-M's money rows — the Money tab's own, for this viewer
   const nf: NeedFacts = {
     base: projectHref(p.id), client: firstOfClient, stage, hold, now, today, mayChange,

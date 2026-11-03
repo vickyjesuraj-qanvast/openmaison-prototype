@@ -25,7 +25,9 @@ export const NOTIFICATIONS_HELP = 'What the studio hears about, on which channel
 
 /* Roles & access */
 export const WHO_SEES_LEADS_MORE: Linked = { lead: ' Roles and who reports to whom are set under ', link: 'Company › Members', end: '.' }
-export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app checks it. The rows follow this studio’s settings — quote and template approval, the payment schedule, who sees leads and who sees costs. Roles are fixed; a member’s role is set under ', link: 'Company › Members', end: '.' }
+/* (the pending calls build 2026-11-03, card p1-b1 — a deliberate change) roles are no longer fixed: an Owner ticks them here (lib/settings/role-editor.ts
+   ROLES_EDIT_HELP is the Owner's line); everyone else reads that the ticks are an Owner's (invented copy) */
+export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app checks it. The rows follow this studio’s settings — quote and template approval, the payment schedule, who sees leads and who sees costs — and an Owner’s ticks. A member’s role and exceptions are set under ', link: 'Company › Members', end: '.' }
 /** (the calm UI build 2026-10-27, W-069) the roles table's title — "What each role can do" (was Who may do what; the table keeps that accessible
     name). (the restore 2026-10-31, R-290) the table is on the page again, every role side by side — the calm build's one row and its drawer went. */
 export const ROLES_TITLE = 'What each role can do'

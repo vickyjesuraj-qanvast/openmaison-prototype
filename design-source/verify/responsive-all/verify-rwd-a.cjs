@@ -135,10 +135,12 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
     const first = rows[0]?.markRail, last = rows[rows.length - 1]
     ok(gaps.length === 0, `${label}: the rail is one unbroken line`, `${gaps.length} breaks`)
     ok(!!first && Math.abs(first.top - first.box.h / 2) < 1 && Math.abs(last.rail.y + last.rail.h - last.railBottom - (last.glyphBox.y + 12)) <= 2.5, `${label}: it starts at the first day’s rule and stops at the last glyph`)
-    /* the marker: the rule from the rail's line, the chip centred on it, 12 secondary, on the page's white */
+    /* the marker: the rule from the rail's line, the chip at its left end (c11 — was centred), 12 secondary, on the page's white */
     const marks = rows.filter((r) => r.markRule)
     ok(marks.every((r) => Math.abs(r.markRule.box.x + r.markRule.left - r.markRail.box.x - r.markRail.box.w / 2) < 1), `${label}: each day’s rule starts at the rail’s line`)
-    ok(marks.every((r) => Math.abs(r.markRule.chip.x + r.markRule.chip.w / 2 - (r.markRule.box.x + r.markRule.box.w / 2)) < 1), `${label}: the date’s chip is centred on its rule (REG-190)`)
+    /* (the pending calls build 2026-11-03, a deliberate change — card c11, REG-4892, reversing REG-190's centred chip at a desk) the date sits at its
+       rule's left end, its words (inside the chip's 12) over the column of times; the rule still runs on past it */
+    ok(marks.every((r) => Math.abs(r.markRule.chip.x + 12 - r.timeBox.x) < 1.5 && r.markRule.chip.x + r.markRule.chip.w < r.markRule.box.x + r.markRule.box.w / 2), `${label}: the date sits at its rule’s left end, over the times (c11)`)
     if (tone) ok(marks.every((r) => r.markRule.chipSize === 12 && r.markRule.chipColor === tone.ink && r.markRule.chipBg === 'rgb(255, 255, 255)'), `${label}: the chip 12 in the secondary ink on white, as the mock drew it`)
   }
 

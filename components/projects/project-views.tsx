@@ -8,12 +8,16 @@ import { Icon } from '@/components/om/icon'
 import { ScopePill } from '@/components/om/scope-pill'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { useSheetLayout } from '@/components/om/sheet'
-import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { useMediaQuery } from '@/lib/breakpoint'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { UNCOUNTED_VIEWS, groupOf } from '@/lib/projects/tabs'
 import { useProjectContext } from './project-context'
 import { opensProjectView } from '@/lib/settings/roles'
 import styles from './project-views.module.css'
+
+/** (REG-4720) Under a finger, held upright — the project page's `UPRIGHT` (components/projects/overview/upright.ts) with no hover; the same words as
+ *  project-views.module.css's ghost rule. */
+const VIEWS_UPRIGHT = '(hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px)'
 
 /** The views a viewer may open in a slug's group (Money only for whoever sees money, F-17; parity map, PR-022 — Accounting's Files alone). */
 export function viewsFor(slug: string, money: boolean, role?: string | null) {
@@ -74,10 +78,14 @@ export function ProjectViews({ slug, note }: { slug: string; /** a grey line aft
      switch itself: its track's own width against the room the row gives the views (`.views` takes the title's place, flex 1), drawn unseen until it
      is known (`data-measuring`), and kept for the words it was measured with — a count that changes measures again. */
   const phone = useSheetLayout()
-  /* (the pending pass's landing 2026-11-03 — REG-4704, PH's question 5 as recommended) a touch tablet measures too: a group whose switch runs past
-     its row (Client 29 px and Files & notes 61 px at 768 upright, under the rail's fade) takes the same pill; a group that fits keeps the switch */
-  const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
-  const measured = (phone && views.length === 2) || touchTablet
+  /* (the pending pass's landing 2026-11-03 — REG-4704) a touch tablet's group whose switch ran past its row took the pill.
+     (the follow-ups 2026-11-03 — REG-4720) Measured per view, one group changed shape as you moved through it — at 768 upright Client was the pill on
+     Updates and the switch on Questionnaire, Files & notes the pill on Files and the switch on Notes & logs (each view's own tools leave the row a
+     different room) — and the ghost, which can't measure, drew the switch on all of them. So the shape is the group's, by one rule the ghost draws
+     too: under a finger, held upright (and a phone held sideways at 768 and up — the project page's own `UPRIGHT`), three or more views are the
+     pill, as on a phone; two keep the switch (Tasks' two fit at 768). Held sideways at 1024 every group's switch fits (measured), so it stays. */
+  const upright = useMediaQuery(VIEWS_UPRIGHT) && !phone
+  const measured = phone && views.length === 2
   const [menuOpen, setMenuOpen] = useState(false)
   const pillRef = useRef<HTMLButtonElement>(null)
   const words = options.map((o) => o.label).join('|')
@@ -85,12 +93,12 @@ export function ProjectViews({ slug, note }: { slug: string; /** a grey line aft
   const [room, setRoom] = useState(0)
   const need = fit?.words === words ? fit.need : null
   const measuring = measured && need === null
-  const pill = (phone && views.length >= 3) || (measured && need !== null && need > room + 1)
+  const pill = ((phone || upright) && views.length >= 3) || (measured && need !== null && need > room + 1)
   const wordsNow = useRef(words)
   useEffect(() => { wordsNow.current = words })
   useEffect(() => {
     const el = root.current
-    if (!(phone || touchTablet) || !el) return
+    if (!phone || !el) return
     const read = () => {
       setRoom(el.clientWidth)
       const track = el.querySelector<HTMLElement>('[role="group"] > *')
@@ -101,7 +109,7 @@ export function ProjectViews({ slug, note }: { slug: string; /** a grey line aft
     const track = el.querySelector<HTMLElement>('[role="group"] > *')
     if (track) ro.observe(track)
     return () => ro.disconnect()
-  }, [phone, touchTablet, pill, words])
+  }, [phone, pill, words])
   if (views.length < 2) return null   // (parity map, PR-022) a group of one view (Accounting's Files) needs no switch
   if (pill) {
     const current = options.find((o) => o.value === picked) ?? options[0]!

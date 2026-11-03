@@ -36,6 +36,12 @@
 .title { margin: 0; font: var(--om-type-heading-h3); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .eyebrow { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }   /* the crumb above a title (1238:33173) */
 .subtitle { margin-top: var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }   /* (REG-511) one secondary line under the title */
+/* (REG-4860, his call 8 — the pending calls build 2026-11-03) On a phone the subtitle is often a whole instruction, and the on-the-move scale
+   sets 14 as the floor for a sentence: ≤767 it reads 14/20, so every dialog, drawer and sheet that draws the house head follows at once. From
+   768 it stays 12/16. The title, the close and the rule don't move; a long subtitle may take one more line. */
+@media (max-width: 767px) {
+  .subtitle { font: var(--om-type-body-m); }
+}
 .titleRow { display: flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-1) var(--om-spacing-3); min-width: 0; }
 .chips { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--om-spacing-2); }   /* 8 apart, as the L2 header's MetaChips */
 .headEnd { flex-shrink: 0; display: flex; align-items: center; gap: var(--om-spacing-4); }

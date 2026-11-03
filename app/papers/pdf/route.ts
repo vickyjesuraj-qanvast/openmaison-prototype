@@ -14,6 +14,13 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest) {
   const path = paperPath(req.nextUrl.searchParams.get('path'))
   if (!path) return NextResponse.json({ error: 'That isn’t a paper this app can make into a PDF' }, { status: 400 })
+  /* (the pending calls build 2026-11-03 — card c26) a quote held until it is approved: the file is refused for whoever the screen greys it for */
+  const held = /^\/quotes\/([^/?#]+)\/preview(?:\?(?![^#]*\b(?:version|against)=)[^#]*)?$/.exec(path)
+  if (held) {
+    const [{ downloadHoldFor }, { fetchViewer }] = await Promise.all([import('@/lib/quotes/approval-route-server'), import('@/lib/leads/visibility')])
+    const words = await downloadHoldFor(held[1]!, await fetchViewer())
+    if (words) return NextResponse.json({ error: words, page: path }, { status: 403 })
+  }
   if (pdfIsStandIn()) return NextResponse.json({ error: 'The browser makes the PDF on this prototype — open the page and use Print › Save as PDF', page: path }, { status: 501 })
   const origin = (process.env.INTERNAL_RENDER_ORIGIN || siteConfig.url || req.nextUrl.origin).replace(/\/$/, '')
   const name = `${decodeURIComponent(path.split('?')[0]!.split('/').filter(Boolean).slice(-1)[0] ?? 'paper').replace(/[^\w.-]+/g, '-').slice(0, 80) || 'paper'}.pdf`

@@ -14,7 +14,7 @@ export function ConfirmSkeleton({ card = 'confirm' }: { /** (pending modules S02
   return (
     <GhostSheet label="Loading the quote">
       <div className={cs.page} data-kind="sign">
-        <div className={cs.signTop}><Bone w={177} h={28} /><Bone w={card === 'view' ? 96 : 107} h={28} r={14} /></div>
+        <div className={cs.signTop}><Bone w={177} h={28} /><Bone w={107} h={28} r={14} />{/* (the pending calls build 2026-11-03, card c02-r203) the one badge on every client page, the view-only link's too */}</div>
         <div className={`${cs.stage} ${styles.ghostBody}`}>
           <div className={styles.ghostTotal}>
             <Line w={72} lh={16} h={10} /><Line w={120} lh={24} h={14} /><Bone w={150} h={32} /><Line w="70%" lh={24} h={12} /><Bone w="100%" h={48} r={4} />

@@ -1,0 +1,26 @@
+{
+  "id": "v1-units-count",
+  "call": "",
+  "group": "Data",
+  "title": "1.0's units with a count in them, cleaned in the data port",
+  "source": "1.0 deployment/plg ac508eeb9 · port/spaces-studio ef6e9955f (Spaces, rows ≈ 325 · 364 · 533) · S44I M9 (Settings › Units)",
+  "v1": "Spaces' imported workbook wrote counts and a header into the unit column (\"1 Lot\", \"2 Lot\", \"1 Set\", \"Quantity\"). 1.0's Unit list now skips a unit that starts with a number and the Qty / Quantity header, and trims a trailing backslash. Its combined Qty · Unit cell prints a unit that already carries its count as it is, never \"1 1 Lot\".",
+  "today": "2.0's units are the studio's own list in Settings › Quotes & pricing › Units. With none set it offers seven defaults (Pieces, Lot, sqft, ft run, point, hour, set) and never reads units from lines. A line's Qty and Unit stay apart and print as \"{qty} {unit}\", so a ported unit of \"1 Lot\" would print \"1 1 Lot\".",
+  "proposal": "Nothing changes on screen. When the data port fills a studio's Units from 1.0, it skips values that start with a number and the Qty / Quantity header, and trims a trailing backslash. A 1.0 line or Price book item whose unit carries its count (Spaces: 59 items, 216 lines) ports as Qty 1 and Unit \"Lot\".",
+  "recommendation": "Developers'",
+  "why": "2.0 never builds the list from lines, so 1.0's dropdown problem can't happen here. The only risk is carrying 1.0's mixed values across, which is the port's job.",
+  "alternatives": [],
+  "keeps": "Settings › Units, the Unit menu, the print's Qty · Unit.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-units-count-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › Units: the studio's own list (1440)"
+    }
+  ]
+}

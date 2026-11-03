@@ -118,7 +118,7 @@ export async function setFilesShown(leadId: string, fileIds: string[], shown: bo
 
 async function forSetup(): Promise<Refusal | null> {
   const viewer = await fetchViewer()
-  return mayRunPortal(viewer.role) ? null : { error: PORTAL_SETUP_RULE }
+  return mayRunPortal(viewer) ? null : { error: PORTAL_SETUP_RULE }
 }
 
 /**

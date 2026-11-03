@@ -1,0 +1,38 @@
+{
+  "id": "c05",
+  "call": "5",
+  "group": "Shell",
+  "title": "A second door in ⋮ stays beside each restored button",
+  "source": "The restore of 31 Oct, ▲ (RS6 ▲2: R-350 · R-362 · R-363 · R-377; RS2: R-67 · R-83; RS4b: the contract's title + ⋮ › Rename…)",
+  "v1": "",
+  "today": "Where the restore brought a button back, the calm build's ⋮ row that stood in for it stayed. The second door is in the ⋮, never beside the button. Quote X-Ray's Recent comparisons: a trash on each row, and ⋮ › Delete. The Compliance Navigator's cards: Record in Company › Profile and + Add a note, and ⋮ › Record as done · Add a note. The 3D Space Planner's floor plan card: Take it away, and ⋮ › Remove floor plan. Meeting Copilot's Reports and Qanvast Ops' Request leads, also in their ⋮. A contract's title, typed on its meta row, and ⋮ › Rename….",
+  "proposal": "Nothing changes: both doors stay. The button is the quick way, and the ⋮ row is where a member who reads menus looks first, the same place as on every other row and card.",
+  "recommendation": "Keep as is",
+  "why": "A ⋮ that holds every action of its row is the house rule, so a member never has to know which actions also have a button. Each pair runs the same action with the same refusal, so nothing can drift.",
+  "alternatives": [
+    "Take the ⋮ rows away where the button sits beside them (the restore's rule for stand-ins that repeat in the same spot)."
+  ],
+  "keeps": "Every button the restore brought back and every ⋮ row.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c05-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Quote X-Ray › Recent comparisons: the row's trash and ⋮ › Delete (1440)"
+    },
+    {
+      "src": "img/c05-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Compliance Navigator: + Add a note and Record in Company › Profile on the card, and the same two in its ⋮ (1440)"
+    },
+    {
+      "src": "img/c05-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · 3D Space Planner › Floor plan underneath: Take it away, and ⋮ › Remove floor plan (1440)"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "c02-r114",
+  "call": "2",
+  "group": "Projects",
+  "title": "Needs your attention says each late milestone once",
+  "source": "The restore R-114 (REG-RS3.4), against the calm build's REG-3157",
+  "v1": "",
+  "today": "Ryan's project Overview › Needs your attention counts 12, and two milestones each appear twice. \"Michelle asks for 1 week more on Carpentry fabrication\" (Approve · Decline) has a second row, \"Carpentry fabrication — was due Wed 28 Oct · 6 days late\" (Mark done). \"No contractor booked for Painting\" (Add a contractor) has a second row, \"Painting — was to start Sat 31 Oct\" (Start). Six rows show, then \"Show 6 more\". The Dashboard reads the same rows.",
+  "proposal": "One row per milestone, with both steps as text buttons in the row (the restore's way, no ⋮). The first reads \"Michelle asks for 1 week more on Carpentry fabrication · 6 days late — to end it Wed 4 Nov\" with Approve · Decline · Mark done. The second reads \"Painting should have started Sat 31 Oct · No contractor booked yet · was to start Sat 31 Oct\" with Add a contractor · Start. The count reads 10: six rows, then \"Show 4 more\" at a desk, and four rows on a phone. On a phone and an upright tablet the extra verbs fold into the row's ⋮, as rows do today.",
+  "recommendation": "Build",
+  "why": "The same milestone twice reads as two problems. Merging the rows without a ⋮ keeps every verb in view, which is what the restore brought back.",
+  "alternatives": [
+    "As the calm build: one row per milestone, the second step in the row's ⋮ (REG-3157)."
+  ],
+  "keeps": "Every verb (Approve, Decline, Mark done, Add a contractor, Start) one press away in the row; the milestone's own panel; the Dashboard's rows follow.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "R-114 in part (the rows merge again; the steps stay as text buttons)",
+  "copy": "the calm build's own words (REG-3157): \"6 days late — to end it Wed 4 Nov\" · \"Painting should have started Sat 31 Oct\" · \"No contractor booked yet\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r114-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan's Needs your attention opened: 12 rows, Carpentry and Painting twice each (1440)"
+    },
+    {
+      "src": "img/c02-r114-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · 10 rows: each milestone once, both steps in its row (drawn on today's card, 1440)"
+    }
+  ]
+}

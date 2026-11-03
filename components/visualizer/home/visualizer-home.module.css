@@ -60,3 +60,10 @@
 .intro[data-ghost] .stepN { background: var(--om-color-surface-variant); color: transparent; }
 .gDismiss { width: 24px; height: 24px; flex-shrink: 0; }
 @media (max-width: 767px) { .gHead { min-height: 60px; padding: 0 var(--om-spacing-4); } }
+
+/* (REG-4870, c02-rs6 (b)) the card's foot: one line at a desk, as the gallery draws it; on a phone it wraps whole — "Living room, Master bedroom,
+   Kitchen · edited 19 Sep ’26 by Michelle" — instead of cutting at "Master b…" */
+.footLine { display: inline; }
+@media (max-width: 767px) {
+  .footLine { display: block; white-space: normal; overflow-wrap: anywhere; }
+}

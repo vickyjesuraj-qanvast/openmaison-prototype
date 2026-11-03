@@ -18,7 +18,7 @@ import { MembersGhost } from './company-ghosts'
 import { ROLES, isRole, type Role } from '@/lib/leads/enums'
 import { onLeads } from '@/lib/settings/roles'   // (parity map, FB-114)
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { addBlock, deactivateBlock, detailsBlock, reactivateBlock, roleChangeBlock } from '@/lib/company/member-rules'
+import { SEAT_FIRST, addBlock, deactivateBlock, detailsBlock, reactivateBlock, roleChangeBlock, seatBlock, seatLimitOf } from '@/lib/company/member-rules'
 import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
 import type { MembersData, MemberRow } from '@/lib/company/members'
 import { addMember, contactElsewhere, cancelMemberInvitation, deactivateMember, inviteMemberAgain, reactivateMember, saveMemberDetails, sendMemberInvitation, setMemberAccepting, setMemberCapacity, setMemberManager, setMemberPreferences, setMemberRole, type Released } from '@/app/company/members-actions'
@@ -32,6 +32,8 @@ import { withFrom } from '@/lib/nav'
 import { payNowShown } from '@/lib/finance/model'   // (simplify round 2)
 import { PayNowDialog } from './paynow-dialog'   // (pending modules S14) one dialog, two doors
 import { VISIBILITY_HREF } from '@/lib/settings/types'   // (pending modules S14) Who sees leads' one home
+import { MemberRoleField } from './member-role-field'   // (the pending calls build 2026-11-03, card p1-b1)
+import type { MemberRolesData } from '@/lib/settings/role-data'
 import { CAPACITY_MAX, CAPACITY_MIN, clampCapacity, setsCapacity } from '@/lib/projects/workload'   // (one-home N-17)
 import { ReadOnlyNote } from './read-only-note'
 import { EMAIL_RE, MSG } from '@/lib/forms'
@@ -58,7 +60,7 @@ const listNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${
  * and Admins change roles and reporting lines; everyone else reads. The last Owner cannot be demoted. What a Manager may
  * assign and who sees which leads follow from here (Settings › Leads › Who sees leads).
  */
-export function MembersView({ data, from }: { data: MembersData; from?: string }) {
+export function MembersView({ data, from, roles }: { data: MembersData; from?: string; /** (p1-b1) the studio's roles table for the Role box */ roles?: MemberRolesData }) {
   const router = useRouter()
   const snackbar = useSnackbar()
   const [rows, setRows] = useState<MemberRow[]>(data.members)
@@ -178,7 +180,7 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
     email: adding.email && !EMAIL_RE.test(adding.email.trim()) ? MSG.email : undefined,
   } : {}
   const submitAdd = async () => {
-    if (!adding || busy) return
+    if (!adding || busy || seatFull) return
     if (addErrors.name || addErrors.phone || addErrors.email) { setAdding({ ...adding, tried: true }); return }
     setBusy(true)
     try {
@@ -220,8 +222,8 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
     const one = m.openLeads + m.openQuotes === 1
     /* (sweep S4 #6) what the deactivation lets go is named before it is confirmed — their team, the backup approver's seat */
     const team = m.role === 'Manager' ? active.filter((x) => x.managerId === m.id).map((x) => x.name) : []
-    const lets = [team.length ? `${listNames(team)} will report to nobody` : '', data.backupApproverId === m.id ? 'they stop being the backup approver for quotes' : ''].filter(Boolean).join(', and ')
-    return `${m.name} leaves every picker and stops getting new leads. ${work ? `Their ${work} ${one ? 'stays' : 'stay'} with them — reassign ${one ? 'it' : 'them'} from the listing.` : 'Nothing open is on their name.'}${lets ? ` ${lets.charAt(0).toUpperCase()}${lets.slice(1)}; Undo gives ${team.length + (data.backupApproverId === m.id ? 1 : 0) === 1 ? 'it' : 'them'} back.` : ''} Their notes, tasks and history stay as they are; Reactivate brings them back.`
+    const lets = [team.length ? `${listNames(team)} will report to nobody` : '', data.backupApproverIds.includes(m.id) ? 'they stop being the backup approver for quotes' : ''].filter(Boolean).join(', and ')
+    return `${m.name} leaves every picker and stops getting new leads. ${work ? `Their ${work} ${one ? 'stays' : 'stay'} with them — reassign ${one ? 'it' : 'them'} from the listing.` : 'Nothing open is on their name.'}${lets ? ` ${lets.charAt(0).toUpperCase()}${lets.slice(1)}; Undo gives ${team.length + (data.backupApproverIds.includes(m.id) ? 1 : 0) === 1 ? 'it' : 'them'} back.` : ''} Their notes, tasks and history stay as they are; Reactivate brings them back.`
   }
   /* (pending modules S01 — his "build all of them" 2026-10-11) Edit details: an Owner or an Admin fixes another member's name, email, phone and
      photo (an Owner's, only an Owner) — Add member's fields and checks, and (1.0) never another member's name, email or phone. Your own are on
@@ -336,14 +338,19 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
     } catch { snackbar({ message: couldnt('invite them again') }) } finally { setInviteBusy(null) }
   }
   /* (pending modules S09 · AI credits Q-13, kept as 1.0 has it) Seats are never checked — the plan's seats and the members who use the AI tools
-     (Accounting takes none, REG-1669) are said where the team is changed, with the way to Plans; nothing is refused. */
+     (Accounting takes none, REG-1669) are said where the team is changed, with the way to Plans; nothing is refused.
+     (REG-4875, card p1-a5 — reverses REG-1780) Add member IS refused once every seat is used, as PLG enforces it — the dialog's line becomes the
+     reason, Add member rests and says "Add a seat first"; a member who takes no seat (Accounting, Marketing) is never refused for seats. The
+     server says the same words (members-actions.ts `addMember`). The page's own line and Change seats stay as they were. */
   const credits = useCredits(null)
-  const seatLimit = (() => { if (!credits) return null; const p = planRow(credits.planId); return p.maxMembers ?? (p.id === 'pro_studio' || p.id === 'max' ? credits.seats : null) })()
+  const seatLimit = credits ? seatLimitOf(planRow(credits.planId), credits.seats) : null
   const seatTakers = active.filter((m) => opensWorkspace(m.role)).length
   const seatWords = (n: number) => `${n} ${n === 1 ? 'seat' : 'seats'}`
   const seatWho = credits?.viewer.canChangePlan ? null : credits?.owner.name ?? 'The Owner'
   /* (pending modules S19 — 1.0's Add-a-seat dialog) the Owner on an active Pro — Studio changes the seats here; any other plan, in Plans */
   const seatsHere = !!credits && credits.planId === 'pro_studio' && credits.status === 'active' && !seatWho
+  /* (REG-4875) the seat the member being added would take, when none is free — the dialog's line and Add member's rest */
+  const seatFull = adding ? seatBlock(seatLimit, seatTakers, opensWorkspace(adding.role), titleCaseName(adding.name).split(/\s+/)[0] || 'them') : null
   const changeManager = async (m: MemberRow, name: string) => {
     const mgr = name === NOBODY ? null : managers.find((x) => x.name === name) ?? null
     if ((mgr?.id ?? null) === (m.managerId ?? null)) return
@@ -388,9 +395,8 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
                     <span className={styles.email}>{m.email ?? '—'}</span>
                   </span>
                   <span className={styles.field} data-testid="member-role">
-                    {block ? (
-                      <Tooltip label={block}><span><TextField label="Role" mode="select" size="s" options={[...ROLES]} value={m.role} disabled onChange={() => {}} /></span></Tooltip>
-                    ) : <TextField label="Role" mode="select" size="s" options={roleOptions} value={m.role} onChange={(v) => { void changeRole(m, v) }} />}
+                    {/* (the pending calls build 2026-11-03, card p1-b1) the studio's own roles and a member's exceptions — "Designer · 1 exception" */}
+                    <MemberRoleField member={m} block={block} options={block ? [...ROLES] : roleOptions} roles={roles} onBuiltin={(v) => { void changeRole(m, v) }} />
                   </span>
                   {/* (the restore 2026-10-31, R-243 · R-244) who a Designer reports to, a Manager's team and the other roles' lines, on the row again */}
                   <span className={styles.field} data-reports-to={m.id}>
@@ -507,7 +513,10 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
         ) : null}
       </Dialog>
       <Dialog open={!!adding} onClose={() => setAdding(null)} title="Add member" size="modal" width={600}
-              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setAdding(null)}>Cancel</Button><Button onPress={() => { void submitAdd() }} isDisabled={busy}>{busy ? 'Adding…' : 'Add member'}</Button></>}>
+              footer={<><Button variant="secondary" appearance="outlined" onPress={() => setAdding(null)}>Cancel</Button>
+                {/* (REG-4875) no seat free: Add member rests and says why on a hover or a tap — the line above says what to do */}
+                {seatFull ? <Tooltip label={SEAT_FIRST}><span data-testid="add-member-seat-rest"><Button isDisabled>Add member</Button></span></Tooltip>
+                  : <Button onPress={() => { void submitAdd() }} isDisabled={busy}>{busy ? 'Adding…' : 'Add member'}</Button>}</>}>
         {adding ? (
           <div className={styles.addForm} data-testid="add-member">
             <TextField label="Name" required value={adding.name} maxLength={60} autoFocus onChange={(v) => setAdding({ ...adding, name: v })} error={adding.tried ? addErrors.name : undefined} />
@@ -524,12 +533,12 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
             {(() => {
               const first = adding.name.trim().split(/\s+/)[0] || 'them'
               const reach = channelsFor({ phone: phoneDigits(adding.phone), email: EMAIL_RE.test(adding.email.trim()) ? adding.email : '' })
-              const seat = opensWorkspace(adding.role) && seatLimit != null && seatTakers + 1 > seatLimit
               return (
                 <div className={styles.addNotes}>
                   <p className={styles.addNote} data-testid="add-member-invite"><Icon name="mail" size={18} weight={300} className={styles.inviteIcon} /><span>{reach.length ? `We’ll send ${first} an invitation by ${channelWords(reach)} — a link to join, open for ${INVITE_DAYS} days.` : `Add a mobile number or an email to send ${first} an invitation — or add them now and send it later.`}</span></p>
                   {otherStudios.length ? <p className={styles.addNote} data-testid="add-member-elsewhere"><Icon name="storefront" size={18} weight={300} className={styles.inviteIcon} /><span>{`${adding.name.trim() ? `${titleCaseName(adding.name).split(/\s+/)[0]} already uses` : 'This person already uses'} OpenMaison with ${otherStudios.join(' and ')} — they’ll pick your studio when they sign in.`}</span></p> : null}   {/* (row 648) *(invented copy)* */}
-                  {seat ? <p className={styles.addNote} data-testid="add-member-seats"><Icon name="info" size={18} weight={300} className={styles.inviteIcon} /><span>{`Your plan has ${seatWords(seatLimit)} and ${seatTakers} ${seatTakers === 1 ? 'member uses' : 'members use'} the AI tools — ${first === 'them' ? 'they make' : `${first} makes`} ${seatTakers + 1}. ${seatWho ? `${seatWho} changes the plan’s seats.` : seatsHere ? 'A seat more is S$35 a month.' : 'Seats are changed in Plans.'}`}{seatsHere ? <> <Button appearance="text" onPress={() => openSeats({ nested: true })} data-testid="add-member-seats-change">Change seats</Button></> : null}</span></p> : null}
+                  {/* (REG-4875) the line is the reason now: every seat used — add one first (the Owner here, on Pro — Studio; else who changes them) */}
+                  {seatFull ? <p className={styles.addNote} data-testid="add-member-seats" data-refused=""><Icon name="info" size={18} weight={300} className={styles.inviteIcon} /><span>{`${seatFull} ${seatWho ? `${seatWho} changes the plan’s seats.` : seatsHere ? 'A seat more is S$35 a month.' : 'Seats are changed in Plans.'}`}{seatsHere ? <> <Button appearance="text" onPress={() => openSeats({ nested: true })} data-testid="add-member-seats-change">Change seats</Button></> : null}</span></p> : null}
                 </div>
               )
             })()}

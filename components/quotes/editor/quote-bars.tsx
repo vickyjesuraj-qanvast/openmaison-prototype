@@ -7,6 +7,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { ago } from '@/lib/templates/ago'
+import { lockWho } from '@/lib/quotes/policy'   // (the pending calls build 2026-11-03 — card c06)
 import { ChecksStrip, ChecksToggle } from '@/components/quotes/send/approval-checks'   // (UAT round 2026-11-01, item 7)
 import type { SendCheck, SendChecks } from '@/lib/quotes/send-checks'
 import styles from './template-bar.module.css'
@@ -65,8 +66,10 @@ export function ApprovalBar({ waiting, changes, canApprove, now, busy, onApprove
 /**
  * (REG-624, parity Q-04) No hard lock: a quote the client has — sent, confirmed or signed — still edits, and says so. The banner names what
  * the client has and offers Revise, which keeps that version whole and starts the next one.
+ * (the pending calls build 2026-11-03 — card c06, his call 6; reverses Q-04 for Confirmed and Signed) Once confirmed or signed, the lines, Terms
+ * and Notes stay as the client agreed them — the banner says so, naming the client (`client`); With client still edits, as before.
  */
-export function SentBanner({ status, version, r = false, at, confirmedBy, now, onRevise, validityEnded = null, onMove, variation = false, signedTotal = null, opened = null, markedBy = null, closed = null }: { status: 'Sent to Client' | 'Confirmed' | 'Signed'; version: number; /** (UAT round 2026-11-01, wave A — item 5) the version's name is R1 / R2 when the quote's number carries the studio's revision suffix */ r?: boolean; at: number | null; confirmedBy: string | null; now: number; onRevise: () => void; /** (REG-625, parity Q-29) the Valid until that has passed, while the client still has it — said, never blocked */ validityEnded?: string | null
+export function SentBanner({ status, version, r = false, at, confirmedBy, now, onRevise, validityEnded = null, onMove, variation = false, signedTotal = null, opened = null, markedBy = null, closed = null, client = null }: { status: 'Sent to Client' | 'Confirmed' | 'Signed'; version: number; /** (UAT round 2026-11-01, wave A — item 5) the version's name is R1 / R2 when the quote's number carries the studio's revision suffix */ r?: boolean; at: number | null; confirmedBy: string | null; now: number; onRevise: () => void; /** (REG-625, parity Q-29) the Valid until that has passed, while the client still has it — said, never blocked */ validityEnded?: string | null
   /** (fix-D, D-24 · REG-1055) a variation order is named as one, and approved (its Confirmed) */
   variation?: boolean
   /** (UX audit Q1) The lead is still before Quote Sent: its next stage, as the banner's own action (the Move stage window, this quote picked). */
@@ -78,20 +81,26 @@ export function SentBanner({ status, version, r = false, at, confirmedBy, now, o
   /** (S44F — NB-04) Confirmed by hand from a status menu: the member who marked it, as a variation order's record says */
   markedBy?: string | null
   /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it went out */
-  closed?: { number: string; word: string; at: number } | null }) {
+  closed?: { number: string; word: string; at: number } | null
+  /** (card c06) the client's name — "Its lines, Terms and Notes stay as Ryan signed them" */
+  client?: string | null }) {
   /* (fix-G, G-13) a date reads "on 9 Sep ’26" — never "version 1 9 Sep" */
   const said = at ? ago(at, now) : ''
   const when = at ? (/ago$|^just now$/.test(said) ? ` ${said}` : ` on ${said}`) : ''
   const noun = variation ? 'variation order' : 'quote'
   /* (pending modules S04) "they opened it" — the follow-up cue, as the contract's banner says it (REG-633) */
   const seen = opened ? <>, <b data-testid="quote-opened">opened {ago(opened.at, now)}{opened.count > 1 ? ` (${opened.count} times)` : ''}</b></> : null
+  /* (card c06, invented copy — the card's) what stays as the client agreed it, by the client's first name */
+  const who = lockWho(client ?? confirmedBy)
+  const verb = status === 'Signed' ? 'signed' : variation ? 'approved' : 'confirmed'
+  const kept = <span data-testid="lock-words">Its lines, Terms and Notes stay as {who} {verb} them; to change them, revise</span>
   const text = status === 'Sent to Client'
     ? <>Sent to the client{when}{seen} — they have {versionPhrase(version, r)}. Edits here change what they see on their link; to change the {noun} and keep what they saw, revise it.</>
     : status === 'Confirmed' && markedBy
-      ? <>Marked {variation ? 'approved' : 'confirmed'} by <b data-testid="marked-by">{markedBy}</b>{when} — {versionPhrase(version, r)}. To change it, revise — this version stays as it was {variation ? 'approved' : 'confirmed'}.</>
+      ? <>Marked {variation ? 'approved' : 'confirmed'} by <b data-testid="marked-by">{markedBy}</b>{when} — {versionPhrase(version, r)}. {kept} — this version stays as it was {variation ? 'approved' : 'confirmed'}.</>
     : status === 'Confirmed'
-      ? <><b>{confirmedBy ?? 'The client'}</b> {variation ? 'approved' : 'confirmed'} {versionPhrase(version, r)}{when}. To change it, revise — this version stays as they {variation ? 'approved' : 'confirmed'} it.</>
-      : <>Signed{when} — {versionPhrase(version, r)} is the agreed quote. To change it, revise — this version stays as signed.</>
+      ? <><b>{confirmedBy ?? 'The client'}</b> {variation ? 'approved' : 'confirmed'} {versionPhrase(version, r)}{when}. {kept} — this version stays as they {variation ? 'approved' : 'confirmed'} it.</>
+      : <>Signed{when} — {versionPhrase(version, r)} is the agreed quote. {kept} — this version stays as signed.</>
   return (
     <div className={styles.banner} role="status" data-testid="sent-banner" data-tone="sent">
       <span className={styles.bannerIcon}><Icon name={status === 'Signed' ? 'lock' : status === 'Confirmed' ? 'task_alt' : 'send'} size={20} weight={300} /></span>

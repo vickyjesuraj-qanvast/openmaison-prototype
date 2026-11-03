@@ -1,0 +1,39 @@
+'use client'
+
+import { createContext, useContext } from 'react'
+import { Icon } from '@/components/om/icon'
+import { linesLockLine, linesLockRule, textLockLine } from '@/lib/quotes/policy'
+import styles from './items-section.module.css'
+
+/**
+ * (the pending calls build 2026-11-03 — card c06, his call 6; reverses REG-624 Q-04's "no hard lock" for Confirmed and Signed only) Once the
+ * client confirmed or signed, the quote's lines, its Terms and its Notes read only — the editor hands every section this lock, and the server
+ * refuses the same writes (app/quotes/items-actions.ts · text-actions.ts). Revise — new version is the way to change them. Copy name, Show full
+ * content and Comment stay on a line; folds, the table's view, Files, Activity and the status menu stay as they are.
+ */
+export type QuoteLock = {
+  /** the quote's status — Confirmed or Signed when locked */
+  status: string
+  /** the client's name, as the lock lines say it ("as Ryan signed them") */
+  client: string
+  /** a variation order: its Confirmed is "approved" */
+  variation: boolean
+  /** Revise — new version (the banner's own press) */
+  onRevise: () => void
+}
+export const QuoteLockContext = createContext<QuoteLock | null>(null)
+/** The lock while the quote is Confirmed or Signed, else null. */
+export const useQuoteLock = () => useContext(QuoteLockContext)
+/** The server's words, said before a write is sent (a page left open, a key that reaches a cell). */
+export const lockRuleOf = (lock: QuoteLock) => linesLockRule(lock.status, lock.variation)
+
+/** The lock line — the Items card's (and Terms' and Notes') note row: the lock glyph, what stays, and Revise — new version. */
+export function LockLine({ lock, what = 'lines' }: { lock: QuoteLock; what?: 'lines' | 'terms' | 'notes' }) {
+  return (
+    <p className={styles.printNote} role="note" data-testid={what === 'lines' ? 'lock-line' : `lock-line-${what}`}>
+      <Icon name="lock" size={20} weight={300} />
+      <span>{what === 'lines' ? linesLockLine(lock.status, lock.client, lock.variation) : textLockLine(lock.status, lock.client, what, lock.variation)}</span>
+      <button type="button" className={styles.printNoteLink} onClick={lock.onRevise} data-testid="lock-revise">Revise — new version</button>
+    </p>
+  )
+}

@@ -20,9 +20,11 @@ export const PAYNOW_HELP = 'Where the studio pays you — a claim paid back, you
 export const MEMBERS_LINK_HELP = 'The leads you prefer — on your row in Company › Members'
 /** (pending modules S27) the way to the member's Public profile *(invented copy)* */
 export const PUBLIC_LINK_HELP = 'What clients read about you — your card and your work — on their portal and your studio’s Hangout pages.'
-/** The signature card's line, and Take new leads' words *(invented copy)* (the calm UI build's 1-39 card, W-009) */
+/** The signature card's line, and Take new leads' words *(invented copy)* (the calm UI build's 1-39 card, W-009). (REG-4861, his call 3 — the
+    pending calls build 2026-11-03) the switch reads "Open to new leads", the name the studio block's menu, the phone's You sheet and Company ›
+    Members already give it (1.0's own word); its line is unchanged. */
 export const SIGNATURE_HELP = 'It prints on the quotes and contracts you prepare, once you allow it. Draw it, type your name in the signature face, or upload a picture of it.'
-export const TAKE_LEADS = { title: 'New leads', label: 'Take new leads', help: 'New leads can be assigned to you' } as const
+export const TAKE_LEADS = { title: 'New leads', label: 'Open to new leads', help: 'New leads can be assigned to you' } as const
 
 /**
  * (REG-708 · pending modules S01) Your profile's ghost — the route's loading.tsx and the page's PageReveal draw it: Discard · Save changes; Your

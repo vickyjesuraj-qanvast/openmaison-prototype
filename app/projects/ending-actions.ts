@@ -242,7 +242,7 @@ export async function approveHandover(projectId: string, input: { reason?: strin
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (S44R) who sends the letter — read before any write
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!reviewsHandover(c.viewer.role)) return { error: REVIEW_RULE }
+  if (!reviewsHandover(c.viewer)) return { error: REVIEW_RULE }
   if (c.p.stage !== 'in_progress' || !c.p.handoverRequestedAt) return { error: 'No handover waits for review on this project' }
   const items = await checklistOf(c)
   const reason = clean(input.reason, REASON_MAX) || null
@@ -271,7 +271,7 @@ export async function undoCompleteHandover(u: HandoverUndo): Promise<{ ok: true;
   if (c.p.stage !== 'completed' || !c.p.completedAt) return { error: 'This project is not completed' }
   const at = typeof u.at === 'number' && Number.isFinite(u.at) ? u.at : 0
   if (c.p.completedBy !== c.viewer.id || c.p.completedAt.getTime() < at - 60_000 || Date.now() - c.p.completedAt.getTime() > UNDO_MINUTES * 60_000) {
-    return { error: reopensProject(c.viewer.role) ? 'It’s past its Undo — reopen it instead' : 'It’s past its Undo — an Owner or an Admin can reopen it' }
+    return { error: reopensProject(c.viewer) ? 'It’s past its Undo — reopen it instead' : 'It’s past its Undo — an Owner or an Admin can reopen it' }
   }
   const b = u.before ?? ({} as HandoverUndo['before'])
   const day = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? new Date(x) : null)
@@ -308,7 +308,7 @@ export async function sendBackHandover(projectId: string, input: { note: string 
   const note = clean(input?.note, REASON_MAX)
   if (!note) return { error: 'Say what the handover still needs' }
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!reviewsHandover(c.viewer.role)) return { error: REVIEW_RULE }
+  if (!reviewsHandover(c.viewer)) return { error: REVIEW_RULE }
   if (c.p.stage !== 'in_progress' || !c.p.handoverRequestedAt) return { error: 'No handover waits for review on this project' }
   const now = new Date()
   const requesterId = c.p.handoverRequestedBy
@@ -326,7 +326,7 @@ export async function withdrawHandover(projectId: string): Promise<{ ok: true } 
   const c = await forProject(projectId); if (isRefusal(c)) return c
   const at = c.p.handoverRequestedAt
   if (!at) return { error: 'No handover waits for review on this project' }
-  if (c.p.handoverRequestedBy !== c.viewer.id && !reviewsHandover(c.viewer.role)) return { error: 'Only whoever asked, an Owner or an Admin takes a handover request back' }
+  if (c.p.handoverRequestedBy !== c.viewer.id && !reviewsHandover(c.viewer)) return { error: 'Only whoever asked, an Owner or an Admin takes a handover request back' }
   await db.update(projects).set({ handoverRequestedBy: null, handoverRequestedAt: null, handoverNote: null, handoverDeferred: null, updatedAt: new Date() }).where(eq(projects.id, c.p.id))
   const since = new Date(at.getTime() - 2000)
   const lines = await db.select({ id: leadEvents.id }).from(leadEvents).where(and(eq(leadEvents.projectId, c.p.id), eq(leadEvents.kind, 'project_handover_requested'), gte(leadEvents.at, since)))
@@ -342,7 +342,7 @@ export async function reopenProject(projectId: string, input: { reason: string }
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const reason = clean(input?.reason, REASON_MAX)
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!reopensProject(c.viewer.role)) return { error: REOPEN_RULE }
+  if (!reopensProject(c.viewer)) return { error: REOPEN_RULE }
   if (c.p.stage !== 'completed') return { error: 'This project is not completed' }
   if (!reason) return { error: 'Say why the project is reopened' }
   const now = new Date()
@@ -365,7 +365,7 @@ export type DeleteRead = { name: string; number: string; client: string; direct:
 export async function readProjectDelete(projectId: string): Promise<DeleteRead | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!deletesProject(c.viewer.role)) return { error: DELETE_RULE }
+  if (!deletesProject(c.viewer)) return { error: DELETE_RULE }
   return { name: c.p.name, number: c.p.number, client: c.lead.name, direct: c.lead.direct, block: deleteBlock(await moneyRecordedOn(c.p)), stage: holdOf(c.p) ? 'On hold' : STAGE_LABEL[c.p.stage as ProjectStage] ?? 'In progress' }
 }
 
@@ -377,7 +377,7 @@ export async function deleteProject(projectId: string): Promise<{ eventId: strin
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const c = await forProject(projectId); if (isRefusal(c)) return c
-  if (!deletesProject(c.viewer.role)) return { error: DELETE_RULE }
+  if (!deletesProject(c.viewer)) return { error: DELETE_RULE }
   const block = deleteBlock(await moneyRecordedOn(c.p))
   if (block) return { error: block }
   const now = new Date()
@@ -405,7 +405,7 @@ async function restoreOne(c: Ctx, o: { log: boolean }): Promise<string | null> {
 export async function undoDeleteProject(projectId: string, o: { eventId: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const c = await forProject(projectId, { deleted: true }); if (isRefusal(c)) return c
-  if (!deletesProject(c.viewer.role)) return { error: DELETE_RULE }
+  if (!deletesProject(c.viewer)) return { error: DELETE_RULE }
   const refused = await restoreOne(c, { log: false })
   if (refused) return { error: refused }
   if (o?.eventId) await dropLeadEvents([o.eventId])
@@ -422,7 +422,7 @@ export async function listDeletedProjects(): Promise<DeletedProjectRow[]> {
   const out: DeletedProjectRow[] = []
   for (const { p, l } of rows) {
     if (!(await canOpenLead(viewer, l.id))) continue
-    out.push({ id: p.id, name: p.name, number: p.number, client: titleCaseName(l.name), stage: p.stage, direct: l.direct, deletedAt: p.deletedAt?.getTime() ?? null, deletedByName: p.deletedBy ? people.get(p.deletedBy) ?? null : null, mine: deletesProject(viewer.role) })
+    out.push({ id: p.id, name: p.name, number: p.number, client: titleCaseName(l.name), stage: p.stage, direct: l.direct, deletedAt: p.deletedAt?.getTime() ?? null, deletedByName: p.deletedBy ? people.get(p.deletedBy) ?? null : null, mine: deletesProject(viewer) })
   }
   return out
 }
@@ -431,7 +431,7 @@ export async function listDeletedProjects(): Promise<DeletedProjectRow[]> {
 export async function restoreProjects(ids: string[]): Promise<{ restored: number; refused: string | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!deletesProject(viewer.role)) return { error: DELETE_RULE }
+  if (!deletesProject(viewer)) return { error: DELETE_RULE }
   let restored = 0
   let refused: string | null = null
   for (const id of [...new Set(ids)].slice(0, 200)) {
@@ -449,7 +449,7 @@ export async function restoreProjects(ids: string[]): Promise<{ restored: number
 export async function deleteProjectsForever(ids: string[]): Promise<{ removed: number; /** (simplify S-25 (3)) kept for the money recorded on them */ kept: number } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const viewer = await fetchViewer()
-  if (!deletesProject(viewer.role)) return { error: DELETE_RULE }
+  if (!deletesProject(viewer)) return { error: DELETE_RULE }
   let removed = 0, kept = 0
   const directLeads: string[] = []
   for (const id of [...new Set(ids)].slice(0, 200)) {
@@ -494,7 +494,7 @@ export async function remakeLeadProject(leadId: string): Promise<{ id: string } 
   const [someone] = await db.select({ id: leadAssignees.id }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId)).limit(1)
   if (!someone) return { error: TEAM_NEEDED }
   if (old) {
-    if (!deletesProject(viewer.role)) return { error: remakeRefusal(old.number) }   // (fix-E, E-05) the lead page says the same before the press
+    if (!deletesProject(viewer)) return { error: remakeRefusal(old.number) }   // (fix-E, E-05) the lead page says the same before the press
     const r = await deleteProjectsForever([old.id])
     if (isRefusal(r)) return r
     if (!r.removed) return { error: `${old.number} still has money recorded — restore it instead` }

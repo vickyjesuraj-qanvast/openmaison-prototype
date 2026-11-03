@@ -13,6 +13,7 @@ import { Chips } from '@/components/om/chips'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
+import { DemoNote } from '@/components/om/demo-note'   // (REG-4866) the prototype's half of the listening line
 import { TextField } from '@/components/om/text-field'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { PortalMenu } from '@/components/om/portal-menu'
@@ -35,7 +36,7 @@ import { displayDate, displayDue, displayTime, formatInputDateTime, titleCaseNam
 import { meetingStepHref, meetingStepLabel, meetingStepWords } from '@/lib/meetings/next-step'   // (S42G) the stage the studio's rule allows
 import type { LeadFile } from '@/lib/db/schema'
 import {
-  AIMS, BLOCK_MS, CHECK_IN_GRACE_MS, DEFAULT_LENGTH_MIN, DISCLOSURE, LISTENING_STAND_IN, TIER_LABEL, WHERE, aimLabel, clientMeetingPath, consentLabel, firstOf, heldMinutes, tierOf, type AimKey, type MeetingState, type WhereKind,
+  AIMS, BLOCK_MS, CHECK_IN_GRACE_MS, DEFAULT_LENGTH_MIN, DISCLOSURE, LISTENING_PROTOTYPE_NOTE, LISTENING_STAND_IN, TIER_LABEL, WHERE, aimLabel, clientMeetingPath, consentLabel, firstOf, heldMinutes, tierOf, type AimKey, type MeetingState, type WhereKind,
 } from '@/lib/meetings/model'
 import { readMeeting, type Tip } from '@/lib/meetings/engine'
 import { matchPortfolio } from '@/lib/meetings/portfolio'
@@ -543,7 +544,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
             <div className={`${styles.column} ${styles.glance}`}>
               <Card title="On the lead" testId="brief-on-lead">
                 <div className={styles.cardBody}>
-                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two action={data.mayChange ? { label: 'Save', onPress: () => setSaveOpen(true) } : null} />}
+                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two action={data.mayChange ? { label: 'Save to the lead', onPress: () => setSaveOpen(true) } : null} />}   {/* (the pending calls build 2026-11-03 — card c02-r76, REG-4891) the header's words: one press, one name */}
                   {m.sharedAt && !m.shareStoppedAt ? <Row icon="link" name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two action={data.mayChange ? { label: 'Stop', onPress: stopShare } : null} /> : null}
                 </div>
               </Card>
@@ -606,10 +607,13 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
   )
 }
 
-/** What to do while listening isn't connected — (the restore 2026-10-31, R-73) the prototype's line in place again, no "?" (a tap showed nothing). */
+/** What to do while listening isn't connected — (the restore 2026-10-31, R-73) the prototype's line in place again, no "?" (a tap showed nothing).
+    (REG-4866) the studio's half stays the line; the prototype's half is the house Demo chip at its end, its sentence on a hover, a focus, a tap. */
 function StandIn() {
   return (
-    <p className={styles.standIn} data-testid="room-stand-in"><Icon name="info" size={16} />{LISTENING_STAND_IN}</p>
+    <p className={`${styles.standIn} ${styles.standInDemo}`} data-testid="room-stand-in"><Icon name="info" size={16} /><span className={styles.standInText}>{LISTENING_STAND_IN}</span>
+      <DemoNote text={LISTENING_PROTOTYPE_NOTE} testId="room-stand-in-demo" />
+    </p>
   )
 }
 

@@ -239,6 +239,9 @@ export const MAX_SEGMENTS = 8
  * carry; over capacity the segments run on past it, the ones past it amber. The figure beside it: "Full" at capacity, "1 over" past it
  * (Workload's own words), else "2/3" — under the head's key "projects / capacity".
  */
+/** (REG-4863 — the pending calls build 2026-11-03, c02-r08) Team workload's key: the words beside its two marks *(invented copy)* */
+export const TEAM_KEY = { filled: 'projects', room: 'room' } as const
+
 export function loadOf(count: number, capacity: number): { segments: ('filled' | 'over' | 'empty')[]; figure: string; full: boolean; over: boolean; label: string } {
   const cap = Math.max(0, capacity), n = Math.max(0, count)
   const total = Math.max(1, cap, n)

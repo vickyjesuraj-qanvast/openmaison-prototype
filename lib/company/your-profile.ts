@@ -44,7 +44,7 @@ async function noticesOf(m: typeof members.$inferSelect): Promise<YourNotices> {
   ])
   await summary.sendDueSummaries()
   const [rules, quoteRules, reviewers, lastSummary] = await Promise.all([fetchNotificationRules(), fetchQuoteRules(), fetchUpdateReviewers(), summary.lastSummaryOf(m.id)])
-  const viewer = { role: m.role, approver: quoteRules.backupApproverId === m.id, reviewer: reviewers.includes(m.id) }
+  const viewer = { role: m.role, approver: quoteRules.backupApproverIds.includes(m.id),   /* (the pending calls build 2026-11-03, card p1-c2) any of the backup approvers */ reviewer: reviewers.includes(m.id) }
   const events = EVENTS.filter((e) => mayReach(e.key, viewer)).map((e): NoticeRow => ({ key: e.key, label: e.label, help: e.help, icon: e.icon, area: EVENT_PLACE[e.key].area, studioOff: !rules.channels[e.key].in_app }))
   return { studioRules: m.role !== 'Accounting' && m.role !== 'Marketing' /* (S44O — C6) their Settings is Lead management alone */, email: emailModeOf(m.noticeEmail), chosenAt: m.noticeEmailAt?.getTime() ?? null, muted: parseMuted(m.noticeMuted, EVENTS.map((e) => e.key)), events, lastSummary }
 }

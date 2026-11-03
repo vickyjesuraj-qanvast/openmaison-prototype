@@ -1,0 +1,38 @@
+{
+  "id": "c09",
+  "call": "9",
+  "group": "Quotes",
+  "title": "The phone Preview's Send ▾ stays in the foot, not the top bar",
+  "source": "Quotes on the move, K3 (REG-2540…2598) · call 9",
+  "v1": "",
+  "today": "On a phone, the quote's Preview shows the quote laid out for the phone under one bar: ← · Preview · OM-10006 · Approved · ⋮. Send ▾ is a full-width button in a foot that stays put at the bottom. It opens a bottom sheet with Ask to confirm, Send to sign and Mark as sent. On a tablet, Send ▾ sits in the bar.",
+  "proposal": "No change: Send ▾ stays in the foot, under the thumb. The picture also draws the alternative for comparison: Send ▾ at 44 px high in the bar, before ⋮, with the foot gone. The quote would get about 80 px more room to read. But the one filled button would move to the top of the screen, the title would lose room, and the Preview would stop matching the Quote screen, whose foot holds Edit and the main button for its state.",
+  "recommendation": "Keep as is",
+  "why": "The phone rule from Quotes on the move is that the main button sits in the foot, within the thumb's reach. The Quote screen and the client's pages follow it. Moving Send ▾ up would put the one filled button out of reach and break that match.",
+  "alternatives": [
+    "Send ▾ in the bar only on a phone held sideways (844×390), where the foot takes up a quarter of the height."
+  ],
+  "keeps": "Send ▾'s three rows and its bottom sheet stay, and so does the tablet's Send ▾ in the bar.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c09-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · an Approved quote's Preview on a phone, with Send ▾ in the foot (390)"
+    },
+    {
+      "src": "img/c09-today-390-b.jpg",
+      "kind": "today",
+      "caption": "Today · Send ▾ opens its bottom sheet (390)"
+    },
+    {
+      "src": "img/c09-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "The alternative, not recommended · Send ▾ moved into the bar and the foot removed, drawn on today's screen (390)"
+    }
+  ]
+}

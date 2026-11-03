@@ -261,12 +261,12 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
 
   if (kinds.has('book')) jobs.push((async () => {
     const [items, sections] = await Promise.all([
-      db.select().from(priceBookItems).where(and(isNull(priceBookItems.deletedAt), anyLike(priceBookItems.name, priceBookItems.vendor, priceBookItems.category, priceBookItems.description))),
+      db.select().from(priceBookItems).where(and(isNull(priceBookItems.deletedAt), anyLike(priceBookItems.name, priceBookItems.vendor, priceBookItems.category, priceBookItems.description, priceBookItems.sku))),   // (the pending calls build 2026-11-03, card p1-c8) its SKU finds it
       db.select({ id: priceBookSections.id, name: priceBookSections.name, description: priceBookSections.description, tags: priceBookSections.tags }).from(priceBookSections).where(and(isNull(priceBookSections.deletedAt), anyLike(priceBookSections.name, priceBookSections.description, priceBookSections.tags))),
     ])
     for (const i of items) {
       if (!itemVisible(viewer, i)) continue
-      push({ kind: 'book', id: i.id, title: i.name, sub: ['Items', i.category, i.vendor].filter(Boolean).join(' · '), chip: bookChip(i.status), href: `/company/price-book?open=${i.id}`, icon: 'list_alt' }, [strip(i.description)])
+      push({ kind: 'book', id: i.id, title: i.name, sub: ['Items', i.category, i.vendor].filter(Boolean).join(' · '), chip: bookChip(i.status), href: `/company/price-book?open=${i.id}`, icon: 'list_alt' }, [strip(i.description), i.sku])
     }
     for (const s of sections) push({ kind: 'book', id: s.id, title: s.name, sub: 'Sections', href: `/company/price-book/sections?open=${s.id}`, icon: 'format_list_bulleted' }, [strip(s.description), s.tags])
   })())

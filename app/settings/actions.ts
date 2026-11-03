@@ -2,13 +2,14 @@
 
 import { requirePlan } from '@/lib/credits/plan-gate'
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { settings } from '@/lib/db/schema'
 import { fetchLeadStageRules, fetchNumbering, LEAD_STAGE_RULES_KEY } from '@/lib/settings/queries'
 import { monthStamp, parseLeadStageRules, type LeadStageRules } from '@/lib/settings/types'
 import { fetchStudio, STUDIO_KEY, NUMBERING_KEY, QUOTE_APPROVAL_KEY, STAGE_MOVEMENT_KEY, TEMPLATE_APPROVAL_KEY, TRADES_KEY, TRADE_NOTES_KEY, QUOTE_RULES_KEY, fetchQuoteRules, LEAD_SOURCES_KEY, LEAD_VISIBILITY_KEY, LEAD_REASONS_KEY } from '@/lib/settings/queries'
-import { cleanGstPct, parseStudio, type Studio, parseNumbering, parseQuoteApproval, parseStageMovement, parseTemplateApproval, parseTrades, parseTradeNotes, tradeKey, type Numbering, type QuoteApproval, type StageMovement, type TemplateApproval, parseQuoteRules, type QuoteRules, parseLeadSources, type LeadSourceEntry, parseLeadVisibility, type LeadVisibility, parseLeadReasons, type LeadReasons } from '@/lib/settings/types'
+import { cleanTradeNote } from '@/lib/settings/trade-notes'   // (pending calls 2026-11-03, card c30)
+import { cleanGstPct, parseStudio, type Studio, parseNumbering, parseQuoteApproval, parseStageMovement, parseTemplateApproval, parseTrades, parseTradeNotes, tradeKey, type Numbering, type QuoteApproval, type StageMovement, type TemplateApproval, backupIdsOf, parseQuoteRules, type QuoteRules, parseLeadSources, type LeadSourceEntry, parseLeadVisibility, type LeadVisibility, parseLeadReasons, type LeadReasons } from '@/lib/settings/types'
 
 /** (REG-624, quote editor parity §8.2 · E-135) The studio's settings are changed by its Owners and Admins only — the page reads the same rule
     (`canManage`) and shows the rest read-only; a public endpoint must not take the page's word for it. */
@@ -134,7 +135,7 @@ export async function setTradeNote(trade: string, note: string): Promise<Record<
   const key = tradeKey(trade)
   if (!key) return readTradeNotes()
   const notes = await readTradeNotes()
-  const text = note.trim().slice(0, 600)
+  const text = cleanTradeNote(note)   // (pending calls 2026-11-03, card c30) plain words, or the allowlist's HTML
   if (text) notes[key] = text; else delete notes[key]
   await writeTradeNotes(notes)
   revalidatePath('/settings')
@@ -146,16 +147,25 @@ export async function setTradeNote(trade: string, note: string): Promise<Record<
 }
 
 /** (REG-584 · 589 · 590) Settings › Quotes › the studio's rules, one key; a patch merges over what is set. */
-export async function setQuoteRules(patch: Partial<QuoteRules>): Promise<QuoteRules> {
+export async function setQuoteRules(patch: Partial<QuoteRules>): Promise<QuoteRules> {   // (card p1-c2) `patch` is reassigned below: the list it names, checked
   await assertRunsStudio()
-  if (patch && ('backupApproverId' in patch || 'approver' in patch)) { const lock = await requirePlan('internal_approvals'); if (lock) throw new Error(lock.error) }   // (pending modules S19) the backup approver is an approval's · (UAT round 2026-11-01, item 7) so is who approves
-  /* (REG-646, settings parity Q-07 · E-108) The backup approver is an active member who is neither an Owner nor an Admin — the select's own rule, held here too. */
-  if (patch.backupApproverId) {
-    const { members } = await import('@/lib/db/schema')
-    const [m] = await db.select({ role: members.role, isActive: members.isActive }).from(members).where(eq(members.id, patch.backupApproverId))
-    if (!m || !m.isActive || m.role === 'Owner' || m.role === 'Admin') throw new Error('not a backup approver')
+  if (patch && ('backupApproverId' in patch || 'backupApproverIds' in patch || 'approver' in patch)) { const lock = await requirePlan('internal_approvals'); if (lock) throw new Error(lock.error) }   // (pending modules S19) the backup approver is an approval's · (UAT round 2026-11-01, item 7) so is who approves
+  if (patch && 'holdDownloads' in patch) { const lock = await requirePlan('internal_approvals'); if (lock) throw new Error(lock.error) }   // (the pending calls build 2026-11-03, card c26) an approval's rule
+  const current = await fetchQuoteRules()
+  /* (REG-646, settings parity Q-07 · E-108) A backup approver is an active member who is neither an Owner nor an Admin — the select's own rule, held here too.
+     (card p1-c2) Several now: the list replaces the one id (a patch naming one id still works — the list of one); a member already on the list stays
+     as they are (a deactivated one keeps their place, inert, until they are reactivated) — a new one must be eligible. */
+  if ('backupApproverIds' in patch || 'backupApproverId' in patch) {
+    const ids = backupIdsOf('backupApproverIds' in patch ? { backupApproverIds: patch.backupApproverIds ?? [] } : { backupApproverId: patch.backupApproverId })
+    const added = ids.filter((id) => !current.backupApproverIds.includes(id))
+    if (added.length) {
+      const { members } = await import('@/lib/db/schema')
+      const rows = await db.select({ id: members.id, role: members.role, isActive: members.isActive }).from(members).where(inArray(members.id, added))
+      if (added.some((id) => { const m = rows.find((x) => x.id === id); return !m || !m.isActive || m.role === 'Owner' || m.role === 'Admin' })) throw new Error('not a backup approver')
+    }
+    patch = { ...patch, backupApproverIds: ids, backupApproverId: ids[0] ?? null }
   }
-  const clean = parseQuoteRules({ ...(await fetchQuoteRules()), ...patch })
+  const clean = parseQuoteRules({ ...current, ...patch })
   const value = JSON.stringify(clean)
   const now = new Date()
   await db.insert(settings).values({ key: QUOTE_RULES_KEY, value, updatedAt: now })
@@ -475,4 +485,191 @@ export async function setTwoGrades(rule: import('@/lib/quotes/grades').TwoGrades
   await writeTwoGrades(clean)
   revalidatePath('/settings'); revalidatePath('/quotes', 'layout')
   return clean
+}
+
+/* ── (the pending calls build 2026-11-03, cards p1-b1 · c02-pages — his "As recommended"; REVERSES REG-1824, the roles editor his Q-40 held)
+   Settings › Roles & access › What each role can do as the editor, and a member's own exceptions on Company › Members. Only an Owner changes
+   them (the card: "The same table becomes the editor, for Owners"); a box the app can't allow is refused here in the same words the page
+   rests it with (lib/settings/role-editor.ts `restReason`). Every write keeps only a difference from the app's rule, answers what it replaced
+   for the snackbar's Undo, and puts the fresh table in place for this request (every gate reads it through lib/settings/role-resolve.ts). ── */
+type RoleRefusal = { error: string }
+const ROLES_RULE = 'Only an Owner changes what each role can do'   // invented copy
+const ROLE_GONE = 'That role isn’t there any more'   // invented copy
+const OWNER_KEEPS = 'The Owner keeps everything.'   // the card's words (lib/settings/role-editor.ts REST.owner)
+async function ownerOnly(): Promise<{ id: string } | RoleRefusal> {
+  const { fetchViewer } = await import('@/lib/leads/visibility')
+  const v = await fetchViewer()
+  return v.role === 'Owner' ? { id: v.id } : { error: ROLES_RULE }
+}
+/** The row as the app ships it and whether a role standing on `base` may have its box ticked — null when it may. */
+async function tickable(base: import('@/lib/settings/role-resolve').BuiltinRole, key: string): Promise<string | null> {
+  const [{ fetchStudioRules }, { builtinRows, restReason }] = await Promise.all([import('@/lib/settings/role-data'), import('@/lib/settings/role-editor')])
+  const rules = await fetchStudioRules()
+  const rows = builtinRows(rules)
+  const row = rows.find((r) => r.key === key)
+  if (!row) return 'That action isn’t on the list any more'   // invented copy
+  return restReason(row, base, rules, new Map(rows.map((r) => [r.key, r])))
+}
+async function roleTableNow() { return (await import('@/lib/settings/role-table')).loadRoleTable() }
+async function roleTableChanged() { await (await import('@/lib/settings/role-table')).refreshRoleTable(); revalidatePath('/', 'layout') }   // every page's gate reads it
+/** The column a key names: a built-in role (never the Owner) or one of the studio's roles. */
+async function columnOf(roleKey: string): Promise<{ key: string; base: import('@/lib/settings/role-resolve').BuiltinRole; name: string } | null> {
+  const { isBuiltinRole } = await import('@/lib/settings/role-resolve')
+  if (isBuiltinRole(roleKey)) return roleKey === 'Owner' ? null : { key: roleKey, base: roleKey, name: roleKey }
+  const t = await roleTableNow()
+  const r = t.roles.find((x) => x.id === roleKey)
+  return r ? { key: r.id, base: r.base, name: r.name } : null
+}
+
+/** A role's box: `allowed` true / false stores a difference from the app's rule, null puts the rule back. Answers what it replaced. */
+export async function setRoleTick(input: { role: string; key: string; allowed: boolean | null }): Promise<{ previous: boolean | null } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  if (input?.role === 'Owner') return { error: OWNER_KEEPS }
+  const col = await columnOf(String(input?.role ?? ''))
+  if (!col) return { error: ROLE_GONE }
+  const key = String(input?.key ?? '')
+  const no = await tickable(col.base, key); if (no) return { error: no }
+  const allowed = input?.allowed === true ? true : input?.allowed === false ? false : null
+  const { rolePermissions } = await import('@/lib/db/schema')
+  const { and } = await import('drizzle-orm')
+  const [was] = await db.select({ allowed: rolePermissions.allowed }).from(rolePermissions).where(and(eq(rolePermissions.roleKey, col.key), eq(rolePermissions.permKey, key)))
+  const now = new Date()
+  if (allowed === null) await db.delete(rolePermissions).where(and(eq(rolePermissions.roleKey, col.key), eq(rolePermissions.permKey, key)))
+  else await db.insert(rolePermissions).values({ id: `${col.key}:${key}`, roleKey: col.key, permKey: key, allowed, updatedBy: me.id, updatedAt: now })
+    .onConflictDoUpdate({ target: [rolePermissions.roleKey, rolePermissions.permKey], set: { allowed, updatedBy: me.id, updatedAt: now } })
+  await roleTableChanged()
+  return { previous: was ? was.allowed : null }
+}
+
+/** Put back the app's rules for a whole column — answers the ticks it held, for Undo (`restoreRoleTicks`). */
+export async function resetRoleTicks(role: string): Promise<{ previous: Record<string, boolean> } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const col = await columnOf(String(role ?? '')); if (!col) return { error: ROLE_GONE }
+  const t = await roleTableNow()
+  const previous = { ...(t.grants[col.key] ?? {}) }
+  const { rolePermissions } = await import('@/lib/db/schema')
+  await db.delete(rolePermissions).where(eq(rolePermissions.roleKey, col.key))
+  await roleTableChanged()
+  return { previous }
+}
+/** The Undo of a reset: the column's ticks back as they were (only the boxes an Owner may still tick). */
+export async function restoreRoleTicks(role: string, ticks: Record<string, boolean>): Promise<{ ok: true } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const col = await columnOf(String(role ?? '')); if (!col) return { error: ROLE_GONE }
+  const { rolePermissions } = await import('@/lib/db/schema')
+  const now = new Date()
+  for (const [key, allowed] of Object.entries(ticks && typeof ticks === 'object' ? ticks : {})) {
+    if (typeof allowed !== 'boolean' || await tickable(col.base, key)) continue
+    await db.insert(rolePermissions).values({ id: `${col.key}:${key}`, roleKey: col.key, permKey: key, allowed, updatedBy: me.id, updatedAt: now })
+      .onConflictDoUpdate({ target: [rolePermissions.roleKey, rolePermissions.permKey], set: { allowed, updatedBy: me.id, updatedAt: now } })
+  }
+  await roleTableChanged()
+  return { ok: true }
+}
+
+/** New role: a copy of another role (never the Owner's) under its own name — it starts with that role's ticks. */
+export async function createStudioRole(input: { name: string; copyFrom: string; id?: string }): Promise<{ role: import('@/lib/settings/role-resolve').CustomRole } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const { roleNameProblem } = await import('@/lib/settings/role-editor')
+  const t = await roleTableNow()
+  const name = String(input?.name ?? '').trim().replace(/\s+/g, ' ')
+  if (!name) return { error: 'Give the role a name' }   // invented copy
+  const problem = roleNameProblem(name, t.roles); if (problem) return { error: problem }
+  const from = await columnOf(String(input?.copyFrom ?? ''))
+  if (!from) return { error: 'Pick a role to copy' }   // invented copy
+  const { newId } = await import('@/lib/uid')
+  const { studioRoles, rolePermissions } = await import('@/lib/db/schema')
+  const id = typeof input?.id === 'string' && /^role-[\w-]{4,40}$/.test(input.id) && !t.roles.some((r) => r.id === input.id) ? input.id : `role-${newId()}`
+  const now = new Date()
+  await db.insert(studioRoles).values({ id, name, baseRole: from.base, copiedFrom: from.key, createdBy: me.id, createdAt: now, updatedAt: now })
+  const ticks = Object.entries(t.grants[from.key] ?? {})
+  if (ticks.length) await db.insert(rolePermissions).values(ticks.map(([key, allowed]) => ({ id: `${id}:${key}`, roleKey: id, permKey: key, allowed, updatedBy: me.id, updatedAt: now })))
+  await roleTableChanged()
+  return { role: { id, name, base: from.base, copiedFrom: from.key } }
+}
+export async function renameStudioRole(id: string, name: string): Promise<{ previous: string } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const { roleNameProblem } = await import('@/lib/settings/role-editor')
+  const t = await roleTableNow()
+  const r = t.roles.find((x) => x.id === id); if (!r) return { error: ROLE_GONE }
+  const clean = String(name ?? '').trim().replace(/\s+/g, ' ')
+  if (!clean) return { error: 'Give the role a name' }
+  const problem = roleNameProblem(clean, t.roles, id); if (problem) return { error: problem }
+  const { studioRoles } = await import('@/lib/db/schema')
+  await db.update(studioRoles).set({ name: clean, updatedAt: new Date() }).where(eq(studioRoles.id, id))
+  await roleTableChanged()
+  return { previous: r.name }
+}
+/** A studio role goes while nobody holds it — answers it whole for Undo (`restoreStudioRole`). */
+export type DeletedStudioRole = { role: import('@/lib/settings/role-resolve').CustomRole; ticks: Record<string, boolean> }
+export async function deleteStudioRole(id: string): Promise<DeletedStudioRole | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const t = await roleTableNow()
+  const r = t.roles.find((x) => x.id === id); if (!r) return { error: ROLE_GONE }
+  const { members, studioRoles, rolePermissions } = await import('@/lib/db/schema')
+  const held = await db.select({ id: members.id }).from(members).where(eq(members.customRoleId, id))
+  if (held.length) return { error: `${held.length === 1 ? 'A member holds' : `${held.length} members hold`} it — give ${held.length === 1 ? 'them' : 'each'} another role first` }   // invented copy
+  const ticks = { ...(t.grants[id] ?? {}) }
+  await db.delete(rolePermissions).where(eq(rolePermissions.roleKey, id))
+  await db.delete(studioRoles).where(eq(studioRoles.id, id))
+  await roleTableChanged()
+  return { role: r, ticks }
+}
+export async function restoreStudioRole(gone: DeletedStudioRole): Promise<{ ok: true } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const r = gone?.role
+  const { isBuiltinRole } = await import('@/lib/settings/role-resolve')
+  if (!r || typeof r.id !== 'string' || !/^role-/.test(r.id) || !isBuiltinRole(r.base) || r.base === 'Owner') return { error: ROLE_GONE }
+  const { roleNameProblem } = await import('@/lib/settings/role-editor')
+  const t = await roleTableNow()
+  if (t.roles.some((x) => x.id === r.id)) return { ok: true }
+  const problem = roleNameProblem(r.name, t.roles); if (problem) return { error: problem }
+  const { studioRoles, rolePermissions } = await import('@/lib/db/schema')
+  const now = new Date()
+  await db.insert(studioRoles).values({ id: r.id, name: r.name, baseRole: r.base, copiedFrom: r.copiedFrom ?? null, createdBy: me.id, createdAt: now, updatedAt: now })
+  const ticks = Object.entries(gone.ticks && typeof gone.ticks === 'object' ? gone.ticks : {}).filter(([, v]) => typeof v === 'boolean')
+  if (ticks.length) await db.insert(rolePermissions).values(ticks.map(([key, allowed]) => ({ id: `${r.id}:${key}`, roleKey: r.id, permKey: key, allowed, updatedBy: me.id, updatedAt: now })))
+  await roleTableChanged()
+  return { ok: true }
+}
+
+/** One member's exception: true / false stores a difference from their role's box, null puts their role's back. Never an Owner's. */
+export async function setMemberException(input: { memberId: string; key: string; allowed: boolean | null }): Promise<{ previous: boolean | null } | RoleRefusal> {
+  const me = await ownerOnly(); if ('error' in me) return me
+  const { members, memberPermissionExceptions } = await import('@/lib/db/schema')
+  const { and } = await import('drizzle-orm')
+  const memberId = String(input?.memberId ?? '')
+  const [m] = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, memberId))
+  if (!m) return { error: 'Member not found' }
+  const { isBuiltinRole } = await import('@/lib/settings/role-resolve')
+  if (!isBuiltinRole(m.role) || m.role === 'Owner') return { error: OWNER_KEEPS }
+  const key = String(input?.key ?? '')
+  const no = await tickable(m.role, key); if (no) return { error: no }
+  const allowed = input?.allowed === true ? true : input?.allowed === false ? false : null
+  const [was] = await db.select({ allowed: memberPermissionExceptions.allowed }).from(memberPermissionExceptions).where(and(eq(memberPermissionExceptions.memberId, memberId), eq(memberPermissionExceptions.permKey, key)))
+  const now = new Date()
+  if (allowed === null) await db.delete(memberPermissionExceptions).where(and(eq(memberPermissionExceptions.memberId, memberId), eq(memberPermissionExceptions.permKey, key)))
+  else await db.insert(memberPermissionExceptions).values({ id: `${memberId}:${key}`, memberId, permKey: key, allowed, updatedBy: me.id, updatedAt: now })
+    .onConflictDoUpdate({ target: [memberPermissionExceptions.memberId, memberPermissionExceptions.permKey], set: { allowed, updatedBy: me.id, updatedAt: now } })
+  await roleTableChanged()
+  revalidatePath('/company/members')
+  return { previous: was ? was.allowed : null }
+}
+
+/** Company › Members' Role menu: a built-in role (Company › Members' own `setMemberRole`, then no studio role) or one of the studio's roles (its
+    built-in role through the same rule, then the studio role). Owners and Admins, as every role change. */
+export async function setMemberStudioRole(memberId: string, roleKey: string): Promise<{ ok: true } | RoleRefusal> {
+  const { setMemberRole } = await import('@/app/company/members-actions')
+  const { isBuiltinRole } = await import('@/lib/settings/role-resolve')
+  const { members } = await import('@/lib/db/schema')
+  const key = String(roleKey ?? '')
+  const t = await roleTableNow()
+  const custom = isBuiltinRole(key) ? null : t.roles.find((r) => r.id === key) ?? null
+  if (!custom && !isBuiltinRole(key)) return { error: ROLE_GONE }
+  const r = await setMemberRole(String(memberId ?? ''), custom ? custom.base : (key as import('@/lib/settings/role-resolve').BuiltinRole))
+  if (r && 'error' in r) return { error: r.error }
+  await db.update(members).set({ customRoleId: custom ? custom.id : null }).where(eq(members.id, String(memberId ?? '')))
+  await roleTableChanged()
+  revalidatePath('/company/members')
+  return { ok: true }
 }

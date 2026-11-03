@@ -27,7 +27,8 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import type { LeadFile, Member, PriceBookItem, PriceBookSection, QuoteItem } from '@/lib/db/schema'
 import { uploadPicked } from '@/components/leads/files/upload-picture'   // (pending modules S04) a line's picture keeps its bytes
 import type { Studio } from '@/lib/settings/types'
-import { DEFAULT_DENSITY, DENSITIES, DENSITY_LABEL, HIGHLIGHT_LABEL, HIGHLIGHTS, isHighlight, UNITS, inSavedOrder, ITEM_VIEWS, ITEM_VIEW_LABEL, parseColumns, parseLabels, PRINT_AS_LABEL, sectionForTrade, tradeOfSection, UNLABELLED, TABLET_COLUMNS, TABLET_COLUMNS_KEY, type ColumnKey, type ColumnSettings, type Highlight, type ItemLabels, type ItemsDensity, type ItemsView, type PrintAs, type RowMenuAction } from '@/lib/quotes/items-model'
+import { DEFAULT_DENSITY, DENSITIES, DENSITY_LABEL, highlightLabel, highlightOptions, isHighlight, UNITS, inSavedOrder, ITEM_VIEWS, ITEM_VIEW_LABEL, parseColumns, parseLabels, PRINT_AS_LABEL, sectionForTrade, tradeOfSection, UNLABELLED, TABLET_COLUMNS, TABLET_COLUMNS_KEY, type ColumnKey, type ColumnSettings, type Highlight, type ItemLabels, type ItemsDensity, type ItemsView, type PrintAs, type RowMenuAction } from '@/lib/quotes/items-model'
+import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
 import { useItemsLayout } from './items-layout'   // (Quotes on the move — P-03 · P-07) phone · cards · grid · desktop
 import { ItemsTouchFoot } from './items-touch-foot'
 import type { OpenLine } from './item-cards'
@@ -71,6 +72,9 @@ import { ItemsGradesContext, NO_GRADES, type ItemsGrades } from './grades-contex
 import { ChangeGradesDialog, GradesNote } from './grades-dialog'
 import { inGradedTrade, inGrade, settleSecond, type GradeNo, type QuoteGrades, type TwoGradesRule } from '@/lib/quotes/grades'
 import { setQuoteGrades, type GradesUndo } from '@/app/quotes/items-actions'
+import { setTradeVendor, undoTradeVendor } from '@/app/quotes/items-actions'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category)
+import { LockLine, lockRuleOf, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
+import { roundTotalMinor } from '@/lib/quotes/math'   // (card p1-c13)
 
 const AUTOSAVE_MS = 600
 
@@ -131,6 +135,8 @@ export type ItemsSeed = {
   brandColors: Record<string, string>
   /** (UAT round 2026-11-01 — item 6b) Each trade's default markup (Settings › Trades); empty for a member who doesn't see costs. */
   tradeMarkups?: TradeMarkups
+  /** (the pending calls build 2026-11-03 — card v1-contractor-per-category) the quote's vendor per trade (`quotes.trade_vendors_json`) */
+  tradeVendors?: Record<string, string>
   /** (REG-562 · REG-593) The issuing entities from Company › Profile, each with its GST registration. */
   entities: { name: string; gstRegistered: boolean }[]
   /** (S44I — NB-06) The project this quote is the base of: its issuing entity stays (the project's invoices are issued from it). */
@@ -167,7 +173,9 @@ export type ItemsSeed = {
  * Ordering (REG-417): a structural write settles every queued cell write first, so the reload never shows a stored row
  * that the edit has yet to reach; undo / redo drop the queue instead — the snapshot already carries the intended state.
  */
-export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, onChangeTemplate, onPreview, command = null, onGrades }: {
+export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, onChangeTemplate, onPreview, command = null, onGrades, exportHold = null }: {
+  /** (the pending calls build 2026-11-03, card c26) the card's own Export waits for approval as the ⋮'s does — its words */
+  exportHold?: string | null
   /** (UAT round 2026-11-01, wave C — item 1) the quote's offer of two grades changed (on · off · renamed) */
   onGrades?: (g: QuoteGrades | null) => void
   /** (Dane UAT 6.11, g-sections-trade) The quote's template groups its lines by a label (REG-488 / REG-497): its name and how — the quote's
@@ -224,6 +232,16 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const phone = layout === 'phone', grid = layout === 'grid'
   const compactRef = useRef(compact); useEffect(() => { compactRef.current = compact })
   const variation = useVariation()   // (fix-G, G-13) a variation order's note names it; (gaps build B, item 7) its omissions
+  /* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote's lines read only: no handles, adders, New section,
+     Maison AI or section markups; a line's ⋮ keeps Copy name, Show full content and Comment; every write is refused before it is sent (and on
+     the server) with the rule — Revise is the way */
+  const lock = useQuoteLock()
+  const locked = !!lock
+  const lockRef = useRef(lock); useEffect(() => { lockRef.current = lock })
+  /** A write the lock refuses: says the rule (the server's own words) and answers true. */
+  const refusedByLock = () => { const l = lockRef.current; if (!l) return false; snackbar({ message: `${lockRuleOf(l)} — to change a line, revise` }); return true }
+  /* (card v1-contractor-per-category) the quote's vendor per trade, live */
+  const [tradeVendors, setTradeVendors] = useState<Record<string, string>>(seed.tradeVendors ?? {})
 
   /* ── state ── */
   const [items, setItems] = useState<QuoteItem[]>(seed.items)
@@ -329,7 +347,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   if (command && command.n !== seenCommand) {
     setSeenCommand(command.n)
     const known = command.ids.filter((id) => items.some((i) => i.id === id))
-    if (command.kind === 'setMarkup') { if (known.length) { setSelected(new Set(known)); setSetValueOpen(true) } }
+    if (locked && (command.kind === 'setMarkup' || command.kind === 'match')) { /* (card c06) nothing to change on a confirmed or signed quote's lines */ }
+    else if (command.kind === 'setMarkup') { if (known.length) { setSelected(new Set(known)); setSetValueOpen(true) } }
     else if (command.kind === 'match') setMatchOpen(true)   // (pending modules S12) Maison AI's "lines match items in My Items"
     else if (command.kind === 'reload') setReloadTick((t) => t + 1)   // (wave B — item 2) read in the effect below — a fetch is no render's work
     else if (known.length) { setGoTo({ ids: known, n: command.n, still: !!command.only }); if (command.only) setOnly({ ids: known, label: command.only }) }   // (UAT round 2026-11-01, item 7) a check's Show lines: the section's top shows, the lines pulse
@@ -381,7 +400,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const p = pending.current.get(id)
     if (!p) return
     pending.current.delete(id)
-    try { const r = await orThrow(updateQuoteItem(id, p.patch)); onSaved(r.updatedAt, r.amountMinor) } catch { fail('save the item') }
+    /* (the pending calls build 2026-11-03 — card c06) a refusal says its rule ("a signed quote keeps what the client signed", from a page left open)
+       and the lines are read again, so the value refused is put back — the house rule for an optimistic write */
+    try { const r = await orThrow(updateQuoteItem(id, p.patch)); onSaved(r.updatedAt, r.amountMinor) } catch (e) { const why = refusalOf(e); fail('save the item', why); if (why) setReloadTick((t) => t + 1) }
   }
   const flushRef = useRef(flush); useEffect(() => { flushRef.current = flush })
   useEffect(() => () => { for (const [id, p] of pending.current) { clearTimeout(p.timer); void flushRef.current(id) } }, [])
@@ -410,12 +431,13 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     setHistory((h) => (undo ? { past: h.past.slice(0, -1), future: [cur, ...h.future] } : { past: [...h.past, cur], future: h.future.slice(1) }))
     try { const r = await orThrow(replaceQuoteItems(quoteId, next)); onSaved(r.updatedAt, r.amountMinor); await reloadRef.current() } catch { fail(undo ? 'undo' : 'redo') }
   }
-  const undo = () => { const prev = history.past.at(-1); if (prev) void restore(prev, true) }
-  const redo = () => { const next = history.future[0]; if (next) void restore(next, false) }
+  const undo = () => { if (refusedByLock()) return; const prev = history.past.at(-1); if (prev) void restore(prev, true) }
+  const redo = () => { if (refusedByLock()) return; const next = history.future[0]; if (next) void restore(next, false) }
 
   /* (REG-651, price book parity Q-02) The Add Item popover shows the price a pick lands at — the studio's step applied as the server applies it. */
   const shownBook = useMemo(() => (seed.roundStep ? priceBook.map((p) => ({ ...p, markupMinor: roundToStep(p.costMinor, p.markupMinor, seed.roundStep, p.unit) })) : priceBook), [priceBook, seed.roundStep])
   const patchItem = (id: string, patch: ItemPatch, opts: { snapshot?: boolean } = {}) => {
+    if (Object.keys(patch).some((k) => k !== 'collapsed') && refusedByLock()) return   // (card c06) a fold is the only change a locked quote's lines take
     /* (UAT round 2026-11-01 — item 6b) the markup's rule at once — a held % works its amount from a new cost, a line on the default takes its
        section's or its trade's — as the server keeps it (lib/quotes/markup.ts) */
     { const cur = itemsRef.current.find((i) => i.id === id); if (cur && (cur.kind === 'item' || cur.kind === 'part') && costs) patch = withMarkupRule(itemsRef.current, cur, patch, seed.tradeMarkups ?? {}, seed.trades, (c, m, u) => roundToStep(c, m, seed.roundStep, u)) }   // (item 3) a part too
@@ -454,6 +476,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /* (S44I — row 335) A refused write (`{ error }` in words: the section gone, the item out of the book, a rule) reaches the snackbar with its
      reason and leaves no Undo step behind; a write that fails while the browser is offline says so. */
   const structural = async <T,>(what: string, fn: () => Promise<T>, done?: Parameters<typeof run>[2], drop?: Set<string>): Promise<{ ok: true; value: Exclude<T, Refusal> } | { ok: false }> => {
+    if (refusedByLock()) return { ok: false }   // (card c06) said before anything is sent
     snapshot()
     editSeq.current++
     let value: T | undefined
@@ -673,6 +696,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     else { setPasting({ text: '', anchorId: null, typed: true, at: { sectionId: section.id } }) }
   }
   const removeItems = (list: string[]) => {
+    if (lockRef.current) { refusedByLock(); return Promise.resolve({ ok: false } as const) }   // (card c06)
     const gone = new Set(list)
     for (const i of itemsRef.current) if (i.parentId && gone.has(i.parentId)) gone.add(i.id)
     return structural('remove', async () => { const r = await orThrow(deleteQuoteItems(list)); if (r) onSaved(r.updatedAt, r.amountMinor) }, list.length === 1 ? 'Item removed' : `${list.length} items removed`, gone)
@@ -700,7 +724,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }
   /** Export As → the house Export dialog (the leads' and the tasks' one, REG-478): every line in table order with the groups' sums,
       as CSV · XLS · XLSX · PDF from the one writer (lib/leads/export.ts). Money prints with its two decimals. */
-  const downloadItems = (format: ExportFormat) => downloadQuoteItems(itemsRef.current, { costs, number: seed.number ?? null, format })   // (pending modules S41b-1) · (UAT round 2026-11-01, row 612) the lists' sheet too
+  const downloadItems = (format: ExportFormat) => downloadQuoteItems(itemsRef.current, { costs, number: seed.number ?? null, format, pricing, grades: offer, pick: picked })   // (the pending calls build 2026-11-03, card c27) the sheet ends with the quote's own totals   // (pending modules S41b-1) · (UAT round 2026-11-01, row 612) the lists' sheet too
 
   /* ── fill, set, sort (REG-477, the Excel benchmark's phase 3) ── */
   /** What a target line takes from the source's column: a cost keeps the target's markup in bounds, a unit price becomes the target's
@@ -715,7 +739,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'clientQty': return line ? { qtyText: src.qtyText } : null   // (item 6a)
       case 'costGst': return line ? { costGst: src.costGst } : null
       case 'unitPrice': return line ? { markupMinor: Math.max(-t.costMinor, unitPriceMinor(src) - t.costMinor) } : null
-      case 'discount': return line ? { discountPct: src.discountPct } : null
+      case 'discount': return line ? { discountPct: src.discountPct, discountMode: src.discountMode, discountMinor: src.discountMinor } : null   // (the pending calls build 2026-11-03 — card p1-c1) a S$ discount fills as S$
       case 'gst': return line ? { gstPct: src.gstPct } : null
       case 'room': return { room: src.room }
       case 'category': return { category: src.category }
@@ -818,7 +842,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
         field === 'qty' ? { qty: n } : field === 'unit' ? { unit: str } : field === 'cost' ? { costMinor: Math.round(n * 100) }   // (UAT round 2026-11-01 — item 6b) each line's markup keeps its rule
         : field === 'markupPct' ? { markupPct: n, markupFrom: 'own' }   // (item 6b) a % set on ticked lines holds when their cost changes
         : field === 'unitPrice' ? { markupMinor: Math.max(-t.costMinor, Math.round(n * 100) - t.costMinor) }
-        : field === 'discount' ? { discountPct: n } : field === 'gst' ? { gstPct: n } : field === 'room' ? { room: str } : field === 'category' ? { category: str } : field === 'section' ? { section: str }
+        : field === 'discount' ? { discountPct: n, discountMode: 'pct', discountMinor: 0 } : field === 'gst' ? { gstPct: n } : field === 'room' ? { room: str } : field === 'category' ? { category: str } : field === 'section' ? { section: str }
         : field === 'vendor' ? (t.kind === 'item' ? { vendor: str } : null) : null
       if (p) patchItem(t.id, p, { snapshot: false })
     }
@@ -1051,6 +1075,22 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }
   /* (Dane UAT, Figma 1549:34 pt 1) The "+" on a View-by › Category title: a new line in that category, first in the bucket — as a section's
      "+" puts it first in the section — with its name ready to type (REG-573). A folded bucket opens. */
+  /* (the pending calls build 2026-11-03 — card v1-contractor-per-category) View by: Trade › the trade's Vendor: every line of the trade with no vendor
+     of its own takes it, as one step with Undo; a line of the trade added later takes it too (the server keeps the map) */
+  const pickTradeVendor = (trade: string, vendor: string | null) => {
+    if (refusedByLock()) return
+    const before = tradeVendors
+    void run(vendor ? `set ${trade}’s vendor` : `clear ${trade}’s vendor`, async () => {
+      const r = await setTradeVendor(quoteId, { trade, vendor })
+      if (isRefusal(r)) return r
+      setTradeVendors((m) => { const n = { ...m }; if (vendor) n[trade.toLowerCase()] = vendor; else delete n[trade.toLowerCase()]; return n })
+      onSaved(r.updatedAt, r.amountMinor)
+      await reload()
+      const undo = r.undo
+      snackbar({ message: vendor ? `${vendor} on ${trade} — ${r.filled.length} ${r.filled.length === 1 ? 'line' : 'lines'} with no vendor took it` : `${trade} has no vendor of its own now — its lines keep theirs`, actionLabel: 'Undo',   // (invented copy)
+        onAction: () => { void run('undo the vendor', async () => { const u = await undoTradeVendor(quoteId, undo); if (isRefusal(u)) return u; setTradeVendors(before); onSaved(u.updatedAt, u.amountMinor); await reload() }) } })
+    })
+  }
   const addToBucket = (key: string) => {
     setCollapsedBuckets((cb) => { if (!cb.has(key)) return cb; const n = new Set(cb); n.delete(key); return n })
     const first = itemsRef.current.filter((i) => !i.parentId && (i.category || UNLABELLED.category) === key).sort((x, y) => x.position - y.position)[0]
@@ -1059,6 +1099,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
 
   /* ── quote-level ── */
   const changePricing = (patch: Partial<Pricing>) => {
+    if (refusedByLock()) return   // (card c06) the discounts, GST and rounding the client agreed
     /* (REG-593) An entity that is not GST-registered turns GST off with it — said, never silent. */
     if (patch.issuingEntity !== undefined && patch.gstEnabled !== undefined && patch.gstEnabled !== pricing.gstEnabled) snackbar({ message: `GST ${patch.gstEnabled ? 'on' : 'off'} — ${patch.issuingEntity ?? seed.studio.name} is ${patch.gstEnabled ? '' : 'not '}GST-registered` })
     const next = { ...pricing, ...patch }
@@ -1073,6 +1114,25 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /* Round Prices (REG-479, the owner's reference): the Round selling prices dialog rounds each line's unit price to a step — the markup
      absorbs the difference, the cost never moves — under one snapshot, so one Cmd+Z takes the whole rounding back. */
   const [roundOpen, setRoundOpen] = useState(false)
+  /* (the pending calls build 2026-11-03 — card p1-c13, PLG's round-off) Round prices › The grand total: the quote's rounding step and way — the
+     difference its own "Rounding" line above the Total, on the print and the client's pages; line prices never move. Undo takes it off. */
+  const applyRoundTotal = (step: number, mode: 'nearest' | 'up' | 'down') => {
+    setRoundOpen(false)
+    const was = { totalRoundStep: pricing.totalRoundStep ?? null, totalRoundMode: pricing.totalRoundMode ?? null }
+    const after = roundTotalMinor(totals.totalMinor - totals.roundingMinor, step, mode)
+    changePricing({ totalRoundStep: step, totalRoundMode: mode })
+    snackbar({ message: `Total rounded to ${money2(after)}`, actionLabel: 'Undo', onAction: () => changePricing(was) })   // (invented copy)
+  }
+  /** The totals card's changes — (card p1-c13) the Rounding line's ✕ says so, with Undo */
+  const summaryPricing = (patch: Partial<Pricing>) => {
+    if ('totalRoundStep' in patch && !patch.totalRoundStep && pricing.totalRoundStep && !lockRef.current) {
+      const was = { totalRoundStep: pricing.totalRoundStep, totalRoundMode: pricing.totalRoundMode ?? null }
+      changePricing(patch)
+      snackbar({ message: 'The total is no longer rounded', actionLabel: 'Undo', onAction: () => changePricing(was) })   // (invented copy)
+      return
+    }
+    changePricing(patch)
+  }
   const applyRound = (changes: RoundChange[]) => {
     setRoundOpen(false)
     if (!changes.length) return
@@ -1298,7 +1358,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const before = targets.map((t) => [t.id, t.highlight] as const)
     snapshot()
     for (const t of targets) patchItem(t.id, { highlight: v }, { snapshot: false })
-    snackbar({ message: v ? `${targets.length > 1 ? `${targets.length} rows highlighted` : 'Highlighted'} — ${HIGHLIGHT_LABEL[v]}` : 'Highlight removed', actionLabel: 'Undo', onAction: () => { for (const [id, h] of before) patchItem(id, { highlight: isHighlight(h) ? h : null }, { snapshot: false }) } })   // (S44I — the triage's §12.14) the bulk bar's Highlight, with Undo
+    snackbar({ message: v ? `${targets.length > 1 ? `${targets.length} rows highlighted` : 'Highlighted'} — ${highlightLabel(v, seed.brandColors)}` : 'Highlight removed', actionLabel: 'Undo', onAction: () => { for (const [id, h] of before) patchItem(id, { highlight: isHighlight(h) ? h : null }, { snapshot: false }) } })   // (S44I — the triage's §12.14) the bulk bar's Highlight, with Undo
   }
   /* (UX audit Q7, extends REG-662) Create ▾ › From Price book opens the Price book modal, as the strip's tile and the table's link do. */
   const fromPriceBook = () => { closeMenus(); setBookOpen('items') }
@@ -1378,13 +1438,16 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const densityRows = DENSITIES.map((d) => <DropdownItem key={d} role="menuitemradio" checked={d === density} onSelect={() => chooseDensity(d)}><span className={styles.menuIcon} data-on={d === density || undefined}><Icon name={d === density ? 'radio_button_checked' : 'radio_button_unchecked'} size={20} /></span>{DENSITY_LABEL[d]}</DropdownItem>)
   /* (the calm UI build 2026-10-27, 4-02) Print group (the free label) is a View by choice only once a line carries one — or while it is the view */
   const viewRows = ITEM_VIEWS.filter((v) => v !== 'section' || view === 'section' || items.some((i) => !!i.section)).map((v) => <DropdownItem key={v} role="menuitemradio" checked={v === view} onSelect={() => chooseView(v)}><span className={styles.menuIcon} data-on={v === view || undefined}><Icon name={v === view ? 'radio_button_checked' : 'radio_button_unchecked'} size={20} /></span>{ITEM_VIEW_LABEL[v]}</DropdownItem>)
+  /* (the pending calls build 2026-11-03 — card c06, as drawn) on a confirmed or signed quote Create ▾ stays where it is and its rows wait, each
+     with the rule under it — refused in the row, never after the press (the sweep's rule, REG-656) */
+  const lockHelp = lock ? lockRuleOf(lock) : undefined
   const createMenu = (
-    <PortalMenu open={menu === 'create'} anchor={createRef} onClose={closeMenus} role="menu" width={MENU_WIDTH.standard} align="right" sheetTitle="Create">
-      <DropdownItem onSelect={() => { closeMenus(); void create({}, true, { chain: true }) }}>New item</DropdownItem>
-      <DropdownItem onSelect={() => { closeMenus(); createGroup([]) }}>New section</DropdownItem>
+    <PortalMenu open={menu === 'create'} anchor={createRef} onClose={closeMenus} role="menu" width={locked ? MENU_WIDTH.wide : MENU_WIDTH.standard} align="right" sheetTitle="Create">
+      <DropdownItem disabled={locked} help={lockHelp} onSelect={() => { closeMenus(); void create({}, true, { chain: true }) }}>New item</DropdownItem>
+      <DropdownItem disabled={locked} help={lockHelp} onSelect={() => { closeMenus(); createGroup([]) }}>New section</DropdownItem>
       <DropdownDivider />
-      <DropdownItem onSelect={fromPriceBook}>From Price book</DropdownItem>
-      {variation ? <><DropdownDivider /><DropdownItem onSelect={openOmit} help="Lines of the signed quote, each a credit on this order">Omit from the contract</DropdownItem></> : null}
+      <DropdownItem disabled={locked} help={lockHelp} onSelect={fromPriceBook}>From Price book</DropdownItem>
+      {variation ? <><DropdownDivider /><DropdownItem disabled={locked} onSelect={openOmit} help={lockHelp ?? 'Lines of the signed quote, each a credit on this order'}>Omit from the contract</DropdownItem></> : null}
     </PortalMenu>
   )
 
@@ -1415,25 +1478,27 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
               </>
             ) : (
               <>
-                {compact ? (
+                {compact && !locked ? (
                   <>
                     {view === 'category' ? <DropdownItem onSelect={() => { closeMenus(); setNaming({ kind: 'category' }) }}>Add trade</DropdownItem> : null}
                     {view === 'section' ? <DropdownItem onSelect={() => { closeMenus(); setNaming({ kind: 'section' }) }}>Add print group</DropdownItem> : null}
                     <DropdownItem onSelect={() => { closeMenus(); createGroup(selectedList) }}><span className={styles.menuIcon}><Icon name="create_new_folder" size={20} /></span>New section</DropdownItem>
                   </>
                 ) : null}
-                {phone ? (
+                {phone && !locked ? (
                   <>
                     <DropdownItem onSelect={fromPriceBook}>From Price book</DropdownItem>
                     <DropdownItem onSelect={() => { closeMenus(); setPasting({ text: '', anchorId: null, typed: true }) }}>Paste lines…</DropdownItem>
                     {variation ? <DropdownItem onSelect={openOmit} help="Lines of the signed quote, each a credit on this order">Omit from the contract</DropdownItem> : null}
                   </>
                 ) : null}
-                {bookPlan.matches.length > 0 ? <DropdownItem onSelect={() => { closeMenus(); setMatchOpen(true) }} help="Items that read like items in the Price book take their cost">{`Match ${bookPlan.matches.length} ${bookPlan.matches.length === 1 ? 'item' : 'items'} to the Price book`}</DropdownItem> : null}   {/* (pending modules S12) the link under the grid is gone with the Add Item row */}
+                {bookPlan.matches.length > 0 && !locked ? <DropdownItem onSelect={() => { closeMenus(); setMatchOpen(true) }} help="Items that read like items in the Price book take their cost">{`Match ${bookPlan.matches.length} ${bookPlan.matches.length === 1 ? 'item' : 'items'} to the Price book`}</DropdownItem> : null}   {/* (pending modules S12) the link under the grid is gone with the Add Item row */}
+                {locked ? null : <>   {/* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines take no edit to undo */}
                 {compact || bookPlan.matches.length > 0 ? <DropdownDivider /> : null}
                 <DropdownItem disabled={history.past.length === 0} onSelect={() => { closeMenus(); undo() }}><span className={styles.menuIcon}><Icon name="undo" size={20} /></span>Undo</DropdownItem>
                 <DropdownItem disabled={history.future.length === 0} onSelect={() => { closeMenus(); redo() }}><span className={styles.menuIcon}><Icon name="redo" size={20} /></span>Redo</DropdownItem>
                 <DropdownDivider />
+                </>}
                 {grid || !compact ? <DropdownItem onSelect={() => { closeMenus(); setSettingsOpen(true) }}><span className={styles.menuIcon}><Icon name="tune" size={20} /></span>Column settings</DropdownItem> : null}
                 {grid || !compact ? <DropdownItem submenu onSelect={() => setMoreSub('density')}><span className={styles.menuIcon}><Icon name="format_line_spacing" size={20} /></span>Row density: {DENSITY_LABEL[density]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem> : null}
                 <DropdownItem submenu onSelect={() => setMoreSub('view')}><span className={styles.menuIcon}><Icon name="view_list" size={20} /></span>View by: {ITEM_VIEW_LABEL[view]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
@@ -1447,7 +1512,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const toolbar = compact ? (
     <div className={styles.tools} data-compact="">
       {find}
-      {phone ? null : <Tooltip label="Maison AI"><IconButton icon="auto_awesome" glyph={<AiMark />} label="Maison AI" variant="primary" onClick={onOpenAi} /></Tooltip>}
+      {phone || locked ? null : <Tooltip label="Maison AI"><IconButton icon="auto_awesome" glyph={<AiMark />} label="Maison AI" variant="primary" onClick={onOpenAi} /></Tooltip>}
       {phone ? null : (
         <span ref={createRef} className={styles.anchor}>
           <Tooltip label="Create" disabled={menu === 'create'}>
@@ -1461,14 +1526,16 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   ) : (
     <div className={styles.tools}>
       {find}
-      {view === 'category' ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'category' })}>Add trade</Button> : null}
-      {view === 'section' ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'section' })}>Add print group</Button> : null}
-      <Button variant="secondary" appearance="outlined" iconStart={<Icon name="create_new_folder" size={20} />} onPress={() => createGroup(selectedList)}>New section</Button>   {/* (REG-567) the mock's "Create Group" */}
+      {/* (the pending calls build 2026-11-03 — card c06, the drawing) a confirmed or signed quote's adders, New section, Undo · Redo, Maison AI and
+          Create go — the finding, viewing and folding tools stay */}
+      {view === 'category' && !locked ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'category' })}>Add trade</Button> : null}
+      {view === 'section' && !locked ? <Button variant="secondary" appearance="text" onPress={() => setNaming({ kind: 'section' })}>Add print group</Button> : null}
+      {locked ? null : <Button variant="secondary" appearance="outlined" iconStart={<Icon name="create_new_folder" size={20} />} onPress={() => createGroup(selectedList)}>New section</Button>}   {/* (REG-567) the mock's "Create Group" */}
       {/* (the restore 2026-10-31) the mock's tools at rest again (R-164 … R-170) — the calm UI build's 4-03 had moved them into the Items ⋮ */}
-      <span className={styles.seg}>
+      {locked ? null : <span className={styles.seg}>
         <Tooltip label="Undo" keys="mod+z"><IconButton icon="undo" label="Undo" disabled={history.past.length === 0} onClick={undo} /></Tooltip>
         <Tooltip label="Redo" keys="mod+shift+z"><IconButton icon="redo" label="Redo" disabled={history.future.length === 0} onClick={redo} /></Tooltip>
-      </span>
+      </span>}
       <Tooltip label="Column settings"><IconButton icon="tune" label="Column settings" onClick={() => setSettingsOpen(true)} /></Tooltip>
       <span ref={densityRef} className={styles.anchor}>
         <Tooltip label="Row density" disabled={menu === 'density'}>
@@ -1489,7 +1556,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           {viewRows}
         </PortalMenu>
       </span>
-      <Button variant="primary" appearance="outlined" iconStart={<AiMark />} onPress={onOpenAi}>Maison AI</Button>
+      {locked ? null : <Button variant="primary" appearance="outlined" iconStart={<AiMark />} onPress={onOpenAi}>Maison AI</Button>}
       <span ref={createRef} className={styles.anchor}>
         <Button variant="primary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'create'}
                 iconEnd={<span className={styles.chev} data-open={menu === 'create' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
@@ -1523,11 +1590,13 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           {/* (UAT round 2026-11-01, wave C — item 1) the quote's two grades, on the body's first row as the revision chips are (the head is full at 1440 —
               R5's call for the same reason): the chip and the graded trades with Change grades — or, while the studio's rule is on and this quote has lines
               in a graded trade, the offer itself (row 499: "couldn't find a way to switch these on") */}
-          {offer || gradesAction === 'offer' ? (
+          {/* (the pending calls build 2026-11-03 — card c06, the drawing) the card's note line is the lock line: what stays, and Revise */}
+          {lock ? <LockLine lock={lock} /> : null}
+          {offer || (gradesAction === 'offer' && !locked) ? (
             <p className={`${styles.printNote} ${styles.gradesRow}`} role="note" data-compact={phone || undefined} data-testid="grades-row">
               {offer ? <GradesNote grades={offer} picked={picked} pickedBy={seed.pickedBy ?? null} /> : <Icon name="layers" size={20} weight={300} />}
               <span hidden={compact && !!offer}>{offer ? (picked ? 'The quote is the grade your client chose — revise it to offer both again.' : 'Your client picks one before confirming.') : rule ? `Your studio prices ${rule.trades.join(', ')} in two grades, ${rule.names[0]} and ${rule.names[1]}${rule.noun ? ` ${rule.noun}` : ''}.` : ''}</span>
-              {gradesAction ? <button type="button" className={styles.printNoteLink} disabled={gradesBusy} onClick={() => { if (gradesAction === 'change') setGradesOpen(true); else void offerGrades() }} data-testid={gradesAction === 'change' ? 'grades-change' : 'grades-offer'}>{gradesAction === 'change' ? 'Change grades' : 'Offer two grades'}</button> : null}
+              {gradesAction && !locked ? <button type="button" className={styles.printNoteLink} disabled={gradesBusy} onClick={() => { if (gradesAction === 'change') setGradesOpen(true); else void offerGrades() }} data-testid={gradesAction === 'change' ? 'grades-change' : 'grades-offer'}>{gradesAction === 'change' ? 'Change grades' : 'Offer two grades'}</button> : null}
             </p>
           ) : null}
           <RevisionFilter changes={changes} value={revFilter} onChange={setRevFilter} />   {/* (UAT round 2026-11-01, wave A — item 5, row 570) */}
@@ -1546,7 +1615,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             items={items} priceBook={shownBook} priceBookSections={priceBookSections} brandColors={seed.brandColors} view={view} density={density} columns={visibleColumns} details={colSet.details} labels={usedLabels} clientColumns={clientColumns ?? null} propertyType={propertyType}
             selected={selected} collapsedBuckets={collapsedBuckets} showFull={showFull} nextNumber={nextNumber}
             openLine={openLine} showCost={costOn} showMarkup={markupOn} tints={colSet.tints}
-            query={query} onPasteBlock={(text, anchorId) => setPasting({ text, anchorId })} commentCounts={commentCounts} changes={changes}
+            query={query} onPasteBlock={(text, anchorId) => { if (!refusedByLock()) setPasting({ text, anchorId }) }} commentCounts={commentCounts} changes={changes}
+            locked={locked} costs={costs} tradeVendors={tradeVendors} onTradeVendor={pickTradeVendor}   /* (the pending calls build 2026-11-03 — cards c06 · v1x-book-cost · v1-contractor-per-category) */
             h={{
               onPatch: patchItem,
               onFill: fillDown,
@@ -1585,17 +1655,17 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             onPickSection={(id) => { if (sectionsLock.locked) { sectionsLock.open(); return } void structural('insert the section', () => insertPriceBookSection(quoteId, id, {}), 'Section added from the Price book').then((r) => { if (r.ok) attention([r.value.id]) }) }}
             onViewPriceBook={() => setBookOpen('items')}   /* (REG-662) the Price book modal, over the editor */
             matchCount={bookPlan.matches.length} onMatch={() => setMatchOpen(true)}   /* (pending modules S12) Match lines */
-            onExport={() => setExportOpen(true)}
+            onExport={() => { if (exportHold) snackbar({ message: exportHold }); else setExportOpen(true) }}   /* (card c26) held until approved */
             onAddToBucket={addToBucket} onMoveBucket={moveBucket}
             addInputRef={addInputRef}
             addOpenTick={addTick}   /* (S44I, B6) only the Create strip's tick opens the Add Item box now — a row asks the Price book modal */
           />
           {compact ? (
             /* (P-03, C-08) ≤1024 the totals are a strip pinned at the body's bottom with Adjust · Breakdown, over Add section · + Add item */
-            <ItemsTouchFoot totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={changePricing} onRound={() => setRoundOpen(true)}
-                            onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} />
+            <ItemsTouchFoot totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)}
+                            onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} onRevise={lock?.onRevise} />
           ) : (
-            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={changePricing} onRound={() => setRoundOpen(true)} />
+            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} />
           )}
         </div>
   )
@@ -1624,7 +1694,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           buttons in 372 with Delete off the screen */}
       <DetailBulkBar
         count={selected.size}
-        actions={compact ? [
+        actions={locked ? [
+          /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's ticked lines can still be copied — nothing else changes them */
+          { label: 'Copy', onClick: () => copyRows(selectedList) },
+        ] : compact ? [
           { label: 'Move to section', onClick: (e) => { bulkAnchor.current = e?.currentTarget ?? null; setBulkMenu('move') } },
           { label: 'Delete', tone: 'danger', onClick: () => setRemoving(selectedList) },
           { label: 'More…', onClick: (e) => { bulkAnchor.current = e?.currentTarget ?? null; setBulkMenu('more') } },
@@ -1664,7 +1737,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       </PortalMenu>
       <PortalMenu open={bulkMenu === 'highlight' && selected.size > 0} anchor={bulkAnchor} onClose={() => setBulkMenu(null)} role="menu" width={MENU_WIDTH.wide} sheetTitle="Highlight">
         <DropdownItem onSelect={() => { setBulkMenu(null); setHighlight(selectedList, null); setSelected(new Set()) }}><span className={styles.menuIcon}><span className={styles.swatch} data-none="" /></span>None</DropdownItem>
-        {HIGHLIGHTS.map((k) => <DropdownItem key={k} onSelect={() => { setBulkMenu(null); setHighlight(selectedList, k); setSelected(new Set()) }}><span className={styles.menuIcon}><span className={`${styles.swatch} ${styles.swatchKit}`} style={{ ['--sw' as string]: seed.brandColors[k] }} /></span>{HIGHLIGHT_LABEL[k]}</DropdownItem>)}
+        {/* (pending calls 2026-11-03, v1-hex) + the studio's own colours by name, then the door to the kit */}
+        {highlightOptions(seed.brandColors).map((o) => <DropdownItem key={o.key} onSelect={() => { setBulkMenu(null); setHighlight(selectedList, o.key); setSelected(new Set()) }}><span className={styles.menuIcon}><span className={`${styles.swatch} ${styles.swatchKit}`} style={{ ['--sw' as string]: o.swatch }} /></span>{o.label}</DropdownItem>)}
+        <KitColorDoorItem onPick={() => setBulkMenu(null)} />
       </PortalMenu>
       <ConfirmDialog open={!!removing} title={removing && removing.length > 1 ? `Remove ${removing.length} items?` : removingSection ? 'Remove this section?' : 'Remove this item?'}
                      message={removing && removing.length > 1 ? `The ${removing.length} lines leave the quote and its totals.` : removingSection ? `The section and its ${removingSection} ${removingSection === 1 ? 'line leave' : 'lines leave'} the quote and its totals. To keep the lines, use Ungroup instead.` : removingUnder && (removingUnder.parts || removingUnder.subs) ? `The line and ${[removingUnder.parts ? `its ${removingUnder.parts} ${removingUnder.parts === 1 ? 'part' : 'parts'}` : '', removingUnder.subs ? `the ${removingUnder.subs} ${removingUnder.subs === 1 ? 'line' : 'lines'} under it` : ''].filter(Boolean).join(' and ')} leave the quote and its totals.` : 'The line leaves the quote and its totals.'} confirmLabel="Remove"
@@ -1673,7 +1748,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                   onSave={(name) => { if (naming?.kind === 'vendor') void addVendor(name, naming.itemId); else if (naming) { const took = addLabel(naming.kind, name.trim()); if (naming.itemId) patchItem(naming.itemId, { [naming.kind]: took } as ItemPatch) } setNaming(null) }} onClose={() => setNaming(null)} />   {/* (sweep S1 · U-04) the new label lands on the line that asked · (one-home N-16) a vendor goes to the directory */}
       {/* (REG-555, T-3) A word beside the section's sub-total — "Approximate", "Estimate" — through the house name dialog. */}
       <OmitDialog open={!!omit} contract={omit?.contract ?? null} lines={omit?.lines ?? []} loading={!!omit?.loading} busy={!!omit?.busy} onClose={() => setOmit(null)} onOmit={(ids) => { void addOmissions(ids) }} />
-      <PriceBookDialog itemFolders={seed.bookFolders?.items} sectionFolders={seed.bookFolders?.sections} open={!!bookOpen} tab={bookOpen ?? 'items'} onTab={(t) => setBookOpen(t)} items={priceBook} sections={priceBookSections} propertyType={propertyType}
+      <PriceBookDialog costs={costs} itemFolders={seed.bookFolders?.items} sectionFolders={seed.bookFolders?.sections} open={!!bookOpen} tab={bookOpen ?? 'items'} onTab={(t) => setBookOpen(t)} items={priceBook} sections={priceBookSections} propertyType={propertyType}
                        place={placeControl(bookAt, setBookAt)} placeText={bookAt ? placeWords(bookAt) : undefined}
                        onClose={() => { setBookOpen(null); setBookAt(null) }} onAdd={addFromBook} onManage={() => { setBookOpen(null); router.push(withFrom('/company/price-book', `/quotes/${quoteId}`)) }} />
       <NameDialog open={!!labelling} title="Label the sub-total" initial={labelling?.printAsText ?? ''}
@@ -1692,7 +1767,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                         }} />
       <PasteItemsDialog open={!!pasting} text={pasting?.text ?? ''} anchor={pasteAnchor ? { id: pasteAnchor.id, name: pasteAnchor.name } : null} onClose={() => setPasting(null)} onAdd={addPasted} costs={costs}
                         typed={!!pasting?.typed} units={usedLabels.units} place={pasting?.at ? placeControl(pasting.at, (p) => setPasting((cur) => (cur && !('partsOf' in p) ? { ...cur, at: p } : cur))) : undefined} />
-      <RoundPricesDialog open={roundOpen} items={items} onClose={() => setRoundOpen(false)} onApply={applyRound} />
+      <RoundPricesDialog open={roundOpen} items={items} onClose={() => setRoundOpen(false)} onApply={applyRound}
+                         total={{ minor: totals.totalMinor - totals.roundingMinor, step: pricing.totalRoundStep ?? null, mode: pricing.totalRoundMode ?? null }} onApplyTotal={applyRoundTotal} />   {/* (the pending calls build 2026-11-03 — card p1-c13) */}
       <MatchBookDialog open={matchOpen} items={items} book={priceBook} runsBook={seed.runsBook !== false} costs={costs} busy={matchBusy} onClose={() => { if (!matchBusy) setMatchOpen(false) }} onApply={(o) => { void applyMatch(o) }} />
       <ExportDialog open={exportOpen} title="Export Items" download={downloadItems} onClose={() => setExportOpen(false)}
                     onDone={(name, format) => snackbar({ message: `Exported ${lineCount} ${lineCount === 1 ? 'item' : 'items'} as ${format} · ${name}` })} />

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Tooltip } from '@/components/om/tooltip'
-import { TEAM_SHOWN, loadOf, teamCaption, type TeamData } from '@/lib/dashboard/cards'
+import { TEAM_KEY, TEAM_SHOWN, loadOf, teamCaption, type TeamData } from '@/lib/dashboard/cards'
 import { CARD_LABEL } from '@/lib/dashboard/frame'
 import { CardFrame } from './card-frame'
 import styles from './cards.module.css'
@@ -25,9 +25,10 @@ export function TeamCard({ data }: { data: TeamData | null }) {
   const hidden = data.lines.length - shown.length
   return (
     /* (the calm UI build 2026-10-27 — the audit's 1-33) "Team workload" (was "Team load"); (the restore 2026-10-31 — R-08) the head's
-       "projects / capacity" key is back, as the calm pass had it (the build had left it to a screen reader) */
+       "projects / capacity" key is back, as the calm pass had it (the build had left it to a screen reader); (REG-4863, his call 2 on c02-r08 —
+       the pending calls build 2026-11-03) the key explains the bar instead of repeating the rows: a filled dash "projects", a faint dash "room" */
     <CardFrame card="team" title={CARD_LABEL.team} testId="team-card"
-               legend={data.lines.length ? <span className={styles.headFact} data-testid="team-legend">projects / capacity</span> : null}>
+               legend={data.lines.length ? <TeamKey /> : null}>
       <div className={styles.teamList}>
         {shown.map((l) => {
           const load = loadOf(l.count, l.capacity)
@@ -63,5 +64,16 @@ export function TeamCard({ data }: { data: TeamData | null }) {
         </div>
       ) : null}
     </CardFrame>
+  )
+}
+
+/** (REG-4863) Team workload's key: the bar's two marks in words — a filled segment is a project a member carries, a faint one is room for
+ *  another — in the head's grey, where "projects / capacity" stood. The rows keep their figures ("2 of 3 projects", "Full (2 of 2)"). */
+export function TeamKey() {
+  return (
+    <span className={`${styles.headFact} ${styles.teamKey}`} data-testid="team-legend">
+      <span className={styles.keyItem}><i className={styles.keyMark} data-s="filled" aria-hidden />{TEAM_KEY.filled}</span>
+      <span className={styles.keyItem}><i className={styles.keyMark} data-s="empty" aria-hidden />{TEAM_KEY.room}</span>
+    </span>
   )
 }

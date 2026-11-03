@@ -154,7 +154,7 @@ export type BillApprovalUndo = { billId: string; eventId: string | null }
 /** (S44R, C8) An Owner or an Admin approves a bill that waits — it can be paid from then on; whoever recorded it hears it. Undo while nothing is paid. */
 export async function approveBill(id: string): Promise<{ ok: true; undo: BillApprovalUndo; reference: string } | Refusal> {
   const f = await forBill(id); if (isRefusal(f)) return f
-  if (!approvesBill(f.s.viewer.role)) return { error: BILL_APPROVE_RULE }
+  if (!approvesBill(f.s.viewer)) return { error: BILL_APPROVE_RULE }
   if (!f.b.approvalWhy || f.b.approvedAt || f.paid > 0) return { error: f.b.approvedAt ? 'It is approved already' : 'It doesn’t wait for approval' }
   await db.update(supplierBills).set({ approvedBy: f.s.viewer.id, approvedAt: new Date() }).where(eq(supplierBills.id, id))
   const vendor = (await db.select({ n: vendors.name }).from(vendors).where(eq(vendors.id, f.b.vendorId)).limit(1))[0]?.n ?? 'The vendor'
@@ -168,7 +168,7 @@ export async function approveBill(id: string): Promise<{ ok: true; undo: BillApp
 /** The approval's Undo — the bill waits again (and its approvers' rows come back), only while nothing is paid on it. */
 export async function undoBillApproval(u: BillApprovalUndo): Promise<{ ok: true } | Refusal> {
   const f = await forBill(u.billId); if (isRefusal(f)) return f
-  if (!approvesBill(f.s.viewer.role)) return { error: BILL_APPROVE_RULE }
+  if (!approvesBill(f.s.viewer)) return { error: BILL_APPROVE_RULE }
   if (f.paid > 0) return { error: 'Something is paid on it — reverse the payment first' }
   if (!f.b.approvedAt) return { ok: true }
   await db.update(supplierBills).set({ approvedBy: null, approvedAt: null }).where(eq(supplierBills.id, u.billId))
@@ -267,7 +267,7 @@ export async function saveExpense(i: ExpenseInput): Promise<{ id: string; waits:
     const hit = list.find((x) => x.name === entityName)
     if (!hit || (hit.retired && before?.e.issuingEntity !== entityName)) return { error: 'Pick the issuing entity again — that one is not on Company › Profile' }
   }
-  const waits = expenseWaits(s.viewer.role, rules)
+  const waits = expenseWaits(s.viewer, rules)
   const now = new Date()
   const gstMinor = i.includesGst ? gstInside(Math.round(i.amountMinor), studio.gstPct) : 0
   const cols = {
@@ -427,7 +427,7 @@ export type ExpenseAnswerUndo = { id: string; status: string; note: string | nul
 export async function answerExpense(id: string, o: { approve: boolean; note?: string | null }): Promise<{ ok: true; undo: ExpenseAnswerUndo } | Refusal> {
   { const lock = await requirePlan('expense_management'); if (lock) return lock }   // (pending modules S19) expenses are Pro
   const f = await forExpense(id); if (isRefusal(f)) return f
-  if (!approvesExpense(f.s.viewer.role)) return { error: EXPENSE_APPROVE_RULE }
+  if (!approvesExpense(f.s.viewer)) return { error: EXPENSE_APPROVE_RULE }
   if (f.e.status !== 'pending') return { error: f.e.status === 'approved' ? 'It is approved already' : 'It was sent back — it waits for its maker' }
   const note = words(o.note, REASON_MAX)
   if (!o.approve && !note) return { error: 'Say what should change' }
@@ -442,7 +442,7 @@ export async function answerExpense(id: string, o: { approve: boolean; note?: st
 export async function undoExpenseAnswer(u: ExpenseAnswerUndo): Promise<{ ok: true } | Refusal> {
   { const lock = await requirePlan('expense_management'); if (lock) return lock }   // (pending modules S19) expenses are Pro
   const f = await forExpense(u.id); if (isRefusal(f)) return f
-  if (!approvesExpense(f.s.viewer.role)) return { error: EXPENSE_APPROVE_RULE }
+  if (!approvesExpense(f.s.viewer)) return { error: EXPENSE_APPROVE_RULE }
   if (f.paidBack > 0) return { error: 'It is paid back — reverse the payment first' }
   await db.update(expenses).set({ status: u.status, reviewNote: u.note, reviewedBy: u.by, reviewedAt: u.at ? new Date(u.at) : null }).where(eq(expenses.id, u.id))
   if (u.eventId) await dropLeadEvents([u.eventId])
@@ -480,7 +480,7 @@ export type PayoutUndo = { payoutId: string; reopened: string | null; eventId: s
 /** Pay a vendor (a PO, a bill — a bill on a PO pays the PO too) or a member's claim; never more than is owed. A PO paid in full closes itself. */
 export async function recordPayout(i: PayoutInput): Promise<{ id: string; sentence: string; undo: PayoutUndo } | Refusal> {
   const viewer = await fetchViewer()
-  if (!paysOut(viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(viewer)) return { error: PAY_RULE }
   /* the record and its project */
   let projectId: string | null = null, vendorId: string | null = null, memberId: string | null = null, poId: string | null = null, billId: string | null = null, expenseId: string | null = null
   let label = ''
@@ -544,7 +544,7 @@ export async function recordPayout(i: PayoutInput): Promise<{ id: string; senten
 /** The payment's Undo, right after it: gone, and a PO it closed is open again. */
 export async function undoPayout(u: PayoutUndo): Promise<{ ok: true } | Refusal> {
   const viewer = await fetchViewer()
-  if (!paysOut(viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(viewer)) return { error: PAY_RULE }
   const [p] = await db.select().from(paymentsOut).where(eq(paymentsOut.id, u.payoutId)).limit(1)
   if (!p) return { error: 'This payment is not there any more' }
   if (p.reversedAt) return { error: 'It is reversed already' }
@@ -560,7 +560,7 @@ export async function undoPayout(u: PayoutUndo): Promise<{ ok: true } | Refusal>
 /** Reverse a payment out later (Owners and Admins), with a reason: it stays on the record and counts for nothing; a PO it closed opens again. */
 export async function reversePayout(id: string, o: { reason: string }): Promise<{ ok: true; undo: { id: string; eventId: string | null; reopened: string | null } } | Refusal> {
   const viewer = await fetchViewer()
-  if (!paysOut(viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(viewer)) return { error: PAY_RULE }
   const [p] = await db.select().from(paymentsOut).where(eq(paymentsOut.id, id)).limit(1)
   if (!p) return { error: 'This payment is not there any more' }
   if (p.reversedAt) return { error: 'It is reversed already' }
@@ -579,7 +579,7 @@ export async function reversePayout(id: string, o: { reason: string }): Promise<
 }
 export async function undoReversePayout(u: { id: string; eventId: string | null; reopened: string | null }): Promise<{ ok: true } | Refusal> {
   const viewer = await fetchViewer()
-  if (!paysOut(viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(viewer)) return { error: PAY_RULE }
   const [p] = await db.select().from(paymentsOut).where(eq(paymentsOut.id, u.id)).limit(1)
   if (!p || !p.reversedAt) return { error: 'It is not reversed' }
   await db.update(paymentsOut).set({ reversedAt: null, reversedBy: null, reverseReason: null }).where(eq(paymentsOut.id, u.id))

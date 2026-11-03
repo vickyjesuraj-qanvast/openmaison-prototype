@@ -20,8 +20,8 @@ export function VisualizerEditorSkeleton() {
         <div className={styles.editor} aria-hidden>
           <div className={styles.top}>
             <Bone w={24} h={24} r={4} />
-            {/* (the restore 2026-10-31, R-340) the name and its kind chip beside it (≥768) */}
-            <span className={styles.topTitle}><Bone w={160} h={18} className={styles.shrink} /><Bone w={56} h={24} r={12} className={styles.wide} /></span>
+            {/* (the restore 2026-10-31, R-340) the name and its kind chip (≥768) — (REG-4869) the chip above the name, as a crumb */}
+            <span className={`${styles.topTitle} ${styles.topTitleStack}`}><Bone w={72} h={20} r={4} className={styles.wide} /><Bone w={160} h={18} className={styles.shrink} /></span>
             <span className={`${styles.topRooms} ${styles.wide}`}><Bone w={110} h={32} r={4} className={styles.chip} /><Bone w={96} h={32} r={4} className={styles.chip} /><Bone w={120} h={32} r={4} className={styles.chip} /><Bone w={24} h={24} r={4} /><Bone w={120} h={40} r={4} className={styles.full} /><Bone w={36} h={36} r={4} className={styles.snug} /></span>
             <span className={styles.topEnd}>
               <span className={styles.wide}><Bone w={24} h={24} r={4} /><Bone w={24} h={24} r={4} /></span>

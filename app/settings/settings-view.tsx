@@ -15,8 +15,10 @@ import { TextField } from '@/components/om/text-field'
 import { Switch } from '@/components/ds'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dialog } from '@/components/om/dialog'
+import { PortalMenu } from '@/components/om/portal-menu'   // (the pending calls build 2026-11-03, card p1-c2) the backup approvers' menu
+import { DropdownItem } from '@/components/leads/dropdown'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
-import { defaultNextNumber, DEFAULT_LEAD_REASONS, DEFAULT_LEAD_SOURCES, formatQuoteNumber, initialsOf, isDefaultNumbering, sequenceAfter, monthPart, monthStamp, NEW_LINE_QTY_OPTIONS, NUMBER_SEPARATORS, REVISION_MARKS, revisionNumber, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
+import { defaultNextNumber, DEFAULT_LEAD_REASONS, DEFAULT_LEAD_SOURCES, formatQuoteNumber, initialsOf, isDefaultNumbering, sequenceAfter, monthPart, monthStamp, NEW_LINE_QTY_OPTIONS, NUMBER_SEPARATORS, REVISION_MARKS, revisionNumber, shortStudioName, type Studio, PREPARED_BY_OPTIONS, QUOTE_APPROVAL_OPTIONS, QUOTE_APPROVER_OPTIONS, SEND_CHECKS_WORDS, BACKUP_APPROVERS_WORDS, HOLD_DOWNLOADS_WORDS, QUOTE_CODE_WORDS, ROUND_STEP_OPTIONS, STAGE_MOVEMENT_OPTIONS, TEMPLATE_APPROVAL_OPTIONS, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type TemplateApproval } from '@/lib/settings/types'
 import { CustomFieldsCard } from './custom-fields-card'
 import { PropertyTypesCard } from './property-types-card'   // (UAT round 2026-11-02, row 655)
 import type { PropertyTypeEntry } from '@/lib/leads/property-types'
@@ -24,6 +26,11 @@ import { LeadStagesCard } from './lead-stages-card'   // (pending modules S05)
 import { DEFAULT_LEAD_STAGE_RULES, type LeadStageRules } from '@/lib/settings/types'
 import type { CustomFieldDef } from '@/lib/leads/custom-fields-model'
 import { setCostVisibility } from './actions'   // (pending modules S41b-1)
+import { RichEditor } from '@/components/quotes/editor/text/rich-editor'   // (pending calls 2026-11-03, card c30)
+import { kitTextColors } from '@/lib/templates/kit-html'
+import { tradeNoteFromEditor, tradeNoteHtml } from '@/lib/settings/trade-notes'
+import { KitColorDoorContext } from '@/components/templates/kit-color-door'
+import { kitColorDoorIf } from '@/lib/templates/brand'
 import { editLeadReason, renameLeadSource, renameTrade, setLeadReasons, setLeadSources, setLeadVisibility, setNumbering, setQuoteApproval, setQuoteRules, setStageMovement, setStudioGst, setTemplateApproval, setTradeNote, setTrades } from './actions'
 import { GATE_HELP, GATE_LABEL, ListEntryDialog, type EntryEdit } from './list-entry-dialog'
 import { LOST_COMPETITOR, LOST_POSTPONED, LEAD_VISIBILITY_OPTIONS, VISIBILITY_HELP, VISIBILITY_HREF, VISIBILITY_POINTER, type LeadSourceEntry, type LeadVisibility, type LeadReason, type LeadReasons } from '@/lib/settings/types'
@@ -77,9 +84,12 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeMarkups, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
   twoGrades?: TwoGradesRule
+  /** (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — Roles & access › What each role can do edits it for an Owner */
+  roleTable?: import('@/lib/settings/role-resolve').RoleTable
+  editsRoles?: boolean
   /** (REG-645, settings parity Q-01 · Q-02) The open module (`?section=`) and where the page was opened from (`?from=`, Back). */
   section?: SettingsModule; from?: string
   /** (pending modules S08) Settings › Studio's Set up your studio list for this member — null when it does not show for them */
@@ -116,6 +126,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   units?: string[]; unitsManaged?: boolean
   /** (REG-617, parity Q-08) A note per trade, keyed by the trade's name in lower case. */
   tradeNotes?: Record<string, string>
+  /** (pending calls 2026-11-03 — card c30) the brand kit's colours by key (`kitColorMap`) — the trade note's colour tool */
+  tradeNoteColors?: Record<string, string>
   /** (UAT round 2026-11-01 — item 6b) each trade's default markup, keyed as the notes are — absent for a member who doesn't see costs */
   tradeMarkups?: Record<string, number>
   /** (REG-584 · 589 · 590) The studio's quote rules and the members the backup approver is picked from. */
@@ -240,6 +252,20 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
     try { const clean = await setQuoteRules(patch); setRulesState(clean); if (!undoing) snackbar({ message: done, actionLabel: 'Undo', onAction: () => { void writeRules(back, done, true) } }) }
     catch { setRulesState(prev); snackbar({ message: 'Couldn’t save the setting — please try again' }) }
   }
+  /* (the pending calls build 2026-11-03 — card p1-c2) Backup approvers: the select's menu ticks members in and out, each a save with Undo; the field
+     names the active ones in the order picked */
+  const backupBox = useRef<HTMLDivElement | null>(null)
+  const [backupOpen, setBackupOpen] = useState(false)
+  const backupPool = team.filter((m) => m.role !== 'Owner' && m.role !== 'Admin' && m.isActive !== false)
+  const backupNames = rulesState.backupApproverIds.map((id) => team.find((m) => m.id === id && m.isActive !== false)?.name).filter((n): n is string => !!n)
+  const toggleBackup = (m: TeamMember) => {
+    if (!canManage) { snackbar({ message: LOCKED_Q }); return }
+    if (approvalsLock.locked) { approvalsLock.open(); return }
+    const on = rulesState.backupApproverIds.includes(m.id)
+    const next = on ? rulesState.backupApproverIds.filter((id) => id !== m.id) : [...rulesState.backupApproverIds, m.id]
+    void writeRules({ backupApproverIds: next }, on ? (next.length ? `${m.name} is no longer a backup approver` : 'No backup approver') : `${m.name} can approve as a backup`)
+  }
+
   const saveNumbering = async (): Promise<boolean> => {
     setNumBusy(true)
     try { const clean = await setNumbering(num); setNum(clean); setSavedNum(clean); snackbar({ message: `The next quote will be ${nextOf(clean)}` }); return true }   /* (sweep S4 #12) the real next number, as the example shows it — never OM-0001 while the studio is past it */
@@ -520,7 +546,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
     <CompanyShell title="Settings" tabs={onlyBooks || onlyLeads ? undefined : tabs} activeHref={settingsHref(section)} from={from} crumb="Settings" skeleton={<SettingsGhost />} onSoon={comingSoon}>
           <LeaveGuard dirty={!readOnly && (numDirty || rateEdited || floorEdited)} what={leaveWhat} onSave={saveBeforeLeaving} onDiscard={discardBeforeLeaving} />
           {section === 'studio' ? (
-            <StudioSettings studioName={short} team={team} backupName={team.find((m) => m.id === rulesState.backupApproverId)?.name ?? null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly}
+            <StudioSettings studioName={short} team={team} backupName={backupNames.length ? (backupNames.length > 1 ? `${backupNames.slice(0, -1).join(', ')} and ${backupNames[backupNames.length - 1]}` : backupNames[0]!) : null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly} roleTable={roleTable} editsRoles={editsRoles}
                             setup={setup ? <StudioSetupCard data={setup} setFor={{ invoice: documentNumbers ? nextDocNumber(documentNumbers.numbering.invoice, documentNumbers.numbers.invoice, today) : null, stages: mode, approval }} /> : null}
                             rules={{ visibility: vis, quoteApproval: approval, quoteApprover: rulesState.approver /* (UAT round 2026-11-01, item 7) */, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis, countersign: countersignRule ?? DEFAULT_COUNTERSIGN_RULE }} />
           ) : section === 'projects' ? (
@@ -675,9 +701,19 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                     <div className={styles.choices} role="radiogroup" aria-labelledby="quote-approver-label">
                       {QUOTE_APPROVER_OPTIONS.map((o) => (
                         <ChoiceCard key={o.key} title={o.title} help={o.help} selected={rulesState.approver === o.key} testId={`quote-approver-${o.key}`}
-                                    onSelect={guardQ(() => { if (approvalsLock.locked) { approvalsLock.open(); return } if (rulesState.approver !== o.key) void writeRules({ approver: o.key }, o.key === 'lead' ? 'Another member on the lead approves each quote now' : 'Owners and Admins approve quotes now') })} />
+                                    onSelect={guardQ(() => { if (approvalsLock.locked) { approvalsLock.open(); return } if (rulesState.approver !== o.key) void writeRules({ approver: o.key }, o.key === 'lead' ? 'Another member on the lead approves each quote now' : o.key === 'manager' ? 'A Designer’s manager approves their quotes now' : 'Owners and Admins approve quotes now') })} />   /* (the pending calls build 2026-11-03, card c25) invented copy for the third */
                       ))}
                     </div>
+                  </div>
+                ) : null}
+                {/* (the pending calls build 2026-11-03 — card c26, Dyel's 1.0 approval gate) while a quote is approved inside the studio: Download PDF,
+                    Export and Print wait for its approval — off by default; whoever approves it is never held */}
+                {approval === 'required' ? (
+                  <div className={styles.switchGroup} role="group" aria-labelledby="hold-downloads-label" data-testid="hold-downloads" id="hold-downloads">
+                    <span id="hold-downloads-label" className={styles.reasonLabel}>{HOLD_DOWNLOADS_WORDS.label}</span>
+                    <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.holdDownloads} isDisabled={readOnly}
+                                                                onChange={guardQV((v: boolean) => { if (approvalsLock.locked) { approvalsLock.open(); return } void writeRules({ holdDownloads: v }, v ? 'Download PDF and print wait for a quote’s approval now' : 'Download PDF and print no longer wait for approval') })}
+                                                                aria-label={HOLD_DOWNLOADS_WORDS.title} /><span>{HOLD_DOWNLOADS_WORDS.title} <span className={styles.settingHelp}>· {HOLD_DOWNLOADS_WORDS.help}</span></span></label>
                   </div>
                 ) : null}
               </div>
@@ -710,6 +746,17 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
               <NewQuoteDefaultsCard d={newQuoteDefaults} gst={gst} from={fromHere('quotes')} />
               {/* (pending modules S03) the Contracts list's "Contracts Settings" lands here (#contracts) */}
               <ContractsSettingsCard rules={contractRules ?? DEFAULT_CONTRACT_RULES} readOnly={readOnly} />
+              {/* (the pending calls build 2026-11-03 — card p1-c5, PLG's code before the quote link opens) after Signing links: the client's quote links
+                  ask for a 6-digit code first — off by default */}
+              <div className={styles.setting} data-testid="quote-code" id="quote-code">
+                <div className={styles.settingHead}>
+                  <span className={styles.settingTitle}>{QUOTE_CODE_WORDS.title}</span>
+                  <span className={styles.settingHelp}>{QUOTE_CODE_WORDS.help}</span>
+                </div>
+                <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.askCode} isDisabled={readOnly}
+                                                            onChange={guardQV((v: boolean) => { void writeRules({ askCode: v }, v ? 'Your client types a code before a quote opens' : 'Quote links open without a code') })}
+                                                            aria-label={QUOTE_CODE_WORDS.label} /><span>{QUOTE_CODE_WORDS.label}</span></label>
+              </div>
               {/* (UAT round 2026-11-01, rows 621 · 623) the client signs first, the studio countersigns — quotes, contracts and sets alike */}
               <CountersignSettingsCard rule={countersignRule ?? DEFAULT_COUNTERSIGN_RULE} readOnly={readOnly} />
               {/* (REG-561) Quote numbers — the testers' "our numbering convention": prefix · designer initials · year-month · running number. */}
@@ -782,9 +829,15 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                   <div className={styles.entryForm} data-testid="trade-dialog">
                     <TextField label="Name" required value={noteFor?.name ?? ''} maxLength={40} onChange={(v) => { setTradeError(null); setNoteFor((n) => (n ? { ...n, name: v } : n)) }} error={tradeError ?? undefined} helper="A new name carries the quote lines and the price book items filed under it — a name already in the list merges the two" />
                     <TextField label="Place in the list" mode="select" options={list.map((_, i) => String(i + 1))} value={String(noteFor?.position ?? 1)} onChange={(v) => setNoteFor((n) => (n ? { ...n, position: Number(v) } : n))} />
-                    <TextField label="Note" value={noteFor?.text ?? ''} autoFocus={!readOnly} maxLength={300} onChange={(v) => setNoteFor((n) => (n ? { ...n, text: v } : n))}
-                               onKeyDown={(e) => { if (e.key === 'Enter' && !readOnly) { e.preventDefault(); const n = noteFor; if (n) void saveTrade(n) } }} />
-                    <p className={styles.settingHelp}>The note prints under a section named {noteFor?.name || noteFor?.trade} when the quote writes no note of its own, where the template shows section notes. Leave it empty to remove it.</p>
+                    {/* (pending calls 2026-11-03 — card c30, his "As recommended") the note takes the rich editor a quote's Section note uses — bold, italic,
+                        underline, strike, lists, alignment and the kit's text colours, no picture; a note with no shape is kept as plain words */}
+                    <div className={styles.tradeNoteArea} data-testid="trade-note">
+                      <span className={styles.tradeNoteLabel}>Note</span>
+                      <KitColorDoorContext.Provider value={kitColorDoorIf(canManage, '/settings?section=quotes')}>   {/* (v1-hex) its colour menu ends with the kit's door */}
+                        <RichEditor value={tradeNoteHtml(noteFor?.text)} onChange={(h) => setNoteFor((n) => (n ? { ...n, text: tradeNoteFromEditor(h) } : n))} label="Note" placeholder="A note printed under the trade’s sections" framed minHeight={160} colors={kitTextColors(tradeNoteColors)} />
+                      </KitColorDoorContext.Provider>
+                    </div>
+                    <p className={styles.settingHelp}>The note prints under a section named {noteFor?.name || noteFor?.trade} when the quote writes no note of its own, where the template shows section notes. Bold, lists and your kit’s colours print as you see them here. Leave it empty to remove it.</p>
                   </div>
                 </Dialog>
                 {/* (S44P, row 340) the merge's question, over the trade's dialog — what moves, then Merge; the snackbar's Undo puts it all back */}
@@ -843,15 +896,21 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 </div>
                 <label className={styles.switchRow}><Switch size="sm" isSelected={rulesState.paymentLock} isDisabled={readOnly} onChange={guardQV((v: boolean) => { void writeRules({ paymentLock: v }, v ? 'Only Owners and Admins change the payment schedule now' : 'Every member can change the payment schedule') })} aria-label="Only Owners and Admins can change the payment schedule" /><span>Only Owners and Admins can change it</span></label>
               </div>
-              {/* (REG-590) A backup approver beside the Owners and Admins — H Design's ask. */}
+              {/* (REG-590) A backup approver beside the Owners and Admins — H Design's ask. (the pending calls build 2026-11-03 — card p1-c2, PLG's several
+                  named approvers) Backup approvers: the same select takes several members — each hears a quote that waits; the first to answer decides. */}
               <div className={styles.setting} data-testid="backup-approver" id="backup-approver">
                 <div className={styles.settingHead}>
-                  <span className={styles.settingTitle}>Backup approver{approvalsLock.locked ? <> <ProTag /></> : null}</span>
-                  <span className={styles.settingHelp}>A member who may approve quotes and publish templates when an Owner or Admin is away. Owners and Admins always can.</span>
+                  <span className={styles.settingTitle}>{BACKUP_APPROVERS_WORDS.title}{approvalsLock.locked ? <> <ProTag /></> : null}</span>
+                  <span className={styles.settingHelp}>{BACKUP_APPROVERS_WORDS.help}</span>
                 </div>
                 <div className={styles.numGrid}>
-                  <TextField label="Backup approver" mode="select" value={team.find((m) => m.id === rulesState.backupApproverId)?.name ?? 'None'} options={['None', ...team.filter((m) => m.role !== 'Owner' && m.role !== 'Admin' && m.isActive !== false).map((m) => m.name)]}
-                             onChange={guardQV((v: string) => { if (approvalsLock.locked) { approvalsLock.open(); return } const m = team.find((x) => x.name === v) ?? null; void writeRules({ backupApproverId: m?.id ?? null }, m ? `${m.name} can approve as the backup` : 'No backup approver') })} />
+                  <TextField label={BACKUP_APPROVERS_WORDS.label} mode="trigger" trailingIcon="expand_more" value={backupNames.join(', ') || 'None'} boxRef={backupBox} open={backupOpen} disabled={readOnly}
+                             onOpen={guardQ(() => { if (approvalsLock.locked) { approvalsLock.open(); return } setBackupOpen((o) => !o) })} />
+                  <PortalMenu open={backupOpen} anchor={backupBox} onClose={() => setBackupOpen(false)} role="menu" sheetTitle={BACKUP_APPROVERS_WORDS.label}>
+                    {backupPool.map((m) => (
+                      <DropdownItem key={m.id} role="menuitemcheckbox" checked={rulesState.backupApproverIds.includes(m.id)} onSelect={() => toggleBackup(m)} testId={`backup-pick-${m.id}`}>{m.name}</DropdownItem>
+                    ))}
+                  </PortalMenu>
                 </div>
               </div>
               {/* (REG-618, parity Q-25) What a template's {prepared_by} prints — 1.0's team list · studio only · first member. */}

@@ -15,7 +15,7 @@ import { readShareToken } from '@/lib/leads/file-share'
 import { quoteByViewToken } from '@/lib/quotes/view-link-queries'
 import { quoteByConfirmKey } from '@/lib/quotes/client-quote'
 import { viewShows } from '@/lib/quotes/view-link'
-import { fetchQuoteApproval } from '@/lib/settings/queries'
+import { fetchQuoteApproval, fetchQuoteRules } from '@/lib/settings/queries'
 import { isConfirmable } from '@/lib/quotes/confirm-data'
 import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, wave A — his answer 3)
 import { titleCaseName } from '@/lib/format'
@@ -76,9 +76,12 @@ async function quoteCard(quoteId: string | null, via: 'confirm' | 'view'): Promi
   const b = brandOf(p.brand, p.data.studio.name || (await studioBrand()).studio)
   const vo = p.quote.kind === 'variation'
   const number = p.quote.number
-  const title = clip(p.data.quote.title || p.quote.title || (vo ? `Variation order ${number}` : `Quote ${number}`), 70)
+  /* (the pending calls build 2026-11-03 — card p1-c5) while the studio asks for a code before a quote opens, the chat's card carries nothing of the
+     quote beyond its number — no title, no client — as the page carries nothing before its code */
+  const coded = (await fetchQuoteRules()).askCode
+  const title = coded ? (vo ? `Variation order ${number}` : `Quote ${number}`) : clip(p.data.quote.title || p.quote.title || (vo ? `Variation order ${number}` : `Quote ${number}`), 70)
   const client = titleCaseName(p.data.client.name || p.quote.leadName)
-  const line = `${number} · for ${client}`
+  const line = coded ? null : `${number} · for ${client}`
   const status = p.quote.status
   /* (UAT round 2026-11-01, wave C — item 1) a quote offering two grades: the card names them, as the page offers them — and, once one is chosen,
      the chosen one. A link's preview never carried a figure; it still doesn't (the chat it lands in is the client's, read by anyone beside them) */

@@ -1,0 +1,44 @@
+{
+  "id": "c26",
+  "call": "26",
+  "group": "Quotes",
+  "title": "Hold Download PDF and print until a quote is approved",
+  "source": "1.0 dyel/quote-approval-gate 5f1517cf9 · Dyel row 27 · 1.0 sweep gap A G-2",
+  "v1": "With the gate on (Dyel only), an unapproved quote can't be downloaded, printed or opened in the pop-out PDF preview. The buttons are disabled with \"Needs approval from J… before it can be downloaded or printed.\" The lead's download menu lists the file as locked, with the same reason, and every download route on the server refuses it. Revising an approved quote takes it back to draft, so it is held again. Variation orders are left out.",
+  "today": "Only sending and the client's links wait for approval. While Sarah's OM-10010 waits for approval, all of these still work: the Preview's Download PDF; the editor's ⋮ › Download as PDF, Export and Print; and the lists' Download as PDF and Download as Excel. So a designer can hand an unapproved quote to a client themselves. The same menu already holds one row, with its reason under it: Share a view-only link, \"It needs an approver’s OK first — send it for approval\".",
+  "proposal": "Settings › Quotes & pricing › Quote approval gets a switch: \"Hold Download PDF and print until a quote is approved · its maker sees why; whoever approves it is never held\". It is off by default, shows only while approval is Required, and is set by Owners and Admins. While it is on, a quote in Draft or Waiting for approval is held for anyone who can't approve it:\n- The Preview's Download PDF is disabled. A hover or a tap shows the house tooltip: \"Waits for James’s approval — it opens once it’s approved\".\n- The editor's ⋮ › Download as PDF, Export and Print show the same reason under them, as Share a view-only link already does.\n- The lists' Download as PDF and Download as Excel, the phone's Download, and ?print=1 refuse with the same words, and the server refuses the file too.\nWhoever can approve the quote is never held: Owners, Admins, the backup approver, and the member it was sent to. Approval releases the quote, and Revise holds it again. Variation orders are left out, as in 1.0.",
+  "recommendation": "Build",
+  "why": "Dyel asked for it directly. Off by default, it changes nothing for any other studio. The rows reuse the held-row pattern already in the same menu, and the button uses the house tooltip that answers a tap, so only the words are new.",
+  "alternatives": [
+    "Hold only Download PDF and Print, and leave Excel open. But the Excel file carries the prices too.",
+    "No switch: always hold downloads while approval is Required. That is stricter than any studio has asked for."
+  ],
+  "keeps": "The Preview stays open to read. Nothing changes for approvers, and the client's links keep their own approval rule.",
+  "size": "M",
+  "schema": "none (one key in the studio's quote rules)",
+  "reverses": "none",
+  "copy": "invented copy: \"Downloads\" · \"Hold Download PDF and print until a quote is approved\" · \"its maker sees why; whoever approves it is never held\" · \"Waits for {approver}’s approval — it opens once it’s approved\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c26-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Sarah's OM-10010 is waiting for approval and Download PDF still works (1440; made on a scratch copy)"
+    },
+    {
+      "src": "img/c26-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the switch under Quote approval, shown on (off by default); drawn on today's screen (1440)"
+    },
+    {
+      "src": "img/c26-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Download PDF disabled, with the house tooltip giving the reason (1440)"
+    },
+    {
+      "src": "img/c26-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the editor's ⋮: Download as PDF, Export and Print held like Share a view-only link (1440)"
+    }
+  ]
+}

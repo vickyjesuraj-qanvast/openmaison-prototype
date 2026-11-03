@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { fetchBrand } from '@/lib/templates/queries'
-import { fetchQuoteView, viewLinkClosure } from '@/lib/quotes/view-link-queries'
+import { fetchQuoteView, quoteByViewToken, viewLinkClosure } from '@/lib/quotes/view-link-queries'
+import { codeAskOf, codeOpens } from '@/lib/quotes/link-code'   // (card p1-c5)
+import { fetchPortalLook } from '@/lib/portal/queries'
+import { QuoteCodeStep } from '@/components/quotes/confirm/quote-code-step'
 import { linkMetadata } from '@/lib/link-cards/meta'
 import { QuoteViewPage } from '@/components/quotes/view/quote-view-page'
 import { LinkGone } from '@/components/contracts/sign/link-gone'
@@ -25,6 +28,12 @@ export default async function QuoteViewRoute({ params }: { params: Promise<{ tok
   if (shut) {
     const brand = await fetchBrand()
     return <LinkGone studio={brand.details.name} brand={brand.kit} phone={shut.phone || brand.details.phone} closed={shut.closed} />
+  }
+  /* (the pending calls build 2026-11-03, card p1-c5) the studio asks for a code before a quote opens: the code step first, nothing of the quote */
+  const hit = await quoteByViewToken(token)
+  if (hit && !(await codeOpens(hit.quoteId))) {
+    const [look, ask] = await Promise.all([fetchPortalLook(), codeAskOf(hit.quoteId)])
+    if (ask) return <QuoteCodeStep token={token} via="view" look={look} number={ask.number} phone={ask.phone} />
   }
   const data = await fetchQuoteView(token)
   if (!data) {

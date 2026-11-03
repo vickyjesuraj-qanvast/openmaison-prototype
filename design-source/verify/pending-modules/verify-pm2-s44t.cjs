@@ -283,6 +283,7 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     await bathRow.scrollIntoViewIfNeeded(); await bathRow.hover()
     await bathRow.getByRole('button', { name: /^More options for/ }).click(); await settle(d, 400)
     // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices are the ⋮'s top-level rows again
+    await d.getByRole('menuitem', { name: /^Print as/ }).last().click(); await settle(d, 250)   // (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a section's print rows sit under Print as ›
     await d.getByRole('menuitem', { name: /Price after the contract/ }).click(); await settle(d, 2500)
     ok(sql(`select priced_after from quote_items where id = '${BATHROOMS}'`) === '1', 'C1: ⋮ › Price after the contract marks the section')
     ok(sql(`select id from quote_items where quote_id = '${Q}' and parent_id is null order by position desc limit 1`) === BATHROOMS, 'C1: a marked section gathers at the end of the table')
@@ -305,6 +306,7 @@ const putDesign = () => { const f = writeJson('design.json', design); sql(`updat
     await bathRow2.scrollIntoViewIfNeeded(); await bathRow2.hover()
     await bathRow2.getByRole('button', { name: /^More options for/ }).click(); await settle(d, 400)
     // (the restore 2026-10-31, a deliberate change) R-180: a section's print choices are the ⋮'s top-level rows again
+    await d.getByRole('menuitem', { name: /^Print as/ }).last().click(); await settle(d, 250)   // (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a section's print rows sit under Print as ›
     await d.getByRole('menuitem', { name: /Price with the contract/ }).click(); await settle(d, 2500)
     ok(sql(`select priced_after from quote_items where id = '${BATHROOMS}'`) === '0' && Number(sql(`select amount_minor from quotes where id = '${Q}'`)) === before, `C1: ⋮ › Price with the contract puts it back in the total (${sql(`select priced_after from quote_items where id = '${BATHROOMS}'`)} · ${sql(`select amount_minor from quotes where id = '${Q}'`)})`)
 

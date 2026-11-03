@@ -1,0 +1,173 @@
+[
+ {
+  "id": "restore",
+  "short": "The restore (1–6)",
+  "title": "From the restore of 31 October · calls 1–6",
+  "lede": "The restore brought back everything the calm build had removed. These are the four approved choices it reversed, the old problems that came back with their rows (each fixed here without taking away what came back), and four smaller calls.",
+  "ids": [
+   "c01a",
+   "c01b",
+   "c01c",
+   "c01d",
+   "c02-r182",
+   "c02-r175",
+   "c02-r178",
+   "c02-r197",
+   "c02-r200",
+   "c02-r203",
+   "c02-r225",
+   "c02-r41",
+   "c02-r114",
+   "c02-r16",
+   "c02-r05",
+   "c02-r08",
+   "c02-rs6",
+   "c02-r73",
+   "c02-r76",
+   "c02-pages",
+   "c03",
+   "c04",
+   "c05",
+   "c06"
+  ]
+ },
+ {
+  "id": "move",
+  "short": "On the move (7–9)",
+  "title": "Leads and quotes on the move · calls 7–9",
+  "ids": [
+   "c07",
+   "c08",
+   "c09"
+  ]
+ },
+ {
+  "id": "projects",
+  "short": "Projects, whole app (10–16)",
+  "title": "Projects and the whole-app audit · calls 10–16",
+  "ids": [
+   "c10",
+   "c11",
+   "c12",
+   "c13",
+   "c14",
+   "c15",
+   "c16"
+  ]
+ },
+ {
+  "id": "smaller",
+  "short": "Smaller ones (17–24)",
+  "title": "Smaller ones · calls 17–24",
+  "ids": [
+   "c17",
+   "c18",
+   "c19",
+   "c20",
+   "c21",
+   "c22",
+   "c23",
+   "c24-1",
+   "c24-2",
+   "c24-4",
+   "c24-8"
+  ]
+ },
+ {
+  "id": "gaps",
+  "short": "1.0's gaps (25–35)",
+  "title": "1.0 since 15 October: what 2.0 lacks · calls 25–35",
+  "lede": "Your instruction: every piece of work 1.0 has newly built reaches 2.0. These are the lines 2.0 doesn't do yet.",
+  "ids": [
+   "c25",
+   "c26",
+   "c27",
+   "c28",
+   "c29",
+   "c30",
+   "c31",
+   "c32",
+   "c33",
+   "c34",
+   "c35"
+  ]
+ },
+ {
+  "id": "v1other",
+  "short": "1.0's other lines",
+  "title": "1.0 since 15 October: done another way, decided, or left to the developers",
+  "lede": "Lines 2.0 handles differently or decided against. Under your instruction each is looked at again: match 1.0, or keep 2.0's way, and why.",
+  "ids": [
+   "v1-hex",
+   "v1-section-word",
+   "v1-zero-qty",
+   "v1-units-count",
+   "v1-desc-text",
+   "v1-template-ask",
+   "v1-drafts-follow",
+   "v1-frozen-pdf",
+   "v1-deactivated-trade",
+   "v1-add-contractor",
+   "v1-contractor-per-category",
+   "v1-invoice-entity",
+   "v1-blank-task",
+   "v1-recent-90",
+   "v1-counters-clear",
+   "v1-whitelabel-plan"
+  ],
+  "rest": "v1-"
+ },
+ {
+  "id": "found",
+  "short": "Found in the check",
+  "title": "Lines the line-by-line check found",
+  "lede": "1.0 lines that would otherwise have been missed.",
+  "ids": [
+   "v1x-part-cents",
+   "v1x-book-cost",
+   "v1x-pay-mark",
+   "v1x-date-zero",
+   "v1x-name-spaces"
+  ],
+  "rest": "v1x-"
+ },
+ {
+  "id": "ledger",
+  "short": "Every 1.0 line",
+  "title": "Every 1.0 line since 15 October, one by one",
+  "lede": "Each piece of work from 1.0's branches, checked against today's 2.0 code: where it lives, or the card above that brings it.",
+  "ids": [],
+  "ledger": "v1"
+ },
+ {
+  "id": "plg",
+  "short": "PLG's left-out list",
+  "title": "What PLG users have that 2.0 left out on purpose",
+  "lede": "Yash's round-6 plan asks you for a home for each of these (rule P-1). Each is checked against 2.0 today.",
+  "ids": [
+   "p1-a5",
+   "p1-b1",
+   "p1-c1",
+   "p1-c2",
+   "p1-c5",
+   "p1-c7",
+   "p1-c8",
+   "p1-c13",
+   "p1-d7",
+   "p1-x-sentlock",
+   "p1-x-upgrade-modal",
+   "p1-x-telemetry",
+   "p1-x-client-todos",
+   "p1-x-stages",
+   "p1-x-cookies",
+   "p1-x-countries",
+   "p1-q1",
+   "p1-q2",
+   "p1-q3",
+   "p1-q4",
+   "p1-copy"
+  ],
+  "rest": "p1-",
+  "ledger": "p1"
+ }
+]

@@ -156,6 +156,7 @@ export function CookiesView() {
             {/* (S42, REG-2249) S42B's mark — a studio member's own visit to a client's link is never the client's "Viewed" */}
             <tr><td><code>om_studio</code></td><td>Remembers that this browser has opened a studio page, so a studio member checking a client’s link isn’t counted as the client opening it</td><td>400 days</td></tr>
             <tr><td><code>om_portal</code></td><td>Keeps a client signed in to their studio’s client portal</td><td>30 days</td></tr>
+            <tr><td><code>om_qcode</code></td><td>Opens a studio’s quote for a client who typed the 6-digit code sent to their mobile, so the quote’s link doesn’t ask again — a random token; it holds nothing else</td><td>30 days</td></tr>
             <tr><td><code>om_pv_…</code></td><td>Lets a studio member open their client portal as a test client</td><td>60 minutes</td></tr>
             <tr><td><code>om_trial</code></td><td>Counts the free renders you have made in the AI Visualizer trial, in this browser — signed, so it can’t be changed</td><td>24 hours after your last render</td></tr>
             {/* (pending modules S41b-3) the no-account tools' workspace */}

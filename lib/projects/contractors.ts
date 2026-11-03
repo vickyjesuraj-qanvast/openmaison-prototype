@@ -59,7 +59,7 @@ export async function fetchCrewBoard(viewer?: Viewer): Promise<CrewBoardData> {
   const crew: CrewRow[] = rows.map(({ r, vendorName }) => crewRowOf(r, vendorName, nameOf))
   return {
     contractors: vs.map(contractorOf), crew, sites, trades: trades.trades, now,
-    viewer: { id: me.id, role: me.role, sees: seesContractors(me.role), checks: checksCrew(me.role) },
+    viewer: { id: me.id, role: me.role, sees: seesContractors(me), checks: checksCrew(me) },
   }
 }
 
@@ -75,7 +75,7 @@ export function crewRowOf(r: typeof projectContractors.$inferSelect, vendorName:
 
 /** What the Projects listing hands its Workload view — nothing for a viewer who doesn't see contractors (Accounting, Marketing). */
 export async function contractorsFor(viewer: Viewer): Promise<{ contractors?: CrewBoardData }> {
-  if (!seesContractors(viewer.role)) return {}
+  if (!seesContractors(viewer)) return {}
   return { contractors: await fetchCrewBoard(viewer) }
 }
 

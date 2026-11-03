@@ -1,5 +1,6 @@
 'use client'
 
+import { Fragment } from 'react'
 import { useParams } from 'next/navigation'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { useFirstRunShape } from '@/lib/ghost-shape'
@@ -15,14 +16,14 @@ import paper from './invoice-paper.module.css'
  * PDF, the next step (a Draft's Send · Submit for approval · Approve and send) and Record a payment (a sent invoice with something owed, K-M's
  * S-08 step). The page tells its reveal (`shape`); the loader asks what this browser saw last (`invoiceGhostKeys`, written by the page).
  */
-export type InvoiceGhostShape = { copy: boolean; next: boolean; record: boolean }
-/** The three remembered flags of an invoice page's bar (per browser, `useRememberShape`). */
-export const invoiceGhostKeys = (invoiceId: string) => ({ copy: `invoice.${invoiceId}.copy`, next: `invoice.${invoiceId}.next`, record: `invoice.${invoiceId}.record` })
+export type InvoiceGhostShape = { copy: boolean; next: boolean; record: boolean; /** (the pending calls build 2026-11-03, card c28) the paper in the accounting-package layout */ accounting?: boolean }
+/** The three remembered flags of an invoice page's bar (per browser, `useRememberShape`) — and (c28) the paper's layout, the studio's choice. */
+export const invoiceGhostKeys = (invoiceId: string) => ({ copy: `invoice.${invoiceId}.copy`, next: `invoice.${invoiceId}.next`, record: `invoice.${invoiceId}.record`, accounting: 'invoice.accounting' })
 
 export function InvoiceGhost({ shape }: { /** the reveal's knowledge — the loader reads the remembered flags */ shape?: InvoiceGhostShape }) {
   const { invoiceId } = useParams<{ invoiceId?: string }>() ?? {}
   const keys = invoiceId ? invoiceGhostKeys(invoiceId) : null
-  const seen = { copy: useFirstRunShape(keys?.copy ?? null), next: useFirstRunShape(keys?.next ?? null), record: useFirstRunShape(keys?.record ?? null) }
+  const seen = { copy: useFirstRunShape(keys?.copy ?? null), next: useFirstRunShape(keys?.next ?? null), record: useFirstRunShape(keys?.record ?? null), accounting: useFirstRunShape(keys?.accounting ?? null) }
   const s = shape ?? seen
   return (
     <GhostSheet label="Loading the invoice">
@@ -37,6 +38,7 @@ export function InvoiceGhost({ shape }: { /** the reveal's knowledge — the loa
         <div className={frame.body}>
           <div className={frame.column}>
             <div className={frame.stage}>
+              {s.accounting ? <AccountingGhost /> : (
               <div className={paper.paper}>
                 <div className={paper.head}><Bone w={120} h={32} r={4} /><span className={paper.studio}><Line w={160} lh={22} h={14} /><Line w={320} lh={16} h={10} /></span></div>
                 <div className={paper.body}>
@@ -50,10 +52,30 @@ export function InvoiceGhost({ shape }: { /** the reveal's knowledge — the loa
                   <div className={paper.pay}><span className={paper.payText}><Line w={96} lh={24} h={14} />{[0, 1, 2, 3].map((k) => <Line key={k} w={[220, 180, 200, 160][k]!} lh={20} h={12} />)}</span><Bone w={120} h={120} r={4} /></div>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>
       </div>
     </GhostSheet>
+  )
+}
+
+/** (the pending calls build 2026-11-03, card c28) The accounting-package paper as its ghost, on its own classes: the title and the logo, Bill to
+    and the company block, the strip of four figures, the table under its rule, the QR beside the totals, the bank's one line, the band. */
+function AccountingGhost() {
+  return (
+    <div className={`${paper.paper} ${paper.acct}`}>
+      <div className={paper.acctTop}><Line w={180} lh={32} h={22} /><Bone w={56} h={56} r={8} /></div>
+      <div className={paper.acctParties}>
+        <span className={paper.acctBill}><Line w={48} lh={16} h={10} /><Line w={140} lh={20} h={12} /><Line w={180} lh={20} h={12} /><Line w={90} lh={20} h={12} /></span>
+        <span className={paper.acctIssuer}><Line w={150} lh={20} h={12} /><Line w={130} lh={20} h={12} /><Line w={120} lh={20} h={12} /><Line w={150} lh={20} h={12} /><Line w={170} lh={20} h={12} /></span>
+      </div>
+      <div className={paper.acctStrip}>{[120, 96, 96, 120].map((w, k) => <div key={k}><Line w={64} lh={16} h={10} /><Line w={w} lh={24} h={14} /></div>)}</div>
+      <div className={paper.acctLines}><Line w="100%" lh={44} h={12} /><Line w="100%" lh={56} h={12} /></div>
+      <div className={paper.acctBottom}><span className={paper.acctQr}><Bone w={120} h={120} r={4} /></span><span className={paper.acctTotals}>{[140, 200, 80, 120, 100].map((w, k) => <Fragment key={k}><Line w={w} lh={28} h={12} /><Line w={72} lh={28} h={12} /></Fragment>)}</span></div>
+      <Line w="80%" lh={16} h={10} />
+      <span className={paper.acctBand} />
+    </div>
   )
 }

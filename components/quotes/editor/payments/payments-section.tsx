@@ -407,7 +407,8 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
       <DropdownDivider />
       {/* (REG-538) The library behind the menu: save what this quote settled on, or manage the templates. */}
       {locked ? askRow : null}
-      {custom && !locked ? <DropdownItem disabled={fee > 0} help={fee > 0 ? 'A template holds shares only — the fixed fee stays on this quote' : undefined} onSelect={() => { setMenu(null); setMoreSub(null); setSaveSplit('') }}><span className={styles.menuIcon}><Icon name="library_add" size={20} /></span>Save this split as a template</DropdownItem> : null}
+      {/* (pending calls 2026-11-03 — card p1-c7, his "As recommended"; reverses REG-1563's rest) a template carries a fixed fee first too */}
+      {custom && !locked ? <DropdownItem onSelect={() => { setMenu(null); setMoreSub(null); setSaveSplit('') }}><span className={styles.menuIcon}><Icon name="library_add" size={20} /></span>Save this split as a template</DropdownItem> : null}
       <DropdownItem onSelect={() => { setMenu(null); setMoreSub(null); router.push(withFrom('/company/templates/payments', pathname)) }}><span className={styles.menuIcon}><Icon name="style" size={20} /></span>Manage payment schedules</DropdownItem>
     </>
   )

@@ -11,6 +11,7 @@
  *   project task's due day, the team hears of it. 2.0 rang at a fixed three days; three stays the default.
  */
 import { runsStudio } from '@/lib/leads/assign-policy'
+import { allows, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export const SCHEDULE_RULES_KEY = 'project_schedule_rules'
 export type ScheduleRules = { completionApproval: boolean; shareApproval: boolean; alertDays: number }
@@ -28,13 +29,13 @@ export function parseScheduleRules(v: unknown): ScheduleRules {
 }
 
 /** Who answers the schedule's asks — more time, a Done waiting, a share waiting: Owners and Admins. */
-export const answersSchedule = (role: string | null | undefined) => runsStudio(role)
+export const answersSchedule = (who: Member) => allows(who, 'project-schedule-answer', runsStudio(roleOf(who)))   // (p1-b1) through the resolver — Done at once, Share at once and Ask for more time follow it
 /** A Done goes through at once — for an Owner or an Admin, or while the studio asks no approval. */
-export const doneAtOnce = (role: string | null | undefined, rules: Pick<ScheduleRules, 'completionApproval'>) => !rules.completionApproval || answersSchedule(role)
+export const doneAtOnce = (role: Member, rules: Pick<ScheduleRules, 'completionApproval'>) => !rules.completionApproval || answersSchedule(role)
 /** A share reaches the client at once — for an Owner or an Admin, or while the studio asks no approval. */
-export const sharesAtOnce = (role: string | null | undefined, rules: Pick<ScheduleRules, 'shareApproval'>) => !rules.shareApproval || answersSchedule(role)
+export const sharesAtOnce = (role: Member, rules: Pick<ScheduleRules, 'shareApproval'>) => !rules.shareApproval || answersSchedule(role)
 /** (5) Who asks for more time instead of moving the date: a Designer or a Manager on a milestone that is under way, blocked or late. */
-export const asksForTime = (role: string | null | undefined) => !answersSchedule(role)
+export const asksForTime = (role: Member) => !answersSchedule(role)
 
 /**
  * (simplify Q-18, the owner's pick 2026-10-09) The extension rule restrains for real: a Designer's or a Manager's move of a running milestone's

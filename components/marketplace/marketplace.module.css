@@ -58,6 +58,10 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   transition: background-color var(--motion-hover);
 }
+/* (REG-4871, his call 2 on c02-rs6 (c) — the pending calls build 2026-11-03) the deal's words read whole: the ribbons stack — Featured, then the
+   deal under it — and the deal wraps onto two lines (the rare longer one ends its second line in "…"; its button says the deal in full) */
+.ribbons.ribbons { flex-direction: column; }
+.dealRibbon.dealRibbon { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 @media (hover: hover) { .dealRibbon.dealRibbon:hover { background: var(--om-color-primary-variant-hover); } }
 .dealRibbon:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (the restore 2026-10-31, R-322 · R-324) the card's foot: In your vendors, its reviews · deals (or the tagline) */

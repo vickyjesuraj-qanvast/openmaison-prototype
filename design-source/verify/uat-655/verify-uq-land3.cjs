@@ -81,7 +81,11 @@ const partsTotal = (id) => parts(id).reduce((s, p) => s + Math.round(p.qty * (p.
   const settle = async (p, ms = 700) => { await p.waitForLoadState('networkidle').catch(() => {}); await p.waitForTimeout(ms) }
   const shot = (p, n, o = {}) => p.screenshot({ path: path.join(dir, `${n}.png`), ...o }).catch(() => {})
   const row = (p, id) => p.locator(`[role="row"][data-item-id="${id}"]`)
-  const kebab = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="More options for"]').click(); await p.waitForTimeout(250); await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
+  /* (the pending calls build 2026-11-03, a deliberate change — card c02-r178) a line's saves sit under ⋮ › Price book, Break into parts under ⋮ › Add item */
+  const kebab = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="More options for"]').click(); await p.waitForTimeout(250)
+    const via = /Save to Price book|Save as a new item|Save as a personal item|Update the item/.test(words) ? /^Price book/ : /Break into parts|Add section/.test(words) ? /^Add item$/ : null
+    if (via) { await p.getByRole('menuitem', { name: via }).first().click(); await p.waitForTimeout(250) }
+    await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
   const plus = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="Add items near"]').click(); await p.waitForTimeout(250); await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
   const typeCell = async (p, label, v) => { const c = p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(400) }
   const link = async (p, id, words) => {

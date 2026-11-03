@@ -8,9 +8,9 @@ import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { CHANGE_MARKS, changeMarkOf, removedInkOf, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
+import { CHANGE_MARKS, changeMarkOf, removedInkOf, type ChangeMark, isKitColorKey, type KitColorKey } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
 import { withAllColumns } from '@/lib/templates/model'   // (V1 — Vicky 2026-11-02)
-import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, CONTINUED_WORD, PACKAGE_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, headingStyleOf, PHOTO_MM, type PhotoAt, type TotalBand, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle, defaultGapMm, DIVIDER_PT_MAX, PAID_LABEL, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, type ColorKey, type SignatureLook } from '@/lib/templates/model'
+import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, CONTINUED_WORD, PACKAGE_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, headingStyleOf, PHOTO_MM, type PhotoAt, type TotalBand, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle, defaultGapMm, DIVIDER_PT_MAX, PAID_LABEL, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, type SignatureLook } from '@/lib/templates/model'
 import type { Selection } from '@/components/templates/render/canvas'
 import { readFileAsDataUrl } from '@/lib/templates/files'
 import { COVER_LOOKS, coverLook, type CoverLookKey } from '@/lib/templates/covers'
@@ -32,7 +32,8 @@ const ALIGN_OPTS: { value: Align; label: string; icon: string }[] = [{ value: 'l
 /* (S44T — his UAT ask 2026-10-15) the new choices' words */
 const KV_LINES: { value: KvLines; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'under', label: 'A line under each value' }, { value: 'boxed', label: 'Boxed' }]
 const CURRENCIES: { value: Currency; label: string }[] = [{ value: 'S$', label: 'S$' }, { value: '$ ', label: '$ with a space' }, { value: 'none', label: 'Figures only' }]
-const PCT_AT: { value: 'inline' | 'column' | 'none'; label: string }[] = [{ value: 'inline', label: 'Before the words' }, { value: 'column', label: 'In its own column' }, { value: 'none', label: 'Not printed' }]
+/* (pending calls 2026-11-03 — card v1x-pay-mark) + "Before the words, unless they say it" — a stage whose words already carry its share skips it */
+const PCT_AT: { value: 'inline' | 'auto' | 'column' | 'none'; label: string }[] = [{ value: 'inline', label: 'Before the words' }, { value: 'auto', label: 'Before the words, unless they say it' }, { value: 'column', label: 'In its own column' }, { value: 'none', label: 'Not printed' }]
 /* (UAT round 2026-11-01, QP1) the new choices' words — the band's in the section headings' and the column headings' own words */
 const TOTAL_BANDS: { value: TotalBand | 'plain'; label: string }[] = [{ value: 'plain', label: 'Plain words' }, { value: 'grey', label: 'On a grey band' }, { value: 'accent', label: 'On an accent band' }, { value: 'second', label: 'On a second accent band' }, { value: 'black', label: 'On a black band' }]   // (UAT round 2026-11-01, wave A — answer 5) + the kit's second accent
 const PHOTO_AT: { value: PhotoAt; label: string }[] = [{ value: 'left', label: 'Before the name' }, { value: 'right', label: 'After the name' }, { value: 'column', label: 'In a column of their own' }]
@@ -292,8 +293,9 @@ function BlockOptions({ b, upd, onReset }: { b: Block; upd: (patch: Record<strin
 }
 
 /** (UAT round 2026-11-01 — row 482, call C2) A Tinted box's fill: one of the brand kit's colours, never a free hex; unset = the Table band. */
-function BoxFill({ value, onChange, brand }: { value: ColorKey | undefined; onChange: (c: ColorKey | undefined) => void; brand: BrandKit }) {
-  return <ColorPick label="Fill — from your brand kit" value={value ?? 'band'} onChange={(c) => onChange(c && c !== 'band' ? (c as ColorKey) : undefined)} brand={brand} wide kitOnly />
+function BoxFill({ value, onChange, brand }: { value: KitColorKey | undefined; onChange: (c: KitColorKey | undefined) => void; brand: BrandKit }) {
+  /* (pending calls 2026-11-03, v1-hex) the studio's own named colours fill it too — still never a free hex */
+  return <ColorPick label="Fill — from your brand kit" value={value ?? 'band'} onChange={(c) => onChange(c && c !== 'band' && isKitColorKey(c) ? c : undefined)} brand={brand} wide kitOnly />
 }
 
 /** (UAT round 2026-11-01 — rows 558 · 620 · 621) A Signature's marks: one height for the whole row, and the day and time under the client's. */
@@ -628,7 +630,9 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Txt label="A package’s total reads" value={b.packageLabel ?? PACKAGE_LABEL} fields={false} onChange={(v) => upd({ packageLabel: v }, 'packageLabel')} reset={PACKAGE_LABEL} onReset={() => upd({ packageLabel: undefined })} />
         <span className={styles.note}>{'{trade}'} is the line’s trade, else its section’s name. A line prints as a package from its ⋮ › Print as in the quote.</span>
         {/* (V1 — Vicky 2026-11-02) the sub-total's switch, "Sub-total sits" and "Sub-total reads" are the top level's Sub-totals now */}
-        <Sw label="One lump sum per section" value={b.lumpSum} onChange={(v) => upd({ lumpSum: v })} hint="Prints one amount per section instead of a price on every line" />
+        <Sw label="One lump sum per section" value={b.lumpSum} onChange={(v) => upd({ lumpSum: v, ...(v ? { totalOnly: undefined } : {}) })} hint="Prints one amount per section instead of a price on every line" />
+        {/* (pending calls 2026-11-03 — card c31) a quote's "The total only", kept by Save as template — and turned off here */}
+        <Sw label="The total only" value={!!b.totalOnly} onChange={(v) => upd({ totalOnly: v || undefined, ...(v ? { lumpSum: false } : {}) })} hint="Prints no price on the lines or the sections — the client sees the total" />
         <Sw label="A total for each page" value={b.pageTotals} onChange={(v) => upd({ pageTotals: v })} />
         {b.pageTotals ? <Txt label="Page total reads" value={b.pageTotalLabel} fields={false} onChange={(v) => upd({ pageTotalLabel: v }, 'pageTotalLabel')} {...rs('pageTotalLabel')} /> : null}
         <Sub>Sections and pages</Sub>
@@ -659,6 +663,8 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <StyleEditor label="Rooms and sub-sections" value={b.areaStyle} onChange={(st) => upd(b.headingStyle ? { areaStyle: st } : { areaStyle: st, headingStyle: b.areaStyle })} brand={brand} more />
         {style('groupNoteStyle', 'Section notes', true)}{style('descriptionStyle', 'Descriptions', true)}
         <StyleEditor label="Sub-totals" value={subtotalStyleOf(b)} onChange={(st) => upd({ subtotalStyle: st })} brand={brand} more />
+        {/* (pending calls 2026-11-03 — card c32, his "As recommended") 1.0's bold key specs as a template's choice, off by default */}
+        <Sw label="Bold the spec words in descriptions" value={!!b.boldSpecs} onChange={(v) => upd({ boldSpecs: v || undefined })} hint="Sizes, paint brands, aircon models and “Up to $X psf” allowances print bold in plain descriptions. Bold you set by hand stays as it is." />
         <Sub>Placement</Sub>
         <BlockOptions b={b} upd={upd} onReset={onReset} />
       </Group>

@@ -35,6 +35,10 @@ export type NeedInline = 'approve-update' | 'approve-po' | 'approve-expense' | '
   | 'approve-bill'   // (S44R — UAT row 361, call C8) a supplier bill's OK, in the row (no Send back: whoever recorded it changes or removes it)
 export type NeedRow = { key: string; kind: string; group: NeedGroup; tab: string /* the view slug where it is fixed */; tone: NeedTone
   title: string; meta?: string; amountMinor?: number; ref?: string /* the record's id */; action: NeedAction; secondary?: NeedAction; inline?: NeedInline
+  /** (the pending calls build 2026-11-03, card c02-r114 — additive) a row that says two facts about one milestone carries the other row's step
+      here — `needsOf` merges them (`oneRowAMilestone`), so one milestone is one row; the step is a text button in the row after its own verbs
+      (the restore's way, no ⋮ at a desk), folded into the row's ⋮ on a phone and an upright tablet as rows fold today */
+  also?: NeedAction[]
   /** (simplify round 2 — additive to contract B) an approval answered in place: who asked, what it is about, and (more time) the day it ends
       now — the Send back / Decline dialogs' own words, as the tab says them */
   ask?: NeedAsk }
@@ -317,7 +321,42 @@ export function needsOf(f: NeedFacts, money: NeedRow[]): NeedRow[] {
     .filter((r) => f.stage !== 'completed' || r.group === 'ok' || r.group === 'money' || AFTER_HANDOVER.has(r.kind))
   /* (the restore 2026-10-31, R-114) a late milestone's Mark done and a late start's Start are rows of their own again, beside the ask for more
      time / the contractor gap on the same milestone (the calm build had merged them into one row, the other step in its ⋮) */
-  return rows.map((r, i) => ({ r, i })).sort((a, b) => rankOf(a.r) - rankOf(b.r) || a.i - b.i).map(({ r }) => r)
+  /* (the pending calls build 2026-11-03, card c02-r114 — R-114 reversed in part) one milestone is one row again — the steps stay text buttons in
+     the row (the restore's way), never behind a ⋮ at a desk */
+  return oneRowAMilestone(rows, f).map((r, i) => ({ r, i })).sort((a, b) => rankOf(a.r) - rankOf(b.r) || a.i - b.i).map(({ r }) => r)
+}
+
+/**
+ * (the pending calls build 2026-11-03, card c02-r114 — the calm UI build's REG-3157 words, the restore's buttons) One milestone, one row: an ask
+ * for more time on a milestone that is also late (or should have started), or work with no contractor booked on a milestone that should have
+ * started, are said as one row — the ask's (or the gap's) verbs, then the other row's step (`also`), its lateness in the caption ("6 days late —
+ * to end it Wed 4 Nov" · "Painting should have started Sat 31 Oct" / "No contractor booked yet · was to start Sat 31 Oct"). Nothing is dropped:
+ * every step is in the row, and the milestone's own panel has them all. A late row already taken by an ask stays with it (never said twice).
+ */
+function oneRowAMilestone(rows: NeedRow[], f: NeedFacts): NeedRow[] {
+  const late = new Map(rows.filter((r) => (r.kind === 'milestone-done' || r.kind === 'milestone-start') && r.ref).map((r) => [r.ref!, r]))
+  const taken = new Set<string>()
+  const out = rows.map((r): NeedRow => {
+    if (r.kind === 'approve-more-time' && r.ask?.milestoneId) {
+      const l = late.get(r.ask.milestoneId)
+      if (!l || taken.has(l.key)) return r
+      taken.add(l.key)
+      const m = f.milestones.find((x) => x.id === r.ask!.milestoneId)
+      const lateWords = m && m.end < f.today ? `${dayWords(f.today - m.end)} late — ` : ''
+      return { ...r, meta: `${lateWords}${r.meta ?? ''}`.replace(/— To end/, '— to end'), also: [...(r.also ?? []), l.action] }
+    }
+    if (r.kind === 'crew-gap' && r.ref) {
+      const l = late.get(r.ref)
+      if (!l || l.kind !== 'milestone-start' || taken.has(l.key)) return r
+      taken.add(l.key)
+      const m = f.milestones.find((x) => x.id === r.ref)
+      const lateMeta = l.meta ? ` · ${l.meta.replace(/^./, (c) => c.toLowerCase())}` : ''
+      return { ...r, title: m ? `${m.title} should have started ${dayLabel(m.start)}` : r.title, meta: `No contractor booked yet${lateMeta}`,
+        tone: l.tone === 'late' ? 'late' : r.tone, also: [...(r.also ?? []), l.action] }
+    }
+    return r
+  })
+  return out.filter((r) => !taken.has(r.key))
 }
 
 /**

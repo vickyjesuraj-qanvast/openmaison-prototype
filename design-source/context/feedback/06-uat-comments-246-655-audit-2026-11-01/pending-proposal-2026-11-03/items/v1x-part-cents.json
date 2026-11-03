@@ -1,0 +1,44 @@
+{
+ "id": "v1x-part-cents",
+ "call": "",
+ "group": "Quotes",
+ "title": "A part priced below a cent: the line matches the studio's sheet",
+ "source": "1.0 port/urbanhome-ready-2026-10-15 d08175e87 (test “row 507 — component roll-up keeps full component precision”) · UAT row 420 (Urban Home) · V1 ledger A-66a",
+ "v1": "1.0 keeps a build-up component's price at full precision: Urban Home's raw material at S$3.325 a sq ft. It adds the components' exact amounts and rounds the line once. Their bathroom floor (46 sq ft) totals S$779.45, the same as their own sheet. Only a price typed as the displayed S$3.33 gives S$779.68.",
+ "today": "In the quote editor's Items table, a part's cost, markup and unit price hold whole cents. Urban Home's raw material costs S$2.50; their 33% markup makes S$3.325 a sq ft, but 2.0 keeps the markup at S$0.83, so the unit price reads S$3.33. The part comes to S$153.18 and the Bathroom floor line to S$779.68, 23 cents over the S$779.45 on their sheet. The held list still has row 420 as \"ask the studio\".",
+ "proposal": "A part's markup and unit price keep up to four decimals: Raw material reads Markup \"S$0.825 (33%)\" and Unit price \"S$3.325\" in the Items table's internal columns. Its amount is worked from the full figure: 46 × S$3.325 = S$152.95. The line adds its parts' exact amounts and rounds once, so Bathroom floor = S$161.00 + S$152.95 + S$465.50 = S$779.45, the studio's own figure; the section and the quote follow. The extra decimals show only on a part's row in the Items table, in a Price book item's parts and in Export Items. They never print: parts never reach a client's page, and the printed line shows its total S$779.45 and, where a template prints a unit price, S$16.94 a sq ft to the cent.",
+ "recommendation": "Build",
+ "why": "Urban Home's sheet holds 3.325, and their 1.33 markup on any cost in odd cents gives a third decimal, so many built-up lines will drift a few cents from the sheet they check against. 1.0's own test answers the held question 420: the 3.325 is a rate, not a quantity, so it no longer needs to wait on the studio. Every other figure stays in cents.",
+ "alternatives": [
+  "Allow four decimals on any line's unit price, not only on parts — wider, and the print's Unit price column would need its own rounding rule.",
+  "Keep cents and price the part per lot (46 sq ft at S$152.95) — the total matches, but the line no longer reads like their sheet."
+ ],
+ "keeps": "Every total, GST, payment, invoice and print stays in cents; parts still never print; a line that isn't built up is unchanged.",
+ "size": "M",
+ "schema": "one additive column on quote_items for a part's unit price to four decimals (e.g. quote_items.rate_e4); a Price book item's parts carry it in price_book_items.lines_json",
+ "reverses": "none (refines REG-3910's roll-up: a built-up line adds its parts' exact amounts and rounds once)",
+ "copy": "none",
+ "changed": "",
+ "images": [
+  {
+   "src": "img/v1x-part-cents-today-1440.jpg",
+   "kind": "today",
+   "caption": "Today · Quote editor › Items, OM-10001: a Bathroom floor build-up with Urban Home's real parts (made on a copy of the demo data) — S$153.18 and S$779.68 (1440)"
+  },
+  {
+   "src": "img/v1x-part-cents-today-1440-b.jpg",
+   "kind": "today",
+   "caption": "Today · the same rows scrolled to the internal columns: Raw material's markup S$0.83, unit price S$3.33 (1440)"
+  },
+  {
+   "src": "img/v1x-part-cents-proposed-1440.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: Raw material S$152.95, Bathroom floor S$779.45 (1440)"
+  },
+  {
+   "src": "img/v1x-part-cents-proposed-1440-b.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: markup S$0.825 (33%), unit price S$3.325; the line's per-sq-ft figure S$16.94 (1440)"
+  }
+ ]
+}

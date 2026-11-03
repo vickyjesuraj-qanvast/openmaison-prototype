@@ -42,6 +42,12 @@
 .title { composes: title from '../om/tab-toolbar.module.css'; }
 .barActions { composes: actions from '../om/tab-toolbar.module.css'; }
 .filters { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+/* (REG-4873, c02-rs6 (e)) Rules by home's head: "Rules for", then the kind chips on its line, the search at the right — the bar grows to the chips
+   under a finger (44), unlayered over the tab toolbar's 36 */
+.rulesBar { height: auto; min-height: 36px; }
+.rulesFor { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--om-spacing-3); }
+.rulesTitle { flex: none; }
+.rulesKinds { min-width: 0; }
 .count { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 @media (max-width: 767px) { .bar { flex-wrap: nowrap; } .card { padding: var(--om-spacing-4); } }
 .list[data-ordered] { list-style: decimal; }

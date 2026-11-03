@@ -5,7 +5,7 @@ import { startOfDay } from '@/lib/format'
 import {
   contractTemplates, contracts, leadFiles, leadTasks, leads, libraryFolders, paymentTemplates, priceBookItems, priceBookSections, quoteTemplates,
   quoteTextTemplates, quotes, studioMaterials, taskTemplates, visualizerDesigns, projects, marketplaceBanners, marketplaceBrands, marketInsights, members,
-  commissionRequests, vendors, projectTickets, leadAssignees, meetings,
+  commissionRequests, vendors, projectTickets, leadAssignees, meetings, hangoutEvents,
 } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { isAccounting, isMarketing, runsStudio, seesBooks } from '@/lib/settings/roles'
@@ -145,6 +145,9 @@ export async function fetchFirstRunShapes(): Promise<Record<string, boolean>> {
     ...(await listingShape()),
     /* (S42E, E-07) Lead credits' closures footnote says the stand-in's rule while the stand-in answers — its ghost draws the same words */
     'qanvast.standIn': qanvastAccountIsStandIn(),
+    /* (REG-4867 — the pending calls build 2026-11-03, c02-r73) Qanvast Ops › Hangouts' Demo chip beside the search while the events are the
+       demo's samples (the page's own `data.sample`) — its ghost draws the same chip */
+    'hangouts.sample': await db.select({ id: hangoutEvents.id }).from(hangoutEvents).where(eq(hangoutEvents.sample, true)).limit(1).then((r) => r.length > 0).catch(() => false),
     /* (S43D, F2-01 — S17's "left as data") Finance › Commission draws its asks for another rate under the tiles while one is open */
     ...(await commissionAsksSeed(viewer).catch(() => ({}))),
     /* (pending modules S46B, M1) Projects › Tickets: its first run (no ticket on a project this member sees — the empty card) and its header's

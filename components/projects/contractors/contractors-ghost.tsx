@@ -21,7 +21,7 @@ export function ContractorsGhost({ chips, bySite }: { chips: boolean; bySite: bo
       {chips ? <Slot kind="btn" w={204} /> : null}   {/* (the calm UI build 2026-10-27, 3-08) the segmented Members · Contractors */}
       <div className={wl.view} aria-hidden>
         <div className={wl.caption}>
-          <span className={wl.captionActions}><Slot kind="icon" /><Slot kind="pill" w={176} /><Slot kind="btn" w={196} /><GhostTextButton label="Vendors" icon /></span>
+          <span className={wl.captionActions}><Slot kind="icon" /><Slot kind="pill" w={176} /><Slot kind="btn" w={196} /><GhostTextButton label="New contractor" icon /><GhostTextButton label="Vendors" icon /></span>   {/* (the pending calls build 2026-11-03, card v1-add-contractor) + New contractor before Vendors */}
         </div>
         {bySite ? (
           <>

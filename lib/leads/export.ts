@@ -101,12 +101,32 @@ export function buildExport(rows: LeadRow[], format: ExportFormat, keys?: string
   return buildTable('OpenMaison — Leads', cols.map((c) => c.label), rows.map((r) => cols.map((c) => c.value(r))), format)
 }
 
-/** Any head + body as CSV / XLS / XLSX / PDF — shared by the leads and tasks exports (Export Tasks 902:29293). */
-export function buildTable(title: string, head: string[], body: string[][], format: ExportFormat): Blob {
+/**
+ * (the pending calls build 2026-11-03 — card c27; 1.0's port/urbanhome-ready 36e513dbc) What the XLSX sheet makes of each column, beyond the
+ * text every other format keeps: `number` · `money` (two decimals, a thousands comma) · `qty` (a quote's quantity, two decimals) · `pct` (the
+ * value as written, shown with %: 9 → 9%) · `date` (a date cell, "01 Nov 2026") · `text`. A column with no type is read from its own values
+ * (`sheetTypeOf`): figures, percentages and dates become cells of their kind; phones, ids and codes — by their heading — stay text.
+ */
+export type SheetType = 'text' | 'number' | 'money' | 'qty' | 'pct' | 'date'
+export type SheetOptions = {
+  /** per column, in the head's order; undefined = read from the column */
+  types?: (SheetType | undefined)[]
+  /** body rows (0-based) in bold on light grey — a quote's sections */
+  boldRows?: number[]
+  /** how many columns stay put when you scroll sideways — a quote's # and Item */
+  freezeCols?: number
+  /** rows after the body, a blank row between — a quote's Subtotal · GST · Total, from the quote's own totals. The XLSX sheet only: the CSV,
+      XLS and PDF stay as they were. `bold` draws the row bold; `rule` puts a line over it (the grand total). */
+  foot?: { cells: string[]; bold?: boolean; rule?: boolean }[]
+}
+
+/** Any head + body as CSV / XLS / XLSX / PDF — shared by the leads and tasks exports (Export Tasks 902:29293). (card c27) The XLSX sheet
+    takes `sheet`'s types, bold rows, frozen columns and closing rows; the other formats ignore it. */
+export function buildTable(title: string, head: string[], body: string[][], format: ExportFormat, sheet?: SheetOptions): Blob {
   switch (format) {
     case 'CSV': return new Blob(['﻿' + [head, ...body].map((row) => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
     case 'XLS': return new Blob([htmlTable(head, body)], { type: 'application/vnd.ms-excel' })
-    case 'XLSX': return new Blob([xlsx(title, head, body).buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    case 'XLSX': return new Blob([xlsx(title, head, body, sheet).buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     case 'PDF': return new Blob([pdf(title, head, body).buffer as ArrayBuffer], { type: 'application/pdf' })
   }
 }
@@ -138,20 +158,111 @@ const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const htmlTable = (head: string[], body: string[][]) =>
   `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`
 
-/* ---------- XLSX: minimal OOXML in a stored (uncompressed) zip ---------- */
-function xlsx(title: string, head: string[], body: string[][]): Uint8Array {
+/* ---------- XLSX: OOXML in a stored (uncompressed) zip ----------
+   (the pending calls build 2026-11-03 — card c27; 1.0's port/urbanhome-ready 36e513dbc) A sheet a studio can add up: figures, percentages and
+   dates as cells of their kind (Excel's Sum works; the "Number Stored as Text" corner is gone), row 1 a bold header on light grey that stays
+   put with Excel's filter buttons, columns sized to their content up to a cap, a quote's sections in bold with # and Item kept in view, and its
+   own Subtotal · GST · Total after the lines. Values only, never a formula; no title band, so the header stays in row 1 and an exported file
+   imports straight back (lib/xlsx.ts reads a date cell back as d/m/yyyy, the app's own date). The style part is written here by hand, as the
+   rest of the file is — no library. */
+
+/** Headings whose column is an identifier or a contact — never a number, whatever its values look like. */
+const ID_HEAD = /(^#$|\bid\b|\bno\.?$|\bnumber\b|\bphone\b|\bmobile\b|\bcontact\b|\bnric\b|\bfin\b|\buen\b|\bcode\b|\bpostal\b|\bsku\b|\bref\b|\breference\b|\baccount\b|\bacc\b|\bswift\b|\bpaynow\b|\bqanvast\b)/i
+const NUM_TEXT = /^(?:S\$\s?)?[-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/
+const PCT_TEXT = /^[-−]?\d+(?:\.\d+)?\s?%$/
+const MONTHS3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+/** A date as the app writes it — d/m/yyyy, 2026-11-01, "1 Nov 2026", "1 Nov ’26" — as [y, m, d]; null for anything else (a time beside it too). */
+export function sheetDateOf(text: string): [number, number, number] | null {
+  const t = text.trim()
+  let y = 0, mo = 0, d = 0, m: RegExpExecArray | null
+  if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t))) { d = +m[1]!; mo = +m[2]!; y = +m[3]! }
+  else if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t))) { y = +m[1]!; mo = +m[2]!; d = +m[3]! }
+  else if ((m = /^(\d{1,2}) ([A-Za-z]{3})[a-z]* (?:(\d{4})|[’']?(\d{2}))$/.exec(t))) { d = +m[1]!; mo = MONTHS3.indexOf(m[2]!.toLowerCase()) + 1; y = m[3] ? +m[3] : 2000 + +m[4]! }
+  else return null
+  const dt = new Date(Date.UTC(y, mo - 1, d))
+  return mo >= 1 && dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? [y, mo, d] : null
+}
+const serialOf = ([y, m, d]: [number, number, number]) => (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000
+const figureOf = (text: string): number | null => { const t = text.trim().replace(/^S\$\s?/, '').replace(/,/g, '').replace('−', '-').replace(/\s?%$/, ''); return /^-?\d+(?:\.\d+)?$/.test(t) && t.replace(/[-.]/g, '').length <= 15 ? Number(t) : null }
+/** (card c27) A column's kind, read from its heading and values: figures as numbers (a % heading: percentages), percentages, dates — else text.
+    A figure with a leading zero ("007") is a code, so the column stays text. */
+export function sheetTypeOf(head: string, values: string[]): SheetType {
+  if (ID_HEAD.test(head.trim())) return 'text'
+  const vs = values.map((v) => v.trim()).filter(Boolean)
+  if (!vs.length) return 'text'
+  if (vs.every((v) => PCT_TEXT.test(v))) return 'pct'
+  if (vs.every((v) => NUM_TEXT.test(v) && !/^[-−]?0\d/.test(v.replace(/^S\$\s?/, '')) && figureOf(v) !== null)) return /%/.test(head) ? 'pct' : 'number'
+  if (vs.every((v) => sheetDateOf(v))) return 'date'
+  return 'text'
+}
+const placesOf = (vs: string[]) => Math.min(2, Math.max(0, ...vs.map((v) => { const t = v.replace(/\s?%$/, ''); const i = t.indexOf('.'); return i < 0 ? 0 : t.length - i - 1 })))
+
+function xlsx(title: string, head: string[], body: string[][], o: SheetOptions = {}): Uint8Array {
   // The worksheet tab is the export's own title without the product prefix ("OpenMaison — Tasks" → "Tasks"); the
   // constant "Leads" headed the tasks workbook too. Excel caps a tab at 31 chars and refuses : \ / ? * [ ].
   const tab = title.replace(/^OpenMaison\s*—\s*/, '').replace(/[:\\/?*[\]]/g, ' ').trim().slice(0, 31) || 'Sheet1'
   const colRef = (i: number) => { let s = ''; let n = i; do { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1 } while (n >= 0); return s }
-  const row = (cells: string[], r: number) => `<row r="${r}">${cells.map((c, i) => `<c r="${colRef(i)}${r}" t="inlineStr"><is><t xml:space="preserve">${esc(c)}</t></is></c>`).join('')}</row>`
-  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${[head, ...body].map((r, i) => row(r, i + 1)).join('')}</sheetData></worksheet>`
+  const foot = o.foot ?? []
+  /* each column's kind and, for figures, its number format — read from the body (the closing rows don't vote) */
+  const kinds = head.map((h, i) => o.types?.[i] ?? sheetTypeOf(h, body.map((r) => r[i] ?? '')))
+  /* the style part: fonts (0 plain · 1 bold), fills (0 · 1 the two Excel keeps · 2 the header's grey · 3 a section's), borders (0 · 1 under the header · 2 over a total) */
+  const numFmts: string[] = []
+  const fmtId = (code: string | null) => { if (!code) return 0; let k = numFmts.indexOf(code); if (k < 0) { numFmts.push(code); k = numFmts.length - 1 } return 164 + k }
+  const xfs: string[] = ['0|0|0|0']
+  const xf = (numFmt: number, font: number, fill: number, border: number) => { const key = `${numFmt}|${font}|${fill}|${border}`; let k = xfs.indexOf(key); if (k < 0) { xfs.push(key); k = xfs.length - 1 } return k }
+  const codeOf = (i: number): string | null => {
+    const k = kinds[i]!, vs = body.map((r) => r[i] ?? '').filter((v) => v.trim())
+    if (k === 'money' || k === 'qty') return vs.some((v) => /\.\d{3,}/.test(v)) ? '#,##0.00##' : '#,##0.00'   // a part's cost past a cent keeps its places
+    if (k === 'number') return placesOf(vs) ? '#,##0.00' : '#,##0'
+    if (k === 'pct') { const p = placesOf(vs); return p ? `0.${'0'.repeat(p)}"%"` : '0"%"' }
+    if (k === 'date') return 'dd mmm yyyy'
+    return null
+  }
+  const codes = head.map((_, i) => codeOf(i))
+  const bold = new Set(o.boldRows ?? [])
+  const cell = (text: string, i: number, r: number, style: { font: number; fill: number; border: number }) => {
+    const ref = `${colRef(i)}${r}`
+    const k = kinds[i]!
+    const s = (fmt: string | null) => { const id = xf(fmtId(fmt), style.font, style.fill, style.border); return id ? ` s="${id}"` : '' }
+    if (!text.trim()) return style.fill || style.border || style.font ? `<c r="${ref}"${s(null)}/>` : ''
+    if (k === 'date') { const d = sheetDateOf(text); if (d) return `<c r="${ref}"${s(codes[i]!)}><v>${serialOf(d)}</v></c>` }
+    else if (k !== 'text') { const n = figureOf(text); if (n !== null) return `<c r="${ref}"${s(codes[i]!)}><v>${n}</v></c>` }
+    return `<c r="${ref}" t="inlineStr"${s(null)}><is><t xml:space="preserve">${esc(text)}</t></is></c>`
+  }
+  const rowXml = (cells: string[], r: number, style: { font: number; fill: number; border: number }) => `<row r="${r}">${cells.map((c, i) => cell(c, i, r, style)).join('')}</row>`
+  const headXml = `<row r="1">${head.map((h, i) => { const id = xf(0, 1, 2, 1); return `<c r="${colRef(i)}1" t="inlineStr" s="${id}"><is><t xml:space="preserve">${esc(h)}</t></is></c>` }).join('')}</row>`
+  const bodyXml = body.map((r, k) => rowXml(r, k + 2, bold.has(k) ? { font: 1, fill: 3, border: 0 } : { font: 0, fill: 0, border: 0 })).join('')
+  const footStart = body.length + 3   // a blank row between the lines and the totals
+  const footXml = foot.map((f, k) => rowXml(f.cells, footStart + k, { font: f.bold ? 1 : 0, fill: 0, border: f.rule ? 2 : 0 })).join('')
+  const lastRow = foot.length ? footStart + foot.length - 1 : body.length + 1
+  const lastCol = colRef(Math.max(0, head.length - 1))
+  /* widths: the longest of the heading (with room for its filter button) and the values as they show, up to a cap */
+  const shown = (text: string, i: number) => { const k = kinds[i]!; if (k === 'date' && sheetDateOf(text)) return 11; const n = k !== 'text' ? figureOf(text) : null; return n === null ? text.length : n.toLocaleString('en-SG', { minimumFractionDigits: (codes[i] ?? '').includes('.00') ? 2 : 0, maximumFractionDigits: 2 }).length + (k === 'pct' ? 1 : 0) }
+  const all = [...body, ...foot.map((f) => f.cells)]
+  const widths = head.map((h, i) => Math.min(50, all.reduce((w, r) => Math.max(w, shown(r[i] ?? '', i) + 2), Math.max(8, h.length + 4))))
+  const cols = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+  const freeze = Math.max(0, Math.min(o.freezeCols ?? 0, head.length - 1))
+  const pane = freeze
+    ? `<pane xSplit="${freeze}" ySplit="1" topLeftCell="${colRef(freeze)}2" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="${colRef(freeze)}2" sqref="${colRef(freeze)}2"/>`
+    : '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>'
+  const filterRef = `A1:${lastCol}${body.length + 1}`
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:${lastCol}${lastRow}"/><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${headXml}${bodyXml}${footXml}</sheetData><autoFilter ref="${filterRef}"/><pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`
+    + (numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.map((c, k) => `<numFmt numFmtId="${164 + k}" formatCode="${esc(c)}"/>`).join('')}</numFmts>` : '')
+    + `<fonts count="2"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts>`
+    + `<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F5F5"/><bgColor indexed="64"/></patternFill></fill></fills>`
+    + `<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF9E9E9E"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF424242"/></top><bottom/><diagonal/></border></borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+    + `<cellXfs count="${xfs.length}">${xfs.map((k) => { const [n, f, fi, b] = k.split('|').map(Number); return `<xf numFmtId="${n}" fontId="${f}" fillId="${fi}" borderId="${b}" xfId="0"${n ? ' applyNumberFormat="1"' : ''}${f ? ' applyFont="1"' : ''}${fi ? ' applyFill="1"' : ''}${b ? ' applyBorder="1"' : ''}/>` }).join('')}</cellXfs>`
+    + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+  const quoted = `'${tab.replace(/'/g, "''")}'`
   const files: [string, string][] = [
-    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(tab)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(tab)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${esc(quoted)}!$A$1:$${lastCol}$${body.length + 1}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/worksheets/sheet1.xml', sheet],
+    ['xl/styles.xml', styles],
   ]
   return zip(files)
 }

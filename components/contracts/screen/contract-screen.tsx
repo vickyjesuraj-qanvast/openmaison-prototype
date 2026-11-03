@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ds'
+import { Button, Link as TextLink } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { MetaChip } from '@/components/om/meta-chip'
@@ -42,7 +42,7 @@ export type ContractFolds = {
  * and its stylesheet is this screen's; nothing on it edits the contract — Edit opens the section list (P-02).
  */
 export function ContractScreen({
-  title, recipient, status, statusSlot, metaWords, signedLine, contractDate, quote, quoteSheet, onQuoteRow, onDate, onEditRecipient,
+  title, recipient, status, statusSlot, metaWords, signedLine, contractDate, quote, quoteSheet, onQuoteRow, onDate, onEditRecipient, numberNote = null,
   next, onPrimary, onEdit, onBack, backLabel, onMenu, menu, document, folds, onEditSection, signed, inert = false,
 }: {
   title: string
@@ -61,6 +61,9 @@ export function ContractScreen({
   onQuoteRow: () => void
   onDate: () => void
   onEditRecipient: () => void
+  /** (the pending calls build 2026-11-03, card c33) the lead's number changed after the contract was made — its line under the client, and the
+      press that makes it the contract's ("Use 8812 3456") */
+  numberNote?: { line: string; use: string; onUse: () => void } | null
   next: ContractNext
   onPrimary: (p: ContractPrimary) => void
   onEdit: () => void
@@ -162,6 +165,9 @@ export function ContractScreen({
               {signed ? null : <Tooltip label="Edit recipient"><IconButton icon="edit" label="Edit recipient" variant="bare" iconSize={20} iconWeight={300} className={styles.clientEdit} onClick={onEditRecipient} data-testid="contract-edit-recipient" /></Tooltip>}
             </span>
           </div>
+          {numberNote && !signed ? (
+            <p className={styles.numberNote} data-testid="contract-number-note">{numberNote.line} <TextLink variant="primary" onPress={numberNote.onUse} data-testid="contract-number-use">{numberNote.use}</TextLink></p>
+          ) : null}
         </section>
         {/* one line: where it stands and what it needs (Q-07), its longer words one tap further */}
         <section className={qs.next} role="status" data-testid="contract-next" data-primary={next.primary ?? 'none'}>

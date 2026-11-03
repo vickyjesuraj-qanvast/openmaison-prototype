@@ -1,0 +1,38 @@
+{
+  "id": "c10",
+  "call": "10",
+  "group": "Projects",
+  "title": "A way to the timeline on an upright tablet's Schedule",
+  "source": "Whole-app audit W3-04 (calls-2026-10-24) · Projects on the move P-13 · held list Cut 2",
+  "v1": "",
+  "today": "On a tablet held upright (768×1024), a project's Schedule opens as rows, one scale with today's line. Its ⋮ holds Rebuild the schedule…, Draft with Maison AI…, Save as a template and Manage schedule templates. Nothing leads to the timeline. Held sideways (1024) the same page has a Rows · Timeline switch.",
+  "proposal": "On an upright tablet, ⋮ gains \"Show as timeline\" as its first row. It opens the timeline the sideways tablet shows: milestone names on the left, weeks on the right, scrolling sideways, Weeks · Months and Today. On the timeline the same row reads \"Show as rows\". The choice is remembered in this browser like the sideways switch. Phones and the desk don't change.",
+  "recommendation": "Build",
+  "why": "Rows stay the right default upright: the chart would get about 290 px beside the names. A member who wants the Gantt can still reach it, and nothing on the toolbar changes.",
+  "alternatives": [
+    "Show the Rows · Timeline switch itself upright, as held sideways. It fits at 768 beside Contractors, New milestone and ⋮, but puts a cramped chart one tap away."
+  ],
+  "keeps": "Rows as the upright default; every ⋮ row; the sideways switch.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none (W3-04 kept)",
+  "copy": "invented copy: \"Show as timeline\" · \"Show as rows\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c10-today-768.jpg",
+      "kind": "today",
+      "caption": "Today · Ryan's Schedule at 768 upright, touch: ⋮ has no way to the timeline"
+    },
+    {
+      "src": "img/c10-proposed-768.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · \"Show as timeline\" first in ⋮ (drawn on today's menu, 768 touch)"
+    },
+    {
+      "src": "img/c10-today-1024-b.jpg",
+      "kind": "today",
+      "caption": "What it opens · the timeline as a tablet held sideways shows it today (1024 touch); upright it would take the 768 width"
+    }
+  ]
+}

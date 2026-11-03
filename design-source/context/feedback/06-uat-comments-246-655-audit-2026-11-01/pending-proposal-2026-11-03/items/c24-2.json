@@ -1,0 +1,33 @@
+{
+  "id": "c24-2",
+  "call": "24 #2",
+  "group": "Data",
+  "title": "1.0's quote preview links open 2.0's view-only quote",
+  "source": "FROM-1.0-TO-2.0.md §9 #2 · 1.0 quotes.preview_token (/quote/<token>, /quote-preview/<token>) · S02 (REG-1682…1690)",
+  "v1": "1.0's preview_token opens two client pages. /quote/<token> is a PDF viewer the client reaches after a one-time code sent to their phone. /quote-preview/<token> is a live preview. Neither lets the client accept or sign. A revoked token shows \"Link unavailable — This link has been revoked. Contact the studio for an updated link.\"",
+  "today": "2.0 already sends /quote-preview/<token> on to /quote/<token>. With a ported token in view_token (set on a scratch copy for OM-10007), the client lands on the view-only page. It shows the studio's name, \"View only\", the quote number and version, the total, \"See it as printed\" and the lines as cards. Below them: \"Hi Serena, here is your quote from Germaine. It stays up to date here — there’s nothing to confirm or sign on this page.\", with Download and Message Germaine. A token 2.0 doesn't hold shows \"This link is no longer active — Please ask Demo Studio Pte Ltd for an updated link\" with Message Demo Studio Pte Ltd.",
+  "proposal": "Port preview_token into view_token, and its date into view_token_at. A client who opens an old link sees the quote as it stands now, read-only, with no code asked first. In other cases they see a notice instead:\n- If the quote is waiting for approval again: \"Demo Studio Pte Ltd is updating this quote. It’ll be back here once it’s ready.\"\n- If another quote on the lead was confirmed or signed since: the closed notice.\n- If the quote, its lead or the link is gone: the studio's notice, with a way to message them.\nNothing on the page can confirm or sign, as in 1.0. The confirmation link (confirm_token) stays 2.0's own, made when the studio sends for confirmation.",
+  "recommendation": "Developers'",
+  "why": "view_token makes the same promise 1.0's link did: look, don't act. Mapping it to confirm_token would let a client confirm a quote from a link that was only ever a preview. The routes, the notices and the Viewed stamps already exist (S02). The one difference is that 1.0 asked for a code first, and 2.0 leaves that out (\"A code before a quote link opens is not built\").",
+  "alternatives": [
+    "Fill both view_token and confirm_token from the same value. One 1.0 link would then do two different things."
+  ],
+  "keeps": "1.0's /quote/<token> path is the same in 2.0, and Viewed counts and Stop the link both still work.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c24-2-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · a 1.0 link /quote-preview/<token> after the port, which lands on the view-only page (390; token set on a scratch copy)"
+    },
+    {
+      "src": "img/c24-2-today-390-b.jpg",
+      "kind": "today",
+      "caption": "Today · a token 2.0 doesn't hold: the studio's notice with Message (390)"
+    }
+  ]
+}

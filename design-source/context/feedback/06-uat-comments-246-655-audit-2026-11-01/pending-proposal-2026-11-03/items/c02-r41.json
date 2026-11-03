@@ -1,0 +1,33 @@
+{
+  "id": "c02-r41",
+  "call": "2",
+  "group": "Leads",
+  "title": "One filled button on a lead's Overview with no quote yet",
+  "source": "The restore R-41 · R-55 (REG-RS2.10 · REG-RS2.14); REG-735; the calm build's T-03",
+  "v1": "",
+  "today": "On a lead's Overview with no quote (Gerald Tan, Met) two buttons are filled. One is the header's \"Move to Quote Sent\". The other is \"From template\" on the empty Quotes card, beside an outlined \"From scratch\". The restored, locked \"Convert to Project\" is outlined, so it isn't one of them.",
+  "proposal": "\"From template\" takes the outlined primary look, a purple outline and purple words, like Maison AI's \"Start quote from package\" on the same page. \"From scratch\" stays as it is. Both buttons stay where they are and do what they do. The header keeps the page's one filled button.",
+  "recommendation": "Build",
+  "why": "One filled button per surface. REG-735 lets a first-run empty state carry a filled button, but on a record page the header's next step is already the page's one. The calm build had outlined record-page empty states for this reason (T-03).",
+  "alternatives": [
+    "Keep From template filled only on a lead whose header has no filled button (Lost, On Hold)."
+  ],
+  "keeps": "From scratch and From template with their presses, the empty card's picture and words, the locked Convert to Project in the header.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-735 on record pages only (back to the calm build's T-03 look)",
+  "copy": "none",
+  "changed": "The two filled buttons are on a lead's Overview, not a project's: the header's next step and the empty Quotes card's From template (R-55). R-41's Convert to Project is outlined. A project's Overview shows one filled button.",
+  "images": [
+    {
+      "src": "img/c02-r41-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Gerald Tan's Overview: Move to Quote Sent and From template, both filled (1440)"
+    },
+    {
+      "src": "img/c02-r41-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · From template outlined; the header's button stays the one filled (drawn on today's page, 1440)"
+    }
+  ]
+}

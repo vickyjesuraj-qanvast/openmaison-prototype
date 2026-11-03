@@ -8,13 +8,16 @@ import { leadAssignees, leads, members, settings, studioMemberCreditCaps } from 
 import { isRole, type Role } from '@/lib/leads/enums'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
-import { addBlock, deactivateBlock, detailsBlock, detailsClash, nextTint, payNowBlock, reactivateBlock, roleChangeBlock } from '@/lib/company/member-rules'
+import { addBlock, deactivateBlock, detailsBlock, detailsClash, nextTint, payNowBlock, reactivateBlock, roleChangeBlock, seatBlock, seatLimitOf } from '@/lib/company/member-rules'
+import { currentSubscription } from '@/lib/credits/ledger'   // (REG-4875) the plan's seats
+import { planRow } from '@/lib/credits/plans'
+import type { PlanId } from '@/lib/credits/plans'
 import { lookUnder } from '@/lib/company/member-photo'   // (pending modules S01)
 import { currentPhotoId, isOwnPicture, photoColumns, storeMemberPhoto } from '@/lib/company/member-photo-store'
 import { isSgPhone, phoneDigits, titleCaseName } from '@/lib/format'
 import { fetchQuoteRules, QUOTE_RULES_KEY } from '@/lib/settings/queries'
 import { clampCapacity, setsCapacity } from '@/lib/projects/workload'   // (one-home N-17)
-import { isMarketing, onLeads } from '@/lib/settings/roles'   // (pending modules S16)
+import { isMarketing, onLeads, opensWorkspace } from '@/lib/settings/roles'   // (pending modules S16) · (REG-4875) who takes a seat
 import { PAYNOW_MAX, PAYNOW_MSG, cleanPayNow } from '@/lib/finance/model'   // (simplify round 2)
 import { CAME_IN, INVITE_RULE, OWNER_INVITE_RULE, nowhereToSend, channelsFor, type InviteChannel } from '@/lib/company/invitations'   // (pending modules S09)
 import { cancelPendingInvitation, hasComeIn, inviteMember, latestInvitation, restoreInvitation, sendInvitation } from '@/lib/company/invitations-server'
@@ -265,6 +268,9 @@ export async function addMember(input: { name: string; phone: string; email: str
   const team = await db.select({ id: members.id, name: members.name, email: members.email, phone: members.phone, color: members.color, role: members.role, isActive: members.isActive }).from(members)
   const clash = detailsClash({ name, email, phone }, team)   // (pending modules S01) the phone too, as 1.0 checked it
   if (clash) return { error: clash }
+  /* (REG-4875, card p1-a5 — reverses REG-1780) every seat on the plan in use: refused, in the dialog's words — a member who takes no seat
+     (Accounting, Marketing) is never refused for seats; the studio adds a seat first (Change seats) */
+  { const seat = await seatRefusal(role, name); if (seat) return { error: seat } }
   const manager = role === 'Designer' && input.managerId ? team.find((m) => m.id === input.managerId && m.role === 'Manager' && m.isActive) ?? null : null
   if (role === 'Designer' && input.managerId && !manager) return { error: 'A Designer reports to an active Manager' }
   if (!(await inviteTry())) return { error: INVITE_TOO_MANY }   // (pending modules S34) the invitation it sends — 1.0's ten a minute, with a real provider
@@ -281,6 +287,15 @@ export async function addMember(input: { name: string; phone: string; email: str
   try { invited = (await inviteMember({ id, name, role, phone: phone || null, email: email || null }, viewer.id)).channels } catch (e) { console.error('[members] the invitation wasn’t written:', e instanceof Error ? e.message : e) }
   touch()
   return { ok: true, id, invited }
+}
+
+/** (REG-4875) Why a member in `role` can't come into the studio now — every seat on the plan in use — else null: the plan's seats against the
+    active members who take one (lib/company/member-rules.ts `seatBlock`, the dialog's rule). */
+async function seatRefusal(role: string, name: string): Promise<string | null> {
+  if (!opensWorkspace(role)) return null
+  const [sub, team] = await Promise.all([currentSubscription(), db.select({ role: members.role }).from(members).where(eq(members.isActive, true))])
+  const limit = seatLimitOf(planRow((sub?.planId ?? 'free') as PlanId), sub?.seats ?? 1)
+  return seatBlock(limit, team.filter((m) => opensWorkspace(m.role)).length, true, name.trim().split(/\s+/)[0] || name)
 }
 
 /** Deactivate: out of every picker, every suggestion and every notice; their leads, quotes, tasks and notes stay theirs, and their own
@@ -300,15 +315,16 @@ export async function deactivateMember(memberId: string): Promise<{ ok: true; re
     await tx.update(members).set({ managerId: null }).where(eq(members.managerId, memberId))
   })
   const rules = await fetchQuoteRules()
-  const backup = rules.backupApproverId === memberId
-  if (backup) await writeBackup(rules, null)
+  /* (the pending calls build 2026-11-03, card p1-c2) one of several backup approvers: off the list; Undo puts them back */
+  const backup = rules.backupApproverIds.includes(memberId)
+  if (backup) await writeBackup(rules, rules.backupApproverIds.filter((id) => id !== memberId))
   const invitation = await cancelPendingInvitation(memberId, viewer.id)   // (pending modules S09) the link stops opening; Undo opens it again
   await endSessionsOf(memberId)   // (pending modules S30) signed out wherever they were signed in; after an Undo they sign in again
   touch()
   return { ok: true, released: { team: team2, backup, invitation } }
 }
-const writeBackup = async (rules: Awaited<ReturnType<typeof fetchQuoteRules>>, backupApproverId: string | null) => {
-  const value = JSON.stringify({ ...rules, backupApproverId })
+const writeBackup = async (rules: Awaited<ReturnType<typeof fetchQuoteRules>>, ids: string[]) => {
+  const value = JSON.stringify({ ...rules, backupApproverIds: ids, backupApproverId: ids[0] ?? null })
   await db.insert(settings).values({ key: QUOTE_RULES_KEY, value, updatedAt: new Date() }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } })
 }
 
@@ -325,7 +341,7 @@ export async function reactivateMember(memberId: string, restore?: Released): Pr
   if (restore && target.role === 'Manager' && restore.team.length) {
     await db.update(members).set({ managerId: memberId }).where(and(inArray(members.id, restore.team), eq(members.role, 'Designer'), eq(members.isActive, true), isNull(members.managerId)))
   }
-  if (restore?.backup) { const rules = await fetchQuoteRules(); if (!rules.backupApproverId) await writeBackup(rules, memberId) }
+  if (restore?.backup) { const rules = await fetchQuoteRules(); if (!rules.backupApproverIds.includes(memberId)) await writeBackup(rules, [...rules.backupApproverIds, memberId]) }
   if (typeof restore?.invitation === 'string') await restoreInvitation(memberId, restore.invitation)   // (pending modules S09) the same link, the same window
   touch()
   return { ok: true }
@@ -381,6 +397,7 @@ export async function inviteMemberAgain(memberId: string): Promise<InviteResult>
   const block = inviteBlock(viewer, m) ?? reactivateBlock(viewer, m)
   if (block) return { error: block }
   if (await hasComeIn(m)) return { error: 'They’ve come in before — Reactivate brings them back' }
+  { const seat = await seatRefusal(m.role, m.name); if (seat) return { error: seat } }   // (REG-4875) an invitation sent again takes the seat it freed — 1.0's send path
   if (!(await inviteTry())) return { error: INVITE_TOO_MANY }   // (pending modules S34)
   await db.update(members).set({ isActive: true, deactivatedAt: null, welcomeDue: true }).where(eq(members.id, m.id))
   const { channels } = await inviteMember(m, viewer.id)

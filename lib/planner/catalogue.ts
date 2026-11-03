@@ -5,10 +5,15 @@
  * Pure and client-safe: the server's shape check drops a key that is not here.
  */
 
+import { V1_PIECES } from './catalogue-v1'
+
 export type Shape = 'sofa' | 'lsofa' | 'armchair' | 'table' | 'lowTable' | 'roundSet' | 'diningSet' | 'chair' | 'bench' | 'bed' | 'cabinet' | 'wardrobe'
   | 'shelf' | 'tv' | 'dresser' | 'desk' | 'officeChair' | 'counter' | 'island' | 'tall' | 'fridge' | 'washer' | 'toilet' | 'vanity' | 'shower' | 'bath'
   | 'rug' | 'plant' | 'lamp' | 'pendant'
-export type Group = 'living' | 'dining' | 'bedroom' | 'study' | 'kitchen' | 'bathroom' | 'decor'
+  /* (the pending calls build 2026-11-03 — card c24-8) 1.0's two builders 2.0 lacked: a standing person for scale, a flight of stairs */
+  | 'figure' | 'stairs'
+/* (card c24-8) 1.0's Lighting and Outdoor pieces get two groups of their own, after Decor */
+export type Group = 'living' | 'dining' | 'bedroom' | 'study' | 'kitchen' | 'bathroom' | 'decor' | 'lighting' | 'outdoor'
 export const GROUPS: { key: Group; label: string; icon: string }[] = [
   { key: 'living', label: 'Living', icon: 'weekend' },
   { key: 'dining', label: 'Dining', icon: 'table_restaurant' },
@@ -17,6 +22,8 @@ export const GROUPS: { key: Group; label: string; icon: string }[] = [
   { key: 'kitchen', label: 'Kitchen', icon: 'kitchen' },
   { key: 'bathroom', label: 'Bathroom', icon: 'plumbing' },
   { key: 'decor', label: 'Decor', icon: 'potted_plant' },
+  { key: 'lighting', label: 'Lighting', icon: 'lightbulb' },   // (card c24-8)
+  { key: 'outdoor', label: 'Outdoor', icon: 'home' },   // (card c24-8)
 ]
 export type CatalogueItem = {
   key: string; name: string; group: Group; shape: Shape
@@ -24,6 +31,8 @@ export type CatalogueItem = {
   color: string
   /** a rug lies flat, a pendant hangs: neither counts in an overlap */ loose?: boolean
   /** hung from the ceiling */ ceiling?: boolean
+  /** (card c24-8) hung on a wall: centimetres from the floor to its underside (1.0's mount height) — drawn there in 3D and on a wall's elevation */
+  lift?: number
   /** a few more words the search finds it by */ words?: string
 }
 
@@ -78,11 +87,18 @@ export const CATALOGUE: CatalogueItem[] = [
   { key: 'console', name: 'Console table', group: 'decor', shape: 'table', w: 120, d: 35, h: 80, color: '#5B4A3F', words: 'entrance hall' },
 ]
 
+/* (the pending calls build 2026-11-03 — card c24-8, REG-4898; FROM-1.0-TO-2.0.md §9 #8) 1.0's library joins 2.0's: its 350 other pieces by 1.0's
+   names, sizes and colours, drawn as 2.0's shapes, after the 42 above (which stay 2.0's — `V1_SAME_AS` names the 43 1.0 pieces they already
+   are). Data generated from 1.0's catalogue by scripts/planner/v1-furniture.mts; 1.0's detailed 3D models are a later step, from storage. */
+CATALOGUE.push(...V1_PIECES)
+
 const BY_KEY = new Map(CATALOGUE.map((c) => [c.key, c]))
 export const catalogueItem = (key: string) => BY_KEY.get(key) ?? null
 export const isPieceKey = (key: string) => BY_KEY.has(key)
 /** (J-Q8) Never counted in an overlap: a rug lies flat, a pendant hangs. */
 export const isLoose = (key: string) => !!BY_KEY.get(key)?.loose
+/** (card c24-8) How far below the ceiling a hung piece hangs, cm: a pendant's 60 cm cord — none for a flush light or a downlight (under 20 tall). */
+export const cordOf = (c: Pick<CatalogueItem, 'shape' | 'h' | 'ceiling'> | null | undefined): number => (c?.ceiling && c.shape === 'pendant' && c.h >= 20 ? 60 : 0)
 export const pieceName = (key: string) => BY_KEY.get(key)?.name ?? 'Piece'
 /** The search: every word in the name, the group or the piece's other words. */
 export function searchPieces(q: string): CatalogueItem[] {

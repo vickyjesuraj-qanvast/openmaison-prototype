@@ -1,0 +1,43 @@
+{
+  "id": "v1-blank-task",
+  "call": "",
+  "group": "Leads",
+  "title": "A task added with no name is saved as \"Follow up\"",
+  "source": "1.0 c49cd85df (16 Oct, port/urbanhome-ready-2026-10-15; its tracker row 401) · 2.0 UAT row 425 (Urban Home)",
+  "v1": "In 1.0 a task's title is optional when it's created. A blank one is saved as \"Follow up\" by every composer and by the server. The field's asterisk is gone, its hint reads 'Defaults to \"Follow up\" if left blank', and Add works with nothing typed. Renaming a task to blank is still refused.",
+  "today": "2.0 read Urban Home's row 425 as \"the description shouldn't be mandatory\", and the description is optional everywhere. A task still needs a name. At a desk, New task › Blank task opens an empty row in the Tasks table; Enter or ✓ with nothing typed just closes it. On a phone the New task sheet's Add stays off until a name is typed.",
+  "proposal": "An explicit Add with an empty name adds a task called \"Follow up\": Enter or ✓ in the table's new row, Add in the phone's sheet. The empty field shows \"Follow up\" in grey, so the person sees what they'll get. Leaving the row (Esc, a click away) still adds nothing, and renaming a task to blank is still refused. The server applies the same rule to every way a task is made.",
+  "recommendation": "Build",
+  "why": "1.0 added it, and the new instruction is that 1.0's new lines reach 2.0. It breaks no house rule if only an explicit Add makes a task, never a blur. \"Follow up\" is the most common task a studio adds.",
+  "alternatives": [
+    "Keep a name required (2.0's reading of row 425)."
+  ],
+  "keeps": "The description optional; every way to add a task; Esc and click-away add nothing.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "1.0's words: \"Follow up\" (as the placeholder and the saved name)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-blank-task-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia Martinez › Tasks › New task › Blank task: an empty row; Enter with nothing typed closes it (1440)"
+    },
+    {
+      "src": "img/v1-blank-task-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the empty name shows \"Follow up\"; Enter or ✓ adds it (drawn on today's screen, 1440)"
+    },
+    {
+      "src": "img/v1-blank-task-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · the phone's New task sheet: Add is off until a name is typed (390)"
+    },
+    {
+      "src": "img/v1-blank-task-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · \"Follow up\" in the field, Add on (390)"
+    }
+  ]
+}

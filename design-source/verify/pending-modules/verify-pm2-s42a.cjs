@@ -282,8 +282,8 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
     await search(p, 'open to new leads')
     /* (the calm UI build 2026-10-27, a deliberate change — the audit's 1-39; restated in the close-out round 2026-10-31, the probe runs directly only)
        your own switch's one home is Your profile › New leads, its row "Take new leads" — "open to new leads" still finds it */
-    ok(await option(p, 'Take new leads').count() === 1, 'Go to › Take new leads (“open to new leads” finds it)')
-    await option(p, 'Take new leads').first().click(); await p.waitForURL(/\/profile/, { timeout: 8000 }).catch(() => {}); await settle(p, 1500)
+    ok(await option(p, 'Open to new leads').count() === 1, 'Go to › Open to new leads (“open to new leads” finds it)')   // (the pending calls build 2026-11-03, a deliberate change) c03: one name for the switch
+    await option(p, 'Open to new leads').first().click(); await p.waitForURL(/\/profile/, { timeout: 8000 }).catch(() => {}); await settle(p, 1500)
     ok(/\/profile/.test(p.url()) && await p.getByTestId('profile-new-leads').count() === 1, 'it lands on your own switch — Your profile › New leads', p.url())
     await search(p, 'log out')
     ok(await option(p, 'Sign out').count() === 1, '“log out” finds Sign out')
@@ -305,6 +305,7 @@ const dayOf = (sec) => { const d = new Date(sec * 1000); return `${d.getFullYear
 
     console.log('A-09 · “A task comes due” and its wording')
     await go(p, '/settings?section=notifications', 1800)
+    await p.getByTestId('events-open-all').click(); await settle(p, 400)   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the events fold by area — Open all draws every one
     const notif = await p.locator('body').innerText()
     ok(/A task comes due/.test(notif) && !/A task is due in 30 minutes/.test(notif), 'Settings › Notifications names it “A task comes due”')
     as('germaine')

@@ -458,7 +458,7 @@ export async function fetchScheduleData(projectId: string): Promise<ScheduleData
     start: { quote, templates, startDate: p.startDate, payments: payments.map((x) => ({ name: x.name, pct: x.pct, fixedMinor: x.fixedMinor ?? null })), defaultTemplate: await defaultScheduleTemplate(templates) },
     decider: deciderOf(list)?.id ?? null,
     now: Date.now(), viewer,
-    rules, answers: answersSchedule(viewer.role), extensions, shareAsk,
+    rules, answers: answersSchedule(viewer), extensions, shareAsk,
     invoices: summary ? invoicesByMilestone(list, summary.invoices.map((i) => ({ id: i.id, number: i.number, stageRef: i.stageRef, stageName: i.stageName, state: i.state, amountMinor: i.amountMinor, dueAt: i.dueAt ?? null }))) : {},
     shareHistory, quotes: quoteList, preselect,
     kind: { propertyType: l.propertyType ?? null, projectType: p.projectType ?? null },

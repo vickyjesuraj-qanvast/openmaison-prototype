@@ -1,0 +1,39 @@
+{
+  "id": "c07",
+  "call": "7",
+  "group": "Leads",
+  "title": "Undo after Approve all clean in Review imported leads",
+  "source": "Leads on the move outcome-l3 A-25 · held list Cut 2 §2d · REG-604",
+  "v1": "",
+  "today": "In Review imported leads, \"Approve 13 (no duplicates)\" turns every clean row into a lead at once. A snackbar says \"13 leads approved and added to your leads\" with no Undo. Each new lead also reaches the Owners and Admins at once: on a copy of the demo the press raised 39 bell rows and sent 13 WhatsApp messages. A lead added by mistake is deleted from the listing like any other, and stays in Deleted Leads for 30 days.",
+  "proposal": "If built: the same snackbar carries the house Undo. Pressing it within the snackbar's seconds would delete the 13 new leads, take back their bell rows and put the 13 rows back in Review imported leads as Pending.",
+  "recommendation": "Keep as is",
+  "why": "Undo would have to delete leads, not just park them, and it can't take back the WhatsApp and email notices already sent to the Owners and Admins. The house rule is that Undo puts things back exactly as they were, and here it can't. A wrong lead is one Delete away on the listing.",
+  "alternatives": [
+    "Hold the new-lead notices until the snackbar closes, so an Undo has nothing to take back (a server change, M).",
+    "Ask first: \"Add 13 leads?\" in the house ConfirmDialog before approving (one more press every time)."
+  ],
+  "keeps": "The approve, the duplicate check at approval time, the queue and the notices as they work today.",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (Undo is the house action)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c07-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Leads › Review imported leads, with \"Approve 13 (no duplicates)\" (1440)"
+    },
+    {
+      "src": "img/c07-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · after the press: \"13 leads approved and added to your leads\", no Undo. The bell went from 16 to 29 (run on my copy of the demo)"
+    },
+    {
+      "src": "img/c07-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · the same snackbar with the house Undo (drawn on today's screen, 1440)"
+    }
+  ]
+}

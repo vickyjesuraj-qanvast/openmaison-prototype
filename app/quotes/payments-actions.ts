@@ -6,7 +6,8 @@ import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { quotePayments, quotes, type QuotePayment } from '@/lib/db/schema'
 import { revalidateLead } from '@/lib/leads/queries'
-import { FEE_FIRST_ALONE, FEE_FIRST_ONLY, FEE_FIRST_RULE, FEE_FIRST_STAYS, isDueKind, type DueKind } from '@/lib/quotes/payments'
+import { FEE_FIRST_ALONE, FEE_FIRST_ONLY, FEE_FIRST_RULE, FEE_FIRST_STAYS, fixedFeeOf, isDueKind, type DueKind } from '@/lib/quotes/payments'
+import { fetchPaymentSplits } from '@/lib/company/payment-templates'   // (pending calls 2026-11-03, card p1-c7)
 import { fetchInvoiceRules } from '@/lib/projects/money-queries'   // (parity map, MI-021) Settings › Finance › Invoices › May open with a fixed fee
 import { fetchQuoteRules } from '@/lib/settings/queries'
 import { changesPayments } from '@/lib/settings/types'
@@ -23,7 +24,7 @@ import { PAYMENT_LOCK_RULE } from '@/lib/quotes/payment-changes'
 async function paymentsBlock(): Promise<string | null> {
   const { paymentLock } = await fetchQuoteRules()
   if (!paymentLock) return null
-  return changesPayments((await fetchViewer()).role, paymentLock) ? null : PAYMENT_LOCK_RULE   // (REG-645) the rule Settings' roles table states
+  return changesPayments((await fetchViewer()), paymentLock) ? null : PAYMENT_LOCK_RULE   // (REG-645) the rule Settings' roles table states
 }
 async function quoteOf(quoteId: string) {
   await keepOffDesk()   // (S44Z) the role first — nothing is read for Marketing
@@ -65,7 +66,10 @@ async function feeProblem(rows: { fixedMinor?: number | null }[], before: { fixe
   if (fixed.some((x) => x.i !== 0)) return FEE_FIRST_ONLY
   if (rows.length < 2) return FEE_FIRST_ALONE
   const kept = before[0]?.fixedMinor != null && before[0].fixedMinor === fixed[0]!.f
-  if (!kept && !(await fetchInvoiceRules()).feeFirst) return FEE_FIRST_RULE
+  /* (pending calls 2026-11-03, card p1-c7) a fee one of the studio's payment schedules opens with is that record's — picking the schedule
+     brings it, whatever the rule says now, as a fee already on the quote stays (the record wins) */
+  const fromSplit = !kept && (await fetchPaymentSplits()).some((x) => fixedFeeOf(x.rows) === fixed[0]!.f)
+  if (!kept && !fromSplit && !(await fetchInvoiceRules()).feeFirst) return FEE_FIRST_RULE
   return null
 }
 

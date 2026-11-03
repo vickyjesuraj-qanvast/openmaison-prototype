@@ -1,0 +1,28 @@
+{
+  "id": "p1-x-sentlock",
+  "call": "",
+  "group": "Quotes",
+  "title": "A quote with the client: Yash’s lock at Sent, or card c06",
+  "source": "Round-6 plan §6 call 5 (R6-1: keep the Sent / Confirmed hard lock) · scope C row Q1 · REG-624 · card c06 (pending call #6)",
+  "v1": "PLG locks a quote once it is Sent or Confirmed: nobody edits it; a change is a new version.",
+  "today": "A quote With client stays editable, and its banner says so: “Sent to the client on 3 Sep ’26 — they have version 1. Edits here change what they see on their link; to change the quote and keep what they saw, revise it.” with Revise — new version. Card c06 proposes locking a quote once it is Confirmed or Signed, changes through Revise, refused on the server.",
+  "proposal": "Follow card c06 on both products: a quote locks at Confirmed and Signed — what the client agreed to — and stays editable With client, as today’s banner says. Ask Yash to move PLG from R6-1 (lock at Sent) to c06’s rule, so the port’s own “The quote is locked while they have it” banner isn’t needed.",
+  "recommendation": "Keep as is",
+  "why": "REG-624 decided no hard lock while the client only has the quote; c06 adds the lock where it protects an agreement. One rule on both products avoids two banners that contradict each other.",
+  "alternatives": [
+    "Adopt Yash’s lock at Sent in 2.0 too (every typo after sending needs a new version)."
+  ],
+  "keeps": "Revise, Version History and the client’s link work as today.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-x-sentlock-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Serena Koh’s quote, With client, and its banner (1440)"
+    }
+  ]
+}

@@ -156,11 +156,12 @@ async function measure(b, opts, url, blocks, max = 30) {
       ok(lines.some((l) => /^Tables 7 and 8 · 3 designers on the plan · 3 booked$/.test(l)), 'today’s says its tables, its plan and its bookings', lines.join(' | '))
       ok((await p.getByTestId('hangouts-list').innerText()).includes('S$ 15,000 · 2 tables at S$ 7,500'), 'what a place costs: the tables at Qanvast’s price per table')
       ok(await p.getByTestId('hangouts-sample').isVisible(), 'the sample events say they are samples')
-      /* (the restore 2026-10-31, a deliberate change — R-77) the sample line is words under the list again, and each sample card says "Sample" */
-      ok(/^Sample Hangouts written for the demo/.test((await p.getByTestId('hangouts-sample').innerText()).trim()), '…in a line under the list (not a “?”)')
+      /* (the restore 2026-10-31, a deliberate change — R-77) the sample line is words under the list again, and each sample card says "Sample" ·
+         (the pending calls build 2026-11-03, a deliberate change) c02-r73: one house Demo chip beside the search carries the sentence, word for word; the cards' "Sample" is that chip */
+      ok(/^Sample Hangouts written for the demo/.test((await p.getByTestId('hangouts-sample').getAttribute('aria-label') ?? '').trim()) && await p.getByTestId('hangouts-sample').getAttribute('role') === 'note', '…in the Demo chip beside the search (its sentence on a hover, a focus or a tap)')
       const cardsN = await p.locator('[data-card="hangout-card"]').count()
       let sampled = 0; for (let i = 0; i < cardsN; i++) if (/\bSample\b/.test(await p.locator('[data-card="hangout-card"]').nth(i).innerText())) sampled++
-      ok(cardsN > 0 && sampled === cardsN, '…and each sample card says “Sample”', `${sampled} of ${cardsN}`)
+      ok(cardsN > 0 && sampled === 0, '…said once — no card says “Sample” any more', `${sampled} of ${cardsN}`)
       await shot(p, '01-hangouts-1440')
       /* Apply → Undo → Apply → Take back */
       await p.getByTestId('hangout-apply').click()
@@ -229,7 +230,9 @@ async function measure(b, opts, url, blocks, max = 30) {
       await settle(p, 800)
       await p.getByTestId('hangout-send').click(); await waitSnack(p, /Plan sent to Qanvast/)
       ok(sql(`select plan_sent_by from hangout_participations where event_id = '${NEXT}'`) === 'dane', 'Send the plan to Qanvast: sent, by whom')
-      /* invite someone new for this Hangout (S09's invitation carries the event) */
+      /* invite someone new for this Hangout (S09's invitation carries the event) — (the pending calls build 2026-11-03, a deliberate change) p1-a5: with every seat in use Add member
+         (which this invitation goes through) is refused, so a seat is added first, as Change seats does; put back with the rest */
+      sql(`update subscriptions set seats = seats + 20 where cancelled_at is null`)
       await settle(p, 800)
       await p.getByTestId('hangout-invite').click(); await settle(p, 500)
       const dlg = p.getByRole('dialog', { name: 'Invite someone new' })
@@ -249,7 +252,7 @@ async function measure(b, opts, url, blocks, max = 30) {
       console.log('3 · The day — Start, End (the lead’s meeting, its task), change the outcome, give, cancel with Undo, a walk-in, a break')
       await go(p, `/qanvast-ops/hangouts/${TODAY}?view=meetings`, 1600)
       ok(await p.locator('[data-card="hangout-chat"]').count() === 3, 'today’s chats, each a card')
-      ok(/SAMPLE|Sample/.test(await p.locator('header:has(a[data-kb="back"])').first().innerText()), 'the Hangout’s page wears its Sample chip by its status')   // (the restore 2026-10-31, a deliberate change) R-77
+      ok(/A sample Hangout written for the demo/.test(await p.locator('header:has(a[data-kb="back"])').first().getByTestId('hangout-sample').getAttribute('aria-label').catch(() => '') ?? ''), 'the Hangout’s page wears its Demo chip by its status')   // (the restore 2026-10-31, a deliberate change) R-77 · (the pending calls build 2026-11-03, a deliberate change) c02-r73: the Sample chip is the house Demo chip
       await shot(p, '03-chats-1440')
       const lim = chat(p, 'Lim Wei Ling')
       /* (the restore 2026-10-31, a deliberate change — R-78 · R-79 · R-80) a waiting chat's head says how it was booked again ("Booked on your page"),

@@ -60,7 +60,9 @@ const waitSave = (page) => page.waitForTimeout(1600)   // the 600 ms autosave + 
     ok('R-172 · R-173 · R-174: the totals card — Discount, Additional discount, Round prices beside Total', /Discount\s*S\$/.test(totals) && /Additional discount/.test(totals) && await page.getByTestId('quote-totals').getByRole('button', { name: 'Round prices' }).count() === 1, totals.replace(/\s+/g, ' ').slice(0, 140))
     ok('R-181: By trade says what the bars are', /By trade\s*·\s*\d+\s*·\s*share of the subtotal/i.test(await page.getByTestId('items-by-category').innerText()))
     const sumCells = await page.getByRole('row', { name: 'Sum' }).locator('[role="cell"]').allInnerTexts()
-    ok('R-182: the sum row adds the quantities whatever their units', sumCells.some((t) => /^\d[\d,.]*$/.test(t.trim())), sumCells.filter((t) => t.trim()).join(' | '))
+    /* (the pending calls build 2026-11-03, a deliberate change — card c02-r182) the sum row keeps every figure; Qty adds up only what shares a unit:
+       units that mix read "Mixed units" with each unit's sum in its tooltip, one unit reads its sum and the unit */
+    ok('R-182: the sum row keeps its sums — Qty per unit ("Mixed units" when they mix)', sumCells.some((t) => /^S\$[\d,.]+/.test(t.trim())) && (sumCells.some((t) => t.trim() === 'Mixed units') || sumCells.some((t) => /^\d[\d,.]*$/.test(t.trim()))), sumCells.filter((t) => t.trim()).join(' | '))
   })
 
   await step('columns: Vendor/Sub and Website Link switch on (no coming soon)', async () => {

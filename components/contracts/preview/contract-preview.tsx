@@ -26,6 +26,7 @@ import { renewSigningLink, sendContract, shareContractLink } from '@/app/contrac
 import { isBlankDoc } from '@/lib/contracts/tokens'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
+import { numberChangeOf } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 import { countersignRecord, SigningRecord } from '@/components/contracts/sign/signing-record'
 import { contractReadiness } from '@/lib/contracts/readiness'
 import { DepositAsk } from '@/components/contracts/editor/deposit-ask'   // (S44R, C7)
@@ -142,6 +143,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
                         draft={(name) => signingMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: contract.title, link })}
                         onCopy={status === 'Draft' ? shareDraft : undefined}
                         notes={issues.filter((i) => !i.blocking).map((i) => i.label)}
+                        numberChange={status !== 'Signed' && !contract.toRead ? numberChangeOf({ recipientPhone: contract.recipientPhone, leadPhone: lead.phone, name: contract.recipientName ?? lead.name }) : null}   /* (the pending calls build 2026-11-03, card c33) */
                         extra={status !== 'Signed' ? <DepositAsk contractId={contract.id} option={contract.fromQuoteId ? data.deposits[contract.fromQuoteId] ?? null : null} on={askDeposit} onChange={setAskDeposit} recipient={contract.recipientName ?? lead.name} helpClassName={own.sendHelp} /> : undefined}
                         onSend={async ({ name, phone, message }) => {
                           window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')   // on the press, before the round-trip

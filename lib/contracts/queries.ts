@@ -277,7 +277,8 @@ export async function signingPdfFile(token: string): Promise<{ fileId: string; n
 }
 
 /* ── Tools › Contracts: every live contract in the studio with its lead ── */
-export type StudioContractRow = Contract & { leadName: string; /** (UX audit C1) Mark as signed's next step */ leadStage: string }
+export type StudioContractRow = Contract & { leadName: string; /** (UX audit C1) Mark as signed's next step */ leadStage: string
+  /** (the pending calls build 2026-11-03, card c33) the lead's number now — a reminder says when the contract's recipient isn't it any more */ leadPhone: string }
 export type StudioContractsData = {
   contracts: StudioContractRow[]; leads: { id: string; name: string }[]; viewer: ContractViewer; /** (REG-634) Send together's WhatsApp draft */ studioName: string
   /** (UX audit C2) the quotes the contracts name, by id, and Settings' quote approval — the list's send checks (C4: with the amount each signs) */ quotes: Record<string, NamedQuote>; approvalRequired: boolean
@@ -289,7 +290,7 @@ export async function fetchStudioContracts(): Promise<StudioContractsData> {
   await sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   const viewer = await fetchViewer()
   const [rows, clients, visible, brand, approval] = await Promise.all([
-    db.select({ contract: contracts, leadName: leads.name, leadStage: leads.stage }).from(contracts).innerJoin(leads, eq(leads.id, contracts.leadId))
+    db.select({ contract: contracts, leadName: leads.name, leadStage: leads.stage, leadPhone: leads.phone }).from(contracts).innerJoin(leads, eq(leads.id, contracts.leadId))
       .where(and(isNull(contracts.archivedAt), isNull(contracts.deletedAt), isNull(leads.deletedAt))).orderBy(asc(contracts.createdAt)),
     db.select({ id: leads.id, name: leads.name }).from(leads).where(isNull(leads.deletedAt)).orderBy(asc(leads.name)),
     visibleLeadIds(viewer),
@@ -298,7 +299,7 @@ export async function fetchStudioContracts(): Promise<StudioContractsData> {
   ])
   /* (REG-634, parity §8.2 · E-98) Who sees leads: the studio list, and the lead picker behind New Contract, hold only the leads the member sees. */
   const sees = (leadId: string) => !visible || visible.has(leadId)
-  const list = rows.filter((r) => sees(r.contract.leadId)).map((r) => ({ ...r.contract, leadName: r.leadName, leadStage: r.leadStage }))
+  const list = rows.filter((r) => sees(r.contract.leadId)).map((r) => ({ ...r.contract, leadName: r.leadName, leadStage: r.leadStage, leadPhone: r.leadPhone ?? '' }))
   return { contracts: list, leads: await nameDirectClients(clients.filter((l) => sees(l.id))), viewer: { id: viewer.id, role: viewer.role }, studioName: brand.details.name, quotes: await namedQuotesOf(list), approvalRequired: approval === 'required', canApprove: await isApprover(viewer.id, viewer.role), linkDays: (await fetchContractRules()).linkDays, standardDocs: await countStandardDocs(), now: Date.now() }
 }
 

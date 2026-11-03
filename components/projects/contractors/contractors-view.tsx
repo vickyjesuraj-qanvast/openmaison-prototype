@@ -25,6 +25,12 @@ import {
   type ContractorLine, type CrewFocus, type CrewGroup, type CrewJob, type CrewState, type Site, type Unstaffed,
 } from '@/lib/projects/contractors-model'
 import { useCrewActions } from './use-crew'
+import { VendorDialog } from '@/components/finance/vendor-dialog'
+import { createVendor, type VendorInput } from '@/app/finance/vendor-actions'
+import { useSnackbar } from '@/components/om/snackbar'
+import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
+import { isMarketing } from '@/lib/settings/roles'
+import { seesBank } from '@/lib/finance/rules'
 import { useOpenRows } from './use-open-rows'
 import wl from '@/components/projects/workload/workload.module.css'
 import styles from './contractors.module.css'
@@ -72,13 +78,35 @@ export function ContractorsView({ board, shown, query, here }: { board: CrewBoar
   const places = board.sites.some((s) => s.mayAssign && siteRuns(s))
   const openSite = (s: Site | null) => { if (s?.visible) router.push(withFrom(`/projects/${s.id}/schedule?crew=1`, here)) }
   const openVendor = (id: string) => router.push(withFrom(`/company/finance/vendors?open=${encodeURIComponent(id)}`, here))
+  /* (the pending calls build 2026-11-03, card v1-add-contractor — 1.0's Add contractor, 0fdf14e28) a door to the house New vendor dialog, in place,
+     with Works on site on: the record lives in Finance › Vendors as before (REG-1360: one home), and Add puts it straight into this list. Offered
+     to whoever may add a vendor — every member but Marketing (createVendor's own rule) —, the bank fields only for those who see them */
+  const snackbar = useSnackbar()
+  const mayAdd = !isMarketing(board.viewer.role)
+  const [adding, setAdding] = useState(false)
+  const [addBusy, setAddBusy] = useState(false)
+  const addContractor = async (i: VendorInput) => {
+    setAddBusy(true)
+    try {
+      const r = await createVendor(i)
+      if ('error' in r) { snackbar({ message: couldnt('add the contractor', refusalOf(r.error)) }); return }
+      setAdding(false)
+      snackbar({ message: `${shortVendor(r.vendor.name)} is in Finance › Vendors as a contractor` })
+      router.refresh()
+    } catch (e) { snackbar({ message: couldnt('add the contractor', refusalOf(e)) }) } finally { setAddBusy(false) }
+  }
+  const newDialog = mayAdd ? (
+    <VendorDialog open={adding} initial={null} asContractor trades={board.trades} bank={seesBank(board.viewer.role)} busy={addBusy} onClose={() => setAdding(false)} onSave={(i) => { void addContractor(i) }} />
+  ) : null
 
   if (!b.lines.length) {
     return (
       <div className={wl.view} data-testid="contractors-view">
         <EmptyState icon="handyman" title="No contractors yet" testId="contractors-empty" kb={false}
                     help="Mark the vendors who work on site in Company › Finance › Vendors — their trades and how many sites they run at once. Then put them on your projects’ milestones, and this view shows who is free to send where."
-                    primary={{ label: 'Open Vendors', icon: 'open_in_new', onPress: () => router.push(withFrom('/company/finance/vendors', here)) }} />
+                    primary={mayAdd ? { label: 'New contractor', icon: 'add', onPress: () => setAdding(true), testId: 'contractors-new' } : { label: 'Open Vendors', icon: 'open_in_new', onPress: () => router.push(withFrom('/company/finance/vendors', here)) }}
+                    secondary={mayAdd ? { label: 'Open Vendors', icon: 'open_in_new', onPress: () => router.push(withFrom('/company/finance/vendors', here)) } : null} />
+        {newDialog}
       </div>
     )
   }
@@ -119,6 +147,8 @@ export function ContractorsView({ board, shown, query, here }: { board: CrewBoar
             <SegmentedButtonItem id="contractor">By contractor</SegmentedButtonItem>
             <SegmentedButtonItem id="site">By site</SegmentedButtonItem>
           </SegmentedButton>
+          {/* (v1-add-contractor) "+ New contractor" — a text button before Vendors */}
+          {mayAdd ? <Button variant="primary" appearance="text" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="contractors-new">New contractor</Button> : null}
           <Button variant="primary" appearance="text" iconStart={<Icon name="storefront" size={20} />} onPress={() => router.push(withFrom('/company/finance/vendors?show=contractors', here))} data-testid="contractors-vendors">Vendors</Button>
         </span>
       </div>
@@ -161,6 +191,7 @@ export function ContractorsView({ board, shown, query, here }: { board: CrewBoar
         )}
       </div>
       {actions.dialog}
+      {newDialog}
     </div>
   )
 }

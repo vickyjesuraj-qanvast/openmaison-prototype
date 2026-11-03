@@ -1,6 +1,7 @@
 /**
  * Contracts' rules that both the server and the screens read (REG-631, contracts parity Q-04 · Q-07). Client-safe: no DB here.
  */
+import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export type ContractViewer = { id: string | null; role: string | null | undefined }
 export const runsStudio = (v: ContractViewer) => v.role === 'Owner' || v.role === 'Admin'
@@ -11,7 +12,7 @@ export const CLIENT_SIGNED_RULE = 'Signed by the client online — a signed cont
 export const UNSIGN_ROLE_RULE = 'Only an Owner or an Admin moves a signed contract back'
 
 /** (REG-634, contracts parity Q-21) Who deletes a contract, and deletes it forever: whoever created it, an Owner or an Admin — the quote's rule (REG-625). */
-export const canDeleteContract = (v: ContractViewer, c: { createdBy: string | null }) => runsStudio(v) || (!!v.id && c.createdBy === v.id)
+export const canDeleteContract = (v: ContractViewer, c: { createdBy: string | null }) => allows(v, 'delete-contract', runsStudio(v) || (!!v.id && c.createdBy === v.id))   // (p1-b1) through the resolver
 export const CONTRACT_DELETE_RULE = 'Only its creator, an Owner or an Admin deletes a contract'
 /** The snackbar after a delete that the rule may have partly refused (the quote's `deletedLine`). */
 export function contractsDeletedLine(r: { deleted: number; refused: number }): string {
@@ -26,7 +27,7 @@ export const canDeleteTemplateForever = (v: ContractViewer, t: { createdBy: stri
 export function unsignBlock(c: { status: string; signedBy: string | null }, viewer: ContractViewer): string | null {
   if (c.status !== 'Signed') return null
   if (c.signedBy) return CLIENT_SIGNED_RULE
-  if (!runsStudio(viewer)) return UNSIGN_ROLE_RULE
+  if (!allows(viewer, 'unsign', runsStudio(viewer))) return UNSIGN_ROLE_RULE   // (p1-b1) a role's tick or the member's exception first
   return null
 }
 

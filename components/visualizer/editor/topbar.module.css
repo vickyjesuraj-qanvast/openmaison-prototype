@@ -32,6 +32,12 @@
 /* (the restore 2026-10-31, R-340) what the design is, beside its name — a phone's bar leaves it to the name and Back */
 .whose { display: contents; }
 @media (max-width: 767px) { .whose { display: none; } }
+/* (REG-4869, his call 2 on c02-rs6 (a) — the pending calls build 2026-11-03) the whose chip sits ABOVE the name, as a crumb, so the name has the
+   titles' whole width and reads whole ("SkyOasis — proposed layout", not "SkyOasis — proposed …"); the 20 chip and the 24 name stack inside the
+   56 bar, nothing else in the bar moves. A phone hides the chip (above); a phone held sideways (the 44 bar) keeps it beside the name. */
+.titles[data-whose] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.titles[data-whose] > .title { max-width: 100%; }
+.bar[data-short] .titles[data-whose] { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: var(--om-spacing-2); }
 @media (max-width: 767px), (hover: none) and (max-width: 1024px) { .roomChips > [role='radio'] { line-height: 42px; } }
 /* (wave E, E3) A phone on its side: the same bar at 44 — the photo is the hero. The room chips drop to the 36 px touch floor (REG-307)
    so they sit inside it; the name keeps its 16 px (heading-h4, above). */

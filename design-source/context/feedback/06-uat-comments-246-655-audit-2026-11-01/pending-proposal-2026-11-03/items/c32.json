@@ -1,0 +1,44 @@
+{
+  "id": "c32",
+  "call": "32",
+  "group": "Quotes",
+  "title": "Bold the spec words in descriptions: a template option, off",
+  "source": "1.0 port/styleid-uat a5ef2dea8 (style.boldSpecs) · Style ID UAT row 544 (a duplicate of 531) · 1.0 sweep A G-8",
+  "v1": "A pricing-table setting, off by default, bolds key spec values in every plain description however it was entered: a whole line naming a CU / FCU model, compressor or fan coil unit, or a JOTUN, NIPPON or anti-mould paint; the value after \"> Size:\"; and \"Up to $X psf\" allowances. Bold set by hand in a formatted description prints as set.",
+  "today": "2.0 bolds only by hand. A designer formats a line's words in Words on this line, and Price book items keep their formatting. Plain descriptions (uploaded, pasted or typed in the grid) print plain, so \"> Size: 600mm x 600mm\", \"Up to $4.20 psf\" and \"NIPPON Odourless All-in-One\" look like every other line.",
+  "proposal": "The template editor's Items table › More options › Text styles gains a switch, off by default: \"Bold the spec words in descriptions\", with \"Sizes, paint brands, aircon models and 'Up to $X psf' allowances print bold in plain descriptions. Bold you set by hand stays as it is.\" Switched on, the print (Preview, client links, PDF) bolds 1.0's patterns in plain descriptions, and \"Up to S$X psf\" too. The editor's grid and the stored text don't change.",
+  "recommendation": "Build",
+  "why": "Under the new rule every 1.0 line reaches 2.0, and this one is one studio's taste, so it comes as a template choice that changes nothing until a studio turns it on. It is print only and leaves formatted descriptions alone.",
+  "alternatives": [
+    "Hold and ask Style ID first (the earlier recommendation).",
+    "Bold the matches once in the Price book, so the bold travels with the item instead of a print rule."
+  ],
+  "keeps": "Hand-set bold, formatted descriptions, the stored text, every template's print until switched on.",
+  "size": "S",
+  "schema": "none (a template design setting)",
+  "reverses": "none",
+  "copy": "invented copy: \"Bold the spec words in descriptions\" · \"Sizes, paint brands, aircon models and 'Up to $X psf' allowances print bold in plain descriptions. Bold you set by hand stays as it is.\"",
+  "changed": "Was Hold (ask Style ID). Under your new instruction a 1.0 line comes over unless it breaks a house rule or 2.0 already does it; an opt-in template switch, off by default, changes no studio's paper, so Build. Style ID can still confirm the patterns.",
+  "images": [
+    {
+      "src": "img/c32-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Harpreet Kaur's OM-10006 Preview: the tile line's size and allowance print plain (1440; spec lines typed into the description on a test copy of Default Quote PDF with descriptions on)"
+    },
+    {
+      "src": "img/c32-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · with the switch on: \"600mm x 600mm\" and \"Up to $4.20 psf\" in bold (1440, composed with 1.0's rule)"
+    },
+    {
+      "src": "img/c32-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the paint line bolded whole, as 1.0 does for NIPPON / JOTUN (1440, composed)"
+    },
+    {
+      "src": "img/c32-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the switch in the template editor, Items table › More options › Text styles, off by default (1440, composed)"
+    }
+  ]
+}

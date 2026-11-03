@@ -26,6 +26,7 @@ import { VisualizerWelcome } from './welcome'
 import { photoProblem } from '@/components/visualizer/editor/dialogs/add-room'
 import { stashPhotos } from '@/lib/visualizer/pending-photos'
 import { takeTrialRoom, type CarriedRoom } from '@/lib/visualizer/trial/carry'
+import { ago } from '@/lib/templates/ago'   // (REG-4870) the card's foot, in the gallery's own words
 import styles from './visualizer-home.module.css'
 
 type Item = LibraryItem & { d: DesignCard }
@@ -106,6 +107,8 @@ export function VisualizerHome({ data }: { data: HomeData }) {
   const open = (id: string) => router.push(withFrom(`/visualizer/${id}`, here))
   const toItem = (d: DesignCard): Item => ({ id: d.id, title: d.name, createdAt: d.createdAt, updatedAt: d.updatedAt, author: d.author, authorColor: d.authorColor, usedBy: d.renders, deletedAt: d.deletedAt, folderId: d.folderId, d })
   /* (F131) a live card's "edited … by" is whoever made its newest version; Deleted Designs' *Made by* is the design's maker */
+  /* the rooms line — the card's foot and the gallery's usage words (three names, then +n) */
+  const roomsLine = (t: Item) => (t.d.roomNames.length ? t.d.roomNames.slice(0, 3).join(', ') + (t.d.roomNames.length > 3 ? ` +${t.d.roomNames.length - 3}` : '') : 'No rooms yet')
   const items = data.designs.map(toItem), deleted = data.deleted.map((d) => ({ ...toItem(d), author: d.maker, authorColor: d.makerColor }))
   /* (F118 · F214) a new design lands in the folder that was open; the editor's Back returns to it */
   const blank = async (place: LibraryPlace) => {
@@ -224,7 +227,10 @@ export function VisualizerHome({ data }: { data: HomeData }) {
           /* (wave E, phone-5) under Kind: Studio’s own the pill already says it — the line keeps its room for the counts; under Leads the stage stays */
           at.filter === 'all' ? kindOf(t.d) : at.filter === 'lead' ? t.d.leadStage : at.filter === 'project' ? t.d.projectNumber : null,   // (S46B) under Projects, its number
           count(t.d.rooms, 'room', 'rooms'), count(t.d.renders, 'version', 'versions')].filter(Boolean).join(' · ')}
-        usage={(t) => (t.d.roomNames.length ? t.d.roomNames.slice(0, 3).join(', ') + (t.d.roomNames.length > 3 ? ` +${t.d.roomNames.length - 3}` : '') : 'No rooms yet')}
+        usage={roomsLine}
+        /* (REG-4870, his call 2 on c02-rs6 (b) — the pending calls build 2026-11-03) the card's foot in the gallery's own words ("rooms · edited …
+           by …", R-338), which on a phone wraps onto as many lines as it needs instead of cutting at "Master b…"; a desk keeps its one line */
+        foot={(t) => <span className={styles.footLine}>{`${roomsLine(t)} · edited ${ago(t.updatedAt.getTime(), data.now)}${(t.editedBy ?? t.author) ? ` by ${t.editedBy ?? t.author}` : ''}`}</span>}
         /* (the calm UI build 2026-10-27, 6-20 · 6-07) the heads read whole ("ROO…" and "REND…" at 100 · 110); the column's key stays `renders`
            (each browser's column layout is kept under it) */
         columns={[

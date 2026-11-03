@@ -68,7 +68,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     ok('the quote lines follow', sql(`select count(*) from quote_items where category='Joinery'`) === lines && sql(`select count(*) from quote_items where category='Carpentry'`) === '0', lines)
     await chip(page, 'trade', 'Painting').getByRole('button').first().click()
     const d2 = page.getByRole('dialog', { name: 'Trade' })
-    await d2.getByLabel('Note').fill('All paints low-VOC.'); await d2.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Note saved for Painting')
+    await d2.getByRole('textbox', { name: 'Note', exact: true }).fill('All paints low-VOC.');   /* (the pending calls build 2026-11-03, a deliberate change) the Note is the rich editor (card c30): its box, not its toolbar */ await d2.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Note saved for Painting')
     await chip(page, 'trade', 'Painting').getByRole('button', { name: 'Remove Painting' }).click(); await snack(page, 'Painting removed')
     ok('the note goes with the trade', !sql(`select coalesce(value,'') from settings where key='trade_notes'`).includes('painting'))
     await page.getByRole('button', { name: 'Undo' }).click(); await snack(page, 'Painting is back')
@@ -81,7 +81,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('entities').waitFor(); await ready(page)   // (the restore 2026-10-31, a deliberate change) R-259: Profile is one page again
     await page.getByRole('button', { name: 'Add an entity' }).click()
     await page.getByTestId('entity').nth(1).getByLabel('Entity name').fill('Acme Build Pte Ltd')
-    await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
     const eid = sql(`select json_extract(value, '$.details.entities[1].id') from settings where key='brand'`)
     ok('the new entity carries its own id', !!eid && eid !== 'null', eid)
     const q = sql(`select id from quotes where status='Draft' and deleted_at is null limit 1`)
@@ -90,10 +90,10 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     const ent = page.getByTestId('entity').nth(1)
     ok('in use: Stop offering, not remove', (await ent.getByRole('button', { name: 'Stop offering' }).count()) === 1 && (await ent.getByRole('button', { name: 'Remove this entity' }).count()) === 0)   // (the close-out 2026-10-28, a deliberate change) C-88: "Stop offering", as sources and reasons say
     await ent.getByLabel('Entity name').fill('Acme Builders Pte Ltd')
-    await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
     ok('the quote follows the rename', sql(`select issuing_entity from quotes where id='${q}'`) === 'Acme Builders Pte Ltd')
     await page.getByTestId('entity').nth(1).getByRole('button', { name: 'Stop offering' }).click()   // (the close-out 2026-10-28, a deliberate change) C-88: "Stop offering", as sources and reasons say
-    await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
     ok('retired on the record', sql(`select json_extract(value, '$.details.entities[1].retired') from settings where key='brand'`) === '1')
     await shot('05-entity-retired')
     const other = sql(`select id from quotes where status='Draft' and deleted_at is null and id <> '${q}' limit 1`)
@@ -141,7 +141,7 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
     await page.getByTestId('int-webhooks').scrollIntoViewIfNeeded(); await shot('06-ways-in')
     await page.goto(`${BASE}/company/profile`); await page.getByTestId('profile').waitFor(); await ready(page)
     await page.getByLabel('Company name').fill('Acme Interiors Pte Ltd')
-    await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await snack(page, 'Company details saved')   // (the calm UI build 2026-10-27, a deliberate change) one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
     await page.goto(`${BASE}/company/integrations`); await page.getByTestId('intake-address').waitFor(); await ready(page)
     ok('a renamed studio keeps its intake address', (await page.getByTestId('intake-address').innerText()) === addr, addr)
   })

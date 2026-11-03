@@ -1,0 +1,74 @@
+{
+  "id": "c02-rs6",
+  "call": "2",
+  "group": "Shell",
+  "title": "Five small cut-offs and repeats in the tools, each fixed in place",
+  "source": "The restore of 31 Oct, RS6 ▲4: R-340 · R-374 (the whose chips), R-338 (the design card's foot), R-321 (the deal ribbon), R-330 (the deal dialog's dates), R-366 (\"Rules for …\")",
+  "v1": "",
+  "today": "Five spots the restore brought back with their old flaws. (a) In the 3D Space Planner and the AI Visualizer, the chip beside a design's name (\"P-2026-002 · Benjamin Han\") cuts a long name: \"SkyOasis — proposed …\". (b) On a phone, a Visualizer card's rooms line is cut: \"Living room, Master b…\". (c) On Marketplace, a deal's words are cut in its ribbon: \"12% off every sofa fo…\", \"Buy three pendants, …\". (d) A deal's dialog gives its end date twice: the chip \"Until 18 Dec ’26\" and the line \"Runs 14 Oct – 18 Dec ’26\". (e) The Compliance Navigator's Rules by home says \"Rules for an HDB flat\" right above the picked \"HDB flat\" chip.",
+  "proposal": "(a) The whose chip moves above the name, like a crumb, and the name shows whole; nothing else in the top bar moves. (b) On a phone the card's rooms · edited line wraps onto as many lines as it needs (three on the demo's card) instead of cutting. (c) The deal's words wrap to two lines in the ribbon, under Featured when there is one. (d) The chip keeps the end (\"Until 18 Dec ’26\", or \"Ends in 3 days\" in yellow in the last week) and the line under the description says only the start: \"Started 14 Oct\" (\"Starts …\" before it starts). (e) The head reads \"Rules for\" and the kind chips continue its sentence on the same line (\"Rules for [HDB flat] [Condo] [Landed home]\"), the search stays at the right.",
+  "recommendation": "Build",
+  "why": "Each restored piece stays: the chip, the rooms line, the ribbon, the date chip and the head. Only what was cut now reads whole, and what was said twice is said once.",
+  "alternatives": [
+    "(a) The name keeps its line and the chip shortens to its number (\"P-2026-002\") with the client in its tooltip.",
+    "(e) Keep \"Rules for an HDB flat\" and drop the head's kind words only when a chip is picked."
+  ],
+  "keeps": "The whose chip (R-340 · R-374), the card's foot (R-338), the first deal's words over the photo (R-321), the date chip always (R-330) and the Rules head with its search (R-366).",
+  "size": "M",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"Started 14 Oct\" · \"Starts 14 Oct\" · \"Rules for\" (the head's shortened words)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-rs6-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today (a) · 3D Space Planner's top bar: the chip cuts \"SkyOasis — proposed layout\" (1440)"
+    },
+    {
+      "src": "img/c02-rs6-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed (a) · the chip above, the name whole (1440, composed). The Visualizer's editor shares this chip."
+    },
+    {
+      "src": "img/c02-rs6-today-390-b.jpg",
+      "kind": "today",
+      "caption": "Today (b) · AI Visualizer on a phone: \"Living room, Master b…\" (390, touch)"
+    },
+    {
+      "src": "img/c02-rs6-proposed-390-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed (b) · the rooms and \"edited 19 Sep ’26 by Michelle\" wrap whole (390, composed)"
+    },
+    {
+      "src": "img/c02-rs6-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today (c) · Marketplace: the deals' words cut in their ribbons (1440)"
+    },
+    {
+      "src": "img/c02-rs6-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed (c) · each deal on up to two lines, under Featured (1440, composed)"
+    },
+    {
+      "src": "img/c02-rs6-today-1440-d.jpg",
+      "kind": "today",
+      "caption": "Today (d) · a deal's dialog: \"Until 18 Dec ’26\" and \"Runs 14 Oct – 18 Dec ’26\" (1440)"
+    },
+    {
+      "src": "img/c02-rs6-proposed-1440-d.jpg",
+      "kind": "proposed",
+      "caption": "Proposed (d) · the chip keeps the end, the line says \"Started 14 Oct\" (1440, composed)"
+    },
+    {
+      "src": "img/c02-rs6-today-1440-e.jpg",
+      "kind": "today",
+      "caption": "Today (e) · Compliance Navigator › Rules by home: \"Rules for an HDB flat\" over the picked HDB flat chip (1440)"
+    },
+    {
+      "src": "img/c02-rs6-proposed-1440-e.jpg",
+      "kind": "proposed",
+      "caption": "Proposed (e) · \"Rules for\" and the chips read as one line (1440, composed)"
+    }
+  ]
+}

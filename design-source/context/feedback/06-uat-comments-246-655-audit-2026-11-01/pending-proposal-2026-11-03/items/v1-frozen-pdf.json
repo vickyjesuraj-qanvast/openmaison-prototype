@@ -1,0 +1,31 @@
+{
+  "id": "v1-frozen-pdf",
+  "call": "",
+  "group": "Quotes",
+  "title": "The client signs exactly the PDF they were sent",
+  "source": "1.0 port/urbanhome-ready bc7eba0e5 · REG-1712 (a stored PDF is the developers') · REG-629 (contracts keep the signed copy) · the restore's signed-quote lock (31 Oct)",
+  "v1": "When a quote is sent for signature, 1.0 stores the exact PDF the client is shown: once, never overwritten, in a private store. At signing it stamps the signature onto that stored PDF instead of drawing the quote again. A later template edit or software update can't change what the client signed.",
+  "today": "2.0 draws its papers in the browser. A stored PDF file with its fingerprint is the developers' job (REG-1712, the PDF service in the services registry). What 2.0 already keeps:\n- A sent quote stays pinned to its template version.\n- A signed quote keeps what the client signed. What your client sees is locked, with \"A signed quote keeps what the client signed. To show your client something else, revise it — the signed version stays in Version history.\"\n- A signed contract keeps its signed text, letterhead and signature, and its Signing record shows a fingerprint: \"The fingerprint identifies the text exactly as signed; any later change to it would show.\"",
+  "proposal": "When the developers plug in the PDF service, it should: draw the PDF when a quote or contract goes to the client; store it once, with its fingerprint; and stamp the signature onto that stored file at signing. Download a copy and the Signing record then serve that file. Nothing new appears on screen for the studio or the client, except that the fingerprint then belongs to the PDF itself.",
+  "recommendation": "Developers'",
+  "why": "2.0 has no server-drawn PDF yet, so the prototype has no file to freeze. What can live in the prototype is already built: pinned versions, the locked client view, and the signed copy with its fingerprint. Storing the file is part of the PDF service the developers own.",
+  "alternatives": [],
+  "keeps": "Pinned versions, the signed quote's locked client view, and the contract's signed copy and fingerprint all stay.",
+  "size": "M",
+  "schema": "the developers': a stored file's key and its fingerprint for each send (additive)",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-frozen-pdf-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · a signed quote's Preview: What your client sees is locked to what the client signed (1440)"
+    },
+    {
+      "src": "img/v1-frozen-pdf-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · a signed contract's Signing record, with its fingerprint (1440)"
+    }
+  ]
+}

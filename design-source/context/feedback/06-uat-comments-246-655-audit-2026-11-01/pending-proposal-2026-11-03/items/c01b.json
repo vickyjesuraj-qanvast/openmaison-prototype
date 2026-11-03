@@ -1,0 +1,43 @@
+{
+  "id": "c01b",
+  "call": "1b",
+  "group": "Money",
+  "title": "Client payments' Send · Confirm · Remind only for who may do them",
+  "source": "The restore R-275 (REG-RS5b.2), reverses the calm build's C-93; payment rules lib/projects/payments-model.ts (confirmersOf, SEND_RULE)",
+  "v1": "",
+  "today": "Company › Finance › Client payments shows Send, Confirm and Remind on a row to everyone who reads the list. A Designer sees only the projects they work on. By default the studio's rule is that the project's designer confirms a client's payment (Settings › Projects › Payments, 1.0's default), and the project's team sends and reminds. So Michelle's Send and Confirm work. Where a studio has the Owner (or one member) confirm, Michelle still sees Confirm. Her press opens the invoice panel with no Confirm and no reason.",
+  "proposal": "Each verb shows to whoever may do it, by the same rule the project's Payments tab uses. Send and Remind show to the project's team, Owners, Admins and Accounting. Confirm shows to whoever confirms (the project's designer by default, or the member Settings names), plus Owners, Admins and Accounting. Anyone else sees only Open, which is already on every row and opens the invoice on the project's Payments tab.",
+  "recommendation": "Build",
+  "why": "C-93 assumed a Designer would only meet a refusal. Under the default rule the Designer is the one who confirms, so hiding Confirm from every Designer would take it away from the person doing the job. Following the tab's own rule avoids that, and still spares a member a dead press.",
+  "alternatives": [
+    "Back to C-93 as given: only Owners, Admins and Accounting see the verbs, everyone else Open (wrong under the default \"the designer confirms\" rule)."
+  ],
+  "keeps": "Open on every row; every verb for everyone who may use it; the Payments tab's own panels and refusals.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "R-275 for members who may not do the step (it stays for those who may); C-93 not restored as written",
+  "copy": "none",
+  "changed": "Was \"back to C-93: only whoever runs the books sees them\". The studio's default payment rule has the project's designer confirm, so Michelle confirms Ryan's payment today. The proposal hides a verb only from someone who may not do it.",
+  "images": [
+    {
+      "src": "img/c01b-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · viewing as Michelle (Designer), studio block bottom left: Send on Aisha's draft and Confirm on Ryan's — both hers to do under the default rule (1440)"
+    },
+    {
+      "src": "img/c01b-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the same list with the studio's rule set to \"Studio owner confirms\" (on the lane's copy): Michelle still sees Confirm (1440)"
+    },
+    {
+      "src": "img/c01b-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · her press lands on INV-2026-002's panel: no Confirm and no reason (1440)"
+    },
+    {
+      "src": "img/c01b-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · under that rule her row reads Open only (drawn on today's list, 1440)"
+    }
+  ]
+}

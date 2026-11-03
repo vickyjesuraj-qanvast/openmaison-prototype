@@ -1,0 +1,33 @@
+{
+  "id": "p1-c7",
+  "call": "",
+  "group": "Quotes",
+  "title": "A fixed fee first in a payment schedule template",
+  "source": "Round-6 plan scope C · Left-out row Q7 · FROM-1.0-TO-2.0 §8 (per-entity T&Cs) · REG-1563",
+  "v1": "PLG payment templates can hold a fixed amount (“Deposit S$2,000”) as well as percentages; T&Cs can be kept per issuing entity.",
+  "today": "Company › Templates › Payment schedules holds shares only (20 / 40 / 40). A quote’s own Payment Schedule can open with a fixed fee (REG-1563), but Save this split as a template rests while it has one — “a template holds shares only”.",
+  "proposal": "The template editor’s first payment takes the same “Bill Deposit as % · S$” chips as the quote. S$ turns its Share into Fixed fee (S$) and the other payments share what it leaves (50 / 50 here); the Total reads “Fee + 100%”. A quote that takes the template starts with the fee, and the quote’s Save this split as a template stops resting. Per-entity T&Cs stay out — they port as named T&C templates.",
+  "recommendation": "Build",
+  "why": "PLG studios’ fixed-deposit templates would lose their amount at the port. It is the quote’s own rule and chips (REG-1563), reused in the one place they’re missing.",
+  "alternatives": [
+    "Port a fixed row as its share of a typical quote (wrong on every other quote)."
+  ],
+  "keeps": "Percentage templates, the “Use when the total is under S$ X” rule and Settings › Finance’s switch that allows a fee are unchanged.",
+  "size": "S",
+  "schema": "payment_templates rows JSON: fixed_minor on the first row (no new column)",
+  "reverses": "REG-1563’s “a template holds shares only — the fixed fee stays on this quote”",
+  "copy": "invented copy: “Shares of the quote’s total — or a fixed fee first, then shares of what it leaves.” · “Fixed fee (S$)” · “Fee + 100%” · “The fee, then the rest of the quote” (“Bill {payment} as” is REG-1563’s)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c7-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Templates › Payment schedules › 20/40/40 (1440)"
+    },
+    {
+      "src": "img/p1-c7-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s editor: a S$2,000 fee first, the rest 50 / 50 (1440)"
+    }
+  ]
+}

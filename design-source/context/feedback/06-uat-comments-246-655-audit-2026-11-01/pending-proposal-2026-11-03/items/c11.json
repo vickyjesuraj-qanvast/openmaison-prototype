@@ -1,0 +1,38 @@
+{
+  "id": "c11",
+  "call": "11",
+  "group": "Leads",
+  "title": "Activity: the day's date on the left, over the times",
+  "source": "Whole-app audit lane A ▲1 (outcome-a.md) · REG-2918…2924 · held list Cut 2 §2d",
+  "v1": "",
+  "today": "On a lead's or a project's Activity tab at a desk, each day opens with a rule from the timeline and the date in a chip in the middle of the feed, as the mock drew it. On a 1,244-wide feed the date sits over the sentences' middle, far from the times it belongs to. On a phone the day is already a left-aligned heading over its cards.",
+  "proposal": "At a desk the date chip moves to the left end of the rule, right over the column of times. The rule still starts at the timeline and runs right past the date. The words don't change (\"Tue, 13 Oct ’26\"). The quote's Activity trail uses the same timeline, so it changes too. Phones and tablets stay as they are.",
+  "recommendation": "Build",
+  "why": "A reader's eye runs down the times, and the date now sits at the top of that column. It also matches the phone, where the day is already on the left. It's one line in the house timeline.",
+  "alternatives": [
+    "Keep the mock's centred chip (REG-190's marker as drawn)."
+  ],
+  "keeps": "Every row, glyph, time and sentence; the rule from the rail; the chips, the search and the day grouping.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "The mock's centred date chip (REG-190 · 931:47993, kept centred by REG-2920)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c11-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia Martinez › Activity, the date centred on its rule (1440)"
+    },
+    {
+      "src": "img/c11-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the date at the left, over the times (drawn on today's screen, 1440)"
+    },
+    {
+      "src": "img/c11-today-390.jpg",
+      "kind": "today",
+      "caption": "Today and proposed · the phone already puts the day on the left; nothing changes at 390"
+    }
+  ]
+}

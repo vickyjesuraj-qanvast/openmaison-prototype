@@ -57,7 +57,11 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
   const needs = (p) => p.locator('section[data-card="needs"], [data-testid="needs-all"]').last()
   const needsCard = (p) => p.locator('section[data-card="needs"]').first()
   const closeAll = async (p) => { if (await p.getByTestId('needs-all').count()) { await p.keyboard.press('Escape'); await settle(p, 400) } }
-  const openAll = async (p) => { const m = needsCard(p).getByTestId('needs-more'); if (!(await p.getByTestId('needs-all').count()) && await m.count()) { await m.click(); await settle(p, 600) } }
+  const openAll = async (p) => {
+    const m = needsCard(p).getByTestId('needs-more'); if (!(await p.getByTestId('needs-all').count()) && await m.count()) { await m.click(); await settle(p, 600) }
+    /* (the pending calls build 2026-11-03, a deliberate change) c02-r05: the projects' to-dos past the first three open in place */
+    const s = p.getByTestId('needs-standing-more'); if (await s.count() && (await s.getAttribute('aria-expanded')) !== 'true') { await s.click(); await settle(p, 400) }
+  }
   /* (the calm UI build 2026-10-27, a deliberate change) (the audit's 1-01) a project's standing work folds into one row ("n things to do") that names each folded row in data-folded-keys */
   /* …counting only the folded rows of the same family as the unfolded ones (a project's own Needs you rows, `project:<id>:…`) — a compliance
      item folded beside them has its own key */

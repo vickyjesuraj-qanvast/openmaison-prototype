@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Button } from '@/components/ds'
+import { Button, Link } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'   // (the restore 2026-10-31, R-204 · R-205) the header's bell and link icons
 import { MetaChip } from '@/components/om/meta-chip'
@@ -49,7 +49,9 @@ import docStyles from '@/components/contracts/document/document.module.css'
 import { SectionList, type SectionRow } from '@/components/quotes/screen/section-list'
 import { moveStageHref } from '@/lib/leads/move-link'
 import type { ContractEditorData } from '@/lib/contracts/queries'
-import { attachContractPdf, duplicateContract, markContractSigned, renewSigningLink, reopenSigningLink, saveContractAsTemplate, saveContractDoc, sendContract, setContractAutomation, setContractStatusDoc, shareContractLink, stopSigningLink } from '@/app/contracts/actions'
+import { attachContractPdf, duplicateContract, markContractSigned, renewSigningLink, reopenSigningLink, saveContractAsTemplate, saveContractDoc, sendContract, setContractAutomation, setContractStatusDoc, shareContractLink, stopSigningLink, takeLeadNumber } from '@/app/contracts/actions'
+import { numberChangeLine, numberChangeOf, numberUseLabel } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
+import { InfoTip } from '@/components/om/info-tip'
 import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
 import { DepositAsk } from './deposit-ask'   // (S44R, C7)
 import { letterMessage } from '@/lib/projects/completion-letter-model'   // (S44R, C9)
@@ -284,6 +286,24 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const [sentAt, setSentAt] = useState<number | null>(contract.sentAt ? contract.sentAt.getTime() : null)
   const viewer = { id: me?.id ?? null, role: me?.role }
   const signedLock = status === 'Signed'   // (REG-631, parity Q-04) a signed contract's title, recipient, date and text stay as signed
+  /* (the pending calls build 2026-11-03, card c33) the lead's number changed after the contract was made: said where it is sent (Send, Remind)
+     and on the recipient, one press away — nothing changes unless pressed; a signed contract and a letter to read (no code) never ask */
+  const numberChange = !signedLock && !contract.toRead ? numberChangeOf({ recipientPhone, leadPhone: lead.phone, name: recipientName || lead.name }) : null
+  const takeNumber = async () => {
+    try {
+      await flushRef.current()
+      const r = await takeLeadNumber(contract.id)
+      if ('error' in r) { snackbar({ message: `Couldn’t use the number — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return false }
+      setRecipientPhone(r.phone)
+      return true
+    } catch { snackbar({ message: 'Couldn’t use the number — please try again' }); return false }
+  }
+  const numberNote = numberChange ? (
+    <span className={styles.numberNote} data-testid="contract-number-note">
+      <InfoTip text={numberChangeLine(numberChange)} label={numberChangeLine(numberChange)} testId="contract-number-tip" />
+      <Link variant="primary" onPress={() => { void takeNumber() }} data-testid="contract-number-use">{numberUseLabel(numberChange)}</Link>
+    </span>
+  ) : null
   const canDelete = canDeleteContract(viewer, contract)   // (REG-634, parity Q-21)
   /* (S44R — UAT row 358, call C7) Send's "Ask for the deposit": the named quote's first payment, to its entity's PayNow — saved as it is ticked */
   const [askDeposit, setAskDeposit] = useState(contract.askDeposit)
@@ -608,6 +628,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                 {signedLock ? null : <span className={styles.recipientEdit}><Icon name="edit" size={16} weight={300} /></span>}
               </button>
             </Tooltip>
+            {numberNote}
             {/* (REG-632, parity Q-08) The quote this contract reads — named, never swapped for another. */}
             <span className={quoteStyles.anchor}>
               {/* (REG-729) The house compact select (m, a form row); signed, it stays focusable with its rule in the tooltip and no chevron. */}
@@ -723,6 +744,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             quoteSheet={quoteMenu(true)} onQuoteRow={() => { if (signedLock) openQuote(); else setQuoteOpen((o) => !o) }}
                             onDate={() => { if (!signedLock) openSection('details', 'date', true) }}
                             onEditRecipient={() => openSection('details', 'recipient', true)}
+                            numberNote={numberChange ? { line: numberChangeLine(numberChange), use: numberUseLabel(numberChange), onUse: () => { void takeNumber() } } : null}
                             next={next} onPrimary={onPrimary}
                             onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: `Back to ${lead.name}` })}
                             onMenu={onScreenMenu} menu={{ canDelete, deleteRule: CONTRACT_DELETE_RULE, uploaded, hasRecord: status === 'Signed' && !!data.signed, hasSignedCopy: status === 'Signed' && !!data.signedFile }}
@@ -821,6 +843,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             </> : undefined}
                             onMarkSigned={() => { setSendOpen(false); setSignedOpen(true) }}   /* (UX audit C9) signed in person: the other way it comes back */
                             notes={issues.filter((i) => !i.blocking).map((i) => i.label)}
+                            numberChange={numberChange}
                             draft={(name) => (contract.toRead ? letterMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'letter', link, toRead: true }) : signingMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'agreement', link }))}
                             onSend={async ({ name, phone, message }) => {
                               /* The chat opens on the press itself (a window opened after the round-trip is a blocked popup); the record follows. */
@@ -838,12 +861,16 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                             subtitle={`${title.trim() || 'The agreement'} is still waiting for a signature. Send on WhatsApp opens your chat with the client, the same link in the message — it opens for ${data.linkDays} days from now.`}
                             subtitleShort={expired ? `A new link on WhatsApp — it opens for ${data.linkDays} days.` : 'A nudge on WhatsApp with the same link.'}
                             defaults={{ name: recipientName || lead.name, phone: recipientPhone || lead.phone }}
+                            numberChange={numberChange}
                             draft={(name) => reminderMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'agreement', link: contractLink({ id: contract.id, signToken: token, bundleId: contract.bundleId, status }) })}
                             onSend={({ name, phone, message }) => {
                               window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')   // on the press, before the round-trip
                               const wasExpired = expired
                               setRemindOpen(false)
-                              void flushRef.current().then(() => renewSigningLink(contract.id, 'whatsapp')).then((r) => {
+                              /* (c33) "Use {new}" pressed: the live link's code moves to the lead's number first — the same link */
+                              const moving = !!numberChange && phone === numberChange.now
+                              void (moving ? takeNumber() : flushRef.current().then(() => true)).then((ok) => (ok ? renewSigningLink(contract.id, 'whatsapp') : null)).then((r) => {
+                                if (!r) return
                                 if ('error' in r) { snackbar({ message: `Couldn’t renew the link — ${r.error.charAt(0).toLowerCase()}${r.error.slice(1)}` }); return }
                                 setExpiresAt(r.expiresAt); snackbar({ message: wasExpired ? `Link sent again to ${name}` : `Reminder sent to ${name}` }); router.refresh()
                               }, () => snackbar({ message: 'Couldn’t renew the link — please try again' }))

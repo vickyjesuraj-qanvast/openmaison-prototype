@@ -1,10 +1,11 @@
 /**
  * (REG-625, quote editor parity Q-28 · Q-29) Who may delete a quote, and whether its validity has run out — pure, client-safe.
  */
+import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /** Owners, Admins and the member who created the quote delete it, restore it, and delete it forever. */
 export const canDeleteQuote = (viewer: { id: string | null; role: string | null | undefined }, q: { createdBy: string | null }) =>
-  viewer.role === 'Owner' || viewer.role === 'Admin' || (!!viewer.id && q.createdBy === viewer.id)
+  allows(viewer, 'delete-quote', viewer.role === 'Owner' || viewer.role === 'Admin' || (!!viewer.id && q.createdBy === viewer.id))   // (p1-b1) a role's tick or the member's exception first
 export const DELETE_RULE = 'Only an Owner, an Admin or whoever created a quote deletes it'
 
 /**
@@ -39,6 +40,37 @@ export const keepsItsClientView = (status: string) => keepsItsTemplate(status)
 export const SIGNED_VIEW_RULE = 'A signed quote keeps what the client signed'
 /** Where the refused control is: the way to show the client something else after signing. */
 export const SIGNED_VIEW_HOW = 'To show your client something else, revise it — the signed version stays in Version history.'
+
+/* ── (the pending calls build 2026-11-03 — card c06, his call 6; reverses REG-624 Q-04's "no hard lock" for Confirmed and Signed only) What the
+   client signed or confirmed is what the studio keeps: the quote's lines (items, parts, sub-lines, sections, their quantities — an area's too —
+   discounts, Price book inserts, paste, fill), its Terms and its Notes read only, on the screen and on the server. Revise is the one way to
+   change them: it keeps the agreed version whole and opens the next. With client stays editable. The client-view lock (`keepsItsClientView`)
+   is the same idea and stays. ── */
+/** Whether the quote's lines, Terms and Notes stay as the client agreed them. */
+export const keepsItsLines = (status: string) => status === 'Signed' || status === 'Confirmed'
+/** The server's words for a refused write (invented copy, the card's): a signed quote keeps what the client signed — REG-3597's words. */
+export function linesLockRule(status: string, variation = false): string {
+  if (status === 'Signed') return SIGNED_VIEW_RULE
+  return variation ? 'An approved variation order keeps what the client approved' : 'A confirmed quote keeps what the client confirmed'
+}
+/** How the lock says it: "signed" / "confirmed" (a variation order's Confirmed is "approved"). */
+export const lockVerb = (status: string, variation = false) => (status === 'Signed' ? 'signed' : variation ? 'approved' : 'confirmed')
+/** "Ryan" — the client's first name, as the lock lines say it; "the client" without one. */
+export const lockWho = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'the client'
+/** The Items card's lock line (card c06): "Signed — these lines stay as Ryan signed them. To change a line, revise." */
+export const linesLockLine = (status: string, client: string | null | undefined, variation = false) =>
+  `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — these lines stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change a line, revise.`
+/** Terms and Notes' lock line: "Signed — the terms stay as Ryan signed them. To change them, revise." */
+export const textLockLine = (status: string, client: string | null | undefined, what: 'terms' | 'notes', variation = false) =>
+  `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — the ${what} stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change them, revise.`
+
+/* (the pending calls build 2026-11-03 — card c02-r197) A quote's follow-up closes itself when it is confirmed or signed (lib/quotes/follow-up.ts):
+   on such a quote the empty Follow up cell's add stays, in grey, and says that a reminder set now is the studio's to close (invented copy). */
+export function reminderWarning(status: string): string | null {
+  if (status === 'Signed') return 'Set a reminder — a signed quote doesn’t close it for you'
+  if (status === 'Confirmed') return 'Set a reminder — a confirmed quote doesn’t close it for you'
+  return null
+}
 
 /* ── (UX audit 2026-09-30, Q1 · Q3) The quote's status and the lead's next stage ── */
 

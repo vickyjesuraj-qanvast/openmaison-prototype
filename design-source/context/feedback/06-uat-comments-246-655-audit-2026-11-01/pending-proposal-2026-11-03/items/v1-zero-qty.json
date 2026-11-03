@@ -1,0 +1,33 @@
+{
+  "id": "v1-zero-qty",
+  "call": "",
+  "group": "Quotes",
+  "title": "Clearing a Qty cell: keep Urban Home's zero, not 1.0's no-change",
+  "source": "1.0 deployment/plg a57e0f840 (Spaces R2 ≈ 324) · Urban Home UAT row 494 · QS1 (Settings › New lines) · REG-2319 · REG-2599",
+  "v1": "In the Items grid, clearing a Qty cell now changes nothing (no accidental zero line), typing \"-\" sets 0 and a typed 0 is kept; the save no longer turns 0 into 1. A template can opt in to print Qty on Complimentary and TBC lines and to show a zero Qty as \"—\".",
+  "today": "Clearing a Qty cell commits 0: Olivia's \"Electrical point, new\" goes from 46 to 0 and its total to S$0.00 (done on a test copy). That is Urban Home's ask in row 494, \"let a cleared qty stay blank\". Settings › Quotes & pricing › New lines can start lines with a blank quantity, and a template's \"A zero quantity prints\" chooses Nothing or a dash. Every line prints its quantity whatever its Print as word. Escape cancels an edit before it lands, and Undo takes a change back.",
+  "proposal": "No change. A typed 0 already saves and prints as the template says, so 1.0's \"-\" for 0 isn't needed.",
+  "recommendation": "Keep as is",
+  "why": "1.0's \"clearing changes nothing\" contradicts a studio's written ask that 2.0 built (row 494). Escape and Undo already cover the accidental clear 1.0 guards against, and 2.0 already prints Qty on worded lines.",
+  "alternatives": [
+    "Accept \"-\" typed in a Qty cell as 0, for studios used to 1.0 (S; nothing else changes)."
+  ],
+  "keeps": "Row 494's cleared-is-zero, Settings › New lines, the zero quantity print setting, Undo and Escape.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-zero-qty-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Qty cleared on \"Electrical point, new\": it reads 0 and its total S$0.00 (1440, done on a test copy)"
+    },
+    {
+      "src": "img/v1-zero-qty-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Quotes & pricing › New lines: a new line can start with a blank quantity (1440)"
+    }
+  ]
+}

@@ -15,7 +15,7 @@ import { useAfterCall } from '@/components/dashboard/after-call'
 import { duration, ease } from '@/lib/motion'
 import { CARD_LABEL } from '@/lib/dashboard/frame'
 import {
-  EMPTY_INBOX, INBOX_SHOWN, INBOX_SHOWN_PHONE, chipsOf, findInboxRow, inChip, nextWords,
+  EMPTY_INBOX, INBOX_SHOWN, INBOX_SHOWN_PHONE, STANDING_SHOWN, STANDING_WORDS, chipsOf, findInboxRow, inChip, isProjectToDo, nextWords,
   type InboxBack, type InboxChip, type InboxData, type InboxNext, type InboxRow, type InboxVerb,
 } from '@/lib/dashboard/inbox'
 import { InboxRowView } from './inbox-row'
@@ -31,6 +31,8 @@ let liveKeys: ReadonlySet<string> = new Set()
 /** the list's keys in order and how many the card shows — a row past them opens the whole list's drawer (the calm UI build 2026-10-27) */
 let liveKeysOrder: readonly string[] = []
 let liveLimit = INBOX_SHOWN
+/** (REG-4864) the projects' standing to-dos past the first three in See all's All view — a row revealed there opens them in place */
+let liveStandingFolded: ReadonlySet<string> = new Set()
 /** (the Dashboard redesigned, 2026-10-26 — brief § 4 "Shared marks") A Since chip about something that also waits here: scrolls to that row
     and pulses it instead of leaving the page. False when the row isn't on the list (cleared, set aside) — the chip then opens its own door. */
 export function revealInboxRow(key: string): boolean {
@@ -66,6 +68,8 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   /* the Review pane opened from the drawer's list: closing it brings the list back */
   const [paneFromAll, setPaneFromAll] = useState(false)
   const [showSet, setShowSet] = useState(false)
+  /* (REG-4864) See all's projects' to-dos past the first three, opened in place */
+  const [standingOpen, setStandingOpen] = useState(false)
   const [pane, setPane] = useState<{ key: string; at: number } | null>(null)
   const [back, setBack] = useState<InboxBack | null>(null)
   const [fresh, setFresh] = useState<string | null>(null)
@@ -115,7 +119,19 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
     return () => window.clearTimeout(t)
   }, [reviewPulse])
 
-  useEffect(() => { liveKeys = new Set(live.map((r) => r.key)); liveKeysOrder = live.map((r) => r.key); liveLimit = limit }, [live, limit])
+  /* (REG-4864, his call 2 on c02-r05) See all's All view gathers the projects' standing to-dos at the list's end under one heading, the first
+     three with their own verbs and the rest one press away; every other row keeps its rank, so approvals, clients and money read first. The
+     card, its count, the greeting and the tabs are as they were; a tab other than All lists as before. */
+  const gather = (chipLive ? chip : 'all') === 'all'
+  const standing = gather ? listed.filter(isProjectToDo) : []
+  const decisions = standing.length ? listed.filter((r) => !isProjectToDo(r)) : listed
+  const standingShown = standingOpen ? standing : standing.slice(0, STANDING_SHOWN)
+  const standingHidden = standing.length - standingShown.length
+
+  useEffect(() => {
+    liveKeys = new Set(live.map((r) => r.key)); liveKeysOrder = live.map((r) => r.key); liveLimit = limit
+    liveStandingFolded = new Set(live.filter(isProjectToDo).slice(STANDING_SHOWN).map((r) => r.key))
+  }, [live, limit])
   useEffect(() => {
     const onReveal = (e: Event) => {
       const key = (e as CustomEvent<{ key: string }>).detail?.key
@@ -124,6 +140,7 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
       /* a row past the card's first rows is in the whole list — the drawer opens on it */
       const at = liveKeysOrder.indexOf(key)
       if (at >= liveLimit) setMore(true)
+      if (liveStandingFolded.has(key)) setStandingOpen(true)   // (REG-4864) past the projects' first to-dos: open them in place
       let tries = 0
       const tick = () => {
         const el = document.querySelector<HTMLElement>(`[data-inbox-row="${CSS.escape(key)}"]`)
@@ -239,7 +256,23 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
       <Drawer open={more && listed.length > 0} title={CARD_LABEL.needs} label={`${CARD_LABEL.needs} — every row`} width="wide" onClose={() => setMore(false)}>
         <div className={styles.allBody} data-testid="needs-all">
           {tabs ? <div className={styles.tabsLine}>{tabs}</div> : null}
-          <div className={`${overview.group} ${styles.list}`} data-kb-list="item" data-testid="needs-all-list">{rowsOf(listed)}</div>
+          <div className={`${overview.group} ${styles.list}`} data-kb-list="item" data-testid="needs-all-list">
+            {rowsOf(decisions)}
+            {standing.length ? (
+              <div className={styles.standing} data-testid="needs-standing">
+                <p className={styles.standingHead} data-testid="needs-standing-head">
+                  <span className={styles.standingTitle}>{STANDING_WORDS.title}</span>
+                  <span>{` · ${standing.length} · ${STANDING_WORDS.caption}`}</span>
+                </p>
+                {rowsOf(standingShown)}
+                {standingHidden > 0 || (standingOpen && standing.length > STANDING_SHOWN) ? (
+                  <button type="button" className={`${styles.link} ${styles.standingMore}`} aria-expanded={standingOpen} onClick={() => setStandingOpen((o) => !o)} data-testid="needs-standing-more">
+                    {standingOpen ? STANDING_WORDS.less : STANDING_WORDS.more(standingHidden)}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       </Drawer>
       <ReviewPane row={paneRow} busy={!!paneRow && a.busy === paneRow.key} onClose={closePane} canStep={{ prev: paneAt > 0, next: paneAt >= 0 && paneAt < reviewable.length - 1 }} onStep={step}

@@ -1,0 +1,36 @@
+{
+  "id": "c03",
+  "call": "3",
+  "group": "Settings",
+  "title": "One switch, one name: \"Open to new leads\" on Your profile too",
+  "source": "The restore of 31 Oct, R-12 (S16's switch, REG-1833; the calm build's 1-39 · REG-3089 · C-18)",
+  "v1": "",
+  "today": "The same switch has two names. The studio block's menu at the foot of the rail (and the phone's You sheet) says \"Open to new leads · Suggested for new leads\", and Company › Members says \"Open to new leads\" on every row. Your profile › New leads says \"Take new leads · New leads can be assigned to you\", and ⌘K finds it as \"Take new leads\".",
+  "proposal": "Your profile's switch reads \"Open to new leads\", with its line \"New leads can be assigned to you\" unchanged, and its ghost follows. ⌘K's row is named \"Open to new leads\" and still finds \"take new leads\" as a search word. The switch, its record, its snackbar and its Undo don't change.",
+  "recommendation": "Build",
+  "why": "Three places already say \"Open to new leads\" (the menu, the You sheet, Members) and it is 1.0's own word from its top bar. One name tells a member that it is the same switch wherever they meet it.",
+  "alternatives": [],
+  "keeps": "Both doors (the menu and Your profile), the record they write, Undo and the refusal.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-3089 (the word only)",
+  "copy": "none (the existing \"Open to new leads\")",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c03-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · the studio block's menu: \"Open to new leads\" (1440)"
+    },
+    {
+      "src": "img/c03-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Your profile › New leads: \"Take new leads\" (1440)"
+    },
+    {
+      "src": "img/c03-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Your profile says \"Open to new leads\" (1440, composed)"
+    }
+  ]
+}

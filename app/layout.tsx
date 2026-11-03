@@ -8,6 +8,7 @@ import '@openmaison/react/styles.css'
 import './globals.css'
 import { TooltipLayer } from '@/components/om/tooltip'
 import { MotionRoot } from '@/components/shell/motion-root'
+import { KeyboardRoom } from '@/components/shell/keyboard-room'   // (REG-4877) the fixed feet step away while the keys are up
 
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' })
@@ -29,8 +30,12 @@ export const metadata: Metadata = {
 }
 
 /* (REG-308) viewportFit 'cover' lets the page reach under the notch / home indicator; the mobile chrome pads itself
-   back out with env(safe-area-inset-*) (app/globals.css, components/shell/mobile-nav.module.css). */
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 5, viewportFit: 'cover' }
+   back out with env(safe-area-inset-*) (app/globals.css, components/shell/mobile-nav.module.css).
+   (REG-4877, his call 16 on card c16 — PK3's held R-1) interactiveWidget 'resizes-content': on an Android phone the whole app lays itself out
+   in the room above the keyboard (Chrome, Samsung Internet, Firefox) — the record's name and tabs stay at the top, the box being typed in sits
+   on the keys with Send beside it; iPhone's Safari doesn't read it and keeps its own way. What would ride on the keys steps away while they are
+   up (components/shell/keyboard-room.tsx). */
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, maximumScale: 5, viewportFit: 'cover', interactiveWidget: 'resizes-content' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -55,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           {/* Generic shell: the single tooltip bubble every page shares. */}
           <TooltipLayer />
+          {/* (REG-4877) a resized page's fixed feet step away while a field holds the keys — nothing at rest */}
+          <KeyboardRoom />
         </MotionRoot>
       </body>
     </html>

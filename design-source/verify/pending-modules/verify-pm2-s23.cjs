@@ -274,7 +274,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       /* (the restore 2026-10-31, a deliberate change — R-72 · R-73) the words to tell the client stand open above the tick, and the prototype's listening
          line is said in place (no "?") */
       ok(await p.getByTestId('room-disclosure').isVisible() && /Tell Jonathan before you start/.test(await p.locator('[data-card="room-ready"]').first().innerText()), 'the consent script stands open under “Tell Jonathan before you start”')
-      ok(/Listening isn’t connected in this prototype — type what’s said, or paste a transcript/.test(await p.getByTestId('room-stand-in').first().innerText()), 'the listening stand-in is said in place, in words')
+      ok(/Type what’s said, or paste a transcript — Meeting Copilot reads it as you go/.test(await p.getByTestId('room-stand-in').first().innerText()) && /^Listening isn’t connected in this prototype/.test(await p.getByTestId('room-stand-in-demo').first().getAttribute('aria-label') ?? ''), 'the listening stand-in is said in place: the studio’s half in words, the prototype’s half in the Demo chip at its end')   // (the pending calls build 2026-11-03, a deliberate change) c02-r73: the prototype's half moved into the house Demo chip
       ok(/Before the meeting/i.test(await p.locator('[data-card="room-prep"]').innerText()) && /Still to find out/i.test(await p.locator('[data-card="room-prep"]').innerText()), 'the prep: what is known and what is still to find out')
       await shot(p, '04-room-before-1440')
       popups.length = 0
@@ -398,7 +398,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const hc = brief?.profile?.concerns ?? [], ht = brief?.tags ?? []
       ok(!hc.length || /Concerns/.test(await heard.innerText()), 'What we heard names the concerns too', hc.join(', '))
       ok(!ht.length || await heard.getByTestId('heard-tags').isVisible(), 'What we heard shows its tags, unfolded', ht.join(', '))
-      ok(await p.locator('[data-card="brief-on-lead"]').first().getByRole('button', { name: 'Save', exact: true }).isVisible().catch(() => false), 'On the lead: “Not saved to the lead yet” has its own Save')
+      ok(await p.locator('[data-card="brief-on-lead"]').first().getByRole('button', { name: 'Save to the lead', exact: true }).isVisible().catch(() => false), 'On the lead: “Not saved to the lead yet” has its own “Save to the lead” — the header’s words (the pending calls build 2026-11-03, a deliberate change — c02-r76)')
       await shot(p, '08-room-brief-1440', true)
     }
 

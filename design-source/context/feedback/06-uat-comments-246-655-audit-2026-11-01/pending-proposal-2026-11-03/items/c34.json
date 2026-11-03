@@ -1,0 +1,38 @@
+{
+  "id": "c34",
+  "call": "34",
+  "group": "Quotes",
+  "title": "A S$0 line's unit price follows \"A line that costs nothing prints\"",
+  "source": "1.0 deployment/plg f28227ddb (Spaces R2 rows ≈ 497 · 527) · 1.0 sweep B G1 · REG-555 · components/templates/render/slices.tsx",
+  "v1": "A 0 or blank unit price now prints empty on the PDF (it printed S$0.00), and an optional line at 0 prints an empty Optional price. A template can opt in to print a zero Qty empty. The Items grid also shows an empty Unit price cell for 0.",
+  "today": "A template's \"A line that costs nothing prints\" (FOC · Inclusive · 0.00 · Nothing) governs the Total only. On a test copy of Default Quote PDF with the Rate column on and Nothing chosen, Harpreet Kaur's S$0 Haulage line prints a blank Total but \"$ 0.00\" under Rate. The template editor's own sample shows the same: three S$0 lines with \"$ 0.00\" rates and blank totals.",
+  "proposal": "The Unit price cell of a S$0 line follows the same choice. Nothing leaves it blank. FOC or Inclusive leave it blank too, with the word printed once in the amount column, as a Print as word already does (REG-555). \"0.00\" prints 0.00. The Optional price cell follows the same rule, and a zero quantity keeps its own setting (\"A zero quantity prints\").",
+  "recommendation": "Build",
+  "why": "It's a bug: the studio chose what a free line prints, and half the row ignores the choice. 2.0 already covers 1.0's zero Qty with its own setting, so only the unit price and the optional price need the rule.",
+  "alternatives": [
+    "Also blank a 0 unit price in the editor's grid, as 1.0 does (today the grid shows true figures)."
+  ],
+  "keeps": "The template's four choices, Print as words, the zero quantity setting, the grid's figures, every total.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c34-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10006's Preview: Haulage at S$0 prints \"$ 0.00\" as its Rate and nothing as its Total (1440; a test copy with the Rate column on and \"Nothing\" chosen)"
+    },
+    {
+      "src": "img/c34-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the Rate left blank too, as \"Nothing\" says (1440, composed)"
+    },
+    {
+      "src": "img/c34-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · the template editor: \"A line that costs nothing prints: Nothing\", and its own sample still prints \"$ 0.00\" rates (1440, a test copy)"
+    }
+  ]
+}

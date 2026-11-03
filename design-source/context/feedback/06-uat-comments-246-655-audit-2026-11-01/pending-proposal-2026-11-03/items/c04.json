@@ -1,0 +1,38 @@
+{
+  "id": "c04",
+  "call": "4",
+  "group": "Settings",
+  "title": "Company › Profile's header button reads \"Save changes\" again",
+  "source": "The restore of 31 Oct, RS5a ▲2 (R-259 brought back the About card's own Save; the calm build's 5-18 renamed the header's)",
+  "v1": "",
+  "today": "Company › Profile is one page again. Its header has Discard · Save for the company details, and the About the studio card near the foot has its own Discard · Save. Both read \"Save\", so a member scrolled to the About card sees two Saves at once. Your profile's header already says \"Save changes\".",
+  "proposal": "Company › Profile's header button reads \"Save changes\", as at the reference and as Your profile's does. The About card keeps \"Save\" (it says \"Save the About page\" to a screen reader). The header's button still saves only the company details and stays greyed out while only the About card has changed.",
+  "recommendation": "Build",
+  "why": "It brings back the reference's word and matches Your profile, so the page's own Save reads differently from the card's. One word, nothing moves.",
+  "alternatives": [
+    "Also show the About card's button as \"Save the About page\" (its screen-reader name), so each Save says what it saves."
+  ],
+  "keeps": "Both buttons, both Discards, both leave guards and what each one saves.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "the calm build's 5-18 (the word only)",
+  "copy": "none (the reference's \"Save changes\")",
+  "changed": "The two Saves are on Company › Profile, not Your profile; Your profile's header already reads \"Save changes\". Found on the way: the About card's year field says \"Shown as ‘Est. 2012’\" under 2014. It is a fixed example, but it reads like a wrong year and could show the typed year instead. The Maison AI button also sits on the About card's Save at the page's foot (see c02-r16).",
+  "images": [
+    {
+      "src": "img/c04-today-1440-b.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Profile scrolled to the About card: the header's Save and the card's Save at once. Maison AI covers the card's Save (1440)."
+    },
+    {
+      "src": "img/c04-today-1440-c.jpg",
+      "kind": "today",
+      "caption": "Today · Your profile's header for comparison: \"Save changes\" (1440)"
+    },
+    {
+      "src": "img/c04-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Company › Profile's header: Discard · Save changes (1440, composed)"
+    }
+  ]
+}

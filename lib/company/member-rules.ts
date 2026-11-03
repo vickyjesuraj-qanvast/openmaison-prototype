@@ -46,6 +46,29 @@ export function addBlock(actor: Actor, role: Role): string | null {
   return null
 }
 
+/**
+ * (REG-4875, his pick on card p1-a5 — the pending calls build 2026-11-03; reverses REG-1780's "seats are said, never refused") **Add member is
+ * refused once every seat on the plan is used**, as PLG enforces its seats (1.0's seat enforcement: additions blocked while used ≥ limit,
+ * nobody removed). A seat is a member who uses the AI tools — Accounting and Marketing take none, so adding one is never refused for seats; a
+ * cancelled invitation deactivates its member and frees the seat. The dialog and the server say the same words. *(invented copy: "All 7 seats
+ * on your plan are used — add a seat for {first} first." · "Add a seat first" · the one-seat plan's "Your plan’s one seat is used — …")*
+ */
+/** The plan's seats: Pro — Freelance's one, Pro — Studio's and Max's bought seats; none counted on Free (2.0's rule since S19). */
+export function seatLimitOf(plan: { id: string; maxMembers: number | null }, seats: number): number | null {
+  return plan.maxMembers ?? (plan.id === 'pro_studio' || plan.id === 'max' ? seats : null)
+}
+/** The refusal's line, the dialog's and the server's alike. */
+export const seatsFullLine = (limit: number, first: string): string =>
+  `${limit === 1 ? 'Your plan’s one seat is used' : `All ${limit} seats on your plan are used`} — add a seat for ${first} first.`
+/** What the resting Add member says on a hover or a tap. */
+export const SEAT_FIRST = 'Add a seat first'
+/** Why a member in `role` can't be added while `takers` members hold the plan's `limit` seats, else null. `takesSeat` is the role's rule
+    (lib/settings/roles.ts `opensWorkspace`), passed in so this file stays free of the roles module. */
+export function seatBlock(limit: number | null, takers: number, takesSeat: boolean, first: string): string | null {
+  if (limit == null || !takesSeat || takers < limit) return null
+  return seatsFullLine(limit, first)
+}
+
 /** (pending modules S01 — his "build all of them" 2026-10-11; 1.0's Settings › Your Profile) Why `actor` may not change `target`'s name, email,
     phone and photo, else null: everyone changes their own (Your profile); Owners and Admins change anyone's on Company › Members — but an Owner's
     only an Owner (the Owner rules above; a phone is how a member will sign in). */

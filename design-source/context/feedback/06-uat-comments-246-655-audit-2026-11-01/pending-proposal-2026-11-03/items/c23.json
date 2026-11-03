@@ -1,0 +1,43 @@
+{
+  "id": "c23",
+  "call": "23",
+  "group": "Data",
+  "title": "The Visualizer's sample look pictures at quality 80",
+  "source": "Pending pass PP (REG-4680…4685) · held list Cut 2 §2c · scripts/viz/sample-looks.mts",
+  "v1": "",
+  "today": "The three sample rooms come in all 25 looks: 81 pictures of 900 × 603, saved at JPEG quality 90, 7.33 MiB in all. The 62 added in the pending pass are 5.73 MiB. They show on the Style panel's look cards (161 × 95), on moodboards and at full size on the stage.",
+  "proposal": "Save the looks at quality 80 with the mozjpeg encoder, by re-running the script that makes them. Measured on copies of today's files: quality 80 alone takes the new 62 from 5.73 to 4.45 MiB (−22 %); quality 80 with mozjpeg takes them to 3.87 MiB (−32 %), or all 81 from 7.33 to about 5 MiB. Side by side I can't see a difference, either on the cards at 2× or in a 1:1 corner of the full picture.",
+  "recommendation": "Build",
+  "why": "About a third less to download for every visitor to the Visualizer and the website's trial, and the pictures look the same. It's one setting in the script and a re-run, with nothing on screen changing.",
+  "alternatives": [
+    "Quality 80 without mozjpeg (−22 %, the script's current encoder)."
+  ],
+  "keeps": "Every look, room and size; where each picture shows.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "Given: yes, \"~−40 %\". Measured, quality 80 saves 22 %, not 40 %. Adding the mozjpeg encoder brings it to 32 %, so I recommend quality 80 + mozjpeg. These tests re-compressed the quality-90 files; a fresh encode from the engine's render should be at least as clean.",
+  "images": [
+    {
+      "src": "img/c23-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · AI Visualizer › Style: the look cards at quality 90 (Kevin Ng's design, 1440)"
+    },
+    {
+      "src": "img/c23-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same panel with every sample picture served at quality 80 (swapped in the browser)"
+    },
+    {
+      "src": "img/c23-proposed-720-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · three of the new looks as cards (161 × 95) on a 2× screen, today vs quality 80, with file sizes (drawn; taken at JPEG 95 so the comparison isn't blurred)"
+    },
+    {
+      "src": "img/c23-proposed-900-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · a 420 × 280 corner of two looks at full size (1:1), today vs quality 80 (drawn)"
+    }
+  ]
+}

@@ -124,7 +124,7 @@ export async function endingOf(p: Project, viewer: Pick<Viewer, 'id' | 'role' | 
     sentBack: sentBack ? { by: person(p.handoverReviewedBy), at: p.handoverReviewedAt!.getTime(), note: p.handoverReviewNote!, mine: asker === viewer.id } : null,
     completed: completed ? { by: person(p.completedBy), at: p.completedAt!.getTime(), note: p.completeNote, reason: p.completeReason, open: p.completeReason ? openCount : 0, deferred: parseDeferred(p.handoverDeferred) } : null,   // (gaps build, package A) the deferred items
     mayHandover: mayChangeProject(viewer, teamIds),
-    runs: reviewsHandover(viewer.role),
+    runs: reviewsHandover(viewer),
     mine: pending && p.handoverRequestedBy === viewer.id,
     near: nearHandover({ stage: p.stage, milestones: o.milestones, openMilestones: o.openMilestones, targetEnd: p.targetEndDate?.getTime() ?? null, now: o.now }),
   }

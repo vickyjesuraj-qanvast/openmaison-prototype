@@ -688,6 +688,30 @@ export async function renewSigningLink(contractId: string, via: 'whatsapp' | 'co
 }
 
 /**
+ * (the pending calls build 2026-11-03, card c33 — 1.0's 3ba78f542 "Regenerate the link to use {new}", here without a new link) **Use the lead's
+ * number**: the contract's recipient number becomes the one on its lead now — read here, never taken from the page — so the signing page's code
+ * goes to it. A live link keeps its address (a document sent together moves its set's number too). Refused once signed, as Edit recipient is.
+ */
+export async function takeLeadNumber(contractId: string): Promise<{ phone: string } | { error: string }> {
+  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
+  const c = await load(contractId)
+  if (!c || c.deletedAt) return { error: 'This contract is gone' }
+  if (!(await mayOpen(c.leadId))) return { error: 'You can’t open this lead' }
+  if (c.status === 'Signed') return { error: 'It is signed — the recipient stays as signed' }
+  const [lead] = await db.select({ phone: leads.phone }).from(leads).where(eq(leads.id, c.leadId)).limit(1)
+  const phone = phoneDigits(lead?.phone ?? '').slice(-8)
+  if (!isSgPhone(phone)) return { error: 'The lead has no Singapore number to use' }
+  const now = new Date()
+  await db.update(contracts).set({ recipientPhone: phone, updatedAt: now }).where(eq(contracts.id, contractId))
+  if (c.bundleId && c.status === 'Sent to Client') {
+    await db.update(contractBundles).set({ recipientPhone: phone }).where(eq(contractBundles.id, c.bundleId))
+    await db.update(contracts).set({ recipientPhone: phone, updatedAt: now }).where(and(eq(contracts.bundleId, c.bundleId), eq(contracts.status, 'Sent to Client'), isNull(contracts.deletedAt)))
+  }
+  touch(c.leadId, contractId)
+  return { phone }
+}
+
+/**
  * Stop the link (1.0's cancel): the contract goes back to Draft and gets a new token — the address the client has stops opening and stays
  * dead; the next send makes a new one. A document sent together stops its whole set (one link, one stop). Answers what Undo needs.
  */

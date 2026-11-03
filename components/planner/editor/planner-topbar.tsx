@@ -62,9 +62,10 @@ export function PlannerTopbar({ backLabel, onBack, title, chip, sharedOn = null,
   return (
     <header className={bar.bar} data-compact={compact || undefined} data-testid="planner-topbar">
       <Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={onBack} data-testid="planner-back" /></Tooltip>
-      <div className={bar.titles}>
-        <Tooltip label={title}><h1 className={bar.title}>{title}</h1></Tooltip>
+      {/* (REG-4869, his call 2 on c02-rs6 (a)) whose it is sits above the name, as a crumb — the name shows whole */}
+      <div className={bar.titles} data-whose={chip ? '' : undefined}>
         {chip ? <span className={bar.whose}><MetaChip>{chip}</MetaChip></span> : null}
+        <Tooltip label={title}><h1 className={bar.title}>{title}</h1></Tooltip>
       </div>
       <div className={styles.middle}>{!compact ? <><ViewSwitch view={view} onView={onView} />{viewButton}</> : null}</div>
       <div className={bar.end}>

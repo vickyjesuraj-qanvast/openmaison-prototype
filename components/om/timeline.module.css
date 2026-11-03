@@ -40,7 +40,7 @@
 /* The sentence — user words (task titles, file names) wrap rather than truncate, as every detail-page value. */
 .body { padding-block: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); min-width: 0; overflow-wrap: anywhere; }
 
-/* The day marker: rail · the rule with its chip. 48 tall, the rule at its middle — 34 of air to the glyphs above and below. */
+/* The day marker: rail · the rule with its chip. 48 tall, the rule at its middle — 34 of air to the glyphs above and below (a desk: 40, below). */
 .mark { display: grid; grid-template-columns: var(--tl-rail) minmax(0, 1fr); column-gap: var(--tl-gap); height: 48px; }
 .markRule { position: relative; margin: 0; display: flex; align-items: center; justify-content: center; min-width: 0; font: inherit; }
 .markRule::before {
@@ -52,6 +52,17 @@
   position: relative; padding: 2px var(--om-spacing-6);
   background: var(--tl-ground, var(--om-color-surface-default));
   font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap;
+}
+
+/* (the pending calls build 2026-11-03 — cards c11 · c13, REG-4892 · REG-4893) At a desk the day sits at the LEFT end of its rule, right over the
+   column of times — its words line up with the times' (a 12 padding that hangs into the gap; the rule still starts at the rail and runs right
+   past the date) — and the marker is 40 tall, the rule at its middle (30 of air to the glyphs above and below). Reverses the mock's centred chip
+   (REG-190 · 931:47993, kept centred by REG-2920) and REG-2920's 48. A phone and a tablet keep theirs: their Activity is day cards, and the
+   quote's trail there keeps the centred 48. */
+@media (min-width: 1025px) {
+  .mark { height: 40px; }
+  .markRule { justify-content: flex-start; }
+  .chip { padding-inline: var(--om-spacing-3); margin-left: calc(-1 * var(--om-spacing-3)); }   /* the words over the times; a short stub of rule from the rail */
 }
 
 /* The ends: the rail begins at the first day's rule and stops at the last glyph. */

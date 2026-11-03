@@ -54,7 +54,7 @@ export function ProfileGhost() {
   const runs = useViewerShape('role.runs')
   const studio = useSeedStudio()   // (pending modules S31) the social links' example is the studio's own handle
   return (
-    <CompanyGhostFrame title={60} actions={runs ? [92, 72] : []} label="Loading the company profile">
+    <CompanyGhostFrame title={60} actions={runs ? [92, 126] : []} label="Loading the company profile">   {/* (REG-4862) Discard · Save changes */}
       {runs ? null : <ReadOnlyGhost />}
       <div className={profile.layout}>
         <div className={profile.form}>
@@ -457,7 +457,7 @@ export function BrandKitGhost() {
             </div>
           </section>
           <section className={profile.card}>
-            <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Colours</Words><Words as="p" className={profile.cardHelp}>Seven named colours every template refers to by name — change one here and every template that uses it follows.</Words></div>
+            <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Colours</Words><Words as="p" className={profile.cardHelp}>Seven named colours every template refers to by name, and your own — change one here and every template, line and text box that uses it follows.</Words></div>
             {/* (UAT round 2026-11-01, wave A — answer 5) seven with the Second accent */}
             <div className={profile.colours}>{[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className={profile.colour}><Bone w={48} h={48} r={4} /><span className={profile.colourField}><GhostField /></span></div>)}</div>
           </section>

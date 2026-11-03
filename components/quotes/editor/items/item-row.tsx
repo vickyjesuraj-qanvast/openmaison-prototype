@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Checkbox, Tag } from '@/components/ds'
 import { Keys } from '@/components/om/keys'
 import { MetaChip } from '@/components/om/meta-chip'
@@ -12,7 +12,13 @@ import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import type { QuoteItem } from '@/lib/db/schema'
 import { HIGHLIGHT_KIND, htmlToPlain, ITEM_KIND_ICON, ITEM_KIND_LABEL, isHighlight, isItemKind, isVisibility, printAsWord, type ColumnKey, type ColumnSettings, type Highlight, type ItemKind, type ItemsDensity, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
-import { belowCost, depthOf, descendantIds, groupTotals, lineCostMinor, lineOf, lineTotalMinor, markupPct, money2, partsOf, pct, sectionWordOf, unitPriceMinor, whyNoNumber } from '@/lib/quotes/math'
+import { belowCost, depthOf, descendantIds, discountsAmount, groupTotals, lineCostMinor, lineGrossMinor, lineOf, lineTotalMinor, markupPct, money2, money4, partsOf, pct, pricedPastCents, sectionWordOf, unitPriceE4, unitPriceMinor, whyNoNumber } from '@/lib/quotes/math'
+import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { PortalMenu } from '@/components/om/portal-menu'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
+import { costGstLabel, costGstOf } from '@/lib/quotes/internal-figures'
+import { shortLink } from '@/lib/quotes/items-model'
+import sec from './items-section.module.css'
 import type { ItemPatch } from '@/app/quotes/items-actions'
 import { LinkCell, MoneyCell, NumberCell, TextCell } from './cell-input'
 import { QtyCell } from '../areas/qty-cell'   // (UAT round 2026-11-01, wave B — item 2) the Qty cell's "=" list of the home's areas
@@ -162,6 +168,9 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   const blankQty = useBlankQty()   // (UAT round 2026-11-01, row 494)
   const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6) the internal block's rates
   const grades = useItemsGrades()   // (UAT round 2026-11-01, wave C — item 1) two grades: the price columns split per grade
+  /* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote: every cell reads, none types; no handle, no adder, no
+     fill; the row's ⋮ keeps Copy name, Show full content and Comment */
+  const locked = !!useQuoteLock()
   const [menu, setMenu] = useState<'unit' | 'room' | 'category' | 'section' | 'vendor' | 'thumb' | 'vis' | 'row' | 'add' | null>(null)
   const [descOpen, setDescOpen] = useState(false)
 
@@ -219,17 +228,42 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
      a source or a target — a group's only where it has the cell (its labels). `data-fill` outlines the cells a drag is about to fill. */
   const FILLABLE: readonly ColumnKey[] = ['qty', 'unit', 'cost', 'markup', 'unitPrice', 'discount', 'gst', 'room', 'category', 'section', 'rebate', 'vendor', 'website', /* (item 6a) */ 'clientQty', 'costGst']
   const FROM_PARTS: readonly ColumnKey[] = ['cost', 'markup', 'unitPrice', 'costGst', 'rebate']   // (item 3) a built-up line's: its parts'
-  const fillable = (key: ColumnKey) => FILLABLE.includes(key) && (!isGroup || key === 'room' || key === 'category' || key === 'section') && !(built && FROM_PARTS.includes(key))
+  const fillable = (key: ColumnKey) => !locked && FILLABLE.includes(key) && (!isGroup || key === 'room' || key === 'category' || key === 'section') && !(built && FROM_PARTS.includes(key))
   /* (REG-623, parity Q-13) A line selling under its cost wears a red tag — only while the Cost column is on: a screen shared with
      "Show only what the client sees" never says it. */
   const under = !isGroup && columns.includes('cost') && belowCost(item)
   /* (item 6a) the internal workspace's figures — the line's own, or a section's sums */
   const internal = isGroup ? groupInternal(all, item.id, cost.gstRate, cost.vendorGst) : lineInternal(item, cost.gstRate, cost.vendorGst, built ? partRows : undefined)   // (item 3) a built-up line's are its parts'
+  /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's cell as text — undefined = the column's own (already read-only) body */
+  const fmtQ = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''))
+  const lockedText = (key: ColumnKey): ReactNode | undefined => {
+    if (built && FROM_PARTS.includes(key)) return undefined   // a built-up line's figures read "from parts" already
+    switch (key) {
+      case 'qty': return isGroup ? null : <span data-testid="locked-qty">{blankQty && item.qty === 0 ? '' : fmtQ(item.qty)}</span>
+      case 'unit': return isGroup ? null : <span>{item.unit ?? ''}</span>
+      case 'cost': return isGroup ? undefined : money2(item.costMinor)
+      case 'markup': return isGroup
+        ? <><span className={styles.sum}>{money2(sums!.markupMinor)}</span><span className={styles.sub}>({pct(Number((sums!.costMinor > 0 ? (sums!.markupMinor / sums!.costMinor) * 100 : 0).toFixed(2)))})</span></>
+        : <><span>{pricedPastCents(item) ? money4(unitPriceE4(item) - item.costMinor * 100) : money2(item.markupMinor)}</span><span className={styles.sub}>({pct(Number(markupPct(item).toFixed(2)))})</span></>
+      case 'unitPrice': return isGroup ? undefined : pricedPastCents(item) ? money4(unitPriceE4(item)) : money2(unitPriceMinor(item))
+      case 'discount': return isGroup ? null : <DiscountCell item={item} onPatch={patch} locked />
+      case 'gst': return isGroup ? null : <><span className={(labels.gstPct === undefined ? item.gstPct === 9 : item.gstPct === labels.gstPct) ? styles.muted : undefined}>{fmtQ(item.gstPct)}</span>{labels.gstPct !== undefined && item.gstPct !== labels.gstPct ? <span className={styles.ownRate} data-testid="own-rate">Own rate</span> : null}</>
+      case 'room': case 'category': case 'section': return item[key] ? <span>{item[key]}</span> : null
+      case 'vendor': return isGroup ? null : item.vendor ? <span>{item.vendor}</span> : null
+      case 'website': return isGroup ? null : item.link ? <a className={styles.linkOpen} href={item.link} target="_blank" rel="noopener noreferrer">{shortLink(item.link)}</a> : null
+      case 'rebate': return isGroup ? null : money2(item.rebateMinor)
+      case 'clientQty': return isGroup ? null : <span>{item.qtyText ?? (blankQty && item.qty === 0 ? '' : fmtQ(item.qty))}</span>
+      case 'costGst': { if (isGroup) return null; const c = costGstOf(item, cost.vendorGst); return `${costGstLabel(c.mode, cost.gstRate)}${c.fromVendor ? ' · vendor' : ''}` }
+      default: return undefined
+    }
+  }
   const cell = (key: ColumnKey) => {
     const cls = `${styles.cell} ${COL_CLASS[key]}`
     const d = layout?.deco(key)
     const st: CSSProperties | undefined = decoStyle(d, colW[key] || colStyle ? { ...(colW[key] ? { width: colW[key] } : {}), ...colStyle?.(key) } : undefined)
     const body = (() => {
+      /* (card c06) a confirmed or signed quote's cells read as text — the figures and words as they stand, nothing to type into */
+      if (locked) { const t = lockedText(key); if (t !== undefined) return t }
       /* (item 3, rows 419 · 510; the proposal's drawing) a built-up line's cost, markup and unit price are its parts' sums per unit — read, never typed */
       if (built && FROM_PARTS.includes(key)) {
         if (key === 'costGst') return null
@@ -268,13 +302,18 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           return isGroup ? <span className={styles.sum}>{profitPctText(internal.profitPct)}</span> : profitPctText(internal.profitPct)
         case 'unitPrice':
           // Unit Price = Cost + Markup; the markup absorbs the change and never takes the price below zero (REG-417).
-          return isGroup ? <span className={styles.sum}>{money2(sums!.unitPriceMinor)}</span> : <MoneyCell minor={unitPriceMinor(item)} onCommit={(v) => patch({ markupMinor: Math.max(-item.costMinor, v - item.costMinor) })} ariaLabel={`Unit price of ${item.name}`} />
+          /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part's unit price keeps four decimals: "S$3.325" — its amount is worked from it */
+          return isGroup ? <span className={styles.sum}>{money2(sums!.unitPriceMinor)}</span> : isPartRow ? (
+            <MoneyCell minor={unitPriceMinor(item)} onCommit={() => {}} ariaLabel={`Unit price of ${item.name}`}
+                       precise={{ e4: unitPriceE4(item), onCommit: (e4) => { const cents = Math.max(0, e4) % 100 === 0; patch({ markupMinor: Math.max(-item.costMinor, Math.round(Math.max(0, e4) / 100) - item.costMinor), rateE4: cents ? null : Math.max(0, e4), markupPct: null, markupFrom: 'own' }) } }} />
+          ) : <MoneyCell minor={unitPriceMinor(item)} onCommit={(v) => patch({ markupMinor: Math.max(-item.costMinor, v - item.costMinor) })} ariaLabel={`Unit price of ${item.name}`} />
         case 'discount':
-          return isGroup ? null : <NumberCell value={item.discountPct} suffix="%" max={100} onCommit={(v) => patch({ discountPct: v })} ariaLabel={`Discount of ${item.name}`} />
+          /* (the pending calls build 2026-11-03 — card p1-c1) % ▾ / S$ ▾ per line, the Additional discount's own select; (card c02-r175) the default in grey */
+          return isGroup ? null : <DiscountCell item={item} onPatch={patch} />
         case 'gst':
           return isGroup ? null : (
             <>
-              <NumberCell value={item.gstPct} max={100} onCommit={(v) => patch({ gstPct: v })} ariaLabel={`GST of ${item.name}`} />
+              <NumberCell value={item.gstPct} max={100} onCommit={(v) => patch({ gstPct: v })} ariaLabel={`GST of ${item.name}`} muted={labels.gstPct === undefined ? item.gstPct === 9 : item.gstPct === labels.gstPct} />   {/* (card c02-r175) the studio's rate reads in the grey */}
               {/* (S44I — S43D's NB-07 (b)) a line at its own rate says so, quietly, under its figure */}
               {labels.gstPct !== undefined && item.gstPct !== labels.gstPct ? <Tooltip label={`This line’s own GST rate — the studio’s is ${labels.gstPct}%`}><span className={styles.ownRate} data-testid="own-rate" tabIndex={0}>Own rate</span></Tooltip> : null}
             </>
@@ -316,6 +355,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         case 'margin': {
           const price = isGroup ? sums!.unitPriceMinor : unitPriceMinor(item)
           const cost = isGroup ? sums!.costMinor : item.costMinor
+          if (!isGroup && pricedPastCents(item)) { const p4 = unitPriceE4(item); return p4 > 0 ? pct(Number((((p4 - item.costMinor * 100) / p4) * 100).toFixed(1))) : '–' }   // (card v1x-part-cents) on the exact rate
           return price > 0 ? pct(Number((((price - cost) / price) * 100).toFixed(1))) : '–'
         }
         default:
@@ -336,7 +376,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       <Fragment key={key}>
         {one}
         <div role="cell" className={cls} style={st} data-col={`${key}2`} data-grade="2" {...decoProps(d && { ...d, split: false })}>   {/* the block's rule stays before the first of the pair */}
-          <SecondCell k={key} item={item} all={all} onPatch={patch} onNote={h.onNote} built={built} />
+          {locked ? <LockedSecond k={key} item={item} /> : <SecondCell k={key} item={item} all={all} onPatch={patch} onNote={h.onNote} built={built} />}
         </div>
       </Fragment>
     )
@@ -390,9 +430,11 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
          onPointerLeave={(e) => { delete e.currentTarget.dataset.edgeNear }}>
       {/* (REG-527, owner 2026-09-18) A + on the row's bottom edge that follows the pointer, so adding a line below never means
           travelling to the leading +. Bottom only (owner: "remove the top one"). Hover only — a finger keeps the leading + and the kebab. */}
-      <Tooltip label="Add item below"><button type="button" className={styles.edgeAdd} data-edge="bottom" aria-label={`Add item below ${item.name}`} tabIndex={-1} onClick={() => h.onInsertBelow(item)}><Icon name="add" size={16} /></button></Tooltip>
-      <span className={styles.edgeLine} data-edge="bottom" aria-hidden />
+      {locked ? null : <><Tooltip label="Add item below"><button type="button" className={styles.edgeAdd} data-edge="bottom" aria-label={`Add item below ${item.name}`} tabIndex={-1} onClick={() => h.onInsertBelow(item)}><Icon name="add" size={16} /></button></Tooltip>
+      <span className={styles.edgeLine} data-edge="bottom" aria-hidden /></>}
       <div role="cell" className={`${styles.cell} ${styles.colSel}`}>
+        {/* (card c06, the drawing) no handle, no + on a confirmed or signed quote — the checkbox stays (Copy) */}
+        {locked ? <span className={styles.lockGap} aria-hidden /> : <>
         <Tooltip label="Drag to reorder">
           {/* (REG-571) The pointer drag starts here — a finger lifts a row too. */}
           <button type="button" className={styles.handle} aria-label={`Drag to reorder ${item.name}`} onPointerDown={(e) => h.onDragPointerDown(item.id, e)}>
@@ -409,6 +451,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         <RowMenu addOnly open={menu === 'add'} anchor={plusRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors}
                  onClose={() => setMenu(null)} onAction={(a) => h.onMenu(item, a)} onChooseGroup={(g) => h.onChooseGroup(item, g)}
                  onPrintAs={(v) => h.onPrintAs(item, v)} onHighlight={(v) => h.onHighlight(item, v)} onAddSeveral={(n, where) => h.onAddSeveral(item, n, where)} />
+        </>}
         {/* The DS Checkbox reports the next state, not the event, so Shift is read off the press on its way in (the Tasks table's rule). */}
         <span className={styles.check} onClickCapture={(e) => { shiftHeld.current = e.shiftKey }} onKeyDownCapture={(e) => { shiftHeld.current = e.shiftKey }}>
           <Checkbox isSelected={selected} onChange={(on: boolean) => h.onSelect(item.id, on, shiftHeld.current)} aria-label={`Select ${item.name}`} />
@@ -433,7 +476,17 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         ) : null}
         {/* (Dane UAT 6.11, g-photowell) A section or sub-section never prints a picture (slices.tsx prints line photos only) — no well on its
             row, so its name has the room; a line keeps the mock's well (1260:31253), as the phone's cards already do. */}
-        {details.images && !isGroup ? (
+        {details.images && !isGroup && locked ? (
+          /* (card c06) the line's picture as it stands — no Upload, no icon to pick */
+          <span className={styles.thumbBtn} data-locked="">
+            <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
+              {item.thumb ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.thumb} alt="" />
+              ) : kind ? <Icon name={ITEM_KIND_ICON[kind]} size={24} weight={300} /> : null}
+            </span>
+          </span>
+        ) : details.images && !isGroup ? (
           <Tooltip label="Image" disabled={menu === 'thumb'}>
             <button ref={thumbRef} type="button" className={styles.thumbBtn} aria-haspopup="menu" aria-expanded={menu === 'thumb'} aria-label={`Image for ${item.name}`} onClick={() => toggle('thumb')}>
               <span className={styles.thumb} data-empty={item.thumb || kind ? undefined : ''}>
@@ -461,9 +514,9 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           <div className={styles.nameRow} onClick={(e) => { if (e.target === e.currentTarget) { if (richName) setDescOpen(true); else nameRef.current?.focus() } }}>
             {richName ? (
               /* (S44I — call C2) the name as it prints — its emphasis, its breaks, its kit colour — opening Words on this line */
-              <button type="button" className={styles.nameRich} data-testid="name-rich" aria-label={`${item.name} — edit the words on this line`} onClick={() => setDescOpen(true)} dangerouslySetInnerHTML={{ __html: nameShown }} />
+              locked ? <span className={styles.nameRich} data-testid="name-rich" dangerouslySetInnerHTML={{ __html: nameShown }} /> : <button type="button" className={styles.nameRich} data-testid="name-rich" aria-label={`${item.name} — edit the words on this line`} onClick={() => setDescOpen(true)} dangerouslySetInnerHTML={{ __html: nameShown }} />
             ) : (
-              <TextCell value={item.name} kind="name" inputRef={nameRef} placeholder={isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name'} onCommit={(v) => patch({ name: v })} ariaLabel={isGroup ? 'Section name' : isPartRow ? 'Part name' : 'Item name'}
+              <TextCell value={item.name} kind="name" inputRef={nameRef} placeholder={isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name'} onCommit={(v) => patch({ name: v })} ariaLabel={isGroup ? 'Section name' : isPartRow ? 'Part name' : 'Item name'} readOnly={locked}
                         onEscape={chained ? (v) => h.onChainKey(item, 'escape', v) : undefined}
                         suggest={isGroup && labels.trades.length ? { title: 'Your trades', help: 'Its lines file under this trade', options: (typed) => tradesFor(labels.trades, typed, item.name), onPick: (t) => h.onTradePick(item, t) } : undefined} />
             )}
@@ -480,7 +533,10 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             {!isGroup && change && touchGrid ? <span className={styles.groupTag}><RevisionTags change={change} unit={item.unit} /></span> : null}   {/* (UX audit Q10) · (UAT round 2026-11-01, wave A — item 5) the desk's tags stand in the Revision column; the touch grid keeps them here */}
             {!isGroup && comments > 0 ? <Tooltip label={`${comments} ${comments === 1 ? 'comment' : 'comments'} — open the thread`}><button type="button" className={styles.commentCount} data-testid="line-comment-count" aria-label={`${comments} ${comments === 1 ? 'comment' : 'comments'} on ${item.name}`} onClick={() => h.onComments(item)}><Icon name="comment" size={16} weight={300} />{comments}</button></Tooltip> : null}   {/* (REG-627) */}
             {isGroup && childCount > 0 ? <span className={styles.groupCount} data-testid={shownOf !== null ? 'rev-shown-of' : undefined}>{shownOf !== null ? `${shownOf} of ${childCount} ${childCount === 1 ? 'line' : 'lines'} shown` : `${childCount} ${childCount === 1 ? 'item' : 'items'}`}</span> : null}   {/* (item 5, row 570) one revision's lines: "1 of 5 lines shown" */}   {/* (REG-463) only once the group holds something */}   {/* a word, not a glyph nobody could read (owner 2026-09-16, REG-445) */}
-            {(child || vis !== 'visible') && !isPartRow ? (   /* (sweep S1) a top-level line that isn't fully shown keeps its eye too — its state and the way back · (item 3) a part never reaches the client: no eye */
+            {(child || vis !== 'visible') && !isPartRow && locked ? (
+              /* (card c06) what the client sees of the line, as it stands — the eye reads, no menu */
+              <Tooltip label={`Client visibility: ${vis}`}><span className={styles.eye} tabIndex={0} aria-label={`Client visibility: ${vis}`}><Icon name={vis === 'hidden' ? 'visibility_off' : 'visibility'} size={20} weight={300} fill /></span></Tooltip>
+            ) : (child || vis !== 'visible') && !isPartRow ? (   /* (sweep S1) a top-level line that isn't fully shown keeps its eye too — its state and the way back · (item 3) a part never reaches the client: no eye */
               <>
                 <Tooltip label="Client visibility" disabled={menu === 'vis'}>
                   <button ref={eyeRef} type="button" className={styles.eye} aria-haspopup="menu" aria-expanded={menu === 'vis'} aria-label={`Client visibility: ${vis}`} onClick={() => toggle('vis')}>
@@ -494,7 +550,10 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           {revMoves ? <span className={styles.desc} data-testid="rev-moves">{revMoves}</span> : chained ? (   /* (item 5, row 570) one revision shown: what moved on the line, in its description's place */
             /* (S44I, B10 — call C4 as recommended) while a line an add press just made holds the caret: Enter adds another, Esc finishes */
             <span className={styles.chainHint} data-testid="chain-hint"><Keys spec="enter" /> adds another · <Keys spec="esc" /> to finish</span>
-          ) : !details.description || (isGroup && !rich && !item.description) ? null : showFull || rich ? (   /* (REG-2526) a section without a note shows none — ⋮ › Section note… adds one */
+          ) : !details.description || (isGroup && !rich && !item.description) ? null : locked ? (
+            /* (card c06) the line's words as they stand; Show full content opens them whole */
+            (rich ? htmlToPlain(item.descriptionHtml!) : item.description) ? <span className={styles.desc} data-full={showFull || undefined} data-testid="desc-locked">{rich ? htmlToPlain(item.descriptionHtml!) : item.description}</span> : null
+          ) : showFull || rich ? (   /* (REG-2526) a section without a note shows none — ⋮ › Section note… adds one */
             /* (REG-557) A formatted description shows its plain text (bullets kept) and opens the editor on a press — the one-line box cannot hold the formatting. */
             <button type="button" className={`${styles.desc} ${styles.descBtn}`} data-rich={rich || undefined} data-full={showFull || undefined} onClick={() => setDescOpen(true)}>{(rich ? htmlToPlain(item.descriptionHtml!) : item.description) || (rich && /<img\b/i.test(item.descriptionHtml!) ? 'A picture' : 'Add a description')}</button>
           ) : (
@@ -509,7 +568,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
               <TextCell value={item.description ?? ''} kind="desc" inputRef={descRef} placeholder="Add a description" onCommit={(v) => patch({ description: v })} ariaLabel="Description" />
             </>
           )}
-          {!isGroup && details.description && !chained ? (
+          {!isGroup && details.description && !chained && !locked ? (
             /* (owner 2026-09-17, REG-478) The icon alone, hanging under the description box's right end as the ✕ / ✓ pair does
                (REG-472) — the mock's chip carried the word (1271:40880). mousedown swallowed: the box keeps its focus, so the
                row stays active through the press (the button only shows on an active row). */
@@ -594,4 +653,54 @@ export function Guides({ tree }: { tree: Tree }) {
       {tree.stem ? <span className={styles.gStem} data-level={tree.branch ? level + 1 : 1} /> : null}
     </span>
   )
+}
+
+/**
+ * (the pending calls build 2026-11-03 — card p1-c1, PLG's flat line discount; his "As recommended") A line's Discount: the Additional discount's own
+ * % ▾ / S$ ▾ select, then its value — a % of the line (today's, the default), or S$ off the whole line. Switching keeps the line's total as it is
+ * (the discount it gives, said the other way); typing then sets it. (card c02-r175) The default — nothing off — reads in the grey of "None".
+ */
+function DiscountCell({ item, onPatch, locked = false }: { item: QuoteItem; onPatch: (p: ItemPatch) => void; locked?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  const amount = discountsAmount(item)
+  const none = amount ? !(item.discountMinor > 0) : !(item.discountPct > 0)
+  const choose = (m: 'pct' | 'amount') => {
+    setOpen(false)
+    if ((m === 'amount') === amount) return
+    const gross = lineGrossMinor(item)
+    if (m === 'amount') onPatch({ discountMode: 'amount', discountMinor: Math.max(0, Math.abs(gross) - Math.abs(lineTotalMinor(item))), discountPct: 0 })
+    else onPatch({ discountMode: 'pct', discountPct: gross !== 0 ? Math.min(100, Math.round((item.discountMinor / Math.abs(gross)) * 10000) / 100) : 0, discountMinor: 0 })
+  }
+  const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''))
+  if (locked) return <span className={none ? styles.muted : undefined} data-testid="discount-value">{amount ? (item.discountMinor / 100).toFixed(2) : `${fmt(item.discountPct)}%`}</span>
+  return (
+    <span className={styles.discCell}>
+      <button ref={ref} type="button" className={`${sec.mini} ${sec.miniSelect}`} aria-haspopup="menu" aria-expanded={open} aria-label={`Discount unit of ${item.name}: ${amount ? 'S$' : '%'}`} data-testid="discount-mode" onClick={() => setOpen((o) => !o)}>
+        {amount ? 'S$' : '%'}<Icon name="expand_more" size={16} />
+      </button>
+      {/* (REG-728) the standard 200, as the Additional discount's */}
+      <PortalMenu open={open} anchor={ref} onClose={() => setOpen(false)} role="menu" width={MENU_WIDTH.standard} sheetTitle="Discount">
+        <DropdownItem role="menuitemradio" checked={!amount} onSelect={() => choose('pct')}>%</DropdownItem>
+        <DropdownItem role="menuitemradio" checked={amount} onSelect={() => choose('amount')}>S$</DropdownItem>
+      </PortalMenu>
+      {amount ? (
+        /* the drawing's "S$200.00 off this line" */
+        <Tooltip label={`${money2(item.discountMinor)} off this line`} disabled={none}>
+          <span className={styles.discValue}><MoneyCell minor={item.discountMinor} bare muted={none} onCommit={(v) => onPatch({ discountMinor: Math.max(0, v) })} ariaLabel={`Discount of ${item.name} in S$`} /></span>
+        </Tooltip>
+      ) : <span className={styles.discValue}><NumberCell value={item.discountPct} suffix="%" max={100} muted={none} onCommit={(v) => onPatch({ discountPct: v })} ariaLabel={`Discount of ${item.name}`} /></span>}
+    </span>
+  )
+}
+
+/** (card c06) A graded line's second-grade figure on a confirmed or signed quote, as text. */
+function LockedSecond({ k, item }: { k: ColumnKey; item: QuoteItem }) {
+  const g = useItemsGrades()
+  const two = g.second.get(item.id)
+  if (!two || item.kind === 'group') return null
+  if (k === 'cost') return <>{money2(two.costMinor)}</>
+  if (k === 'markup') return <>{money2(two.markupMinor)}</>
+  if (k === 'unitPrice') return <>{money2(two.costMinor + two.markupMinor)}</>
+  return null
 }

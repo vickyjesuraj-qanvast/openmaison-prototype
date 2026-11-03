@@ -21,7 +21,8 @@ import { linkExpired } from '@/lib/contracts/link'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { archiveContract, deleteContracts, listArchivedContracts, setContractStatus, unarchiveContracts } from '@/app/leads/contracts-actions'
 import { ArchivedContractsSheet } from '@/components/contracts/archived-contracts-sheet'
-import { createContractDoc, deleteContractsForever, emptyContractTrash, renewSigningLink, reopenSigningLink, restoreContracts, sendBundle, shareContractLink, stopSigningLink } from '@/app/contracts/actions'
+import { createContractDoc, deleteContractsForever, emptyContractTrash, renewSigningLink, reopenSigningLink, restoreContracts, sendBundle, shareContractLink, stopSigningLink, takeLeadNumber } from '@/app/contracts/actions'
+import { numberChangeOf } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
 import { fetchStandardDocsAction } from '@/app/contracts/read-actions'
 import { useOpenSignedCopy } from '@/components/contracts/use-signed-copy'
@@ -132,6 +133,8 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
   const awaitingOn = filters.status.length === 1 && filters.status[0] === 'Sent to Client'
   const [remind, setRemind] = useState<{ c: Contract; open: boolean } | null>(null)   // the last one stays while the dialog closes
   const reminding = remind?.c ?? null
+  /* (the pending calls build 2026-11-03, card c33) the lead's number changed after the contract was made — the reminder says so, one press away */
+  const remindNumber = reminding && !reminding.toRead ? numberChangeOf({ recipientPhone: reminding.recipientPhone, leadPhone: data.lead.phone, name: reminding.recipientName || data.lead.name }) : null
   const closeRemind = () => setRemind((r) => (r ? { ...r, open: false } : r))
   /* (UX audit C1) a contract marked signed leads on to Won while the lead isn't there */
   const wonNext = (c: Contract) => (data.lead.stage && data.lead.stage !== 'Won' ? { actionLabel: 'Move to Won', onAction: () => router.push(moveStageHref(leadId, 'won', { contract: c.id })) } : {})
@@ -244,12 +247,14 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
                           link={reminding ? contractLink(reminding) : ''} defaults={{ name: reminding?.recipientName || data.lead.name, phone: reminding?.recipientPhone || data.lead.phone }}
                           draft={(name) => reminderMessage({ clientFirst: firstName(name), studio: data.studioName, title: reminding?.title ?? 'agreement', link: reminding ? contractLink(reminding) : '' })}
                           onMarkSigned={() => { const r = reminding; closeRemind(); if (r) setMarking(r) }}
+                          numberChange={remindNumber}
                           onSend={({ name, phone, message }) => {
                             window.open(`https://wa.me/65${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
                             const r = reminding
+                            const moving = !!remindNumber && phone === remindNumber.now   // (c33) "Use {new}" pressed: the live link's code moves to it — the same link
                             closeRemind()
                             /* (pending modules S03 — 1.0's resend) the reminder opens the link's window again, from now */
-                            if (r) void run('renew the link', () => renewSigningLink(r.id, 'whatsapp'), `Reminder sent to ${name}`)
+                            if (r) void run('renew the link', () => (moving ? takeLeadNumber(r.id).then((t) => ('error' in t ? t : renewSigningLink(r.id, 'whatsapp'))) : renewSigningLink(r.id, 'whatsapp')), `Reminder sent to ${name}`, moving ? { refresh: true } : undefined)
                           }} />
       <UnsignDialog to={unsign?.to ?? null} signedAt={unsign?.contract.signedAt ?? null} onCancel={() => setUnsign(null)}
                     onConfirm={() => { const u = unsign; setUnsign(null); if (u) void run('change the status', () => setContractStatus(u.contract.id, u.to), `Contract marked ${contractStatusLabel(u.to)}`) }} />

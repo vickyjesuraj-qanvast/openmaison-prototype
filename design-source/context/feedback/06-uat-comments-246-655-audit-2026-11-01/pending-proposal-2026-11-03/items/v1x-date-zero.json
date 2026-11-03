@@ -1,0 +1,44 @@
+{
+ "id": "v1x-date-zero",
+ "call": "",
+ "group": "Quotes",
+ "title": "Dates with a two-digit day: \"08 March 2026\"",
+ "source": "1.0 port/styleid-uat-2026-10-26 08f177ccb (the \"long\" date, 08 March 2026, in {quote_date}) · UAT row 523 (Style ID) · V1 ledger A-17",
+ "v1": "1.0's long date prints the day with two digits, \"08 March 2026\" — Style ID's own format on their sample quote.",
+ "today": "Template editor › Page › Page setup › Dates print as offers 17 Sep ’26 · 17 September 2026 · Sunday, 17 September 2026. The long form prints a single-digit day as it is: Serena Koh's quote of 1 September reads \"Date 1 September 2026\" on the Preview. The quote's date, Valid until and the signed dates all follow this one choice.",
+ "proposal": "Dates print as gains a fourth choice, \"07 September 2026\": the long date with a two-digit day. Serena Koh's quote would read \"Date 01 September 2026\"; a day of 10 or later prints as today. The studio picks it once for the template.",
+ "recommendation": "Build",
+ "why": "Style ID asked for their exact format and their sample shows \"08 March 2026\". It is one more entry in a list that already exists, and templates that don't pick it print as today.",
+ "alternatives": [
+  "Keep as is: 2.0's long date reads \"8 March 2026\", which the audit already counted as built for row 523.",
+  "A \"Two-digit day\" switch beside Dates print as, for every form (07 Sep ’26 too)."
+ ],
+ "keeps": "The three formats there today, and every template using them, print as they do now.",
+ "size": "S",
+ "schema": "none (one more value of the template's date format)",
+ "reverses": "none",
+ "copy": "invented copy: \"07 September 2026\" (the option's label)",
+ "changed": "",
+ "images": [
+  {
+   "src": "img/v1x-date-zero-today-1440.jpg",
+   "kind": "today",
+   "caption": "Today · Preview, OM-10007 (Serena Koh, 1 September): \"1 September 2026\" — the Default template set to the long date (made on a copy of the demo data) (1440)"
+  },
+  {
+   "src": "img/v1x-date-zero-proposed-1440.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: \"01 September 2026\" (1440)"
+  },
+  {
+   "src": "img/v1x-date-zero-today-1440-b.jpg",
+   "kind": "today",
+   "caption": "Today · Template editor › Page setup › Dates print as (1440)"
+  },
+  {
+   "src": "img/v1x-date-zero-proposed-1440-b.jpg",
+   "kind": "proposed",
+   "caption": "Proposed · drawn on today's screen: a fourth choice, \"07 September 2026\" (1440)"
+  }
+ ]
+}

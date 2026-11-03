@@ -198,7 +198,7 @@ export async function withdrawPo(poId: string): Promise<{ ok: true } | Refusal> 
 /** Send a waiting PO back with a note (an Owner or an Admin); whoever submitted it hears why. */
 export async function sendBackPo(poId: string, o: { note: string }): Promise<{ ok: true } | Refusal> {
   const c = await forPo(poId); if (isRefusal(c)) return c
-  if (!approvesPo(c.viewer.role)) return { error: PO_APPROVE_RULE }
+  if (!approvesPo(c.viewer)) return { error: PO_APPROVE_RULE }
   if (c.state !== 'awaiting') return { error: 'It is not waiting for approval' }
   const note = (o.note ?? '').trim().slice(0, REASON_MAX)
   if (!note) return { error: 'Say what should change' }
@@ -219,10 +219,10 @@ export async function sendBackPo(poId: string, o: { note: string }): Promise<{ o
  */
 export async function sendPo(poId: string): Promise<{ number: string; dueOn: number | null; again: boolean } | Refusal> {
   const c = await forPo(poId); if (isRefusal(c)) return c
-  if (!prepares(c) && !approvesPo(c.viewer.role)) return { error: PO_RULE }
+  if (!prepares(c) && !approvesPo(c.viewer)) return { error: PO_RULE }
   if (c.po.external) return { error: EXTERNAL_NO_LINK }
   if (c.state !== 'draft' && c.state !== 'sent_back' && c.state !== 'awaiting') return { error: c.state === 'sent' || c.state === 'accepted' || c.state === 'part_paid' ? 'It is with the vendor already — copy its link instead' : 'Change it first, then send it again' }
-  const runner = approvesPo(c.viewer.role)
+  const runner = approvesPo(c.viewer)
   if (!runner && poWaits(c.viewer, await fetchCostRules(), c.po)) return { error: 'It needs an Owner’s or an Admin’s approval first — submit it' }
   if (c.po.totalMinor <= 0) return { error: 'A PO for S$0.00 has nothing to send' }
   const [v] = await db.select().from(vendors).where(eq(vendors.id, c.po.vendorId)).limit(1)
@@ -298,7 +298,7 @@ export async function undoCancelPo(u: { poId: string; eventId: string }): Promis
 /** Close a PO short (an Owner or an Admin): the vendor delivered less — what is left is not owed. A PO paid in full closes by itself. */
 export async function closePo(poId: string, o: { note: string }): Promise<{ ok: true; undo: { poId: string; eventId: string } } | Refusal> {
   const c = await forPo(poId); if (isRefusal(c)) return c
-  if (!paysOut(c.viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(c.viewer)) return { error: PAY_RULE }
   if (c.state !== 'sent' && c.state !== 'accepted' && c.state !== 'part_paid') return { error: c.state === 'closed' ? 'It is closed already' : 'Only a PO with the vendor is closed' }
   const note = (o.note ?? '').trim().slice(0, REASON_MAX)
   if (!note) return { error: 'Say why what is left isn’t owed' }
@@ -310,7 +310,7 @@ export async function closePo(poId: string, o: { note: string }): Promise<{ ok: 
 }
 export async function undoClosePo(u: { poId: string; eventId: string }): Promise<{ ok: true } | Refusal> {
   const c = await forPo(u.poId); if (isRefusal(c)) return c
-  if (!paysOut(c.viewer.role)) return { error: PAY_RULE }
+  if (!paysOut(c.viewer)) return { error: PAY_RULE }
   if (c.po.status !== 'closed') return { error: 'It is not closed' }
   await db.update(purchaseOrders).set({ status: 'sent', closedAt: null, closedBy: null, closeNote: null }).where(eq(purchaseOrders.id, u.poId))
   await dropLeadEvents([u.eventId])

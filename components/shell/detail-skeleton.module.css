@@ -31,6 +31,12 @@ body:has(aside[aria-label='Create'][data-state='expanded']) .tools { width: 140p
   body:has(aside[aria-label='Create'][data-state='expanded']) .tools { width: 72px; gap: var(--om-spacing-6); }
 }
 
+/* (the pending calls build 2026-11-03 — card c14, REG-4895) under a finger up to 1024 (a phone held sideways too) a lead's page draws no Create strip —
+   its links are the ⋮'s Create group (quick-links.module.css, app/leads/[id]/overview.tsx) — so neither does its ghost (the project's own rule, REG-4275) */
+@media (hover: none) and (max-width: 1024px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .tools { display: none; }
+}
+
 @media (max-width: 767px) {
   .infoPhone { display: flex; }
   .infoRest { display: none; }

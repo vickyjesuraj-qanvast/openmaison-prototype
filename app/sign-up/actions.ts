@@ -53,7 +53,7 @@ export async function requestSignUpCode(input: SignUpInput): Promise<Refusal | F
  * studio and its Owner are made; this browser leaves the studio it had open (its session there ends) and the new one opens, signed in as its
  * Owner — 24 hours, or 30 days with Keep me signed in. They land on the app's front door, where their welcome waits (S08).
  */
-export async function startStudio(input: SignUpInput & { code: string; remember: boolean }): Promise<Refusal | FieldRefusal | { to: string; /** (pending modules S41b-3) what came over from the website's free trial */ claimed?: WorkCount }> {
+export async function startStudio(input: SignUpInput & { code: string; remember: boolean; /** (REG-4876) the news box, ticked */ news?: boolean }): Promise<Refusal | FieldRefusal | { to: string; /** (pending modules S41b-3) what came over from the website's free trial */ claimed?: WorkCount }> {
   if (signUpsPaused()) return { error: SIGN_UP.paused }
   const r = readSignUp(input)
   if ('errors' in r) return r
@@ -63,7 +63,8 @@ export async function startStudio(input: SignUpInput & { code: string; remember:
   const taken = await takenBy(r.studio)
   if (taken) return taken
   if (!(await signInProvider().checkCode({ kind: 'phone', value: r.studio.phone }, code))) return { error: SIGN_IN.codeWrong }
-  const made = await createStudio(r.studio, { via: 'sign-up' })
+  /* (REG-4876, card c35) the Owner's consent to OpenMaison's news and offers, only when the box was ticked — its date with it */
+  const made = await createStudio(r.studio, { via: 'sign-up', marketingOptIn: input?.news === true })
   if ('error' in made) return made
   const before = openStudioKey()
   await leaveThisStudio()

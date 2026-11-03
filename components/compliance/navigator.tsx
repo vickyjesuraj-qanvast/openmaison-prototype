@@ -237,13 +237,17 @@ function RulesByHome({ first, data }: { first: ComplianceKind; data: NavigatorDa
   const groups = groupByCategory(items)
   return (
     <div className={styles.page} data-testid="navigator-rules">
-      {/* (the restore 2026-10-31, R-366) the head that names the kind of home, with the search beside it, as before the calm UI build */}
-      <div className={styles.bar}>
-        <h2 className={styles.title} data-testid="navigator-rules-title">{`Rules for ${KIND_LABEL[kind] === 'Condo' ? 'a condo' : KIND_LABEL[kind] === 'HDB flat' ? 'an HDB flat' : 'a landed home'}`}</h2>
+      {/* (the restore 2026-10-31, R-366) the head that names the kind of home, with the search beside it, as before the calm UI build · (REG-4873,
+          his call 2 on c02-rs6 (e) — the pending calls build 2026-11-03) the head reads "Rules for" and the kind chips continue its sentence on its
+          line ("Rules for [HDB flat] [Condo] [Landed home]") — the picked kind is said once; the search stays at the right */}
+      <div className={`${styles.bar} ${styles.rulesBar}`}>
+        <div className={styles.rulesFor}>
+          <h2 className={`${styles.title} ${styles.rulesTitle}`} data-testid="navigator-rules-title" aria-label={`Rules for ${KIND_LABEL[kind] === 'Condo' ? 'a condo' : KIND_LABEL[kind] === 'HDB flat' ? 'an HDB flat' : 'a landed home'}`}>Rules for</h2>
+          <ChipRail label="Kind of home" className={styles.rulesKinds}><Chips label="Kind of home" testId="navigator-kind" value={kind} onChange={(v) => { setKind(v as ComplianceKind); setOpen(null) }} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></ChipRail>
+        </div>
         <div className={styles.barActions}><ToolbarSearch query={query} onQuery={setQuery} placeholder="Search the rules…" label="Search the rules" /></div>
       </div>
       <div className={styles.filters}>
-        <ChipRail label="Kind of home"><Chips label="Kind of home" testId="navigator-kind" value={kind} onChange={(v) => { setKind(v as ComplianceKind); setOpen(null) }} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></ChipRail>
         <ChipRail label="Phase"><Chips label="Phase" testId="navigator-phase" value={phase} onChange={(v) => { setPhase(v as CompliancePhase | 'all'); setOpen(null) }} options={[{ value: 'all', label: 'Every phase' }, ...COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: p.label }))]} /></ChipRail>
         <p className={styles.count} data-testid="navigator-count">{rulesCountLine(items.length, items.filter((i) => i.level === 'mandatory').length)}{recordCountLine(items.filter((i) => proven[i.id]).length)}</p>
       </div>

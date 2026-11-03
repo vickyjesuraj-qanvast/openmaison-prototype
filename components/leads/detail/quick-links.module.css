@@ -116,6 +116,13 @@
   [data-tab='quotes'] + .aside, [data-tab='contracts'] + .aside { display: none; }   /* (Contracts on the move, C4 — A-06) the Contracts tab too */
 }
 
+/* (the pending calls build 2026-11-03 — card c14, REG-4895) Under a finger up to 1024 (and a phone held sideways) a lead's page draws no strip either —
+   app/leads/[id]/overview.tsx leaves it out once it has read the width and its ⋮ opens with the Create group; this keeps it off the first paint
+   before that (the project's own rule, REG-4275 — project-frame.module.css). A mouse at a tablet's width keeps the glyph rail. */
+@media (hover: none) and (max-width: 1024px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .aside { display: none; }
+}
+
 /* ── Touch ergonomics (REG-273) ────────────────────────────────────────────────────────────────────────────
    The strip is hidden ≤767, so its touch pass belongs to the tablet query: 768–1024 is the collapsed glyph
    rail, eight bare 24px controls a tablet is expected to tap. The 24px mark and its hover plate are untouched;

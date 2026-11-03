@@ -107,11 +107,17 @@ export async function fetchQuoteRules(): Promise<QuoteRules> {
   try { return parseQuoteRules(JSON.parse(row.value)) } catch { return DEFAULT_QUOTE_RULES }
 }
 
-/** (REG-590) Who may approve a quote or a template: an Owner, an Admin, or the studio's backup approver. */
-export async function isApprover(memberId: string | null | undefined, role: string | null | undefined): Promise<boolean> {
-  if (role === 'Owner' || role === 'Admin') return true
-  if (!memberId) return false
-  return approves(role, memberId, (await fetchQuoteRules()).backupApproverId)
+/** (REG-590) Who may approve a quote or a template: an Owner, an Admin, or one of the studio's backup approvers (card p1-c2: one or more). */
+/* (the pending calls build 2026-11-03, card p1-b1) Read through the one resolver, by its row: Approve a quote (`approve`, the default) or Publish a
+   quote template (`publish`) — a role's tick or the member's own exception decides first (the Owner always approves). */
+export async function isApprover(memberId: string | null | undefined, role: string | null | undefined, key: 'approve' | 'publish' = 'approve'): Promise<boolean> {
+  const { allows } = await import('@/lib/settings/role-resolve')
+  const { loadRoleTable } = await import('@/lib/settings/role-table')
+  await loadRoleTable()
+  const who = { id: memberId ?? null, role: role ?? null }
+  if (role === 'Owner' || role === 'Admin') return allows(who, key, true)
+  if (!memberId) return allows(who, key, false)
+  return allows(who, key, approves(role, memberId, (await fetchQuoteRules()).backupApproverIds))
 }
 
 export const LEAD_SOURCES_KEY = 'lead_sources'

@@ -1,0 +1,34 @@
+{
+  "id": "c02-r197",
+  "call": "2",
+  "group": "Quotes",
+  "title": "The follow-up add stays on signed quotes, in grey, and says why",
+  "source": "The restore of 31 Oct, R-197 (the calm build's 4-12 · 4-13 · REG-3202); D5's lib/quotes/follow-up.ts; Tools › Quotes and a lead's Quotes tab",
+  "v1": "",
+  "today": "On Tools › Quotes and a lead's Quotes tab, every empty Follow up cell shows the purple calendar-plus at rest, including the Signed quotes of Aisha Rahman, Benjamin Han and Ryan D'Souza. A quote's follow-up closes itself when the quote is confirmed or signed, so a date set after that makes a task nothing will close. The button doesn't say so.",
+  "proposal": "Every empty cell keeps its calendar-plus at rest (R-197). On a Confirmed or Signed quote it is drawn in grey instead of purple. Its house tooltip (on hover or a tap) reads \"Set a reminder — a signed quote doesn't close it for you\" (\"…a confirmed quote…\" when Confirmed). Pressing it opens the same date picker and makes the same task. Draft, Approved and With client rows don't change.",
+  "recommendation": "Build",
+  "why": "R-197 asked for the add at rest on every row, and that stays. The problems were a purple call to action on a settled quote and a task that never closes on its own. A grey glyph and one honest sentence fix both without taking the add away.",
+  "alternatives": [
+    "Close a signed quote's reminder when its project starts.",
+    "Hide the add on Confirmed and Signed rows (the calm build's rule, which the restore reversed)."
+  ],
+  "keeps": "The add on every empty cell at rest, the date picker, the task it makes, the column and its sort.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"Set a reminder — a signed quote doesn't close it for you\" · \"Set a reminder — a confirmed quote doesn't close it for you\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r197-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Tools › Quotes: the purple calendar-plus on every row, Signed quotes included (1440, a test copy)"
+    },
+    {
+      "src": "img/c02-r197-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · grey on the three Signed rows, with the tooltip that says a signed quote won't close it (1440, composed on today's list)"
+    }
+  ]
+}

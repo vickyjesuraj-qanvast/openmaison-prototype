@@ -26,7 +26,7 @@ export async function quoteTotalsFor(quoteId: string): Promise<SplitTotals> {
   if (!q) return { netMinor: 0, grossMinor: 0 }
   /* (UAT round 2026-11-01, wave C — item 1; QS1's row 414 meets it — the recommended default, waiting on the studio) a quote offering two grades is
      measured by its first grade until the client chooses, then by the grade they chose */
-  const t = quoteTotals(asQuoted(q, items), { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null })
+  const t = quoteTotals(asQuoted(q, items), { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null, totalRoundStep: q.totalRoundStep, totalRoundMode: q.totalRoundMode })   // (card p1-c13) the total as it prints
   return { netMinor: t.totalMinor - t.gstMinor, grossMinor: t.totalMinor }
 }
 
@@ -62,7 +62,8 @@ export async function fitScheduleToRule(quoteId: string, byId: string | null): P
   const now = new Date()
   await db.transaction(async (tx) => {
     await tx.delete(quotePayments).where(eq(quotePayments.quoteId, quoteId))
-    await tx.insert(quotePayments).values(next.map((r, position) => ({ id: randomUUID(), quoteId, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt, createdAt: now, updatedAt: now })))
+    await tx.insert(quotePayments).values(next.map((r, position) => ({ id: randomUUID(), quoteId, position, name: r.name, description: r.description, pct: r.pct, dueKind: r.dueKind, dueAt: r.dueAt,
+      fixedMinor: position === 0 ? r.fixedMinor ?? null : null, fixedLabel: position === 0 && r.fixedMinor ? r.fixedLabel ?? null : null, createdAt: now, updatedAt: now })))   // (pending calls 2026-11-03, card p1-c7) a split's fee rides
     await tx.insert(quotePaymentChanges).values({ id: randomUUID(), quoteId, kind: 'rule', status: 'done', rowsJson: JSON.stringify(changeRowsOf(next)), prevJson: JSON.stringify(changeRowsOf(rows)), splitId: target.id, byId, at: now })
   })
   return true

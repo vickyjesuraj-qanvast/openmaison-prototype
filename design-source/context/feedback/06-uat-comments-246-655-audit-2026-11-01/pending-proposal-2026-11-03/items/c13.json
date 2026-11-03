@@ -1,0 +1,31 @@
+{
+  "id": "c13",
+  "call": "13",
+  "group": "Leads",
+  "title": "Activity: day markers 40 tall instead of 48",
+  "source": "Whole-app audit lane A ▲7 (outcome-a.md) · REG-2920",
+  "v1": "",
+  "today": "At a desk each day in Activity opens with a 48-tall marker. A feed with one line a day (X-Ray readings, a project's daily lines) grows a lot: Olivia Martinez's feed has 9 days, so 432 of its height is markers.",
+  "proposal": "Each day marker becomes 40 tall. The rule stays in its middle, with 4 less air above and below. Olivia's feed gets 72 shorter (2,764 → 2,692); a long project feed saves 8 a day. Desk only; phones and tablets use day cards and don't change.",
+  "recommendation": "Build",
+  "why": "The marker is a divider, not content. 40 still separates days clearly and takes less of a long feed. It's one line in the house timeline.",
+  "alternatives": [],
+  "keeps": "Every day, row and date; the rule from the rail; the chip.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-2920 (the marker's 48 only)",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c13-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · day markers 48 tall (1440)"
+    },
+    {
+      "src": "img/c13-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · day markers 40 tall, each outlined (drawn on today's screen, 1440)"
+    }
+  ]
+}

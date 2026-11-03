@@ -8,8 +8,8 @@ import {
   type CommissionPayout, type CommissionRequest, type CommissionRule, type CreditNote,
 } from '@/lib/db/schema'
 import { fetchViewer } from '@/lib/leads/visibility'
-import { runsStudio, type Viewer } from '@/lib/leads/assign-policy'
-import { runsMoney, seesBooks } from '@/lib/settings/roles'
+import type { Viewer } from '@/lib/leads/assign-policy'
+import { runsCommission, runsMoney, seesBooks } from '@/lib/settings/roles'
 import { seesMoney } from '@/lib/projects/policy'
 import { moneyInputOf } from '@/lib/projects/money-queries'
 import { billGstRate, isOutsideContract, moneyOf, type MoneySummary } from '@/lib/projects/money'
@@ -199,7 +199,7 @@ export async function fetchBooks(): Promise<BooksData | null> {
   const shown = seesProfit(viewer) ? list : list.map((p) => ({ ...p, profit: withoutProfit(p.profit), insights: [] }))
   return {
     projects: shown, overhead, vendors, people, commission, profits: seesProfit(viewer),
-    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', runs: true, sets: runsStudio(viewer.role) }, gstRate: studio.gstRegistered ? studio.gstPct : 0, studio: studio.name, now,
+    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', runs: true, sets: runsCommission(viewer) }, gstRate: studio.gstRegistered ? studio.gstPct : 0, studio: studio.name, now,
     entities: brand.details.entities.map((e) => ({ id: e.id, name: e.name, retired: !!e.retired })),
   }
 }
@@ -233,7 +233,7 @@ export async function fetchCommissions(): Promise<CommissionsData> {
   const me = people.find((m) => m.id === viewer.id)
   const own = <T extends { memberId: string | null }>(xs: T[]) => (runs ? xs : xs.filter((x) => x.memberId === viewer.id))
   return {
-    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', runs, sets: runsStudio(viewer.role) },
+    viewer: { id: viewer.id, role: viewer.role, name: me?.name ?? 'You', runs, sets: runsCommission(viewer) },
     projects: list.map((p) => ({ id: p.id, number: p.number, name: p.name, stage: p.stage, team: runs ? p.team : p.team.filter((m) => m.id === viewer.id), client: p.client })),
     summary: runs ? facts.summary : (() => { const lines = facts.summary.lines.filter((l) => l.memberId === viewer.id); const s = (k: 'earnedMinor' | 'paidMinor' | 'owedMinor') => lines.reduce((x, l) => x + l[k], 0); return { lines, earnedMinor: s('earnedMinor'), paidMinor: s('paidMinor'), owedMinor: s('owedMinor'), byMember: facts.summary.byMember.filter((b) => b.memberId === viewer.id) } })(),
     /* a member reads the rules that touch them (the studio's, their own, their projects') — never another member's own rate */

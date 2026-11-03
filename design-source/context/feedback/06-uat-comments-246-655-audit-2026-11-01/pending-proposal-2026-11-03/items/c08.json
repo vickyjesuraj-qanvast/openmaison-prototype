@@ -1,0 +1,33 @@
+{
+  "id": "c08",
+  "call": "8",
+  "group": "Shell",
+  "title": "A dialog's subtitle reads at 14 on a phone",
+  "source": "Quotes on the move, open call (the house dialog head, REG-511); your call 8",
+  "v1": "",
+  "today": "Every dialog and sheet uses the house head: a 20 px title and one secondary line under it. That line is 12/16 at every width. On a phone it is often a whole instruction, for example \"The fields fill themselves when the message is sent — the preview shows a sample lead.\" under A new lead arrives · WhatsApp. It is the smallest text on the sheet and below the 14 the on-the-move scale sets for any sentence.",
+  "proposal": "On a phone (≤767) the subtitle is 14/20 in the house head, so every dialog and sheet follows at once. From 768 it stays 12/16. The title, the ✕ and the 1 px rule don't move; a long subtitle may take one more line.",
+  "recommendation": "Build",
+  "why": "The on-the-move scale says \"never under 14 for a sentence\" on ≤1024 touch screens. Doing it once in the house head (SurfaceHead) fixes every dialog and sheet, with no per-dialog CSS.",
+  "alternatives": [
+    "14 on every touch screen up to 1024, not only phones."
+  ],
+  "keeps": "The head's anatomy (64 px, 20 px title, bare ✕, rule) and every subtitle's words.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c08-today-390.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Studio notifications › Edit wording › WhatsApp: the subtitle at 12/16 (390, touch)"
+    },
+    {
+      "src": "img/c08-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same subtitle at 14/20 (390, composed)"
+    }
+  ]
+}

@@ -85,6 +85,17 @@
 @media (hover: hover) { .setToggle:hover .setLink { color: var(--om-color-primary-hover); } }
 .aside.aside { opacity: 0.85; }
 
+/* ── (REG-4864) See all's projects' to-dos: gathered at the list's end under one heading — the title, its count and what it holds in the
+   secondary ink — the first three rows, then "Show n more project to-dos" as the house text link ── */
+.standing { display: flex; flex-direction: column; min-width: 0; margin-top: var(--om-spacing-5); }   /* no rule — the list has none between its rows */
+.standingHead { margin: 0 0 var(--om-spacing-1); padding: 0 var(--om-spacing-2); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+.standingTitle { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); }
+.standingMore { align-self: flex-start; margin: var(--om-spacing-2) var(--om-spacing-2) 0; }
+@media (max-width: 1024px) {
+  .standingHead { font: var(--om-type-body-m); }
+  .standingTitle { font: var(--om-type-subtitle-l); }
+}
+
 /* ── You're all caught up (Q-11): calm — the glyph, the words, what comes next ── */
 .caught { display: flex; align-items: center; gap: var(--om-spacing-4); min-height: 60px; padding: var(--om-spacing-1) var(--om-spacing-2); }
 .caughtWords { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

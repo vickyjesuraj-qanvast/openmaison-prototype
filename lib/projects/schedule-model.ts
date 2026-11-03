@@ -233,6 +233,47 @@ export function linkLines(list: Milestone[]): LinkLine[] {
   }))
 }
 
+/**
+ * (the pending calls build 2026-11-03, card p1-d7 — PLG's Gantt, Yash's round-6 scope D) **The critical path**: the chain of milestones that sets
+ * the last day (the handover), read by the schedule's own move rule (`moveWith`): a milestone that waits on others starts once every one of them
+ * allows (each one's end plus its gap); a Done one keeps the dates it happened on, so the chain stops at it. `spare` is how many days a milestone
+ * can finish late before the last day moves — its slack, the latest it can slip against the end itself and against every milestone waiting on
+ * it (a link that does not bind yet adds its margin; a broken one binds). The milestones with no spare are the critical ones; the links between
+ * two of them that bind are the critical links. A view only — nothing here is stored, and the client's schedule never reads it.
+ */
+export type CriticalPath = { finish: number; spare: Map<string, number>; critical: Set<string>; links: Set<string> }
+export function criticalPath(list: Milestone[]): CriticalPath {
+  const finish = list.length ? Math.max(...list.map((m) => m.end)) : 0
+  const by = new Map(list.map((m) => [m.id, m]))
+  /* who waits on whom, with the margin before each link binds (a Done one waiting is never moved — its link carries nothing) */
+  const next = new Map<string, { id: string; margin: number }[]>()
+  for (const m of list) for (const p of predsOf(m)) {
+    const a = by.get(p.id)
+    if (!a || m.status === 'done') continue
+    const margin = Math.max(0, m.start - (a.end + p.gap))
+    next.set(a.id, [...(next.get(a.id) ?? []), { id: m.id, margin }])
+  }
+  const spare = new Map<string, number>()
+  const visiting = new Set<string>()
+  const spareOf = (id: string): number => {
+    const hit = spare.get(id)
+    if (hit !== undefined) return hit
+    const m = by.get(id)
+    if (!m || visiting.has(id)) return Number.POSITIVE_INFINITY   // a loop the data should never hold carries nothing
+    visiting.add(id)
+    let s = finish - m.end
+    for (const n of next.get(id) ?? []) s = Math.min(s, n.margin + spareOf(n.id))
+    visiting.delete(id)
+    spare.set(id, s)
+    return s
+  }
+  for (const m of list) spareOf(m.id)
+  const critical = new Set(list.filter((m) => spare.get(m.id) === 0).map((m) => m.id))
+  const links = new Set<string>()
+  for (const [from, ns] of next) for (const n of ns) if (n.margin === 0 && critical.has(from) && critical.has(n.id)) links.add(`${from}-${n.id}`)
+  return { finish, spare, critical, links }
+}
+
 /** The one-sentence answer to a move (the canvas's snackbar): "Carpentry moved 1 week later. 3 milestones followed." */
 export function moveSentence(title: string, from: { start: number; end: number }, to: { start: number; end: number }, followed: number): string {
   const t = shortTitle(title)

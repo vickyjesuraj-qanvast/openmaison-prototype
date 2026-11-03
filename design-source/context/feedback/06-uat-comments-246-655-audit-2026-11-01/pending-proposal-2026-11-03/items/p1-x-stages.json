@@ -1,0 +1,33 @@
+{
+  "id": "p1-x-stages",
+  "call": "",
+  "group": "Leads",
+  "title": "PLG studios’ own lead stages, mapped onto the seven",
+  "source": "Round-6 plan scope A row 4 · scope B row 2 · FROM-1.0-TO-2.0 §8 (renaming / adding / reordering stages — on hold) · REG-1714",
+  "v1": "PLG studios can rename, add and reorder their lead stages (the funnel editor, studio_lead_funnel).",
+  "today": "Settings › Lead management › Lead stages shows 2.0’s seven stages, what each keeps on the lead, two switches and how leads move. Adding, renaming or reordering is held (REG-1714): every record, report and the portal reads these seven.",
+  "proposal": "Keep the seven. The port maps each PLG studio’s own stages onto them and keeps every lead in place. The first time an Owner opens Lead stages after the switch, one note says what moved: “Brought over from OpenMaison 1.0 — your stages ‘Site visit’ and ‘Design presentation’ are now Met and Quote Sent; every lead kept its place. See the leads it moved” (the stage names in the picture are examples).",
+  "recommendation": "Developers'",
+  "why": "His hold stands for its reason — one journey every record reads. The data has to move without losing a lead; the one note is so a studio isn’t surprised.",
+  "alternatives": [
+    "Lift the hold and let a studio rename the seven stages (labels only; the steps stay)."
+  ],
+  "keeps": "The seven stages, their two switches and Linear / Flexible are unchanged.",
+  "size": "S",
+  "schema": "none (the port’s log)",
+  "reverses": "none",
+  "copy": "invented copy: the note’s words",
+  "changed": "The ledger filed A·4 as “Stays out”; the hold stays, but the move itself is the developers’ work, with one note for the studio.",
+  "images": [
+    {
+      "src": "img/p1-x-stages-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Settings › Lead management › Lead stages (1440)"
+    },
+    {
+      "src": "img/p1-x-stages-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s card: the one-time note after the switch (1440)"
+    }
+  ]
+}

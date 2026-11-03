@@ -72,7 +72,8 @@ export function QuoteScreen({
   backLabel: string
   onMenu: (a: ScreenMenuAction) => void
   menu: { canApprove: boolean; waitingApproval: boolean; deleteBlock: string | null; viewLink: { block: string | null } | null; tplLocked: boolean; xrayLocked: boolean; hasTemplate: boolean; templateDeleted: boolean
-    /** (the close-out round 2026-10-31) a signed quote keeps its template — no Change template, as the desk's Template card */ keepsTemplate?: boolean }
+    /** (the close-out round 2026-10-31) a signed quote keeps its template — no Change template, as the desk's Template card */ keepsTemplate?: boolean
+    /** (the pending calls build 2026-11-03, card c26) Download as PDF · Export · Print wait for approval — the words, as the desk's rows */ held?: string | null }
   reading: Reading | null
   onAsPrinted: () => void
   folds: ScreenFolds
@@ -124,9 +125,9 @@ export function QuoteScreen({
                        {variation ? null : <DropdownItem meta={menu.xrayLocked ? <ProTag /> : undefined} onSelect={pick('xray')}>Compare with another quote</DropdownItem>}
                        <DropdownDivider />
                        <DropdownLabel>Export</DropdownLabel>
-                       <DropdownItem onSelect={pick('pdf')}>Download as PDF</DropdownItem>
-                       <DropdownItem onSelect={pick('export')}>Export</DropdownItem>
-                       <DropdownItem onSelect={pick('print')}>Print</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('export')}>Export</DropdownItem>
+                       <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('print')}>Print</DropdownItem>
                        <DropdownDivider />
                        <DropdownItem tone="danger" disabled={!!menu.deleteBlock} title={menu.deleteBlock ?? undefined} onSelect={pick('delete')}>Delete</DropdownItem>
                      </Dropdown>

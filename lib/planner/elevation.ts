@@ -1,4 +1,4 @@
-import { catalogueItem, pieceName } from './catalogue'
+import { catalogueItem, cordOf, pieceName } from './catalogue'
 import { DEFAULT_HEIGHT, SIDES, SIDE_LABEL, WALL_T, openingSpan, pieceBox, sideLength, type Piece, type Room, type Side } from './model'
 
 /*
@@ -45,7 +45,9 @@ export function elevationOf(room: Room, side: Side, pieces: Piece[]): Elevation 
     const a0 = Math.max(0, Math.min(...ends)), a1 = Math.min(length, Math.max(...ends))
     if (a1 - a0 < 1) continue
     const c = catalogueItem(p.key)
-    const y1 = c?.ceiling ? height - 60 : p.h, y0 = c?.ceiling ? height - 60 - p.h : 0
+    /* (card c24-8) a hung piece under the ceiling by its cord (a flush light against it); a wall-hung one at its mount height */
+    const top = c?.ceiling ? height - cordOf(c) : c?.lift ? c.lift + p.h : p.h
+    const y1 = top, y0 = top - p.h
     out.push({ id: p.id, key: p.key, name: pieceName(p.key), a0, a1, y0: Math.max(0, y0), y1: Math.max(1, y1), gap: Math.max(0, Math.round(gap)) })
   }
   /* the farthest first, so a nearer piece is drawn over it */

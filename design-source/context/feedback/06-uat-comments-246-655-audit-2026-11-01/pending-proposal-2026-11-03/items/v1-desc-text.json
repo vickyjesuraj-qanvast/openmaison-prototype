@@ -1,0 +1,33 @@
+{
+  "id": "v1-desc-text",
+  "call": "",
+  "group": "Data",
+  "title": "1.0 descriptions that repeat the name or hold an OPTION line",
+  "source": "1.0 port/styleid-uat fcad77e01 (row 547) · a5ef2dea8 (row 545) · 1.0 sweep reader A's port notes",
+  "v1": "At print, 1.0 drops a description's first line when it repeats the item's name (uploaded workbooks stored the title inside the description). When a template opts in, it also lifts an \"OPTION 1 (…)\" line out of the description into a centred, underlined heading, completing a name cut off mid-sentence.",
+  "today": "2.0 keeps a line's name and description apart, and Upload a quote stores them apart (row 547), so a 2.0 line never prints its name twice. An option is a sub-section of its own (row 545). A line ported or pasted with its name as the description's first line would print it twice, as drawn on a test copy: \"Kitchen countertop, quartz\" over \"Kitchen countertop, quartz\".",
+  "proposal": "No print rule. The data port drops a description's first line when it equals the line's name, and turns an \"OPTION n (…)\" line into a sub-section of that name holding the line, so ported quotes print as they did in 1.0.",
+  "recommendation": "Developers'",
+  "why": "Cleaning the data once keeps the editor and the paper the same; a print-only rule would hide text the designer still sees and edits in the grid.",
+  "alternatives": [
+    "Also drop a repeated name when lines come in through Paste lines (S)."
+  ],
+  "keeps": "Names and descriptions as typed, sub-sections for options, Upload a quote's reading.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-desc-text-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · a description whose first line repeats the name prints it twice (1440; set on a test copy, as a ported 1.0 line would arrive)"
+    },
+    {
+      "src": "img/v1-desc-text-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the same line after the port drops the repeat (1440, composed)"
+    }
+  ]
+}

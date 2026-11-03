@@ -26,9 +26,12 @@ export function NavigatorGhost({ tab }: { tab?: 'studio' | 'rules' }) {
       <div className={pageStyles.content} aria-hidden>
         {open === 'rules' ? (
           <div className={styles.page}>
-            <div className={styles.bar}><Line w={220} lh={36} h={16} /><span className={styles.barActions}><Slot kind="icon" /></span></div>
+            {/* (REG-4873) "Rules for" and the kind chips on its line, the search at the right */}
+            <div className={`${styles.bar} ${styles.rulesBar}`}>
+              <div className={styles.rulesFor}><Line w={70} lh={36} h={16} /><div className={`${rail.wrap} ${styles.rulesKinds}`}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[76, 60, 100].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div></div>
+              <span className={styles.barActions}><Slot kind="icon" /></span>
+            </div>
             <div className={styles.filters}>
-              <div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[76, 60, 100].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div>
               <div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[96, 64, 80, 80].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div>
               <Line w={300} lh={16} h={10} />
             </div>

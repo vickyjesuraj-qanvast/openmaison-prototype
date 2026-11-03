@@ -21,8 +21,10 @@ export type PaymentRow = { name: string; description: string | null; pct: number
   fixedMinor?: number | null
   /** (S44O — UAT row 297) the fixed fee's own word (S44T's `fixed_label`), carried wherever its amount goes */
   fixedLabel?: string | null }
-/** One milestone of a split as a template stores it. */
-export type SplitRow = { name: string; description: string | null; pct: number }
+/** One milestone of a split as a template stores it. (pending calls 2026-11-03 — card p1-c7, his "As recommended"; reverses REG-1563's "a template
+    holds shares only") The FIRST may be a fixed fee, as on a quote (MI-021): its amount, and the word it prints in a share's place; the others
+    then share what it leaves. */
+export type SplitRow = { name: string; description: string | null; pct: number; fixedMinor?: number | null; fixedLabel?: string | null }
 /** A payment template as every surface reads it (the DB row parsed, or a seeded preset). */
 export type PaymentSplit = { id: string; name: string; rows: SplitRow[]; isPreset: boolean; /** (REG-664) its folder in Templates › Payments */ folderId?: string | null
   /** (UAT round 2026-11-01, row 414) "Use it when the quote's total is under S$ X" — before or with GST, said in the rule */ rule?: SplitRule | null
@@ -48,7 +50,13 @@ export function parseSplitRows(json: string | null | undefined): SplitRow[] {
   try {
     const raw = JSON.parse(json) as unknown
     if (!Array.isArray(raw)) return []
-    return raw.map((r) => { const x = (r ?? {}) as Partial<SplitRow>; return { name: typeof x.name === 'string' ? x.name : 'Payment', description: typeof x.description === 'string' ? x.description : null, pct: typeof x.pct === 'number' && Number.isFinite(x.pct) ? x.pct : 0 } })
+    return raw.map((r, i) => {
+      const x = (r ?? {}) as Partial<SplitRow>
+      /* (card p1-c7) a fee on the first row only, a whole number of cents above nothing; its word rides with it */
+      const fee = i === 0 && raw.length > 1 && typeof x.fixedMinor === 'number' && Number.isFinite(x.fixedMinor) && x.fixedMinor > 0 ? Math.round(x.fixedMinor) : null
+      return { name: typeof x.name === 'string' ? x.name : 'Payment', description: typeof x.description === 'string' ? x.description : null, pct: fee ? 0 : typeof x.pct === 'number' && Number.isFinite(x.pct) ? x.pct : 0,
+        ...(fee ? { fixedMinor: fee, ...(typeof x.fixedLabel === 'string' && x.fixedLabel.trim() ? { fixedLabel: x.fixedLabel.trim().slice(0, 30) } : {}) } : {}) }
+    })
   } catch { return [] }
 }
 /* ── (parity map, MI-021) A fixed fee first ───────────────────────────────────────────────────────────────────────────────────── */
@@ -92,13 +100,14 @@ const feeWord = (minor: number) => `S$${Math.round(minor / 100).toLocaleString('
 /** "10/30/30/30" — the split as a label; (MI-021) a fixed fee first reads "S$3,000/30/30/40". */
 export const splitWord = (rows: (Pick<SplitRow, 'pct'> & { fixedMinor?: number | null })[]) => rows.map((r, i) => (isFixedRow(r, i) ? feeWord(r.fixedMinor!) : Number.isInteger(r.pct) ? String(r.pct) : r.pct.toFixed(1))).join('/')
 
-/** Which template the rows ARE (names and shares in order), or 'custom' once the studio has changed anything that matters. */
+/** (card p1-c7) Whether the rows are this split's — names, shares and its fixed fee first (or none) in order. */
+export function sameSplit(rows: (Pick<PaymentRow, 'name' | 'pct'> & { fixedMinor?: number | null })[], split: PaymentSplit): boolean {
+  if (split.rows.length !== rows.length || fixedFeeOf(rows) !== fixedFeeOf(split.rows)) return false
+  return split.rows.every((r, i) => r.name === rows[i]!.name && (isFixedRow(r, i) || Math.abs(r.pct - rows[i]!.pct) < 0.005))
+}
+/** Which template the rows ARE (names and shares in order — (card p1-c7) and its fixed fee first), or 'custom' once the studio has changed anything that matters. */
 export function presetOf(rows: (Pick<PaymentRow, 'name' | 'pct'> & { fixedMinor?: number | null })[], splits: PaymentSplit[] = PRESET_SPLITS): string {
-  if (fixedFeeOf(rows)) return 'custom'   // (parity map, MI-021) a template holds shares only
-  for (const p of splits) {
-    if (p.rows.length !== rows.length) continue
-    if (p.rows.every((r, i) => r.name === rows[i]!.name && Math.abs(r.pct - rows[i]!.pct) < 0.005)) return p.id
-  }
+  for (const p of splits) if (sameSplit(rows, p)) return p.id
   return 'custom'
 }
 export const presetLabel = (key: string | null | undefined, splits: PaymentSplit[] = PRESET_SPLITS) => splits.find((p) => p.id === key)?.name ?? CUSTOM_LABEL
@@ -140,8 +149,8 @@ export function wantedSplit(splits: PaymentSplit[], t: SplitTotals, fallbackId: 
 /** Whether the schedule IS the split as it was applied — its names and shares in order, no day picked by hand, no fixed fee — so a rule may
     move it. A schedule someone edited or picked by hand is theirs: a rule never touches it. */
 export function followsSplit(rows: (Pick<PaymentRow, 'name' | 'pct'> & { dueKind: string; fixedMinor?: number | null })[], split: PaymentSplit | null): boolean {
-  if (!split || !rows.length || rows.length !== split.rows.length || fixedFeeOf(rows)) return false
-  return rows.every((r, i) => r.dueKind !== 'fixed' && r.name === split.rows[i]!.name && Math.abs(r.pct - split.rows[i]!.pct) < 0.005)
+  if (!split || !rows.length) return false
+  return sameSplit(rows, split) && rows.every((r) => r.dueKind !== 'fixed')   // (card p1-c7) a fee the split carries is the split's, not a hand edit
 }
 
 /** Amounts in cents: total × pct each; when the shares add up to exactly 100 % the last row absorbs the rounding, so the amounts sum to the total.
@@ -198,7 +207,9 @@ export function withEstimates<T extends { dueKind: DueKind; dueAt: Date | null }
 
 /** A split as schedule rows: the deposit is On Approval, every other row an estimate on the anchors. */
 export function splitRows(split: PaymentSplit, a: ScheduleAnchors): PaymentRow[] {
-  return withEstimates(split.rows.map((r, i) => ({ name: r.name, description: r.description, pct: r.pct, dueKind: i === 0 ? 'approval' as const : 'estimate' as const, dueAt: null })), a)
+  /* (card p1-c7) a split that opens with a fixed fee starts the quote with it — its amount and its word */
+  return withEstimates(split.rows.map((r, i) => ({ name: r.name, description: r.description, pct: isFixedRow(r, i) ? 0 : r.pct, dueKind: i === 0 ? 'approval' as const : 'estimate' as const, dueAt: null,
+    ...(isFixedRow(r, i) ? { fixedMinor: r.fixedMinor!, fixedLabel: r.fixedLabel ?? null } : {}) })), a)
 }
 /** A template by id as schedule rows; an unknown id (a deleted template, the old 'custom') falls back to the studio default. */
 export function presetRows(key: string | null | undefined, a: ScheduleAnchors, splits: PaymentSplit[] = PRESET_SPLITS): PaymentRow[] {

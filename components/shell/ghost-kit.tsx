@@ -56,8 +56,8 @@ export function GhostChips({ labels, widths, rail = false, className }: { labels
 
 /** (pending modules S17) A MetaChip (the DS Tag at 20) drawn as its own box — its padding, its caption-xs capitals — filled with the bone colour,
     so it is the chip's width exactly. Pass the page's own words. */
-export function GhostChip({ label }: { label: string }) {
-  return <span className={k.chipBox} aria-hidden>{label}</span>
+export function GhostChip({ label, icon = false }: { label: string; /** (REG-4867) a chip with the MetaChip's 12px leading icon (the house Demo chip): its 4 / 12 / 4 */ icon?: boolean }) {
+  return <span className={icon ? `${k.chipBox} ${k.chipBoxIcon}` : k.chipBox} aria-hidden>{icon ? <span className={k.chipIcon} /> : null}{label}</span>
 }
 
 /**

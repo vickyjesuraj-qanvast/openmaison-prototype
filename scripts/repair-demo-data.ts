@@ -47,6 +47,7 @@ import { dayLabel, dayOf } from '../lib/projects/schedule-model'
 import { dataUrlBytes, isDataImage, liftPictures, parseAssets, renderAddress } from '../lib/visualizer/picture-store'
 import { statSync } from 'node:fs'
 import { CLIENT_STARTER_FOLDER, missingStarters } from '../lib/leads/file-model'   // (gaps build E, R82) · (UAT round 2026-11-02, row 639, R197)
+import { pastRecordChecks, repairPastRecord } from './repair-r198-past-record'   // (the pending calls build 2026-11-03 — card c21, R198)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7374,6 +7375,10 @@ async function main() {
     note(made ? `${made} project(s) given the folder “${CLIENT_STARTER_FOLDER.name}”, shown to the client from the project’s start` : `every project keeps its “${CLIENT_STARTER_FOLDER.name}” folder`)
   }
 
+  /* ── R198 · A past record the AI brief can read (the pending calls build 2026-11-03 — card c21, REG-4899) — scripts/repair-r198-past-record.ts ── */
+  console.log('\nR198 a past record the AI brief can read')
+  await repairPastRecord({ client, sid, note })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -7829,7 +7834,9 @@ async function main() {
     ['completed Contacted stage with no contact log', `SELECT l.name FROM leads l JOIN stage_logs s ON s.lead_id = l.id AND s.to_stage = 'Contacted' WHERE l.deleted_at IS NULL AND json_type(s.payload, '$.logs') IS NOT 'array'`],
     ['lead past New with no member', `SELECT l.name FROM leads l WHERE l.deleted_at IS NULL AND l.stage <> 'New' AND NOT EXISTS (SELECT 1 FROM lead_assignees a WHERE a.lead_id = l.id)`],
     ['assignment with no date', `SELECT l.name FROM lead_assignees a JOIN leads l ON l.id = a.lead_id WHERE a.assigned_at IS NULL`],
-    ['Quote Sent / Won lead with no quote', `SELECT l.name FROM leads l WHERE l.deleted_at IS NULL AND coalesce(l.direct, 0) = 0 AND l.stage IN ('Quote Sent','Won') AND NOT EXISTS (SELECT 1 FROM quotes q WHERE q.lead_id = l.id AND q.deleted_at IS NULL)`],
+    /* (the pending calls build 2026-11-03 — card c21, R198, a deliberate change) …or, Won on the Won step's uploaded signed quote, that quote kept in its Files
+       with its bytes (lib/projects/create.ts fileWonQuote) — the app's own upload path, which the past record's two won leads took */
+    ['Quote Sent / Won lead with no quote', `SELECT l.name FROM leads l WHERE l.deleted_at IS NULL AND coalesce(l.direct, 0) = 0 AND l.stage IN ('Quote Sent','Won') AND NOT EXISTS (SELECT 1 FROM quotes q WHERE q.lead_id = l.id AND q.deleted_at IS NULL) AND NOT (l.stage = 'Won' AND EXISTS (SELECT 1 FROM stage_logs s JOIN lead_files f ON f.lead_id = l.id AND f.deleted_at IS NULL AND f.name = 'Signed quote — ' || replace(json_extract(s.payload, '$.wonQuoteUploaded'), '.pdf', '') || '.pdf' JOIN lead_file_images i ON i.file_id = f.id WHERE s.lead_id = l.id AND s.to_stage = 'Won' AND json_extract(s.payload, '$.wonQuoteTab') = 'upload'))`],
     ['Won lead with no signed contract', `SELECT l.name FROM leads l WHERE l.deleted_at IS NULL AND coalesce(l.direct, 0) = 0 AND l.stage = 'Won' AND NOT EXISTS (SELECT 1 FROM contracts c WHERE c.lead_id = l.id AND c.status = 'Signed' AND c.deleted_at IS NULL)`],
     ['record before its lead', `SELECT l.name FROM leads l WHERE EXISTS (SELECT 1 FROM lead_tasks t WHERE t.lead_id = l.id AND t.created_at < l.created_at)
         OR EXISTS (SELECT 1 FROM quotes q WHERE q.lead_id = l.id AND q.created_at < l.created_at)
@@ -8091,6 +8098,8 @@ async function main() {
     ['Default Quote PDF still printing “Sales Contract”, “Gst {gst_rate}:” or “Fax:” as R31 seeded it (C-07, R181)', `SELECT 'design' FROM quote_templates t, json_tree(t.design_json) j WHERE t.id = '${DEFAULT_QUOTE}' AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER}) UNION ALL SELECT 'draft' FROM quote_templates t, json_tree(t.draft_json) j WHERE t.id = '${DEFAULT_QUOTE}' AND t.draft_json IS NOT NULL AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER}) UNION ALL SELECT 'v' || v.version FROM quote_template_versions v, json_tree(v.design_json) j WHERE v.template_id = '${DEFAULT_QUOTE}' AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER})`],
     /* (the pending pass 2026-11-03, PL item 3) a registration's certificate — none seeded; what the studio adds is a PDF or a picture, one live a registration */
     ['registration certificate that is not a PDF or a picture, on no registration, or two live for one (PL item 3)', `SELECT id FROM studio_registration_files WHERE removed_at IS NULL AND ((data NOT LIKE 'data:application/pdf;base64,%' AND data NOT LIKE 'data:image/%') OR registration NOT IN ('HDB_DRC','CASETRUST_RENOVATION','BIZSAFE_ENTERPRISE','BCA_CONTRACTORS','ACRA_BIZFILE')) UNION ALL SELECT registration FROM studio_registration_files WHERE removed_at IS NULL GROUP BY registration HAVING count(*) > 1`],
+    /* (the pending calls build 2026-11-03 — card c21, R198) the past record's own trail */
+    ...pastRecordChecks(sid),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

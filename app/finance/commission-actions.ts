@@ -5,8 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { commissionRequests, commissionRules, members } from '@/lib/db/schema'
-import { runsStudio } from '@/lib/leads/assign-policy'
-import { seesBooks } from '@/lib/settings/roles'
+import { runsCommission, seesBooks } from '@/lib/settings/roles'
 import { moneySummaryOf } from '@/lib/projects/money-queries'
 import { forCosts, isRefusal, type Refusal } from '@/lib/finance/server'
 import { dropCommissionEvent, logCommissionEvent, ruleRecord } from '@/lib/finance/books'
@@ -55,7 +54,7 @@ export type ProjectCommissionData = {
 export async function readProjectCommission(projectId: string): Promise<ProjectCommissionData | Refusal> {
   const c = await forCosts(typeof projectId === 'string' ? projectId : '')
   if (isRefusal(c)) return c.error === 'This project is not there any more' ? c : { error: NOT_ON_IT }
-  const runs = runsStudio(c.viewer.role)
+  const runs = runsCommission(c.viewer)   // (p1-b1) through the resolver
   const sees = seesBooks(c.viewer.role)   // (parity map, FB-114) Accounting reads every member's rate here; only Owners and Admins change them (`runs`)
   const onTeam = c.team.includes(c.viewer.id)
   const now = Date.now()
@@ -102,7 +101,7 @@ export type ProjectCommissionUndo = { projectId: string; added: string | null; e
 export async function setProjectCommission(projectId: string, i: ProjectCommissionInput): Promise<{ sentence: string; undo: ProjectCommissionUndo } | Refusal> {
   const c = await forCosts(typeof projectId === 'string' ? projectId : '')
   if (isRefusal(c)) return c
-  if (!runsStudio(c.viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   const mode = i?.mode
   if (mode !== 'studio' && mode !== 'rate' && mode !== 'none') return { error: 'Pick how commission works on this project' }
   const basis: CommissionBasis = mode === 'none' ? 'none' : isBasis(i.basis) && i.basis !== 'none' ? i.basis : 'payments'
@@ -146,7 +145,7 @@ export async function setProjectCommission(projectId: string, i: ProjectCommissi
 export async function undoProjectCommission(u: ProjectCommissionUndo): Promise<{ ok: true } | Refusal> {
   const c = await forCosts(typeof u?.projectId === 'string' ? u.projectId : '')
   if (isRefusal(c)) return c
-  if (!runsStudio(c.viewer.role)) return { error: COMMISSION_RULE_RULE }
+  if (!runsCommission(c.viewer)) return { error: COMMISSION_RULE_RULE }
   if (u.added) await db.delete(commissionRules).where(and(eq(commissionRules.id, u.added), eq(commissionRules.projectId, c.p.id)))
   if (u.ended?.length) await db.update(commissionRules).set({ endedAt: null, endedBy: null }).where(and(inArray(commissionRules.id, u.ended), eq(commissionRules.projectId, c.p.id)))
   await dropCommissionEvent(u.eventId)

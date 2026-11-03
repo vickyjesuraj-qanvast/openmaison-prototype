@@ -24,12 +24,25 @@ export type InvoicePaperLayout = {
   /** (parity map, MI-065) an acceptance block at the end of an invoice and a variation order — its heading and words, then lines for the
       client's name, signature and date (for a client who signs on paper). Off by default. */
   acceptance: boolean; acceptanceTitle: string; acceptanceText: string
+  /** (the pending calls build 2026-11-03, card c28 — 1.0's TaxInvoiceLayout, 4dac80b9c; Urban Home's row 457) How an invoice is laid out:
+      `standard` (2.0's paper, the default) or `accounting` — the arrangement of the studio's accounting package (title and logo on one line,
+      the amount due first, a plain table and a band at the foot), 2.0's figures. Receipts and variation orders keep the standard paper. */
+  layout: PaperLayoutKind
+  /** (c28) The accounting layout's GST line in the studio's own words — `{rate}` prints the studio's rate; blank prints "GST 9%". */
+  gstLine: string
+  /** (c28) The accounting layout's company block in capitals (the email stays as written). */
+  capitals: boolean
 }
+export type PaperLayoutKind = 'standard' | 'accounting'
+export const GST_LINE_MAX = 80
+/** (c28) The accounting layout's GST line: the studio's words with its rate, or "GST 9%". */
+export const gstLineOf = (words: string, rate: number) => (words.trim() ? words.trim().split('{rate}').join(String(rate)) : `GST ${rate}%`)
 export const PAPER_TEXT_MAX = 600
 export const PAPER_TERMS_MAX = 2000
 export const ACCEPTANCE_TITLE = 'Acceptance'
 export const ACCEPTANCE_TEXT = 'Accepted by the client — the amount and the terms above.'   // (parity map, MI-065) invented copy, flagged in reg-P-D.md
-export const DEFAULT_PAPER: InvoicePaperLayout = { header: '', footer: '', termsTitle: 'Terms', terms: '', showBank: true, showBalance: true, accent: '', acceptance: false, acceptanceTitle: ACCEPTANCE_TITLE, acceptanceText: ACCEPTANCE_TEXT }
+export const DEFAULT_PAPER: InvoicePaperLayout = { header: '', footer: '', termsTitle: 'Terms', terms: '', showBank: true, showBalance: true, accent: '', acceptance: false, acceptanceTitle: ACCEPTANCE_TITLE, acceptanceText: ACCEPTANCE_TEXT,
+  layout: 'standard', gstLine: '', capitals: false }
 /** The studio's paper and the entities' own (an entity with no override prints the studio's). */
 export type PaperSettings = { studio: InvoicePaperLayout; entities: Record<string, InvoicePaperLayout> }
 export const DEFAULT_PAPER_SETTINGS: PaperSettings = { studio: DEFAULT_PAPER, entities: {} }
@@ -44,6 +57,8 @@ export function parsePaper(v: unknown): InvoicePaperLayout {
     /* (parity map, MI-065 · FB-101) a paper saved before reads with no accent of its own and no acceptance block */
     accent: typeof r.accent === 'string' && /^#[0-9a-f]{6}$/i.test(r.accent.trim()) ? r.accent.trim().toUpperCase() : '',
     acceptance: r.acceptance === true, acceptanceTitle: text(r.acceptanceTitle, 60) || ACCEPTANCE_TITLE, acceptanceText: text(r.acceptanceText, PAPER_TEXT_MAX) || ACCEPTANCE_TEXT,
+    /* (c28) a paper saved before reads as the standard layout, as it printed */
+    layout: r.layout === 'accounting' ? 'accounting' : 'standard', gstLine: text(r.gstLine, GST_LINE_MAX).replace(/\n/g, ' '), capitals: r.capitals === true,
   }
 }
 export function parsePaperSettings(v: unknown): PaperSettings {

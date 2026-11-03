@@ -123,7 +123,7 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
 
     as('germaine')
     await go(d, '/leads', 1800)
-    for (const [q, g, t] of [['escalations', 'Go to', 'Issues'], ['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['log ticket', 'Create', 'New issue'], ['lead preferences', 'Go to', 'Take new leads']]) {   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
+    for (const [q, g, t] of [['escalations', 'Go to', 'Issues'], ['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['log ticket', 'Create', 'New issue'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
       await search(d, q); ok(await row(d, g, t).count() === 1, `Germaine (Designer): “${q}” → ${g} › ${t}`)
     }
     await closeSearch(d)

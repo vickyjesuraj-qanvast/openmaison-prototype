@@ -6,7 +6,7 @@ import { DropdownDivider, DropdownItem } from '@/components/leads/dropdown'
 import { useRun } from '@/components/leads/tasks/use-run'
 import { MetaChip } from '@/components/om/meta-chip'
 import { templateKind } from '@/lib/company/sections'
-import { DEFAULT_SPLIT_ID, ruleWords, splitWord, sumPct } from '@/lib/quotes/payments'
+import { DEFAULT_SPLIT_ID, isFixedRow, ruleWords, splitWord, sumPct } from '@/lib/quotes/payments'
 import type { PaymentTemplateRow, PaymentTemplatesData } from '@/lib/company/payment-templates'
 import { createPaymentTemplate, deletePaymentTemplate, deletePaymentTemplatesForever, duplicatePaymentTemplate, emptyPaymentTemplateTrash, renamePaymentTemplate, restorePaymentTemplates } from '@/app/company/payment-templates-actions'
 import { LibraryGallery, newIdOf, reasonOf, type LibraryItem } from './library-gallery'
@@ -49,11 +49,12 @@ export function PaymentTemplatesGallery({ data, from, folders = [] }: { data: Pa
       searchText={(t) => t.rows.map((r) => r.name).join(' ')}
       thumb={(t) => (
         <span className={styles.split}>
-          <span className={styles.splitBar}>{t.rows.map((r, i) => <span key={i} className={styles.splitSeg} style={{ flex: `${Math.max(r.pct, 1)} 0 0` }} />)}</span>
-          <span className={styles.splitRows}>{t.rows.slice(0, 4).map((r, i) => <span key={i} className={styles.splitRow}><span>{r.name}</span><span>{Number.isInteger(r.pct) ? r.pct : r.pct.toFixed(1)}%</span></span>)}{t.rows.length > 4 ? <span className={styles.checkMore}>+{t.rows.length - 4} more</span> : null}</span>
+          {/* (pending calls 2026-11-03, card p1-c7) a fee first reads as its amount, a short step on the bar */}
+          <span className={styles.splitBar}>{t.rows.map((r, i) => <span key={i} className={styles.splitSeg} style={{ flex: `${isFixedRow(r, i) ? 12 : Math.max(r.pct, 1)} 0 0` }} />)}</span>
+          <span className={styles.splitRows}>{t.rows.slice(0, 4).map((r, i) => <span key={i} className={styles.splitRow}><span>{r.name}</span><span>{isFixedRow(r, i) ? `S$${Math.round(r.fixedMinor! / 100).toLocaleString('en-SG')}` : `${Number.isInteger(r.pct) ? r.pct : r.pct.toFixed(1)}%`}</span></span>)}{t.rows.length > 4 ? <span className={styles.checkMore}>+{t.rows.length - 4} more</span> : null}</span>
         </span>
       )}
-      glyph={(t) => <span className={styles.glyphSplit}>{t.rows.map((r, i) => <span key={i} style={{ flex: `${Math.max(r.pct, 1)} 0 0` }} />)}</span>}
+      glyph={(t) => <span className={styles.glyphSplit}>{t.rows.map((r, i) => <span key={i} style={{ flex: `${isFixedRow(r, i) ? 12 : Math.max(r.pct, 1)} 0 0` }} />)}</span>}
       /* (the calm UI build 2026-10-27, the UI audit's 4-36 · W-262) the one fact that tells the cards apart — the split, or the count of payments
          where the name already is the split */
       meta={(t) => [t.title === splitWord(t.rows) ? `${t.rows.length} ${t.rows.length === 1 ? 'payment' : 'payments'}` : splitWord(t.rows), balanced(t) ? null : `adds up to ${sumPct(t.rows)}%`,

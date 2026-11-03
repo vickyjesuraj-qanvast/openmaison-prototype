@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
 const path = require('path')
 const fs = require('fs')
 const { execSync } = require('child_process')
-const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
+const openRoles = async (p) => { await p.getByTestId('roles-open-all').click().catch(() => {}); await p.waitForTimeout(300) }   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)   · (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all opens them
 const [DB, dirArg, baseArg] = process.argv.slice(2)
 if (!DB || /local\.db$/.test(DB)) { console.error('Give the scratch DB path — never local.db'); process.exit(2) }
 const dir = dirArg || path.join(__dirname, 'r7')
@@ -85,6 +85,7 @@ const ENDING_COLS = ['stage', 'completed_at', 'completed_by', 'complete_note', '
     ok(rowsTxt.every(Boolean), 'Who may do what lists every project action the server checks (16 rows)')
     ok(/Delete, restore or delete forever a project[\s\S]*Yes[\s\S]*Yes[\s\S]*No[\s\S]*No/.test(rowsTxt[12]), 'Delete a project: Owners and Admins only')
     ok(/Complete a project’s handover[\s\S]*Yes[\s\S]*Yes[\s\S]*Their team’s[\s\S]*Their own/.test(rowsTxt[8]), 'Complete a handover: the team (review off)')
+    await p.getByTestId('roles-open-all').click().catch(() => {})   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all
     await p.locator('[data-testid="may-project-delete"]').scrollIntoViewIfNeeded()
     await shot('who-may-do-what-1440')
     await go('/settings?section=notifications')

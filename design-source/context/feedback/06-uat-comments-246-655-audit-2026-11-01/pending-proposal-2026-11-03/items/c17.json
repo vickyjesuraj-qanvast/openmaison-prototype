@@ -1,0 +1,38 @@
+{
+  "id": "c17",
+  "call": "17",
+  "group": "Website",
+  "title": "Questions on the website's module pages",
+  "source": "lib/site/platform.ts MODULE_FAQS · s41b sweep-pages §415 · 1.0 38158ca18 (4 Jul, deployment/plg)",
+  "v1": "1.0's module pages had a \"Questions / Good to know.\" block with an FAQ schema. On 4 Jul 2026 your own commit (38158ca18, \"team-review fixes — FAQ off feature pages\") took it off all eight pages and kept the words in the data. 1.0 still doesn't show them.",
+  "today": "2.0's eight module pages (/site/platform/<module>) match 1.0: hero, three steps, features, why, related modules, then the closing call. The FAQ words are kept in 2.0's data, in 2.0's words (21 questions across the eight modules), and nothing draws them. The Pricing page has its own \"Questions\" block.",
+  "proposal": "If built: each module page gets the Pricing page's \"Questions\" block between \"Complete your workflow\" and the closing \"Grow your studio\". It holds that module's two or three questions, the first one open, and its FAQ schema. On a phone it's the same accordion, full width.",
+  "recommendation": "Keep as is",
+  "why": "1.0 took the FAQs off its feature pages after a team review (your own commit), and 2.0's website matches 1.0. Bring them back only if that review's reason no longer holds. Google shows FAQ rich results for very few sites now, so the schema adds little.",
+  "alternatives": [
+    "Build it as drawn: the Pricing page's own block, the words already written (S, display only)."
+  ],
+  "keeps": "The words in the data; the Pricing page's Questions; every module page as it is.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (the 21 questions are written in lib/site/platform.ts; the heading would reuse \"Questions\")",
+  "changed": "Given: yes. I recommend keeping them off. 1.0's FAQs weren't just undrawn: you took them off in 1.0 on 4 Jul after a team review (38158ca18), so drawing them would undo your own call. Build only if you say that review no longer stands.",
+  "images": [
+    {
+      "src": "img/c17-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · /site/platform/leads: related modules, then the closing call (1440)"
+    },
+    {
+      "src": "img/c17-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · the Pricing page's Questions block with the Leads page's two questions (drawn on today's page, 1440)"
+    },
+    {
+      "src": "img/c17-proposed-390.jpg",
+      "kind": "proposed",
+      "caption": "If built · the same on a phone (390)"
+    }
+  ]
+}

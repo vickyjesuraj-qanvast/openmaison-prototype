@@ -10,7 +10,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
-import { useRun } from '@/components/leads/tasks/use-run'
+import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import type { QuoteTextTemplate } from '@/lib/db/schema'
 import { isBlankHtml, resolveTokens, textPreview, TEXT_LABEL, TEXT_PLACEHOLDER, type TextContext, type TextKind, type TokenValues } from '@/lib/quotes/text'
 import { useWritingHelp, type WritingCommand } from '@/components/writing/writing-help'
@@ -20,6 +20,7 @@ import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's r
 import { SectionCard } from '../section-card'
 import { RichEditor, type RichEditorHandle } from './rich-editor'
 import { TemplatesModal } from './templates-modal'
+import { LockLine, useQuoteLock } from '../items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import styles from './text-section.module.css'
 import type { FolderNode } from '@/lib/folders'
 
@@ -72,6 +73,10 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
   const { quoteId, kind } = seed
   const label = TEXT_LABEL[kind]
   const phone = useMediaQuery(MOBILE)
+  /* (the pending calls build 2026-11-03 — card c06, his call 6; the drawing) a confirmed or signed quote's Terms and Notes read only: no toolbar, no
+     Write with AI, no Templates; the switch rests; the lock line says what stays and offers Revise. The server refuses the same writes. */
+  const lock = useQuoteLock()
+  const locked = !!lock
   const [html, setHtml] = useState(seed.html)
   const [visible, setVisible] = useState(seed.visible)
   const [templates, setTemplates] = useState<QuoteTextTemplate[]>(seed.templates)
@@ -89,7 +94,7 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
     pending.current = null
     if (timer.current) { clearTimeout(timer.current); timer.current = null }
     if (v === null) return
-    try { const r = await orThrow(saveQuoteText(quoteId, kind, { html: v })); onSaved(r.updatedAt) } catch { fail(`save the ${label.toLowerCase()}`) }
+    try { const r = await orThrow(saveQuoteText(quoteId, kind, { html: v })); onSaved(r.updatedAt) } catch (e) { fail(`save the ${label.toLowerCase()}`, refusalOf(e)) }   // (card c06) a refusal says its rule
   }
   const flushRef = useRef(flush); useEffect(() => { flushRef.current = flush })
   useEffect(() => () => { void flushRef.current() }, [])
@@ -120,7 +125,7 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
     read: () => ({ html }), apply: (h) => putIn(h),
   })
   const [seenCmd, setSeenCmd] = useState(command?.n ?? 0)
-  if (command && command.n !== seenCmd) { setSeenCmd(command.n); help.openAction(command.action, { html }) }
+  if (command && command.n !== seenCmd) { setSeenCmd(command.n); if (!locked) help.openAction(command.action, { html }) }   // (card c06) a locked text takes no writing help
 
   const actions = phone ? (
     <span ref={moreRef} className={styles.anchor}>
@@ -129,16 +134,16 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
       </Tooltip>
       {/* (REG-728) the standard 200 (a phone draws it as a sheet) */}
       <PortalMenu open={menu} anchor={moreRef} onClose={() => setMenu(false)} role="menu" width={MENU_WIDTH.standard} align="right" sheetTitle={label}>
-        <DropdownItem onSelect={() => { setMenu(false); setModal(true) }}>Templates</DropdownItem>
-        <DropdownItem role="menuitemcheckbox" checked={visible} onSelect={() => { setMenu(false); toggleVisible(!visible) }}>
+        {locked ? null : <DropdownItem onSelect={() => { setMenu(false); setModal(true) }}>Templates</DropdownItem>}
+        <DropdownItem role="menuitemcheckbox" checked={visible} disabled={locked} onSelect={() => { setMenu(false); toggleVisible(!visible) }}>
           <span className={styles.menuIcon} data-on={visible || undefined}><Icon name={visible ? 'check_box' : 'check_box_outline_blank'} size={20} /></span>Show in client view
         </DropdownItem>
       </PortalMenu>
     </span>
   ) : (
     <div className={styles.actions}>
-      <button type="button" className={styles.link} onClick={() => setModal(true)}>Templates</button>   {/* (the calm UI build 2026-10-27, W-270) the studio's library, not "My" */}
-      <label className={styles.switchRow}>Show in client view <Switch size="sm" isSelected={visible} onChange={toggleVisible} aria-label="Show in client view" /></label>
+      {locked ? null : <button type="button" className={styles.link} onClick={() => setModal(true)}>Templates</button>}   {/* (the calm UI build 2026-10-27, W-270) the studio's library, not "My" */}
+      <label className={styles.switchRow} data-locked={locked || undefined}>Show in client view <Switch size="sm" isSelected={visible} isDisabled={locked} onChange={toggleVisible} aria-label="Show in client view" /></label>
     </div>
   )
 
@@ -146,6 +151,7 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
   return (
     <>
       <SectionCard id={`section-${kind}`} title={label} open={open} onToggle={onToggle} actions={actions} onHandlePointerDown={onHandlePointerDown}>
+        {lock ? <div className={styles.lockWrap}><LockLine lock={lock} what={kind === 'terms' ? 'terms' : 'notes'} /></div> : null}
         {phone ? (
           <button type="button" className={styles.row} onClick={() => setSheet(true)} aria-haspopup="dialog" aria-expanded={sheet} data-testid="text-row">
             <span className={styles.rowText}>
@@ -155,7 +161,7 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
             <Icon name="chevron_right" size={24} weight={300} className={styles.rowChev} />
           </button>
         ) : (
-          <RichEditor ref={editor} value={html} onChange={change} placeholder={TEXT_PLACEHOLDER[kind]} label={label} right={help.trigger} />
+          <RichEditor ref={editor} value={html} onChange={change} placeholder={TEXT_PLACEHOLDER[kind]} label={label} right={locked ? undefined : help.trigger} readOnly={locked} />
         )}
       </SectionCard>
       {/* (REG-664, bug fix) Outside the card's body: My Templates sits in the section's top bar, so a collapsed section opens it too —
@@ -166,9 +172,9 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
           Write with AI at the foot's start, Done the one filled button. Autosave runs as on the desktop; Done saves what is pending at once. */}
       {phone ? (
         <Dialog open={sheet} onClose={closeSheet} title={label} size="modal" phoneFull portal flush closeOnScrim={false}
-                footer={<><FootStart>{help.trigger}</FootStart><Button onPress={closeSheet} data-testid="text-sheet-done">Done</Button></>}>
+                footer={<>{locked ? null : <FootStart>{help.trigger}</FootStart>}<Button onPress={closeSheet} data-testid="text-sheet-done">Done</Button></>}>
           <div className={styles.sheetBody}>
-            <RichEditor ref={editor} fill value={html} onChange={change} placeholder={TEXT_PLACEHOLDER[kind]} label={label} />
+            <RichEditor ref={editor} fill value={html} onChange={change} placeholder={TEXT_PLACEHOLDER[kind]} label={label} readOnly={locked} />
           </div>
         </Dialog>
       ) : null}

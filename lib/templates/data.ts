@@ -17,7 +17,7 @@ import { livePrepared, parsePrepared } from '@/lib/quotes/prepared'
 import { gradesOf, hasSecond, inGrade, pickOf, type GradeNo, type TwoGradesRule } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { tradeKey } from '@/lib/settings/types'
 
-export type DocItem = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'position' | 'name' | 'description' | 'qty' | 'unit' | 'costMinor' | 'markupMinor' | 'discountPct' | 'gstPct' | 'room' | 'category' | 'section' | 'visibility' | 'status' | 'thumb' | 'icon' | 'rebateMinor'> & {
+export type DocItem = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'position' | 'name' | 'description' | 'qty' | 'unit' | 'costMinor' | 'markupMinor' | 'discountPct' | 'gstPct' | 'room' | 'category' | 'section' | 'visibility' | 'status' | 'thumb' | 'icon' | 'rebateMinor'> & Partial<Pick<QuoteItem, /** (the pending calls build 2026-11-03 — card p1-c1) a S$ discount */ 'discountMode' | 'discountMinor'>> & {
   optional: boolean
   /** Round 1 of the testers' asks: the printed word (REG-555), the kit colour (REG-556), the formatted description (REG-557), no number (REG-558). */
   printAs: string | null; printAsText: string | null; highlight: string | null; noNumber: boolean; descriptionHtml: string | null
@@ -62,6 +62,8 @@ export type DocData = {
     issuingEntity: string | null
     /** (S44O — call C3) how its GST is rounded — the rule stamped on the quote when it went out; unset = today's (lib/quotes/math.ts `gstRuleOf`) */
     gstRule?: string | null
+    /** (the pending calls build 2026-11-03 — card p1-c13) the grand total rounded: the step in whole dollars and the way (`quotes.total_round_*`) */
+    totalRoundStep?: number | null; totalRoundMode?: string | null
     /** (Projects round 5, F-06) A variation order prints as one: the template's "Quotation" reads "Variation order" (fields.ts `resolveFields`). */
     kind?: 'quote' | 'variation'
     /** (fix-D, D-08 · G-12) A variation order's contract: the signed quote's number it changes ("to contract OM-10009"). */
@@ -131,7 +133,7 @@ export type DocTotals = QuoteTotals & { itemCount: number }
 /** The lines that price on the document: optional lines never count (REG-492). (S44F — NB-03) A client page reads the server's totals. */
 export function docTotals(d: DocData): DocTotals {
   if (d.sums) return d.sums.totals
-  return quoteTotals(d.items.filter((i) => !i.optional && i.change !== 'removed'), { additionalDiscountMode: d.quote.additionalDiscountMode, additionalDiscountValue: d.quote.additionalDiscountValue, gstEnabled: d.quote.gstEnabled, discounts: d.quote.discounts, gstRule: d.quote.gstRule })   // (S44O — C3) the quote's own GST rounding
+  return quoteTotals(d.items.filter((i) => !i.optional && i.change !== 'removed'), { additionalDiscountMode: d.quote.additionalDiscountMode, additionalDiscountValue: d.quote.additionalDiscountValue, gstEnabled: d.quote.gstEnabled, discounts: d.quote.discounts, gstRule: d.quote.gstRule, totalRoundStep: d.quote.totalRoundStep ?? null, totalRoundMode: d.quote.totalRoundMode ?? null })   // (S44O — C3) the quote's own GST rounding · (card p1-c13) its rounded total
 }
 /** (REG-562) The entity a document prints bank details for: the quote's Issuing Entity by name, else the studio's own (the first). */
 export function docEntity(d: DocData): IssuingEntity | null {
@@ -236,16 +238,17 @@ export function docDataFromRecords(r: {
     return s2 ? { ...i, g2: { costMinor: s2.costMinor, markupMinor: s2.markupMinor, ...(s2.parts ? { parts: s2.parts } : {}) } } : i
   })
   const discounts = parseDiscounts(r.quote.discountsJson)
-  const totals = quoteTotals(items.filter((i) => !i.optional), { additionalDiscountMode: r.quote.additionalDiscountMode, additionalDiscountValue: r.quote.additionalDiscountValue, gstEnabled: r.quote.gstEnabled, discounts, gstRule: r.quote.gstRule })   // (S44O — C3)
+  const rounding = { totalRoundStep: r.quote.totalRoundStep ?? null, totalRoundMode: r.quote.totalRoundMode ?? null }   // (the pending calls build 2026-11-03 — card p1-c13)
+  const totals = quoteTotals(items.filter((i) => !i.optional), { additionalDiscountMode: r.quote.additionalDiscountMode, additionalDiscountValue: r.quote.additionalDiscountValue, gstEnabled: r.quote.gstEnabled, discounts, gstRule: r.quote.gstRule, ...rounding })   // (S44O — C3)
   const amounts = paymentAmounts(r.payments, r.totalMinor ?? totals.totalMinor)
   /* (wave C — item 1) each stage's second-grade amount: the shares are shared, the second grade's grand total × each */
-  const totals2 = second ? quoteTotals(items.filter((i) => !i.optional).map((i) => (i.g2 ? { ...i, costMinor: i.g2.costMinor, markupMinor: i.g2.markupMinor, ...(i.g2.parts !== undefined ? { parts: i.g2.parts } : {}) } : i)), { additionalDiscountMode: r.quote.additionalDiscountMode, additionalDiscountValue: r.quote.additionalDiscountValue, gstEnabled: r.quote.gstEnabled, discounts, gstRule: r.quote.gstRule }) : null
+  const totals2 = second ? quoteTotals(items.filter((i) => !i.optional).map((i) => (i.g2 ? { ...i, costMinor: i.g2.costMinor, markupMinor: i.g2.markupMinor, ...(i.g2.parts !== undefined ? { parts: i.g2.parts } : {}) } : i)), { additionalDiscountMode: r.quote.additionalDiscountMode, additionalDiscountValue: r.quote.additionalDiscountValue, gstEnabled: r.quote.gstEnabled, discounts, gstRule: r.quote.gstRule, ...rounding }) : null
   const amounts2 = totals2 ? paymentAmounts(r.payments, totals2.totalMinor) : null
   const gstRate = quoteGstRate(items, r.studio.gstPct)   // (S44Q, row 256) the quote's rate — it was the first line's, so a 0% first line printed "GST 0%"
   return {
     quote: {
       number: r.quote.number, title: r.quote.title, version: r.quote.version, date: r.quote.createdAt, validUntil: r.quote.validUntil, projectRef: r.quote.projectRef ?? '', customerId: r.quote.customerId ?? '', nric: r.quote.nric?.trim() ? printNric(r.quote.nric) : '',   // (row 537) masked here, so no page — the client's least of all — ever holds the number
-      propertyType: r.quote.propertyType ?? '', siteAddress: r.quote.siteAddress ?? '', gstEnabled: r.quote.gstEnabled, gstRate, additionalDiscountMode: r.quote.additionalDiscountMode === 'amount' ? 'amount' : 'pct', additionalDiscountValue: r.quote.additionalDiscountValue, gstRule: r.quote.gstRule ?? null,
+      propertyType: r.quote.propertyType ?? '', siteAddress: r.quote.siteAddress ?? '', gstEnabled: r.quote.gstEnabled, gstRate, additionalDiscountMode: r.quote.additionalDiscountMode === 'amount' ? 'amount' : 'pct', additionalDiscountValue: r.quote.additionalDiscountValue, gstRule: r.quote.gstRule ?? null, ...rounding,
       discounts, termsHtml: r.quote.termsHtml ?? '', notesHtml: r.quote.notesHtml ?? '', status: r.quote.status, issuingEntity: r.quote.issuingEntity ?? null,
       kind: r.quote.kind === 'variation' ? 'variation' : 'quote',   // (Projects round 5)
       variationOf: r.quote.kind === 'variation' ? r.variationOf ?? null : null,   // (fix-D, D-08)
@@ -348,7 +351,8 @@ function scheduleFor(d: DocData, key: string | null, splits: PaymentSplit[]): Do
     : presetRows(key ?? DEFAULT_SPLIT_ID, { start: new Date(0), weeks: 0 }, splits).map((r) => ({ ...r, dueAt: null }))
   const amounts = paymentAmounts(rows, docTotals(d).totalMinor)
   const amounts2 = docOffersTwo(d) ? paymentAmounts(rows, docTotalsOf(d, 2).totalMinor) : null   // (wave C — item 1) each stage per grade, the shares shared
-  return rows.map((r, i) => ({ name: r.name, description: r.description, pct: r.pct, amountMinor: amounts[i] ?? 0, ...(amounts2 ? { amount2Minor: amounts2[i] ?? 0 } : {}), due: dueLabel(r.dueKind, r.dueAt) }))
+  return rows.map((r, i) => ({ name: r.name, description: r.description, pct: r.pct, amountMinor: amounts[i] ?? 0, ...(amounts2 ? { amount2Minor: amounts2[i] ?? 0 } : {}), due: dueLabel(r.dueKind, r.dueAt),
+    ...(i === 0 && r.fixedMinor ? { fixed: true, ...(r.fixedLabel?.trim() ? { label: r.fixedLabel.trim() } : {}) } : {}) }))   // (pending calls 2026-11-03, card p1-c7) a split's fee first prints as the quote's does
 }
 export function withNewQuoteDefaults(base: DocData, d: TemplateDefaults, lib: NewQuoteLibrary): DocData {
   const tokens = { client: base.client.name, studio: base.studio.name, studioPhone: base.studio.phone, member: base.preparedBy.name }

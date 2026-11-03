@@ -1,0 +1,43 @@
+{
+  "id": "v1-add-contractor",
+  "call": "",
+  "group": "Projects",
+  "title": "Add a contractor from Workload › Contractors",
+  "source": "1.0 0fdf14e28 (add-contractor-dialog)",
+  "v1": "1.0's Contractor Dashboard has \"Add contractor\" in its header and in its empty state. It opens a small dialog (name, company, phone, trades) that creates a vendor marked as a contractor, which then also shows in Finance › Vendors.",
+  "today": "In 2.0 a contractor is a Finance › Vendors record with \"Works on site\" on. Projects › Workload › Contractors has a Vendors link in its toolbar. With no contractors yet, its empty state says to mark vendors in Company › Finance › Vendors, with \"Open Vendors\". To add a contractor, a member leaves the page.",
+  "proposal": "The Workload toolbar gains \"+ New contractor\", a text button before Vendors. The empty state's filled button becomes \"New contractor\", with Open Vendors outlined beside it. Both open the house New vendor dialog in place with Works on site already on, so its trades, \"Sites at once\" and code show. Add puts the contractor straight into the list, and the record lives in Finance › Vendors as before. It is offered to whoever may add a vendor: every member but Marketing, with the bank fields only for those who see them.",
+  "recommendation": "Build",
+  "why": "1.0 built it. 2.0 keeps one home for the record (Finance › Vendors, REG-1360): this is a door to the same dialog, not a second form. \"New contractor\" follows the house \"New {thing}\" and doesn't clash with the row's \"Add a contractor\", which books one on a milestone.",
+  "alternatives": [
+    "1.0's short dialog (name, company, phone, trades) instead of the full vendor dialog."
+  ],
+  "keeps": "The Vendors and Open Vendors doors; the record's one home; the vendor dialog's fields and rules.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "invented copy: \"New contractor\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/v1-add-contractor-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Projects › Workload › Contractors: a Vendors door, no way to add here (1440)"
+    },
+    {
+      "src": "img/v1-add-contractor-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · + New contractor before Vendors (drawn on today's toolbar, 1440)"
+    },
+    {
+      "src": "img/v1-add-contractor-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the empty state (no contractors, made on the lane's copy): New contractor filled, Open Vendors outlined (drawn, 1440)"
+    },
+    {
+      "src": "img/v1-add-contractor-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "What it opens · the house New vendor dialog with Works on site on: trades, Sites at once, code (today's dialog, 1440)"
+    }
+  ]
+}

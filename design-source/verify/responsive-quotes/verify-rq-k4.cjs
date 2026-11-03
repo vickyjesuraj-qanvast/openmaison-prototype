@@ -254,12 +254,14 @@ const as = (member) => sql(`update members set is_you = (id = '${member}')`)
       /* the lead's tab: no quick-links strip at 768 portrait (A-18); the Overview keeps it; landscape keeps it */
       await go(t, `/leads/${LEAD}/quotes`, 1800)
       const aside = t.locator('aside[aria-label="Create"]')
+      /* (the pending calls build 2026-11-03, a deliberate change — card c14, REG-4895) under a finger up to 1024 a lead's page draws no Create strip at
+         all — its links are the ⋮'s Create group — so the touch tablet held sideways has none beside the Quotes tab either */
       if (w === 768) ok(await aside.isVisible() === false, '768 portrait: the lead’s Quotes tab hides the quick-links strip (A-18)')
-      else ok(await aside.isVisible(), '1024 landscape: the strip stays beside the Quotes tab')
+      else ok(await aside.isVisible() === false, '1024 landscape, a finger: no strip beside the Quotes tab — Create is in ⋮ (c14)')
       const lf = await rect(t.locator('[data-cols="lead-quotes"]').locator('..'))
       ok(lf.w >= (w === 768 ? 620 : 800), `${w}: the tab's table has the room (${Math.round(lf.w)} wide)`)
       await shot(t, `10-lead-tab-${w}`)
-      if (w === 768) { await go(t, `/leads/${LEAD}`, 1800); ok(await aside.isVisible(), '768 portrait: the Overview keeps the strip') }
+      if (w === 768) { await go(t, `/leads/${LEAD}`, 1800); ok(await aside.isVisible() === false, '768 portrait, a finger: the Overview draws no strip either — Create is in ⋮ (the pending calls build 2026-11-03, a deliberate change — c14)') }
       await T.close()
     }
 

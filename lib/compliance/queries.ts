@@ -29,6 +29,8 @@ export type ComplianceData = {
   mayChange: boolean
   /** The settings switch, so the empty tab can say whether starter tasks are made. */
   starterTasks: boolean
+  /** (the follow-ups 2026-11-03 — REG-4721) the certificate of each registration that answers an item here, keyed by the registration (`STUDIO_ACTIONS` id) */
+  certificates: Record<string, RegistrationCertificate>
 }
 
 /** Settings › Projects › Compliance — make the starter tasks with a new project (on by default, as 1.0 always did). */
@@ -78,10 +80,15 @@ export async function fetchProjectCompliance(projectId: string): Promise<Complia
   ])
   const tasks: Record<string, ComplianceTask> = {}
   for (const t of taskRows) if (t.item && !tasks[t.item]) tasks[t.item] = { id: t.id, done: t.done }
+  /* (the follow-ups 2026-11-03 — REG-4721, PL's "recommended next: the project's item") an item the studio's record answers carries that
+     registration's certificate, as the Navigator's record does — read only when the record answers something here */
+  const mine = answers.get(p.id) ?? {}
+  const proven = new Set(Object.values(mine).flatMap((a) => (a.studio ? [a.studio.action] : [])))
+  const certificates = proven.size ? Object.fromEntries(Object.entries(await fetchRegistrationCertificates()).filter(([k]) => proven.has(k))) : {}
   return {
     projectId: p.id, leadId: l.id, propertyType: l.propertyType, kind, kindLabel: kind ? KIND_LABEL[kind] : null, phase: phaseOfStage(p.stage),
-    items: itemsFor(kind), answers: answers.get(p.id) ?? {}, tasks,
-    mayChange: mayChangeProject(viewer, team.map((t) => t.memberId)), starterTasks,
+    items: itemsFor(kind), answers: mine, tasks,
+    mayChange: mayChangeProject(viewer, team.map((t) => t.memberId)), starterTasks, certificates,
   }
 }
 

@@ -16,6 +16,7 @@
 import { tradeKey } from '@/lib/settings/types'
 import { readNumber } from './arith'
 import { tradeOfSection } from './items-model'
+import { rateE4Of } from './math'
 
 export const MARKUP_FROM = ['default', 'own', 'book'] as const
 export type MarkupFrom = (typeof MARKUP_FROM)[number]
@@ -94,7 +95,7 @@ export function linePct(l: { costMinor: number; markupMinor: number; markupPct?:
   return l.costMinor > 0 ? Math.round((l.markupMinor / l.costMinor) * 10_000) / 100 : null
 }
 
-type Line = Row & { costMinor: number; markupMinor: number; markupFrom?: string | null; printAs?: string | null }
+type Line = Row & { costMinor: number; markupMinor: number; markupFrom?: string | null; printAs?: string | null; /** (card v1x-part-cents) a part's rate past the cent */ rateE4?: number | null }
 /** (UAT round 2026-11-01 — items 3 · 4) The rows whose markup follows the rules: a line, a sub-line, a part — never a section, and never a line
     built from parts (its cost and markup are its parts' sums). */
 export const ruledRow = (items: readonly Row[], l: Row) => (l.kind === 'item' || l.kind === 'part') && !(l.kind === 'item' && items.some((c) => c.parentId === l.id && c.kind === 'part'))
@@ -123,15 +124,19 @@ export function offDefaultLines<T extends Line>(items: readonly T[], tradeMarkup
  * takes its default's % (a section's own, else its trade's) — or, with none, keeps what it holds. `round` is the studio's rounding step
  * (REG-584), applied to the price. Returns only what changes.
  */
-export function settleMarkup<T extends Line & { unit?: string | null }>(items: readonly T[], line: T, tradeMarkups: TradeMarkups, trades: readonly string[], round: (costMinor: number, markupMinor: number, unit?: string | null) => number = (_c, m) => m): { markupPct?: number | null; markupMinor?: number } {
+export function settleMarkup<T extends Line & { unit?: string | null }>(items: readonly T[], line: T, tradeMarkups: TradeMarkups, trades: readonly string[], round: (costMinor: number, markupMinor: number, unit?: string | null) => number = (_c, m) => m): { markupPct?: number | null; markupMinor?: number; rateE4?: number | null } {
   if (!ruledRow(items, line)) return {}   // (item 3) a part follows the rule; a built-up line is its parts'
   let pct = typeof line.markupPct === 'number' ? line.markupPct : null
   if (line.markupFrom === 'default') { const def = markupDefaultOf(items, line, tradeMarkups, trades); if (def) pct = def.pct }
   if (pct === null) return pct !== line.markupPct ? { markupPct: null } : {}
-  const minor = Math.max(-line.costMinor, round(line.costMinor, markupFromPct(line.costMinor, pct), line.unit))
-  const out: { markupPct?: number | null; markupMinor?: number } = {}
+  const raw = markupFromPct(line.costMinor, pct)
+  const minor = Math.max(-line.costMinor, round(line.costMinor, raw, line.unit))
+  const out: { markupPct?: number | null; markupMinor?: number; rateE4?: number | null } = {}
   if (pct !== line.markupPct) out.markupPct = pct
   if (minor !== line.markupMinor) out.markupMinor = minor
+  /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part's held % keeps its rate past the cent (S$2.50 × 1.33 = S$3.325), unless the
+     studio's rounding step moved its price — the step then is the price */
+  if (line.kind === 'part') { const e4 = minor === raw ? rateE4Of(line.costMinor, pct) : null; if (e4 !== (line.rateE4 ?? null)) out.rateE4 = e4 }
   return out
 }
 
@@ -152,7 +157,13 @@ export function withMarkupRule<T extends Line & { unit?: string | null }, P exte
   items: readonly T[], cur: T, patch: P, tradeMarkups: TradeMarkups, trades: readonly string[], round?: (costMinor: number, markupMinor: number, unit?: string | null) => number,
 ): P {
   if (!ruledRow(items, cur)) return patch   // (item 3)
-  if (patch.markupMinor !== undefined && patch.markupPct === undefined && patch.markupMinor !== cur.markupMinor) return { ...patch, markupPct: null, markupFrom: patch.markupFrom ?? 'own' }
+  /* (card v1x-part-cents) an amount sent alone is an amount — a part's rate past the cent goes with its %, unless the rate came with it */
+  if (patch.markupMinor !== undefined && patch.markupPct === undefined && patch.markupMinor !== cur.markupMinor) return { ...patch, markupPct: null, markupFrom: patch.markupFrom ?? 'own', ...(cur.kind === 'part' && !('rateE4' in patch) ? { rateE4: null } : {}) }
+  /* (card v1x-part-cents) a part priced past the cent by hand (no %): a new cost keeps its markup to the fraction, as a markup amount is kept */
+  if (cur.kind === 'part' && typeof cur.rateE4 === 'number' && typeof cur.markupPct !== 'number' && cur.markupFrom !== 'default' && patch.costMinor !== undefined && patch.markupPct === undefined && !('rateE4' in patch)) {
+    const e4 = cur.rateE4 + (patch.costMinor - cur.costMinor) * 100
+    return { ...patch, rateE4: e4 % 100 === 0 ? null : e4 }
+  }
   const touched = patch.costMinor !== undefined || patch.markupPct !== undefined || patch.markupFrom !== undefined || patch.category !== undefined || patch.unit !== undefined
   if (!touched) return patch
   const next = { ...cur, ...patch } as T

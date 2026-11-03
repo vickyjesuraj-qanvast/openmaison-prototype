@@ -1,0 +1,33 @@
+{
+  "id": "c22",
+  "call": "22",
+  "group": "Leads",
+  "title": "A place on the Met step (on site or showroom)",
+  "source": "Pending pass PL (held list Cut 2 §2c: \"On-site first meetings move faster\" dropped)",
+  "v1": "",
+  "today": "The Met step's log already asks \"Where*\" with three choices: In person · Video call · Showroom. The brief line \"on-site first meetings move to Quote Sent 1.6× faster than showroom ones\" was dropped in the pending pass, because no record says a meeting was at the client's home.",
+  "proposal": "If built: \"Where\" gets a fourth choice, \"On site — at the client’s home\", after In person. The brief could compare on-site and showroom first meetings again, but only once there are enough decided leads on both sides (see c21). This adds a choice, not a new field.",
+  "recommendation": "Keep as is",
+  "why": "Most of the place is already recorded: Showroom is a choice and In person covers the rest. One more choice adds a decision to every Met log just to bring back one brief line, and the demo couldn't quote that line without a past record either.",
+  "alternatives": [
+    "Build it as the one extra choice drawn here, together with c21's history (S)."
+  ],
+  "keeps": "The Met step's fields and choices; logs already saved.",
+  "size": "S",
+  "schema": "none (a stored choice value)",
+  "reverses": "none",
+  "copy": "invented copy: \"On site — at the client’s home\"",
+  "changed": "Given: no, and I agree. Looking at it, the step already has a \"Where\" field (In person · Video call · Showroom), so the smallest version is one more choice, not a new field.",
+  "images": [
+    {
+      "src": "img/c22-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Cheryl Lim › Move stage › Met: Where* offers In person · Video call · Showroom (1440)"
+    },
+    {
+      "src": "img/c22-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "If built · a fourth choice, On site (drawn on today's menu, 1440)"
+    }
+  ]
+}

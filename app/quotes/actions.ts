@@ -4,8 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, eq, gte, inArray } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
-import { leadAssignees, leadEvents, members, notifications, projects, quoteItems, quotePayments, quoteVersions, quotes, leads } from '@/lib/db/schema'
-import { approvalRoute, approverIdOf, choiceBlock, defaultChoice, firstOf, mayApprove, PICK_RULE, type ApprovalChoice, type ApprovalRoute } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
+import { leadEvents, members, notifications, projects, quoteItems, quotePayments, quoteVersions, quotes, leads } from '@/lib/db/schema'
+import { approverIdOf, choiceBlock, defaultChoice, firstOf, mayApprove, PICK_RULE, type ApprovalChoice, type ApprovalRoute } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
 import { isKnownPropertyType } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { revalidateLead } from '@/lib/leads/queries'
@@ -18,7 +18,7 @@ import { leadMemberIds, studioRunnerIds } from '@/lib/notifications/queries'
 import { approverIds } from '@/lib/notifications/approvers'
 import { fetchQuotePreview, reviveSnapshot } from '@/lib/templates/queries'
 import { offeredOptionalLines } from '@/lib/quotes/confirm-data'   // (S44Q, triage §12.2)
-import { money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
+import { cleanTotalStep, isTotalRoundMode, money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
 import { offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { isQuoteStatus } from '@/lib/leads/quote-filters'
@@ -32,6 +32,8 @@ import { tellToAnswer } from '@/lib/portal/client-tells'   // (gaps build H)
 import { syncPreparedSnapshot } from '@/lib/quotes/prepared-server'   // (pending modules S04)
 import { closeQuoteFollowUps, openQuoteFollowUps, reopenQuoteFollowUps, settlesFollowUp } from '@/lib/quotes/follow-up'   // (the Dashboard redesigned, P-14)
 import { quoteByConfirmKey } from '@/lib/quotes/client-quote'
+import { serverRouteOf, settleApprovalRows } from '@/lib/quotes/approval-route-server'   // (the pending calls build 2026-11-03, cards c25 · p1-c2)
+import { codeOpens } from '@/lib/quotes/link-code'   // (card p1-c5)
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 import type { Refusal } from '@/lib/company/template-rules'
@@ -61,6 +63,7 @@ const clean = (v: string | undefined, max = 200) => (v === undefined ? undefined
 /** (pending modules S04) The quote a confirmation link's token opens (its id for a quote made before S04) — the client's pages act through it. */
 async function byConfirmKey(key: unknown) {
   const hit = await quoteByConfirmKey(typeof key === 'string' ? key : '')
+  if (hit && !(await codeOpens(hit.id))) return null   // (the pending calls build 2026-11-03, card p1-c5) a link that asks for a code acts only for a browser that typed it
   return hit ? loadAny(hit.id) : null
 }
 const revalidateConfirm = (q: { id: string; confirmToken: string | null }) => revalidatePath(confirmPath(confirmKeyOf(q)))
@@ -78,13 +81,7 @@ async function whoAmI(): Promise<{ id: string | null; name: string; role: string
 /** (UAT round 2026-11-01, item 7) Who approves this sender's quote, by the studio's rule (Settings › Quotes & pricing › Who approves) and the
     lead's members as they stand — the dialog's own route, read again on the server. */
 async function routeOf(leadId: string, senderId: string | null): Promise<ApprovalRoute> {
-  const { approver } = await fetchQuoteRules()
-  if (approver !== 'lead') return { kind: 'studio' }
-  const [onLead, team] = await Promise.all([
-    db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId)),
-    db.select({ id: members.id, name: members.name, role: members.role, isActive: members.isActive }).from(members),
-  ])
-  return approvalRoute({ mode: 'lead', senderId, leadMemberIds: onLead.map((a) => a.memberId), members: team })
+  return serverRouteOf(leadId, senderId)   // (the pending calls build 2026-11-03, card c25) — and a Designer's manager (lib/quotes/approval-route-server.ts)
 }
 /** (item 7) A member's name by id — the refusals and the bell name who it was sent to. */
 const memberName = async (id: string | null | undefined) => (id ? (await db.select({ name: members.name }).from(members).where(eq(members.id, id)))[0]?.name ?? null : null)
@@ -95,11 +92,11 @@ const approverRule = (named: string | null) => (named ? `It was sent to ${named}
  * approved by the rule *Mark as approved by the client* keeps (`markVariationApproved`): an Owner or an Admin, on a project that is not
  * completed. A variation order is approved on its confirmation link — it is never signed. `null` = the move may go.
  */
-async function variationStatusBlock(q: { kind: string; projectId: string | null; status: string }, target: string, role: string | null): Promise<string | null> {
+async function variationStatusBlock(q: { kind: string; projectId: string | null; status: string }, target: string, who: { id?: string | null; role?: string | null } | null): Promise<string | null> {   // (p1-b1) the member, so their studio role and exceptions count
   if (q.kind !== 'variation') return null
   if (target === 'Signed') return 'A variation order is approved on its confirmation link — it is never signed'
   if (isApprovedVariation(target) === isApprovedVariation(q.status)) return null
-  if (!marksVariationApproved(role ?? '')) return MARK_RULE
+  if (!marksVariationApproved(who)) return MARK_RULE
   const [p] = q.projectId ? await db.select({ stage: projects.stage }).from(projects).where(eq(projects.id, q.projectId)).limit(1) : []
   return p ? completedBlock(p.stage, 'money') : null
 }
@@ -240,6 +237,7 @@ export async function approveQuote(quoteId: string): Promise<{ status: QuoteStat
   if (!mayApprove({ id: me.id, approver: me.approver }, q)) return { error: approverRule(await memberName(q.approverId)) }
   const now = new Date()
   await db.update(quotes).set({ status: 'Approved', approvedAt: now, approvedBy: me.id, updatedAt: now }).where(eq(quotes.id, quoteId))
+  await settleApprovalRows(quoteId, me.id)   // (the pending calls build 2026-11-03, card p1-c2) the first to answer decides — the others' rows clear
   const l = await leadName(q.leadId)
   if (q.submittedBy) await notify('quote_approved', [q.submittedBy], { title: `${me.name} approved quote ${q.number}`, body: l ? `For ${l} — send it to the client when you’re ready` : 'Send it to the client when you’re ready', href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })
   touch(q.leadId, quoteId)
@@ -262,6 +260,7 @@ export async function requestQuoteChanges(quoteId: string, note: string): Promis
   if (!text) return { error: 'Say what to change — the note goes to whoever sent it' }
   const now = new Date()
   await db.update(quotes).set({ status: 'Draft', reviewNote: text, reviewedBy: me.id, reviewedAt: now, updatedAt: now }).where(eq(quotes.id, quoteId))
+  await settleApprovalRows(quoteId, me.id)   // (card p1-c2)
   if (q.submittedBy) await notify('quote_changes', [q.submittedBy], { title: `${me.name} asked for changes on quote ${q.number}`, body: text, href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })
   touch(q.leadId, quoteId)
   return { status: 'Draft', updatedAt: now.getTime() }
@@ -290,7 +289,7 @@ export async function reviseQuote(quoteId: string, note?: string): Promise<{ ver
      contract moves back, the Drafts follow, the trail and the team's bell say so, and the answer carries an Undo. */
   const voApproved = q.kind === 'variation' && isApprovedVariation(q.status)
   if (q.kind === 'variation') {
-    const block = await variationStatusBlock(q, 'Draft', me[0]?.role ?? null)
+    const block = await variationStatusBlock(q, 'Draft', me[0] ?? null)
     if (block) return { error: block === MARK_RULE ? REVISE_VO_RULE : block }
   }
   const now = new Date()
@@ -333,8 +332,8 @@ export async function undoReviseQuote(undo: ReviseUndo): Promise<{ ok: true } | 
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(typeof undo?.quoteId === 'string' ? undo.quoteId : '')
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: 'Nothing to undo' }
-  const [me] = await db.select({ role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))
-  const block = await variationStatusBlock(q, 'Confirmed', me?.role ?? null)
+  const [me] = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))
+  const block = await variationStatusBlock(q, 'Confirmed', me ?? null)
   if (block) return { error: block }
   const [v] = await db.select().from(quoteVersions).where(and(eq(quoteVersions.id, typeof undo.versionId === 'string' ? undo.versionId : ''), eq(quoteVersions.quoteId, q.id))).limit(1)
   if (!v || v.version !== q.version - 1) return { error: `${q.number} has a newer version since — approve it again instead` }
@@ -454,12 +453,13 @@ export async function restoreQuoteVersion(quoteId: string, version: number): Pro
   if (!snap) throw new Error('version not found')
   const now = new Date()
   const k = snap.quote
-  const pricing = { additionalDiscountMode: k.additionalDiscountMode === 'amount' ? 'amount' : 'pct', additionalDiscountValue: Number(k.additionalDiscountValue) || 0, gstEnabled: k.gstEnabled !== false, discountsJson: k.discountsJson ?? null }
+  const pricing = { additionalDiscountMode: k.additionalDiscountMode === 'amount' ? 'amount' : 'pct', additionalDiscountValue: Number(k.additionalDiscountValue) || 0, gstEnabled: k.gstEnabled !== false, discountsJson: k.discountsJson ?? null,
+    /* (the pending calls build 2026-11-03 — card p1-c13) the kept version's rounded total comes back with its pricing */ totalRoundStep: cleanTotalStep(k.totalRoundStep), totalRoundMode: cleanTotalStep(k.totalRoundStep) && isTotalRoundMode(k.totalRoundMode) ? k.totalRoundMode : null }
   const totals = quoteTotals(snap.items, { ...pricing, discounts: parseDiscounts(pricing.discountsJson), gstRule: q.gstRule })   // (S44O — C3) the quote's own GST rounding
   /* (UAT round 2026-11-01, rows 554 · 642) while the studio locks the payment schedule, a member it keeps out brings back the lines and the
      words — the schedule stays as an Owner or an Admin left it (`paymentsKept` says so) */
-  const [{ paymentLock }, [mine]] = await Promise.all([fetchQuoteRules(), db.select({ role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
-  const keepPayments = !changesPayments(mine?.role, paymentLock)
+  const [{ paymentLock }, [mine]] = await Promise.all([fetchQuoteRules(), db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))])
+  const keepPayments = !changesPayments(mine, paymentLock)
   await db.transaction(async (tx) => {
     await tx.delete(quoteItems).where(eq(quoteItems.quoteId, quoteId))
     if (!keepPayments) await tx.delete(quotePayments).where(eq(quotePayments.quoteId, quoteId))
@@ -541,7 +541,7 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
   if (status === 'Approved' && approval === 'required' && !mayApprove({ id: me.id, approver: me.approver }, q)) return { error: q.approverId ? approverRule(await memberName(q.approverId)) : 'Only an Owner, an Admin or the backup approver approves a quote' }
   const blocked = statusBlock({ target: status, current: q.status, approval, approver: me.approver })
   if (blocked) return { error: blocked }
-  if (status !== q.status) { const vo = await variationStatusBlock(q, status, me.role); if (vo) return { error: vo } }   // (REG-1066)
+  if (status !== q.status) { const vo = await variationStatusBlock(q, status, me); if (vo) return { error: vo } }   // (REG-1066)
   const undo: StatusUndo = {
     status: q.status, visibility: q.visibility, sentAt: ms(q.sentAt), clientSentAt: ms(q.clientSentAt), approvedAt: ms(q.approvedAt), approvedBy: q.approvedBy,
     submittedAt: ms(q.submittedAt), submittedBy: q.submittedBy, confirmedAt: ms(q.confirmedAt), confirmedBy: q.confirmedBy, signedAt: ms(q.signedAt), raisedAt: null, signedAmountMinor: q.signedAmountMinor,
@@ -562,6 +562,7 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
   const before = Date.now()
   if (settlesFollowUp(status)) undo.followUps = await openQuoteFollowUps(quoteId)   // (P-14) what `setQuoteStatus` closes (the status moves: the same one returned above)
   await setQuoteStatus(quoteId, status)
+  if (q.status === 'Sent for Approval' && status !== q.status) await settleApprovalRows(quoteId, me.id)   // (card p1-c2) answered from the status menu
   if (status === 'Confirmed' || status === 'Signed') await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   let told = 0
   if (status === 'Sent for Approval') {
@@ -600,7 +601,7 @@ export async function undoQuoteStatus(quoteId: string, undo: StatusUndo): Promis
   if (!undo || !isQuoteStatus(undo.status)) return { error: 'Nothing to undo' }
   const q = await load(quoteId)
   if (!q) return { error: 'The quote is gone — it was deleted' }
-  if (undo.status !== q.status) { const vo = await variationStatusBlock(q, undo.status, (await whoAmI()).role); if (vo) return { error: vo } }   // (REG-1066) the same rule back
+  if (undo.status !== q.status) { const vo = await variationStatusBlock(q, undo.status, await whoAmI()); if (vo) return { error: vo } }   // (REG-1066) the same rule back
   const d = (n: number | null) => (typeof n === 'number' && Number.isFinite(n) ? new Date(n) : null)
   const s = (v: string | null) => (typeof v === 'string' ? v.slice(0, 200) : null)
   await db.update(quotes).set({

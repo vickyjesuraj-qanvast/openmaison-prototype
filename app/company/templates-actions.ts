@@ -19,7 +19,7 @@ import { DEFAULT_DEFAULTS, isPaper, parseDefaults, parseDesign, type Paper, type
 import { isPresetKey, presetByKey, type PresetKey } from '@/lib/templates/presets'
 import { applyReading, parseReading, type Reading } from '@/lib/templates/recreate'
 import { fallbackDesign } from '@/lib/templates/queries'
-import { carryClientView, clientViewChoices, clientViewFromDesign, type ClientView } from '@/lib/templates/client-view'
+import { carryClientView, clientViewChoices, clientViewFromDesign, designForClientView, parseClientView, type ClientView } from '@/lib/templates/client-view'
 import { BRAND_KEY, parseBrandSetting, type BrandSetting } from '@/lib/templates/brand'
 import { reviewLinkProblem } from '@/lib/company/review-link'   // (pending modules S14)
 import type { DocData } from '@/lib/templates/data'
@@ -27,7 +27,7 @@ import { requirePlan } from '@/lib/credits/plan-gate'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
-import { SIGNED_TEMPLATE_RULE, SIGNED_VIEW_RULE, keepsItsClientView, keepsItsTemplate } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper · (the restore 2026-10-31) and what the client signed
+import { SIGNED_TEMPLATE_RULE, SIGNED_VIEW_RULE, keepsItsClientView, keepsItsTemplate, keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper · (the restore 2026-10-31) and what the client signed
 
 /* Company › Templates › Quote templates (REG-485 / REG-489): the template lifecycle — Draft → Published vN → Default —
    and the quote-side touchpoints (which template a quote prints through, at which version, with which client view). */
@@ -165,7 +165,7 @@ export async function publishTemplate(id: string, opts: { note?: string; setDefa
   const now = new Date()
   // (REG-501) With approval required, only an Owner or Admin publishes; a Designer submits (submitTemplate). (REG-646) The signed-in member's role decides.
   const [approval, viewer] = await Promise.all([fetchTemplateApproval(), fetchViewer()])
-  if (approval === 'required' && !(await isApprover(viewer.id, viewer.role))) return refuse(TEMPLATE_PUBLISH_RULE)   // (REG-590) the backup approver may publish too
+  if (approval === 'required' && !(await isApprover(viewer.id, viewer.role, 'publish'))) return refuse(TEMPLATE_PUBLISH_RULE)   // (REG-590) the backup approver may publish too
   let design: TemplateDesign, defaults: TemplateDefaults
   if (row.draftJson) {
     const j = JSON.parse(row.draftJson) as { design?: unknown; defaults?: unknown }
@@ -199,7 +199,7 @@ export async function requestTemplateChanges(id: string, note: string): Promise<
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const lock = await tplLock(); if (lock) return lock
   const viewer = await fetchViewer()
-  if (!(await isApprover(viewer.id, viewer.role))) return refuse(TEMPLATE_REVIEW_RULE)   // (REG-646, E-87) only an approver answers a submission
+  if (!(await isApprover(viewer.id, viewer.role, 'publish'))) return refuse(TEMPLATE_REVIEW_RULE)   // (REG-646, E-87) only an approver answers a submission
   if (!(await findTemplate(id))) return refuse(TEMPLATE_GONE_LINE)
   await db.update(quoteTemplates).set({ submittedAt: null, reviewNote: note.trim() || 'Changes requested', updatedAt: new Date(), updatedBy: await sessionMemberId() }).where(eq(quoteTemplates.id, id))
   touch(id)
@@ -214,7 +214,7 @@ export async function rollbackTemplate(id: string, version: number): Promise<{ v
   if (row.deletedAt) return refuse(TEMPLATE_DELETED_LINE)
   // (REG-501) A rollback publishes: under approval it is an Owner's / Admin's move, exactly like Publish.
   const [approval, viewer] = await Promise.all([fetchTemplateApproval(), fetchViewer()])
-  if (approval === 'required' && !(await isApprover(viewer.id, viewer.role))) return refuse(TEMPLATE_PUBLISH_RULE)   // (REG-590) the backup approver may publish too
+  if (approval === 'required' && !(await isApprover(viewer.id, viewer.role, 'publish'))) return refuse(TEMPLATE_PUBLISH_RULE)   // (REG-590) the backup approver may publish too
   const [v] = await db.select().from(quoteTemplateVersions).where(and(eq(quoteTemplateVersions.templateId, id), eq(quoteTemplateVersions.version, version)))
   if (!v) throw new Error('version not found')
   const now = new Date()
@@ -386,7 +386,8 @@ export async function saveQuoteAsTemplate(quoteId: string, name: string, opts: {
  * Defaults point at them — so a quote from the new template opens the way this one reads.
  */
 async function carryQuoteExtras(templateId: string, quoteId: string, name: string, includeText: boolean, includeSections = false): Promise<void> {
-  const [q] = await db.select({ termsHtml: quotes.termsHtml, notesHtml: quotes.notesHtml, createdAt: quotes.createdAt, validUntil: quotes.validUntil, gradesJson: quotes.gradesJson, kind: quotes.kind }).from(quotes).where(eq(quotes.id, quoteId))
+  const [q] = await db.select({ termsHtml: quotes.termsHtml, notesHtml: quotes.notesHtml, createdAt: quotes.createdAt, validUntil: quotes.validUntil, gradesJson: quotes.gradesJson, kind: quotes.kind,
+    clientViewJson: quotes.clientViewJson, termsVisible: quotes.termsVisible, notesVisible: quotes.notesVisible }).from(quotes).where(eq(quotes.id, quoteId))
   const row = await templateRow(templateId)
   let draft: { design: TemplateDesign; defaults: TemplateDefaults }
   try { draft = JSON.parse(row.draftJson ?? '') as { design: TemplateDesign; defaults: TemplateDefaults } } catch { return }
@@ -419,7 +420,15 @@ async function carryQuoteExtras(templateId: string, quoteId: string, name: strin
      studio's names and trades as they are then); one that doesn't, one that doesn't — whatever the template it printed through said */
   patch.twoGrades = !!q.gradesJson && q.kind !== 'variation'
   if (includeSections) { const groups = await db.select({ name: quoteItems.name }).from(quoteItems).where(and(eq(quoteItems.quoteId, quoteId), eq(quoteItems.kind, 'group'), isNull(quoteItems.parentId))).orderBy(quoteItems.position); patch.starterGroups = groups.map((g) => g.name.trim()).filter(Boolean) }
-  if (!Object.keys(patch).length) return
+  /* (pending calls 2026-11-03 — card c31, his "As recommended") …and what the client sees on the quote is built into the new template's design: a
+     column the quote hides is off, its descriptions, photos, Amounts, hidden items, optional works, sub-totals, schedule, Terms, Notes, signature
+     and "Powered by OpenMaison" take the quote's setting — the template then prints the way the quote did (lib/templates/client-view.ts) */
+  const design = parseDesign(JSON.stringify(draft.design), fallbackDesign())
+  const view: ClientView = { ...parseClientView(q.clientViewJson, clientViewFromDesign(design)), terms: q.termsVisible, notes: q.notesVisible }
+  const kept = designForClientView(design, view)
+  const designChanged = JSON.stringify(kept) !== JSON.stringify(design)
+  if (designChanged) draft.design = kept
+  if (!Object.keys(patch).length && !designChanged) return
   draft.defaults = { ...parseDefaults(JSON.stringify(draft.defaults ?? {})), ...patch }
   await db.update(quoteTemplates).set({ draftJson: JSON.stringify(draft), updatedAt: now, updatedBy: await sessionMemberId() }).where(eq(quoteTemplates.id, templateId))
 }
@@ -493,6 +502,9 @@ export async function saveBrand(part: { kit?: BrandSetting['kit']; details?: Bra
 /** (REG-492) A line marked optional prints in its own section and stays out of the totals. */
 export async function setItemOptional(quoteId: string, itemId: string, optional: boolean): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  /* (the pending calls build 2026-11-03, card c06) a Confirmed or Signed quote keeps its lines as agreed — changes go through Revise */
+  { const [q] = await db.select({ status: quotes.status, kind: quotes.kind }).from(quotes).where(eq(quotes.id, quoteId)).limit(1)
+    if (q && keepsItsLines(q.status)) return refuse(linesLockRule(q.status, q.kind === 'variation')) }
   await db.update(quoteItems).set({ optional }).where(and(eq(quoteItems.id, itemId), eq(quoteItems.quoteId, quoteId)))
   touchQuote(quoteId)
 }

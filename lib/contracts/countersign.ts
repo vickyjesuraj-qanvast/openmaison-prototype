@@ -21,6 +21,7 @@ import { displayDate, displayTime } from '@/lib/format'
 import { shortStudioName } from '@/lib/settings/types'
 import { stampSvg } from '@/lib/templates/assets'
 import type { BrandKit, IssuingEntity, StudioDetails } from '@/lib/templates/model'
+import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 export type CountersignWhen = 'before' | 'after'
 export type CountersignWho = 'preparer' | 'runs-studio'
@@ -50,7 +51,7 @@ export type CountersignViewer = { id: string | null; role: string | null | undef
 const runsStudio = (role: string | null | undefined) => role === 'Owner' || role === 'Admin'
 /** Owners and Admins always may; under "The member who prepared it" so may the member who prepared it. */
 export const mayCountersign = (v: CountersignViewer, rule: Pick<CountersignRule, 'who'>, preparerId: string | null) =>
-  runsStudio(v.role) || (rule.who === 'preparer' && !!v.id && v.id === preparerId)
+  allows(v, 'countersign', runsStudio(v.role) || (rule.who === 'preparer' && !!v.id && v.id === preparerId))   // (p1-b1) through the resolver
 /** Whether it waits on this member — the bell's row, the Dashboard's, the list's chip: the preparer under the preparer's rule (an Owner or an
     Admin when nobody prepared it), else every Owner and Admin. */
 export const waitsOn = (v: CountersignViewer, rule: Pick<CountersignRule, 'who'>, preparerId: string | null) =>

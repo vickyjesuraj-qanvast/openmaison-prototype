@@ -8,6 +8,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { markupPctText } from '@/lib/quotes/markup'
 import { tradeKey } from '@/lib/settings/types'
+import { tradeNotePlain } from '@/lib/settings/trade-notes'   // (pending calls 2026-11-03, card c30)
 import { setTradeMarkup } from './trade-markup-actions'
 import base from './settings.module.css'
 import own from './trades-table.module.css'
@@ -48,7 +49,7 @@ export function TradesTable({ list, notes, markups, readOnly, canManage, match, 
                 )}
               </span>
               {withMarkup ? <span role="cell"><MarkupBox trade={t} value={kept[tradeKey(t)]} readOnly={readOnly} onSaved={setKept} /></span> : null}
-              <span role="cell" className={own.noteCell} data-empty={note ? undefined : ''}>{note ? <Tooltip label={note}><span className={own.note} data-on="" tabIndex={0}>On the print</span></Tooltip> : <span className={own.note}>None</span>}</span>
+              <span role="cell" className={own.noteCell} data-empty={note ? undefined : ''}>{note ? <Tooltip label={tradeNotePlain(note)}><span className={own.note} data-on="" tabIndex={0}>On the print</span></Tooltip> : <span className={own.note}>None</span>}</span>
               <span role="cell">{canManage ? <Tooltip label={`Remove ${t}`}><IconButton icon="close" label={`Remove ${t}`} size={24} variant="bare" iconSize={16} onClick={() => onRemove(t)} /></Tooltip> : null}</span>
             </div>
           )

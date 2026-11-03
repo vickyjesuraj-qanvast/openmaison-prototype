@@ -139,6 +139,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
               <ItemHead />
               {g.items.map((item) => (
                 <ItemRow key={item.id} item={item} answer={answers[item.id] ?? null} task={data.tasks[item.id] ?? null} open={open === item.id} fresh={fresh === item.id}
+                         certificate={answers[item.id]?.studio ? data.certificates[answers[item.id]!.studio!.action] ?? null : null}
                          onToggle={() => setOpen(open === item.id ? null : item.id)} onDone={() => answer(item, 'done')} busy={busy === item.id} mayChange={data.mayChange}
                          menuOpen={menu === item.id} onMenu={(e) => { menuAnchor.current = e.currentTarget; setMenu(menu === item.id ? null : item.id) }} />
               ))}

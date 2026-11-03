@@ -1,0 +1,39 @@
+{
+  "id": "v1-hex",
+  "call": "",
+  "group": "Quotes",
+  "title": "Your own colours in the brand kit, not a free hex on each line",
+  "source": "1.0 deployment/plg e3b2433e5 (row 326, migration 521) · 1.0 d08175e87 (rows 477 · 482 · 483, the quote body toolbar) · REG-556 · REG-2383 · REG-3767 · UAT row 287 (Skip)",
+  "v1": "Each line now takes its own name colour and description colour: swatches, a custom colour and a hex box (migration 521). Since d08175e87 a template's text boxes also take a text colour and a background colour as any hex, and a font size (7–18 pt) inside the text.",
+  "today": "Lines take colour from the brand kit only. A line's ⋮ › Highlight › offers Accent, Second accent, Red and Grey text and Light or Band fill; Words on this line colours words Ink, Accent, Red or Grey. A template's text box takes kit text colours, its Tinted fill is a kit colour, and there is no background behind words and no size inside the text (row 482 in part, row 287 Skip). A printed column's colour already takes any hex. The kit's seven colours are fixed, so a studio's own brand colour (Spaces, row 326) has to overwrite Accent or Second accent.",
+  "proposal": "Company › Templates › Brand kit › Colours gains \"+ Add a colour\": the studio names a colour and gives its hex (\"Gold, #B8860B\"), up to six of its own beside the seven. Every kit colour menu then lists it by name: a line's Highlight › (\"Gold text\"), Words on this line, a template's text box and its Tinted fill. Each menu ends with \"Add a colour to the kit…\", which opens the Colours card for Owners and Admins (a Designer sees why it's refused). Change the colour in the kit and every line and template using it follows. 1.0's per-line hex values port as named kit colours.",
+  "recommendation": "Build",
+  "why": "REG-556 keeps one palette, so a template change never leaves stray colours behind. A named kit colour keeps that rule and still gives a studio its own colour, which is what row 326 asked. It answers 1.0's line colours and d08175e87's text and background colours. Size inside text stays one text style per role (row 287 Skip, call C2 (c)).",
+  "alternatives": [
+    "Keep REG-556 as it is: seven kit colours, none of the studio's own.",
+    "A free hex on each line, as 1.0 does (reverses REG-556)."
+  ],
+  "keeps": "REG-556's kit-only rule for lines and text, the seven named colours with Second accent, any-hex column colours, a template's own Brand tab.",
+  "size": "M",
+  "schema": "none (the brand kit's settings JSON gains a list of named colours)",
+  "reverses": "none — REG-556 stays; REG-3767's seven become seven plus the studio's own",
+  "copy": "invented copy: \"+ Add a colour\" · \"Add a colour to the kit…\" · \"{name} text\" · the Colours card's line \"Seven named colours every template refers to by name, and your own — change one here and every template, line and text box that uses it follows.\"",
+  "changed": "The given recommendation was to keep REG-556. This keeps it and adds the studio's own named colours as the way through, so 1.0's per-line colour and d08175e87's text-box colours reach 2.0 without a free hex. Font size inside text is not covered (row 287 stays Skip).",
+  "images": [
+    {
+      "src": "img/v1-hex-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · a line's ⋮ › Highlight ›: the kit's colours only (1440)"
+    },
+    {
+      "src": "img/v1-hex-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the studio's own \"Gold text\" in the list, and \"Add a colour to the kit…\" at its end (1440, composed on today's menu)"
+    },
+    {
+      "src": "img/v1-hex-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Company › Templates › Brand kit › Colours with the studio's own Gold and \"+ Add a colour\" (1440, composed)"
+    }
+  ]
+}

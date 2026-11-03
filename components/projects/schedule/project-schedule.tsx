@@ -7,6 +7,7 @@ import { Button, SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
+import { Chips } from '@/components/om/chips'
 import { Dialog } from '@/components/om/dialog'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { Drawer } from '@/components/om/drawer'
@@ -26,7 +27,7 @@ import { parseInputDate } from '@/lib/format'
 import { waLink } from '@/lib/portal/model'
 import { outsideMessage } from '@/lib/leads/outside'
 import {
-  STATUS_LABEL, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
+  STATUS_LABEL, criticalPath, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, handoverOf, moveWith, namedHandover, nextPayment, nextPaymentWords, paidInFull, plural,
   scheduleNewsMessage, shortTitle, summaryOf,
   type ClientLayer, type ClientRow, type ExtensionAsk, type Milestone, type ScheduleChange,
 } from '@/lib/projects/schedule-model'
@@ -53,7 +54,7 @@ import { SHARE_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
-import { SCHEDULE_ROWS, SCHEDULE_SWITCH, SchedulePhone, VIEW_KEY } from './schedule-phone'
+import { CRITICAL_KEY, SCHEDULE_ROWS, SCHEDULE_SWITCH, SCHEDULE_UPRIGHT, SchedulePhone, VIEW_KEY } from './schedule-phone'
 import { useProjectNeeds } from '@/components/projects/project-context'   // (Projects on the move 2026-11-02, P-12 (5)) what the header carries
 import { AskDialog, MilestonePanel, type PanelAsks, type PanelTaskEdits } from './milestone-panel'
 import { completedBlock } from '@/lib/projects/handover-model'   // (fix-E, E-17)
@@ -95,7 +96,10 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const rowsAlways = useMediaQuery(SCHEDULE_ROWS)
   const switchable = useMediaQuery(SCHEDULE_SWITCH)
   const [timelinePick, setTimelinePick] = useFlagPref(VIEW_KEY, false)
-  const asRows = rowsAlways || (switchable && !timelinePick)
+  /* (the pending calls build 2026-11-03, card c10) a tablet held upright reads the rows unless its ⋮'s "Show as timeline" picked the timeline —
+     the sideways switch's own pick (`VIEW_KEY`); a phone, a phone held sideways and the desk don't change */
+  const upright = useMediaQuery(SCHEDULE_UPRIGHT)
+  const asRows = (rowsAlways && !(upright && timelinePick)) || (switchable && !timelinePick)
   /* (P-12 (5)) a phone — and a phone held sideways, which follows it — reads the summary as one line of facts, Details opening the rest */
   const sideways = useMediaQuery(PHONE_SIDEWAYS)
   const factsLine = phone || sideways
@@ -112,6 +116,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   useRememberShape(`lead.${data.projectId}.schedule`, !list.length)   // (B-46, REG-817) the tab's ghost opens on the shape it last had: Start, or the list
   /* (B-30) Weeks or Months: ?scale= wins, else what this browser picked last */
   const [months, setMonths] = useFlagPref(MONTHS_KEY, false)
+  const [critical, setCritical] = useFlagPref(CRITICAL_KEY, false)   // (p1-d7) the Critical path chip
   const scaleParam = params.get('scale')
   const zoom: Zoom = scaleParam === 'months' ? 'months' : scaleParam === 'weeks' ? 'weeks' : months ? 'months' : 'weeks'
   const [todayTick, setTodayTick] = useState(0)
@@ -627,6 +632,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
     <span ref={kebabRef}>
       <Tooltip label="More for the schedule" disabled={kebab}><IconButton icon="more_vert" label="More for the schedule" aria-haspopup="menu" aria-expanded={kebab} onClick={() => setKebab((k) => !k)} data-testid="schedule-kebab" /></Tooltip>
       <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle="Schedule">
+        {/* (the pending calls build 2026-11-03, card c10) a tablet held upright: the way to the timeline, first — and back to the rows from it */}
+        {upright ? <DropdownItem onSelect={() => { setKebab(false); setTimelinePick(asRows) }} testId="schedule-show-as">{asRows ? 'Show as timeline' : 'Show as rows'}</DropdownItem> : null}
         {/* (gaps build, package C — 2) a new list over this one — from a quote, a template or an uploaded quote; what keeps its name stays */}
         {data.mayChange ? <DropdownItem onSelect={() => { setKebab(false); setRebuilding(true) }} help="From a quote, a template or an uploaded quote — what keeps its name stays">Rebuild the schedule…</DropdownItem> : null}
         {data.mayChange && (data.quotes ?? []).some((q) => q.lines > 0) ? <DropdownItem onSelect={() => { setKebab(false); const next = new URLSearchParams(params); next.set('draft', 'ai'); setSeenDraft(false); router.replace(`${pathname}?${next}`, { scroll: false }) }} help="From the quote and the scope — reviewed before anything changes">Draft with Maison AI…</DropdownItem> : null}   {/* (gaps build I) */}
@@ -687,6 +694,8 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         <SegmentedButtonItem id="months">Months</SegmentedButtonItem>
       </SegmentedButton>
       <Button appearance="text" onPress={() => setTodayTick((t) => t + 1)} data-testid="schedule-today">Today</Button>
+      {/* (the pending calls build 2026-11-03, card p1-d7) the critical path, after Today — a view only, remembered per browser */}
+      <Chips multiple label="Critical path" options={[{ value: 'critical', label: 'Critical path' }]} value={critical ? ['critical'] : []} onChange={(v) => setCritical(v.includes('critical'))} testId="schedule-critical" />
       {/* (gaps build, package C — 13) the list to the window's edges; Esc or the same button brings it back */}
       <Tooltip label={full ? 'Leave full screen' : 'Full screen'}>
         <IconButton icon={full ? 'close_fullscreen' : 'fullscreen'} label={full ? 'Leave full screen' : 'Full screen'} onClick={() => setFull((f) => !f)} data-testid="schedule-full" />
@@ -696,8 +705,12 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const timeline = (
     <ScheduleTimeline list={list} zoom={zoom} today={today} was={was} payments={data.payments} decider={data.decider} waitingWho={waitingWho} client={clientLayer} mayChange={data.mayChange}
                       fresh={fresh} todayTick={todayTick} onOpen={openRow} onMove={(m, to) => { void moved(m, to) }} onAction={act} moreTo={moreTo} onReorderTo={(m, i) => { void reorderTo(m, i) }}
-                      crewLine={crew.has ? crew.lineFor : undefined} />
+                      crewLine={crew.has ? crew.lineFor : undefined} critical={critical} />
   )
+  /* (p1-d7) the legend's second line while the critical path shows — the handover's day from the same reading the timeline draws */
+  const criticalLegend = critical && list.length ? (
+    <p className={styles.legend} data-testid="schedule-critical-legend">{`Critical path: the outlined milestones set the handover on ${dayLabel(criticalPath(list).finish)} — a day late on any of them is a day late handing over. A faded one says how long it can slip.`}</p>
+  ) : null
 
   return (
     <div className={styles.tab} data-testid="project-schedule" data-docked={phone && data.mayChange ? '' : undefined}>
@@ -805,6 +818,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       </div>
       {/* (the restore 2026-10-31, R-127) how to read the chart, under it again on a desk and a tablet's chart — the "?" that held it is gone */}
       {asRows ? null : <p className={styles.legend} data-testid="schedule-legend">{legend}</p>}
+      {asRows ? null : criticalLegend}
 
       {/* (gaps build, package C — 13) full screen: the scale, Today and the list to the window's edges, above the page and under its menus and panel */}
       {full && !asRows ? (
@@ -815,6 +829,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
           </div>
           {timeline}
           <p className={styles.legend}>{legend}</p>
+          {criticalLegend}
         </div>
       ) : null}
 

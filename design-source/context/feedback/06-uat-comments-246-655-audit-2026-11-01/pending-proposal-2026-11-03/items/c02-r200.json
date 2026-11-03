@@ -1,0 +1,34 @@
+{
+  "id": "c02-r200",
+  "call": "2",
+  "group": "Quotes",
+  "title": "New quote's template tiles show each payment split again",
+  "source": "The restore of 31 Oct, R-200 (the calm build's 4-32 · REG-3218); New quote › template tiles",
+  "v1": "",
+  "today": "In New quote, each template tile shows its starter sections (\"Starts with Hacking Works · Masonry Wor…\") and \"v1 · used 20 Oct '26\". The payment split appears only in View all's details panel (\"Payments: Default: 10/30/30/30\"). On a test copy, 4-Room BTO starts with 20/40/40, and nothing on its tile says so.",
+  "proposal": "The tile's second line leads with the split: \"10/30/30/30 · v1 · used 20 Oct '26\" and \"20/40/40 · v1 · used 4 days ago\". The starter sections line stays as the restore brought it back. Blank quote keeps its own words, and View all doesn't change.",
+  "recommendation": "Build",
+  "why": "R-200 brought the section names back, and the split left with the calm build's line. The split fits on the meta line beside the version, so each tile can carry both, and a studio with more than one split sees the difference before it picks.",
+  "alternatives": [
+    "Put the split in the tile's tooltip only.",
+    "Name it: \"Payments 10/30/30/30 · v1 · …\"."
+  ],
+  "keeps": "\"Starts with …\" on every tile (R-200), the version and last-used words, the Default chip, View all.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none",
+  "copy": "none (the split is the payment template's own figures)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r200-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · New quote's tiles: starter sections and version, no payment split (1440; 4-Room BTO set to 20/40/40 on a test copy)"
+    },
+    {
+      "src": "img/c02-r200-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · each tile's second line leads with its split (1440, composed on today's tiles)"
+    }
+  ]
+}

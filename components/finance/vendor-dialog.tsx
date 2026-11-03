@@ -19,11 +19,13 @@ import phone from '@/components/leads/lead-form.module.css'
  * quick-add a vendor mid-PO"). The house Dialog (form size, a sheet on a phone), the house fields; the bank details only for whoever may see
  * them (Owners and Admins). The host saves and closes it once the save lands.
  */
-export function VendorDialog({ open, initial, name: seed, onSite, trades, bank, busy, nested = false, onClose, onSave }: {
+export function VendorDialog({ open, initial, name: seed, onSite, asContractor = false, trades, bank, busy, nested = false, onClose, onSave }: {
   open: boolean
   initial: VendorRecord | null
   /** a name typed in a picker (or read off a bill) to start from */ name?: string
   /** (S45B) a new vendor added as a contractor for this trade (the Assign dialog's "Add a contractor") */ onSite?: string
+  /** (the pending calls build 2026-11-03, card v1-add-contractor) a new vendor added from Projects › Workload › Contractors: Works on site starts
+      on, so its trades, Sites at once and code show — no trade picked for them */ asContractor?: boolean
   trades: string[]
   bank: boolean
   busy: boolean
@@ -36,7 +38,7 @@ export function VendorDialog({ open, initial, name: seed, onSite, trades, bank, 
     chargesGst: initial?.chargesGst ?? false, bankName: initial?.bank?.bankName ?? '', accountName: initial?.bank?.accountName ?? '', accountNo: initial?.bank?.accountNo ?? '', payNow: initial?.bank?.payNow ?? '',
     notes: initial?.notes ?? '',
     /* (S45B · H-UHD-2) works on site — a contractor the studio puts on its projects */
-    crew: !!initial?.contractor || !!onSite, crewTrades: initial?.contractor?.trades ?? (onSite ? [onSite] : []), capacity: String(initial?.contractor?.capacity ?? 1), code: initial?.contractor?.code ?? '',
+    crew: !!initial?.contractor || !!onSite || (!initial && asContractor), crewTrades: initial?.contractor?.trades ?? (onSite ? [onSite] : []), capacity: String(initial?.contractor?.capacity ?? 1), code: initial?.contractor?.code ?? '',
   })
   const [f, setF] = useState(fresh)
   const [tried, setTried] = useState(false)

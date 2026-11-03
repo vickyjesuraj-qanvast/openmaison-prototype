@@ -21,7 +21,7 @@ import { LeadsTable, DEFAULT_COLUMNS, TABLET_COLUMNS, isSortableColumn, type Col
 import { readListing, writeListing } from '@/lib/leads/listing-url'
 import { usePropertyTypes } from '@/components/leads/property-types-context'   // (UAT round 2026-11-02, row 655) the studio's own types
 import { livePropertyTypes } from '@/lib/leads/property-types'
-import { MEMBERS_SAVED, assignableIds, assignHint, runsStudio, type Viewer } from '@/lib/leads/assign-policy'
+import { MEMBERS_SAVED, assignableIds, assignHint, type Viewer } from '@/lib/leads/assign-policy'
 import { LeadCards } from '@/components/leads/lead-cards'
 import { useShortcut } from '@/lib/keys/store'
 import { MOBILE, TABLET_DOWN, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
@@ -61,7 +61,7 @@ import { fetchAppealDraft, fetchLeadFilesForReturn, returnLead, undoReturn, type
 import { displayDate, displayDateLong, displayDue, isSgPhone, money, phoneDisplay, phoneLocal } from '@/lib/format'
 import { filterByQuery, phoneNeedles } from '@/lib/search'
 import { type Stage } from '@/lib/leads/enums'
-import { isMarketing, runsLeadSetup } from '@/lib/settings/roles'   // (S44O — call C6)
+import { deletesLeads, isMarketing, readsLeadReports } from '@/lib/settings/roles'   // (S44O — call C6) · (p1-b1) the keyed rules
 import { blockedReason, detailHref, isActiveStage, isCompletedFor, journeyIdx, nextStageOf, resumeStageOf, stageIntent } from '@/lib/leads/stage-policy'
 import { NO_SKIP, PARK_VERB, noneLine, parkSubtitle, parkedLine, undoneLine, type ParkSkipped, type ParkStage } from '@/lib/leads/bulk-park'   // (UAT round 2026-11-02 — row 458)
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'   // (UAT round 2026-11-02 — rows 631 · 365)
@@ -102,8 +102,8 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
   /* (REG-607) The studio's reasons for the two dialogs, "Others" last; only Owners and Admins delete (parity Q-41). */
   const holdOptions = liveReasonNames(leadReasons.hold)
   const lostOptions = liveReasonNames(leadReasons.lost)
-  const canDelete = runsStudio(viewer.role)
-  const readsReports = runsLeadSetup(viewer.role)   // (S44O — call C6) Reports › Leads: Owners, Admins and Marketing
+  const canDelete = deletesLeads(viewer)   // (the pending calls build 2026-11-03, p1-b1) through the resolver
+  const readsReports = readsLeadReports(viewer)   // (S44O — call C6) Reports › Leads: Owners, Admins and Marketing · (p1-b1) through the resolver
   const desk = isMarketing(viewer.role)   // (S44O — C6) no project is Marketing's — a Won lead's row offers no Open project
   const openInsights = () => router.push(withFrom('/company/reports/leads', here()))   /* (REG-611) · (REG-1361) a door into Company › Reports › Leads · (parity P-18) Back lands on the listing as it was */
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens

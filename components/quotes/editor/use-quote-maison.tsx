@@ -23,7 +23,9 @@ import { THIN_MARGIN_PCT, quoteHints, type LineHint } from '@/lib/quotes/hints'
 export function useQuoteMaison(o: { lines: QuoteItem[]; onGoTo: (ids: string[]) => void; onSetMarkup: (ids: string[]) => void; book?: PriceBookItem[]; onMatch?: () => void
   /** (pending modules S41b-1) the member sees costs — else no cost or margin hint (below cost, thin margin, a markup across the lines): the
       lines came with their cost folded into their price; "no price yet" and Match lines (as "link them") stay */
-  costs?: boolean }): MaisonSuggestion[] {
+  costs?: boolean
+  /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines stay as agreed: nothing here offers to change them */
+  locked?: boolean }): MaisonSuggestion[] {
   const costs = o.costs !== false
   const hints = useMemo(() => quoteHints(o.lines), [o.lines])
   const plan = useMemo(() => (o.book ? planBookMatches(o.lines, o.book) : null), [o.lines, o.book])
@@ -32,7 +34,7 @@ export function useQuoteMaison(o: { lines: QuoteItem[]; onGoTo: (ids: string[]) 
   const pct = (h: LineHint) => (h.marginPct === null ? '' : `${Math.round(h.marginPct)}% margin`)
   /* (pending modules S12) the review's door leads the sheet — beside the margin hints, never in place of their "Check the margins" */
   const book: MaisonSuggestion[] = []
-  if (plan && o.onMatch) {
+  if (plan && o.onMatch && !o.locked) {
     const match = o.onMatch
     if (plan.matches.length) book.push({ label: `${plural(plan.matches.length, 'line matches an item', 'lines match items')} in the Price book — ${costs ? 'take their cost' : 'link them'}`, run: () => match() })   // (pending modules S41b-1)
     else if (plan.fresh.length) book.push({ label: `${plural(plan.fresh.length, 'line isn’t', 'lines aren’t')} in the Price book yet — add them`, run: () => match() })
@@ -55,7 +57,7 @@ export function useQuoteMaison(o: { lines: QuoteItem[]; onGoTo: (ids: string[]) 
   /* the markup across the lines: the thin ones (below cost counts) when there are any, else every priced line */
   const weak = [...hints.below, ...hints.thin].map((h) => h.id)
   const priced = o.lines.filter((i) => i.kind === 'item' && i.costMinor > 0).map((i) => i.id)   // a markup is a share of the cost
-  if (!costs) return [...book, ...out]   // (pending modules S41b-1) a markup is a share of the cost
+  if (!costs || o.locked) return [...book, ...out]   // (pending modules S41b-1) a markup is a share of the cost · (card c06) nothing to set on agreed lines
   if (weak.length) out.push({ label: `Set a markup on the ${plural(weak.length, 'line', 'lines')} under ${THIN_MARGIN_PCT}%`, run: () => o.onSetMarkup(weak) })
   else if (priced.length) out.push({ label: 'Set one markup on every line', run: () => o.onSetMarkup(priced) })
   return [...book, ...out]

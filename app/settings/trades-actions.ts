@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { priceBookItems, priceBookSections, quoteItems, settings } from '@/lib/db/schema'
 import { fetchTrades, TRADE_NOTES_KEY } from '@/lib/settings/queries'
 import { parseTradeNotes, tradeKey } from '@/lib/settings/types'
+import { cleanTradeNote } from '@/lib/settings/trade-notes'
 import { TRADES_FULL, TRADES_MAX, TRADES_RULE, listedAs, sameName, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'
 import { setTrades } from './actions'
 
@@ -113,7 +114,7 @@ export async function mergeTrade(input: { from: string; into: string; note?: str
   const notes = await readNotes()
   const fk = tradeKey(from), ik = tradeKey(into)
   undo.fromNote = notes[fk] ?? null; undo.intoNote = notes[ik] ?? null
-  const typed = typeof input.note === 'string' ? input.note.trim().slice(0, 600) : null
+  const typed = typeof input.note === 'string' ? cleanTradeNote(input.note) : null   // (pending calls 2026-11-03, card c30) a formatted note merges as written
   if (fk !== ik) { if (typed === null && !notes[ik] && notes[fk]) notes[ik] = notes[fk]!; delete notes[fk] }
   if (typed !== null) { if (typed) notes[ik] = typed; else delete notes[ik] }
   const trades = await setTrades(cur.filter((t) => t !== from))

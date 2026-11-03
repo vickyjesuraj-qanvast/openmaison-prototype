@@ -16,6 +16,8 @@
 .signedLine { margin-top: var(--om-spacing-1); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 /* the ✎ on the client row: the house icon button (its 44 box comes with it) */
 .clientEdit { flex-shrink: 0; }
+/* (the pending calls build 2026-11-03, card c33) the lead's number changed — its line under the client, the press at its end */
+.numberNote { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 /* a clause card's words: the paper's body (contract-paper.module.css .body), its last paragraph flush with the card's bottom */
 .clause { padding: 0 0 var(--om-spacing-1); }
 .clause > :last-child { margin-bottom: 0; }

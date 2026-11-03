@@ -51,16 +51,16 @@ export async function settleGrades(q: Pick<Quote, 'gradesJson' | 'kind'>, lines:
   return out
 }
 
-type Pricing = Pick<Quote, 'additionalDiscountMode' | 'additionalDiscountValue' | 'gstEnabled' | 'discountsJson' | 'gstRule'>
+type Pricing = Pick<Quote, 'additionalDiscountMode' | 'additionalDiscountValue' | 'gstEnabled' | 'discountsJson' | 'gstRule'> & Partial<Pick<Quote, 'totalRoundStep' | 'totalRoundMode'>>   // (the pending calls build 2026-11-03 — card p1-c13) the rounded total
 /** Each grade's totals (the second only while the quote offers two grades). */
 export function gradeTotals(q: Pricing & Pick<Quote, 'gradesJson' | 'kind'>, lines: QuoteItem[]): { 1: QuoteTotals; 2: QuoteTotals | null } {
-  const pricing = { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null }
+  const pricing = { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null, totalRoundStep: q.totalRoundStep ?? null, totalRoundMode: q.totalRoundMode ?? null }
   const t1 = quoteTotals(lines, pricing)
   return { 1: t1, 2: gradesOf(q) ? quoteTotals(inGrade(lines, 2), pricing) : null }
 }
 /** The quote's stored figures (`gradeAmountsOf`, pure). */
 export function quoteAmounts(q: Pricing & Pick<Quote, 'gradesJson' | 'gradePick' | 'kind'>, lines: QuoteItem[]): { amountMinor: number; amount2Minor: number | null } {
-  return gradeAmountsOf(q, lines, { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null })
+  return gradeAmountsOf(q, lines, { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule ?? null, totalRoundStep: q.totalRoundStep ?? null, totalRoundMode: q.totalRoundMode ?? null })
 }
 
 /** A quote's lines as stored, in order — for the readers that price a quote outside the Items actions. */

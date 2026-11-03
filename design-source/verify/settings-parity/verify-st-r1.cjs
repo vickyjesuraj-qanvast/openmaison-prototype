@@ -117,7 +117,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
       await page.goto(`${BASE}/company/profile`); await page.getByTestId('entities').waitFor(); await ready(page)   // (the restore 2026-10-31, a deliberate change) R-259: Profile is one page again
       const sw = page.getByTestId('studio-gst'); await sw.scrollIntoViewIfNeeded()
       if ((await sw.locator('input[type="checkbox"]').isChecked()) !== on) await sw.click()
-      await page.getByRole('button', { name: 'Save', exact: true }).click(); await snack(page, 'Company details saved')   // one Save (5-18)
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click(); await snack(page, 'Company details saved')   // one Save (5-18)   // (the pending calls build 2026-11-03, a deliberate change) c04: Company › Profile's header reads “Save changes”
       await page.goto(`${BASE}/settings?section=quotes`); await page.getByTestId('settings-quotes').waitFor(); await ready(page)
       gst = page.getByTestId('gst'); await gst.scrollIntoViewIfNeeded()
     }

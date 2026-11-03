@@ -4,7 +4,7 @@
 // kept in the item's History (who, when, before → after); the list names who changed each item; Who may do what lists the book.
 const { chromium } = require('playwright')
 const { execSync } = require('child_process')
-const openRoles = async () => {}   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)
+const openRoles = async (p) => { await p.getByTestId('roles-open-all').click().catch(() => {}); await p.waitForTimeout(300) }   // (the restore 2026-10-31, a deliberate change) R-290: Who may do what is on Roles & access again, every role side by side — nothing to open (was the calm build's drawer, 5-04)   · (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all opens them
 const S = process.env.S, DB = process.env.TESTDB, BASE = 'http://localhost:3011'
 const results = []
 const ok = (name, pass, note = '') => { results.push({ name, pass, note }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${note ? ' — ' + note : ''}`) }
@@ -139,6 +139,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     await page.goto(`${BASE}/quotes/${Q}`); await ready(page)
     const r = page.locator(`[data-item-id="${HAUL}"]`).first(); await r.scrollIntoViewIfNeeded(); await r.hover()
     await r.getByRole('button', { name: 'More options for Haulage and debris disposal' }).click()
+    await page.getByRole('menu').last().getByRole('menuitem', { name: /^Price book/ }).first().click(); await page.waitForTimeout(250)   // (the pending calls build 2026-11-03, a deliberate change — card c02-r178) under ⋮ › Price book
     await page.getByRole('menu').last().getByRole('menuitem', { name: 'Propose to Price book' }).click()   // (the restore 2026-10-31, a deliberate change) R-179: at the row ⋮'s top level again · (REG-653, Q-18) the book's own name   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     await snack(page, 'Proposed to the Price book'); await page.waitForTimeout(500)   // (the close-out round 2026-10-31, a deliberate change) C-122: the Price book is named, not "My Items" / "My Sections"
     ok('the line’s item is her proposal', sql(`select b.status || '|' || b.created_by from quote_items i join price_book_items b on b.id = i.price_book_item_id where i.id='${HAUL}'`) === 'proposed|sarah')
@@ -184,6 +185,7 @@ const PAINT = sql(`select id from price_book_items where name='Painting, whole u
     ok('change the book: Owners and Admins; Managers and Designers submit', await reach('price-book') === '["yes","yes","submit","submit","no","no"]') /* (S44O — call C6, a deliberate change of this rule: a sixth column, Marketing) */ /* (parity map, FB-114 — a deliberate change of this rule: a fifth column, Accounting) */
     ok('approve a proposal: Owners and Admins', await reach('price-book-approve') === '["yes","yes","no","no","no","no"]') /* (S44O — call C6, a deliberate change of this rule: a sixth column, Marketing) */ /* (parity map, FB-114 — a deliberate change of this rule: a fifth column, Accounting) */
     ok('My Sections: Owners and Admins', await reach('price-book-sections') === '["yes","yes","no","no","no","no"]') /* (S44O — call C6, a deliberate change of this rule: a sixth column, Marketing) */ /* (parity map, FB-114 — a deliberate change of this rule: a fifth column, Accounting) */
+    await page.getByTestId('roles-open-all').click().catch(() => {})   // (the pending calls build 2026-11-03, a deliberate change) c02-pages: the roles table's areas fold — Open all
     await page.getByTestId('may-price-book').scrollIntoViewIfNeeded(); await shot('09-who-may')
   })
 

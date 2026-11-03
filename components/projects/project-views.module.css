@@ -42,3 +42,11 @@
 @media (min-width: 430px) and (max-width: 767px) {
   .ghostPill[data-two] { display: none; }
 }
+/* (the follow-ups 2026-11-03 — REG-4720) under a finger held upright (and a phone held sideways from 768) three or more views are the pill, as on a
+   phone; two keep the switch — the page's `VIEWS_UPRIGHT` (project-views.tsx) */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: portrait),
+       (hover: none) and (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .ghostPill { display: contents; }
+  .ghostSwitch[data-pill] { display: none; }
+  .ghostPill[data-two] { display: none; }
+}

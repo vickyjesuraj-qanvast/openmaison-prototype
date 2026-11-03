@@ -1,0 +1,44 @@
+{
+  "id": "c02-r178",
+  "call": "2",
+  "group": "Quotes",
+  "title": "A line's ⋮ in named groups, with every row still there",
+  "source": "The restore of 31 Oct, R-178 · R-179 · R-180 (the calm build's 4-07 · W-157 · REG-3210); quote editor › Items row ⋮",
+  "v1": "",
+  "today": "A line's ⋮ in the Items table lists 18 rows under a \"From the Price book · …\" note (17 on a line not from the Price book): three Price book saves, Duplicate, Copy name, Add section, Break into parts, Words on this line…, Show full content, Comment, Mark as optional, Print as ›, Highlight ›, No number, Add item ›, Move item ›, Move to section › and Remove. Opened mid-table in a 1440 × 1024 window it runs past the bottom, so Move item, Move to section and Remove are out of sight. A section's ⋮ holds 15 rows.",
+  "proposal": "A line's ⋮ shows 13 rows, and every other row is one level in, under a name that says what it holds. Price book › holds the \"From the Price book\" note, Update the item from this line, Save as a new item and Save as a personal item. Add item › gains Add section and Break into parts. Move › joins Up and Down with the list of sections (\"Into a section\"). Duplicate, Copy name, Words on this line…, Show full content, Comment, Mark as optional, Print as ›, Highlight › and No number stay at the top, and Remove is back in view. A section's ⋮ goes from 15 to 11 rows: Move › joins Move section and Move to section, and Print as › gains Print as one line, Label the sub-total… and Price after the contract under its words.",
+  "recommendation": "Build",
+  "why": "The restore wanted every row back without a catch-all, since the calm build's \"More ›\" hid rows behind a word that said nothing. Named groups keep the everyday rows at the top, bring Remove back into view and lose no row. The phone's ⋮ (five rows and More…) doesn't change.",
+  "alternatives": [
+    "Keep a section's three print rows at its top level (14 rows).",
+    "One level with group titles (Price book · This line · On the paper · Add and move): every row at the top, but the menu gets longer."
+  ],
+  "keeps": "All 18 line rows and 15 section rows with their words, the \"From the Price book\" note, keyboard reach, the phone's compact ⋮.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "none — R-178…R-180 stay one press from the top, not REG-3210's More ›",
+  "copy": "invented copy: \"Price book\" (as a group row) · \"Move\" · \"Into a section\"",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c02-r178-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · OM-10001, the ⋮ of \"Vinyl flooring, supply and install\": 18 rows; Move item, Move to section and Remove sit below the window's edge (1440)"
+    },
+    {
+      "src": "img/c02-r178-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · the top level: Price book ›, Add item › and Move › carry the folded rows; Remove in view (1440, composed on today's menu)"
+    },
+    {
+      "src": "img/c02-r178-proposed-1440-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Add item › with Break into parts and Add section moved in (1440, composed on today's Add item level)"
+    },
+    {
+      "src": "img/c02-r178-proposed-1440-c.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · Move ›: Up, Down, then \"Into a section\" (1440, composed on today's Move to section level)"
+    }
+  ]
+}

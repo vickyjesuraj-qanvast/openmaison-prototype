@@ -1,0 +1,43 @@
+{
+  "id": "c14",
+  "call": "14",
+  "group": "Leads",
+  "title": "A lead's Create links in ⋮ on a touch tablet",
+  "source": "Projects on the move P-07 (held list Cut 2 §1) · REG-4275 · REG-2734",
+  "v1": "",
+  "today": "On a touch tablet (768 upright, 1024 sideways) a lead's page still has the Create strip on the right: nine 28-wide icons whose names only show in a tooltip, which a finger never sees. The ⋮ menu holds Edit · Client portal · Copy link · Delete. A project's page already puts its Create links in ⋮ on a touch tablet (REG-4275), and a lead's ⋮ already does this on a phone.",
+  "proposal": "Under a finger up to 1024, a lead's page draws no Create strip, and the cards get its width. ⋮ opens with a \"Create\" group first: Task · Quote · Contract · Note · Contact log · Meeting · AI Visualizer · Quote X-Ray · 3D Space Planner, then the record rows. Each link works as the strip's does. A mouse at a tablet's width keeps the strip, and the page keeps its tab strip (REG-2734).",
+  "recommendation": "Build",
+  "why": "It's the project's rule and the lead's own phone menu, applied to the lead on a tablet. The links get readable names you can tap. The record page is unchanged apart from the strip.",
+  "alternatives": [
+    "Keep the strip and give its icons names under a finger (wider strip, narrower cards)."
+  ],
+  "keeps": "Every Create link and what it opens; the desk's strip; the tab strip; the ⋮ rows.",
+  "size": "S",
+  "schema": "none",
+  "reverses": "REG-4275's \"the lead page keeps its strip\" clause",
+  "copy": "none (the group's words exist on the phone)",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/c14-today-768.jpg",
+      "kind": "today",
+      "caption": "Today · Olivia Martinez at 768 upright, touch: the strip of nine icons on the right"
+    },
+    {
+      "src": "img/c14-proposed-768-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · no strip; ⋮ opens with the Create group (drawn with the project's own menu rows, 768 touch)"
+    },
+    {
+      "src": "img/c14-today-1024.jpg",
+      "kind": "today",
+      "caption": "Today · the same lead at 1024 sideways, touch"
+    },
+    {
+      "src": "img/c14-proposed-1024-b.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · 1024 sideways, touch: the cards take the strip's width; ⋮ with Create (the menu scrolls to its last rows)"
+    }
+  ]
+}

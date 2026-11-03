@@ -28,6 +28,7 @@ import type { Member } from '@/lib/db/schema'
 import { OutsideBadge } from './outside-person'   // (gaps build, package C — M-03)
 import { outsideOf } from '@/lib/leads/outside'
 import styles from './tasks-table.module.css'
+import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
 
 const NO_HOVER = '(hover: none)'
 export type TaskRowAction = 'complete' | 'rename' | 'template' | 'duplicate' | 'delete' | 'send-outside'   // (gaps build, package C — M-03)
@@ -334,7 +335,10 @@ function TaskRowFrag({ head, children }: { head: (TaskGroup & { n: number }) | n
 }
 
 /** The title cell as the active field (frame 194): bare input + ✕ (secondary outlined 24) + ✓ (primary filled 24) — (REG-729) the house IconButton. */
-function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false }: { initial: string; onSubmit: (title: string) => void; onCancel: () => void; closeOnBlur?: boolean }) {
+function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false, blankAs }: { initial: string; onSubmit: (title: string) => void; onCancel: () => void; closeOnBlur?: boolean
+  /** (the pending calls build 2026-11-03 — card v1-blank-task) the add row's: an explicit Enter or ✓ with nothing typed saves this name ("Follow up"),
+      shown in grey in the empty field; a blur, an Esc or a click away still adds nothing. A rename has none — a blank rename is refused. */
+  blankAs?: string }) {
   const [value, setValue] = useState(initial)
   /* (UX audit 2026-09-30, T4) The caret lands in the field on mount — also when the row arrives already open (`?add=1` from a saved log):
      React leaves `autoFocus` alone on server-rendered markup, and the page is `inert` under its ghost until PageReveal lets it go (REG-708),
@@ -358,7 +362,8 @@ function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false }: { init
     if (settled.current) return
     settled.current = true
     const title = value.trim()
-    if (!title) onCancel(); else onSubmit(title)   // empty title = cancel
+    if (!title && blankAs) onSubmit(blankAs)   // (card v1-blank-task) an explicit Add with no name: 1.0's "Follow up"
+    else if (!title) onCancel(); else onSubmit(title)   // empty title = cancel (a rename)
   }
   const cancel = () => { if (settled.current) return; settled.current = true; onCancel() }
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -387,6 +392,7 @@ function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false }: { init
         onBlur={onBlur}
         autoFocus
         aria-label="Task title"
+        placeholder={blankAs}
       />
       {/* (REG-472) The pair floats just under the box's right end, outside it, as the Payment Schedule cell draws it (owner 2026-09-16:
           "the cross and save small buttons we moved outside … is the correct behavior, update this across"). mousedown is
@@ -463,7 +469,7 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
         <Checkbox isSelected={false} isDisabled aria-label="Select new task" />
       </div>
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-editing="">
-        <TitleField initial="" onSubmit={onSubmit} onCancel={onCancel} closeOnBlur />
+        <TitleField initial="" onSubmit={onSubmit} onCancel={onCancel} closeOnBlur blankAs={BLANK_TASK_TITLE} />
       </div>
       {leadPicker ? (
         <div className={`${styles.cell} ${styles.colLead} ${L.pinned('lead') ? styles.pin : ''}`} role="cell" data-col="lead" data-pin-edge={L.edge('lead') || undefined} style={L.style('lead')}>

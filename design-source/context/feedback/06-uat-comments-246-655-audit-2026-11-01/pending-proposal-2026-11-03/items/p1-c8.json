@@ -1,0 +1,33 @@
+{
+  "id": "p1-c8",
+  "call": "",
+  "group": "Quotes",
+  "title": "SKU, sub-category and a private note on a Price book item",
+  "source": "Round-6 plan scope C · Left-out row Q8 · price book parity Q-06 · Q-08 · Q-16 (REG-650, REG-1807) · PLG Accounts › Feature Flags “Carry price-book subcategories onto quotes”",
+  "v1": "PLG’s Price book items carry a SKU, a sub-category, tags, internal notes, price tiers, drift against market rates and AI suggestions. A switch, on by default, puts an item’s sub-category on the quote as a sub-section heading.",
+  "today": "Company › Price book › Edit item keeps name, description, type, unit, cost, markup, trade, vendor, website link and photo (plus waste % and parts). There is no SKU, sub-category or private note, so the port would drop them.",
+  "proposal": "Under Website link, a More details fold with SKU (“your own code — searchable, never printed”), Sub-category (“a line from this item lands under it in its trade’s section”) and Internal note (“for the studio only — never on a quote or the client’s page”). Search finds an item by its SKU. Adding the item to a quote puts the line in a sub-section named for its sub-category, inside its trade’s section.",
+  "recommendation": "Build",
+  "why": "SKU, sub-categories and notes are a studio’s own records — PLG has them and Q-08 left them out only because 1.0’s were sparse. Tiers stay out (Q-06: never read when a line is added); market rates, drift, suggestions and embeddings stay the platform’s (Q-16).",
+  "alternatives": [
+    "Port SKU and notes into the description (they would then print)."
+  ],
+  "keeps": "Every field today, proposals and history, the trade’s markup and Match lines are unchanged.",
+  "size": "M",
+  "schema": "price_book_items.sku · sub_category · internal_note — additive",
+  "reverses": "price book parity Q-08 in part (REG-650: SKU, notes and sub-categories not carried)",
+  "copy": "invented copy: “More details” · “SKU” · “Sub-category” · “Internal note” · “Your own code — searchable, never printed” · “A line from this item lands under it in its trade’s section” · “For the studio only — never on a quote or the client’s page”",
+  "changed": "",
+  "images": [
+    {
+      "src": "img/p1-c8-today-1440.jpg",
+      "kind": "today",
+      "caption": "Today · Company › Price book › Edit item, Electrical point (1440)"
+    },
+    {
+      "src": "img/p1-c8-proposed-1440.jpg",
+      "kind": "proposed",
+      "caption": "Proposed · drawn on today’s dialog: More details with SKU, Sub-category and Internal note (1440)"
+    }
+  ]
+}

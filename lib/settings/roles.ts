@@ -22,7 +22,15 @@
  * management and Company › Integrations' lead capture (`runsLeadSetup`). Never a quote's or a contract's money, a project or Finance; no cost
  * sight (lib/settings/cost-visibility.ts knows no Marketing switch); never put on a lead or a project themselves (`onLeads`). No roles editor
  * (REG-645 holds). What they open is `opensPath` too.
+ *
+ * (the pending calls build 2026-11-03, card p1-b1 — REVERSES REG-1824) The roles editor came: an Owner ticks what each role may do and gives a
+ * member an exception (Settings › Roles & access, Company › Members). The predicates above stay the app's own rules for a role as it ships; the
+ * actions a studio may change read them THROUGH the one resolver (lib/settings/role-resolve.ts `allows`) — the keyed rules at the end of this
+ * file, and the domain rules that call `allows` with their own row's key. A studio role stands on a built-in role (`members.role` keeps it), so
+ * every place that reads a role as the app ships it reads the same.
  */
+
+import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
 
 export const ACCOUNTING = 'Accounting'
 /** A member in Accounting — the studio's bookkeeper. */
@@ -124,3 +132,27 @@ export function opensPath(role: string | null | undefined, pathname: string): bo
 
 /** (parity map, PR-022) Whether `role` opens this view of a project ('' = its Overview, which lands an Accounting member on Money). */
 export const opensProjectView = (role: string | null | undefined, slug: string): boolean => !isAccounting(role) || ACCOUNTING_PROJECT_SLUGS.includes(slug)
+
+/* ── (the pending calls build 2026-11-03, card p1-b1) The keyed rules: one row of Settings › Roles & access each, read through the one resolver.
+   `who` is the member the rule is about — the viewer, a member row — so their studio role and their own exceptions count; with nothing
+   customised each answers exactly as the built-in rule beside it. ── */
+/** Delete a lead (and restore or delete forever from Deleted Leads) — the app's rule: Owners and Admins. */
+export const deletesLeads = (who: Who): boolean => allows(who, 'delete-lead', runsStudio(roleOf(who)))
+/** Company › Reports › Leads — the app's rule: Owners, Admins and Marketing. */
+export const readsLeadReports = (who: Who): boolean => allows(who, 'insights', runsLeadSetup(roleOf(who)))
+/** Every email and WhatsApp the studio sent (else the member's own) — the app's rule: Owners and Admins. */
+export const readsStudioMessages = (who: Who): boolean => allows(who, 'sent-messages', runsStudio(roleOf(who)))
+/** The studio's own compliance steps and their certificates — the app's rule: Owners and Admins. */
+export const runsStudioCompliance = (who: Who): boolean => allows(who, 'studio-compliance', runsStudio(roleOf(who)))
+/** The issue categories and the messages clients get by themselves — the app's rule: Owners and Admins. */
+export const changesClientMessages = (who: Who): boolean => allows(who, 'client-messages', runsStudio(roleOf(who)))
+/** The About page clients read — the story, photos, awards and who is shown — the app's rule: Owners and Admins. */
+export const changesAboutPage = (who: Who): boolean => allows(who, 'about-page', runsStudio(roleOf(who)))
+/** Commission rates and shares, and answering rate requests — the app's rule: Owners and Admins. */
+export const runsCommission = (who: Who): boolean => allows(who, 'commission-run', runsStudio(roleOf(who)))
+/** Paying commission — the app's rule: whoever runs the money (Owners, Admins, Accounting). */
+export const paysCommission = (who: Who): boolean => allows(who, 'commission-pay', runsMoney(roleOf(who)))
+/** Issuing, voiding or refunding a credit note — the app's rule: whoever runs the money. */
+export const issuesCredit = (who: Who): boolean => allows(who, 'credit-issue', runsMoney(roleOf(who)))
+/** Connecting Xero and pushing the books — the app's rule: whoever runs the money. */
+export const runsXero = (who: Who): boolean => allows(who, 'xero', runsMoney(roleOf(who)))
