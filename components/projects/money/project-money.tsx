@@ -73,7 +73,8 @@ function WithCosts({ data, children }: { data: ProjectCostsData; children: (h: R
 
 /* (simplify round 2, R2-A) `sendback` — an invoice, a PO or an expense waiting for approval: its Send back note (the Overview's Needs you rows) */
 type Step = 'remind' | 'record' | 'confirm' | 'pay' | 'approve' | 'sendback' | 'use'   // (pending modules S07) `use` — a held credit on the next invoice
-const STEPS: readonly Step[] = ['remind', 'record', 'confirm', 'pay', 'approve', 'sendback', 'use']
+  | 'check'   // (UAT round 4, row 561) a bill the viewer is asked to check: its Check opens
+const STEPS: readonly Step[] = ['remind', 'record', 'confirm', 'pay', 'approve', 'sendback', 'use', 'check']
 
 function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks | null; costs: ReturnType<typeof useProjectCosts> | null }) {
   const { project, client, money: m, viewer } = data
@@ -149,6 +150,7 @@ function MoneyTab({ data, books, costs }: { data: MoneyData; books: ProjectBooks
         /* `&do=pay` opens the payout; `&do=approve` a PO's Approve and send (an expense's Approve stays a press, in its panel) — (the calm UI build
            2026-10-27, B5's request) keyed on the step's handle too, so a renamed verb still lands */
         if (next && ((arrival.step === 'pay' && /^Pay/.test(next.label)) || (arrival.step === 'approve' && ((po && (next.testId === 'po-next-approve' || next.label === 'Approve and send')) || (bill && next.label === 'Approve'))))) { next.run(); return }   // (S44R, C8) a bill's Approve too
+        if (next && arrival.step === 'check' && bill && next.act === 'check') { next.run(); return }   // (UAT round 4, row 561) the bell's and Needs your attention's Check
         /* (R2-A) `&do=sendback`: a PO or an expense waiting for approval opens its Send back note — the row ⋮'s own step, for whoever may answer it */
         if (arrival.step === 'sendback') {
           const back = (po ? k.c.poMenu(po) : exp ? k.c.expenseMenu(exp) : []).find((a) => a.label === 'Send back')

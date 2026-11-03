@@ -110,6 +110,8 @@ export type Milestone = {
   clientNote?: string | null
   /** (parity map, CP-064) A Blocked stage's expected restart, a day number — optional; the client reads "Resuming around …". */
   resumeOn?: number | null
+  /** (UAT round 4, row 559) The approved variation order whose work it is — the row reads "From VO-1"; null = the schedule's own. */
+  variation?: { id: string; number: string } | null
 }
 
 export const TITLE_MAX = 80
@@ -305,7 +307,9 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
   crew?: { text: string; warn: boolean } | null } = {}): { text: string; alert: boolean; warn?: boolean } {
   const layer = clientLayerLine(m, o.client)
   if (layer) return layer
-  if (m.status === 'done') return { text: `Done · ${rangeLabel(m.start, m.end)}${m.confirm.answer === 'confirmed' ? ' · confirmed' : ''}`, alert: false }
+  /* (UAT round 4, row 559) a milestone a variation order's work made says so, last: "… · From VO-1" */
+  const vo = m.variation ? ` · From ${m.variation.number}` : ''
+  if (m.status === 'done') return { text: `Done · ${rangeLabel(m.start, m.end)}${m.confirm.answer === 'confirmed' ? ' · confirmed' : ''}${vo}`, alert: false }
   const late = isLate(m, today)
   const was = o.was
   const parts: string[] = []
@@ -325,8 +329,8 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
   } else if (m.start < today) { parts.push(`Should have started ${dayLabel(m.start)}`); warn = true }
   else parts.push(was && was.start !== m.start ? `Starts ${dayLabel(m.start)} · was ${dayLabel(was.start)}` : `Starts ${dayLabel(m.start)} · ${daysWord(length(m))}`)
   const text = parts.map((p, i) => (i ? lower(p) : p)).join(' · ')
-  if (o.crew) { if (o.crew.warn) warn = true; return { text: `${text} · ${o.crew.text}`, alert: late, ...(warn ? { warn } : {}) } }   // (S45B)
-  return { text, alert: late, ...(warn ? { warn } : {}) }
+  if (o.crew) { if (o.crew.warn) warn = true; return { text: `${text} · ${o.crew.text}${vo}`, alert: late, ...(warn ? { warn } : {}) } }   // (S45B)
+  return { text: `${text}${vo}`, alert: late, ...(warn ? { warn } : {}) }
 }
 
 /* ── The client's copy (Q-15) ───────────────────────────────────────────────────────────────────────────────────────────────── */

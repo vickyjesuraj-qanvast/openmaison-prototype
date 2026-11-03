@@ -1,0 +1,10 @@
+/* (UAT round 2026-11-02, row 639) Who sees an upload — the house Dialog's body: the files, then the choice (the sign-up's radio cards) or, in a
+   folder shown to the client, the house info strip saying so. */
+.names { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.name { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.name > :first-child { flex: none; color: var(--om-color-on-surface-secondary); }
+.more { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); padding-left: calc(18px + var(--om-spacing-2)); }
+.group { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.label { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.choices { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.note { composes: note from '../../company/read-only-note.module.css'; margin: 0; }

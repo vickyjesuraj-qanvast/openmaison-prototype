@@ -510,6 +510,8 @@ export async function helpAnswer(c: Ctx, chips: string[]): Promise<MaisonAnswer>
       askRow('ex-remind', 'Remind me to call a client tomorrow at 3pm', 'Adds a task, once you confirm', 'Remind me to call the client tomorrow at 3pm'),
       ...(name ? [askRow('ex-draft', `Draft a follow-up for ${name}`, 'A WhatsApp you read before it goes', `Draft a follow-up for ${name}`)] : []),
       ...(c.acct ? [] : [askRow('ex-lead', 'Add a lead for Mrs Chua, 9123 4567', 'Opens Create New Lead filled in', 'Add a lead for Mrs Chua, 9123 4567')]),
+      /* (UAT round 2026-11-02, row 650) a moodboard, in pictures */
+      ...(c.acct || c.desk ? [] : [askRow('ex-board', 'A Japandi living room moodboard', 'Pictures, finishes and colours — saved to a client’s Files if you like', 'A Japandi living room moodboard')]),
       ...(c.books ? [askRow('ex-cash', 'Cash flow', 'What comes in and goes out, the next 90 days', 'Cash flow')] : []),
     ], chips }
 }

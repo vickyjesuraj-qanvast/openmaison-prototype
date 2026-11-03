@@ -7,6 +7,7 @@ import { CodeBoxes, emptyCode } from '@/components/om/code-boxes'
 import { CODE_LENGTH, RESEND_S, SIGN_IN } from '@/lib/auth/model'
 import portal from '@/components/portal/portal.module.css'
 import styles from './your-profile.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /**
  * (pending modules S30 — S01's note: "a phone change sends no confirmation code until sign-in exists") Your profile's save, when it adds the
@@ -58,7 +59,7 @@ export function ConfirmContactDialog({ sent, demo, onClose, onConfirm, onResend 
       <form className={styles.confirmBody} onSubmit={(e) => { e.preventDefault(); void confirm() }} noValidate data-testid="confirm-contact">
         <p className={portal.line} data-testid="confirm-contact-sent">{`We sent a 6-digit code to ${to}. Enter it to save — you’ll sign in with this ${what} from now on.`}</p>
         <CodeBoxes value={code} onChange={(c) => { setCode(c); setError(null) }} onEnter={() => void confirm()} invalid={!!error} testId="confirm-contact-digit" firstRef={first} />
-        {error ? <p className={portal.error} role="alert" data-testid="confirm-contact-error">{error}</p> : null}
+        {error ? <p className={portal.error} role="alert" data-testid="confirm-contact-error"><ConnectionWords>{error}</ConnectionWords></p> : null}
         <p className={portal.line}>
           {left > 0 ? `No code yet? You can ask for a new one in ${left} ${left === 1 ? 'second' : 'seconds'}.`
             : <>No code yet? <button type="button" className={portal.link} onClick={() => void resend()} disabled={busy}>Send a new code</button></>}

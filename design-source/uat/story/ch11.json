@@ -68,7 +68,7 @@
   "module": "Notifications",
   "try": "Open a notice and land on its record",
   "how": "1. In the bell, click a row that has a dot\n2. Note where you land\n3. Open the bell again",
-  "expect": "The notice's record opens (a lead, a quote or My Items); back in the bell, that row has lost its dot.",
+  "expect": "The notice's record opens (a lead, a quote or an item in the Price book); back in the bell, that row has lost its dot.",
   "in10": "Same as 1.0",
   "as": "Dane",
   "covers": [

@@ -211,7 +211,7 @@ const P = (n) => sql(`select id from projects where number='${n}'`)
     await d.getByRole('option', { name: 'Landed — Terrace', exact: true }).click(); await settle(d, 200)
     await dlg.getByLabel('Agreed value (S$)').fill('88000')
     /* (S42F, a deliberate change of this rule) a project needs a member — an Owner picks one */
-    await dlg.getByLabel('Assign member').click(); await settle(d, 500)
+    await dlg.getByLabel('Members', { exact: true }).click()   // (UAT round 4 2026-11-02, a stale label — renamed by an earlier round); await settle(d, 500)
     await d.locator('[role="option"]').filter({ hasText: 'Germaine' }).first().click(); await d.keyboard.press('Escape'); await settle(d, 300)
     await dlg.getByRole('button', { name: 'Create project' }).click(); await settle(d, 2600)
     const newLead = sql(`select id from leads where name='Probe Gap I'`)

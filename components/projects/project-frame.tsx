@@ -38,7 +38,8 @@ import { useMaisonAi } from '@/lib/maison-ai'
 import { useProjectMaison } from './use-project-maison'   // (gaps build I)
 import { overviewShapeOf } from './overview/shape'   // (simplify S-01) the Overview ghost's shape — K-N's
 import { projectInfoDocuments } from './overview/documents'   // (simplify S-01) Key documents → the info column's Project info rows — K-N's
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, PHONE_SIDEWAYS, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { primaryTabOf } from './overview/upright'   // (Projects on the move 2026-11-02, P-05) the view the header's action works on
 import { STAGE_LABEL, defaultProjectName } from '@/lib/projects/model'
 import { PROJECT_TAB_GROUPS, UNCOUNTED_VIEWS, groupOf, projectBase, projectHref, type ProjectTabGroup } from '@/lib/projects/tabs'
 import type { ProjectDetail } from '@/lib/projects/queries'
@@ -57,7 +58,7 @@ import { phoneDigits, phoneDisplay, titleCaseName } from '@/lib/format'
 import { scopeWords } from '@/lib/projects/model'
 import type { StatusItem } from '@/lib/projects/queries'
 import { ProjectDatesDialog, ProjectValueDialog, StartProjectDialog } from './project-dialogs'
-import { ProjectGhost, useRememberProjectShape, useRememberSiteBar, type ProjectShape } from './project-ghost'
+import { ProjectGhost, useRememberPrimaryHere, useRememberProjectShape, useRememberSiteBar, type ProjectShape } from './project-ghost'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { useProjectEnding } from './ending/use-project-ending'   // (Projects round 7)
 import { HandoverBar } from './ending/handover-bar'
@@ -324,6 +325,12 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
      Money's New ▾ does, AI Visualizer and 3D Space Planner as the ⋮ used to. ≤767 the strip is hidden — (simplify S-14 · Q-04) the ⋮ sheet
      opens with the strip's whole Create group, these same handlers. */
   const phoneSheet = useSheetLayout()
+  /* (Projects on the move 2026-11-02, P-07 — PM-07) …and under a finger up to 1024 (a phone held sideways included) the project's strip is not
+     drawn either: its nine glyphs were 28 wide with their names in tooltips a finger never sees. Its ⋮ opens with the same Create group — the
+     phone's rows, the strip's own handlers. The lead page keeps its strip (REG-2734: components/leads/detail/quick-links.tsx is untouched). */
+  const touchTablet = useMediaQuery(TOUCH_TABLET)
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const createInMenu = phoneSheet || touchTablet || sideways
   const [startingVo, startVo] = useTransition()
   const newVariation = () => {
     if (startingVo) return
@@ -370,8 +377,10 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
      `?done=`); with several running it asks which first; with none it says why. */
   const siteBarOn = p.stage === 'in_progress' && !p.hold && d.mayChange
   useRememberSiteBar(p.id, siteBarOn)   // the loader's ghost draws it next time
-  /* not on the Schedule: its own dock (Add milestone) holds the foot, and every row carries its Done — two bars would take a sixth of the phone */
-  const siteBar = siteBarOn && tab !== 'schedule'
+  /* not on the Schedule: its own dock (Add milestone) holds the foot, and every row carries its Done — two bars would take a sixth of the phone.
+     (Projects on the move 2026-11-02, P-09 — PM-10) …nor on Messages: the conversation's own composer owns the foot there (its Message would
+     open what is already open, and the bar sat over the composer's Send). */
+  const siteBar = siteBarOn && tab !== 'schedule' && tab !== 'messages'
   const running = d.schedule?.running ?? []   // (K-N) every milestone in progress, in the schedule's order
   const doneRef = useRef<HTMLButtonElement>(null)
   /* Photos: a browser opens its picker only on a press (iOS refuses one after a navigation), so the bar's own press opens the camera and leaves
@@ -390,9 +399,14 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
   const crumbs = books
     ? [from && fromLabel(from) && !from.startsWith('/projects') ? { label: fromLabel(from)!, href: from } : home]
     : [...(origin && fromLabel(origin) && !origin.startsWith('/projects') ? [{ label: fromLabel(origin)!, href: origin }] : []), { label: 'Projects', href: '/projects' }]
+  /* (Projects on the move 2026-11-02, P-05 — PM-05 · PM-17) On a phone (and one held sideways) the header's filled action shows only on the view
+     where its work is done — its Needs you row's `tab`; "Review the ask for more time" belongs to the Schedule, not to Tasks, Payments or Files.
+     Elsewhere it is one tap away on the Overview's Needs your attention card. Tablets and the desk keep it on every tab. */
+  const primaryHere = primaryTabOf(d) === tab
+  useRememberPrimaryHere(p.id, tab, primaryHere)   // the loader's ghost draws it where it showed last
 
   return (
-    <PageReveal skeleton={<ProjectGhost tab={tab} shape={shape} siteBar={siteBar} />}>
+    <PageReveal skeleton={<ProjectGhost tab={tab} shape={shape} siteBar={siteBar} primaryHere={primaryHere} />}>
       <div className={`${styles.body} ${styles.projectPage}`} data-testid="project-page">   {/* (held calls 2026-10-24, K-10) the header steps out of the sticky pair on a phone held sideways */}
         <PageHeaderL2
           scrollShadow={false}
@@ -419,7 +433,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               {d.primary && !books && !(tab === 'schedule' && !d.schedule) ? (   /* (parity map, PR-022) Accounting's next steps are the Money tab's own rows */   /* (fix-B, B-16) on the Schedule's Start card (no milestones), Create schedule is the page's one filled button — (simplify S-02) whatever the top row's run */
                 /* (the calm UI build 2026-10-27, 3-09) on a phone's Overview the brief leads with this step (lib/projects/briefs.ts — its first button), so
                    the header draws no button there; on the other tabs its words wrap rather than being cut */
-                <span ref={primaryRef} className={`${styles.anchor} ${styles.primary}`} data-testid="project-primary" data-on-overview={tab === '' || undefined}>
+                <span ref={primaryRef} className={`${styles.anchor} ${styles.primary}`} data-testid="project-primary" data-on-overview={tab === '' || undefined} data-elsewhere={primaryHere ? undefined : ''}>
                   <Button variant="primary" onPress={pressPrimary}><span className={styles.primaryLabel}>{d.primary.label}</span></Button>
                 </span>
               ) : null}
@@ -433,7 +447,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={p.name}>
                 {/* (simplify S-14 · Q-04) ≤767, where the Create strip is hidden, the sheet opens with its Create group — the strip's own seven, the
                     strip's own handlers — then the record rows (the two it used to carry, AI Visualizer and 3D Space Planner, are in the group) */}
-                {phoneSheet ? <QuickLinkItems set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
+                {createInMenu ? <QuickLinkItems set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
                                               onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} /> : null}
                 <ProjectMenuItems project={{ direct: lead.direct, quoteId: d.quote?.id ?? null, contractId: d.contract?.id ?? null, stage: p.stage, hold: p.hold ? holdSummary(p.hold, d.now) : null }} canRename={d.mayChange} onPick={onMenu}
                                   edit ends={{ mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request, requestedBy: d.ending.request?.by.name ?? null, requestedAt: d.ending.request?.at ?? null }}
@@ -446,12 +460,13 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
         {/* (Projects round 7) the ending under the tabs, on every tab: a handover waiting for review, sent back, or the project completed */}
         <HandoverBar e={d.ending} now={d.now} onReview={() => ending.open('review', target)} onSendBack={() => ending.open('sendBack', target)}
                      onWithdraw={() => ending.open('withdraw', target)} onReopen={() => ending.open('reopen', target)} onComplete={() => ending.open('complete', target)} />
-        <div className={styles.row}>
+        <div className={styles.row} data-info={tab === '' || undefined}>   {/* (Projects on the move 2026-11-02, P-08) the Overview's row: its info column stacks above the cards held upright */}
           {/* (parity P-01 · A-01, the owner's pick 2026-10-08) the lead's info column on the Overview's left, as on the lead's own Overview (its
               other tabs are wide): the client's identity block, Collaborators, Project info, Property info, Other info, Custom fields; the strip
               fold (REG-304); on a phone the identity block and View Client Info (REG-366) */}
           {tab === '' ? (
             <InfoColumn
+              compactAt="upright"   /* (Projects on the move 2026-11-02, P-08 — PM-08 · PM-09) held upright, or a phone held sideways: the phone's form (identity + View details) */
               lead={{ ...d.record.lead, name: lead.name }} team={d.studio} portal={d.record.portal}
               teamChatHref={href('messages', 'channel=team')}   /* (pending modules S26) the Team conversation's door, the lead's twin */
               customFields={d.record.customFields} customValues={d.record.customValues}
@@ -476,8 +491,10 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
                                              onHold={() => setHoldOpen(true)} onResume={resume} onStep={openStep} onRunItem={runItem} maison={maison} /> : body}
             </ProjectContextProvider>
           </div>
-          {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21) */}
-          {books ? null : <QuickLinks set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
+          {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21); (Projects on the move
+              2026-11-02, P-07) not under a finger up to 1024 — Create is the ⋮'s first group there (project-frame.module.css hides it from the
+              first paint, before the width is read) */}
+          {books || createInMenu ? null : <QuickLinks set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
                       onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} />}
         </div>
         {/* (simplify Q-04 · P2 §6.4) the phone's site bar — drawn ≤767 only (the dock frame's own rule); Maison AI and the snackbar ride above it */}

@@ -33,3 +33,13 @@
   .zoom.zoom { right: var(--om-spacing-2); bottom: var(--om-spacing-2); }
   .scale { padding: var(--om-spacing-3); }
 }
+
+/* (Projects on the move 2026-11-02, P-14) The plan on a phone's page, to read: the stage's look, a press that opens it larger, the page scrolling
+   under a finger (pan-y — the canvas's `none` is the mark-up frame's alone); the corner glyph says a tap enlarges it */
+.glance { position: relative; display: block; padding: 0; border: 0; overflow: hidden; border-radius: var(--om-radius-1); box-shadow: var(--om-elevation-level-2);
+  background: var(--om-color-surface-variant); touch-action: pan-y pinch-zoom; cursor: zoom-in; max-width: 100%; }
+.glance:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.glanceHint { position: absolute; right: var(--om-spacing-2); bottom: var(--om-spacing-2); width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--om-radius-full); background: var(--om-color-surface-default); color: var(--om-color-on-surface-default); box-shadow: var(--om-elevation-level-2); pointer-events: none; }
+/* the plan as a page in the house paper viewer — its box the drawn size, the picture and the marks inside it */
+.paperPlan { position: relative; flex: none; overflow: hidden; background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-2); }

@@ -192,7 +192,18 @@ const num = (s) => Number(String(s).replace(/[^\d]/g, ''))
   ok(await snack(/^5 leads assigned to Sarah$/), 'L5: the snackbar names it — "5 leads assigned to Sarah"')
   await p.waitForTimeout(800)
   const alicia = p.locator('[role="row"][data-kb-row]').filter({ hasText: 'Alicia Goh' })
+  /* (the simplify pass 2026-11-02, a deliberate change) Source and Property type are off the desk's default columns now (REG-4580): switched on
+     in Column settings to read them on her row, then Reset to default */
+  const showCols = async (labels) => {
+    await p.getByRole('button', { name: 'Column settings' }).first().click(); await p.waitForTimeout(500)
+    const cs = p.getByRole('dialog', { name: 'Column settings' })
+    if (labels) { for (const l of labels) await p.locator('label').filter({ has: p.locator(`[aria-label="Show ${l} column"]`) }).first().click() }
+    else await cs.getByRole('button', { name: 'Reset to default' }).click()
+    await p.waitForTimeout(400); await cs.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(500)
+  }
+  await showCols(['Source', 'Property type'])
   const aliciaTxt = await alicia.innerText()
+  await showCols(null)
   ok(aliciaTxt.includes('80,000') && aliciaTxt.includes('HDB 4-Room') && aliciaTxt.includes('Hangout'), 'Alicia Goh landed as 80,000 · HDB 4-Room · Hangout')
   ok(await alicia.locator('[aria-label*="Assign members"]').count() === 1, 'and she now has a member')
   await shot('l5-after-assign')

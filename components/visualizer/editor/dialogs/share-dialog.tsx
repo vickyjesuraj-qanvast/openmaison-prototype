@@ -15,6 +15,7 @@ import type { VersionView } from '@/lib/visualizer/model'
 import { clientRoomNames, joinWords } from '@/lib/visualizer/outputs'
 import type { ShareRow } from '@/lib/visualizer/queries'
 import styles from './dialogs.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 const ago = (ms: number, now: number) => { const d = Math.round((now - ms) / 86_400_000); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago` }
 const DAY = 86_400_000
@@ -171,7 +172,7 @@ export function ShareDialog({ open, onClose, rooms, initial, lead, studio, sende
                   <span className={styles.hint} data-testid="viz-share-pins-private"><Icon name="lock" size={16} weight={300} /> Your team’s pins stay private — the client sees only their own notes.</span>
                 </>}
             <TextArea label="A note on the page (optional)" placeholder="e.g. Two floor options for the living room — the walnut is my favourite." value={note} onChange={(v: string) => setNote(v)} />
-            {error ? <span className={styles.hint} role="alert" style={{ color: 'var(--om-color-tertiary-red-default)' }}>{error}</span> : null}
+            {error ? <span className={styles.hint} role="alert" style={{ color: 'var(--om-color-tertiary-red-default)' }}><ConnectionWords>{error}</ConnectionWords></span> : null}
             {shares.length ? (
               <div className={styles.section} data-testid="viz-shared-before">
                 <span className={styles.head}><span>Shared before</span><span>{live.length} live</span></span>

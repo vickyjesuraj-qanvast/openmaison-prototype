@@ -80,6 +80,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
   const trail0 = Object.fromEntries(Object.keys(trail).map((t) => [t, new Set(sql(`select id from ${t}`).split('\n').filter(Boolean))]))
   const spent = () => sql(`select count(*) from credit_ledger where reason <> 'refresh' and created_at >= ${T0}`)   // a spend since the probe began (the month's own roll is the app's lazy 'refresh')
   const section0 = sql(`select quote(last_used_at) from price_book_sections where id = 'pbs-bathrooms-full-works'`)
+  const layout7 = sql(`select quote(sections) from quotes where id = '${Q7}'`)   // (the simplify pass 2026-11-02, a deliberate change) opening General info saves OM-10007's layout
   const folds0 = sql(`select id || '§' || collapsed || '§' || quote(updated_at) from quote_items where quote_id = '${Q1}' and kind = 'group'`).split('\n').filter(Boolean)   // Maison AI's row opens a folded section
   const desk = (o = {}) => b.newContext({ viewport: { width: 1440, height: 1024 }, acceptDownloads: true, ...o })
   const phoneCtx = (w = 390, h = 844) => b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true })
@@ -167,6 +168,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
     for (const r of members0) { const [id, name, k, n, d, c] = r.split('§'); sql(`update members set name = ${name}, signature_kind = ${k}, signature_name = ${n}, signature_data = ${d}, signature_consent = ${c} where id = '${id}'`) }
     /* choosing another preparer on the sent quote is an edit of the quote: its paper takes the new one from now */
     await go(p, `/quotes/${Q7}`); await settle(p, 1200)
+    /* (the simplify pass 2026-11-02, a deliberate change) a quote with lines and no saved layout opens with General info folded to its line (REG-4560): opened as a member does —
+       the press saves OM-10007's layout, put back below */
+    { const t = p.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded')) === 'false') { await t.click(); await settle(p, 600) } }
     await p.getByRole('combobox', { name: /Prepared by/ }).first().click(); await settle(p, 400)
     await p.getByRole('option', { name: 'Michelle', exact: true }).click(); await settle(p, 2200)
     ok(preparedName(await fetchHtml(ctx, '/confirm/probeS04confirmTokenAAA', 'WhatsApp/2')) === 'Michelle' && /"name":"Michelle"/.test(sql(`select prepared_json from quotes where id = '${Q7}'`)), 'choosing another preparer on the sent quote keeps the new one (an edit of the quote, as a line’s)')
@@ -387,6 +391,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR
       for (const r of folds0) { const [id, c, u] = r.split('§'); sql(`update quote_items set collapsed = ${c}, updated_at = ${u} where id = '${id}'`) }
       sql(`update quote_items set client_choice = null where quote_id = '${Q7}' and optional = 1`)
       for (const [id, row] of Object.entries(kept)) putBack(id, row)
+      sql(`update quotes set sections = ${layout7} where id = '${Q7}'`)   // (the simplify pass 2026-11-02, a deliberate change)
       for (const r of members0) { const [id, name, k, n, d, c] = r.split('§'); sql(`update members set name = ${name}, signature_kind = ${k}, signature_name = ${n}, signature_data = ${d}, signature_consent = ${c} where id = '${id}'`) }
       sql(`update members set is_you = (id = '${you0}')`)
     } catch (e) { console.log('  ! putting back failed:', String(e).slice(0, 300)) }

@@ -21,6 +21,8 @@ import type { ScheduleTemplateItem } from '@/lib/db/schema'
 import { DEFAULT_SCHEDULE_RULES, SCHEDULE_RULES_KEY, TYPE_DEFAULTS_KEY, answersSchedule, parseScheduleRules, parseTypeDefaults, startPick, type ScheduleRules, type StartPick, type TypeDefaults } from './schedule-rules'
 import { PRESETS_SEEDED_KEY, SCHEDULE_PRESETS, presetForProperty } from './schedule-presets'
 import { INVOICE_STATE_LABEL, isApprovedVariation } from './money'
+import { changesWork, contractWork, orderWork, type VoLine, type VoOrder } from './schedule-variations'   // (UAT round 4, row 559)
+import type { AiLine } from './schedule-ai'
 import { parseScope } from './model'   // (gaps build I)
 
 /*
@@ -55,7 +57,20 @@ export function toMilestone(r: ProjectMilestone, tasks: { total: number; done: n
 export async function milestonesOf(projectIds: string[]): Promise<Map<string, Milestone[]>> {
   const out = new Map<string, Milestone[]>()
   if (!projectIds.length) return out
-  const rows = await db.select().from(projectMilestones).where(and(inArray(projectMilestones.projectId, projectIds), isNull(projectMilestones.deletedAt))).orderBy(asc(projectMilestones.position), asc(projectMilestones.createdAt))
+  const all = await db.select().from(projectMilestones).where(and(inArray(projectMilestones.projectId, projectIds), isNull(projectMilestones.deletedAt))).orderBy(asc(projectMilestones.position), asc(projectMilestones.createdAt))
+  /* (UAT round 4, row 559) a milestone a variation order's work made is on the schedule while the order is approved — Confirmed or Signed, not
+     deleted (Money's rule): revised back to a draft, its approval undone, it leaves with the order, and comes back if the order is approved again.
+     Read, never written: what followed it follows what it followed, on its own dates (a delete's rule). */
+  const voIds = [...new Set(all.map((r) => r.variationId).filter((x): x is string => !!x))]
+  const vos = voIds.length ? new Map((await db.select({ id: quotes.id, number: quotes.number, status: quotes.status, deletedAt: quotes.deletedAt }).from(quotes).where(inArray(quotes.id, voIds))).map((v) => [v.id, v])) : new Map<string, { id: string; number: string; status: string; deletedAt: Date | null }>()
+  const gone = new Set(all.filter((r) => { if (!r.variationId) return false; const v = vos.get(r.variationId); return !v || !!v.deletedAt || !isApprovedVariation(v.status) }).map((r) => r.id))
+  const rows = gone.size ? all.filter((r) => !gone.has(r.id)).map((r) => {
+    if (!r.followsId || !gone.has(r.followsId)) return r
+    let lead = all.find((x) => x.id === r.followsId) ?? null
+    while (lead?.followsId && gone.has(lead.id)) lead = all.find((x) => x.id === lead!.followsId) ?? null
+    const up = lead && !gone.has(lead.id) ? lead : null
+    return { ...r, followsId: up?.id ?? null, gapDays: up ? dayOfStored(r.startDate) - dayOfStored(up.endDate) : 0 }
+  }) : all
   const ids = rows.map((r) => r.id)
   const [ts, links] = ids.length ? await Promise.all([
     db.select({ milestoneId: leadTasks.milestoneId, done: leadTasks.done }).from(leadTasks).where(inArray(leadTasks.milestoneId, ids)),
@@ -66,7 +81,9 @@ export async function milestonesOf(projectIds: string[]): Promise<Map<string, Mi
     const mine = ts.filter((t) => t.milestoneId === r.id)
     const after = links.filter((l) => l.milestoneId === r.id && live.has(l.afterId) && l.afterId !== r.followsId).map((l) => ({ id: l.afterId, gap: l.gapDays }))
     const list = out.get(r.projectId) ?? []
-    list.push(toMilestone(r, { total: mine.length, done: mine.filter((t) => t.done).length }, after))
+    const m = toMilestone(r, { total: mine.length, done: mine.filter((t) => t.done).length }, after)
+    const vo = r.variationId ? vos.get(r.variationId) : undefined
+    list.push(vo ? { ...m, variation: { id: vo.id, number: vo.number } } : m)   // (UAT row 559) "From VO-1"
     out.set(r.projectId, list)
   }
   return out
@@ -162,7 +179,9 @@ export type ScheduleTemplateOption = { id: string; name: string; items: Template
 /** (gaps build, package C — 4) A quote a schedule can start from: the lead's quotes, signed first, then the newest — its stages of work
     (trades) and its sections, read here so the Start card draws what Create makes. */
 export type QuoteSource = { id: string; number: string; title: string; status: string; lines: number; trades: string[]; sections: string[]; signed: boolean
-  /** (gaps build I, I-Q13) each line's trade, name and section — what Maison AI's draft reads */ items?: { trade: string | null; name: string; section: string | null }[] }
+  /** (gaps build I, I-Q13) each line's trade, name and section — what Maison AI's draft reads — (UAT row 559) on the signed quote, with every
+      approved variation order's work: an added line in (`from` its order), an omitted one out */ items?: { trade: string | null; name: string; section: string | null; from?: string | null }[]
+  /** (UAT row 559) the approved orders the signed quote's lines carry ("VO-1") */ variations?: string[] }
 /** (gaps build, package C — 14) A milestone's invoice, as Money names it. */
 export type MilestoneInvoice = { id: string; number: string | null; stage: string; state: string; label: string; amountMinor: number; dueDay: number | null }
 export type ScheduleData = {
@@ -269,12 +288,41 @@ export async function quoteTrades(quoteId: string): Promise<string[]> {
   return rows.filter((r) => r.kind !== 'group').map((r) => r.category ?? '').filter(Boolean)
 }
 
+/* ── (UAT round 4 2026-11-02, row 559) The work the contract holds today: the signed quote with every approved variation order ─────────────── */
+
+/** The lead's approved variation orders (Confirmed or Signed — Money's rule), oldest first, each with its lines: items only (a section is a
+    heading, a part a line's build-up), each with its section's name, its price before discount (cost + markup) and the signed line it omits. */
+export async function approvedOrdersOf(leadId: string): Promise<VoOrder[]> {
+  const vos = (await db.select({ id: quotes.id, number: quotes.number, title: quotes.title, status: quotes.status, days: quotes.timelineDays, at: quotes.createdAt }).from(quotes)
+    .where(and(eq(quotes.leadId, leadId), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt)))).filter((v) => isApprovedVariation(v.status)).sort((a, b) => a.at.getTime() - b.at.getTime())
+  if (!vos.length) return []
+  const items = await db.select({ id: quoteItems.id, quoteId: quoteItems.quoteId, kind: quoteItems.kind, parentId: quoteItems.parentId, name: quoteItems.name, category: quoteItems.category,
+    qty: quoteItems.qty, cost: quoteItems.costMinor, markup: quoteItems.markupMinor, omitsId: quoteItems.omitsId }).from(quoteItems).where(inArray(quoteItems.quoteId, vos.map((v) => v.id))).orderBy(asc(quoteItems.position))
+  return vos.map((v) => {
+    const mine = items.filter((i) => i.quoteId === v.id)
+    const groups = new Map(mine.filter((i) => i.kind === 'group').map((i) => [i.id, i.name]))
+    const lines: VoLine[] = mine.filter((i) => i.kind === 'item').map((i) => ({ id: i.id, name: (i.name ?? '').slice(0, 120), trade: i.category ?? null, section: i.parentId ? groups.get(i.parentId) ?? null : null, qty: i.qty, unitMinor: i.cost + i.markup, omitsId: i.omitsId ?? null }))
+    return { id: v.id, number: v.number, title: v.title, days: v.days ?? null, lines }
+  })
+}
+/** The signed quote's trades with every approved order's work (an added line's trade in, a stage whose lines are all omitted out) — "From the
+    signed quote" on Start and Rebuild reads them; the quote's own when no order changed the work. */
+export async function contractTrades(quoteId: string, leadId: string): Promise<string[]> {
+  const orders = await approvedOrdersOf(leadId)
+  if (!orders.some((o) => o.lines.length)) return quoteTrades(quoteId)
+  const rows = await db.select({ id: quoteItems.id, category: quoteItems.category, kind: quoteItems.kind, name: quoteItems.name }).from(quoteItems).where(eq(quoteItems.quoteId, quoteId)).orderBy(asc(quoteItems.position))
+  const signed = rows.filter((r) => r.kind !== 'group').map((r) => ({ id: r.id, trade: r.category ?? null, name: r.name ?? '', section: null }))
+  return contractWork(signed, orders).map((l) => l.trade ?? '').filter(Boolean)
+}
+
 /** (gaps build, package C — 4) The lead's quotes a schedule can start from (never a variation order — REG-1000): the signed one first, then the
     newest; each with its line count, its trades in line order and its top-level sections. */
 export async function quoteSourcesOf(leadId: string, signedId: string | null): Promise<QuoteSource[]> {
   const qs = await db.select({ id: quotes.id, number: quotes.number, title: quotes.title, status: quotes.status, createdAt: quotes.createdAt }).from(quotes)
     .where(and(eq(quotes.leadId, leadId), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt)))
   if (!qs.length) return []
+  /* (UAT row 559) the signed quote is the contract: Maison AI's draft and Rebuild read it with every approved variation order's work */
+  const orders = signedId ? (await approvedOrdersOf(leadId)).filter((o) => o.lines.length) : []
   const items = await db.select({ id: quoteItems.id, quoteId: quoteItems.quoteId, kind: quoteItems.kind, name: quoteItems.name, category: quoteItems.category, parentId: quoteItems.parentId })
     .from(quoteItems).where(inArray(quoteItems.quoteId, qs.map((q) => q.id))).orderBy(asc(quoteItems.position))
   const signed = (q: { id: string; status: string }) => q.id === signedId || q.status === 'Signed'
@@ -282,9 +330,12 @@ export async function quoteSourcesOf(leadId: string, signedId: string | null): P
     const mine = items.filter((i) => i.quoteId === q.id)
     const lines = mine.filter((i) => i.kind !== 'group')
     const groupName = new Map(mine.filter((i) => i.kind === 'group').map((i) => [i.id, i.name]))   // (gaps build I) a line's section, for Maison AI's draft
+    const own: (AiLine & { id: string })[] = lines.map((i) => ({ id: i.id, trade: i.category ?? null, name: (i.name ?? '').slice(0, 120), section: i.parentId ? groupName.get(i.parentId) ?? null : null }))
+    const work: AiLine[] = q.id === signedId && orders.length ? contractWork(own, orders) : own   // (UAT row 559) the contract's work, the orders' lines in
     return { id: q.id, number: q.number, title: q.title, status: q.status, lines: lines.length, signed: signed(q),
-      trades: lines.map((i) => i.category ?? '').filter(Boolean), sections: mine.filter((i) => i.kind === 'group' && !i.parentId).map((i) => i.name).filter(Boolean),
-      items: lines.slice(0, 400).map((i) => ({ trade: i.category ?? null, name: (i.name ?? '').slice(0, 120), section: i.parentId ? groupName.get(i.parentId) ?? null : null })),
+      trades: work.map((i) => i.trade ?? '').filter(Boolean), sections: mine.filter((i) => i.kind === 'group' && !i.parentId).map((i) => i.name).filter(Boolean),
+      items: work.slice(0, 400).map(({ trade, name, section, from }) => ({ trade, name, section, ...(from ? { from } : {}) })),
+      ...(q.id === signedId && orders.length ? { variations: orders.map((o) => o.number) } : {}),
       at: q.createdAt.getTime() }
   }).sort((a, b) => (a.id === signedId ? -1 : b.id === signedId ? 1 : 0) || Number(b.signed) - Number(a.signed) || b.at - a.at).map(({ at: _a, ...q }) => q)
 }
@@ -358,7 +409,7 @@ export async function fetchScheduleData(projectId: string): Promise<ScheduleData
   const money = seesMoney(viewer, teamIds)
   const summary = money ? await moneySummaryOf(p) : null   // (B-48) no money read for a viewer who may not see it
   const payments = money ? await paymentOptionsOf(p) : []
-  const quote = q[0] ? { id: q[0].id, number: q[0].number, trades: await quoteTrades(q[0].id) } : null
+  const quote = q[0] ? { id: q[0].id, number: q[0].number, trades: await contractTrades(q[0].id, l.id) } : null   // (UAT row 559) with the approved orders' work
   /* (B-12) the first share that carried each milestone as done */
   const doneShared: Record<string, number> = {}
   for (const s of allShares) for (const r of parseSnapshot(s.snapshot)?.rows ?? []) if (r.state === 'done' && doneShared[r.id] === undefined) doneShared[r.id] = s.at.getTime()
@@ -429,16 +480,22 @@ function historyWords(c: ScheduleChange): { was?: string; now: string } {
    An order carries the days it adds (`quotes.timeline_days`, set in its General info); once the client approves it, the days count on the
    Schedule ("+3 days from changes") and, until someone moves the schedule for them or says Not now, the order waits as a Needs you row. The
    answer is a `parity_e_vo_days` line (moved · asked · not now) — never a flag on the order — so Activity keeps it and Undo takes it back. */
-export type VoDayAsk = { id: string; number: string; title: string; days: number }
+/** (UAT round 4, row 559) `work` — what the order does to the work the schedule plans (lib/projects/schedule-variations.ts `orderWork`): how many
+    lines it adds and takes out, the stage it is mostly about, its days (its own, else the estimate), the days its omitted lines took, in words. */
+export type VoWork = { adds: number; takes: number; stage: string | null; days: number; own: boolean; less: number; lessStage: string | null; words: string; lessWords: string }
+export type VoDayAsk = { id: string; number: string; title: string; days: number; work?: VoWork }
+export type VoAnswer = 'moved' | 'asked' | 'not_now' | 'added' | 'shortened'
 export type VoDays = {
   /** The approved orders' days, added up. */
   total: number
   /** Each approved order with days: its answer when one was given. */
-  vos: (VoDayAsk & { answer: 'moved' | 'asked' | 'not_now' | null })[]
-  /** The approved ones nobody has answered yet — the Needs you row, the Schedule's Move the schedule. */
+  vos: (VoDayAsk & { answer: VoAnswer | null })[]
+  /** The approved ones nobody has answered yet — the Needs you row, the Schedule's Move the schedule. (UAT row 559) every approved order that adds
+      days OR changes the work: one that adds lines with no days of its own waits too (its `days` 0), so no order's work is left off the plan. */
   open: VoDayAsk[]
 }
 export const VO_DAYS_EVENT = 'parity_e_vo_days'
+const VO_ANSWERS: readonly VoAnswer[] = ['moved', 'asked', 'not_now', 'added', 'shortened']
 export async function voDaysOf(projectIds: string[]): Promise<Map<string, VoDays>> {
   const out = new Map<string, VoDays>()
   if (!projectIds.length) return out
@@ -447,15 +504,27 @@ export async function voDaysOf(projectIds: string[]): Promise<Map<string, VoDays
       .where(and(inArray(quotes.projectId, projectIds), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt))),
     db.select({ projectId: leadEvents.projectId, detail: leadEvents.detail, at: leadEvents.at }).from(leadEvents).where(and(inArray(leadEvents.projectId, projectIds), eq(leadEvents.kind, VO_DAYS_EVENT))).orderBy(asc(leadEvents.at)),
   ])
-  const answered = new Map<string, 'moved' | 'asked' | 'not_now'>()
+  const answered = new Map<string, VoAnswer>()
   for (const a of answers) {
     const d = (a.detail ?? {}) as { id?: unknown; answer?: unknown }
-    if (typeof d.id === 'string' && (d.answer === 'moved' || d.answer === 'asked' || d.answer === 'not_now')) answered.set(d.id, d.answer)
+    if (typeof d.id === 'string' && VO_ANSWERS.includes(d.answer as VoAnswer)) answered.set(d.id, d.answer as VoAnswer)
+  }
+  /* (UAT row 559) each approved order's lines — what it adds to and takes out of the work */
+  const approved = vos.filter((v) => isApprovedVariation(v.status))
+  const items = approved.length ? await db.select({ id: quoteItems.id, quoteId: quoteItems.quoteId, kind: quoteItems.kind, parentId: quoteItems.parentId, name: quoteItems.name, category: quoteItems.category,
+    qty: quoteItems.qty, cost: quoteItems.costMinor, markup: quoteItems.markupMinor, omitsId: quoteItems.omitsId }).from(quoteItems).where(inArray(quoteItems.quoteId, approved.map((v) => v.id))) : []
+  const workOf = (v: (typeof vos)[number]): VoWork | undefined => {
+    const mine = items.filter((i) => i.quoteId === v.id)
+    const groups = new Map(mine.filter((i) => i.kind === 'group').map((i) => [i.id, i.name]))
+    const lines: VoLine[] = mine.filter((i) => i.kind === 'item').map((i) => ({ id: i.id, name: i.name ?? '', trade: i.category ?? null, section: i.parentId ? groups.get(i.parentId) ?? null : null, qty: i.qty, unitMinor: i.cost + i.markup, omitsId: i.omitsId ?? null }))
+    const w = orderWork({ id: v.id, number: v.number, title: v.title, days: v.days ?? null, lines })
+    return changesWork(w) ? { adds: w.added.length, takes: w.omitted.length, stage: w.stage, days: w.days, own: w.own, less: w.less, lessStage: w.lessStage, words: w.words, lessWords: w.lessWords } : undefined
   }
   for (const id of projectIds) {
-    const mine = vos.filter((v) => v.projectId === id && isApprovedVariation(v.status) && (v.days ?? 0) > 0)
-      .map((v) => ({ id: v.id, number: v.number, title: v.title, days: v.days!, answer: answered.get(v.id) ?? null }))
-    out.set(id, { total: mine.reduce((s, v) => s + v.days, 0), vos: mine, open: mine.filter((v) => !v.answer).map(({ answer: _a, ...v }) => v) })
+    const mine = approved.filter((v) => v.projectId === id).map((v) => ({ v, work: workOf(v) })).filter(({ v, work }) => (v.days ?? 0) > 0 || !!work)
+      .map(({ v, work }) => ({ id: v.id, number: v.number, title: v.title, days: v.days && v.days > 0 ? v.days : 0, ...(work ? { work } : {}), answer: answered.get(v.id) ?? null }))
+    const withDays = mine.filter((v) => v.days > 0)
+    out.set(id, { total: withDays.reduce((s, v) => s + v.days, 0), vos: withDays, open: mine.filter((v) => !v.answer).map(({ answer: _a, ...v }) => v) })
   }
   return out
 }

@@ -287,16 +287,27 @@ const W = 1600, H = 1150
     console.log('11 · The phone (390)')
     const M = await phone(); const mp = await M.newPage(); watch(mp, 'phone')
     await go(mp, `/projects/${ben}/floor-plan`)
-    ok(await stage(mp).count() === 1 && await mp.locator('[data-testid="plan-tool-chips"]').count() === 1, 'the studio’s plan and its tools fit a phone')
+    /* (Projects on the move 2026-11-02, a deliberate change — P-14) a phone reads the plan first; Mark up opens the canvas and its one tool row in a
+       frame of its own */
+    ok(await mp.locator('[data-testid="plan-glance-open"]').count() === 1 && await mp.locator('[data-testid="plan-markup"]').count() === 1, 'the studio’s plan reads first on a phone, Mark up beside it')
     ok(await noOverflow(mp), 'no sideways scroll')
     await shot(mp, '11-phone-studio', true)
+    await mp.locator('[data-testid="plan-markup"]').tap(); await settle(mp, 1200)
+    ok(await stage(mp).count() === 1 && await mp.locator('[data-testid="plan-tool-chips"]').count() === 1 && await noOverflow(mp), 'Mark up: the plan and its tools fit a phone')
+    await mp.goBack(); await settle(mp, 900)
     const MC = await phone(); const mc = await MC.newPage(); watch(mc, 'phone-ben')
     await signIn(mc, PHONE.ben)
     await go(mc, '/my/demo-studio/floor-plan')
-    await dropPin(mc, 300, 700, 'Probe — a phone pin', true)
-    ok(!!markBy(PROPOSED, 'Probe — a phone pin'), 'a tap drops the client’s pin on a phone')
+    /* (the pending pass 2026-11-03, a deliberate change — B-P1) the client's plan reads first on a phone too; Mark up opens the studio's frame,
+       the Pin on its one row */
+    ok(await mc.locator('[data-testid="plan-glance-open"]').count() === 1 && await mc.locator('[data-testid="portal-plan-markup"]').count() === 1, 'the client’s plan reads first on a phone, Mark up beside it')
     ok(await noOverflow(mc), 'the portal’s plan has no sideways scroll')
     await shot(mc, '11-phone-portal', true)
+    await mc.locator('[data-testid="portal-plan-markup"]').tap(); await settle(mc, 1200)
+    await dropPin(mc, 300, 700, 'Probe — a phone pin', true)
+    ok(!!markBy(PROPOSED, 'Probe — a phone pin'), 'a tap drops the client’s pin on a phone')
+    ok(await noOverflow(mc), 'Mark up: nothing scrolls sideways')
+    await mc.goBack(); await settle(mc, 900)
     await M.close(); await MC.close()
     ok(errors.length === 0, `no page errors${errors.length ? ` — ${errors.join(' · ')}` : ''}`)
   } catch (e) {

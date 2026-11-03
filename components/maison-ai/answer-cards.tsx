@@ -9,6 +9,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem } from '@/components/leads/dropdown'
 import { Timeline, TimelineItem } from '@/components/om/timeline'
 import type { MaisonAnswer, MaisonDoor } from '@/lib/maison-ai'
+import { BoardCard } from './board-card'   // (UAT round 2026-11-02, row 650) a moodboard in pictures
 import styles from './answer-cards.module.css'
 
 /**
@@ -19,13 +20,15 @@ import styles from './answer-cards.module.css'
  *   · **figures** — the house number tiles (StatTile), each a door (it opens or asks);
  *   · a small **chart** — bars over a few weeks, each bar's figure in words above it (the figure is the words; the bar only shows it);
  *   · a **comparison** — this beside that, row by row;
- *   · a **timeline** — the record's newest lines on the house timeline, their own glyphs and days.
+ *   · a **timeline** — the record's newest lines on the house timeline, their own glyphs and days;
+ *   · (UAT round 2026-11-02, row 650) a **picture board** — a moodboard: the look in rooms, its finishes and colours (./board-card.tsx).
  * The doors after them are `AnswerDoors`. Nothing here is a second figure: every value is the answer's own, from the records.
  */
 export function AnswerCards({ answer: a, onAsk, onOpen }: { answer: MaisonAnswer; onAsk?: (q: string) => void; onOpen: (href: string) => void }) {
-  if (!a.record && !a.figures?.length && !a.chart && !a.compare && !a.timeline?.length) return null
+  if (!a.record && !a.figures?.length && !a.chart && !a.compare && !a.timeline?.length && !a.board) return null
   return (
     <div className={styles.cards} data-testid="maison-cards">
+      {a.board ? <BoardCard board={a.board} onOpen={onOpen} /> : null}
       {a.record ? (
         <section className={styles.record} aria-label={a.record.name} data-testid="maison-record">
           <div className={styles.recordHead}>

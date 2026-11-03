@@ -125,3 +125,29 @@
 /* (3-06) the title takes the row's room first: the amount, the verb and the ⋮ sit at its end and take their own line only when the title would
    fall under ~60% of the row */
 :is(.grid [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .label, :is(.grid [data-card='needs'], [data-card='money-needs']) .row.row[data-two] > .rowMain { flex: 1 1 60%; }   /* the Needs rows only — the Dashboard's rows keep theirs */
+
+/* ── (Projects on the move 2026-11-02, P-10 — PM-11; Urban Home's rows 604 · 627) Needs your attention on a phone and held upright: the words first.
+   The row reads icon · the title across the row (16) · its detail (14) · the amount at the title line's end (14, tabular) — then ONE text verb at
+   44 on a line of its own, its ⋮ at that line's end (the fold: needs-card.tsx + the house Row). The title column was 128–200 wide with the
+   amount and two verbs beside it (three-line titles, five-line details at 12). The Overview's Needs card only (`.grid` — the Dashboard's rows,
+   Payments' and the meeting room's keep theirs), the live rows (`[data-testid]`; the ghost's rows below); doubled over the 3-06 rule above (the
+   same weight would tie — this one sheet keeps the order). A row whose words open the record (`.rowMain`, an approval) holds its icon inside;
+   a row that only acts lays the icon beside its words. ── */
+@media (max-width: 767px), (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] { flex-wrap: wrap; row-gap: 0; align-items: flex-start; }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowMain { flex: 1 1 100%; align-items: flex-start; }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .label { flex: 1 1 calc(100% - 20px - var(--om-spacing-2)); align-items: flex-start; }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowMain > .label { align-items: flex-start; }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .icon { margin-top: 2px; }   /* the 20 glyph on the title's 24 line */
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .two .name { font: var(--om-type-subtitle-l); }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .two .till { font: var(--om-type-body-m); }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] .label > .meta { align-self: flex-start; font: var(--om-type-body-m); font-variant-numeric: tabular-nums; margin-top: 2px; }   /* its 20 line centred on the title's 24 */
+  /* the verb's own line: its words start under the title's (the 20 glyph + 8), the ⋮ at the line's end; 44 tall, the DS text button centred in it */
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions { flex: 1 1 100%; min-height: 44px; margin: 0; padding-left: calc(20px + var(--om-spacing-2)); justify-content: flex-start; }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions > .rowAction { margin: 0 0 0 calc(-1 * var(--om-spacing-3)); }
+  .grid.grid [data-card='needs'] .row.row[data-two][data-testid] > .rowActions > .rowMore { margin: 0 calc(-1 * var(--om-spacing-2)) 0 auto; }
+  /* the ghost's Needs rows: their verb on its own line under the words, as the page's */
+  .grid.grid [data-card='needs'] .row[data-two]:has(> .ghostVerb) { flex-wrap: wrap; row-gap: 0; }
+  .ghostVerb.ghostVerb { display: flex; flex: 1 1 100%; align-items: center; min-height: 44px; padding-left: calc(20px + var(--om-spacing-2)); }
+}
+.ghostVerb { display: none; }

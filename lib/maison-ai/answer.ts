@@ -1,6 +1,7 @@
 'use server'
 
 import { meetingsAnswer, nextMeetingAnswer } from './answers/meetings'   // (pending modules S23)
+import { moodboardAnswer } from './answers/board'   // (UAT round 2026-11-02, row 650)
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, projectMilestones, projectSelections, projects, quotes, stageLogs } from '@/lib/db/schema'
@@ -323,7 +324,7 @@ const MONEY: IntentId[] = ['owed', 'gst', 'margin', 'vendors', 'commission', 'pn
 /** (S44O — call C6) What a Marketing member asks of Maison AI — the leads' own: who needs attention, a client, a lead added, moved or changed, their
     tasks, a message to draft, the team, what they missed, the rules for a home; anything else is answered with the role's line. */
 const DESK_ASKS: IntentId[] = ['leads_attention', 'lead_about', 'add_lead', 'move_lead', 'edit_lead', 'my_tasks', 'task_done', 'remind', 'draft_message', 'team', 'member_role', 'missed', 'compliance_rules', 'writing', 'help']
-const LEAD_WORK: IntentId[] = ['late', 'next', 'milestone', 'compliance_project', 'leads_attention', 'lead_about', 'quotes', 'draft_message', 'site_update', 'renders_picked', 'designs_waiting', 'renders_by_lead', 'layouts_opened', 'portal_opened', 'issues', 'attach', 'start_project', 'remind_client', 'compare_lead']   // (the Dashboard redesigned, lane D4) the client's reminder and a lead beside its like
+const LEAD_WORK: IntentId[] = ['late', 'next', 'milestone', 'compliance_project', 'leads_attention', 'lead_about', 'quotes', 'draft_message', 'site_update', 'renders_picked', 'designs_waiting', 'renders_by_lead', 'layouts_opened', 'portal_opened', 'issues', 'attach', 'start_project', 'remind_client', 'compare_lead', 'moodboard']   // (the Dashboard redesigned, lane D4) the client's reminder and a lead beside its like · (UAT round 2026-11-02, row 650) a moodboard
 
 /**
  * (pending modules S10) **The seam where a model plugs in.** Today a question is read by rule — the intent table in ./intents.ts picks what is
@@ -443,6 +444,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
       : m.id === 'qanvast_credits' ? await qanvastCreditsAnswer(c)   // (pending modules S41b-5)
       : m.id === 'qanvast_reviews' ? await qanvastReviewsAnswer(c)
       : m.id === 'attach' ? attachAnswer(c)
+      : m.id === 'moodboard' ? await moodboardAnswer(c, question)   // (UAT round 2026-11-02, row 650) a picture board
       : m.id === 'writing' ? writingAnswer(c)   // (pending modules S29)
       : m.id === 'help' ? await helpAnswer(c, chips)
       : m.id === 'renders_picked' ? await rendersPickedAnswer(c)

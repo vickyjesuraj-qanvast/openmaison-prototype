@@ -11,6 +11,7 @@ import { useOverflow } from './use-overflow'
 import { useSheetFootLift, useSheetLayout } from './sheet'
 import { SurfaceFoot, SurfaceHead } from './surface-parts'
 import styles from './dialog.module.css'
+import { ConnectionWords } from './connection-words'
 
 export type DialogSize = 'compact' | 'standard' | 'form' | 'modal'
 
@@ -102,7 +103,8 @@ export function Dialog({
 
 /** A confirm's message (REG-725: 14/20 in the text's ink, one for every confirm). */
 export function DialogMessage({ children }: { children: ReactNode }) {
-  return <span className={styles.message}>{children}</span>
+  /* (the pending pass 2026-11-03, B-H2) a failure said in a dialog reads the house words — offline "— you’re offline" */
+  return <span className={styles.message}><ConnectionWords>{children}</ConnectionWords></span>
 }
 
 /** Destructive primary for confirmation dialogs (Delete / Delete Forever / Empty Trash). */

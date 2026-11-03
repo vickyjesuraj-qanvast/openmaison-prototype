@@ -45,7 +45,7 @@ export function draftsOfSource(s: SourceState, start: number | null, quotes: Quo
 }
 
 /** (gaps build I) What Maison AI's draft reads from a quote and the project. */
-export const aiInputOf = (q: QuoteSource, ai: AiContext): AiInput => ({ ...ai, lines: q.items ?? [], quoteNumber: q.number })
+export const aiInputOf = (q: QuoteSource, ai: AiContext): AiInput => ({ ...ai, lines: q.items ?? [], quoteNumber: q.number, variations: q.variations ?? [] })   // (UAT row 559) the approved orders' work, as the server drafts it
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(16).padStart(8, '0')}-0000-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`)
 /** (pending modules S19) What reading an uploaded quote costs — one price for every quote read (1.0's `quote_digitize`). */
 const READ = costOf('quote_digitize')

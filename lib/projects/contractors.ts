@@ -69,6 +69,7 @@ export function crewRowOf(r: typeof projectContractors.$inferSelect, vendorName:
     ownStart: r.startDate ? dayOfStored(r.startDate) : null, ownEnd: r.endDate ? dayOfStored(r.endDate) : null,
     status: isCrewStatus(r.status) ? r.status : 'planned', note: r.note,
     checkedBy: r.checkedBy, checkedByName: r.checkedBy ? nameOf.get(r.checkedBy) ?? null : null, checkedAt: r.checkedAt ? r.checkedAt.getTime() : null,
+    updatedAt: r.updatedAt ? r.updatedAt.getTime() : null,   // (UAT row 408) By site's Remarks, newest first
   }
 }
 

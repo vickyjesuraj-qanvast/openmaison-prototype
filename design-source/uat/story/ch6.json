@@ -74,9 +74,9 @@
   "chapter": 6,
   "scene": "Add the work",
   "module": "Quotes",
-  "try": "Add your fluted feature wall panel from My Items",
-  "how": "1. Make sure the button above the table reads \"View by: None\" (if not, click it and pick \"None\")\n2. Click in the \"Add Item\" box under the table and type \"Fluted\"\n3. Under \"My Items\", click \"Fluted feature wall panel\"",
-  "expect": "A \"Fluted feature wall panel\" line appears with the unit and price you saved in chapter 3; the tab reads \"Items (1)\".",
+  "try": "Add your fluted feature wall panel from the Price book",
+  "how": "1. Make sure the button above the table reads \"View by: None\" (if not, click it and pick \"None\")\n2. Click in the \"Add Item\" box under the table and type \"Fluted\"\n3. Under \"Price book items\", click \"Fluted feature wall panel\"",
+  "expect": "A \"Fluted feature wall panel\" line appears with the unit and price you saved in chapter 3; the tab reads \"Items · 1\".",
   "in10": "Same as 1.0",
   "as": "Dane",
   "covers": [
@@ -95,8 +95,8 @@
   "scene": "Add the work",
   "module": "Quotes",
   "try": "Pick an item from the Price book window",
-  "how": "1. Click \"Price book\" (the link to the right of the \"Add Item\" box)\n2. Under \"My Items\", tick \"Design consultation and 3D drawings\"\n3. Click \"Add 1 item\"",
-  "expect": "The \"Price book\" window closes and \"Design consultation and 3D drawings\" is added at the end of the table; the tab reads \"Items (2)\".",
+  "how": "1. Click \"Price book\" (the link to the right of the \"Add Item\" box)\n2. On the \"Items · …\" tab, tick \"Design consultation and 3D drawings\"\n3. Click \"Add 1 item\"",
+  "expect": "The \"Price book\" window closes and \"Design consultation and 3D drawings\" is added at the end of the table; the tab reads \"Items · 2\".",
   "in10": "Same as 1.0",
   "as": "Dane",
   "covers": [

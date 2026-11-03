@@ -1,7 +1,8 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { GhostChips, GhostTable, Slot, Words, cycle, type Col } from '@/components/shell/ghost-kit'
+import { GhostChips, Slot, Words, cycle, type Col } from '@/components/shell/ghost-kit'
+import { MoneyGhostTable } from '../money-ghost-table'
 import { MONEY_IN_KINDS, type MoneyInKind } from '@/lib/finance/sections'
 import { FinanceGhost } from '../finance-ghost'
 import plan from '@/components/company/plan/plan.module.css'
@@ -14,6 +15,8 @@ import fin from '../finance.module.css'
  * `MoneyInLoading` is the route loader's Money in branch: the route's loader can't be told the tab, so it reads the path and hands every other tab
  * to Finance's own ghost.
  */
+/* (Projects on the move 2026-11-02, P-18) each kind's tablet set, by place (money-in-workspace.tsx TABLET) */
+const TABLET: Record<MoneyInKind, number[]> = { invoices: [0, 1, 2, 3, 7], payments: [0, 2, 3, 5, 6], variations: [0, 1, 2, 3, 4], credits: [0, 2, 3, 5, 6] }
 const COLS: Record<MoneyInKind, { help: string; cols: Col[] }> = {
   invoices: { help: 'S$34,802.98 to collect on 3 invoices · S$20,784.94 overdue. Every invoice sent, and the Drafts that are ready to send, waiting for approval or sent back — a stage’s Draft joins once its milestone is reached.', cols: [   /* (the restore 2026-10-31 — R-276) the page's help, its rule again */
     { basis: 200, grow: 200, head: 52, cell: (r) => [cycle([104, 96, 112], r), cycle(['62%', '74%', '54%'], r)], stick: true },
@@ -76,7 +79,7 @@ export function MoneyInGhostBody({ kind }: { kind: MoneyInKind }) {
             <div className={plan.sectionTitles}><Words as="h2" className={plan.sectionTitle}>{MONEY_IN_KINDS.find((k) => k.key === kind)!.label}</Words><Words className={plan.sectionHelp}>{g.help}</Words></div>
             <div className={plan.sectionTools}><Slot kind="icon" desk /></div>
           </div>
-          <GhostTable cols={g.cols} rows={7} head={56} row={64} phone={{ card: 196, lines: 4 }} />   {/* (the calm UI build, 5-10) a phone's card on the Leads model (finance-cards.tsx) */}
+          <MoneyGhostTable cols={g.cols} tablet={TABLET[kind]} rows={7} phone={{ card: 196, lines: 4 }} />   {/* (the calm UI build, 5-10) a phone's card on the Leads model (finance-cards.tsx) */}
         </section>
       </div>
     </div>

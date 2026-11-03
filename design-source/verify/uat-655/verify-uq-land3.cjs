@@ -89,7 +89,9 @@ const partsTotal = (id) => parts(id).reduce((s, p) => s + Math.round(p.qty * (p.
     await c.fill('='); await p.waitForTimeout(300); await p.keyboard.type(words); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(600)
   }
   const snacks = async (p) => (await p.locator('[data-om-snackbar] > *').allInnerTexts().catch(() => [])).join(' / ')
-  const open = async (p) => { await p.goto(`${BASE}/quotes/${Q}`); await settle(p, 1200) }
+  /* (the simplify pass 2026-11-02, a deliberate change) a quote with lines and no saved layout opens with Home & areas folded to its line (REG-4560): opened as a member does,
+     so the rooms' table and its Used by are on the page as before */
+  const open = async (p) => { await p.goto(`${BASE}/quotes/${Q}`); await settle(p, 1200); const t = p.locator('#section-areas button[aria-controls="section-areas-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await settle(p, 600) } }
   let PART = '', SUB = ''
   try {
     await step('Break into parts on a linked line: the line keeps its link, its first part takes the same one', async () => {

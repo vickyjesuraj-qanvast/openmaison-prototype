@@ -1,5 +1,5 @@
 import 'server-only'
-import { receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07)
+import { invoiceCreditLines, receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07) · (UAT round 4, row 560)
 import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leads, projectInvoices, projectPayments, projects } from '@/lib/db/schema'
@@ -50,6 +50,7 @@ export async function fetchPublicInvoice(token: string, now = Date.now()): Promi
       invoice: b.invoice, money: b.m, letterhead: b.letterhead, entity: b.entity, studioPhone: b.brand.details.phone, studioEmail: b.brand.details.email,
       client: { name: client, phone: b.lead.phone }, property: b.lead.propertyAddress ?? b.lead.leadAddress ?? null, project: { name: row.p.name, number: row.p.number },
       quoteNumber: b.quoteNumber, draftDue: now, now, layout: b.layout, methods: await fetchLiveMethodValues(),   // (parity map, FB-112 — P-D)
+      credits: await invoiceCreditLines(row.i.id),   // (UAT round 4, row 560) "Less: goodwill discount (CN-…)" and the new balance
     },
     studio: b.letterhead.name, label: b.invoice.label ?? 'Invoice', state: b.invoice.state, projectName: row.p.name,
   }

@@ -142,14 +142,20 @@ export const fillStudio = (s: string, legalName: string, uen: string) => s.repla
 export const REGISTRATIONS_KEY = 'compliance_studio'
 /** The registration the signing pages follow. */
 export const CASETRUST_ID = 'CASETRUST_RENOVATION'
-export type StudioActionState = { done: boolean; by: string | null; at: number }
+/** (UAT row 468) `effects` — what the press that wrote this state did beyond it, so its Undo takes exactly that back: the starter tasks it
+    closed (done) or opened again (not done) on the projects whose item it answers, and the Activity lines it wrote there. */
+export type StudioActionState = { done: boolean; by: string | null; at: number; effects?: { tasks: string[]; lines: string[] } }
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 500) : [])
 export function parseStudioStates(v: unknown): Record<string, StudioActionState> {
   const raw = typeof v === 'string' ? (() => { try { return JSON.parse(v) as unknown } catch { return null } })() : v
   if (!raw || typeof raw !== 'object') return {}
   const out: Record<string, StudioActionState> = {}
   for (const a of STUDIO_ACTIONS) {
-    const s = (raw as Record<string, unknown>)[a.id] as { done?: unknown; by?: unknown; at?: unknown } | undefined
-    if (s && typeof s.done === 'boolean' && typeof s.at === 'number') out[a.id] = { done: s.done, by: typeof s.by === 'string' ? s.by : null, at: s.at }
+    const s = (raw as Record<string, unknown>)[a.id] as { done?: unknown; by?: unknown; at?: unknown; effects?: { tasks?: unknown; lines?: unknown } } | undefined
+    if (s && typeof s.done === 'boolean' && typeof s.at === 'number') {
+      const fx = s.effects && typeof s.effects === 'object' ? { tasks: ids(s.effects.tasks), lines: ids(s.effects.lines) } : null
+      out[a.id] = { done: s.done, by: typeof s.by === 'string' ? s.by : null, at: s.at, ...(fx && (fx.tasks.length || fx.lines.length) ? { effects: fx } : {}) }
+    }
   }
   return out
 }

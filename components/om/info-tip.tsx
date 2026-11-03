@@ -10,11 +10,12 @@ import { useSnackbar } from './snackbar'
  * a prototype's note, said once beside the page's title instead of a line under every list. Born as the Marketplace's `SourceInfo`; one house
  * piece for the Marketplace, Market Insights and Floorplan to 3D Isometric.
  */
-export function InfoTip({ text, label, testId }: { text: string; label: string; testId?: string }) {
+export function InfoTip({ text, label, testId, size = 36 }: { text: string; label: string; testId?: string
+  /** (UAT round 4, row 409 — FN) 24 beside a table head's caption, so the head keeps its 56 (the button's 44 target stays centred on it) */ size?: 36 | 24 }) {
   const say = useSnackbar()
   return (
     <Tooltip label={text}>
-      <IconButton icon="info" label={label} variant="bare" iconSize={24} iconWeight={300} onClick={() => say({ message: text, key: 'info-tip' })} data-testid={testId} />
+      <IconButton icon="info" label={label} variant="bare" size={size} iconSize={size === 24 ? 18 : 24} iconWeight={300} onClick={() => say({ message: text, key: 'info-tip' })} data-testid={testId} />
     </Tooltip>
   )
 }

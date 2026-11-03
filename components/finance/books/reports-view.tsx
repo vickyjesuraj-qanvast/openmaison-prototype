@@ -124,7 +124,7 @@ export function ReportsView({ books, report, period, project, entity }: { books:
       },
       thin: {
         title: thin.length ? 'The thinnest margins' : 'No margin to compare yet',
-        text: thin.length ? 'Expected margin — contract value less committed costs, by project.' : 'A margin is read once a project has a contract value and its costs.',
+        text: thin.length ? 'Expected margin — contract value less credit notes given back and committed costs, by project.' : 'A margin is read once a project has a contract value and its costs.',   // (UAT round 4, row 560)
         rows: thin.map((p) => ({ id: p.id, label: `${p.name} · ${p.number}`, meta: `${marginCell(p.profit).text} · ${money2(p.profit.profitMinor)} profit`, href: `/projects/${p.id}/money` })),
       },
     }

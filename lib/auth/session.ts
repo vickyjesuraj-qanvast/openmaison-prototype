@@ -104,7 +104,7 @@ export async function memberByContact(c: Contact) {
  * 24 hours, or 30 days with Keep me signed in — and THIS browser is that member. (pending modules S43A) The standing session's flag
  * (`members.is_you`) stays where it is: every other open window keeps its own member.
  */
-export async function startStudioSession(memberId: string, o: { remember: boolean; via: 'code' | 'join'; channel: Contact['kind'] }): Promise<void> {
+export async function startStudioSession(memberId: string, o: { remember: boolean; via: 'code' | 'join' | 'switch'; channel: Contact['kind'] }): Promise<void> {   // (UAT round 2026-11-02, row 648) 'switch': Switch studio
   const jar = await cookies()
   const old = parseSessionCookie(jar.get(SESSION_COOKIE)?.value)
   const now = Date.now()

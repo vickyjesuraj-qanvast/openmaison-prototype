@@ -103,6 +103,8 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       ok(await p.getByTestId('schedule-phone').count() === 1, `${tag}: the phone's rows`)
       ok(await p.getByTestId('schedule-full').count() === 0 && await p.getByRole('radiogroup', { name: 'Scale' }).count() === 0 && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 1, `${tag}: no timeline — no scale, no full screen; the toolbar is the rows' (data-rows)`)
       ok(await p.getByTestId('add-milestone').count() === 1 && await p.getByTestId('schedule-kebab').count() === 1 && await p.getByTestId('client-sees').count() === 1, `${tag}: the toolbar keeps Add milestone, who sees it and ⋮`)
+      /* (Projects on the move 2026-11-02, a deliberate change — P-12 (4)) the done milestones fold into one row: opened, every name is read */
+      if (await p.getByTestId('phone-done-fold').count()) { await p.getByTestId('phone-done-fold').tap(); await settle(p, 400) }
       const names = await p.locator('[data-testid="phone-milestone"] [class*="__name"]').evaluateAll((els) => els.map((e) => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 })))
       ok(names.length >= 5 && names.every((n) => !n.cut), `${tag}: every milestone's name is whole (${names.length} rows)`, JSON.stringify(names.filter((n) => n.cut)))
       ok(await sideways(p) <= 1, `${tag}: no sideways scroll`)
@@ -117,7 +119,13 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
     for (const [tag, o] of [['1024 sideways', TABLET_SIDE], ['1440', DESK]]) {
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `sched-${tag}`)
       await go(p, `/projects/${BEN}/schedule`, 1600)
-      ok(await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-full').count() === 1 && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 0, `${tag}: the timeline stays (its full screen there)`)
+      /* (Projects on the move 2026-11-02, a deliberate change — P-13) a tablet held sideways opens on the rows, the timeline one press away (Rows ·
+         Timeline); the desk keeps the timeline alone */
+      if (tag === '1024 sideways') {
+        ok(await p.getByTestId('schedule-phone').count() === 1 && await p.getByTestId('schedule-view').count() === 1, `${tag}: opens on the rows, Rows · Timeline in the toolbar`)
+        await p.locator('[data-testid="schedule-view"] button', { hasText: 'Timeline' }).tap(); await settle(p, 900)
+      }
+      ok(await p.getByTestId('schedule-phone').count() === 0 && await p.getByTestId('schedule-full').count() === 1 && await p.locator('[data-testid="project-schedule"] [data-rows]').count() === 0, `${tag}: the timeline${tag === '1440' ? ' stays' : ', one press away'} (its full screen there)`)
       await c.close()
     }
     {
@@ -151,7 +159,11 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       const bar = v?.parentElement
       if (!v || !a || !bar) return null
       const rv = v.getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = bar.getBoundingClientRect()
-      const rail = v.querySelector('[role="group"]').getBoundingClientRect(), chip = v.querySelector('[role="radio"][aria-checked="true"]').getBoundingClientRect()
+      /* (Projects on the move 2026-11-02, a deliberate change) on a phone Design's three views are one "View: Floor plan ▾" pill (P-06): the view you
+         are on is the pill's words, whole on the screen; a rail is still read where one is drawn */
+      const railEl = v.querySelector('[role="group"]'), pill = v.matches('[data-pill]') ? v.querySelector('button') : null
+      if (pill) { const r = pill.getBoundingClientRect(), c = pill.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove()); return { split: ra.top >= rv.bottom - 1, atEnd: Math.abs(ra.right - rb.right) <= 2, chipWhole: r.left >= 0 && r.right <= innerWidth && /^View: Floor plan$/.test(c.textContent.replace(/\s+/g, ' ').trim()), railW: Math.round(r.width), pill: true } }
+      const rail = railEl.getBoundingClientRect(), chip = v.querySelector('[role="radio"][aria-checked="true"]').getBoundingClientRect()
       return { split: ra.top >= rv.bottom - 1, atEnd: Math.abs(ra.right - rb.right) <= 2, chipWhole: chip.left >= rail.left - 1 && chip.right <= rail.right + 1, railW: Math.round(rail.width) }
     })
     for (const [tag, o] of [['320', PHONE_320], ['374', PHONE_374]]) {
@@ -163,9 +175,11 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
       ok(await sideways(p) <= 1, `${tag}: no sideways scroll`)
       if (tag === '320') {
         await shot(p, '03-floor-plan-320')
-        await p.locator('[data-testid="project-views"] [role="radio"]', { hasText: 'Designs' }).tap()
+        /* (Projects on the move 2026-11-02, a deliberate change) Designs is picked in the pill's sheet (P-06) */
+        if (s && s.pill) { await p.locator('[data-testid="project-views"][data-pill] button').tap(); await settle(p, 700); await p.getByRole('menuitemradio', { name: /^Designs/ }).tap() }
+        else await p.locator('[data-testid="project-views"] [role="radio"]', { hasText: 'Designs' }).tap()
         await p.waitForURL(/\/designs/, { timeout: 15000 }); await settle(p, 1300)
-        ok(/\/designs/.test(p.url()), '320: a tap on Designs in the freed rail goes there')
+        ok(/\/designs/.test(p.url()), '320: a pick of Designs goes there (the pill’s sheet — Projects on the move 2026-11-02, a deliberate change)')
       }
       await c.close()
     }
@@ -287,13 +301,16 @@ const HOLD_GHOST = () => { const o = performance.getEntriesByType.bind(performan
           /* (the calm UI build 2026-10-27, a deliberate change — 3-11 · T-15) a phone's Projects listing draws no tile row: its tiles are one line
              of doors under the scope pill (the same `tile-<scope>` handles, the open value after them). The rule kept: every fact fits the
              screen — no door past the edge, none broken inside a word — and the house tile row it replaced is not drawn beside it. */
+          /* (Projects on the move 2026-11-02, a deliberate change — P-11, PM-36) …now ONE row of the house chips on the house ChipRail: the rail
+             scrolls (its pagers say so), so a chip may lie past the edge until it is scrolled to — the rule kept: one row, every chip whole (never
+             broken inside a word), the page itself never sideways, and the house tile row not drawn beside it. */
           const d = await p.evaluate(() => {
-            const line = document.querySelector('p[data-testid="project-tiles"]'); if (!line || !line.offsetParent) return null
-            const W = document.documentElement.clientWidth
-            const doors = [...line.children].map((e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const s = document.createElement('span'); s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + cs.font; let widest = 0; for (const w of e.textContent.trim().split(/\s+/)) { s.textContent = w; document.body.appendChild(s); widest = Math.max(widest, s.getBoundingClientRect().width); s.remove() } return { id: e.querySelector('[data-testid]')?.getAttribute('data-testid') || e.getAttribute('data-testid'), left: r.left, right: r.right, w: r.width, widest } })
-            return { W, doors }
+            const line = document.querySelector('[data-testid="project-tiles"]'); if (!line || !line.offsetParent) return null
+            const rail = line.querySelector('[role="group"]')
+            const doors = [...line.querySelectorAll('[data-testid^="tile-"]')].map((e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); const s = document.createElement('span'); s.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + cs.font; s.textContent = e.textContent.trim(); document.body.appendChild(s); const whole = s.getBoundingClientRect().width; s.remove(); return { id: e.getAttribute('data-testid'), top: Math.round(r.top + r.height / 2), w: r.width, whole } })   // the row's line: each chip's middle (the open value's words sit centred beside the 44 chips)
+            return { rail: !!rail, page: document.documentElement.scrollWidth - document.documentElement.clientWidth, doors }
           })
-          ok(t.length === 0 && d && d.doors.length > 0 && d.doors.some((x) => /^tile-/.test(x.id || '')) && d.doors.every((x) => x.left >= -0.5 && x.right <= d.W + 0.5 && x.widest <= x.w + 0.5), `${tag} ${u}: the tiles are one line of doors under the pill — each one inside the screen, none broken inside a word (the calm UI build 2026-10-27, a deliberate change)`, JSON.stringify(d))
+          ok(t.length === 0 && d && d.rail && d.page <= 1 && d.doors.length > 0 && d.doors.every((x) => Math.abs(x.top - d.doors[0].top) <= 1 && x.whole <= x.w + 0.5), `${tag} ${u}: the tiles are one row of chips on the rail — every chip whole, none broken inside a word, the page never sideways (Projects on the move 2026-11-02, a deliberate change)`, JSON.stringify(d))
         } else
         ok(t.length > 0 && t.every((g) => (g.row >= 264 ? (g.pair || money) : !g.pair)), `${tag} ${u}: two across where the row holds two (≥ 264), one a row where it doesn't`, JSON.stringify(t.map((g) => [g.row, g.pair])))
         ok(t.every((g) => g.bad.length === 0), `${tag} ${u}: no caption broken inside a word, no figure past its tile`, JSON.stringify(t.flatMap((g) => g.bad)))

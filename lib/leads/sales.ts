@@ -35,6 +35,13 @@ export const readLeadReport = (v: string | null | undefined): LeadReportKey => (
 /** The journey a lead walks (lib/leads/enums.ts STAGES' order up to Won) — `reached` is an index into it. */
 export const JOURNEY = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 export const WON = 4
+/** (the pending pass 2026-11-03, PL item 1) The furthest step of the journey a lead reached — its stage, its moves, a contact logged, a quote sent
+    to the client, its Won log — so a later step always implies the earlier ones (1.0's monotonic funnel). One rule: Sales' funnel
+    (lib/leads/sales-queries.ts) and the New brief's figures (lib/leads/brief-figures-queries.ts) both read it. */
+export function reachedOf(f: { stage: string; outreachAt: number | null; wonAt: number | null }, movedTo: string[], sentToClient: boolean): number {
+  const stageAt = (s: string) => JOURNEY.indexOf(s as (typeof JOURNEY)[number])
+  return Math.max(stageAt(f.stage), ...movedTo.map(stageAt), f.outreachAt !== null ? 1 : 0, sentToClient ? 3 : 0, f.wonAt !== null ? WON : 0, 0)
+}
 /** What a figure in money stands on: the signed quote, the agreed value, a live quote, or the client's stated budget. */
 export type ValueFrom = 'quote' | 'agreed' | 'budget'
 export type SalesMoney = { minor: number; from: ValueFrom }

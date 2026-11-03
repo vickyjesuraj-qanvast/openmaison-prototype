@@ -5,7 +5,7 @@
   "area": "Definitions",
   "feature": "Price book under Accounts with four tabs",
   "now": "Built",
-  "why": "Company › Price book: My Items and My Sections"
+  "why": "Company › Price book: Items and Sections"
  },
  {
   "key": "PB",
@@ -61,7 +61,7 @@
   "area": "Definitions",
   "feature": "Saved groups of lines (packages)",
   "now": "Built",
-  "why": "My Sections"
+  "why": "The Price book's Sections"
  },
  {
   "key": "PB",
@@ -453,7 +453,7 @@
   "area": "The book inside a quote",
   "feature": "Auto-match, AI suggestions, smart search",
   "now": "Built",
-  "why": "“Match N lines” to My Items by rule, new items offered (S12); no AI search"
+  "why": "“Match N lines” to the Price book's Items by rule, new items offered (S12); no AI search"
  },
  {
   "key": "PB",

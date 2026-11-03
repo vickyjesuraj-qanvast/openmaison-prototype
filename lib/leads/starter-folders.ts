@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadFiles } from '@/lib/db/schema'
-import { missingStarters } from './file-model'
+import { CLIENT_STARTER_FOLDER, missingStarters } from './file-model'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -20,9 +20,14 @@ export async function addStarterFolders(w: typeof db | Tx, leadId: string, o: { 
   const roots = await w.select({ name: leadFiles.name }).from(leadFiles)
     .where(and(eq(leadFiles.leadId, leadId), eq(leadFiles.kind, 'folder'), isNull(leadFiles.parentId), isNull(leadFiles.deletedAt)))
   const names = missingStarters(roots)
-  if (!names.length) return []
-  await w.insert(leadFiles).values(names.map((name) => ({
+  /* (UAT round 2026-11-02, row 639 — Urban Home's two-folder idea, one folder away) and "Shared with client", shown to the client from the
+     start: what goes in it, the client sees on their portal; everything else stays the studio's. Never a second one. */
+  const have = new Set(roots.map((f) => f.name.trim().toLowerCase()))
+  const client = [CLIENT_STARTER_FOLDER.name, ...CLIENT_STARTER_FOLDER.also].some((n) => have.has(n.toLowerCase())) ? null : CLIENT_STARTER_FOLDER.name
+  if (!names.length && !client) return []
+  await w.insert(leadFiles).values([...names, ...(client ? [client] : [])].map((name) => ({
     id: randomUUID(), leadId, kind: 'folder', name, thumb: null, createdAt: o.at, parentId: null, ownerId: o.ownerId, updatedAt: o.at,
+    shownToClientAt: name === client ? o.at : null,
   })))
-  return names
+  return client ? [...names, client] : names
 }

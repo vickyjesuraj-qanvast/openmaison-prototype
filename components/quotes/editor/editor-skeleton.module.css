@@ -15,6 +15,11 @@
 .cardHead { display: flex; align-items: center; justify-content: space-between; height: 68px; padding: var(--om-spacing-4) var(--om-spacing-6); }
 .card[data-open] .cardHead { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--om-spacing-6); padding: var(--om-spacing-6); }
+/* (the simplify pass 2026-11-02, REG-4564) a quote with lines opens with General info folded to one line and the Items table in view: the
+   folded head reads title then its line; the Items card's body draws the table's column heads and its first rows (the kit's GhostTable) */
+.foldedHead { justify-content: flex-start; gap: var(--om-spacing-3); }
+/* the ghost kit's table sits flush in the card's body, as the Items table does (doubled: order-proof against the kit's own frame) */
+.itemsTable.itemsTable { border: 0; border-radius: 0; }
 .strip { width: 72px; flex-shrink: 0; border-left: var(--om-border-1) solid var(--om-color-surface-variant); background: var(--om-color-surface-default); padding: var(--om-spacing-6); display: flex; flex-direction: column; align-items: center; gap: var(--om-spacing-6); }
 @media (max-width: 767px) {
   .main { padding: var(--om-spacing-4); gap: var(--om-spacing-4); }

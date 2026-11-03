@@ -24,7 +24,7 @@ import { areasEventWords } from '@/lib/areas/words'   // (UAT round 2026-11-01, 
 import { projectTabHref } from '@/lib/projects/tabs'
 import { openPhrase } from '@/lib/projects/handover-model'   // (fix-E, E-03)
 import { projects } from '@/lib/db/schema'   // (fix-E, E-06) the projects still on record, for the links
-import { STARTER_FOLDERS, fileGlyph } from '@/lib/leads/file-model'   // (gaps build E, items 1 · 4)
+import { CLIENT_STARTER_FOLDER, STARTER_FOLDERS, fileGlyph } from '@/lib/leads/file-model'   // (gaps build E, items 1 · 4)
 import { hiddenMoneyFiles, isMoneyEventKind, seesLeadMoney } from '@/lib/projects/money-visibility'   // (fix-D, D-04)
 import { fetchViewer as viewerForBooks } from '@/lib/leads/visibility'   // (gaps build F2 — F2-Q8)
 import { runsStudio as runsBooks } from '@/lib/leads/assign-policy'   // (gaps build F2 — F2-Q8)
@@ -156,7 +156,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   const itemOfTask = new Map(tasks.filter((t) => !!t.complianceItem).map((t) => [t.id, t.complianceItem!]))
   const answeredAt = new Map<string, number[]>()
   for (const e of events) {
-    if (e.kind !== 'project_compliance_done' && e.kind !== 'project_compliance_not_needed' && e.kind !== 'project_compliance_reopened') continue
+    if (e.kind !== 'project_compliance_done' && e.kind !== 'project_compliance_not_needed' && e.kind !== 'project_compliance_reopened' && e.kind !== 'project_compliance_on_record' && e.kind !== 'project_compliance_off_record') continue   // (UAT row 468) the record's line says its task too
     const item = (e.detail as { item?: string } | null)?.item
     if (item) answeredAt.set(item, [...(answeredAt.get(item) ?? []), e.at.getTime()])
   }
@@ -568,6 +568,10 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_bill_edited' ? `${actor} changed ${v}’s bill ${t}${md.from && md.to && md.from !== md.to ? ` from ${md.from} to ${md.to}` : ''}${md.waits ? `. It waits for an Owner’s or an Admin’s OK — ${md.waits.charAt(0).toLowerCase()}${md.waits.slice(1)}` : ''}.`
         : e.kind === 'project_bill_approved' ? `${actor} approved ${v}’s bill ${t} (${md.to ?? ''}) — it can be paid.`   // (S44R, C8) invented copy
         : e.kind === 'project_bill_removed' ? `${actor} removed ${v}’s bill ${t} (${md.to ?? ''}).`
+        /* (UAT round 4, row 561 — FN) a bill sent to a member to check, and their answer (`answer` checked · not_right, `from` → `to` when they changed
+           the amount, `note` the ask's note or their remark) — invented copy */
+        : e.kind === 'project_bill_check_asked' ? `${actor} asked ${(md as { of?: string }).of ?? 'a member'} to check ${v}’s bill ${t} (${md.to ?? ''})${why(md.note)}.`
+        : e.kind === 'project_bill_check_answered' ? `${actor} ${md.answer === 'not_right' ? `said ${v}’s bill ${t} isn’t right` : `checked ${v}’s bill ${t}`}${md.from && md.to && md.from !== md.to ? `, changing it from ${md.from} to ${md.to}` : md.to ? ` (${md.to})` : ''}${why(md.note)}.`
         /* (pending modules S06) one the repeat logged on its day (the system's line), and one logged with a repeat */
         : e.kind === 'project_expense_logged' && md.day ? `The repeating expense ${t} was logged for ${md.day} — ${md.to ?? ''}${md.claim ? `, paid by ${md.claim}, to be paid back` : ''}${md.repeat ? ` (${md.repeat})` : ''}.`
         : e.kind === 'project_expense_logged' ? `${actor} logged an expense ${t} — ${md.to ?? ''}${md.claim ? `, paid by ${md.claim}, to be paid back` : ''}${md.repeat ? `, repeating ${md.repeat}` : ''}.`
@@ -734,7 +738,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
        suggested tasks added (lib/projects/create.ts `logParityEvent`). Each opens where its record is. */
     if (e.kind.startsWith('parity_e_')) {
       const pd = d as LeadEventDetail & { fromId?: string; fromNumber?: string; fromName?: string; toId?: string; toNumber?: string; toName?: string; quote?: string | null
-        number?: string; days?: number; answer?: string; milestoneId?: string; to?: string; source?: string }
+        number?: string; days?: number; answer?: string; milestoneId?: string; to?: string; source?: string; after?: string }
       const days = (k: number | undefined) => `${k ?? 0} ${k === 1 ? 'day' : 'days'}`
       const plain = (k: number | undefined, one: string) => `${k ?? 0} ${k === 1 ? one : `${one}s`}`
       const came = [pd.n ? `its schedule (${plain(pd.n, 'milestone')}, re-dated)` : '', pd.quote ? `a draft of its signed quote, ${pd.quote}` : ''].filter(Boolean)
@@ -743,8 +747,11 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'parity_e_duplicated_to' ? `${actor} duplicated this project as ${pd.toNumber ? `${pd.toNumber} ` : ''}${q(pd.toName ?? '')}.`
         : e.kind === 'parity_e_vo_days'
           ? (pd.answer === 'moved' ? `${actor} moved the schedule for ${pd.number ?? 'a variation order'}: ${q(pd.title ?? '')} runs ${days(pd.days)} longer${pd.to ? ` — it ends ${pd.to}` : ''}${pd.n ? `, and ${plain(pd.n, 'milestone')} moved with it` : ''}.`
+            /* (UAT round 4, row 559; invented copy) an order's work on the plan — its own milestone, or its omitted work's days taken off */
+            : pd.answer === 'added' ? `${actor} put ${pd.number ?? 'a variation order'}’s work on the schedule: ${q(pd.title ?? '')}, ${days(pd.days)}${pd.after ? ` after ${q(pd.after)}` : ''}${pd.n ? `, and ${plain(pd.n, 'milestone')} moved with it` : ''}.`
+            : pd.answer === 'shortened' ? `${actor} took ${days(pd.days)} off ${q(pd.title ?? '')} for ${pd.number ?? 'a variation order'}${pd.to ? ` — it ends ${pd.to}` : ''}${pd.n ? `, and ${plain(pd.n, 'milestone')} came forward with it` : ''}.`
             : pd.answer === 'asked' ? `${actor} asked for ${days(pd.days)} more on ${q(pd.title ?? '')} for ${pd.number ?? 'a variation order'}.`
-            : `${actor} kept the schedule as it was — ${pd.number ?? 'a variation order'} adds ${days(pd.days)}.`)
+            : `${actor} kept the schedule as it was — ${pd.number ?? 'a variation order'} ${pd.days ? `adds ${days(pd.days)}` : 'changes the work'}.`)   // (UAT row 559) an order with no days of its own
         : e.kind === 'parity_e_tasks_suggested' ? `${actor} added ${plain(pd.n, 'suggested task')}${pd.source === 'quote' ? ' from the signed quote' : pd.title ? ` to ${q(pd.title)}` : ''}.`
         : null
       const href = !e.projectId ? null
@@ -958,14 +965,16 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     /* (gaps build I, I-Q10 · I-Q11) Compliance — an item answered Done or Not needed or put back to To do, and the starter tasks a new project was
        given. Before round 1's branch, which takes every `project_…`. */
     if (e.kind.startsWith('project_compliance_')) {
-      const cd = d as LeadEventDetail & { item?: string; n?: number }
+      const cd = d as LeadEventDetail & { item?: string; n?: number; source?: string }
       const item = q(cd.title ?? 'an item')
-      const text = e.kind === 'project_compliance_done' ? `${actor} marked ${item} done on the compliance checklist.`
+      const text = e.kind === 'project_compliance_on_record' ? `${item} is done on the compliance checklist — ${actor} put ${cd.source ?? 'the registration'} on the studio’s record.`   // (UAT row 468; invented copy)
+        : e.kind === 'project_compliance_off_record' ? `${item} is to do again on the compliance checklist — ${actor} took ${cd.source ?? 'the registration'} off the studio’s record.`
+        : e.kind === 'project_compliance_done' ? `${actor} marked ${item} done on the compliance checklist.`
         : e.kind === 'project_compliance_not_needed' ? `${actor} marked ${item} not needed on the compliance checklist.`
         : e.kind === 'project_compliance_reopened' ? `${actor} put ${item} back to do on the compliance checklist.`
         : `The project started with ${cd.n ?? 0} compliance task${cd.n === 1 ? '' : 's'} for ${cd.name ?? 'its kind of home'}.`
       const href = e.projectId ? `/projects/${e.projectId}/compliance${cd.item ? `?item=${encodeURIComponent(cd.item)}` : ''}` : null
-      push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'project_compliance_tasks' ? 'task' : e.kind === 'project_compliance_reopened' ? 'undo' : 'verified_user', text,
+      push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'project_compliance_tasks' ? 'task' : e.kind === 'project_compliance_reopened' || e.kind === 'project_compliance_off_record' ? 'undo' : 'verified_user', text,
              link: href ? { label: 'See Compliance', href } : overview, actor: e.kind === 'project_compliance_tasks' ? 'System' : actor, group: 'compliance' })
       continue
     }
@@ -1011,7 +1020,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     /* (Projects r4a) The client portal: the client's first sign-in (the client's own line), a withdrawal (its Undo takes the line away),
        a file shown to the client or no longer shown. */
     if (e.kind === 'portal_opened' || e.kind === 'portal_withdrawn' || e.kind === 'file_shown' || e.kind === 'file_hidden') {
-      const what = (d.ids?.length ?? 0) > 1 ? `${d.ids!.length} files` : q(d.name ?? 'a file')
+      const what = (d.ids?.length ?? 0) > 1 ? `${d.ids!.length} files` : d.kind === 'folder' ? `the folder ${q(d.name ?? '')}${e.kind === 'file_shown' ? ' and everything in it' : ''}` : q(d.name ?? 'a file')   // (UAT round 2026-11-02, row 639) a folder shown to the client
       const text = e.kind === 'portal_opened' ? `${lead.name} opened their portal for the first time.`
         : e.kind === 'portal_withdrawn' ? `${actor} withdrew ${lead.name}’s access to the portal.`
         : e.kind === 'file_shown' ? `${actor} showed ${what} to ${lead.name}.`
@@ -1181,12 +1190,14 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   const firstChild = (id: string) => files.filter((c) => c.parentId === id).sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0] ?? null
   /* (gaps build E, item 4) the starter folders a new project's Files opened with — made in the project's own moment — are one line, not five */
   const [started] = await db.select({ at: projectRows.createdAt }).from(projectRows).where(eq(projectRows.leadId, leadId)).limit(1)
-  const starterNames = new Set(STARTER_FOLDERS.map((x) => x.name))
+  const starterNames = new Set<string>([...STARTER_FOLDERS.map((x) => x.name), CLIENT_STARTER_FOLDER.name])   // (UAT round 2026-11-02, row 639) and the one shown to the client
   const starters = started ? files.filter((f) => f.kind === 'folder' && !f.parentId && !f.deletedAt && starterNames.has(f.name) && Math.floor(f.createdAt.getTime() / 1000) === Math.floor(started.at.getTime() / 1000)) : []
   const starterIds = new Set(starters.map((f) => f.id))
   if (starters.length) {
     const actor = who(starters[0]!.ownerId)
-    push({ id: `files-started-${leadId}`, at: starters[0]!.createdAt, icon: 'folder', text: `${actor} started the project’s Files with the folders ${starters.map((f) => f.name).join(' · ')}.`, link: { label: 'See Files', href: `${base}/files` }, actor, group: 'files' })   /* (invented copy) */
+    /* (row 639) the starter folder shown to the client says so — the client sees what goes in it */
+    const shownStarter = starters.find((f) => f.name === CLIENT_STARTER_FOLDER.name && f.shownToClientAt)
+    push({ id: `files-started-${leadId}`, at: starters[0]!.createdAt, icon: 'folder', text: `${actor} started the project’s Files with the folders ${starters.map((f) => f.name).join(' · ')}.${shownStarter ? ` ${lead.name} sees what goes in ${q(shownStarter.name)}.` : ''}`, link: { label: 'See Files', href: `${base}/files` }, actor, group: 'files' })   /* (invented copy) */
   }
   for (const f of files) {
     if (starterIds.has(f.id)) continue   // (gaps build E, item 4) named on the line above

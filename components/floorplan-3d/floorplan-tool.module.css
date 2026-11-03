@@ -79,3 +79,22 @@
   .looks { gap: var(--om-spacing-2); }
   .render { max-height: 60dvh; }
 }
+
+/* ── (UAT round 2026-11-02, row 632) the colours, the names and a scale, the 3D Space Planner's door ───────────────────────────────────── */
+/* the colours: the house ChoiceCard with a small drawing of each palette at its start (V1's picture), one under the other */
+.colours { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.colours img { outline: var(--om-border-1) solid var(--om-color-surface-variant); outline-offset: calc(-1 * var(--om-border-1)); }   /* a white swatch keeps its edge on the card */
+.switchRow { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); min-height: 44px; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); cursor: pointer; }
+/* the view and what 2.0 draws over it: the layer is the picture's own box, so a room's middle (0…1) lands where the model placed it */
+.view { position: relative; display: inline-flex; max-width: 100%; }
+.marks { position: absolute; inset: 0; pointer-events: none; }
+.mark {
+  position: absolute; transform: translate(-50%, -50%); display: inline-flex; flex-direction: column; align-items: center; max-width: 40%;
+  padding: 2px var(--om-spacing-2); border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1);
+  text-align: center;
+}
+.markName { font: var(--om-type-subheading-s); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.markArea { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+.scale { position: absolute; left: var(--om-spacing-3); bottom: var(--om-spacing-3); display: flex; flex-direction: column; gap: 2px; padding: var(--om-spacing-1) var(--om-spacing-2); border-radius: var(--om-radius-1); background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); box-sizing: content-box; }
+.scaleLine { display: block; height: 6px; border: var(--om-border-2) solid var(--om-color-on-surface-default); border-top: 0; }
+.scaleText { font: var(--om-type-caption-s); color: var(--om-color-on-surface-default); }

@@ -197,7 +197,8 @@ const STRIP = `
       const sr = 8000, n = sr, wav = Buffer.alloc(44 + n * 2); wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVE', 8); wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40)
       const C = await b.newContext(opts()); const p = await page(C, 'audio')
       await go(p, `/leads/${KEVIN}/files`, 1800)
-      await p.locator('input[type="file"]').first().setInputFiles({ name: 'site-visit.wav', mimeType: 'audio/wav', buffer: wav }); await settle(p, 3500)
+      await p.locator('input[type="file"]').first().setInputFiles({ name: 'site-visit.wav', mimeType: 'audio/wav', buffer: wav }); await settle(p, 1200)
+      await p.getByTestId('upload-who-go').click(); await settle(p, 3500)   // (UAT round 4 2026-11-02, a deliberate change — row 639, REG-4513) a pick in Files first asks who sees it: Upload (Only the studio)
       const f = one(`select id, mime from lead_files where lead_id = '${KEVIN}' and name = 'site-visit.wav' order by created_at desc limit 1`)
       ok(!!f && /^audio\//.test(f.mime ?? ''), 'a WAV dropped in Files is kept as sound', JSON.stringify(f))
       if (f) {

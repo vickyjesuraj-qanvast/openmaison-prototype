@@ -8,6 +8,7 @@ import { scaleOk } from '@/lib/planner/photo'
 import { readPlanUrl, straightenPlan } from './straighten-photo'
 import { SizeFields, sizeOf, type Measured, type SizeBy, type SizedPicture } from './size-fields'
 import styles from './photo-dialog.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /**
  * (pending modules S28) The planner's **Change its size…** — the floor plan under the drawing given its size again (its floor area, or one
@@ -52,7 +53,7 @@ export function SizeDialog({ open, onClose, underlay, onApply }: { open: boolean
     <Dialog open={open} onClose={onClose} title="Set its size" subtitle={`${name || 'The floor plan'} — the rooms and the furniture’s places follow it.`} size="form" width={600} closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={apply} isDisabled={!pic} data-testid="planner-size-apply">Change it</Button></>}>
       <div className={styles.body} data-testid="planner-size-dialog">
-        {error ? <p className={styles.error} role="alert">{error}</p> : !pic ? <div className={styles.well} role="status" aria-live="polite"><span className={styles.wellText}>Reading the plan…</span></div> : (
+        {error ? <p className={styles.error} role="alert"><ConnectionWords>{error}</ConnectionWords></p> : !pic ? <div className={styles.well} role="status" aria-live="polite"><span className={styles.wellText}>Reading the plan…</span></div> : (
           <section className={styles.section} aria-label="How big it is">
             <SizeFields pic={pic} by={by} onBy={(v) => { setBy(v); if (v === 'area') setMeasured(null) }} area={area} onArea={setArea} measured={measured} onMeasured={setMeasured} tried={tried}
                         areaHelper="What the plan measures now — type the home’s own floor area" />

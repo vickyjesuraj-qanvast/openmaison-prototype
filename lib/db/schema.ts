@@ -2164,6 +2164,10 @@ export const projectMilestones = sqliteTable(
     doneAskJson: text('done_ask_json'),
     /* (parity map, CP-064) a blocked stage's expected restart — the client reads "Resuming around …" */
     resumeOn: integer('resume_on', { mode: 'timestamp' }),
+    /* (UAT round 4 2026-11-02, row 559) The approved variation order whose work this milestone is ("VO-1 · Feature wall") — added from the order's
+       dialog on the Schedule; it reads "From VO-1", and leaves the schedule while the order is no longer approved (lib/projects/schedule.ts
+       `milestonesOf`). Null = the schedule's own. */
+    variationId: text('variation_id'),
   },
   (t) => [index('project_milestones_project_idx').on(t.projectId, t.position)],
 )
@@ -2778,6 +2782,20 @@ export const supplierBills = sqliteTable(
     approvalWhy: text('approval_why'),
     approvedBy: text('approved_by'),
     approvedAt: integer('approved_at', { mode: 'timestamp' }),
+    /* region FN — (UAT round 4, rows 561 · 361, his pick 2026-11-01) a check by the project's person in charge, not a second approval: whoever
+       records the bills asks a member (`check_of`) to check it; they may change the amount (the total before it is kept, `check_from_minor`) and
+       add a remark, then answer Checked or Not right (back to the asker). `check_state` = asked · checked · not_right, null = never asked.
+       `check_log` = the bill's check history as JSON — each ask, change and answer, with who and when (lib/finance/bill-check.ts). */
+    checkOf: text('check_of'),
+    checkAskedBy: text('check_asked_by'),
+    checkAskedAt: integer('check_asked_at', { mode: 'timestamp' }),
+    checkNote: text('check_note'),
+    checkState: text('check_state'),
+    checkAnsweredAt: integer('check_answered_at', { mode: 'timestamp' }),
+    checkRemark: text('check_remark'),
+    checkFromMinor: integer('check_from_minor'),
+    checkLog: text('check_log'),
+    /* end FN */
   },
   (t) => [index('supplier_bills_project_idx').on(t.projectId), index('supplier_bills_vendor_idx').on(t.vendorId), index('supplier_bills_po_idx').on(t.poId)],
 )
@@ -4160,3 +4178,27 @@ export const studioVerificationFiles = sqliteTable(
   (t) => [index('studio_verification_files_kind_idx').on(t.kind, t.addedAt)],
 )
 export type StudioVerificationFile = typeof studioVerificationFiles.$inferSelect
+
+/** (the pending pass 2026-11-03 — PL item 3, B-P2; PJ's held question 2, "an optional certificate on the Profile registration row (studio files,
+    a PDF or photo), shown on the Navigator's record"; his overnight word "fix it as you recommended") A registration's certificate — one live
+    file per registration of Company › Profile › Registrations & accreditations (`registration` = the Navigator's id: HDB_DRC ·
+    CASETRUST_RENOVATION · BIZSAFE_ENTERPRISE · BCA_CONTRACTORS · ACRA_BIZFILE), kept the moment it is added, its bytes a data URL as the
+    studio's other files' (the Qanvast proof files' pattern; the storage seam's note in lib/services/registry.ts). Replace and Remove take the
+    old one off softly (`removed_at`) so the snackbar's Undo puts it back. Served only to the studio, behind sign-in (/company/registration-file/<id>). */
+export const studioRegistrationFiles = sqliteTable(
+  'studio_registration_files',
+  {
+    id: text('id').primaryKey(),
+    registration: text('registration').notNull(),
+    name: text('name').notNull(),
+    mime: text('mime').notNull(),                                        // application/pdf · image/jpeg · image/png · image/webp
+    sizeBytes: integer('size_bytes').notNull(),
+    data: text('data').notNull(),
+    addedBy: text('added_by'),
+    addedAt: integer('added_at', { mode: 'timestamp_ms' }).notNull(),
+    removedAt: integer('removed_at', { mode: 'timestamp_ms' }),
+    removedBy: text('removed_by'),
+  },
+  (t) => [index('studio_registration_files_reg_idx').on(t.registration, t.removedAt)],
+)
+export type StudioRegistrationFile = typeof studioRegistrationFiles.$inferSelect

@@ -8,6 +8,7 @@ import { Chips } from '@/components/om/chips'
 import { AnswerCards, AnswerDoors } from '@/components/maison-ai/answer-cards'
 import type { MaisonAnswer, MaisonProposal, MaisonRow } from '@/lib/maison-ai'
 import styles from './maison-answer.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 export type MaisonView = { kind: 'loading'; label: string } | { kind: 'answer'; answer: MaisonAnswer } | { kind: 'propose'; proposal: MaisonProposal }
 
@@ -23,7 +24,7 @@ export function AnswerBody({ answer: a, onRow, onAsk, onLink }: { answer: Maison
   const all = a.link && onLink && !doors.some((d) => d.href === a.link!.href) ? [...doors, { label: a.link.label, href: a.link.href, testId: 'maison-link' }] : doors
   return (
     <>
-      {a.text ? <p className={styles.text}>{a.text}</p> : null}
+      {a.text ? <p className={styles.text}><ConnectionWords>{a.text}</ConnectionWords></p> : null}   {/* (the pending pass 2026-11-03, B-H2) "Couldn’t look that up" offline says so */}
       {onLink ? <AnswerCards answer={a} onAsk={onAsk} onOpen={onLink} /> : null}
       {a.rows?.length ? (
         <div className={styles.rows} role="list">

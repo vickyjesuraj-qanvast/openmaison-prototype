@@ -1,13 +1,15 @@
 /*
  * (S45B · H-UHD-2) The Workload view's Contractors — composed from the Members view (components/projects/workload/workload.module.css: the
- * caption, the card of rows, the bar of slots, the state over its count), the listing's pressable tiles (projects-workspace.module.css
- * `.tileBtn`) and the card's white box; the By site table is the house table on the listing's model (CreditsTable). Tokens only.
+ * caption, the card of rows, the bar of slots, the state over its count) and the card's white box; the By site table is the house table on the
+ * listing's model (CreditsTable). Tokens only. (the simplify pass 2026-11-02) The listing's pressable tiles (`.tileBtn`) went with the tiles:
+ * By contractor is groups by state, each the Compliance tab's group head over the Members view's card, a contractor one line that opens.
  */
-.tileBtn { composes: tileBtn from '../projects-workspace.module.css'; }
 
 /* the gaps: a milestone of a trade some contractor does, starting within the week, nobody on it — one row each, its one filled button */
 .gapCard { composes: card from '../../leads/detail/card.module.css'; overflow: hidden; }
 .gapHead { display: flex; align-items: baseline; gap: var(--om-spacing-2); flex-wrap: wrap; padding: var(--om-spacing-4) var(--om-spacing-5) 0; }
+/* (the "nothing removed" round) the band's head alone — at 0, or while another figure is pressed — keeps its card's bottom step */
+.gapHead:last-child { padding-bottom: var(--om-spacing-4); }
 .gapTitle { margin: 0; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .gapHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .gapRow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-3) var(--om-spacing-5); min-height: 64px; }
@@ -16,8 +18,58 @@
 .gapName { font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
 .gapLine { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 
-.assign { margin-top: var(--om-spacing-1); }
-.blockTrade { flex-shrink: 0; font: var(--om-type-body-s); opacity: 0.8; }
+/* ── (the simplify pass 2026-11-02 — Urban Home's C-2; REG-4600…) By contractor, grouped by state ─────────────────────────────────────────────
+   The band, then the groups, a step apart; each group = the Compliance tab's head (the label, its count, a quiet line) over the Members view's
+   card of rows. A contractor's row is one line — the mark · name over trades · its phrase · Assign · the chevron — whose press opens, under it,
+   the bar of slots exactly as before and today's count with the code. */
+/* the board keeps the view's step (16) between the band and By site's table, as before; the groups sit a group's step (24) from the band */
+.board { display: flex; flex-direction: column; gap: var(--om-spacing-4); min-width: 0; }
+.groups { display: flex; flex-direction: column; gap: var(--om-spacing-6); min-width: 0; }
+.board > .groups:not(:first-child) { margin-top: var(--om-spacing-2); }
+.group { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }
+.groupHead { composes: groupHead from '../compliance/compliance.module.css'; }
+.groupCount { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
+.groupSoon { composes: groupHelp from '../compliance/compliance.module.css'; }
+
+.crow { --crow-in: calc(var(--om-spacing-5) + 36px + var(--om-spacing-4)); min-width: 0; }
+.crow + .crow { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+.crowLine {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 72px 36px; grid-template-areas: 'mark who phrase assign toggle';
+  align-items: center; column-gap: var(--om-spacing-4); min-height: 64px; padding: var(--om-spacing-3) var(--om-spacing-5); cursor: pointer;
+}   /* its hover fill never fades — the house row's rule (design lint: row-fade) */
+@media (hover: hover) { .crowLine:hover { background: var(--om-color-hover-04p); } }
+.crowMark { grid-area: mark; }
+.crowWho { grid-area: who; display: flex; flex-direction: column; min-width: 0; }
+/* the row's one phrase at the name's size (the drawing's), in its state's tone — doubled over the Members view's 12 load word, either order */
+.crowPhrase.crowPhrase { grid-area: phrase; justify-self: end; text-align: right; font: var(--om-type-subheading-m); }
+.crowAssign { grid-area: assign; justify-self: end; display: inline-flex; align-items: center; }
+.crowToggle { grid-area: toggle; }
+/* the opened row: the bar of slots across the row's words (from the name to the phrase's end), today's count and the code under it */
+.crowDetail { display: flex; flex-direction: column; gap: var(--om-spacing-2); padding: 0 var(--crow-in) var(--om-spacing-4); }
+.crowDetail[hidden] { display: none; }
+.crowFoot { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* ── (the "nothing removed" round of the simplify pass, 2026-11-02) a figure that was a tile is that tile's toggle again: a quiet text button in
+   the head's own type (the number, the note, By site's "Free this week 4"), a hover wash, the DS Selected look while pressed (primary/variant, as
+   a picked chip or a menu row's Selected) — the pressed ink one step stronger than any type class inside it, either order. 44 under a finger,
+   given back as margin so no head grows. */
+.figure {
+  display: inline-flex; align-items: baseline; gap: var(--om-spacing-1); margin: 0 calc(-1 * var(--om-spacing-1)); padding: 0 var(--om-spacing-1);
+  border: 0; border-radius: var(--om-radius-1); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+@media (hover: hover) { .figure:hover { background: var(--om-color-hover-04p); } }
+.figure:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 1px; }
+.figure[aria-pressed='true'] { background: var(--om-color-primary-variant); }
+.figure[aria-pressed='true'] > span { color: var(--om-color-on-primary-variant); }
+@media (hover: none) and (max-width: 1024px) { .figure { min-height: 44px; align-items: center; margin-block: -12px; } }
+/* By site's one line of the four figures, in the tiles' words — under the tools, over the band and the table */
+.summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--om-spacing-1) var(--om-spacing-3); margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.figureLabel { color: var(--om-color-on-surface-secondary); }
+.figureCount { font: var(--om-type-subheading-s); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; }
+
+/* Assign and the chevron under a finger: the 44 the house asks (the chevron's is the house IconButton's own overlay) */
+@media (hover: none) and (max-width: 1024px) {
+  .assignLink.assignLink { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 /* the By site table's cells */
 .cellChips { display: flex; flex-wrap: wrap; gap: var(--om-spacing-1); min-width: 0; }
@@ -28,11 +80,33 @@
 /* (the calm UI build 2026-10-27, 3-15 · T-12) a contractor's name wraps to a second line rather than "AquaFlow Plumbing Wo…" */
 .whoName.whoName { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .siteSub { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (UAT row 408) By site's summary cells: Qty and Leader checked as figures (a tick when every row is checked), Remarks the newest note on one line */
+.cellFact { display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-body-m); font-variant-numeric: tabular-nums; color: var(--om-color-on-surface-default); }
+.cellTick { color: var(--om-color-tertiary-green-default); }
+.cellRemark { display: block; min-width: 0; max-width: 100%; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 @media (max-width: 767px) {
+  /* (the simplify pass 2026-11-02) on a phone the groups stack as today's rows did: each contractor its own card under its group's head — the
+     name over its trades with the chevron, its phrase and Assign on the line under, the opened sites across the card */
+  .crow.crow { border-radius: var(--om-radius-2); background: var(--om-color-surface-default); box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); overflow: hidden; }
+  .crow + .crow { border-top: 0; }
+  .crowLine { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: 'mark who toggle' 'mark phrase assign'; row-gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); }
+  .crowPhrase.crowPhrase { justify-self: start; text-align: left; white-space: normal; }   /* doubled over the Members view's nowrap load word, either order */
+  .crowDetail { padding: 0 var(--om-spacing-4) var(--om-spacing-4); }
+  .groups { gap: var(--om-spacing-5); }
   .gapCard { background: var(--om-color-surface-default); }
   .gapRow { grid-template-columns: 36px minmax(0, 1fr); padding: var(--om-spacing-3) var(--om-spacing-4); }
   .gapRow > :last-child { grid-column: 2; justify-self: start; }
   .gapHead { padding: var(--om-spacing-4) var(--om-spacing-4) 0; }
+}
+
+/* (Projects on the move 2026-11-02, P-11 — PM-37; Urban Home's C-2: "the job is to see who is free") On a phone a contractor is its row of
+   words — the load ("Free this week"), its count ("0 of 2 · nothing booked") and Assign to a project — then only the sites booked, each its
+   named block across the card; the striped empty slots (two wordless boxes for "0 of 2") are drawn from 768 up, and a contractor with nothing
+   booked draws no bar. Doubled over the Members view's bar (the same sheet family, either order). */
+@media (max-width: 767px) {
+  .freeSlot.freeSlot { display: none; }
+  .bar.bar { grid-template-columns: repeat(var(--booked, 1), minmax(0, 1fr)); }
+  .bar.bar:not([data-booked]) { display: none; }
 }

@@ -89,8 +89,11 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
   const desk = await ctx.newPage(); desk.on('pageerror', (e) => errors.push(`1440: ${e.message}`))
   const touch = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const p = await c.newPage(); p.on('pageerror', (e) => errors.push(`${w}t: ${e.message}`)); return p }
   const undo = async (p) => { const b = p.getByRole('button', { name: 'Undo' }).last(); await b.waitFor({ timeout: 5000 }); await b.click(); await settle(p, 900) }
+  /* (the simplify pass 2026-11-02, a deliberate change) a quote with lines and no saved layout opens with Home & areas folded to its line (REG-4560): the steps that type into
+     the rooms' table open it first, as a member does */
+  const openAreas = async (p) => { const t = p.locator('#section-areas button[aria-controls="section-areas-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await settle(p, 600) } }
   const cellBox = (p, label) => p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`)
-  const typeCell = async (p, label, v) => { const c = cellBox(p, label); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(300) }   // the box selects its figure a frame after the press (useSelectOnPress)
+  const typeCell = async (p, label, v) => { await openAreas(p); const c = cellBox(p, label); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(300) }   // the box selects its figure a frame after the press (useSelectOnPress)
   let D = ''
   try {
     await step('572 · Home & areas is its own section, right after General info', async () => {
@@ -100,6 +103,7 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       ok(g >= 0 && a > g && i > a, 'the editor reads General info → Home & areas → Items', `${g} ${a} ${i}`)
       const tabs = (await desk.locator('[role="tab"]').allInnerTexts()).map((t) => t.trim())
       ok(tabs[0] === 'General info' && tabs[1] === 'Home & areas' && /^Items/.test(tabs[2] ?? ''), 'the tab strip names it after General info', tabs.slice(0, 3).join(' | '))
+      await openAreas(desk)   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560) — opened, it is the table
       ok(await desk.locator('#section-areas [data-testid="areas-table"]').count() === 1, 'the section is a table typed into, in the page — not the left panel')
       const note = await desk.locator('#section-areas').innerText()
       ok(/6 rooms · floor [\d.,]+ m² · 1,227\.00 ft² · kept with Vivien Lee’s home/.test(note), 'its head says the rooms, the floor total in m² and ft², and that it is kept with the home', note.split('\n')[1])
@@ -350,6 +354,7 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
     ok(errors.length === 0, 'no page errors', errors.join(' / '))
   } finally {
     /* put everything back */
+    sql(`update quotes set sections = null where id = '${Q}'`)   // (the simplify pass 2026-11-02, a deliberate change) the opens above save OM-10008's layout; the base has none
     if (D) sql(`delete from task_assignees where task_id in (select id from lead_tasks where quote_id = '${D}'); delete from lead_tasks where quote_id = '${D}'`)
     if (D) sql(`delete from quote_item_comments where quote_id = '${D}'; delete from quote_versions where quote_id = '${D}'; delete from quote_payments where quote_id = '${D}'; delete from quote_files where quote_id = '${D}'; delete from quote_items where quote_id = '${D}'; delete from quotes where id = '${D}'`)
     for (const id of sql(`select id from quotes where lead_id = '${LEAD}'`).split('\n').filter(Boolean)) if (!quotesBefore.has(id)) sql(`delete from quote_items where quote_id = '${id}'; delete from quote_versions where quote_id = '${id}'; delete from quote_payments where quote_id = '${id}'; delete from quotes where id = '${id}'`)

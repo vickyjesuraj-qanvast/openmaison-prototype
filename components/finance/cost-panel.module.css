@@ -15,3 +15,17 @@
 .rowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rowStatus { display: flex; align-items: center; gap: var(--om-spacing-2); flex-wrap: wrap; margin-top: 2px; }
 .rowMenu { display: flex; justify-content: flex-end; margin-top: -8px; }
+
+/* (Projects on the move 2026-11-02, P-20 — PM-29) On a phone a record's totals are a full-width list — the label at the start, the amount at
+   the end, at 16 (the To collect line at 16 semibold) — not the desk's right-hand block, which left the sheet's left half empty. Every money
+   record's sheet (an invoice, a PO, a bill, an expense) reads its totals the same way; a tablet and the desk keep theirs. */
+@media (max-width: 767px) {
+  .totals.totals { width: 100%; max-width: none; margin-left: 0; column-gap: 0; }   /* one rule above the To collect line, edge to edge */
+  .totals.totals > dt, .totals.totals > dd { font: var(--om-type-body-l); }
+  .totals.totals > .grand { font: var(--om-type-subheading-l); }
+}
+/* (P-20) …and its foot's steps stand 48 across the sheet — the house sheet's foot (a phone's form dialogs), the one step filled */
+@media (max-width: 767px) {
+  .foot.foot { width: 100%; }
+  .foot.foot > * { flex: 1 1 auto; min-height: 48px; }
+}

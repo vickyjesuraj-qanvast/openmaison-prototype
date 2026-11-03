@@ -44,7 +44,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           page no longer render-blocks on fonts.googleapis.com. Preloading the Rounded subset keeps icons from
           arriving a frame late.
         */}
-        <link rel="preload" href="/fonts/material-symbols-rounded.subset.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/material-symbols-rounded.subset.woff2?v=550983ca" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* (the pending pass's landing 2026-11-03 — REG-4702, a bug fix) the Outlined subset too: loaded on first use, a not-yet-used outlined icon read its
+            name offline (the Delete dialog's close read "close") */}
+        <link rel="preload" href="/fonts/material-symbols-outlined.subset.woff2?v=08e97883" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         {/* (F172) motion honours the viewer's reduced-motion setting on every page */}

@@ -70,7 +70,7 @@ export function PayoutDialog({ open, target, busy, onClose, onSave }: {
         </div>
         <TextField label="Reference" value={reference} onChange={setReference} maxLength={60} helper="The bank’s or the cheque’s reference, so it can be matched later" />
         <TextField label="Note (optional)" value={note} onChange={setNote} maxLength={NOTE_MAX} helper="For the team" />
-        <ProofField proof={proof} onProof={setProof} helper="A screenshot of the transfer, or the PayNow receipt" />
+        <ProofField proof={proof} onProof={setProof} helper="A screenshot of the transfer, or the PayNow receipt" onSite />   {/* (Projects on the move 2026-11-02, P-19) a photo on site */}
       </div>
     </Dialog>
   )

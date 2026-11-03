@@ -9,7 +9,7 @@ import { fileComments, leadFileRenders, leadFiles, leads, members, type LeadFile
 import { sessionMemberId } from '@/lib/db/session'
 import { notify } from '@/lib/notifications/emit'
 import { leadMemberIds } from '@/lib/notifications/queries'
-import { FILES_READ_RULE, FILE_UPLOAD_MAX, descendantIds, fileKindOf, mimeFor, paperRule, systemFolderReason, systemFolderRule, tooBigLine } from '@/lib/leads/file-model'
+import { FILES_READ_RULE, FILE_UPLOAD_MAX, SYSTEM_FOLDER_SHOW_RULE, descendantIds, fileKindOf, mimeFor, paperRule, shownFolderOf, systemFolderReason, systemFolderRule, tooBigLine } from '@/lib/leads/file-model'
 import { moneyPapersOf } from '@/lib/leads/files'   // (S42 audit C-03)
 import { DATA_URL, PICTURE_URL, copyStored, dataUrlSize, imageAddress, keepBytes, keepThumb, thumbAddress } from '@/lib/leads/file-store'
 import { contractsKeeping } from '@/lib/contracts/files'
@@ -129,7 +129,10 @@ export async function createFolder(leadId: string, name: string, parentId: strin
  * request — decides. (audit 2026-09-26, F205) a long string travels inside the one object: React's action decoder counts a bare string
  * argument against a 1,000,000 limit whenever the action takes more than one argument.
  */
-export async function uploadFile(leadId: string, o: { parentId?: string | null; name?: string; data?: string | null; image?: string | null; thumb?: string | null } = {}): Promise<string | Refusal> {
+export async function uploadFile(leadId: string, o: { parentId?: string | null; name?: string; data?: string | null; image?: string | null; thumb?: string | null
+  /** (UAT round 2026-11-02, row 639) Who sees it, chosen as it goes up: true = the client too (marked Shown to client as it lands). A file landing
+      in a folder shown to the client shows already — it takes no mark of its own. */
+  shown?: boolean } = {}): Promise<string | Refusal> {
   const ro = await readsOnly(); if (ro) return ro   // (pending modules S06) Accounting reads only
   const shut = await mayOpenLead(leadId); if (shut) return shut   // (gaps build E, item 2)
   const parentId = o.parentId ?? null
@@ -148,12 +151,41 @@ export async function uploadFile(leadId: string, o: { parentId?: string | null; 
   const drawn = !shows && typeof o.thumb === 'string' && PICTURE_URL.test(o.thumb) && o.thumb.length < 800_000 ? o.thumb : null
   const thumb = shows ? imageAddress(id) : drawn ? thumbAddress(id) : null
   const me = await sessionMemberId()
+  /* (row 639) "Also {client}": marked as it lands — unless its folder is already shown, which shows it */
+  const markShown = o.shown === true && !(parentId && shownFolderOf({ parentId }, new Map((await allOf(leadId)).map((f) => [f.id, f]))))
   await db.transaction(async (tx) => {
-    await tx.insert(leadFiles).values({ id, leadId, kind, name, thumb, createdAt: now, parentId, ownerId: me, sizeBytes: size, mime, updatedAt: now })
+    await tx.insert(leadFiles).values({ id, leadId, kind, name, thumb, createdAt: now, parentId, ownerId: me, sizeBytes: size, mime, updatedAt: now, shownToClientAt: markShown ? now : null })
     await keepBytes(tx, id, mime === m[1]!.toLowerCase() ? data : `data:${mime};base64,${m[2]}`)
     if (drawn) await keepThumb(tx, id, drawn)
   })
+  if (markShown) { await logLeadEvent(db, leadId, 'file_shown', { name, id }); revalidatePath('/my', 'layout') }   // (row 639) Activity says it, as Show to client does
   touch(leadId); return id
+}
+
+/**
+ * (UAT round 2026-11-02, row 639 — Urban Home's "two separate folders, one Shared with homeowner and one Internal only") A folder's ⋮ › Show this
+ * folder to {client} / Stop showing this folder: what's inside it — and whatever is added to it later — reaches the client's portal under Files
+ * (lib/portal/files.ts reads the folder's mark, the one rule); a file keeps its own mark when the folder stops. A project's own folders
+ * (Payments · Site updates · Choices) file records that reach the client by their own rules and are never shown whole. One Activity line; the
+ * tab's Undo calls this again the other way. Answers how many files the client now sees through it.
+ */
+export async function setFolderShown(folderId: string, shown: boolean): Promise<{ changed: boolean; inside: number } | Refusal> {
+  const ro = await readsOnly(); if (ro) return ro   // (pending modules S06) Accounting reads only
+  const g = await filesOf([folderId]); if (isRefusal(g)) return g   // (gaps build E, item 2) Who sees leads
+  const leadId = g.leadId
+  const all = await allOf(leadId)
+  const f = all.find((x) => x.id === folderId)
+  if (!f || f.deletedAt || f.kind !== 'folder') return { error: 'That folder isn’t there any more' }
+  if (shown && systemFolderReason(f, true)) {
+    const [p] = await db.select({ id: projects.id }).from(projects).where(eq(projects.leadId, leadId)).limit(1)
+    if (p) return { error: SYSTEM_FOLDER_SHOW_RULE(f.name) }
+  }
+  const inside = descendantIds(all, folderId).filter((id) => { const c = all.find((x) => x.id === id); return !!c && !c.deletedAt && c.kind !== 'folder' }).length
+  if (!!f.shownToClientAt === shown) return { changed: false, inside }
+  await db.update(leadFiles).set({ shownToClientAt: shown ? new Date() : null }).where(eq(leadFiles.id, folderId))
+  await logLeadEvent(db, leadId, shown ? 'file_shown' : 'file_hidden', { name: f.name, id: f.id, kind: 'folder' })
+  touch(leadId); revalidatePath('/my', 'layout'); revalidatePath('/company/portal', 'layout')   // the client's Files, and the Client access panel's count
+  return { changed: true, inside }
 }
 
 /**

@@ -8,6 +8,7 @@ import { useReadOnly } from './read-only'
 import menuStyles from '@/components/leads/menus.module.css'
 import styles from './text-field.module.css'
 import { digitsOnly, groupDigits, decimalTyped, moneyTyped } from '@/lib/format'
+import { ConnectionWords } from './connection-words'
 
 export type TextFieldProps = {
   label: string
@@ -274,7 +275,8 @@ export function TextField({
         <label id={`${id}-label`} htmlFor={mode === 'text' ? id : undefined} className={styles.label}>{required ? `${label}*` : label}</label>
         {below ? <div className={styles.below}>{below}</div> : null}
       </div>
-      {message ? <span id={supportId} className={styles.support} role={hasError ? 'alert' : undefined}>{message}</span> : null}
+      {/* (the pending pass 2026-11-03, B-H2) an error line says it the house way — offline "— you’re offline", read again once back online */}
+      {message ? <span id={supportId} className={styles.support} role={hasError ? 'alert' : undefined}>{hasError ? <ConnectionWords>{message}</ConnectionWords> : message}</span> : null}
       {isSelect && shownOptions ? (
         <PortalMenu open={menuOpen} anchor={anchor} onClose={closeMenu} autoFocus={!searchable}>
           <div ref={listRef} onKeyDown={onListKey}>

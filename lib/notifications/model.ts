@@ -33,6 +33,7 @@ export type EventKey = 'new_lead' | 'assigned' | 'untouched' | 'quote_approval' 
   | 'update_published'   // (gaps build D, item 10) an update goes out to the client — the project's team hears it
   | 'po_review' | 'po_sent_back' | 'po_approved' | 'po_answered' | 'expense_review' | 'expense_answered' | 'claim_paid' | 'bill_due'   // (gaps build F1) money out
   | 'bill_review' | 'bill_approved'   // (S44R — UAT row 361, call C8) a supplier bill waits for an Owner's or an Admin's OK — and the OK
+  | 'bill_check' | 'bill_checked'   // (UAT round 4, rows 561 · 361 — FN) a bill sent to a member to check — and their answer, back to whoever asked
   | 'floor_plan_client' | 'floor_plan_confirmed'   // (gaps build G, G-Q14) the client marks up the floor plan (a quiet 15 minutes per plan) — and confirms a layout
   | 'commission_asked' | 'commission_answered' | 'commission_paid' | 'credit_issued' | 'xero_failed'   // (gaps build F2) the books
   | 'ticket_raised' | 'ticket_client' | 'ticket_assigned' | 'ticket_escalated' | 'chat_message'   // (gaps build H, H-Q10 · H-Q15) tickets and the client's messages
@@ -167,6 +168,9 @@ export const EVENTS: EventDef[] = [
   /* (S44R — UAT row 361, call C8, as recommended — his UAT ask 2026-10-15) invented copy */
   { key: 'bill_review', label: 'A supplier bill is waiting for your approval', help: 'Over the PO approval limit with no PO, or more than its PO by over the tolerance in Settings › Finance › Costs — it waits before anyone pays it.', who: 'Owners and Admins', icon: 'approval' },
   { key: 'bill_approved', label: 'A bill you recorded is approved', help: 'An Owner or an Admin approved a bill that waited — it can be paid now.', who: 'Whoever recorded it', icon: 'verified' },
+  /* (UAT round 4, rows 561 · 361 — FN) invented copy */
+  { key: 'bill_check', label: 'You’re asked to check a supplier bill', help: 'On a project you work on — check its amount, change it if it’s wrong, add a remark, then say it’s checked or not right.', who: 'The member asked', icon: 'receipt_long' },
+  { key: 'bill_checked', label: 'A bill you sent to be checked is answered', help: 'Checked — perhaps at another amount — or not right, with a remark.', who: 'Whoever asked', icon: 'receipt_long' },
   { key: 'bill_due', label: 'A supplier bill falls due', help: 'Three days before its due day, and once it is overdue and not paid.', who: 'Owners, Admins and Accounting', icon: 'receipt_long' },   // (parity map, MO-098)
   /* (gaps build G, G-Q14) the floor plan, from the client's side */
   { key: 'floor_plan_client', label: 'A client marks up the floor plan', help: 'A pin, a drawing, a comment or a plan they add — once in 15 minutes per plan, however many they make.', who: 'The project’s members', icon: 'space_dashboard' },
@@ -270,6 +274,7 @@ export const DEFAULT_RULES: NotificationRules = {
     choice_declined: on(true, false, false), variation_declined: on(true, false, true), update_published: on(true, false, false),   // (gaps build D)
     po_review: on(true, true, false), po_sent_back: on(true, true, false), po_approved: on(true, false, false), po_answered: on(true, false, false), expense_review: on(true, false, false), expense_answered: on(true, false, false), claim_paid: on(true, false, false), bill_due: on(true, false, false),   // (gaps build F1)
     bill_review: on(true, true, false), bill_approved: on(true, false, false),   // (S44R, C8) the PO review's own channels
+    bill_check: on(true, true, false), bill_checked: on(true, false, false),   // (UAT round 4, row 561) as a bill's OK and its answer
     floor_plan_client: on(true, false, false), floor_plan_confirmed: on(true, false, false),   // (gaps build G)
     commission_asked: on(true, true, false), commission_answered: on(true, false, false), commission_paid: on(true, false, false), credit_issued: on(true, false, false), xero_failed: on(true, false, false),   // (gaps build F1 · F2)
     ticket_raised: on(true, false, false), ticket_client: on(true, false, false), ticket_assigned: on(true, false, false), ticket_escalated: on(true, true, true), chat_message: on(true, false, false),   // (gaps build H)
@@ -285,6 +290,19 @@ export const DEFAULT_RULES: NotificationRules = {
   untouchedMinutes: 30,
   stopWhenClosed: true,
 }
+/** (the pending pass 2026-11-03, PL item 2 — LC's held question 5: "a one-press 'Use the quieter defaults' on Settings › Notifications" for a
+    studio that saved louder rules, 1.0's "everything on" in a port) How many switches the studio's rules set apart from the quieter defaults
+    (`DEFAULT_RULES`) — 0 when they are the defaults. A notice that stays in the app has no email or WhatsApp to differ by. */
+export function changesFromDefaults(channels: NotificationRules['channels']): number {
+  let n = 0
+  for (const e of EVENTS) for (const c of CHANNELS) {
+    if (c.key !== 'in_app' && IN_APP_ONLY.has(e.key)) continue
+    if (!!channels[e.key]?.[c.key] !== DEFAULT_RULES.channels[e.key][c.key]) n++
+  }
+  return n
+}
+/** (PL item 2) The rule a refused press says. *(invented copy)* */
+export const NOTIFICATIONS_RULE = 'Only Owners and Admins change the studio’s notifications'
 export function parseRules(v: unknown): NotificationRules {
   const r = (v ?? {}) as Partial<{ channels: Record<string, Partial<Record<Channel, unknown>>>; untouchedMinutes: unknown; stopWhenClosed: unknown }>
   const channels = {} as NotificationRules['channels']
@@ -493,6 +511,11 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('bill_review', 'whatsapp', '', 'Bill {bill} from {vendor} for {amount} is waiting for your approval before it is paid — {note}: {link}'),
   T('bill_approved', 'email', '{vendor}’s bill {bill} is approved', 'Hi {member},\n\n{actor} approved {vendor}’s bill {bill} for {amount} — it can be paid now: {link}\n\n{studio}'),
   T('bill_approved', 'whatsapp', '', '{actor} approved {vendor}’s bill {bill} — it can be paid: {link}'),
+  /* (UAT round 4, rows 561 · 361 — FN) invented copy */
+  T('bill_check', 'email', '{actor} asks you to check {vendor}’s bill {bill}', 'Hi {member},\n\n{actor} asks you to check {vendor}’s bill {bill} for {amount}{note}. Change the amount if it’s wrong, add a remark, then say it’s checked or not right: {link}\n\n{studio}'),
+  T('bill_check', 'whatsapp', '', '{actor} asks you to check {vendor}’s bill {bill} for {amount}{note}: {link}'),
+  T('bill_checked', 'email', '{answer}', 'Hi {member},\n\n{answer} — {amount}{note}. See it: {link}\n\n{studio}'),
+  T('bill_checked', 'whatsapp', '', '{answer} — {amount}{note}: {link}'),
   T('bill_due', 'email', 'The bill from {vendor} is due', 'Hi {member},\n\nThe bill from {vendor} for {amount} is due and not paid yet. Pay it from Finance › Needs your attention: {link}\n\n{studio}'),
   T('bill_due', 'whatsapp', '', '{vendor}’s bill for {amount} is due: {link}'),
   /* (gaps build G) */

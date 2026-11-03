@@ -21,7 +21,7 @@
  *
  * INVENTED COPY (REG-S45B rows): every sentence below — the states, the windows, the refusals.
  */
-import { dayMonth, plural, rangeLabel } from './schedule-model'
+import { dayMonth, dayOf, plural, rangeLabel } from './schedule-model'
 import { isAccounting, isMarketing, runsStudio } from '@/lib/settings/roles'
 
 /* ── the record ─────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -43,6 +43,8 @@ export type Contractor = { id: string; name: string; trades: string[]; capacity:
 export type CrewRow = {
   id: string; projectId: string; vendorId: string; vendorName: string; trade: string; milestoneId: string | null; ownStart: number | null; ownEnd: number | null
   status: CrewStatus; note: string | null; checkedBy: string | null; checkedByName: string | null; checkedAt: number | null
+  /** (UAT row 408) when the row last changed (ms) — By site's Remarks reads the newest note first; absent on a row built before it */
+  updatedAt?: number | null
 }
 export type SiteMilestone = { id: string; title: string; start: number; end: number; status: string }
 /** A project as the board reads it — `visible`: the viewer sees it (Who sees leads); `mayAssign`: they may put a contractor on it. */
@@ -154,6 +156,13 @@ export const CREW_TONE: Record<CrewState, 'green' | 'yellow' | 'red'> = { free: 
 export const CREW_WINDOWS = [{ days: 7, label: 'This week', words: 'this week' }, { days: 14, label: 'Next 2 weeks', words: 'in the next 2 weeks' }, { days: 30, label: 'Next 30 days', words: 'in the next 30 days' }] as const
 export const windowWordsOf = (days: number) => CREW_WINDOWS.find((w) => w.days === days)?.words ?? 'this week'
 
+/** When a contractor is free, as words — "free from 24 Oct" · "Ryan’s site runs late" · "no end date" · "next on 22 Nov" · "nothing booked":
+    the second half of a line's `detail`, and of a busy row's phrase (the simplify pass 2026-11-02 — one rule for both). */
+export function crewWhen(jobs: CrewJob[], later: CrewJob[], freeFrom: number | null): string {
+  const lateSite = jobs.find((j) => j.late)
+  return freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${lateSite.site.client}’s site` : 'a site'} runs late` : jobs.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
+}
+
 export function lineOf(c: Contractor, jobs: CrewJob[], today: number, days: number = LOOK_AHEAD_DAYS): ContractorLine {
   const to = today + days - 1
   const mine = jobs.filter((j) => j.vendorId === c.id)
@@ -165,14 +174,12 @@ export function lineOf(c: Contractor, jobs: CrewJob[], today: number, days: numb
   const freeFrom = now.length && !open ? Math.max(...now.map((j) => j.end!)) + 1 : null
   const cap = Math.max(1, c.capacity)
   const state: CrewState = now.length === 0 ? 'free' : peak > cap ? 'over' : peak === cap ? 'full' : 'room'
-  const lateSite = now.find((j) => j.late)
   const words = state === 'free' ? `Free ${windowWordsOf(days)}`
     : state === 'over' ? `${peak - cap} over`
       : state === 'full' ? 'Full'
         : `${cap - peak} free ${cap - peak === 1 ? 'slot' : 'slots'}`   // (the calm UI build 2026-10-27, 3-15 · W-526) was "Room for n more"
-  const when = freeFrom !== null ? `free from ${dayMonth(freeFrom)}` : lateSite ? `${lateSite.site?.visible ? `${lateSite.site.client}’s site` : 'a site'} runs late` : now.length ? 'no end date' : later[0]?.start != null ? `next on ${dayMonth(later[0].start)}` : 'nothing booked'
   /* the Members view's count grammar — "2 of 1" — then when they are free */
-  return { contractor: c, jobs: now, later, peak, state, freeFrom, words, detail: `${peak} of ${cap} · ${when}` }
+  return { contractor: c, jobs: now, later, peak, state, freeFrom, words, detail: `${peak} of ${cap} · ${crewWhen(now, later, freeFrom)}` }
 }
 
 /** A milestone that reads as a trade some contractor does, starting within the seven days (or already under way), with nobody of that trade on it. */
@@ -243,6 +250,58 @@ export function boardOf(contractors: Contractor[], crew: CrewRow[], sites: Site[
     },
   }
 }
+/* ── (the simplify pass 2026-11-02 — Urban Home's C-2: "the job is to see who is free and who isn't … It's very complicated"; his pick on the
+   simplify proposal, Q3 "i agree with your recommendations"; REG-4600…) By contractor as groups by state, a contractor one line ───────────────
+   The four tiles went: each figure is where its contractors are — Free and Over capacity are their groups' counts, "Free within 7 days" a quiet
+   line on the head of the group its contractors sit in (`kpis.freeSoon`'s rule, unchanged — the Dashboard and Needs you still read `kpis`).
+   INVENTED COPY (REG-4600…): "Has room", the row phrases' grammar ("2 sites, runs 1"), the head's "n free from 4 Nov" / "n free within 7 days". */
+
+/** The groups, in the order the question asks it: who is free, who can take one more, who can't, who is over. */
+export const CREW_GROUPS: readonly CrewState[] = ['free', 'room', 'full', 'over']
+/** A group's head — "Free this week" (the Window's words) · "Has room" · "Full" · "Over capacity". */
+export const crewGroupLabel = (state: CrewState, days: number = LOOK_AHEAD_DAYS): string =>
+  state === 'free' ? `Free ${windowWordsOf(days)}` : state === 'room' ? 'Has room' : state === 'full' ? 'Full' : 'Over capacity'
+/** Busy now, every site of theirs ending inside 1.0's seven days — the old "Free within 7 days" tile, by `kpis.freeSoon`'s own rule. */
+export const freesSoon = (l: Pick<ContractorLine, 'state' | 'freeFrom'>, today: number): boolean =>
+  l.state !== 'free' && l.freeFrom !== null && l.freeFrom <= today + LOOK_AHEAD_DAYS
+export type CrewGroup = { state: CrewState; label: string; lines: ContractorLine[]; /** its contractors free within the seven days */ soon: ContractorLine[] }
+/** The groups that were tiles — Free and Over capacity keep their head at every count, 0 included, as the tiles did (the simplify pass, his
+    coordinator's "nothing removed" round): their figure never vanishes. Has room and Full were never tiles and show only with someone in them. */
+export const CREW_FIGURE_GROUPS: readonly CrewState[] = ['free', 'over']
+/** The board's lines as groups — the groups with someone in them (and `always`'s, empty or not), each by name (the board's own order inside a
+    state). */
+export function crewGroupsOf(lines: ContractorLine[], today: number, days: number = LOOK_AHEAD_DAYS, always: readonly CrewState[] = []): CrewGroup[] {
+  return CREW_GROUPS.map((state) => {
+    const mine = lines.filter((l) => l.state === state).sort((a, b) => a.contractor.name.localeCompare(b.contractor.name))
+    return { state, label: crewGroupLabel(state, days), lines: mine, soon: mine.filter((l) => freesSoon(l, today)) }
+  }).filter((g) => g.lines.length > 0 || always.includes(g.state))
+}
+/** Where the "free within 7 days" figure sits while nobody is: the head of the first busy group shown (Has room, else Full, else Over capacity —
+    always shown), so it reads "0 free within 7 days" and stays pressable. Null while someone is (each such group carries its own). */
+export const soonHomeOf = (groups: Pick<CrewGroup, 'state' | 'soon'>[]): CrewState | null =>
+  groups.some((g) => g.soon.length) ? null : groups.find((g) => g.state !== 'free')?.state ?? null
+/** (S45B's four tiles, their press kept on the figures that replaced them — the "nothing removed" round of the simplify pass) What a pressed
+    figure narrows the board to, the tiles' own filters: Free → the free; Free within 7 days → `freesSoon`; Over capacity → the over; No
+    contractor yet → no contractor (the band alone); nothing pressed → everyone. */
+export type CrewFocus = 'free' | 'soon' | 'over' | 'gaps'
+export const inCrewFocus = (l: Pick<ContractorLine, 'state' | 'freeFrom'>, focus: CrewFocus | null, today: number): boolean =>
+  focus === null ? true : focus === 'free' ? l.state === 'free' : focus === 'soon' ? freesSoon(l, today) : focus === 'over' ? l.state === 'over' : false
+/** The quiet line on a group's head: "1 free from 4 Nov" · "2 free from 4 Nov" (one day) · "3 free within 7 days" (several) · "0 free within 7 days". */
+export function soonWords(soon: Pick<ContractorLine, 'freeFrom'>[]): string {
+  const days = [...new Set(soon.map((l) => l.freeFrom).filter((d): d is number => d !== null))]
+  /* (the "nothing removed" round) at 0 the figure still reads — "0 free within 7 days", the tile's own words */
+  if (!soon.length || !days.length) return `0 free within ${LOOK_AHEAD_DAYS} days`
+  return days.length === 1 ? `${soon.length} free from ${dayMonth(days[0]!)}` : `${soon.length} free within ${LOOK_AHEAD_DAYS} days`
+}
+/** A contractor's one status phrase on its row — "Free" · "Free · next on 22 Nov" · "1 of 2 · free from 4 Nov" · "1 of 2 · Ryan’s site runs late"
+    · "2 sites, runs 1" (· "free from 4 Nov" when an over-capacity contractor's sites all end). The rest of today's words open under the row. */
+export function rowPhrase(l: Pick<ContractorLine, 'contractor' | 'state' | 'peak' | 'freeFrom' | 'jobs' | 'later'>): string {
+  const cap = Math.max(1, l.contractor.capacity)
+  if (l.state === 'free') { const next = l.later[0]?.start; return next != null ? `Free · next on ${dayMonth(next)}` : 'Free' }
+  if (l.state === 'over') return `${l.peak} sites, runs ${cap}${l.freeFrom !== null ? ` · free from ${dayMonth(l.freeFrom)}` : ''}`
+  return `${l.peak} of ${cap} · ${crewWhen(l.jobs, l.later, l.freeFrom)}`
+}
+
 /** The trades the studio staffs with contractors: the studio's own list first (its order), then any a contractor names that the list lacks. */
 export function staffedTrades(contractors: Pick<Contractor, 'trades' | 'isActive'>[], studioTrades: readonly string[]): string[] {
   const named = contractors.filter((c) => c.isActive).flatMap((c) => c.trades)
@@ -277,4 +336,32 @@ export function crewWords(jobs: CrewJob[]): string | null {
   const states = new Set(jobs.map((j) => j.state))
   const one = states.size === 1 ? [...states][0] : null
   return one === 'on_site' ? `${who} on site` : one === 'planned' ? `${who} booked` : one === 'done' ? `${who} done` : who
+}
+
+/* ── (UAT round 4 2026-11-02, row 408 — Urban Home's tracking sheet's QTY · Leader checked · Remarks; 1.0's `summariseSite`, ccb128cbb) ─────────
+   By site's three optional columns, each a summary of the site's crew rows — the same rows its trade cells show, every state (a sign-off comes
+   after the work, so a done row's check counts). Hidden by default in Column settings (his call, decisions-2026-11-01 §3: Urban Home's C-2, "too
+   many words"); never on a phone, where the table is its default cards. INVENTED COPY (REG-4420…): the tooltips' words. */
+export type SiteCrewSummary = { qty: number; checked: number; byState: Record<CrewStatus, number>; checks: { who: string; by: string | null; at: number | null }[]; remarks: { who: string; text: string; at: number }[] }
+export function siteCrewSummary(jobs: CrewJob[]): SiteCrewSummary {
+  const byState: Record<CrewStatus, number> = { planned: 0, on_site: 0, done: 0 }
+  for (const j of jobs) byState[j.state] += 1
+  const who = (j: CrewJob) => shortVendor(j.vendorName)
+  const remarks = jobs.filter((j) => !!j.note?.trim()).map((j) => ({ who: who(j), text: j.note!.replace(/\s+/g, ' ').trim(), at: j.updatedAt ?? j.checkedAt ?? 0 }))
+    .sort((a, b) => b.at - a.at)
+  return { qty: jobs.length, checked: jobs.filter((j) => j.checkedAt !== null).length, byState, remarks,
+    checks: jobs.map((j) => ({ who: who(j), by: j.checkedByName, at: j.checkedAt })) }
+}
+/** "1 on site · 2 booked · 1 done" — the Qty cell's tooltip. */
+export const crewStateWords = (s: Pick<SiteCrewSummary, 'byState'>): string =>
+  [s.byState.on_site ? `${s.byState.on_site} on site` : '', s.byState.planned ? `${s.byState.planned} booked` : '', s.byState.done ? `${s.byState.done} done` : ''].filter(Boolean).join(' · ')
+/** "2 of 3" — the Leader checked cell (all of them: the cell adds its tick). */
+export const checkedWords = (s: Pick<SiteCrewSummary, 'qty' | 'checked'>): string => `${s.checked} of ${s.qty}`
+/** "Woodcraft — checked by Hui Min, 12 Oct · AquaFlow — not checked yet" — the Leader checked cell's tooltip. */
+export const checksLine = (s: Pick<SiteCrewSummary, 'checks'>): string =>
+  s.checks.map((c) => `${c.who} — ${c.at !== null ? `checked${c.by ? ` by ${c.by}` : ''}, ${dayMonth(dayOf(new Date(c.at)))}` : 'not checked yet'}`).join(' · ')
+/** Every note on the site, newest first, as one line for the tooltip — "Woodcraft: Needs the kitchen measured again · AquaFlow: …", held to a length a bubble reads. */
+export const remarksLine = (s: Pick<SiteCrewSummary, 'remarks'>, max = 240): string => {
+  const t = s.remarks.map((r) => `${r.who}: ${r.text}`).join(' · ')
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
 }

@@ -19,6 +19,7 @@ import { fileSizeLabel } from '@/lib/templates/files'
 import { displayDate } from '@/lib/format'
 import profile from '../profile-view.module.css'
 import styles from './brand-fonts.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 const WEIGHTS: FontFace['weight'][] = [400, 600, 700]
 
@@ -178,7 +179,7 @@ function UploadFontDialog({ open, onClose, families, onUploaded }: { open: boole
           <span>The studio has the licence to use this font in the documents it sends to clients</span>
         </label>
         {tried && !licensed ? <p className={styles.error} role="alert">{FONT_LICENCE_NEEDED}</p> : null}
-        {serverError ? <p className={styles.error} role="alert">{serverError}</p> : null}
+        {serverError ? <p className={styles.error} role="alert"><ConnectionWords>{serverError}</ConnectionWords></p> : null}
       </div>
     </Dialog>
   )

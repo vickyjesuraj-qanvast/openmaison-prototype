@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import sharp from 'sharp'
 import { runPass, setImageIO } from '../../lib/visualizer/engine/run.ts'
 import { emptyPending, sampleDetection, NO_FINISHES, ORIGINAL, type Pending } from '../../lib/visualizer/model.ts'
@@ -9,9 +10,13 @@ import { RELIGHT_PRESETS } from '../../lib/visualizer/lighting.ts'
 /* (pending modules S43C) The sample rooms' made-ahead pictures, by the very passes the browser's Generate runs (engine/run.ts `runPass`, Fast,
    one variant — the demo-renders harness's IO): each room's five looks (a Style card's picture — Generate's first variant makes the same
    picture) and each relit picture a room lists (the bedroom's golden hour). Re-run after an engine or a sample reading change; the demo's
-   records point at these files (repair R61 · R162). Usage: npx tsx scripts/viz/sample-looks.mts [room key…] */
+   records point at these files (repair R61 · R162). Usage: npx tsx scripts/viz/sample-looks.mts [room key…] [--missing]
+   (the pending pass 2026-11-03, B-T1) every look of the 25 (`LOOK_STYLES`); `--missing` makes only the pictures not on disk yet, so the five
+   made on 2026-10-15 stay byte for byte (verify-pm2-s43c checks them). */
 type Img = { width: number; height: number; data: Uint8ClampedArray }
-const only = process.argv.slice(2)
+const missing = process.argv.includes('--missing')
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+const have = (p: string) => missing && existsSync(`public${p}`)
 const mem = new Map<string, Img>()
 let seq = 0
 async function fromSharp(s: sharp.Sharp): Promise<Img> { const { data, info } = await s.ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { width: info.width, height: info.height, data: new Uint8ClampedArray(data) } }
@@ -30,6 +35,7 @@ for (const sample of SAMPLE_ROOMS) {
   const room = { sampleKey: sample.key, detection: sampleDetection(sample), name: sample.name }
   const original = { key: ORIGINAL, url: sample.original, finishes: NO_FINISHES }
   for (const style of LOOK_STYLES) {
+    if (have(sample.looks[style]!)) continue
     const pending: Pending = { ...emptyPending(), variants: 1, quality: 'fast', style }
     const o = await runPass({ kind: 'restyle', base: original, room, pending, resolve })
     if ('error' in o) throw new Error(`${sample.key} · ${style}: ${o.error}`)
@@ -41,6 +47,7 @@ for (const sample of SAMPLE_ROOMS) {
   delete sample.relit
   try {
     for (const [preset, file] of Object.entries(relit ?? {})) {
+      if (have(file)) continue
       const p = RELIGHT_PRESETS.find((x) => x.id === preset)!
       const pending: Pending = { ...emptyPending(), variants: 1, quality: 'fast', lighting: { presetId: p.id, knobs: p.knobs, instruction: '' } }
       const o = await runPass({ kind: 'relight', base: original, room, pending, resolve })

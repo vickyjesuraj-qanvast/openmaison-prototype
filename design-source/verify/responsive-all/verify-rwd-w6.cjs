@@ -139,7 +139,16 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       ok(last, '844 × 390 · W5-36 its last row scrolls into reach and takes its own tap')
       await shot(p, '1-company-popover-844'); await c.close()
     }
-    for (const url of [`/leads/${LEAD}`, `/projects/${PROJECT}`]) {
+    {
+      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4275: a phone held sideways draws no Create strip on a
+         project's page — its links are the ⋮'s Create group — so no glyph can sit under the Maison AI button there */
+      const { c, p } = await page(844, `/projects/${PROJECT}`)
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
+      const drawn = await p.evaluate(() => [...document.querySelectorAll('aside[data-set="project"]')].some((e) => e.getBoundingClientRect().width > 0))
+      ok(!drawn, '844 × 390 · projects at its end: no Create strip drawn (its links are in ⋮), so no quick-link glyph under the Maison AI button')   // (Projects on the move wave 2's landing 2026-11-02, a deliberate change)
+      await shot(p, '1-quick-links-projects-844'); await c.close()
+    }
+    for (const url of [`/leads/${LEAD}`]) {
       const { c, p } = await page(844, url)
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 900)
       const m = await p.evaluate(() => {
@@ -190,7 +199,8 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
       const { c, p } = await page(w, url)
       /* (the calm UI build 2026-10-27, a deliberate change) B5 5-10 · T-15: on a phone Finance's Costs lists are cards (finance-cards.tsx) — a row's
          name is the card's name (the same record, the same press, its desk testid); the rule is read on it there */
-      const n = /finance\/money-out/.test(url) && w < 768 ? await exact(p, 'finance-cards', 'name') : p.locator('[class*="money-module__"][class*="__nameLink"]')
+      /* (Projects on the move 2026-11-02, a deliberate change — P-16) a project's Payments lists are the same cards on a phone — read on the card's name */
+      const n = (/finance\/money-out/.test(url) || /\/money$/.test(url)) && w < 768 ? await exact(p, 'finance-cards', 'name') : p.locator('[class*="money-module__"][class*="__nameLink"]')
       if (await n.count()) { const m = await reach(n); ok(m.up && m.down && m.h <= 48, `${w} · W4-18 ${url.split('/').pop()}: a row's name takes a press 21 above and below its 20 line`, JSON.stringify(m)) }
       else ok(false, `${w} · W4-18 a name link on ${url}`)
       await c.close()
@@ -257,8 +267,21 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     /* found by the closing sweep: a project's document links, a review's Read more, the Visualizer's Compare · mic · the client's notes badge */
     {
       const { c, p } = await page(768, `/projects/${PROJECT}`)
-      const m = await reach(await exact(p, 'info-column', 'docLink'))
-      ok(!m.none && m.up && m.down, `768 · a project's Signed quote link takes a press 21 above and below its ${m.h} line`, JSON.stringify(m))
+      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4276: held upright the info column is the phone's form, its
+         sections in View details' sheet — the link is measured there */
+      await tap(p, p.getByRole('button', { name: 'View details', exact: true }))
+      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) in the sheet Signed quote and Contract stack one row apart: the
+         outer edges reach 21, the two boxes meet halfway between them and never overlap (REG-379's rule) */
+      const m = await (await exact(p, 'info-column', 'docLink')).evaluateAll((els) => {
+        const [a, b] = els.filter((x) => x.getBoundingClientRect().width > 0); if (!a || !b) return { none: true }
+        a.scrollIntoView({ block: 'center' })
+        const own = (e, y) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, y); return !!h && (h === e || e.contains(h)) }
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), mid = (ra.bottom + rb.top) / 2
+        const aa = getComputedStyle(a, '::after'), ab = getComputedStyle(b, '::after')
+        return { up: own(a, ra.top + ra.height / 2 - 21), aToMid: own(a, mid - 1), bFromMid: own(b, mid + 1), down: own(b, rb.top + rb.height / 2 + 21),
+          meet: ra.bottom - parseFloat(aa.bottom) <= rb.top - parseFloat(ab.top) + 0.5, h: Math.round(ra.height) }
+      })
+      ok(!m.none && m.up && m.aToMid && m.bFromMid && m.down && m.meet, `768 · a project's Signed quote and Contract links take a press 21 past their outer edges and meet halfway between their ${m.h} lines, never overlapping`, JSON.stringify(m))   // (Projects on the move wave 2's landing 2026-11-02, a deliberate change)
       await c.close()
     }
     {
@@ -295,7 +318,9 @@ const LAYOUT = sql(`select id from space_layouts where deleted_at is null and co
     console.log('4 · words that read')
     for (const w of [768, 1024]) {
       const { c, p } = await page(w, `/projects/${PROJECT}`)
-      const m = await p.evaluate(() => [...document.querySelectorAll('[class*="info-column-module__"][class*="__assigneeName"]')].map((e) => ({ h: e.getBoundingClientRect().height, fits: e.scrollWidth <= e.clientWidth || getComputedStyle(e).textOverflow === 'ellipsis' })))
+      /* (Projects on the move wave 2's landing 2026-11-02, a deliberate change) REG-4276: upright (768) the members are in View details' sheet */
+      if (w === 768) await tap(p, p.getByRole('button', { name: 'View details', exact: true }))
+      const m = await p.evaluate(() => [...document.querySelectorAll('[class*="info-column-module__"][class*="__assigneeName"]')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ h: e.getBoundingClientRect().height, fits: e.scrollWidth <= e.clientWidth || getComputedStyle(e).textOverflow === 'ellipsis' })))
       ok(m.length > 0 && m.every((x) => x.h <= 21 && x.fits), `${w} · a member's name keeps its line — whole or with an ellipsis, never broken (W3)`, JSON.stringify(m))
       await c.close()
     }

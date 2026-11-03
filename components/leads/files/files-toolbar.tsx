@@ -12,6 +12,8 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ToolbarSearch } from '@/components/om/toolbar-search'
 import { useSheetLayout } from '@/components/om/sheet'
 import type { FileRow } from '@/lib/leads/file-model'
+import { ReachMark } from './files-grid'   // (UAT round 2026-11-02, row 639) the open folder's eye
+import grid from './files-grid.module.css'
 import styles from './files-toolbar.module.css'
 
 export type FilesView = 'list' | 'grid'
@@ -26,8 +28,10 @@ export type FilesToolbarProps = {
   onGo: (folderId: string | null) => void
   /** (REG-664) New Folder, beside New File — the tab could make a folder only from the empty state or inside the Move dialog. */
   onNewFolder: () => void
-  /** Breadcrumb kebab (931:39719 → folder menu 200×118): Move · Rename · Delete. */
-  onFolderMenu: (action: 'move' | 'rename' | 'delete') => void
+  /** Breadcrumb kebab (931:39719 → folder menu 200×118): Move · Rename · Delete — (row 639) and Show this folder to {client}. */
+  onFolderMenu: (action: 'move' | 'rename' | 'delete' | 'show') => void
+  /** (UAT round 2026-11-02, row 639) the open folder's Show this folder to {client} / Stop showing row — null hides it */
+  show?: { label: string; help: string; disabled: boolean } | null
   query: string
   onQuery: (q: string) => void
   /** New File menu (931:40128): From Local Files · From Google Drive. (pending modules S05 — the card's "'Company Files' names a home that
@@ -62,7 +66,7 @@ export type FilesToolbarProps = {
  * Copied from components/leads/contracts/contracts-toolbar.tsx — same geometry, the Files copy + the segmented view toggle.
  * Menus toggle on their own trigger (REG-153); every icon-only control carries a Tooltip (REG-75).
  */
-export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, onQuery, onNew, onFilter, filterCount = 0, onColumns, view, onView, onMenu, bare = false, views, readOnly = false, onPhoto }: FilesToolbarProps) {
+export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, onQuery, onNew, onFilter, filterCount = 0, onColumns, view, onView, onMenu, bare = false, views, readOnly = false, onPhoto, show = null }: FilesToolbarProps) {
   const [menu, setMenu] = useState<'new' | 'more' | 'folder' | null>(null)
   const folder = trail[trail.length - 1] ?? null
   const folderAnchor = useRef<HTMLElement | null>(null)
@@ -84,6 +88,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
               <IconButton icon="arrow_back" label={`Back to ${backTo}`} variant="bare" size={24} iconSize={24} iconWeight={300} onClick={() => onGo(parent?.id ?? null)} />
             </Tooltip>
             <h2 className={styles.title} aria-current="page">{folder.name}</h2>
+            <ReachMark row={folder} className={grid.shownMark} testId="folder-shown-mark" />   {/* (row 639) shown to the client */}
           </div>
         ) : (views ?? <h2 className={styles.title}>All files</h2>)}
         <div className={styles.actions}>
@@ -112,6 +117,7 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
                     {/* (fix-A, A-19) a project's own folder keeps its name and place — the rows say why */}
                     <DropdownItem onSelect={pick(() => onFolderMenu('move'))} disabled={!!folder.system} help={folder.system ?? undefined}>Move folder</DropdownItem>
                     <DropdownItem onSelect={pick(() => onFolderMenu('rename'))} disabled={!!folder.system} help={folder.system ?? undefined}>Rename folder</DropdownItem>
+                    {show ? <DropdownItem onSelect={pick(() => onFolderMenu('show'))} disabled={show.disabled} help={show.help} testId="folder-show">{show.label}</DropdownItem> : null}
                     <DropdownItem tone="danger" onSelect={pick(() => onFolderMenu('delete'))} disabled={!!folder.system} help={folder.system ?? undefined}>Delete folder</DropdownItem>
                   </>
                 ) : null}
@@ -133,12 +139,14 @@ export function FilesToolbar({ trail, onGo, onNewFolder, onFolderMenu, query, on
           <div className={styles.crumbRow}>
             <FolderCrumbs root="All files" trail={trail} onGo={onGo} menuOpen={menu === 'folder'}
                           onMenu={readOnly ? undefined : (el) => { folderAnchor.current = el; setMenu((m) => (m === 'folder' ? null : 'folder')) }} />
+            <ReachMark row={folder} className={grid.shownMark} testId="folder-shown-mark" />   {/* (UAT round 2026-11-02, row 639) shown to the client */}
           </div>
           <PortalMenu open={menu === 'folder'} anchor={folderAnchor} onClose={() => setMenu(null)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={folder.name}>
             {/* Folder menu 200×118 (frame 91 @339,176) — verbatim order. */}
             {/* (fix-A, A-19) a project's own folder keeps its name and place — the rows say why */}
             <DropdownItem onSelect={pick(() => onFolderMenu('move'))} disabled={!!folder.system} title={folder.system ?? undefined}>Move</DropdownItem>
             <DropdownItem onSelect={pick(() => onFolderMenu('rename'))} disabled={!!folder.system} title={folder.system ?? undefined}>Rename</DropdownItem>
+            {show ? <DropdownItem onSelect={pick(() => onFolderMenu('show'))} disabled={show.disabled} help={show.help} testId="folder-show">{show.label}</DropdownItem> : null}   {/* (row 639) */}
             <DropdownItem tone="danger" onSelect={pick(() => onFolderMenu('delete'))} disabled={!!folder.system} title={folder.system ?? undefined}>Delete</DropdownItem>   {/* (REG-728) the row's own tone */}
           </PortalMenu>
         </>

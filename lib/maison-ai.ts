@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { Pattern } from '@/lib/visualizer/patterns'   // (UAT round 2026-11-02, row 650) a board swatch's motif
 
 /**
  * Maison AI's context store (REG-507). The FAB and its sheet live in the app shell (components/shell/maison-ai.tsx) so every
@@ -49,8 +50,18 @@ export type MaisonCompare = { left: string; right: string; rows: { label: string
     (pending modules S10) `plan` — a change the Ask box proposes: the sheet shows what will happen with one confirm, and the confirm runs it
     through the page's own action, with Undo (components/shell/maison-plans.ts). Nothing is written until it is pressed.
     (the Dashboard redesigned 2026-10-26, P-10) `figures` · `record` · `chart` · `timeline` · `compare` · `doors` — the answer's cards. */
+/** (UAT round 2026-11-02, row 650) A picture board — a moodboard answered with pictures: the look in rooms (the client's own versions, the AI
+    Visualizer's sample rooms made ahead in it), its finishes as swatches (the catalogue's and the studio's own, Company › Materials), its five
+    colours, where each picture comes from, and — for a lead or a project — Save to their Files. `css` is a swatch's background (its photo, its
+    motif or its colour — lib/visualizer/materials.ts `chipCss`), carried as data. */
+export type MaisonBoardPicture = { key: string; src: string; caption: string; kind: 'version' | 'sample' }
+export type MaisonBoardSwatch = { key: string; name: string; sub: string; css: string; hex: string; own: boolean
+  /** a catalogue finish's motif (a tile, a wallpaper, a board's grain) — the saved picture draws it as the chip shows it */ pattern?: Pattern | null; image?: string | null }
+export type MaisonBoard = { title: string; line?: string; pictures: MaisonBoardPicture[]; swatches: MaisonBoardSwatch[]; palette: string[]; note: string
+  save?: { leadId: string; client: string; name: string } }
 export type MaisonAnswer = { title: string; text?: string; rows?: MaisonRow[]; chips?: string[]; link?: { label: string; href: string }; plan?: MaisonPlan
-  figures?: MaisonFigure[]; record?: MaisonRecord; chart?: MaisonChart; timeline?: MaisonTimelineItem[]; compare?: MaisonCompare; doors?: MaisonDoor[] }
+  figures?: MaisonFigure[]; record?: MaisonRecord; chart?: MaisonChart; timeline?: MaisonTimelineItem[]; compare?: MaisonCompare; doors?: MaisonDoor[]
+  /** (row 650) */ board?: MaisonBoard }
 
 /** (the Dashboard redesigned 2026-10-26, P-10 · D §4.4) What a change Maison AI ran did — "Reminder opened in WhatsApp · Ryan D’Souza · VO-2" —
     with the house action's own Undo where it has one, and a door to the record. Client-made, from the run (components/shell/maison-plans.ts). */

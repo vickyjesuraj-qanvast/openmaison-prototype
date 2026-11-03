@@ -231,24 +231,70 @@
 .getBlank { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 
 /* ── The phone (Phone.dc.html): the summary's two lines, then the rows with their thin bars; Add milestone docked at the foot ── */
-.phoneList { composes: card from '../../leads/detail/card.module.css'; display: flex; flex-direction: column; overflow: hidden; }
-.phoneRow { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 68px; padding: var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-3) var(--om-spacing-4); border: 0; background: none; text-align: left; color: inherit; cursor: pointer; width: 100%; box-sizing: border-box; }
-.phoneRow + .phoneRow { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
-/* (simplify S-25 (4)) a phone row and its Done — the row still opens the milestone; Done opens the Mark done sheet */
-.phoneItem { display: flex; align-items: center; min-width: 0; }
+/* (Projects on the move 2026-11-02, P-12 — Urban Home's rows 627 · P-1) The rows on one scale. The card is the frame: the ruler pinned at its top,
+   today's line once through it, then the rows. `clip`, not `hidden`, so the card is no scroll container and the ruler sticks to the page (B-31's
+   reason). `--track-l` · `--track-r` (schedule-phone.tsx): where every row's track starts and ends — the names' start, the card's right padding. */
+.phoneList { composes: card from '../../leads/detail/card.module.css'; position: relative; display: flex; flex-direction: column; overflow: clip; }
+/* a row is one grid: the glyph, the name, the verb, › on the first line, the line under the name, the bar across the content's whole width. The
+   row's button spans the grid and lays its own words on the row's tracks (a subgrid); the verb — outside the button, a button of its own —
+   takes its track on the first line, over it, so the name gives it exactly its room */
+.phoneItem { display: grid; grid-template-columns: var(--om-spacing-4) 24px var(--om-spacing-3) minmax(0, 1fr) auto 24px var(--om-spacing-4);
+  grid-template-rows: var(--om-spacing-3) auto auto auto var(--om-spacing-3); min-width: 0; }
 .phoneItem + .phoneItem { border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
-.phoneItem > .phoneRow { flex: 1 1 auto; min-width: 0; }
 .phoneItem[data-moved] { background: var(--om-color-tertiary-blue-variant2); }
-.phoneDone { flex: none; padding-right: var(--om-spacing-3); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
-.phoneRow[data-moved] { background: var(--om-color-tertiary-blue-variant2); }
-.phoneText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mini { position: relative; display: block; height: 4px; margin-top: var(--om-spacing-1); border-radius: var(--om-radius-full); background: var(--om-color-surface-bg); }
-.miniBar { position: absolute; top: 0; bottom: 0; border-radius: var(--om-radius-full); background: var(--om-color-on-surface-disabled); }
+.phoneRow { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; position: relative; z-index: 1;
+  min-width: 0; width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.phoneRow:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: -2px; }
+.phoneRow > .glyph { grid-column: 2; grid-row: 2; align-self: start; }
+.phoneRow > .name { grid-column: 4; grid-row: 2; align-self: center; }
+.phoneRow > .chev { grid-column: 6; grid-row: 2; align-self: start; justify-self: end; margin-top: 2px; }   /* on the name's first line, as the verb */
+.phoneRow > .line { grid-column: 4 / 7; grid-row: 3; margin-top: 2px; }
+.phoneRow > .mini { grid-column: 4 / 7; grid-row: 4; margin-top: var(--om-spacing-2); }
+/* the words: the name 16 and the line 14, whole — they wrap, never cut (the scale on the move: 16 · 14) */
+.phoneRow .name.name { font: var(--om-type-subheading-l); white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.phoneRow .line.line { font: var(--om-type-body-m); white-space: normal; display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; overflow-wrap: anywhere; }
+/* (P-12 (3)) Mark done: the row's text verb on the name's first line (44 under a finger, centred on that 24 line), "Done asked" its words —
+   over the row's button */
+.phoneDone { grid-column: 5; grid-row: 2; align-self: start; position: relative; z-index: 2; margin-block: -10px; padding-inline-start: var(--om-spacing-2);
+  display: inline-flex; align-items: center; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap;
+  background: linear-gradient(var(--om-color-surface-default), var(--om-color-surface-default)) center / 100% 24px no-repeat; }   /* today's line passes behind the verb's words — a band the name line's height, never over the line under it */
+.phoneItem[data-moved] > .phoneDone { background-image: linear-gradient(var(--om-color-tertiary-blue-variant2), var(--om-color-tertiary-blue-variant2)); }
+.phoneDone.phoneDone button { min-height: 44px; }
+/* the track: every row's the same — the bar 8 tall on it, today's line showing through (the track's tint is the hover tint, see-through) */
+.mini { position: relative; display: block; height: 8px; border-radius: var(--om-radius-1); background: var(--om-color-hover-04p); }
+.miniBar { position: absolute; top: 0; bottom: 0; border-radius: var(--om-radius-1); background: var(--om-color-on-surface-disabled); }
 .miniBar[data-s='done'] { background: var(--om-color-tertiary-green-default); }
 .miniBar[data-s='in_progress'], .miniBar[data-s='blocked'] { background: var(--om-color-primary-default); }
 .miniBar[data-s='blocked'] { background: var(--om-color-tertiary-yellow-default); }   /* (REG-1060) the phone's bar says Blocked as the glyph and the timeline do */
+/* the payment's diamond, the timeline's own, on its milestone's bar */
+.miniPay { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; background: var(--om-color-tertiary-yellow-default); transform: rotate(45deg); box-shadow: 0 0 0 1.5px var(--om-color-surface-default); }
 .miniToday { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--om-color-on-surface-default); opacity: 0.45; }
 .chev { color: var(--om-color-on-surface-secondary); flex: none; }
+/* (P-12 (2)) today's line, drawn once through the card on the track's own geometry: under the rows' words and bars (their button is z 1), over
+   their tints */
+.todayLine { position: absolute; top: 0; bottom: 0; z-index: 0; width: 2px; margin-left: -1px; pointer-events: none;
+  left: calc(var(--track-l) + (100% - var(--track-l) - var(--track-r)) * var(--today, 0)); background: var(--om-color-on-surface-default); opacity: 0.45; }
+/* (P-12 (2)) the ruler: pinned under the tab strip (the strip's foot: 48 on a phone and a phone held sideways — `--detail-pinned` —, 8 + 72 + 48
+   on a tablet); the months in words, the Mondays as ticks (with their day where every week has the room), Today over today's line */
+.ruler { position: sticky; top: var(--detail-pinned, calc(var(--om-spacing-2) + 72px + 48px)); z-index: 3; padding: var(--om-spacing-2) var(--track-r) 0 var(--track-l);
+  background: var(--om-color-surface-default);
+  box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-surface-variant); }
+@media (max-width: 767px) { .ruler { top: calc(var(--app-mobile-bar-height, 0px) + 48px); } }
+.rulerLane { position: relative; }
+.rulerMonths, .rulerWeeks { position: relative; height: 20px; }
+.rulerMonth { position: absolute; top: 0; font: var(--om-type-subtitle-m); color: var(--om-color-on-surface-default); white-space: nowrap; }
+.rulerWeek { position: absolute; bottom: 0; height: 6px; border-left: var(--om-border-1) solid var(--om-color-on-surface-disabled); }
+.rulerWeek[data-labelled] { height: 20px; padding-left: var(--om-spacing-1); box-sizing: border-box; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; border-left-color: var(--om-color-surface-variant); }
+/* the flag: a 12 eyebrow, on today's line, its stem down to the ruler's foot where the line goes on */
+.rulerToday { position: absolute; bottom: 6px; transform: translateX(-50%); padding: 0 var(--om-spacing-1); background: var(--om-color-surface-default);
+  font: var(--om-type-subheading-s); text-transform: uppercase; color: var(--om-color-on-surface-default); white-space: nowrap; }
+.rulerToday::after { content: ''; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: 6px; background: var(--om-color-on-surface-default); opacity: 0.45; }
+.rulerToday[data-edge='start'] { transform: none; }
+.rulerToday[data-edge='start']::after { left: -1px; }
+.rulerToday[data-edge='end'] { transform: translateX(-100%); }
+.rulerToday[data-edge='end']::after { left: auto; right: -1px; }
+/* (P-12 (4)) the done milestones' fold — a row like the others, its line their dates */
+.phoneItem[data-fold] .name { color: var(--om-color-on-surface-default); }
 /* (B-44) docked at the screen's foot, above the app's dock (and following it off the edge), with the page padded so the last row clears it */
 .dock { position: fixed; left: 0; right: 0; bottom: var(--app-mobile-dock-height, 0px); z-index: 4; display: flex; gap: var(--om-spacing-2); padding: var(--om-spacing-3) var(--om-spacing-4); background: var(--om-color-surface-default); border-top: var(--om-border-1) solid var(--om-color-surface-variant); transition: bottom var(--motion-toggle); }
 .tab[data-docked] { padding-bottom: 72px; }
@@ -377,3 +423,19 @@
 /* (held calls 2026-10-24, landing) The ask band and the nudge compose the banner and then set their own padding and shadow at the same weight —
    a CSS chunk re-split flipped which won (lane A's 1440 diff); order-proof: what this stylesheet asks for holds on every build. */
 .askBand.askBand, .nudge.nudge { padding: var(--om-spacing-3) var(--om-spacing-4); box-shadow: none; }
+
+/* ── (Projects on the move 2026-11-02, P-12 (5)) A phone's summary — and a phone held sideways, which follows it: one line of facts (late · handover ·
+   days to go · done, red only for what is late), Details opening the sentence and the figures in place ── */
+.summaryInner[data-line] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--om-spacing-2); padding: var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-4); }
+.factsRow { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+.facts { flex: 1; min-width: 0; margin: 0; font: var(--om-type-subtitle-l); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.fact { white-space: nowrap; }   /* a fact breaks only at its dots */
+.fact[data-alert] { font: var(--om-type-subheading-l); color: var(--om-color-tertiary-red-default); }
+.factsRow.factsRow button { flex: none; min-height: 44px; }
+.summaryMore { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding: 0 var(--om-spacing-2) var(--om-spacing-2) 0; }
+.summaryMore .headline.headline { font: var(--om-type-subheading-l); }
+.summaryMore .stats { gap: var(--om-spacing-6); }
+.summaryInner[data-line] .summaryMeta { margin: 0; }
+/* (P-13) Rows · Timeline on a tablet held sideways: the house switch, its items 44 under a finger (the DS item is 36) */
+.viewSwitch { display: inline-flex; }
+@media (hover: none) and (max-width: 1024px) { .viewSwitch.viewSwitch [data-size] button { height: auto; min-height: 44px; } }

@@ -26,7 +26,9 @@ import { displayDate } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
 import { COMPLIANCE_PHASES, KIND_LABEL, groupByCategory, itemsFor, type ComplianceKind, type CompliancePhase } from '@/lib/compliance/model'
 import { STUDIO_ACTIONS, fillStudio, type StudioAction } from '@/lib/compliance/studio-actions'
+import { onRecordWords, recordCountLine, studioAnswers } from '@/lib/compliance/studio-proof'   // (UAT round 4, rows 468 · 583)
 import type { NavigatorData } from '@/lib/compliance/queries'
+import { CertificateLink } from '@/components/company/registration-certificate'   // (the pending pass 2026-11-03, PL item 3)
 import { NavigatorGhost } from './navigator-ghost'
 import compliance from '@/components/projects/compliance/compliance.module.css'
 import styles from './navigator.module.css'
@@ -62,7 +64,7 @@ export function Navigator({ data, tab, from, kind }: { data: NavigatorData; tab:
   ])
   return (
     <CompanyShell title="Compliance Navigator" tabs={tabs} activeHref={tab === 'rules' ? '/compliance?tab=rules' : '/compliance'} from={from} crumb="Tools" skeleton={<NavigatorGhost tab={tab} />}>
-      {tab === 'rules' ? <RulesByHome first={kind ?? 'hdb'} /> : <YourStudio data={data} />}
+      {tab === 'rules' ? <RulesByHome first={kind ?? 'hdb'} data={data} /> : <YourStudio data={data} />}
     </CompanyShell>
   )
 }
@@ -98,10 +100,16 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
   const router = useRouter()
   const s = data.states[a.id]
   const note = data.notes[a.id] ?? null
+  const cert = data.certificates?.[a.id] ?? null   // (the pending pass 2026-11-03, PL item 3)
   const [menu, setMenu] = useState(false)
   const [noting, setNoting] = useState(false)
   const menuRef = useRef<HTMLButtonElement | null>(null)
   const stepsId = `${a.id}-steps`
+  /* (UAT round 4, row 583 — Urban Home: "the step should open a completed view, not the guide") a done registration opens its RECORD first —
+     Done, since when and by whom (or what proves it: "UEN on record"), its note — and the guide (what it is, what you'll need, the steps, the
+     official portal) folds under "How it was done". Record in Company › Profile, where it is taken off, stays where it was. */
+  const done = !!s?.done
+  const portal = <Button variant="secondary" appearance="outlined" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => window.open(a.primary.url, '_blank', 'noopener')} data-testid="navigator-portal">{a.primary.label}</Button>
   return (
     <section id={a.id} className={styles.card} aria-label={a.title} data-testid="navigator-action" data-done={s?.done ? '' : undefined}>
       <div className={styles.cardHead}>
@@ -130,23 +138,34 @@ function StudioCard({ a, data, profile, open: isOpen, onToggle }: { a: StudioAct
       </div>
       <span className={styles.state} data-testid="navigator-state">
         {s?.done ? <MetaChip color="green" icon="check_circle">Done</MetaChip> : <MetaChip color="yellow">To do</MetaChip>}
-        {s ? <span>{`${s.byName ? `${s.byName} · ` : ''}${displayDate(new Date(s.at))}`}</span> : null}
+        {done && s ? <span data-testid="navigator-record-line">{s.evidence ?? onRecordWords({ by: s.byName }, displayDate(new Date(s.at)))}</span>
+          : s ? <span>{`${s.byName ? `${s.byName} · ` : ''}${displayDate(new Date(s.at))}`}</span> : null}
+        {/* (the pending pass 2026-11-03, PL item 3 — PJ's held question 2) the certificate kept with the record, added on Company › Profile: its
+            name opens it */}
+        {cert ? <CertificateLink certificate={cert} testId="navigator-certificate" /> : null}
       </span>
-      <p className={styles.about}>{a.about}</p>
+      {done ? null : <p className={styles.about}>{a.about}</p>}
       {/* `key` — opened from the ⋮ or its own + Add a note it starts empty; its own Edit starts from the note (a fresh block each time it opens) */}
       <RegistrationNoteBlock key={noting ? 'edit' : 'read'} actionId={a.id} title={a.short} note={note} mayChange={data.mayChange} editing={noting} onEditing={setNoting} />
+      {done ? (
+        <button type="button" className={styles.toggle} aria-expanded={isOpen} aria-controls={stepsId} onClick={onToggle} data-testid="navigator-how">
+          How it was done<Icon name={isOpen ? 'expand_less' : 'expand_more'} size={16} />
+        </button>
+      ) : null}
       {isOpen ? (
         <div id={stepsId} className={styles.open}>
+          {done ? <p className={styles.about}>{a.about}</p> : null}
           <div className={styles.steps} data-testid="navigator-steps">
             <div className={styles.stepsCol}><span className={styles.stepsLabel}>What you’ll need</span><ul className={styles.list}>{a.need.map((x, i) => <li key={i}>{fillStudio(x, data.legalName, data.uen)}</li>)}</ul></div>
             <div className={styles.stepsCol}><span className={styles.stepsLabel}>Step by step</span><ol className={styles.list} data-ordered="">{a.steps.map((x, i) => <li key={i}>{fillStudio(x, data.legalName, data.uen)}</li>)}</ol></div>
           </div>
+          {done ? <div className={styles.buttons}>{portal}</div> : null}
         </div>
       ) : null}
       <div className={styles.buttons}>
-        <Button variant="secondary" appearance="outlined" iconStart={<Icon name="open_in_new" size={20} />} onPress={() => window.open(a.primary.url, '_blank', 'noopener')}>{a.primary.label}</Button>
+        {done ? null : portal}
         {/* (one-home N-07) Mark done / Back to to do were a second place to record it: the door to the one place instead */}
-        {data.mayChange ? <Button variant="primary" appearance="text" iconStart={<Icon name="edit" size={20} />} onPress={() => router.push(profile)} data-testid="navigator-record">Record in Company › Profile</Button> : null}
+        {data.mayChange ? <Button variant="primary" appearance="text" iconStart={<Icon name="edit" size={20} />} onPress={() => router.push(profile)} data-testid="navigator-record">{done ? 'Open the record in Company › Profile' : 'Record in Company › Profile'}</Button> : null}
       </div>
     </section>
   )
@@ -204,8 +223,10 @@ function RegistrationNoteBlock({ actionId, title, note, mayChange, editing, onEd
 export const rulesCountLine = (n: number, mandatory: number) =>
   `${n} ${n === 1 ? 'rule' : 'rules'}${n ? ` — ${mandatory === n ? (n === 1 ? 'you must follow it' : 'you must follow all of them') : `${mandatory} you must follow`}` : ''}. Each project ticks its own on its Compliance tab.`
 
-function RulesByHome({ first }: { first: ComplianceKind }) {
+function RulesByHome({ first, data }: { first: ComplianceKind; data: NavigatorData }) {
   const [kind, setKind] = useState<ComplianceKind>(first)
+  /* (UAT round 4, rows 468 · 583) the rules the studio's record answers on every project read Done here too, and the count says how many */
+  const proven = useMemo(() => studioAnswers(data.states), [data.states])
   const [phase, setPhase] = useState<CompliancePhase | 'all'>('all')
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string | null>(null)
@@ -224,7 +245,7 @@ function RulesByHome({ first }: { first: ComplianceKind }) {
       <div className={styles.filters}>
         <ChipRail label="Kind of home"><Chips label="Kind of home" testId="navigator-kind" value={kind} onChange={(v) => { setKind(v as ComplianceKind); setOpen(null) }} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} /></ChipRail>
         <ChipRail label="Phase"><Chips label="Phase" testId="navigator-phase" value={phase} onChange={(v) => { setPhase(v as CompliancePhase | 'all'); setOpen(null) }} options={[{ value: 'all', label: 'Every phase' }, ...COMPLIANCE_PHASES.map((p) => ({ value: p.key, label: p.label }))]} /></ChipRail>
-        <p className={styles.count} data-testid="navigator-count">{rulesCountLine(items.length, items.filter((i) => i.level === 'mandatory').length)}</p>
+        <p className={styles.count} data-testid="navigator-count">{rulesCountLine(items.length, items.filter((i) => i.level === 'mandatory').length)}{recordCountLine(items.filter((i) => proven[i.id]).length)}</p>
       </div>
       {items.length === 0 ? <TabSearchEmpty noun="rules" searching={!!query.trim()} onClearAll={() => { setQuery(''); setPhase('all') }} /> : (
         <div className={compliance.groups}>
@@ -235,7 +256,7 @@ function RulesByHome({ first }: { first: ComplianceKind }) {
                   2026-10-31, R-134 — RS3's request) the "Rule" head is back, as the project's "Item" head */}
               <div className={compliance.table} role="table" aria-label={g.label} data-card-table="">
                 <ItemHead label="Rule" actions={false} />
-                {g.items.map((item) => <ItemRow key={item.id} item={item} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} />)}
+                {g.items.map((item) => <ItemRow key={item.id} item={item} answer={proven[item.id] ?? null} open={open === item.id} onToggle={() => setOpen(open === item.id ? null : item.id)} />)}
               </div>
             </section>
           ))}

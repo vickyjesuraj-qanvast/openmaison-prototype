@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Switch } from '@/components/ds'
+import { ChoiceCard } from '@/components/om/choice-card'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { Dropdown, DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { CHANGE_MARKS, changeMarkOf, removedInkOf, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
+import { withAllColumns } from '@/lib/templates/model'   // (V1 — Vicky 2026-11-02)
 import { AFTER_TITLE, BANK_ROW_LABEL, BANK_ROWS, BLOCK_ICON, BLOCK_KINDS, BLOCK_LABEL, CONTINUED_WORD, PACKAGE_LABEL, defaultBlock, detailsLook, ELEMENT_LABEL, headingStyleOf, PHOTO_MM, type PhotoAt, type TotalBand, ITEM_COLUMN_LABEL, ITEMS_SPACE_KEYS, ITEMS_SPACE_LABEL, isCanvas, newId, rowLinesOf, SINGLETON_KINDS, SOCIAL_KEYS, SOCIAL_LABEL, subtotalStyleOf, type Align, type Block, type BlockKind, type BrandKit, type CanvasBlock, type CanvasElement, type Currency, type ItemsBlock, type KVRow, type KvLines, type SignatureColumn, type TemplateDesign, type TextStyle, defaultGapMm, DIVIDER_PT_MAX, PAID_LABEL, SIGNATURE_MM, SIGNATURE_MM_MAX, SIGNATURE_MM_MIN, type ColorKey, type SignatureLook } from '@/lib/templates/model'
 import type { Selection } from '@/components/templates/render/canvas'
 import { readFileAsDataUrl } from '@/lib/templates/files'
@@ -34,6 +36,20 @@ const PCT_AT: { value: 'inline' | 'column' | 'none'; label: string }[] = [{ valu
 /* (UAT round 2026-11-01, QP1) the new choices' words — the band's in the section headings' and the column headings' own words */
 const TOTAL_BANDS: { value: TotalBand | 'plain'; label: string }[] = [{ value: 'plain', label: 'Plain words' }, { value: 'grey', label: 'On a grey band' }, { value: 'accent', label: 'On an accent band' }, { value: 'second', label: 'On a second accent band' }, { value: 'black', label: 'On a black band' }]   // (UAT round 2026-11-01, wave A — answer 5) + the kit's second accent
 const PHOTO_AT: { value: PhotoAt; label: string }[] = [{ value: 'left', label: 'Before the name' }, { value: 'right', label: 'After the name' }, { value: 'column', label: 'In a column of their own' }]
+/* (V1 — Vicky 2026-11-02, Wave 0 question V1: the port's simpler Items structure, in his words) Sub-totals is one choice: None writes
+   `subtotals: false`; the others `subtotals: true` and where the sub-total sits (REG-617, parity Q-21). Optional items is three looks over the
+   existing model: In the table = the Optional price column on (REG-617, parity Q-11); A section at the end = the column off + the Optional
+   works section; Not printed = both off (Vicky's calls on the review, 2026-11-02: "Not printed", not a second "hidden from the client" beside
+   More options' Items hidden from the client; one line says the lines stay out of the totals; the Optional price column card shows only
+   while In the table is picked, with no switch of its own — the choice is the one way to turn it on). */
+type SubtotalsPick = 'none' | NonNullable<ItemsBlock['subtotalAt']>
+const SUBTOTALS: { value: SubtotalsPick; label: string }[] = [{ value: 'none', label: 'None' }, { value: 'row', label: 'After each section' }, { value: 'band', label: 'In the section heading' }, { value: 'both', label: 'Both' }]
+type OptionalLook = 'table' | 'section' | 'hidden'
+const OPTIONAL_LOOKS: { value: OptionalLook; title: string; picture: string }[] = [
+  { value: 'table', title: 'In the table', picture: '/templates/optional-in-table.svg' },
+  { value: 'section', title: 'A section at the end', picture: '/templates/optional-section-end.svg' },
+  { value: 'hidden', title: 'Not printed', picture: '/templates/optional-hidden.svg' },
+]
 const ELEMENT_KINDS: CanvasElement['kind'][] = ['text', 'image', 'kv', 'rule', 'box', 'signature', 'badges', 'pageno', 'social']
 const ELEMENT_ICON: Record<CanvasElement['kind'], string> = { text: 'text_fields', image: 'image', kv: 'list_alt', rule: 'horizontal_rule', box: 'rectangle', signature: 'draw', badges: 'verified', pageno: 'tab', social: 'share' }
 const elementText = (e: CanvasElement) => e.kind === 'text' ? e.text.split('\n')[0] : e.kind === 'kv' ? e.rows.map((r) => r.label).filter(Boolean).join(' · ') : e.kind === 'image' ? (e.src === 'logo' || e.src === 'logo-dark' ? 'Logo' : e.src === 'stamp' ? 'Stamp' : e.src ? 'Picture' : 'no picture chosen yet') : e.kind === 'pageno' ? '' : e.kind === 'signature' ? `${e.columns.length} columns` : e.kind === 'social' ? e.networks.map((k) => SOCIAL_LABEL[k]).join(' · ') : ''
@@ -523,28 +539,52 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
   const tradeHelp = trades.length ? `A trade is one of your works — ${trades.slice(0, 2).join(', ')}${trades.length > 2 ? ' and the rest' : ''} in Settings › Quotes & pricing.` : 'A trade is one of your works, as listed in Settings › Quotes & pricing.'
   /* (Dane UAT, Figma 1518:77) Numbering the room rows needs room rows: picked while nothing splits the sections, the rooms split them. */
   const pickNumbering = (v: ItemsBlock['numbering']) => upd((v === 'rooms' || v === 'roman') && b.subGroupBy === 'none' && b.groupBy !== 'room' ? { numbering: v, subGroupBy: 'room' } : { numbering: v })
+  /* (V1 — Vicky 2026-11-02) Sub-totals: one pick, one undo step. None keeps where the sub-total sat, so a pick back puts it there. */
+  const subtotals: SubtotalsPick = b.subtotals ? b.subtotalAt ?? 'row' : 'none'
+  /* (V1) Optional items, read and written on the existing model — one pick, one undo step. In the table also turns the Optional works
+     section on: the template's client view takes its Optional works from that switch (`clientViewFromDesign`), so with it off the lines
+     printed nowhere — the path Hidden → In the table would have left them there. */
+  const optionalLook: OptionalLook = b.columns.some((c) => c.key === 'optional' && c.on) ? 'table' : b.optionalSection ? 'section' : 'hidden'
+  const pickOptional = (v: OptionalLook) => {
+    if (v === optionalLook) return
+    const columns = withAllColumns(b.columns).map((c) => (c.key === 'optional' ? { ...c, on: v === 'table' } : c))
+    upd({ columns, optionalSection: v !== 'hidden' })
+  }
+  const shownCols = b.columns.map((c, i) => ({ c, i })).filter(({ c }) => c.key !== 'optional' || optionalLook === 'table')
   return (
     <>
       <Sel label="Group the items by" value={b.groupBy} options={[{ value: 'none', label: 'The quote’s own sections' }, { value: 'category', label: 'Trade' }, { value: 'room', label: 'Room' }, { value: 'section', label: 'Print group' }]} onChange={(v) => upd({ groupBy: v })} helper={tradeHelp} />
       <Sel label="Then split each by" value={b.subGroupBy} options={[{ value: 'none', label: 'Nothing' }, { value: 'room', label: 'Room' }, { value: 'category', label: 'Trade' }]} onChange={(v) => upd({ subGroupBy: v })} />
       <Seg label="Sections are marked" value={b.sectionLabel} options={[{ value: 'letters', label: 'A · B · C' }, { value: 'numbers', label: '1 · 2 · 3' }, { value: 'none', label: 'Not at all' }]} onChange={(v) => upd({ sectionLabel: v })} />
       <Sel label="Item numbers" value={b.numbering} options={[{ value: 'group', label: 'Start again in each section' }, { value: 'area', label: 'Start again in each room' }, { value: 'continuous', label: 'Run through the whole quote' }, { value: 'lettered', label: 'A1 · A2 · B1' }, { value: 'nested', label: '1 · 1.1 · a b c' }, { value: 'rooms', label: 'B · 1 Kitchen · 1.1' }, { value: 'roman', label: '1 · a · i' }, { value: 'none', label: 'None' }]} onChange={pickNumbering} />
+      {/* (V1 — Vicky 2026-11-02) one Sub-totals choice where the switch and "Sub-total sits" were (REG-617, parity Q-21); its words under it while a sub-total row prints */}
+      <Sel label="Sub-totals" value={subtotals} options={SUBTOTALS} onChange={(v) => upd(v === 'none' ? { subtotals: false } : { subtotals: true, subtotalAt: v })} />
+      {subtotals === 'row' || subtotals === 'both' ? <Txt label="Sub-total reads" value={b.subtotalLabel} fields={false} onChange={(v) => upd({ subtotalLabel: v }, 'subtotalLabel')} {...rs('subtotalLabel')} /> : null}
+      {/* (V1) the lines marked optional: three looks with a drawing each (the house ChoiceCard, its picture at the row's start in this pane) */}
+      <Field label="Optional items" wide>
+        <div className={styles.choices} role="radiogroup" aria-label="Optional items" data-testid="optional-items">
+          {OPTIONAL_LOOKS.map((o) => <ChoiceCard key={o.value} title={o.title} picture={o.picture} pictureAt="start" selected={optionalLook === o.value} onSelect={() => pickOptional(o.value)} testId={`optional-items-${o.value}`} />)}
+        </div>
+        <span className={styles.note}>Optional lines are always out of the totals.</span>
+      </Field>
+      {optionalLook === 'section' ? <Txt label="That section is called" value={b.optionalTitle} fields={false} onChange={(v) => upd({ optionalTitle: v }, 'optionalTitle')} {...rs('optionalTitle')} /> : null}
       <Sel label="Section headings" value={b.bandStyle} options={[{ value: 'grey', label: 'Grey band' }, { value: 'accent', label: 'Accent band' }, { value: 'second', label: 'Second accent band' }, { value: 'black', label: 'Black band' }, { value: 'underlined', label: 'Underlined words' }, { value: 'inline', label: 'In the description column' }]} onChange={(v) => upd({ bandStyle: v })} />
       <Field label="Columns" wide>
         <div className={styles.list}>
-          {b.columns.map((c, i) => (
+          {/* (V1 review) the Optional price column's card only while Optional items is In the table; the arrows step over it while it's away */}
+          {shownCols.map(({ c, i }, j) => (
             /* (REG-569) A column as a card: the switch and the column's name with its order buttons, then the printed heading, the width and the alignment — the one-line row had squeezed the heading box to a letter. */
             /* (the restore 2026-10-31, R-222) every control on the card at rest again — its alignment, place, heading, width and colour — as
                before the calm build; the chevron that folded them left */
             <div key={c.key} className={styles.card} data-off={!c.on || undefined} data-testid="column-card">
               <div className={styles.cardLine}>
-                <Switch size="sm" isSelected={c.on} onChange={(on: boolean) => col(i, { on })} aria-label={`Print the ${ITEM_COLUMN_LABEL[c.key]} column`} />
+                {c.key === 'optional' ? null : <Switch size="sm" isSelected={c.on} onChange={(on: boolean) => col(i, { on })} aria-label={`Print the ${ITEM_COLUMN_LABEL[c.key]} column`} />}
                 <span className={styles.cardName}>{ITEM_COLUMN_LABEL[c.key]}</span>
                 <span className={styles.cardActions}>
                   <Tooltip label={`Aligned ${ALIGN_WORD[c.align]} — press to change`}><IconButton icon={`format_align_${c.align}`} label={`Aligned ${ALIGN_WORD[c.align]} — press to change`} size={36} variant="bare" iconSize={20} onClick={() => col(i, { align: nextAlign(c.align) })} /></Tooltip>
                   {/* (Dane UAT, Figma 1517:27) left and right arrows: the move is across the page, as the tooltips always said */}
-                  <Tooltip label="Move left on the page"><IconButton icon="arrow_back" label={`Move ${ITEM_COLUMN_LABEL[c.key]} left`} size={36} variant="bare" iconSize={20} disabled={i === 0} onClick={() => upd({ columns: swap(b.columns, i, i - 1) })} /></Tooltip>
-                  <Tooltip label="Move right on the page"><IconButton icon="arrow_forward" label={`Move ${ITEM_COLUMN_LABEL[c.key]} right`} size={36} variant="bare" iconSize={20} disabled={i === b.columns.length - 1} onClick={() => upd({ columns: swap(b.columns, i, i + 1) })} /></Tooltip>
+                  <Tooltip label="Move left on the page"><IconButton icon="arrow_back" label={`Move ${ITEM_COLUMN_LABEL[c.key]} left`} size={36} variant="bare" iconSize={20} disabled={j === 0} onClick={() => upd({ columns: swap(b.columns, i, shownCols[j - 1]?.i ?? -1) })} /></Tooltip>
+                  <Tooltip label="Move right on the page"><IconButton icon="arrow_forward" label={`Move ${ITEM_COLUMN_LABEL[c.key]} right`} size={36} variant="bare" iconSize={20} disabled={j === shownCols.length - 1} onClick={() => upd({ columns: swap(b.columns, i, shownCols[j + 1]?.i ?? -1) })} /></Tooltip>
                 </span>
               </div>
               <div className={styles.cardLine}>
@@ -587,10 +627,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         {/* (UAT row 521, wave A — his answer 1) a line marked Print as › A package ends with this row, its amount boxed */}
         <Txt label="A package’s total reads" value={b.packageLabel ?? PACKAGE_LABEL} fields={false} onChange={(v) => upd({ packageLabel: v }, 'packageLabel')} reset={PACKAGE_LABEL} onReset={() => upd({ packageLabel: undefined })} />
         <span className={styles.note}>{'{trade}'} is the line’s trade, else its section’s name. A line prints as a package from its ⋮ › Print as in the quote.</span>
-        <Sw label="Sub-total under each section" value={b.subtotals} onChange={(v) => upd({ subtotals: v })} />
-        {/* (REG-617, parity Q-21) Where the sub-total sits: after the items, in the section's heading, or both. */}
-        {b.subtotals ? <Seg label="Sub-total sits" value={b.subtotalAt ?? 'row'} options={[{ value: 'row', label: 'After the items' }, { value: 'band', label: 'In the heading' }, { value: 'both', label: 'Both' }]} onChange={(v) => upd({ subtotalAt: v })} /> : null}
-        {b.subtotals && (b.subtotalAt ?? 'row') !== 'band' ? <Txt label="Sub-total reads" value={b.subtotalLabel} fields={false} onChange={(v) => upd({ subtotalLabel: v }, 'subtotalLabel')} {...rs('subtotalLabel')} /> : null}
+        {/* (V1 — Vicky 2026-11-02) the sub-total's switch, "Sub-total sits" and "Sub-total reads" are the top level's Sub-totals now */}
         <Sw label="One lump sum per section" value={b.lumpSum} onChange={(v) => upd({ lumpSum: v })} hint="Prints one amount per section instead of a price on every line" />
         <Sw label="A total for each page" value={b.pageTotals} onChange={(v) => upd({ pageTotals: v })} />
         {b.pageTotals ? <Txt label="Page total reads" value={b.pageTotalLabel} fields={false} onChange={(v) => upd({ pageTotalLabel: v }, 'pageTotalLabel')} {...rs('pageTotalLabel')} /> : null}
@@ -599,13 +636,7 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         {/* (S44T — UAT rows 270 · 329) how wide a section's note runs, and whether it sits inside the heading's band */}
         {b.groupNotes ? <Sel label="Section notes run" value={b.noteWidth ?? 'table'} options={[{ value: 'table', label: 'Across the table' }, { value: 'item', label: 'Under the Item column' }]} onChange={(v) => upd({ noteWidth: v === 'table' ? undefined : v })} /> : null}
         {b.groupNotes && bandFill ? <Sw label="Section notes sit in the heading’s band" value={!!b.noteInBand} onChange={(v) => upd({ noteInBand: v || undefined })} /> : null}
-        {/* (REG-617, parity Q-11) With the Optional price column on, optional lines stay in their sections — the Optional works section has nothing left to print. */}
-        {b.columns.some((c) => c.key === 'optional' && c.on)
-          ? <span className={styles.note}>The Optional price column is on: lines marked optional print in their own sections, priced in that column and out of the totals.</span>
-          : <>
-            <Sw label="Optional works section" value={b.optionalSection} onChange={(v) => upd({ optionalSection: v })} hint="Lines marked optional print here, out of the totals" />
-            {b.optionalSection ? <Txt label="That section is called" value={b.optionalTitle} fields={false} onChange={(v) => upd({ optionalTitle: v }, 'optionalTitle')} {...rs('optionalTitle')} /> : null}
-          </>}
+        {/* (V1 — Vicky 2026-11-02) the Optional works switch, its name and the Optional price column's note are the top level's Optional items now */}
         <Sw label="Keep a section on one page" value={b.keepGroups} onChange={(v) => upd({ keepGroups: v })} />
         {/* (UAT round 2026-11-01 — row 540) Style ID's "COMMON BATHROOM AREA (cont’d)" */}
         <Sw label="Repeat a section’s heading on the next page" value={!!b.repeatHeading} onChange={(v) => upd({ repeatHeading: v || undefined })} hint="A section that runs onto a new page prints its heading again at the top of that page" />

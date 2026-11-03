@@ -85,6 +85,7 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
       { name: 'Scope of works.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx },
       { name: 'Kitchen layout.dwg', mimeType: '', buffer: dwg },
     ])
+    await s.locator('[data-testid="upload-who-go"]').click()   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
     ok(await until(async () => /4 files uploaded/.test(await snack(s).innerText())), '1 four files of four kinds upload ("4 files uploaded")')
     const row = (name) => { const r = sql(`select id || '|' || kind || '|' || coalesce(mime,'') || '|' || coalesce(size_bytes,'') || '|' || coalesce(thumb,'') from lead_files where lead_id='${benLead}' and name='${name}' and created_at >= ${started}`).split('|'); return { id: r[0], kind: r[1], mime: r[2], size: Number(r[3]), thumb: r[4] } }
     const fPdf = row('Cove quotation.pdf'), fX = row('Old quote.xlsx'), fD = row('Scope of works.docx'), fW = row('Kitchen layout.dwg')
@@ -109,6 +110,7 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
     const body = await raw.body()
     ok(raw.status() === 200 && /attachment/.test(raw.headers()['content-disposition'] ?? '') && /Old%20quote\.xlsx/.test(raw.headers()['content-disposition'] ?? '') && body.equals(xlsx), '1 /files/raw gives the spreadsheet itself, as a download under its name')
     const xRow = s.locator('[data-kb-row]').filter({ hasText: 'Old quote.xlsx' }).first()
+    if (await s.getByRole('button', { name: 'Dismiss upload status' }).count()) { await s.getByRole('button', { name: 'Dismiss upload status' }).first().click(); await settle(s, 300) }   // (round 4's baseline 2026-11-02, a deliberate change) R197's "Shared with client" folder puts the row at the page's end, under the upload card — dismissed first, as a person would
     await xRow.hover(); await settle(s, 200)
     await xRow.locator('button[aria-label="Actions for Old quote.xlsx"]').click({ force: true }); await settle(s, 300)
     const dl = s.waitForEvent('download', { timeout: 8000 }).catch(() => null)
@@ -147,6 +149,7 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
     // too big
     const big = Buffer.alloc(8 * 1024 * 1024 + 10, 1)
     await s.locator('[data-testid="files-picker"]').setInputFiles([{ name: 'Huge scan.pdf', mimeType: 'application/pdf', buffer: big }])
+    await s.locator('[data-testid="upload-who-go"]').click()   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
     ok(await until(async () => /Huge scan\.pdf is over 8 MB — a smaller file fits/.test(await snack(s).innerText())), '1 a file over 8 MB is refused with its rule')
     ok(sql(`select count(*) from lead_files where name='Huge scan.pdf'`) === '0', '1 … and nothing is kept')
 
@@ -180,7 +183,7 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
     later(`delete from settings where key='lead_visibility'`)
     await go(s, `/projects/${ben}/files`)   // the page as Dane (an Owner) …
     as('alex')                                // … then the session is Alex's, a Designer not on Benjamin Han
-    await s.locator('button[aria-label="New Folder"]').first().click().catch(() => {})
+    await s.locator('button[aria-label="New folder"]').first().click().catch(() => {})   // (UAT round 4 2026-11-02, a stale label — renamed by the calm UI build, REG-3075…)
     await settle(s, 500)
     const nameBox = s.locator('[role="dialog"] input').first()
     if (await nameBox.count()) {
@@ -287,14 +290,16 @@ const sample = (n) => fs.readFileSync(path.join(ROOT, 'public', 'uat-files', n))
       await n.getByRole('option', { name: 'HDB 4-Room', exact: true }).click(); await settle(n, 200)
       await dlg.getByLabel('Agreed value (S$)').fill('42000')
       /* (S42F, a deliberate change of this rule) a project needs a member — an Owner picks one */
-      await dlg.getByLabel('Assign member').click(); await settle(n, 500)
+      await dlg.getByLabel('Members', { exact: true }).or(dlg.getByLabel('Assign member')).first().click()   /* (found 2026-11-02) the field reads Members since the calm build */; await settle(n, 500)
       await n.locator('[role="option"]').filter({ hasText: 'Germaine' }).first().click(); await n.keyboard.press('Escape'); await settle(n, 300)
       await dlg.getByRole('button', { name: 'Create project' }).click(); await settle(n, 2200)
       const plead = sql(`select id from leads where name='Probe Gap E'`)
       const pid = plead ? sql(`select id from projects where lead_id='${plead}'`) : ''
       if (plead) later(`delete from lead_files where lead_id='${plead}'`)
       const names = pid ? sql(`select name from lead_files where lead_id='${plead}' and kind='folder' and parent_id is null order by name`).split('\n') : []
-      ok(!!pid && ['Contract & VOs', 'Floor plans', 'Quotes & BOQ', 'Renders', 'Site photos'].every((x) => names.includes(x)) && names.length === 5, '4 New project makes the five starter folders with the project')
+      /* (UAT round 2026-11-02, a deliberate change — row 639, the studio's two-folder idea) and a sixth, “Shared with client”, shown to the client */
+      ok(!!pid && ['Contract & VOs', 'Floor plans', 'Quotes & BOQ', 'Renders', 'Site photos', 'Shared with client'].every((x) => names.includes(x)) && names.length === 6
+        && sql(`select count(*) from lead_files where lead_id='${plead}' and kind='folder' and name='Shared with client' and shown_to_client_at is not null`) === '1', '4 New project makes the five starter folders with the project — and “Shared with client”, shown to the client (UAT round 2026-11-02, a deliberate change)')
       ok(!!pid && sql(`select count(distinct created_at) from lead_files where lead_id='${plead}' and kind='folder'`) === '1' && sql(`select created_at from lead_files where lead_id='${plead}' and kind='folder' limit 1`) === sql(`select created_at from projects where id='${pid}'`), '4 … in the project’s own moment (one write)')
       await N.close()
     }

@@ -34,7 +34,7 @@ import { MoveDialog } from '@/components/om/folders/move-dialog'
 import { addFileComment, createFolder, deleteFileComment, duplicateFiles, editFileComment, moveFiles, renameFile, restoreFiles, trashFiles } from '@/app/leads/files-actions'
 import { downloadBlob } from '@/lib/leads/export'
 import type { FileViewData } from '@/lib/leads/files'
-import { downloadName, fileGlyph, folderPath, paperKindOf } from '@/lib/leads/file-model'
+import { downloadName, fileGlyph, fileShowRow, folderPath, isMarked, paperKindOf } from '@/lib/leads/file-model'
 import { FILE_VIEWER_KEYS } from '@/lib/keys/registry'
 import { Sheet } from '@/components/om/sheet'
 import { useMediaQuery } from '@/lib/breakpoint'
@@ -105,6 +105,9 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
   const from = readFrom(useSearchParams().get('from'))   // (REG-465) the tab URL the file was opened from, folder and origin included
   const backHref = from ?? (folder ? `${base}/files?folder=${folder.id}` : `${base}/files`)
   /* (F105) Back names where it goes: the lead's Files (any folder of it) reads "Back to Files"; the AI Visualizer, a quote, … their own name */
+  /* (UAT round 2026-11-02, row 639) who sees the file — the client's first name, the Show row's words */
+  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'
+  const showRow = fileShowRow(file, clientFirst)
   const backLabel = from?.startsWith(`${base}/files`) ? 'Back to Files' : backLabelFor(from, { leadName: lead.name, fallback: 'Back to Files' })
   const idx = siblings.findIndex((s) => s.id === file.id)
   const prev = idx > 0 ? siblings[idx - 1] : undefined
@@ -247,15 +250,16 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
                 {file.share ? <DropdownItem onSelect={() => { setKebabOpen(false); share.copyLink(file) }}>Copy link</DropdownItem> : null}
                 {file.share ? <DropdownItem onSelect={() => { setKebabOpen(false); share.sendWhatsApp(file) }}>Send on WhatsApp</DropdownItem> : null}
                 <SignItem sign={sign} onPick={() => { setKebabOpen(false); signing.open(file) }} />   {/* (S46D — D2) */}
-                {/* (Projects r4a) the same item as the Files tab's menu: the client's portal shows the file, or no longer does */}
-                <DropdownItem onSelect={() => {
+                {/* (Projects r4a) the same item as the Files tab's menu: the client's portal shows the file, or no longer does — (UAT round
+                    2026-11-02, row 639) a file shown with its folder says so and rests (lib/leads/file-model.ts `fileShowRow`, the tab's words) */}
+                <DropdownItem disabled={showRow.disabled} onSelect={() => {
                   setKebabOpen(false)
                   const on = !file.shownToClientAt
                   /* (pending modules S02) a render lands on the client's Designs too — the sentence says so once the server has answered */
                   const box: { designs: number } = { designs: 0 }
                   void run(on ? 'show the file to the client' : 'stop showing the file', async () => { const r = await setFilesShown(lead.id, [file.id], on); if ('error' in r) return r; box.designs = r.designs }, undefined, REFRESH)
                     .then((ok) => { if (ok) snackbar({ message: shownLine(file.name, on, box.designs), actionLabel: 'Undo', onAction: () => { void run('undo that', () => setFilesShown(lead.id, [file.id], !on), undefined, REFRESH) } }) })
-                }} help={file.shownToClientAt ? 'It leaves the client’s portal' : 'It appears in the client’s portal'}>{file.shownToClientAt ? 'Stop showing to client' : 'Show to client'}</DropdownItem>
+                }} help={showRow.help}>{showRow.label}</DropdownItem>
                 {visualize ? <DropdownItem onSelect={() => { setKebabOpen(false); void openInVisualizer() }}>{visualize}</DropdownItem> : null}   {/* (REG-675, AI Visualizer Q-31; F095 a render opens its version) */}
                 {isPlan ? <DropdownItem onSelect={() => { setKebabOpen(false); setPicture3d(true) }} help="Place its rooms on it, then see it in 3D">Trace a floor-plan photo</DropdownItem> : null}   {/* (pending modules S28) — (the calm UI build 2026-10-27, B6's request — 6-06) the planner's own words */}
                 {/* (S42 audit C-03, call C·4) a money paper stays as it was filed — no Move, Duplicate, Rename or Delete */}
@@ -371,14 +375,14 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
             </aside>
           ) : panel === 'info' && !sheet ? (
             <aside ref={panelRef} className={styles.panel} aria-label="Information" tabIndex={-1}>
-              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)}
+              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} client={clientFirst}
                              origin={render ? { render, href: liveOrigin(render) ? withFrom(renderHref(render), here()) : null } : null} />
             </aside>
           ) : null}
           {/* (Leads on the move, L4 — C-23) a phone's Information is a short sheet, as tall as its six lines — not a screen of air */}
           {sheet ? (
             <Sheet open={panel === 'info'} title="Information" subtitle={file.name} onClose={() => setPanel(null)}>
-              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} headless
+              <FileInfoPanel file={file} folder={folder} me={me} onClose={() => setPanel(null)} headless client={clientFirst}
                              origin={render ? { render, href: liveOrigin(render) ? withFrom(renderHref(render), here()) : null } : null} />
             </Sheet>
           ) : null}
@@ -397,7 +401,8 @@ export function FileViewer({ data, base: baseProp }: { data: FileViewData; base?
       <TrashDialog
         open={trashing}
         names={[file.name]}
-        seen={data.onUpdate ? `It is on the update “${data.onUpdate}” — ${titleCaseName(lead.name).split(/\s+/)[0] || 'The client'} sees it there, and it leaves that update too.` : null}
+        seen={data.onUpdate ? `It is on the update “${data.onUpdate}” — ${titleCaseName(lead.name).split(/\s+/)[0] || 'The client'} sees it there, and it leaves that update too.`
+          : (file.reach ?? []).some(isMarked) ? `${clientFirst} sees it on their portal — it leaves there too.` : null}   /* (UAT round 2026-11-02, row 639) */
         onNo={() => setTrashing(false)}
         onYes={async () => {
           setTrashing(false)

@@ -429,7 +429,7 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       const nd = p.locator('[role="dialog"]').filter({ hasText: 'Create Folder' }).last()
       await nd.getByLabel('Name').fill('Probe site photos'); await nd.getByRole('button', { name: 'Save' }).click(); await settle(p, 1500)
       ok(sql(`select count(*) from lead_files where lead_id = '${MARCUS}' and kind = 'folder' and name = 'Probe site photos' and parent_id is null`) === '1' && /Folder created/.test(await snackText(p)), 'Create Folder makes the folder at the top of Files, in place')
-      await p.locator('[data-testid="overview-files-picker"]').setInputFiles(pngPath); await settle(p, 2500)
+      await p.locator('[data-testid="overview-files-picker"]').setInputFiles(pngPath); await p.locator('[data-testid="upload-who-go"]').click(); await settle(p, 2500)   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
       ok(sql(`select count(*) from lead_files f join lead_file_images i on i.file_id = f.id where f.lead_id = '${MARCUS}' and f.name = 'probe-s05-chat.png'`) === '1', 'Upload Files uploads the picked file with its bytes')
       ok(/File uploaded/.test(await snackText(p)), '…said, with the way to Files')
       await settle(p, 800)

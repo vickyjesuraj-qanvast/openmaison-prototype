@@ -34,7 +34,10 @@
 .client:not([data-signed='1']) .mark { border-bottom-color: var(--om-color-primary-default); }
 .client:not([data-signed='1']) .caption { color: var(--om-color-primary-default); }
 .client[data-signed='1'] .typed { color: var(--om-color-on-surface-default); }
-@media (max-width: 767px) {
+/* (the pending pass 2026-11-03, B-H3) a phone's layout is a SCREEN's: a print re-lays the page at the paper's width less its margins (A4 at
+   the browser's default margins ≈ 718px) and took this phone layout — the PDF read as a phone's. `screen and` keeps a print on the desk's,
+   as REG-4030 did for the JS breakpoints (`screenOnly`). */
+@media screen and (max-width: 767px) {
   .paper { padding: var(--om-spacing-6) var(--om-spacing-4); min-height: 0; }
   .head { flex-direction: column; align-items: flex-start; }
   .studio { align-items: flex-start; text-align: left; }

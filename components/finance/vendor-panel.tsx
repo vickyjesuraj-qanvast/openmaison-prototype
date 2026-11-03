@@ -13,7 +13,7 @@ import { PO_STATE_LABEL, BILL_STATE_LABEL, EXPENSE_STATE_LABEL, methodLabel, typ
 import type { CostSummary } from '@/lib/finance/costs'
 import { mergeVendors, previewMerge, setVendorActive, undoMerge, updateVendor, type MergePreview, type VendorInput } from '@/app/finance/vendor-actions'
 import { CostPanel } from './cost-panel'
-import { tagOf, type RowAction } from './cost-tables'
+import { codeWords, tagOf, type RowAction } from './cost-tables'
 import { VendorDialog } from './vendor-dialog'
 import money from '@/components/projects/money/money.module.css'
 import fin from './finance.module.css'
@@ -91,7 +91,7 @@ export function useVendorPanel({ vendors, summary, trades, viewer, projectName, 
                      ...(v.uen ? [{ label: 'UEN', value: v.uen }] : []),
                      { label: 'GST', value: v.chargesGst ? 'Charges GST — its POs add it' : 'Doesn’t charge GST' },
                      /* (S45B) works on site: the trades, how many sites at once, the studio's code — and how they stand this week */
-                     ...(v.contractor ? [{ label: 'On site', value: `${v.contractor.trades.join(', ') || 'No trade set'} · ${plural(v.contractor.capacity, 'site')} at once${v.contractor.code ? ` · ${v.contractor.code}` : ''}` }] : []),
+                     ...(v.contractor ? [{ label: 'On site', value: `${v.contractor.trades.join(', ') || 'No trade set'} · ${plural(v.contractor.capacity, 'site')} at once${v.contractor.code ? ` · ${codeWords(v.contractor.code)}` : ''}` }] : []),   // (UAT round 4, row 383) the code says it is one
                      ...(standing && v.isActive ? [{ label: 'This week', value: `${standing.words} · ${standing.detail}` }] : []),
                      ...(v.bank ? [{ label: 'Bank', value: [v.bank.bankName, v.bank.accountName, v.bank.accountNo].filter(Boolean).join(' · ') || 'Not given' }, ...(v.bank.payNow ? [{ label: 'PayNow', value: v.bank.payNow }] : [])] : []),
                      /* (the calm UI build 2026-10-27, W-303) "To pay" — the Vendors list's word for what the studio still owes */

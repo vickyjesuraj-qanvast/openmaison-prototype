@@ -18,7 +18,7 @@ import { DropdownDivider, DropdownItem, MENU_WIDTH } from '@/components/leads/dr
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { OutsideDialog } from '@/components/leads/tasks/outside-person'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { withFrom } from '@/lib/nav'
@@ -40,6 +40,7 @@ import {
   undoMarkDone, type DoneTold,   // (simplify S-18)
   addMilestoneTasks, moveForVariation, notNowVariationDays, undoSuggestedTasks, undoVariationDays,   // (parity map, SC-094 · SC-056)
 } from '@/app/projects/schedule-actions'
+import { addVariationWork, shortenForVariation } from '@/app/projects/schedule-actions'   // (UAT round 4, row 559) an approved order's work on the plan
 import { suggestForMilestone } from '@/lib/projects/task-suggestions'   // (parity map, SC-056) by rule — a stand-in for 1.0's AI
 import { VoDaysDialog } from './vo-days-dialog'
 import { SuggestTasksDialog } from './suggest-tasks-dialog'
@@ -52,7 +53,8 @@ import { SHARE_SHAPE_KEY } from './schedule-ghost'
 import { isPausedStage, pausedLine } from '@/lib/portal/schedule-model'   // (simplify S-25 (1)) · (parity map, CP-064) P-F's paused line
 import { recordTaskSentOutside, setTaskAssignees, setTaskOutside, setTasksDone, undoTaskOutside, updateTask } from '@/app/leads/tasks-actions'
 import { ScheduleTimeline, type RowAction, type Zoom } from './schedule-timeline'
-import { SCHEDULE_ROWS, SchedulePhone } from './schedule-phone'
+import { SCHEDULE_ROWS, SCHEDULE_SWITCH, SchedulePhone, VIEW_KEY } from './schedule-phone'
+import { useProjectNeeds } from '@/components/projects/project-context'   // (Projects on the move 2026-11-02, P-12 (5)) what the header carries
 import { AskDialog, MilestonePanel, type PanelAsks, type PanelTaskEdits } from './milestone-panel'
 import { completedBlock } from '@/lib/projects/handover-model'   // (fix-E, E-17)
 import { ShareDialog } from './share-dialog'
@@ -88,7 +90,17 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const phone = useMediaQuery(MOBILE)
   /* (held calls 2026-10-24, W3-04) a phone and a tablet held upright read the rows, not the timeline — the scale, Today, full screen and the
      legend are the timeline's, so they go with it; the phone keeps its own bar, summary and dock (`phone`) */
-  const asRows = useMediaQuery(SCHEDULE_ROWS)
+  /* (Projects on the move 2026-11-02, P-13) …a phone held sideways too (SCHEDULE_ROWS); a tablet held sideways opens on the rows and keeps the
+     timeline one press away — Rows · Timeline in the toolbar's start, the pick remembered per browser (`VIEW_KEY`, '1' = Timeline) */
+  const rowsAlways = useMediaQuery(SCHEDULE_ROWS)
+  const switchable = useMediaQuery(SCHEDULE_SWITCH)
+  const [timelinePick, setTimelinePick] = useFlagPref(VIEW_KEY, false)
+  const asRows = rowsAlways || (switchable && !timelinePick)
+  /* (P-12 (5)) a phone — and a phone held sideways, which follows it — reads the summary as one line of facts, Details opening the rest */
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const factsLine = phone || sideways
+  const [details, setDetails] = useState(false)
+  const needs = useProjectNeeds()
   const wide = useMediaQuery(WIDE)
   const today = dayOf(new Date(data.now))
   const client = data.clientFirst
@@ -137,7 +149,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   if (draftAi && !seenDraft) { setSeenDraft(true); if (list.length) setRebuilding(true) }
   if (!draftAi && seenDraft) setSeenDraft(false)
   const [full, setFull] = useState(false)
-  if (full && asRows) setFull(false)   // (W3-04) a tablet turned upright leaves full screen — the rows have none (render-phase adjust)
+  if (full && asRows) setFull(false)   // (W3-04) a tablet turned upright leaves full screen — the rows have none (render-phase adjust); (P-13) so does Rows picked
   const fullRef = useRef<HTMLDivElement>(null)
   useEscapeLayer(full, fullRef, () => setFull(false))
   const [nudge, setNudge] = useState<{ kind: 'started' | 'done'; id: string } | null>(null)
@@ -339,6 +351,31 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       return true
     } catch { snackbar({ message: couldnt('move the schedule') }); return false }
   }
+  /* (UAT round 4, row 559) an approved order's work on the plan — its own milestone after the one picked, or its omitted work's days off one */
+  const addVoWork = async (afterId: string, days: number): Promise<boolean> => {
+    const v = voAsk
+    if (!v) return false
+    try {
+      const r = await addVariationWork(v.id, { afterId, days })
+      if ('error' in r) { snackbar({ message: couldnt('add its work to the schedule', refusalOf(r.error)) }); return false }
+      if (r.undo.added) pulse(r.undo.added.id)
+      snackbar({ key: 'schedule-move', message: r.sentence, actionLabel: 'Undo', onAction: () => { void run('take its work off', () => undoVariationDays(r.undo), `${v.number}’s work waits for an answer again`, { refresh: true }) } })
+      router.refresh()
+      return true
+    } catch { snackbar({ message: couldnt('add its work to the schedule') }); return false }
+  }
+  const shortenForVo = async (milestoneId: string, days: number): Promise<boolean> => {
+    const v = voAsk
+    if (!v) return false
+    try {
+      const r = await shortenForVariation(v.id, { milestoneId, days })
+      if ('error' in r) { snackbar({ message: couldnt('take the days off', refusalOf(r.error)) }); return false }
+      pulse(milestoneId)
+      snackbar({ key: 'schedule-move', message: r.sentence, actionLabel: 'Undo', onAction: () => { void run('undo', () => undoVariationDays(r.undo), `${v.number}’s work waits for an answer again`, { refresh: true }) } })
+      router.refresh()
+      return true
+    } catch { snackbar({ message: couldnt('take the days off') }); return false }
+  }
   const notNowVo = async (): Promise<boolean> => {
     const v = voAsk
     if (!v) return false
@@ -536,6 +573,27 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   /* (routed from C) the client reads the LAST SHARED plan — the line says which handover that is while the live one differs */
   const sharedH = snapshot?.handover ? dayOfIso(snapshot.handover) : null
   const sharedHandover = sharedH !== null && h && sharedH !== h.end ? `, handover ${dayLabel(sharedH)}` : ''
+  /* (P-12 (5)) the one line's facts — the summary's own: what is late, the handover (or the finish), the days to it, how many are done */
+  const late = list.filter((m) => m.status !== 'done' && m.end < today)
+  const facts: { text: string; alert?: boolean }[] = allDone && h
+    ? [{ text: `${named ? 'Handed over' : 'Finished'} ${dayLabel(h.end)}` }, { text: `${done} of ${list.length} done` }]
+    : [
+        late.length ? { text: `${late.length} late`, alert: true } : { text: 'On track' },
+        ...(h ? [{ text: `${named ? 'handover' : 'ends'} ${dayLabel(h.end)}` }] : []),
+        ...(toGo !== null ? [{ text: toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`, alert: toGo < 0 }] : []),
+        { text: `${done} of ${list.length} done` },
+      ]
+  /* the three figures: the desk's summary, a phone's Details */
+  const stats = (
+    <dl className={styles.stats}>
+      <div className={styles.stat}><dt>Done</dt><dd>{done} of {list.length}</dd></div>
+      {/* (B-29) a finished job says when it was handed over, not how long ago */}
+      {allDone && h
+        ? <div className={styles.stat}><dt>{named ? 'Handed over' : 'Finished'}</dt><dd>{dayMonth(h.end)}</dd></div>
+        : <div className={styles.stat}><dt>{named ? 'To handover' : 'To the finish'}</dt><dd>{toGo === null ? '--' : toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`}</dd></div>}
+      {data.payments ? <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && (pay.overdue || pay.passed) ? '' : undefined} data-testid="next-payment">{payWords}</dd></div> : null}
+    </dl>
+  )
   /* (B-01) a client with no portal sees nothing yet; (B-54) the count of what to share only for those who may share it */
   const sees = !data.portal.live
     ? (data.portal.withdrawn ? `${client}’s portal access is withdrawn — they see no schedule.` : `${client} has no portal yet — invite them to see the schedule.`)
@@ -551,12 +609,16 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   )
   /* (parity map, SC-094 — 1.0's "+3d" VO chip) the days approved variation orders add; while one waits for an answer, it opens its dialog —
      (the calm UI build 2026-10-27, 3-23 · T-06) said in the summary's line as words, not a capitals tag in the toolbar */
+  /* (UAT round 4, row 559) an approved order with no days of its own that changes the work waits too — "VO-2’s work to put on the schedule" */
+  const workOnly = voDays ? voDays.open.filter((v) => v.days <= 0) : []
   const voChip = voDays && voDays.total > 0 ? (
-    <Tooltip label={voDays.vos.map((v) => `${v.number} · +${plural(v.days, 'day')}${v.answer === 'moved' ? ' · moved' : v.answer === 'asked' ? ' · asked for' : ''}`).join('; ')}>
+    <Tooltip label={voDays.vos.map((v) => `${v.number} · +${plural(v.days, 'day')}${v.answer === 'moved' ? ' · moved' : v.answer === 'asked' ? ' · asked for' : v.answer === 'added' ? ' · its work added' : v.answer === 'shortened' ? ' · days taken off' : ''}`).join('; ')}>
       {voDays.open.length && data.mayChange
         ? <Button appearance="text" onPress={() => setVoFor(voDays.open[0]!.id)} data-testid="vo-days">{`+${plural(voDays.total, 'day')} from changes`}</Button>
         : <span className={styles.voWords} data-testid="vo-days" tabIndex={0}>{`+${plural(voDays.total, 'day')} from changes`}</span>}
     </Tooltip>
+  ) : workOnly.length && data.mayChange ? (
+    <Button appearance="text" onPress={() => setVoFor(workOnly[0]!.id)} data-testid="vo-days">{workOnly.length === 1 ? `${workOnly[0]!.number}’s work to put on the schedule` : `${workOnly.length} changes to put on the schedule`}</Button>
   ) : null
   const shareButton = shareLabel ? (
     <Button variant="primary" appearance="outlined" size={phone ? 'sm' : undefined} onPress={() => setShareOpen(true)} data-testid="schedule-share">{shareLabel}</Button>
@@ -600,9 +662,26 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const firstAsk = answers ? (doneAsks[0] ? { m: doneAsks[0], words: `${data.team.find((x) => x.id === doneAsks[0]!.doneAsked!.by)?.name.split(' ')[0] ?? 'A member'} marked ${doneAsks[0].title} done — it waits for your approval.` }
     : extAsks[0] ? { m: list.find((x) => x.id === extAsks[0]!.milestoneId) ?? null, words: `${extAsks[0].byName.split(' ')[0]} asks for more time on ${list.find((x) => x.id === extAsks[0]!.milestoneId)?.title ?? 'a milestone'}.` } : null) : null
   const asksMore = answers ? Math.max(0, doneAsks.length + extAsks.length - 1) : 0
+  /* (Projects on the move 2026-11-02, P-12 (5) — PM-17: the same ask three times on a phone's first screen) On a phone the header carries the
+     project's top ask on the view where it is answered (P-05) — when that ask is the band's own, the band steps back and the ask is said once
+     (the header's button; the row's own line). The desk and the tablets keep the band. */
+  const firstAskKey = !firstAsk?.m ? null : doneAsks[0] ? `approve-done:${doneAsks[0].id}` : extAsks[0] ? `approve-more-time:${extAsks[0].id}` : null
+  const headerSaysIt = factsLine && !!firstAskKey && needs[0]?.key === firstAskKey
 
+  /* (P-13) a tablet held sideways: Rows · Timeline, first in the toolbar's start (44 under a finger); the scale, Today and full screen are the
+     timeline's, so they come with it */
+  const viewSwitch = switchable ? (
+    <span className={styles.viewSwitch} data-testid="schedule-view">
+      <SegmentedButton aria-label="Show the schedule as" selectedKeys={[asRows ? 'rows' : 'timeline']}
+                       onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'rows' || k === 'timeline') setTimelinePick(k === 'timeline') }}>
+        <SegmentedButtonItem id="rows">Rows</SegmentedButtonItem>
+        <SegmentedButtonItem id="timeline">Timeline</SegmentedButtonItem>
+      </SegmentedButton>
+    </span>
+  ) : null
   const toolbarStart = (
     <div className={styles.toolStart}>
+      {viewSwitch && !full ? viewSwitch : null}
       <SegmentedButton aria-label="Scale" selectedKeys={[zoom]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'weeks' || k === 'months') setZoom(k) }}>
         <SegmentedButtonItem id="weeks">Weeks</SegmentedButtonItem>
         <SegmentedButtonItem id="months">Months</SegmentedButtonItem>
@@ -623,27 +702,40 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   return (
     <div className={styles.tab} data-testid="project-schedule" data-docked={phone && data.mayChange ? '' : undefined}>
       <section className={styles.summary} aria-label="Where the job stands" data-testid="schedule-summary">
+        {factsLine ? (
+          /* (Projects on the move 2026-11-02, P-12 (5)) a phone: the same facts in one line — late · handover · days to go · done — and Details for
+             the sentence and the figures (the desk's three, which the phone had never shown) */
+          <div className={styles.summaryInner} data-line="">
+            <div className={styles.factsRow}>
+              <p className={styles.facts} data-alert={late.length > 0 || undefined} data-testid="schedule-facts">
+                {facts.map((f, i) => <span key={i}>{i ? ' · ' : ''}<span className={styles.fact} data-alert={f.alert || undefined}>{f.text}</span></span>)}
+              </p>
+              <Button appearance="text" iconEnd={<Icon name={details ? 'expand_less' : 'expand_more'} size={20} />} aria-expanded={details} aria-controls="schedule-details"
+                      onPress={() => setDetails((v) => !v)} data-testid="schedule-details">Details</Button>
+            </div>
+            {details ? (
+              <div className={styles.summaryMore} id="schedule-details" data-testid="schedule-details-body">
+                <p className={styles.headline} data-alert={late.length > 0 || undefined}><span className={styles.headlineLead}>{sum.headline}</span>{sum.line ? <span className={styles.headlineMore}>{` ${sum.line}`}</span> : null}</p>
+                {stats}
+                {voChip ? <p className={styles.summaryMeta}>{voChip}</p> : null}
+              </div>
+            ) : null}
+            {/* a phone held sideways keeps the desk's toolbar — who sees the schedule stays in the summary, as at the desk */}
+            {phone ? null : <p className={styles.summaryMeta} data-testid="schedule-summary-meta">{seesButton}</p>}
+          </div>
+        ) : (
         <div className={styles.summaryInner}>
-        <div className={styles.summaryText}>
-          {/* (the calm UI build 2026-10-27, 3-23) on a desk the paragraph is the headline's own second sentence (quiet, never red), not a block of its own */}
-          <p className={styles.headline} data-alert={list.some((m) => m.status !== 'done' && m.end < today) || undefined}>
-            <span className={styles.headlineLead}>{sum.headline}</span>{!phone && sum.line ? <span className={styles.headlineMore}>{` ${sum.line}`}</span> : null}
-          </p>
-          {phone ? <p className={styles.subline}>{allDone ? `Every milestone is done · ${done} of ${list.length}` : `${toGo !== null && toGo >= 0 ? `${plural(toGo, 'day')} to go · ` : ''}${done} of ${list.length} done`}</p> : null}
-          {/* (the calm UI build 2026-10-27, 3-23) the days variation orders add and who sees the schedule — one line in the summary, out of the toolbar */}
-          {phone ? null : <p className={styles.summaryMeta} data-testid="schedule-summary-meta">{voChip}{seesButton}</p>}
+          <div className={styles.summaryText}>
+            {/* (the calm UI build 2026-10-27, 3-23) on a desk the paragraph is the headline's own second sentence (quiet, never red), not a block of its own */}
+            <p className={styles.headline} data-alert={late.length > 0 || undefined}>
+              <span className={styles.headlineLead}>{sum.headline}</span>{sum.line ? <span className={styles.headlineMore}>{` ${sum.line}`}</span> : null}
+            </p>
+            {/* (the calm UI build 2026-10-27, 3-23) the days variation orders add and who sees the schedule — one line in the summary, out of the toolbar */}
+            <p className={styles.summaryMeta} data-testid="schedule-summary-meta">{voChip}{seesButton}</p>
+          </div>
+          {stats}
         </div>
-        {phone ? null : (
-          <dl className={styles.stats}>
-            <div className={styles.stat}><dt>Done</dt><dd>{done} of {list.length}</dd></div>
-            {/* (B-29) a finished job says when it was handed over, not how long ago */}
-            {allDone && h
-              ? <div className={styles.stat}><dt>{named ? 'Handed over' : 'Finished'}</dt><dd>{dayMonth(h.end)}</dd></div>
-              : <div className={styles.stat}><dt>{named ? 'To handover' : 'To the finish'}</dt><dd>{toGo === null ? '--' : toGo >= 0 ? plural(toGo, 'day') : `${plural(-toGo, 'day')} past`}</dd></div>}
-            {data.payments ? <div className={styles.stat}><dt>Next payment</dt><dd data-alert={pay && (pay.overdue || pay.passed) ? '' : undefined} data-testid="next-payment">{payWords}</dd></div> : null}
-          </dl>
         )}
-        </div>
       </section>
 
       {/* (gaps build, package C — 10) the start's and the end's prompt */}
@@ -660,7 +752,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
         </div>
       ) : null}
       {/* (gaps build, package C — 5 · 8) what waits on an Owner or an Admin; a share asked and who it waits on — (the restore 2026-10-31, R-126) */}
-      {firstAsk?.m ? (
+      {firstAsk?.m && !headerSaysIt ? (
         <div className={styles.nudge} role="status" data-testid="schedule-asks">
           <Icon name="approval" size={20} weight={300} />
           <span className={styles.nudgeText}>{firstAsk.words}{asksMore ? ` ${plural(asksMore, 'more ask')} ${asksMore === 1 ? 'waits' : 'wait'} too.` : ''}</span>
@@ -681,7 +773,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {/* (B-41) on a phone: who sees it and the schedule's ⋮, under the summary */}
       {phone ? <div className={styles.phoneBar}>{seesButton}<span className={styles.toolActs}>{shareButton}{scheduleMenu}</span></div> : (
         <div className={styles.toolbar} data-rows={asRows || undefined}>
-          {asRows ? null : toolbarStart}
+          {asRows ? (viewSwitch ? <div className={styles.toolStart}>{viewSwitch}</div> : null) : toolbarStart}
           <div className={styles.toolEnd}>
             {/* (S45B · H-UHD-2) who works on site — shown once the studio keeps contractors (or the project has some) */}
             {crew.has ? <Button appearance="text" iconStart={<Icon name="handyman" size={20} />} onPress={crew.open} data-testid="schedule-crew">{crew.count ? `Contractors · ${crew.count}` : 'Contractors'}</Button> : null}
@@ -742,7 +834,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {/* (parity map, SC-056 · TD-023) the milestone's suggested tasks, over its panel */}
       <SuggestTasksDialog open={!!suggestM} title={suggestM?.title ?? ''} suggestions={suggestions} nested={!!open} onClose={() => setSuggestFor(null)} onAdd={addSuggested} />
       {/* (parity map, SC-094) an approved variation order's days */}
-      <VoDaysDialog open={!!voAsk && data.mayChange} vo={voAsk} list={list} today={today} role={data.viewer.role} onClose={() => setVoFor(null)} onMove={moveForVo} onNotNow={notNowVo} />
+      <VoDaysDialog open={!!voAsk && data.mayChange} vo={voAsk} list={list} today={today} role={data.viewer.role} onClose={() => setVoFor(null)} onMove={moveForVo} onAdd={addVoWork} onShorten={shortenForVo} onNotNow={notNowVo} />
       <ShareDialog open={shareOpen} onClose={closeShare} onShare={share} onInvite={data.mayChange ? () => setAccess(true) : undefined} client={client} studio={data.studioName}
                    milestones={list} changes={changes} last={snapshot} sharedDay={shareDay} today={today} portal={data.portal}
                    approval={data.rules?.shareApproval && !answers ? 'ask' : 'now'} ask={answers ? shareAsk : null} only={shareOnly}

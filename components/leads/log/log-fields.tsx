@@ -15,6 +15,7 @@ import { OUTCOMES, channelLabel } from '@/lib/leads/enums'
 import { calendarDaysBetween, displayDate, displayTime, formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import { defaultMode, firstName, MORE_CHANNELS, nextLabel, asksNext, SHEET_CHANNELS, VISIT_PLACES, type SheetChannel } from './log-plan'
 import styles from './log.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /*
  * (Leads on the move, P-03 · P-04 — his marks 2026-10-23, "continue the leads") The pieces a log is made of on a phone and a tablet held upright —
@@ -222,7 +223,7 @@ export function LogLine({ children, tone = 'info', testId }: { children: ReactNo
   return (
     <p className={styles.line} data-tone={tone} role={tone === 'error' ? 'alert' : undefined} data-testid={testId}>
       <Icon name={tone === 'error' ? 'error' : 'info'} size={20} weight={300} />
-      <span>{children}</span>
+      <span>{tone === 'error' ? <ConnectionWords>{children}</ConnectionWords> : children}</span>   {/* (the pending pass 2026-11-03, B-H2) */}
     </p>
   )
 }

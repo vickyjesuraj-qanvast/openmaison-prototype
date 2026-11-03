@@ -67,6 +67,8 @@ const waitRun = async (page) => { await page.getByTestId('viz-running').waitFor(
   console.log('5 · an uploaded photo keeps its picture and opens as a room (the studios’ row 5)')
   await page.goto(`${B}/leads/${LEAD}/files`); await page.waitForTimeout(1800)
   await page.locator('input[type="file"]').first().setInputFiles(path.join(process.cwd(), 'public/visualizer/samples/bedroom/original.jpg'))
+  await page.waitForTimeout(1200)
+  await page.getByTestId('upload-who-go').click()   // (UAT round 4 2026-11-02, a deliberate change — row 639, REG-4513) a pick in Files first asks who sees it: Upload (Only the studio)
   await page.waitForTimeout(4000)
   const up = sql(`select id || '|' || thumb from lead_files where lead_id='${LEAD}' and name='original.jpg' order by created_at desc limit 1`)
   const [upId, upThumb] = up.split('|')

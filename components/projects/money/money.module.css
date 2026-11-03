@@ -18,6 +18,26 @@
 .needsCount { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }
 .needsRest { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
 .needTitle { display: block; }
+/* (Projects on the move 2026-11-02, P-17 — PM-25, Urban Home's rows 604 · 627) A Needs row on a phone, folded to one verb (needs-list.tsx,
+   `Row phoneFold`): the words take the row's width — the title at 16, its detail at 14, the amount at the title line's end at 14 — and the verb
+   with its ⋮ takes its own 44 line under them, from where the words start (the Maison AI button rests at the bottom right — D-29). The marks are
+   this tab's own spans inside the house Row's; nothing here draws above 767, so the desk and the tablets are as drawn. Doubled / scoped to the
+   card: the house Needs rules (project-overview.module.css) are three to six classes deep. */
+@media (max-width: 767px) {
+  [data-card='money-needs'] .needRow.needRow { align-items: flex-start; }
+  [data-card='money-needs'] .needRow.needRow > :first-child { margin-top: 2px; }   /* the 20 icon on the title's 24 line */
+  /* the words: the title and the amount on one line, the detail under them across the row's width (it was squeezed beside the amount) */
+  [data-card='money-needs'] .needRow.needRow > :has(.needWords) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--om-spacing-2); row-gap: 2px; }
+  [data-card='money-needs'] .needRow.needRow > :has(.needWords) > :has(.needWords) { display: contents; }
+  [data-card='money-needs'] .needRow.needRow :has(> .needWords) { grid-column: 1; grid-row: 1; }
+  [data-card='money-needs'] .needRow.needRow :has(> .needAmount) { grid-column: 2; grid-row: 1; }
+  [data-card='money-needs'] .needRow.needRow :has(> .needDetail) { grid-column: 1 / -1; grid-row: 2; }
+  [data-card='money-needs'] .needRow.needRow > [data-row-actions] { flex: 1 0 100%; margin-left: 0; padding-left: calc(20px + var(--om-spacing-2)); justify-content: flex-start; min-height: 44px; }
+  [data-card='money-needs'] .needRow.needRow > [data-row-actions] > * { margin-top: 0; margin-bottom: 0; }
+  .needWords.needWords { font: var(--om-type-subtitle-l); }
+  .needDetail.needDetail { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+  .needAmount.needAmount { padding-top: 2px; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; }
+}
 .needMeta { display: block; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .needMeta[data-tone='alert'] { color: var(--om-color-tertiary-red-default); }
 .toggleRow { composes: toggleRow from '../../leads/detail/ai-brief.module.css'; }
@@ -53,11 +73,22 @@
   .lists[data-show='billing'] > [data-list='costs'], .lists[data-show='costs'] > [data-list='billing'] { display: none; }
 }
 
+/* (Projects on the move 2026-11-02, P-18 — PM-27) Under a finger the tab's two view switches — Client payments · Costs (a phone's) and All · Invoices ·
+   Collected · Credit notes — stand 44, as the Costs kinds' chips already do (the design system's md item is 36; the house overlay gave a finger
+   44 but the drawn switch sat 8 short of its neighbours). The desk keeps the DS's 36. */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .tab [data-testid='money-billing-view'] [role='radio'], .tab [data-testid='money-list-switch'] [role='radio'] { min-height: 44px; }
+}
+
 /* (simplify S-07) Billing — a row opens its invoice's panel; a voided invoice is a faint sub-row; "Outside the stages" heads its group */
 .billing { display: contents; }
+/* (Projects on the move 2026-11-02) a wrapper that only carries a list's marks (the tablet's frozen verb, finance.module.css `.endFrozen`) — no box */
+.contents { display: contents; }
 .billing [data-open-invoice] { cursor: pointer; }
 .billing [data-kind='void'] [role='cell'] { color: var(--om-color-on-surface-secondary); }
 .billing [data-kind='group'] [role='cell'] { background: var(--om-color-surface-bg); }
+/* (Projects on the move 2026-11-02, P-18) the frozen verb cell of the "Outside the stages" row keeps the group's band (finance.module.css `.endFrozen`) */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) { .billing.billing [data-kind='group'] > [role='cell'][data-col='next'] { background: var(--om-color-surface-bg); } }
 .groupLabel { font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .dots > * + *::before { content: ' · '; }
 

@@ -4,7 +4,7 @@ import { refuse, type Refusal } from '@/lib/company/template-rules'
 import { fetchViewer, refusesPath } from '@/lib/leads/visibility'
 import { workspaceRefusal } from '@/lib/settings/desk'
 import { roleGate } from '@/lib/settings/roles'
-import { PLAN_MAX_BYTES, type Look, type PlaceRoom } from '@/lib/floorplan-3d/model'
+import { PLAN_MAX_BYTES, labelsFor, scaleBar, type Look, type PlaceRoom, type PlanColours } from '@/lib/floorplan-3d/model'
 import { floorplanLive, floorplanRenderer, PROTOTYPE_WORDS, type PlanRender } from '@/lib/floorplan-3d/service'
 import { KIND_LABEL, LIMITS } from '@/lib/planner/model'
 
@@ -47,13 +47,30 @@ export async function readFloorPlanRooms(input: { scan: string }): Promise<{ roo
   } catch { return { rooms: null } }
 }
 
-export async function renderFloorPlan(input: { scan: string; rooms: PlaceRoom[] | null; look: Look }): Promise<PlanRender | Refusal> {
+/** (UAT round 2026-11-02, row 632) The colours as the page sent them: a key, a name, up to five #RRGGBB, and the studio's materials by name —
+    anything else is the model's own choice (null). */
+function coloursOf(c: unknown): PlanColours | null {
+  if (!c || typeof c !== 'object') return null
+  const o = c as Partial<PlanColours>
+  const hex = (h: unknown): h is string => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h)
+  const palette = Array.isArray(o.palette) ? o.palette.filter(hex).slice(0, 5) : []
+  if (typeof o.key !== 'string' || typeof o.label !== 'string' || !palette.length) return null
+  const materials = Array.isArray(o.materials) ? o.materials.filter((m) => !!m && typeof m.name === 'string' && typeof m.category === 'string' && hex(m.hex)).slice(0, 8)
+    .map((m) => ({ name: m.name.slice(0, 80), category: m.category.slice(0, 40), hex: m.hex })) : []
+  return { key: o.key.slice(0, 40), label: o.label.slice(0, 60), palette, ...(materials.length ? { materials } : {}) }
+}
+
+export async function renderFloorPlan(input: { scan: string; rooms: PlaceRoom[] | null; look: Look; colours?: PlanColours | null }): Promise<PlanRender | Refusal> {
   { const no = await gate(); if (no) return no }
   if (!floorplanLive()) return refuse(PROTOTYPE_WORDS)
   if (!planOk(input?.scan)) return refuse(UNREAD)
   if (!LOOKS.includes(input.look) || !roomsOk(input.rooms)) return refuse(FAILED)
   try {
-    const r = await floorplanRenderer().render({ scan: input.scan, rooms: input.rooms, look: input.look })
-    return typeof r?.image === 'string' && r.image ? { image: r.image, fidelity: r.fidelity ?? null } : refuse(FAILED)
+    const r = await floorplanRenderer().render({ scan: input.scan, rooms: input.rooms, look: input.look, colours: coloursOf(input.colours) })
+    if (typeof r?.image !== 'string' || !r.image) return refuse(FAILED)
+    /* (row 632) the rooms' names and the plan's size — only what lands on a Top-down view, and a scale that makes a bar */
+    const labels = labelsFor(input.look, r.labels).map((l) => ({ name: l.name.trim().slice(0, 40), area: typeof l.area === 'string' ? l.area.slice(0, 16) : null, x: l.x, y: l.y }))
+    const scale = input.look === 'top' && r.scale && scaleBar(r.scale) ? { metres: r.scale.metres, share: r.scale.share } : null
+    return { image: r.image, fidelity: r.fidelity ?? null, ...(labels.length ? { labels } : {}), ...(scale ? { scale } : {}) }
   } catch { return refuse(FAILED) }
 }

@@ -33,6 +33,11 @@ import {
   type BillInput, type ExpenseInput,
 } from '@/app/finance/cost-actions'
 import { repeatLabel, repeatWords } from '@/lib/finance/repeats'
+/* region FN — (UAT round 4, rows 561 · 361) a bill's check by the project's person in charge */
+import { answerBillCheck, askBillCheck, clearBillCheck, undoBillCheck, type CheckUndo } from '@/app/finance/bill-check-actions'
+import { CHECK_NOBODY, answersCheck, checkEntryWords, checkStatusWords, checkWaits, checkersFor, clearsCheck } from '@/lib/finance/bill-check'
+import { AskCheckDialog, CheckBillDialog, type CheckCandidate } from './bill-check-dialogs'
+/* end FN */
 import { poContextAction } from '@/app/finance/read-actions'
 import { PoDialog, type PoSaveThen } from './po-dialog'
 import { BillDialog } from './bill-dialog'
@@ -99,6 +104,9 @@ export function useCosts(h: CostsHost) {
   const [paying, setPaying] = useState<PayoutTarget | null>(null)
   const [recording, setRecording] = useState(false)   // (parity map, MO-038) Record a PO made elsewhere
   const [panel, setPanel] = useState<Panel>(null)
+  /* (UAT round 4, row 561) Ask to check — one bill, or the central page's checklist — and the member's own Check */
+  const [asking, setAsking] = useState<{ ids: string[]; single: boolean } | null>(null)
+  const [checking, setChecking] = useState<string | null>(null)
   /* `?open=<id>` (the bell, Activity, the search): asked for once, resolved against the records on the next render (the render-phase adjust) */
   const [requested, setRequested] = useState<string | null>(null)
   if (requested) {
@@ -318,6 +326,54 @@ export function useCosts(h: CostsHost) {
     return out
   }
 
+  /* ── region FN — (UAT round 4, rows 561 · 361, his pick 2026-11-01) a bill's check: asked of the project's person in charge, answered by them ── */
+  /** Who may check it: the project's members in the order they joined (the first is its person in charge), never you; the overhead: anyone on
+      projects. The server reads the same rule (`checkersFor`). */
+  const checkersOf = (b: BillView) => checkersFor({ teamIds: b.projectId ? projectOf(b.projectId)?.team ?? [] : null, askerId: h.viewer.id, people: h.people })
+    .map((id) => ({ id, name: personName(id) }))
+  /** Whoever records its bills asks (the team, Owners, Admins, Accounting; the overhead: the books' keepers) — Marketing never reaches here. */
+  const asksOn = (b: BillView) => (b.projectId ? records(b.projectId) : h.viewer.runs) && b.paidMinor === 0 && b.totalMinor > 0
+  const candidateOf = (b: BillView): CheckCandidate => {
+    const checkers = checkersOf(b)
+    const p = b.projectId ? projectOf(b.projectId) : null
+    return { bill: b, vendor: vendorOf(b.vendorId)?.name ?? 'The vendor', project: p ? `${p.number} · ${p.name}` : 'The studio’s overhead', checkers,
+      preset: (checkWaits(b.check) ? checkers.find((m) => m.id !== b.check!.of) : checkers[0])?.id ?? null }
+  }
+  /** The central page's checklist: every bill you may ask about that isn't paid, checked, or with someone already. */
+  const checkable = h.summary.bills.filter((b) => asksOn(b) && !checkWaits(b.check) && b.check?.state !== 'checked')
+  const checkName = (b: BillView) => (b.check ? personName(b.check.of) : '')
+  const undoChecks = (list: CheckUndo[], line: string) => () => { void run('undo it', async () => { for (const u of list) { const r = await undoBillCheck(u); if ('error' in r) return r } return { ok: true } }, line) }
+  const askNow = async (o: { asks: { billId: string; memberId: string }[]; note: string | null }) => {
+    setBusy('ask-check')
+    try {
+      const r = await askBillCheck(o)
+      if ('error' in r) { snackbar({ message: couldnt('ask for the check', refusalOf(r.error)) }); return }
+      setAsking(null)
+      const names = [...new Set(r.asked.map((a) => a.member))]
+      const said = r.asked.length === 1 ? `Asked ${r.asked[0]!.member} to check ${r.asked[0]!.vendor}’s bill ${r.asked[0]!.reference}` : `${r.asked.length} bills sent to check — ${names.join(', ')}`   // invented copy
+      const left = r.skipped.length ? ` · ${r.skipped.length} not sent: ${r.skipped[0]!.why}` : ''
+      snackbar({ message: `${said}${left}`, actionLabel: 'Undo', onAction: undoChecks(r.undo, r.asked.length === 1 ? 'The check is taken back' : 'The checks are taken back') })
+    } catch (e) { snackbar({ message: couldnt('ask for the check', refusalOf(e)) }) } finally { setBusy(null) }
+  }
+  const answerNow = async (b: BillView, o: { answer: 'checked' | 'not_right'; totalMinor: number; remark: string | null }) => {
+    setBusy('check')
+    try {
+      const r = await answerBillCheck(b.id, o)
+      if ('error' in r) { snackbar({ message: couldnt(o.answer === 'checked' ? 'save the check' : 'send it back', refusalOf(r.error)) }); return }
+      setChecking(null); setFocus(b.id)
+      const waits = r.waits ? ` — it now waits for an Owner’s or an Admin’s OK: ${r.waits.charAt(0).toLowerCase()}${r.waits.slice(1)}` : ''
+      snackbar({ message: `${r.sentence}${waits}`, actionLabel: 'Undo', onAction: undoChecks([r.undo], 'Your answer is taken back — it waits for your check again') })
+    } catch (e) { snackbar({ message: couldnt('save the check', refusalOf(e)) }) } finally { setBusy(null) }
+  }
+  const clearNow = (b: BillView) => act(b.id, 'take the check back', async () => {
+    const r = await clearBillCheck(b.id)
+    if (!('error' in r)) snackbar({ message: r.sentence, actionLabel: 'Undo', onAction: undoChecks([r.undo], 'The check is back') })
+    return r
+  })
+  const askOne = (b: BillView) => setAsking({ ids: [b.id], single: true })
+  const checkStatus = (b: BillView) => checkStatusWords(b.check, personName, h.viewer.id)
+  /* end FN */
+
   /* ── bills ── */
   const saveBill = async (i: BillInput) => {
     setBusy('bill')
@@ -348,16 +404,32 @@ export function useCosts(h: CostsHost) {
     return why ? billWaitWords(why, { limitMinor: h.rules.poLimitMinor, po: po ? { number: po.number, totalMinor: po.totalMinor, billedMinor: others + totalMinor } : null }, money2) : null
   }
   const billNext = (b: BillView): Next => {
+    if (answersCheck(h.viewer.id, b.check)) return { label: 'Check it', run: () => setChecking(b.id), testId: 'bill-next-check', act: 'check' }   // (UAT round 4, row 561) the member asked
     if (b.waits) return h.viewer.approvesPo ? { label: 'Approve', run: () => { void approveBillNow(b) }, testId: 'bill-next-approve', act: 'approve' } : null
+    if (checkWaits(b.check)) return null   // (row 561) Pay waits for the check — it stays in the ⋮, saying on whom
     return h.viewer.pays && b.balanceMinor > 0 ? { label: 'Pay', run: () => setPaying(payTarget({ bill: b })), testId: 'bill-next-pay', act: 'pay' } : null
   }
   const billMenu = (b: BillView): RowAction[] => {
     const out: RowAction[] = [{ label: 'Open', run: () => setPanel({ kind: 'bill', id: b.id }) }]
     const mine = b.createdBy === h.viewer.id || h.viewer.runs
     if (b.docId) out.push({ label: 'Open its file', run: () => window.open(`/finance/doc/${b.docId}`, '_blank', 'noopener') })
-    if (b.waits && h.viewer.approvesPo) out.push({ label: 'Approve', run: () => { void approveBillNow(b) }, act: 'approve', help: 'It can be paid from then on' })   // (S44R, C8)
+    if (b.waits && h.viewer.approvesPo) out.push({ label: 'Approve', run: () => { void approveBillNow(b) }, act: 'approve', help: checkWaits(b.check) ? `${checkName(b)} checks it first — a changed amount needs your OK again` : 'It can be paid from then on' })   // (S44R, C8) · (UAT round 4, row 561) the order
     if (mine && b.paidMinor === 0) out.push({ label: 'Edit', run: () => setBillDialog({ initial: b }), act: 'edit' })
-    if (h.viewer.pays && b.balanceMinor > 0 && !b.waits) out.push({ label: 'Pay the vendor', run: () => setPaying(payTarget({ bill: b })), act: 'pay' })
+    /* region FN — (UAT round 4, row 561) the check: the member asked checks it; whoever records the bills asks (the project's person in charge first) */
+    const waitsCheck = checkWaits(b.check)
+    if (answersCheck(h.viewer.id, b.check)) out.push({ label: 'Check it', run: () => setChecking(b.id), act: 'check', help: 'Change the amount if it’s wrong, add a remark', testId: 'bill-check-open' })
+    if (asksOn(b) && !waitsCheck) {
+      const first = checkersOf(b)[0]
+      out.push({ label: first ? `Ask ${first.name} to check…` : 'Ask someone to check…', run: () => askOne(b), disabled: !first, act: 'ask-check', testId: 'bill-ask-check',
+        help: first ? (b.check?.state === 'not_right' ? `${checkName(b)} said it isn’t right — ask again once it’s put right` : 'They check the amount and add a remark before it is paid') : CHECK_NOBODY })
+    }
+    if (asksOn(b) && waitsCheck && clearsCheck(h.viewer, b.check)) {
+      if (checkersOf(b).some((m) => m.id !== b.check!.of)) out.push({ label: 'Ask someone else to check…', run: () => askOne(b), act: 'ask-check', testId: 'bill-ask-check' })
+      out.push({ label: 'Take the check back', run: () => { void clearNow(b) }, help: `${checkName(b)} isn’t asked any more`, testId: 'bill-check-clear' })
+    }
+    if (b.check?.state === 'not_right' && clearsCheck(h.viewer, b.check)) out.push({ label: 'Clear the check', run: () => { void clearNow(b) }, help: 'Once the bill is put right', testId: 'bill-check-clear' })
+    /* end FN */
+    if (h.viewer.pays && b.balanceMinor > 0 && !b.waits) out.push({ label: 'Pay the vendor', run: () => setPaying(payTarget({ bill: b })), act: 'pay', ...(waitsCheck ? { help: `Waiting on ${checkName(b)}’s check` } : {}) })
     if (mine && b.paidMinor === 0) out.push({ label: 'Remove the bill', run: () => { void removeBillNow(b) }, tone: 'danger' })
     return out
   }
@@ -508,11 +580,19 @@ export function useCosts(h: CostsHost) {
                  { label: 'Recorded', value: `${displayDate(new Date(panelBill.createdAt))} by ${personName(panelBill.createdBy)}${panelBill.readFrom ? ` · read from ${panelBill.readFrom}` : ''}` },
                  ...(panelBill.approvedAt ? [{ label: 'Approved', value: `${displayDate(new Date(panelBill.approvedAt))} by ${personName(panelBill.approvedBy)}` }] : []),   // (S44R, C8)
                  ...(panelBill.waits && panelBill.note ? [{ label: 'Note', value: panelBill.note }] : []),
+                 /* region FN — (UAT round 4, row 561) its check: on whom it waits, who asked and their note — or the answer and its remark; an amount
+                    the check changed shows the one before, struck */
+                 ...(panelBill.check ? [{ label: 'Check', value: <span data-testid="bill-check-fact">{panelBill.check.state === 'asked'
+                   ? `Waiting on ${personName(panelBill.check.of)} — asked by ${personName(panelBill.check.askedBy)} on ${displayDate(new Date(panelBill.check.askedAt))}${panelBill.check.note ? ` · “${panelBill.check.note}”` : ''}`
+                   : `${panelBill.check.state === 'checked' ? 'Checked' : 'Not right'} — ${personName(panelBill.check.of)}${panelBill.check.answeredAt ? `, ${displayDate(new Date(panelBill.check.answeredAt))}` : ''}${panelBill.check.remark ? ` · “${panelBill.check.remark}”` : ''}`}</span> }] : []),
+                 ...(panelBill.check?.fromMinor != null ? [{ label: 'Amount', value: <span data-testid="bill-check-amount-change"><span className={money.void}>{money2(panelBill.check.fromMinor)}</span>{` → ${money2(panelBill.totalMinor)}, changed in the check`}</span> }] : []),
+                 /* end FN */
                ]}
                lines={panelBill.lines.map((l) => ({ key: l.id, text: l.description, sub: `${l.qty} × ${money2(l.unitMinor)}`, amount: Math.round(l.qty * l.unitMinor) }))}
                totals={[{ label: 'Subtotal', amount: panelBill.subtotalMinor }, ...(panelBill.gstMinor ? [{ label: 'GST', amount: panelBill.gstMinor }] : []), { label: 'Total', amount: panelBill.totalMinor, grand: true }]}
                docs={panelBill.docId ? [{ id: panelBill.docId, name: panelBill.docName ?? 'The bill', image: false }] : []}
                payments={payRows((p) => p.billId === panelBill.id)}
+               history={panelBill.check?.log.length ? panelBill.check.log.map((e, k) => ({ key: `${k}`, at: e.at, text: checkEntryWords(e, (id) => (id === h.viewer.id ? 'You' : personName(id)), money2) })) : undefined}   /* (UAT round 4, row 561) the check's history */
                actions={nextAsAction(billNext(panelBill))} menu={panelMenu(billMenu(panelBill), billNext(panelBill))} />
   ) : panelExpense ? (
     <CostPanel open title={panelExpense.description} testId="expense-panel" onClose={() => setPanel(null)}
@@ -578,6 +658,15 @@ export function useCosts(h: CostsHost) {
       <ExternalPoDialog open={recording} fixedProject={h.fixed?.project ?? null} projects={h.projects.filter((p) => p.records && !p.locked)} vendors={vendors} onVendorAdded={(v) => setAdded((a) => [...a, v])}
                         trades={h.trades} bank={h.viewer.seesBank} gstRate={h.gstRate} busy={busy === 'external'} onClose={() => setRecording(false)} onSave={(i) => { void saveExternal(i) }} />
       <PayoutDialog open={!!paying} target={paying} busy={busy === 'pay'} onClose={() => setPaying(null)} onSave={(o) => { void pay(o) }} />
+      {/* region FN — (UAT round 4, rows 561 · 361) a bill's check: ask (one, or the central page's checklist) and the member's own answer */}
+      <AskCheckDialog open={!!asking} single={!!asking?.single} busy={busy === 'ask-check'} onClose={() => setAsking(null)} onSave={(o) => { void askNow(o) }}
+                      candidates={(asking?.ids ?? []).map((id) => h.summary.bills.find((b) => b.id === id)).filter((b): b is BillView => !!b).map(candidateOf)} />
+      {(() => {
+        const b = checking ? h.summary.bills.find((x) => x.id === checking) ?? null : null
+        return <CheckBillDialog open={!!b} bill={b} check={b?.check ?? null} vendor={b ? vendorOf(b.vendorId)?.name ?? 'The vendor' : ''} asker={b?.check ? personName(b.check.askedBy) : ''} busy={busy === 'check'}
+                                onOpenFile={b?.docId ? () => window.open(`/finance/doc/${b.docId}`, '_blank', 'noopener') : null} onClose={() => setChecking(null)} onAnswer={(o) => { if (b) void answerNow(b, o) }} />
+      })()}
+      {/* end FN */}
       {panelNode}
     </>
   )
@@ -593,6 +682,9 @@ export function useCosts(h: CostsHost) {
     /* (simplify S-10) To do's Pay rows open the same pay dialog the lists do — a PO's balance, a bill, a claim */
     payPo: (p: PoView) => setPaying(payTarget({ po: p })), payBill: (b: BillView) => setPaying(payTarget({ bill: b })), payClaim: (e: ExpenseView) => setPaying(payTarget({ expense: e })),
     canPrepare: (projectId: string) => prepares(projectId), vendorOf, personName, projectOf,
+    /* (UAT round 4, rows 561 · 361) the central page's Ask for checks (the bills it can send), a bill's check words for its row */
+    checkable, askChecks: (ids: string[]) => setAsking({ ids, single: false }), openCheck: (b: BillView) => setChecking(b.id),
+    checkWords: (b: BillView) => (b.check ? checkStatus(b) : null),
   }
 }
 

@@ -89,7 +89,7 @@ export function VendorDialog({ open, initial, name: seed, onSite, trades, bank, 
             </div>
             <div className={money.pairs}>
               <TextField label="Sites at once" value={f.capacity} numeric="digits" maxLength={2} onChange={(v) => set({ capacity: v })} error={tried ? capWhy : undefined} helper="How many projects they can run at the same time" inputProps={{ 'data-testid': 'vendor-capacity' } as never} />
-              <TextField label="Code (optional)" value={f.code} maxLength={CODE_MAX} onChange={(v) => set({ code: v })} helper="The studio’s short name for them" inputProps={{ 'data-testid': 'vendor-code' } as never} />
+              <TextField label="Code (optional)" value={f.code} maxLength={CODE_MAX} onChange={(v) => set({ code: v })} helper="The studio’s own short code for them — it shows beside their trades as “code …”" inputProps={{ 'data-testid': 'vendor-code' } as never} />
             </div>
           </>
         ) : null}

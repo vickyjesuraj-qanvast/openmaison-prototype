@@ -55,7 +55,7 @@ export function CostPanel({ open, title, status, note, facts, lines, totals, doc
   return (
     <Drawer open={open} title={title} onClose={onClose} width="wide" label={title}
             actions={menu.length ? <RowMenu label={`More actions for ${title}`} title={title} items={menu} /> : undefined}
-            footer={actions.length ? <div className={fin.actions}>{actions.map((a) => <Button key={a.label} variant={a.primary ? 'primary' : 'secondary'} appearance={a.primary ? 'filled' : 'outlined'} onPress={a.run} isDisabled={a.disabled} data-testid={a.testId}>{a.label}</Button>)}</div> : undefined}>
+            footer={actions.length ? <div className={`${fin.actions} ${panel.foot}`}>{actions.map((a) => <Button key={a.label} variant={a.primary ? 'primary' : 'secondary'} appearance={a.primary ? 'filled' : 'outlined'} onPress={a.run} isDisabled={a.disabled} data-testid={a.testId}>{a.label}</Button>)}</div> : undefined}>
       <div className={fin.panel} data-testid={testId}>
         <div className={fin.status}>{status}</div>
         {note ? <p className={fin.note} data-tone={note.tone}>{note.text}</p> : null}
@@ -71,13 +71,13 @@ export function CostPanel({ open, title, status, note, facts, lines, totals, doc
             <ul className={fin.panelLines}>
               {lines.map((l) => <li key={l.key} className={fin.panelLine}><span>{l.text}</span><span className={money.num}>{money2(l.amount)}</span>{l.sub ? <span className={money.sub}>{l.sub}</span> : null}</li>)}
             </ul>
-            {totals?.length ? <dl className={own.totals}>{totals.map((t) => <FactRow key={t.label} label={t.label} value={money2(t.amount)} grand={t.grand} />)}</dl> : null}
+            {totals?.length ? <dl className={`${own.totals} ${panel.totals}`}>{totals.map((t) => <FactRow key={t.label} label={t.label} value={money2(t.amount)} grand={t.grand} />)}</dl> : null}
           </section>
         ) : null}
         {amounts?.length ? (
           <section className={fin.section}>
             <h3 className={fin.sectionTitle}>Amount</h3>
-            <dl className={own.totals}>{amounts.map((t) => <FactRow key={t.label} label={t.label} value={money2(t.amount)} grand={t.grand} />)}</dl>
+            <dl className={`${own.totals} ${panel.totals}`}>{amounts.map((t) => <FactRow key={t.label} label={t.label} value={money2(t.amount)} grand={t.grand} />)}</dl>
           </section>
         ) : null}
         {extra}
@@ -137,5 +137,5 @@ export function CostPanel({ open, title, status, note, facts, lines, totals, doc
   )
 }
 function FactRow({ label, value, grand }: { label: string; value: ReactNode; grand?: boolean }) {
-  return <><dt className={grand ? own.grand : undefined}>{label}</dt><dd className={grand ? own.grand : undefined}>{value}</dd></>
+  return <><dt className={grand ? `${own.grand} ${panel.grand}` : undefined}>{label}</dt><dd className={grand ? `${own.grand} ${panel.grand}` : undefined}>{value}</dd></>
 }

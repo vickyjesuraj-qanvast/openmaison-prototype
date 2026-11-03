@@ -497,7 +497,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
      bytes (the lead's one upload, its toast and its snackbar — View opens Files), Create Folder names a folder at the top of Files (Open
      opens it). The card fills as they land. */
   const filesPicker = useRef<HTMLInputElement | null>(null)
-  const { upload: uploadFiles, toast: uploadToast } = useFileUpload(lead.id, { view: () => goTab('files') })
+  const { upload: uploadFiles, toast: uploadToast } = useFileUpload(lead.id, { view: () => goTab('files'), client: lead.name })   // (UAT round 2026-11-02, row 639) who sees it, asked as it goes up
   const [folderOpen, setFolderOpen] = useState(false)
   const rootFolders = useMemo(() => foldersIn(files.filter((f) => f.kind === 'folder').map((f) => ({ id: f.id, name: f.name, parentId: f.parentId ?? null })), null), [files])
   const makeFolder = async (name: string) => {
@@ -548,11 +548,12 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
          client signed or confirmed), a quote at all, a meeting the Met step holds */
       signed: (lead.stageData.wonQuoteTab === 'upload' ? !!lead.stageData.wonQuoteUploaded : !!lead.stageData.wonQuote) || quote?.status === 'Signed' || quote?.status === 'Confirmed',
       quoteStarted: !!quote, meetingLogged: (lead.stageData.meetings?.length ?? 0) > 0,
+      figures: detail.briefFigures,   /* (the pending pass 2026-11-03, PL item 1) what the New brief may say about the studio's record */
       /* (S42E, E-11) a New lead already met (its last contact a held meeting): the brief says so and offers its next stage — and (S42G) a lead
          in Contacted whose meeting no Met log holds yet (a New lead moved on with its meeting as the first contact): Met follows, not "book the meet" */
       met: lead.stage === 'New' && lead.lastContact?.outcome === 'Meeting held' ? { at: lead.lastContact.at, where: lead.lastContact.channel, step: heldMeetingStep(lead, stageMovement) }
         : lead.stage === 'Contacted' && detail.heldMeeting ? { at: new Date(detail.heldMeeting.at), where: detail.heldMeeting.where, step: heldMeetingStep(lead, stageMovement) } : null }),   // (fix-A, A-26) the Won brief speaks of the project
-    [lead, questionnaire, detail.project, detail.heldMeeting, stageMovement, parked, timeline, quote],
+    [lead, questionnaire, detail.project, detail.heldMeeting, detail.briefFigures, stageMovement, parked, timeline, quote],
   )
   /* (parity P-33 · Q-02, the owner's pick 2026-10-08) Maison AI acts on the lead as it acts on a project: the brief's buttons and the FAB's
      suggestions resolve to `{ run | answer | propose }` (components/leads/detail/use-lead-maison.ts) — the page's own doors, answers from the

@@ -388,7 +388,8 @@ const nextInvoiceNo = () => {
     q.on('pageerror', (e) => errors.push(`phone: ${String(e).slice(0, 160)}`))
     await q.goto(`${BASE}/projects/${ryan}/money`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1500)
     ok(await q.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll at 390')
-    ok(await q.locator('[data-testid="money-stages"] [role="row"]').count() >= 4 && await q.locator('[data-testid="money-stages"] [role="columnheader"]').first().isHidden(), 'the tables are cards on a phone')
+    /* (Projects on the move 2026-11-02, a deliberate change — P-16) a phone's money lists are Finance's phone card (finance-cards.tsx), no table under them */
+    ok(await q.locator('[data-testid="money-stages"] li[data-card]').count() >= 4 && await q.locator('[data-testid="money-stages"] [role="columnheader"]').count() === 0, 'the tables are cards on a phone')
     await q.screenshot({ path: path.join(dir, 'phone-money-390.png'), fullPage: true })
     await q.getByRole('button', { name: 'More actions for the Mid-Project invoice' }).click(); await q.waitForTimeout(600)
     const sheet = await q.getByRole('menu').boundingBox()

@@ -13,12 +13,12 @@ import { setFilesShown } from '@/app/portal/studio-actions'
 import { shownLine } from '@/lib/portal/model'
 import { CREATE_EVENTS, useCreateIntent } from '@/components/leads/tasks/use-create-intent'
 import { useComingSoon, useSnackbar } from '@/components/om/snackbar'
-import { EMPTY_FILE_FILTERS, activeFileFilterCount, applyFileFilters, childrenOf, descendantIds, downloadName, fileTypesIn, folderPath, nextFileHeadSort, paperRule, sortFilesByHead, type FileHeadSort, groupByDay, isFolder, searchFiles, type FileFilters, type FileRow } from '@/lib/leads/file-model'
+import { EMPTY_FILE_FILTERS, activeFileFilterCount, applyFileFilters, childrenOf, descendantIds, downloadName, fileTypesIn, folderPath, nextFileHeadSort, paperRule, sortFilesByHead, type FileHeadSort, groupByDay, isFolder, searchFiles, shownFolderOf, type FileFilters, type FileRow, folderShownLine, folderShowRow, isMarked } from '@/lib/leads/file-model'
 import { usePdfPictures } from './use-pdf-pictures'
 import type { LeadFilesData } from '@/lib/leads/files'
 import { downloadBlob } from '@/lib/leads/export'
 import {
-  createFolder, deleteFilesForever, duplicateFiles, emptyFileTrash, moveFiles, renameFile, restoreFiles, trashFiles,
+  createFolder, deleteFilesForever, duplicateFiles, emptyFileTrash, moveFiles, renameFile, restoreFiles, setFolderShown, trashFiles,
 } from '@/app/leads/files-actions'
 import { FilesFiltersModal } from './files-filters-modal'
 import { useFileShare } from './use-file-share'
@@ -47,8 +47,8 @@ import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { FILE_COLUMN_DEFS } from './files-table'
 import styles from './lead-files.module.css'
 
-/** Folder card kebab (931:40130): Open · Move · Rename · Delete. */
-type FolderMenuAction = 'open' | 'move' | 'rename' | 'delete'
+/** Folder card kebab (931:40130): Open · Move · Rename · Delete — (UAT round 2026-11-02, row 639) and Show this folder to {client}. */
+type FolderMenuAction = 'open' | 'move' | 'rename' | 'delete' | 'show'
 /** File tile kebab (931:40131): Open · Move · Duplicate · Download · Rename · Delete. */
 type FileMenuAction = FolderMenuAction | 'duplicate' | 'download' | 'visualize' | 'copyLink' | 'whatsapp' | 'shown' | 'picture3d'   // (pending modules S28) a floor plan's Make a 3D picture
   | 'sign'   // (S46D — D2) a PDF's Send for signature
@@ -73,6 +73,7 @@ type Shown<T> = { payload: T; open: boolean }
 /** `base` (REG-913): whose page the tab sits on — `/projects/<id>` when a project carries the lead's files on; the lead's own page by default. */
 export function LeadFiles({ leadId, data, base, views }: { leadId: string; data: LeadFilesData; base?: string; /** (simplify S-03) on a project: the Files & notes view switch in the title's place */ views?: ReactNode }) {
   const { files, trashed, renders, team, lead, now } = data
+  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'   // (fix-C, C-25) · (UAT round 2026-11-02, row 639) the eye's words
   const readOnly = data.readOnly   // (pending modules S06) Accounting reads a project's files — open and download; nothing to add or change
   useRememberShape(leadTabShape(leadId, 'files'), files.length === 0)   // (UX audit build) the shape this list opened on — its loading ghost draws the same one next time
   usePdfPictures(files)   // (gaps build E, item 1) a PDF kept before its first page was drawn gets it now, once
@@ -175,7 +176,10 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
      one snackbar once they have all landed. (pending modules S05) The run is the lead's one upload (use-file-upload.tsx), shared with the
      Overview's FILES card. */
   const picker = useRef<HTMLInputElement | null>(null)
-  const { upload, toast: uploadToast } = useFileUpload(leadId)
+  /* (UAT round 2026-11-02, row 639) each pick asks who sees it — where it lands, and whether that folder is already shown to the client */
+  const byId = useMemo(() => new Map(files.map((f) => [f.id, f])), [files])
+  const shownAbove = (parentId: string | null) => { if (!parentId) return null; const p = byId.get(parentId); return p?.shownToClientAt && isFolder(p) ? p : shownFolderOf(p ?? { parentId: null }, byId) }
+  const { upload, toast: uploadToast, newRun } = useFileUpload(leadId, { client: lead.name, place: (parentId) => ({ name: parentId ? byId.get(parentId)?.name ?? 'All files' : 'All files', shown: shownAbove(parentId)?.name ?? null }) })
 
   const nameOf = (id: string) => files.find((f) => f.id === id)?.name ?? trashed.find((f) => f.id === id)?.name ?? ''
   const rowsOf = (ids: string[]) => ids.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f)
@@ -185,8 +189,11 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
   /* (Leads on the move, L4 — P-11 · C-09) Take a photo: the phone's camera at once (`capture="environment"`, pictures only), the photo into the
      open folder; the snackbar says where it went and offers the next one — a site visit is several photos in a row. */
   const camera = useRef<HTMLInputElement | null>(null)
-  const takePhoto = () => camera.current?.click()
-  const onPhotos = (list: File[]) => { if (!readOnly && list.length) upload(list, currentId, { where: folder?.name ?? 'All files', again: takePhoto }) }
+  /* (the pending pass 2026-11-03, B-F1) Take a photo starts a new run — it asks who sees it; the run's *Take another* opens the camera again with
+     the run's answer kept (use-file-upload.tsx) */
+  const cameraAgain = () => camera.current?.click()
+  const takePhoto = () => { newRun(); cameraAgain() }
+  const onPhotos = (list: File[]) => { if (!readOnly && list.length) upload(list, currentId, { where: folder?.name ?? 'All files', again: cameraAgain }) }
   /* (T2) Files dragged onto the tab: the grid / list shows where they will land and a drop uploads them all. Only a drag that carries files
      counts — a tile or a column head being dragged inside the page does not. */
   const [dropping, setDropping] = useState(false)
@@ -234,6 +241,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
   // One handler behind every kebab: the folder card / breadcrumb menu (931:40130: Open · Move · Rename · Delete), the file
   // tile menu (931:40131: + Duplicate · Download) and the list row's kebab (same items as the tile / card — logged).
   const itemMenu = (f: FileRow, action: FileMenuAction) => {
+    if (action === 'show') { toggleFolderShown(f); return }   // (row 639) a folder shown to the client
     if (action === 'open') { if (isFolder(f)) openFolder(f); else openFile(f) }
     else if (action === 'move') openMove([f.id])
     else if (action === 'rename') openName({ mode: 'rename', target: f })
@@ -246,6 +254,14 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
     else if (action === 'picture3d') setPicture3d(f)   // (pending modules S28)
     else if (action === 'sign') { if (!signRow(f)?.why) signing.open(f) }   // (S46D — D2)
     else download(f)
+  }
+  /* (UAT round 2026-11-02, row 639 — Urban Home's two folders, "Shared with homeowner" and "Internal only") Show this folder to {client} / Stop
+     showing this folder: what's inside it, and what is added later, reaches their portal; one Undo puts it back */
+  const toggleFolderShown = (f: FileRow) => {
+    const on = !f.shownToClientAt
+    const box = { inside: 0 }
+    void run(on ? 'show the folder to the client' : 'stop showing the folder', async () => { const r = await setFolderShown(f.id, on); if ('error' in r) return r; box.inside = r.inside })
+      .then((ok) => { if (ok) snackbar({ message: folderShownLine(f.name, on, box.inside, clientFirst), actionLabel: 'Undo', onAction: () => { void run('undo that', () => setFolderShown(f.id, !on)) } }) })
   }
   /* (Projects r4a) Show to client / Stop showing: the portal's Files lists only files marked so — Undo puts it back */
   const toggleShown = (f: FileRow) => {
@@ -260,8 +276,10 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
   const trashNames = trash ? trash.payload.map(nameOf).filter(Boolean) : []
   /* (fix-C, C-25) a file on a published update: the client sees it there — the question says so before it goes */
   const onUpd = trash ? trash.payload.filter((id) => data.onUpdates?.[id]) : []
-  const clientFirst = titleCaseName(lead.name).split(/\s+/)[0] || 'The client'
-  const trashSeen = !onUpd.length ? null : onUpd.length === 1 && trash?.payload.length === 1 ? `It is on the update “${data.onUpdates[onUpd[0]!]}” — ${clientFirst} sees it there, and it leaves that update too.`
+  /* (UAT round 2026-11-02, row 639) …and an item shown to the client — its own mark or its folder's: it leaves their portal too *(invented copy)* */
+  const shownGoing = trash ? rowsOf(trash.payload).filter((r) => (r.reach ?? []).some(isMarked)) : []
+  const trashSeen = !onUpd.length ? (!shownGoing.length ? null : shownGoing.length === 1 && trash?.payload.length === 1 ? `${clientFirst} sees it on their portal — it leaves there too.` : `${shownGoing.length} of them are shown to ${clientFirst} — they leave their portal too.`)
+    : onUpd.length === 1 && trash?.payload.length === 1 ? `It is on the update “${data.onUpdates[onUpd[0]!]}” — ${clientFirst} sees it there, and it leaves that update too.`
     : `${onUpd.length} of them are on published updates — ${clientFirst} sees them there, and they leave those updates too.`
   // Where the moved items sit: their own parent, not the browsed folder — a search hit can come from any folder (REG-183).
   // A selection spanning several folders (search only) has no single location → the root, so Move is enabled anywhere else.
@@ -280,6 +298,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
         view={view} onView={setView}
         onMenu={() => setDeletedOpen(true)} readOnly={readOnly}
         onPhoto={readOnly ? undefined : takePhoto}
+        show={folder && !readOnly ? folderShowRow(folder, clientFirst) : null}   /* (row 639) the open folder's Show row and its eye */
       />
       {files.length === 0 ? (
         <FilesEmpty onCreateFolder={() => openName({ mode: 'create' })} onUpload={pickFiles} readOnly={readOnly} onPhoto={takePhoto} />
@@ -304,14 +323,14 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
           folders={folders} groups={groups}
           selected={selected} onSelect={setSelected}
           onOpenFolder={openFolder} onOpenFile={openFile} onOpenComments={openComments}
-          onFolderMenu={itemMenu} onFileMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow}
+          onFolderMenu={itemMenu} onFileMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow} client={clientFirst}
         />
       ) : (
         <FilesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder}
           rows={sortFilesByHead(visible, headSort)} sort={headSort} onSort={(k) => setHeadSort((h) => nextFileHeadSort(h, k))}
           selected={selected} onSelect={setSelected}
           onOpenFolder={openFolder} onOpenFile={openFile} onOpenComments={openComments}
-          onRowMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow}
+          onRowMenu={itemMenu} placeOf={hitPlace} visualizeLabel={labelFor} readOnly={readOnly} floorPlan={floorPlanOf} signRow={signRow} client={clientFirst}
         />
       )}
       {/* Hidden picker behind New File › From Local Files and the empty state's Upload Files (REG-149: any file works). */}
@@ -366,7 +385,12 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
           const ids = move?.open ? move.payload : null; closeMove(); if (!ids?.length) return
           const dest = parentId ? nameOf(parentId) : ''
           clearSelection()
-          void run('move', () => moveFiles(ids, parentId), dest ? `Moved to ${dest}` : 'Moved to All files')
+          /* (UAT round 2026-11-02, row 639) a move into or out of a folder shown to the client changes what they see — the line says so */
+          const seesThere = !!shownAbove(parentId)
+          const rows = rowsOf(ids), before = rows.filter((r) => !!r.shownToClientAt || !!shownFolderOf(r, byId)).length
+          const after = rows.filter((r) => !!r.shownToClientAt || seesThere).length
+          const sees = after > before ? ` — ${clientFirst} sees ${rows.length === 1 ? 'it' : 'them'} there` : after < before ? ` — ${clientFirst} no longer sees ${rows.length === 1 ? 'it' : before === 1 ? 'one of them' : 'them'}` : ''
+          void run('move', () => moveFiles(ids, parentId), `${dest ? `Moved to ${dest}` : 'Moved to All files'}${sees}`)
         }}
         onCreateFolder={async (name: string, parentId: string | null) => {
           const id = await createFolder(leadId, name, parentId)
@@ -386,7 +410,7 @@ export function LeadFiles({ leadId, data, base, views }: { leadId: string; data:
       />
       {uploadToast}
       {signing.dialog}
-      <FilesFiltersModal open={filtersOpen} team={team} types={fileTypesIn(files)} value={filters} now={now}
+      <FilesFiltersModal open={filtersOpen} team={team} types={fileTypesIn(files)} value={filters} now={now} client={clientFirst}
         onApply={setFilters}   /* (REG-464) live — the modal closes on Done */
         onClose={() => setFiltersOpen(false)} />
     </div>

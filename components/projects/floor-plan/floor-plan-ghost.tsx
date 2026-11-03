@@ -11,7 +11,8 @@ import styles from './floor-plan.module.css'
  * (REG-708, gaps build G) The Floor plan tab's ghost — the tab's own layout on its own classes: the toolbar (the plan's name · the main-plan chip ·
  * Add a plan · Download PDF · ⋮), the banner, then the plan with its tools on the left and the rail (the filter, two marks) on the right; one
  * column ≤1024, as the tab folds. `first` (REG-817): the bare title and the first-run card. Drawn by the route's loader and the page's
- * PageReveal through components/projects/project-ghost.tsx.
+ * PageReveal through components/projects/project-ghost.tsx. (Projects on the move 2026-11-02, P-14) A phone — and a phone held sideways — draws
+ * the plan read first (Mark up, the plan fit to the width); the stylesheet picks which, so the streamed ghost is right before any script runs.
  */
 export function FloorPlanGhost({ first = false, title }: { first?: boolean; /** (simplify S-03) the group's view switch's ghost, in the title's place on a project */ title?: ReactNode }) {
   if (first) {
@@ -40,8 +41,11 @@ export function FloorPlanGhost({ first = false, title }: { first?: boolean; /** 
       <div className={styles.layout}>
         <div className={styles.canvasCol}>
           {/* (the restore 2026-10-31, R-138) every tool on the row */}
-          <div className={styles.tools}><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[60, 48, 48, 56, 48, 40, 56, 52, 52, 60, 56, 64, 52].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div></div>
-          <Bone w="100%" h={480} r="var(--om-radius-1)" />
+          <div className={`${styles.tools} ${styles.ghostDesk}`}><div className={rail.wrap}><div className={rail.rail}><div className={rail.track}><div className={chipRow.chips}>{[60, 48, 48, 56, 48, 40, 56, 52, 52, 60, 56, 64, 52].map((w, i) => <Slot key={i} kind="pill" w={w} />)}</div></div></div></div></div>
+          {/* (Projects on the move 2026-11-02, P-14) a phone reads the plan first: Mark up where the tools were, the plan fit to the width */}
+          <div className={`${styles.markupRow} ${styles.ghostRead}`}><Slot kind="btn" w={124} /></div>
+          <Bone w="100%" h={480} r="var(--om-radius-1)" className={styles.ghostDesk} />
+          <Bone w="100%" h={224} r="var(--om-radius-1)" className={styles.ghostRead} />
           <Line w="60%" lh={16} h={10} />
         </div>
         <div className={styles.rail}>

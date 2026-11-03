@@ -2,7 +2,8 @@
  * Quote editor sections (page 1260:31139): the eight cards in the mock's order. Three are fixed — General Info first,
  * Items second and Activity last carry no drag handle (1271:39681 · 1260:31210 · 1260:32316) — the five between them
  * reorder and the order is remembered per quote (owner 2026-09-11). Default state: General Info and Items expanded,
- * everything else collapsed (owner 2026-09-11). Client-safe: no server imports.
+ * everything else collapsed (owner 2026-09-11) — (the simplify pass 2026-11-02, REG-4560) for a quote with no lines; one that has lines and no
+ * saved layout opens on Items with General info and Home & areas folded (`arrivalSections`). Client-safe: no server imports.
  */
 export const SECTION_KEYS = ['general', 'areas', 'items', 'payment', 'files', 'terms', 'notes', 'signature', 'activity'] as const   // (UAT round 2026-11-01, wave B — item 2) Home & areas, right after General info
 export type SectionKey = (typeof SECTION_KEYS)[number]
@@ -68,3 +69,37 @@ export function pinFixed(list: QuoteSectionState[]): QuoteSectionState[] {
 }
 
 export const serializeSections = (list: readonly QuoteSectionState[]) => JSON.stringify(list.map((s) => ({ key: s.key, collapsed: s.collapsed })))
+
+/**
+ * (the simplify pass 2026-11-02, his pick Q1 — REG-4560) How a quote opens. A quote that already has lines and never laid its sections out
+ * (`quotes.sections` null) opens where its work is: General info and Home & areas folded to one line each, Items open below them (Urban Home's
+ * Q-0, row 609 — "as soon as you open it, it's overwhelming"). Everything else as before:
+ * - a saved layout opens as saved — the member's own choice; one saved before Home & areas existed opens it while the home has rooms (wave B);
+ * - a quote with no lines opens on General info, Home & areas open while the home has rooms (wave B — item 2);
+ * - a link to a section (`?section=general`, the Preview's checks) keeps that section open on arrival — the link asks for it.
+ * The same rule for a variation order (the same editor). Nothing is written: the layout is saved only when the member folds or opens a section.
+ */
+export function arrivalSections(json: string | null | undefined, o: { lines: number; rooms: number; section?: string | null }): QuoteSectionState[] {
+  const list = parseSections(json)
+  const areasByHome = (l: QuoteSectionState[]) => l.map((s) => (s.key === 'areas' ? { ...s, collapsed: !o.rooms } : s))
+  if (json) return json.includes('"areas"') ? list : areasByHome(list)
+  if (o.lines <= 0) return areasByHome(list)
+  return list.map((s) => (s.key === 'general' ? { ...s, collapsed: o.section !== 'general' } : s.key === 'areas' ? { ...s, collapsed: o.section === 'areas' ? !o.rooms : true } : s))
+}
+
+/** (REG-4562) The section the tab strip marks on arrival, before the page has scrolled: past a folded run at the top (General info and Home
+    & areas folded on arrival), the first open one — the scroll-spy's own rule (quote-editor.tsx). */
+export function arrivalTab(list: readonly QuoteSectionState[]): SectionKey {
+  const lead = list.findIndex((s) => !s.collapsed)
+  return list[Math.max(0, lead)]?.key ?? 'general'
+}
+
+/**
+ * (REG-4561) General info's folded head says what it holds, on one line (the simplify proposal's drawing): the client (and the second client,
+ * joined as the print's `{client_name}` joins them) · the site address · Prepared by {name} · Valid until {the house date} · Prints with {the
+ * template} — an empty part is skipped. Open, the form says it, so the editor shows this only while the section is folded.
+ */
+export function generalLine(p: { client: string; client2?: string | null; site?: string | null; preparedBy?: string | null; validUntil?: string | null; template?: string | null }): string {
+  const who = [p.client.trim(), (p.client2 ?? '').trim()].filter(Boolean).join(' & ')
+  return [who, (p.site ?? '').trim(), p.preparedBy?.trim() ? `Prepared by ${p.preparedBy.trim()}` : '', p.validUntil ? `Valid until ${p.validUntil}` : '', p.template ? `Prints with ${p.template}` : ''].filter(Boolean).join(' · ')
+}

@@ -24,7 +24,8 @@ import type { PayoutRecord } from '@/lib/finance/model'
 import { costEntities } from '@/lib/finance/costs'
 import { ENTITY_PARAM, entityChip, entityMenu, entityOf, entityPillLabel, matchesEntity } from '@/lib/finance/entity-scope'
 import { createVendor } from '@/app/finance/vendor-actions'
-import { BillTable, ExpenseTable, PayoutTable, PoTable, VendorTable } from './cost-tables'
+import { BillTable, ExpenseTable, PayoutTable, PoTable, VENDOR_CHIPS_TIP, VendorTable } from './cost-tables'
+import { InfoTip } from '@/components/om/info-tip'   // (UAT round 4, row 409)
 import { useCosts } from './use-costs'
 import { useVendorPanel } from './vendor-panel'
 import { VendorDialog } from './vendor-dialog'
@@ -48,7 +49,8 @@ import fin from './finance.module.css'
  */
 const STATUS: Record<MoneyOutKind, { value: string; label: string }[]> = {
   'purchase-orders': [{ value: 'todo', label: 'With the studio' }, { value: 'out', label: 'With the vendor' }, { value: 'done', label: 'Done' }],
-  bills: [{ value: 'unpaid', label: 'To pay' }, { value: 'overdue', label: 'Overdue' }, { value: 'paid', label: 'Paid' }],
+  bills: [{ value: 'unpaid', label: 'To pay' }, { value: 'overdue', label: 'Overdue' }, { value: 'paid', label: 'Paid' },
+    { value: 'check', label: 'Waiting for a check' }],   // (UAT round 4, rows 561 · 361) the bills a member is checking — invented copy
   expenses: [{ value: 'waiting', label: 'Waiting' }, { value: 'payback', label: 'To pay back' }, { value: 'mine', label: 'Mine' }],
   paid: [{ value: 'vendors', label: 'To vendors' }, { value: 'claims', label: 'Claims' }],
 }
@@ -165,6 +167,8 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
           <div className={fin.toolbar}>
             <span className={fin.search}><SearchBar appearance="outlined" size="md" placeholder="Search vendors, trades, people" aria-label="Search vendors, trades, people" value={query} onChange={setQuery} /></span>
             <Chips label="Show" options={chipOptions} value={chip} onChange={setChip} testId="finance-chips" />
+            {/* (UAT round 4, row 409 — "Vendors, Suppliers and Contractors … overlapping categories") what each chip lists, said once beside them */}
+            <InfoTip label="What these show" text={VENDOR_CHIPS_TIP} testId="vendor-chips-tip" />
             <span className={fin.toolEnd}>{newBtn('New vendor', () => setAdding(true), 'finance-new-vendor')}</span>
           </div>
           <div className={fin.grows}><VendorTable table="finance-vendors" vendors={shown} counts={counts} figures={data.viewer.seesFigures} open={vp.open} menu={vp.menu} focus={c.focus}
@@ -189,6 +193,7 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
       case 'unpaid': return bills.filter((b) => b.state !== 'paid').length
       case 'overdue': return bills.filter((b) => b.state === 'overdue').length
       case 'paid': return bills.filter((b) => b.state === 'paid').length
+      case 'check': return bills.filter((b) => b.check?.state === 'asked').length   // (UAT round 4, row 561)
       case 'waiting': return expenses.filter((e) => e.state === 'pending' || e.state === 'sent_back').length
       case 'payback': return expenses.filter((e) => e.state === 'to_pay_back').length
       case 'mine': return expenses.filter((e) => e.createdBy === data.viewer.id || e.claimantId === data.viewer.id).length
@@ -250,8 +255,13 @@ export function FinanceWorkspace({ tab, data, todoCount, crew = null }: { tab: '
                      help={data.viewer.seesFigures ? (scope ? scopedHelp : `${money2(s.committedMinor)} committed across the studio · ${money2(s.owedMinor)} to pay${s.overdueMinor ? ` · ${money2(s.overdueMinor)} overdue` : ''}`) : 'The POs of the projects you work on.'}
                      empty={q ? 'No PO matches.' : 'No purchase orders yet — a project’s team raises them from its Money tab, or here.'} />
   } else if (kind === 'bills') {
-    const shown = chip === 'unpaid' ? bills.filter((b) => b.state !== 'paid') : chip === 'overdue' ? bills.filter((b) => b.state === 'overdue') : chip === 'paid' ? bills.filter((b) => b.state === 'paid') : bills
+    const shown = chip === 'unpaid' ? bills.filter((b) => b.state !== 'paid') : chip === 'overdue' ? bills.filter((b) => b.state === 'overdue') : chip === 'paid' ? bills.filter((b) => b.state === 'paid')
+      : chip === 'check' ? bills.filter((b) => b.check?.state === 'asked') : bills   // (UAT round 4, row 561)
+    /* (UAT round 4, rows 561 · 361 — Style ID: "send each one to the respective person in charge … from one central page") the bills not checked
+       yet, each to its project's person in charge, from one checklist */
+    const askAll = c.checkable.length ? <Button appearance="text" onPress={() => c.askChecks(c.checkable.map((b) => b.id))} data-testid="finance-ask-checks">Ask for checks</Button> : undefined
     table = <BillTable table="finance-bills" bills={shown} vendors={c.vendors} pos={s.pos} studio projectName={projectName} projectOf={projectOf} open={c.openBill} next={c.billNext} menu={c.billMenu} focus={c.focus} entityOf={chipOf?.bill}
+                       checkWords={c.checkWords} actions={askAll}
                        help={runs ? 'Supplier bills on every project and the studio’s overhead. Drop a bill’s PDF and it is read for you.' : 'Supplier bills on the projects you work on.'}
                        empty={q ? 'No bill matches.' : 'No supplier bills recorded yet.'} />
   } else if (kind === 'expenses' && expLocked) {

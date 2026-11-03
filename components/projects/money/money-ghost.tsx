@@ -1,13 +1,14 @@
 import { Bone } from '@/components/shell/skeleton'
 import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1)
-import { GhostTable, Line, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { Line, Slot, Words, cycle, type Col, type PhoneRows } from '@/components/shell/ghost-kit'
+import { MoneyGhostTable } from '@/components/finance/money-ghost-table'
 import plan from '@/components/company/plan/plan.module.css'
 import { StatTiles } from '@/components/om/stat-tile'
 import tile from '@/components/om/stat-tile.module.css'
 import styles from './money.module.css'
 
 /** One list of the tab on the CreditsTable's own classes: its title and help over the table's head and rows (cards on a phone). */
-function Section({ title, help, cols, rows, phone, tools = 1, list }: { title: string; help: string; cols: Col[]; rows: number; phone: PhoneRows; tools?: number; list: 'billing' | 'costs' }) {
+function Section({ title, help, cols, tablet, rows, phone, tools = 1, list }: { title: string; help: string; cols: Col[]; /** (Projects on the move 2026-11-02, P-18) the tablet's set, by place */ tablet: number[]; rows: number; phone: PhoneRows; tools?: number; list: 'billing' | 'costs' }) {
   return (
     <section className={styles.list} data-list={list}>
       <section className={plan.section}>
@@ -15,12 +16,16 @@ function Section({ title, help, cols, rows, phone, tools = 1, list }: { title: s
           <div className={plan.sectionTitles}><Words as="h2" className={plan.sectionTitle}>{title}</Words><Words className={plan.sectionHelp}>{help}</Words></div>
           <div className={plan.sectionTools}>{tools > 1 ? <Slot kind="chip" w={cycle([44, 132, 64, 84], 0)} /> : null}<Slot kind="icon" desk /></div>
         </div>
-        <GhostTable cols={cols} rows={rows} head={56} row={64} phone={phone} />
+        <MoneyGhostTable cols={cols} tablet={tablet} rows={rows} phone={phone} />
       </section>
     </section>
   )
 }
 
+/* (Projects on the move 2026-11-02, P-16) a phone's money cards (Finance's FinanceCards): the name and amount, the facts, a note, the status, the
+   verb's 44 foot — as tall as the page's */
+const BILL_CARD: PhoneRows = { card: 232, lines: 5 }
+const COST_CARD: PhoneRows = { card: 220, lines: 5 }
 const stack = (w: number[]) => (r: number) => [cycle(w, r), 60] as [number, number]
 /** (Contracts on the move, C4 — C-14) a tile's help line is 16 tall on a desk and 20 where a finger reads it at 14 (money.module.css `--tile-help-lh`) */
 const HELP_LH = { height: 'var(--tile-help-lh, 16px)' }
@@ -67,14 +72,14 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
       </StatTiles>
       <div className={styles.listSwitch}><Slot kind="btn" w={220} /></div>   {/* (the calm UI build 2026-10-27, 3-08) the segmented switch */}
       <div className={styles.lists} data-show="billing">
-        <Section list="billing" title="Client payments" help="From the signed quote’s payment schedule — each payment bills its share of the contract value, GST included." rows={4} tools={2} phone={{ card: 150, lines: 4 }} cols={[
+        <Section list="billing" title="Client payments" help="From the signed quote’s payment schedule — each payment bills its share of the contract value, GST included." rows={4} tools={2} phone={BILL_CARD} tablet={[0, 1, 2, 3, 4]} cols={[
           { basis: 170, grow: 220, head: 40, cell: stack([72, 96, 104, 84]) },
           { basis: 124, grow: 150, head: 52, cell: stack([84, 84, 84, 84]) },
           { basis: 190, grow: 260, head: 48, cell: (r) => ({ slot: 'chip', w: cycle([44, 44, 64, 44], r) }) },
           { basis: 124, grow: 170, head: 32, cell: stack([84, 84, 40, 40]) },
           { basis: 160, grow: 190, head: 64, cell: { slot: 'btn', w: 72 } },
         ]} />
-        <Section list="costs" title="Costs" help="What the project costs the studio — purchase orders, bills and the team’s expenses." rows={3} tools={2} phone={{ card: 150, lines: 4 }} cols={[
+        <Section list="costs" title="Costs" help="What the project costs the studio — purchase orders, bills and the team’s expenses." rows={3} tools={2} phone={COST_CARD} tablet={[0, 2, 4, 5]} cols={[
           { basis: 220, grow: 260, head: 36, cell: stack([150, 170, 120]) },
           { basis: 96, grow: 100, head: 32, cell: 40 },
           { basis: 130, grow: 140, head: 52, cell: 84 },

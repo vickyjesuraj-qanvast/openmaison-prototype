@@ -350,6 +350,8 @@ const later = (q) => undo.push(q)
     await s.locator('[data-testid="omit-add"]').click(); await settle(s, 2500)
     ok(sql(`select count(*) from quote_items where quote_id='${aVo}' and omits_id is not null and qty < 0`) === '1', '7 the ticked line lands as a credit (a minus quantity) on the order')
     ok(Number(sql(`select amount_minor from quotes where id='${aVo}'`)) < Number(aVoAmt), '7 … and the order’s change to the contract falls by it')
+    later(`update quotes set sections = ${((v) => v === '' ? 'null' : `'${v.replace(/'/g, "''")}'`)(sql(`select coalesce(sections, '') from quotes where id='${aVo}'`))} where id='${aVo}'`)   // (the simplify pass 2026-11-02, a deliberate change) opening General info saves the VO's layout; put it back
+    { const t = s.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await settle(s, 600) } }   // (the simplify pass 2026-11-02, a deliberate change) a VO with lines opens with General info folded to its line (REG-4560)
     const reason = s.getByLabel('Reason for the change')
     await reason.fill('Study wall kept as it is')
     await s.getByLabel(/^Title/).first().click(); await settle(s, 1200)

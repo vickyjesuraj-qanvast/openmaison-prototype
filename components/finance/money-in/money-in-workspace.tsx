@@ -17,7 +17,6 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { TabSearchEmpty } from '@/components/leads/tasks/tab-search-empty'
 import { CreditsTable } from '@/components/company/plan/credits-table'
-import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
 import { displayDate } from '@/lib/format'
@@ -33,6 +32,7 @@ import { CREDIT_STATUS, INVOICE_STATUS, PAYMENT_STATUS, exportSheet, rowWords, s
 import { FinanceFrame } from '../finance-frame'
 import { ProjectCell, RowMenu, projectLines, recordLink, type Next, type RowAction } from '../cost-tables'
 import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
+import { tabletSet, useMoneyForm } from '../money-form'
 import fin from '../finance.module.css'
 import money from '@/components/projects/money/money.module.css'
 
@@ -53,18 +53,18 @@ const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) :
 const shortDay = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)).replace(/ ’\d\d$/, '') : '—')
 
 const PROJECT_COL: TableColumnDef = { key: 'project', label: 'Project', track: 'minmax(200px, 240fr)' }
-const ENTITY_COL: TableColumnDef = { key: 'entity', label: 'Issued by', track: 'minmax(150px, 170fr)' }
+const ENTITY_COL: TableColumnDef = { key: 'entity', label: 'Issued by', track: 'minmax(150px, 170fr)', tabletHidden: true }
 const NEXT_COL: TableColumnDef = { key: 'next', label: 'Next step', track: 'minmax(120px, 130fr)' }
 const DEFS: Record<MoneyInKind, readonly TableColumnDef[]> = {
   invoices: [
     { key: 'invoice', label: 'Invoice', track: 'minmax(180px, 200fr)', locked: true }, PROJECT_COL,
     { key: 'status', label: 'Status', track: 'minmax(180px, 210fr)' },
-    { key: 'total', label: 'Total', track: 'minmax(120px, 130fr)' }, { key: 'paid', label: 'Paid', track: 'minmax(120px, 130fr)' }, { key: 'owed', label: 'To collect', track: 'minmax(120px, 130fr)' },
-    { key: 'due', label: 'Due', track: 'minmax(130px, 140fr)' },
+    { key: 'total', label: 'Total', track: 'minmax(120px, 130fr)' }, { key: 'paid', label: 'Paid', track: 'minmax(120px, 130fr)', tabletHidden: true }, { key: 'owed', label: 'To collect', track: 'minmax(120px, 130fr)', tabletHidden: true },
+    { key: 'due', label: 'Due', track: 'minmax(130px, 140fr)', tabletHidden: true },
   ],
   payments: [
-    { key: 'receipt', label: 'Receipt', track: 'minmax(160px, 170fr)', locked: true }, { key: 'invoice', label: 'Invoice', track: 'minmax(160px, 180fr)' }, PROJECT_COL,
-    { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' }, { key: 'paid', label: 'Paid on', track: 'minmax(150px, 160fr)' },
+    { key: 'receipt', label: 'Receipt', track: 'minmax(160px, 170fr)', locked: true }, { key: 'invoice', label: 'Invoice', track: 'minmax(160px, 180fr)', tabletHidden: true }, PROJECT_COL,
+    { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' }, { key: 'paid', label: 'Paid on', track: 'minmax(150px, 160fr)', tabletHidden: true },
     { key: 'status', label: 'Status', track: 'minmax(170px, 200fr)' },
   ],
   variations: [
@@ -72,9 +72,18 @@ const DEFS: Record<MoneyInKind, readonly TableColumnDef[]> = {
     { key: 'change', label: 'Change', track: 'minmax(130px, 140fr)' }, { key: 'status', label: 'Status', track: 'minmax(200px, 240fr)' },
   ],
   credits: [
-    { key: 'credit', label: 'Credit note', track: 'minmax(200px, 240fr)', locked: true }, { key: 'invoice', label: 'Invoice', track: 'minmax(150px, 160fr)' }, PROJECT_COL,
-    { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' }, { key: 'issued', label: 'Issued', track: 'minmax(120px, 130fr)' }, { key: 'status', label: 'Status', track: 'minmax(150px, 170fr)' },
+    { key: 'credit', label: 'Credit note', track: 'minmax(200px, 240fr)', locked: true }, { key: 'invoice', label: 'Invoice', track: 'minmax(150px, 160fr)', tabletHidden: true }, PROJECT_COL,
+    { key: 'amount', label: 'Amount', track: 'minmax(120px, 130fr)' }, { key: 'issued', label: 'Issued', track: 'minmax(120px, 130fr)', tabletHidden: true }, { key: 'status', label: 'Status', track: 'minmax(150px, 170fr)' },
   ],
+}
+/* (Projects on the move 2026-11-02, P-18 — PM-32) a touch tablet's set for each kind — Invoices: Invoice · Project · Status · Total; Client
+   payments: Receipt · Project · Amount · Status; Variation orders: all four; Credit notes: Credit note · Project · Amount · Status — the row's verb
+   and ⋮ frozen right (finance.module.css `.endFrozen`; at 768 the Total was cut and the verb off the frame) */
+const TABLET: Record<MoneyInKind, Record<string, string>> = {
+  invoices: { invoice: 'minmax(140px, 200fr)', project: 'minmax(110px, 240fr)', status: 'minmax(132px, 210fr)', total: 'minmax(116px, 130fr)', next: 'minmax(146px, 150fr)' },
+  payments: { receipt: 'minmax(140px, 170fr)', project: 'minmax(110px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(140px, 200fr)', next: 'minmax(132px, 150fr)' },
+  variations: { vo: 'minmax(150px, 260fr)', project: 'minmax(120px, 240fr)', change: 'minmax(112px, 140fr)', status: 'minmax(160px, 240fr)', next: 'minmax(80px, 100fr)' },
+  credits: { credit: 'minmax(150px, 240fr)', project: 'minmax(120px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(132px, 170fr)', next: 'minmax(80px, 100fr)' },
 }
 /* (the restore 2026-10-31 — R-276) each list's help says its kind's rule again, as it was — the calm UI build (W-518 · T-05) had cut it to one
    sentence with the rule behind *How this works*; that link stays only where it says more than the help (a client's payment: where it is
@@ -103,7 +112,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   const router = useRouter()
   const snackbar = useSnackbar()
   const phone = useSheetLayout()
-  const cards = useMediaQuery(MOBILE)   // (the calm UI build, 5-10) a phone's Leads-model cards
+  const { cards, tablet } = useMoneyForm()   // (the calm UI build, 5-10) a phone's Leads-model cards; (Projects on the move 2026-11-02, P-18) a touch tablet's sets
   const runs = data.viewer.runs
   /* the kind and the entity ride the address, as Money out's kind does (the render-phase adjust when a link changes them) */
   const asked = params.get('kind')
@@ -158,13 +167,19 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
   )
   /* the row's verb (a real step), then Open — or View receipt — as it was (the restore 2026-10-31 — R-273 · R-274: the calm UI build had moved them
      into the row's ⋮), and the ⋮ for what the row's buttons don't already say (none when it would only repeat them) */
-  const nextCell = (verb: Next, open: Next, items: RowAction[], title: string) => (
-    <span className={money.rowActions}>
-      {verb ? <Button appearance="text" onPress={verb.run} data-testid={verb.testId}>{verb.label}</Button> : null}
-      {open ? <Button appearance="text" onPress={open.run} data-testid={open.testId}>{open.label}</Button> : null}
-      {items.length ? <RowMenu label={`More for ${title}`} title={title} items={items} /> : null}
-    </span>
-  )
+  /* (Projects on the move 2026-11-02, P-18) under a finger at a tablet's width the row's verb stays and Open / View receipt step into its ⋮ with
+     their marks — the house tablet table (Quotes' and Contracts' "the ⋮ alone", their title opens; the record's number opens it here too), so the
+     frozen verb column holds the verb and the ⋮ and the Total stays in the frame */
+  const nextCell = (verb: Next, open: Next, items: RowAction[], title: string) => {
+    const menu = tablet && open ? [{ label: open.label, run: open.run, testId: open.testId }, ...items] : items
+    return (
+      <span className={money.rowActions}>
+        {verb ? <Button appearance="text" onPress={verb.run} data-testid={verb.testId}>{verb.label}</Button> : null}
+        {open && !tablet ? <Button appearance="text" onPress={open.run} data-testid={open.testId}>{open.label}</Button> : null}
+        {menu.length ? <RowMenu label={`More for ${title}`} title={title} items={menu} /> : null}
+      </span>
+    )
+  }
   const amount = (minor: number, faint = false) => (minor ? <span className={`${money.num}${faint ? ` ${money.void}` : ''}`}>{money2(minor)}</span> : <span className={money.none}>—</span>)
   const openItem = (projectId: string, id: string): RowAction => ({ label: 'Open on the project’s Money', run: () => openOnMoney(projectId, id), testId: 'money-in-open' })
   const openNext = (projectId: string, id: string): Next => ({ label: 'Open', run: () => openOnMoney(projectId, id), testId: 'money-in-open' })
@@ -352,7 +367,7 @@ export function MoneyInWorkspace({ data, todoCount }: { data: MoneyInData; todoC
             const attrs = (r: AnyRow) => ({ 'data-row': r.id, 'data-project': r.projectId, 'data-status': statusOf(kind, r) })
             return cards
               ? <FinanceCards title={title} testId={`money-in-table-${kind}`} rows={shown} rowKey={(r) => r.id} card={cardOf} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} />
-              : <CreditsTable table={`finance-money-in-${kind}`} title={title} testId={`money-in-table-${kind}`} defs={defs} rows={shown} rowKey={(r) => r.id} cell={cell} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} />
+              : ((set) => <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={set.table} title={title} testId={`money-in-table-${kind}`} defs={set.defs} rows={shown} rowKey={(r) => r.id} cell={cell} rowAttrs={attrs} help={tableHelp} empty={tableEmpty} noResults={noResults} /></div>)(tabletSet(`finance-money-in-${kind}`, defs, tablet, TABLET[kind]))
           })()}
         </div>
       </div>

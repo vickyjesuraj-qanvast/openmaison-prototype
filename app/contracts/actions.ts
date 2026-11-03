@@ -297,6 +297,21 @@ export async function shareContractLink(contractId: string): Promise<{ status: s
   return { status: 'Sent to Client', sentAt: (c.sentAt ?? now).getTime() }
 }
 
+/** (the pending pass 2026-11-03, B-Q1) What Mark as signed asks as it opens: the two grades of the quote the contract names, when it offers two
+ *  and its client hasn't chosen — `markContractSigned`'s own ask, read first so the dialog carries the choice from the start, as Mark as
+ *  confirmed on a quote does; null for any other contract. Reads only; the role rule first. */
+export async function contractGradeAsk(contractId: string): Promise<{ ask: PickAsk | null } | { error: string }> {
+  const no = await deskRefusal(); if (no) return no
+  const c = await load(contractId)
+  if (!c || c.status === 'Signed') return { ask: null }
+  const toPick = await quoteGradeToSign(c)
+  if (!toPick) return { ask: null }
+  const [q] = await db.select().from(quotes).where(eq(quotes.id, toPick.quoteId)).limit(1)
+  /* who signs: the recipient, else the lead (a contract before its recipient is set) — the question names them ("Which grade did Vivien choose?") */
+  const who = c.recipientName?.trim() || (await db.select({ name: leads.name }).from(leads).where(eq(leads.id, c.leadId)))[0]?.name || 'The client'
+  return { ask: q ? await pickAskOf(q, who) : null }
+}
+
 /** The studio marks it signed (a paper copy, or the client signed elsewhere): the date, and the signed copy's name when one is attached.
  *  (pending modules S03) `file` — the signed copy itself, kept in the lead's Files › Contract & VOs; the contract opens it from then on. */
 export async function markContractSigned(contractId: string, o: { signedOn: number; fileName?: string | null; file?: PickedPdf | null; /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, when the quote it names offers two */ grade?: number | null }): Promise<void | { error: string; /** (wave C) the grades to ask about */ pick?: PickAsk } | { /** (S44R, C7) the project the signature started */ started: { projectId: string; number: string; words: string } }> {

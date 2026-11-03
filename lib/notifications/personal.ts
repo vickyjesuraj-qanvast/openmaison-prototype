@@ -93,6 +93,7 @@ export const EVENT_PLACE: Record<EventKey, { area: NoticeArea; audience: Audienc
   po_review: A('money', 'runners'), po_sent_back: A('money', 'anyone'), po_approved: A('money', 'anyone'), po_answered: A('money', 'anyone'),
   po_delivery_late: A('money', 'anyone'), expense_review: A('money', 'runners'), expense_answered: A('money', 'anyone'), claim_paid: A('money', 'anyone'),
   bill_review: A('money', 'runners'), bill_approved: A('money', 'anyone'),   // (S44R, C8) a bill's OK
+  bill_check: A('money', 'anyone'), bill_checked: A('money', 'anyone'),   // (UAT round 4, row 561) a bill's check and its answer
   bill_due: A('money', 'money'), commission_asked: A('money', 'runners'), commission_answered: A('money', 'team'), commission_paid: A('money', 'team'),
   xero_failed: A('money', 'money'),
   credits_low: A('credits', 'runners'), credits_out: A('credits', 'runners'), credits_renewed: A('credits', 'runners'), credit_request: A('credits', 'owner'),

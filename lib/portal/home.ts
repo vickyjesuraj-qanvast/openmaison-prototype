@@ -9,6 +9,7 @@ import { answerOf } from '@/lib/projects/decline'   // (parity map, TD-044)
 import type { DocumentGroup } from './documents'
 import { money2 } from '@/lib/quotes/math'
 import { fileSharePath } from '@/lib/leads/file-share'
+import { filesShownAt } from '@/lib/leads/file-model'   // (UAT round 2026-11-02, row 639) a folder shown to the client
 import { portalFileHref } from './files'
 import { titleCaseName } from '@/lib/format'
 import { clientDay, givenName, portalPath, type NeedItem } from './model'
@@ -55,7 +56,7 @@ export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.
     db.select({ leadId: leadEvents.leadId, at: leadEvents.at, detail: leadEvents.detail }).from(leadEvents).where(and(inArray(leadEvents.leadId, ids), eq(leadEvents.kind, 'questionnaire_asked'))).orderBy(asc(leadEvents.at)),
     /* (gaps build D, item 1 — M-06) every design shared and not stopped — past its link's 7 days too (`open` says which still opens) */
     db.select().from(renderShareLinks).where(and(inArray(renderShareLinks.leadId, ids), isNull(renderShareLinks.revokedAt))).orderBy(desc(renderShareLinks.createdAt)),
-    db.select({ id: leadFiles.id, leadId: leadFiles.leadId, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb, shownAt: leadFiles.shownToClientAt, parentId: leadFiles.parentId }).from(leadFiles)
+    db.select({ id: leadFiles.id, leadId: leadFiles.leadId, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb, shownAt: leadFiles.shownToClientAt, parentId: leadFiles.parentId, createdAt: leadFiles.createdAt }).from(leadFiles)
       .where(and(inArray(leadFiles.leadId, ids), isNull(leadFiles.deletedAt), ne(leadFiles.kind, 'folder'))).orderBy(desc(leadFiles.shownToClientAt), asc(leadFiles.name)),
     loadScheduleFacts(ids),   // (r4b) the schedule as last shared and the stages waiting for a confirmation
     loadUpdateFacts(ids, slug),   // (r4b) the published updates
@@ -72,13 +73,16 @@ export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.
   const decided = await decisionsByLead(ids)
   const quoteClosed = new Set(qs.filter((q) => confirmClosureOf(q, decided.get(q.leadId) ?? [])).map((q) => q.id))
   const signClosed = new Set(namedQs.filter((q) => !q.deletedAt && closureOf(q, decided.get(q.leadId) ?? [])).map((q) => q.id))
+  /* (UAT round 2026-11-02, row 639) a folder shown to the client shows what's inside it — and what is added later: each file's moment on the
+     portal is its own mark, else the later of its folder's and its arrival (lib/leads/file-model.ts `filesShownAt`, the one rule) */
+  const folders = await db.select({ id: leadFiles.id, name: leadFiles.name, parentId: leadFiles.parentId, kind: leadFiles.kind, shownToClientAt: leadFiles.shownToClientAt, deletedAt: leadFiles.deletedAt, createdAt: leadFiles.createdAt })
+    .from(leadFiles).where(and(inArray(leadFiles.leadId, ids), eq(leadFiles.kind, 'folder')))
+  const folderOf = new Map(folders.map((f) => [f.id, f]))
+  for (const f of files) if (!f.shownAt) f.shownAt = filesShownAt({ id: f.id, name: f.name, parentId: f.parentId, kind: f.kind, shownToClientAt: null, deletedAt: null, createdAt: f.createdAt }, folderOf)
+  files.sort((a, b) => (b.shownAt?.getTime() ?? 0) - (a.shownAt?.getTime() ?? 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))   // the query's own order (shown first, newest first, then the name byte by byte)
   /* (parity map, CP-099) what each shown file is — its folders' names (nearest first) and whether the Visualizer made it */
   const shownIds = files.filter((f) => !!f.shownAt).map((f) => f.id)
-  const [folders, renders] = shownIds.length ? await Promise.all([
-    db.select({ id: leadFiles.id, name: leadFiles.name, parentId: leadFiles.parentId }).from(leadFiles).where(and(inArray(leadFiles.leadId, ids), eq(leadFiles.kind, 'folder'))),
-    db.select({ fileId: leadFileRenders.fileId }).from(leadFileRenders).where(inArray(leadFileRenders.fileId, shownIds)),
-  ]) : [[], []]
-  const folderOf = new Map(folders.map((f) => [f.id, f]))
+  const renders = shownIds.length ? await db.select({ fileId: leadFileRenders.fileId }).from(leadFileRenders).where(inArray(leadFileRenders.fileId, shownIds)) : []
   const rendered = new Set(renders.map((r) => r.fileId))
   const trail = (parentId: string | null) => { const out: string[] = []; for (let at = parentId, n = 0; at && n < 12; n++) { const f = folderOf.get(at); if (!f) break; out.push(f.name); at = f.parentId } return out }
   for (const l of links) {

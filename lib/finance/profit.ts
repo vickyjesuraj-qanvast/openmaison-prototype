@@ -29,9 +29,14 @@ export type ProfitView = {
   state: ProfitState
   contractMinor: number
   committedMinor: number
-  /** contract − committed (0 with no contract). */
+  /** (UAT round 4, row 560 — FN) What credit notes gave back off the contract — a goodwill discount, an overcharge given back (`moneyOf`'s
+      `givenBackMinor`; never the part that only puts right a bill above the contract). 0 with none. */
+  givenBackMinor: number
+  /** (row 560) What the contract brings in: contract − what credit notes gave back. */
+  revenueMinor: number
+  /** what the contract brings in − committed (0 with no contract). (row 560) Was contract − committed: a goodwill discount now lowers it. */
   profitMinor: number
-  /** profit ÷ contract × 100, one decimal (0 with no contract). */
+  /** profit ÷ what the contract brings in × 100, one decimal (0 with no contract). */
   marginPct: number
   /** Graded only once the costs are more than an early estimate. */
   tier: ProfitTier | null
@@ -44,17 +49,27 @@ export type ProfitView = {
 export const tierOf = (pct: number): ProfitTier => (pct >= HEALTHY_PCT ? 'healthy' : pct >= TIGHT_PCT ? 'tight' : 'at_risk')
 const pct1 = (n: number) => Math.round(n * 10) / 10
 
-export function profitOf(m: Pick<MoneySummary, 'contractMinor' | 'collectedMinor'>, c: Pick<CostSummary, 'committedMinor' | 'paidMinor'>): ProfitView {
+/* (UAT round 4, row 560 — Style ID: "a goodwill discount … reflected in finance and margin tracking", his pick 2026-11-01, as recommended) the
+   profit is what the contract BRINGS IN less what it costs: a credit note that gives money back off the contract (a goodwill discount) lowers
+   the profit and its margin — the margin is then on what it brings in. A credit note that only takes an invoice back down to the contract
+   (a variation order's omission billed already) moves nothing here: the contract already moved. */
+export function profitOf(m: Pick<MoneySummary, 'contractMinor' | 'collectedMinor'> & Partial<Pick<MoneySummary, 'givenBackMinor'>>, c: Pick<CostSummary, 'committedMinor' | 'paidMinor'>): ProfitView {
   const contractMinor = m.contractMinor
   const committedMinor = c.committedMinor
   const cash = { cashMinor: m.collectedMinor - c.paidMinor, collectedMinor: m.collectedMinor, paidMinor: c.paidMinor }
-  if (!contractMinor) return { state: 'no_contract', contractMinor, committedMinor, profitMinor: 0, marginPct: 0, tier: null, ...cash }
-  const profitMinor = contractMinor - committedMinor
-  const marginPct = pct1((profitMinor / contractMinor) * 100)
-  if (!committedMinor) return { state: 'no_costs', contractMinor, committedMinor, profitMinor, marginPct, tier: null, ...cash }
-  if (committedMinor < (contractMinor * EARLY_PCT) / 100) return { state: 'early', contractMinor, committedMinor, profitMinor, marginPct, tier: null, ...cash }
-  return { state: 'graded', contractMinor, committedMinor, profitMinor, marginPct, tier: tierOf(marginPct), ...cash }
+  if (!contractMinor) return { state: 'no_contract', contractMinor, committedMinor, givenBackMinor: 0, revenueMinor: 0, profitMinor: 0, marginPct: 0, tier: null, ...cash }
+  const givenBackMinor = Math.min(contractMinor, Math.max(0, m.givenBackMinor ?? 0))
+  const revenueMinor = contractMinor - givenBackMinor
+  const base = revenueMinor > 0 ? revenueMinor : contractMinor   // credited in full: the margin is read on the contract
+  const profitMinor = revenueMinor - committedMinor
+  const marginPct = pct1((profitMinor / base) * 100)
+  const own = { contractMinor, committedMinor, givenBackMinor, revenueMinor, profitMinor, marginPct }
+  if (!committedMinor) return { state: 'no_costs', ...own, tier: null, ...cash }
+  if (committedMinor < (base * EARLY_PCT) / 100) return { state: 'early', ...own, tier: null, ...cash }
+  return { state: 'graded', ...own, tier: tierOf(marginPct), ...cash }
 }
+/** (row 560) "the contract" — "the contract less its credit notes" once a credit note gave money back off it. */
+export const contractWords = (p: Pick<ProfitView, 'givenBackMinor'>) => (p.givenBackMinor ? 'the contract less its credit notes' : 'the contract')
 
 /** (pending modules S41b-1 — 1.0's "overview averageMarginPercent → null") A profit as it is sent to a member who doesn't see profit and margin:
     the cash (collected · paid out) stays — it is money in and out, theirs to see — and the profit, its margin and its tier never leave the
@@ -68,7 +83,7 @@ export function profitHelp(p: ProfitView): string {
   if (p.state === 'no_contract') return 'Needs a contract value'
   if (p.state === 'no_costs') return 'No costs yet — it firms up as POs, bills and expenses come in'
   if (p.state === 'early') return `Shown once costs pass a tenth of the contract — ${money2(p.committedMinor)} of costs so far`   // (simplify S-09) the figure waits too
-  return `${marginWords(p)} of the contract · ${TIER_LABEL[p.tier!]}`
+  return `${marginWords(p)} of ${contractWords(p)} · ${TIER_LABEL[p.tier!]}`   // (UAT round 4, row 560)
 }
 /* ── Profit shown (simplify S-09 · Q-08, the build's contract E) ─────────────────────────────────────────────────────────────────── */
 
@@ -135,13 +150,14 @@ export function insightsOf(i: InsightInput): Insight[] {
   const base = `/projects/${i.projectId}/money`
   const p = i.profit
   const done = i.stage === 'completed'
-  /* costs above the contract — a loss */
-  if (p.contractMinor && p.committedMinor > p.contractMinor) {
-    out.push({ key: 'loss', tone: 'danger', title: `Costs are ${money2(p.committedMinor - p.contractMinor)} above the contract`,
-      message: `${money2(p.committedMinor)} committed against the ${money2(p.contractMinor)} contract — raise a variation order for the extra work, or trim what is still to buy.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+  /* costs above the contract — a loss (UAT round 4, row 560: above what the contract brings in, once a credit note gave money back off it) */
+  const brings = p.givenBackMinor ? `${money2(p.revenueMinor)} the contract brings in (${money2(p.contractMinor)} less ${money2(p.givenBackMinor)} of credit notes)` : `${money2(p.contractMinor)} contract`
+  if (p.contractMinor && p.committedMinor > p.revenueMinor) {
+    out.push({ key: 'loss', tone: 'danger', title: `Costs are ${money2(p.committedMinor - p.revenueMinor)} above ${contractWords(p)}`,
+      message: `${money2(p.committedMinor)} committed against the ${brings} — raise a variation order for the extra work, or trim what is still to buy.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   } else if (p.state === 'graded' && p.tier === 'at_risk') {
     out.push({ key: 'at_risk', tone: 'danger', title: `Margin is ${marginWords(p)} — at risk`,
-      message: `Profit is ${money2(p.profitMinor)} on the ${money2(p.contractMinor)} contract, under the ${TIGHT_PCT}% a job needs to carry the studio.`, action: { label: 'Open the costs', href: `${base}#costs` } })
+      message: `Profit is ${money2(p.profitMinor)} on the ${brings}, under the ${TIGHT_PCT}% a job needs to carry the studio.`, action: { label: 'Open the costs', href: `${base}#costs` } })
   } else if (p.state === 'graded' && p.tier === 'tight') {
     out.push({ key: 'tight', tone: 'warning', title: `Margin is ${marginWords(p)} — tight`,
       message: `Profit is ${money2(p.profitMinor)}; under ${HEALTHY_PCT}%, one more surprise cost puts it at risk.`, action: { label: 'Open the costs', href: `${base}#costs` } })

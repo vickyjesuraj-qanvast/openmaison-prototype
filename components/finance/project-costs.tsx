@@ -12,6 +12,8 @@ import type { BillView, ExpenseView, PoView } from '@/lib/finance/costs'
 import { BILL_STATE_LABEL, BILL_STATE_TONE, EXPENSE_STATE_LABEL, EXPENSE_STATE_TONE, PO_STATE_LABEL, PO_STATE_TONE } from '@/lib/finance/model'
 import type { ProjectCostsData } from '@/lib/finance/queries'
 import { RowMenu, poStatusWords, recordLink, tagOf, type Next, type RowAction } from './cost-tables'
+import { FinanceCards, cardLine, type FinanceCard } from './finance-cards'
+import { tabletSet, useMoneyForm } from './money-form'
 import fin from './finance.module.css'
 import { useCosts } from './use-costs'
 import { WhereCostsGo } from './where-costs-go'
@@ -41,12 +43,15 @@ type Kind = 'all' | 'po' | 'bill' | 'expense'
 type Row = { kind: 'po'; id: string; at: number; p: PoView } | { kind: 'bill'; id: string; at: number; b: BillView } | { kind: 'expense'; id: string; at: number; e: ExpenseView }
 const DEFS: readonly TableColumnDef[] = [
   { key: 'what', label: 'What', track: 'minmax(220px, 260fr)', locked: true },
-  { key: 'kind', label: 'Kind', track: 'minmax(96px, 100fr)' },
+  { key: 'kind', label: 'Kind', track: 'minmax(96px, 100fr)', tabletHidden: true },
   { key: 'amount', label: 'Amount', track: 'minmax(130px, 140fr)' },
-  { key: 'paid', label: 'Paid', track: 'minmax(130px, 150fr)' },
+  { key: 'paid', label: 'Paid', track: 'minmax(130px, 150fr)', tabletHidden: true },
   { key: 'status', label: 'Status', track: 'minmax(170px, 200fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(160px, 170fr)' },
 ]
+/* (Projects on the move 2026-11-02, P-18 — PM-27) a touch tablet's set: What · Amount · Status, the verb and ⋮ frozen right (the list ran 906 wide
+   in a 570 frame at 768) */
+const TABLET = { what: 'minmax(180px, 260fr)', amount: 'minmax(112px, 140fr)', status: 'minmax(150px, 200fr)', next: 'minmax(160px, 170fr)' }
 const KINDS = [{ value: 'all', label: 'All' }, { value: 'po', label: 'Purchase orders' }, { value: 'bill', label: 'Bills' }, { value: 'expense', label: 'Expenses' }]
 const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) : '—')
 /* (the calm UI build 2026-10-27 — 5-12 · 5-25 · T-08) Finance's one grammar here too: the record's name in the page's ink, the facts wrap instead of
@@ -57,6 +62,7 @@ const wrap = `${money.sub} ${fin.wrapLine}`
 export function CostsSection({ h, onOrder }: { h: ReturnType<typeof useProjectCosts>; onOrder: () => void }) {
   const { c, summary: s, can, data } = h
   const [kind, setKind] = useState<Kind>('all')
+  const { cards, tablet } = useMoneyForm()   // (Projects on the move 2026-11-02, P-16 · P-18)
   const vendor = (id: string | null) => c.vendorOf(id)?.name ?? 'Vendor'
   const byNew = (a: Row, z: Row) => z.at - a.at
   const all: Row[] = [
@@ -103,7 +109,8 @@ export function CostsSection({ h, onOrder }: { h: ReturnType<typeof useProjectCo
         case 'kind': return <span className={money.text}>Bill</span>
         case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span><span className={money.sub}>Due {day(b.dueOn)}</span></span>
         case 'paid': return paidCell(b.paidMinor, b.overdueMinor, b.balanceMinor)
-        case 'status': return tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])
+        case 'status': { const w = c.checkWords(b)   // (UAT round 4, row 561) on whom its check waits
+          return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
         case 'next': return nextCell(c.billNext(b), c.billMenu(b), `More actions for bill ${b.reference}`, `Bill ${b.reference}`)
         default: return null
       }
@@ -120,6 +127,37 @@ export function CostsSection({ h, onOrder }: { h: ReturnType<typeof useProjectCo
       default: return null
     }
   }
+  /* (Projects on the move 2026-11-02, P-16 — PM-26) a phone's card: Finance › Costs' cards exactly (cost-tables.tsx — they are the same records):
+     the record's name (a tap opens its panel) and its amount, what it is on, its facts, its status with its words, ONE verb and the ⋮; the Kind
+     column's word is the name's own (PO-…, "Bill …") — an expense's facts start with it */
+  const cardOf = (r: Row): FinanceCard => {
+    if (r.kind === 'po') {
+      const p = r.p
+      const owed = p.overdueMinor && p.billIds.length ? `Billed — see ${p.billIds.length === 1 ? 'its bill' : 'its bills'}` : p.overdueMinor ? `${money2(p.overdueMinor)} overdue` : p.balanceMinor ? `${money2(p.balanceMinor)} to pay` : null
+      const st = poStatus(p)
+      return { title: p.number, open: () => c.openPo(p), openTestId: 'po-open', sub: poSub(p) || undefined, amount: money2(p.totalMinor),
+        line: cardLine(vendor(p.vendorId), p.advanceMinor ? `${money2(p.advanceMinor)} advance` : p.gstMinor ? `incl. ${money2(p.gstMinor)} GST` : null, p.paidMinor ? `${money2(p.paidMinor)} paid` : null,
+          p.paidMinor || p.overdueMinor ? <span key="o" className={p.overdueMinor && !p.billIds.length ? fin.late : undefined}>{owed}</span> : null),
+        status: <>{tagOf(PO_STATE_LABEL[p.state], PO_STATE_TONE[p.state])}{st ? <span className={p.state === 'declined' ? fin.late : undefined}>{st}</span> : null}</>,
+        next: c.poNext(p), menu: <RowMenu label={`More actions for ${p.number}`} title={p.number} items={c.poMenu(p)} /> }
+    }
+    if (r.kind === 'bill') {
+      const b = r.b
+      return { title: vendor(b.vendorId), open: () => c.openBill(b), openTestId: 'bill-open', sub: `Bill ${b.reference}${b.poId ? ` · on ${s.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : ''}${b.docId ? ' · with its file' : ''}`, amount: money2(b.totalMinor),
+        line: cardLine(`due ${day(b.dueOn)}`, b.paidMinor ? `${money2(b.paidMinor)} paid` : null, b.overdueMinor ? <span key="o" className={fin.late}>{`${money2(b.overdueMinor)} overdue`}</span> : b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
+        status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{c.checkWords(b) ? <span data-testid="bill-check-words">{c.checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
+        next: c.billNext(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={c.billMenu(b)} /> }
+    }
+    const e = r.e
+    const st = e.state === 'sent_back' && e.reviewNote ? `“${e.reviewNote}”` : e.state === 'pending' ? 'An Owner or an Admin approves it' : null
+    return { title: e.description, open: () => c.openExpense(e), openTestId: 'expense-open',
+      sub: <>{e.category}{e.series?.live && e.series.every ? <span data-testid="expense-repeat-words">{` · ${repeatLabel(e.series.every)}`}</span> : null}{e.paidBy === 'member' ? ` · ${c.personName(e.claimantId)}’s claim` : ''}{e.receipts.length ? ` · ${e.receipts.length} receipt${e.receipts.length === 1 ? '' : 's'}` : ''}</>,
+      amount: money2(e.amountMinor),
+      line: cardLine('Expense', day(e.spentOn), e.gstMinor ? `incl. ${money2(e.gstMinor)} GST` : null,
+        e.paidBy === 'member' ? (e.paidBackMinor ? `${money2(e.paidBackMinor)} paid back` : e.owedMinor ? `${money2(e.owedMinor)} to pay` : null) : `the studio paid · logged by ${c.personName(e.createdBy)}`),
+      status: <>{tagOf(EXPENSE_STATE_LABEL[e.state], EXPENSE_STATE_TONE[e.state])}{st ? <span>{st}</span> : null}</>,
+      next: c.expenseNext(e), menu: <RowMenu label={`More actions for ${e.description}`} title={e.description} items={c.expenseMenu(e)} /> }
+  }
   /* (REG-735) empty: one line, its three ways in — the first filled */
   const ways = [
     ...(h.fromQuote ? [{ label: 'Order from the quote', run: onOrder, testId: 'costs-empty-order' }] : can.po ? [{ label: 'Raise a purchase order', run: () => c.newPo(), testId: 'costs-empty-po' }] : []),
@@ -132,17 +170,23 @@ export function CostsSection({ h, onOrder }: { h: ReturnType<typeof useProjectCo
       {ways.length ? <span className={money.emptyActions}>{ways.map((w, k) => <Button key={w.label} appearance={k === 0 ? 'filled' : 'outlined'} variant={k === 0 ? 'primary' : 'secondary'} onPress={w.run} data-testid={w.testId}>{w.label}</Button>)}</span> : null}
     </span>
   )
+  const costsHelp = `What the project costs the studio — purchase orders, bills and the team’s expenses.${data.viewer.seesFigures ? '' : ' The totals are for Owners and Admins.'}${data.rules.poApproval ? ` Over ${money2(data.rules.poLimitMinor)}, or with an advance, a PO waits for an Owner or an Admin.` : ''}`
+  const kindChips = all.length ? <Chips label="Kind" options={KINDS} value={kind} onChange={(v) => setKind(v as Kind)} testId="costs-kind" /> : undefined
+  const costAttrs = (r: Row) => ({ [`data-${r.kind}`]: r.id, 'data-focus': c.focus === r.id ? '' : undefined })
+  const costsT = tabletSet('project-costs-list', DEFS, tablet, TABLET)
   return (
     <section id="costs" className={money.list} aria-label="Costs" data-testid="project-costs" data-list="costs">
       {/* (parity map, MO-087 · FB-031) the Costs half opens with where the committed money goes — for whoever sees the figures; none with no costs */}
       {data.viewer.seesFigures ? <WhereCostsGo rows={s.byCategory} /> : null}
       {/* (the restore 2026-10-31, R-124) the help says what the list holds and the PO rule in full, as before the calm build (W-644 had put the
           rule behind a "How this works" tooltip, which would now only repeat it); the row that waits still says so */}
-      <div className={fin.grows}><CreditsTable table="project-costs-list" title="Costs" testId="costs-list" defs={DEFS} rows={rows} rowKey={(r) => r.id} cell={cell}
-                    help={`What the project costs the studio — purchase orders, bills and the team’s expenses.${data.viewer.seesFigures ? '' : ' The totals are for Owners and Admins.'}${data.rules.poApproval ? ` Over ${money2(data.rules.poLimitMinor)}, or with an advance, a PO waits for an Owner or an Admin.` : ''}`}
-                    actions={all.length ? <Chips label="Kind" options={KINDS} value={kind} onChange={(v) => setKind(v as Kind)} testId="costs-kind" /> : undefined}
-                    rowAttrs={(r) => ({ [`data-${r.kind}`]: r.id, 'data-focus': c.focus === r.id ? '' : undefined })}
-                    empty={empty} /></div>
+      {cards ? (
+        /* (P-16) a phone's cards; the Kind chips ride the list's head as they do the table's */
+        <FinanceCards title="Costs" testId="costs-list" rows={rows} rowKey={(r) => r.id} card={cardOf} help={costsHelp} actions={kindChips} rowAttrs={costAttrs} empty={empty} />
+      ) : (
+        <div className={`${fin.grows} ${fin.endFrozen}`}><CreditsTable table={costsT.table} title="Costs" testId="costs-list" defs={costsT.defs} rows={rows} rowKey={(r) => r.id} cell={cell}
+                    help={costsHelp} actions={kindChips} rowAttrs={costAttrs} empty={empty} /></div>
+      )}
       {c.dialogs}
     </section>
   )

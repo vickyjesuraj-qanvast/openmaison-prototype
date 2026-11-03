@@ -121,6 +121,17 @@ export const FEE_FIRST_WORDS = { label: 'May open with a fixed fee', help: '· �
 
 /* Notifications */
 export const EVENTS_CARD = { title: 'Events and channels', help: 'Who receives each event is fixed by the event; the channels are yours to switch.' } as const
+/** (the pending pass 2026-11-03, PL item 2 — LC's held question 5) The events card's way back to the quieter defaults, shown to Owners and Admins
+    while the studio's rules differ from them: its line, its button, its snackbars. *(invented copy: every line but the button's — the
+    recommendation's own words)* */
+export const QUIETER_WORDS = {
+  line: (n: number) => `Your rules differ from the quieter defaults in ${n} ${n === 1 ? 'place' : 'places'}. The defaults keep every notice in the app and email only what is yours to act on — a lead given to you, an approval, something sent back, the urgent few.`,
+  button: 'Use the quieter defaults',
+  done: (n: number) => `Quieter defaults in use — ${n} ${n === 1 ? 'switch' : 'switches'} changed`,
+  undone: 'Your notification rules are back as they were',
+  undo: 'put your rules back',
+  use: 'use the quieter defaults',
+} as const
 /** (the calm UI build 2026-10-27, 5-05 · W-259) Each event's messages, behind its row's *Edit wording* (the drawer): the old card's title and help,
     the row's verb for whoever sets them and for whoever only reads them, the module head's door to what was sent. *(invented copy: edit · see)* */
 export const WORDING_WORDS = {

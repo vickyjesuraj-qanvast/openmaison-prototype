@@ -151,6 +151,8 @@ export function CookiesView() {
           <tbody>
             <tr><td><code>om_session</code></td><td>Keeps you signed in to your studio</td><td>24 hours, or 30 days with Keep me signed in</td></tr>
             <tr><td><code>om_seen</code></td><td>Remembers that this browser has signed in or out before, so an ended session asks you to sign in again</td><td>400 days</td></tr>
+            {/* (UAT round 4 2026-11-02, rows 648 + 344, REG-4543) one person, several studios — sign-in's Choose a studio step */}
+            <tr><td><code>om_pick</code></td><td>When your mobile or email belongs to more than one studio, holds the code you just checked while you choose the studio to open, so you aren’t asked for a second code — a random token; it holds nothing else</td><td>10 minutes</td></tr>
             {/* (S42, REG-2249) S42B's mark — a studio member's own visit to a client's link is never the client's "Viewed" */}
             <tr><td><code>om_studio</code></td><td>Remembers that this browser has opened a studio page, so a studio member checking a client’s link isn’t counted as the client opening it</td><td>400 days</td></tr>
             <tr><td><code>om_portal</code></td><td>Keeps a client signed in to their studio’s client portal</td><td>30 days</td></tr>
@@ -166,6 +168,7 @@ export function CookiesView() {
           <thead><tr><th>Cookie / Storage</th><th>Purpose</th><th>Duration</th></tr></thead>
           <tbody>
             <tr><td><code>om_reports_tab</code> · <code>om_reports_finance</code></td><td>Remembers the report you last opened</td><td>1 year</td></tr>
+            <tr><td><code>om_studio_choice</code></td><td>Remembers the studio you chose when your mobile or email belongs to more than one, so your next sign-in opens it straight away — a coded key, never the number or the address itself</td><td>400 days</td></tr>
             <tr><td><code>om.*</code></td><td>Remembers your table columns, views and filters, and the tips you have dismissed (localStorage); whether this website’s opening has played, and a room photo you take from the AI Visualizer trial into the studio you start (sessionStorage)</td><td>Until you clear them; the opening and the photo, until you close the tab (the photo, two hours at most)</td></tr>
           </tbody>
         </table>

@@ -318,7 +318,7 @@ const NARROW = '(max-width: 1024px)'
 
 /**
  * Where the button rests, one rule (written as `data-tucked`; the stylesheet slides it away, reduced motion swaps the slide for an instant change;
- * a button that holds keyboard focus never leaves, `:focus-within`):
+ * a button that holds keyboard focus never leaves, `:has(:focus-visible)` — a tap's focus no longer holds it, B-H1 2026-11-03):
  *  · (wave E, E4 — the owner's call on the FAB, gallery-3) On a phone (≤767) it slides away while the page scrolls down — the cards' corner chips
  *    and the last lines it sat on come clear — and comes back the moment the page scrolls up, or when it stops at its end (where the page's own
  *    bottom clearance keeps it off the content). `quietTop` (S42 A-12): it starts tucked at the top.

@@ -93,6 +93,28 @@
 .ink:hover, [role='row']:hover .ink { color: var(--om-color-primary-default); }
 .wrapLine.wrapLine { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
 .grows [role='row'] + [role='row'] { height: auto; min-height: 64px; }
+/* (Projects on the move 2026-11-02, P-18 — PM-27 · PM-32) A money table under a finger at a tablet's width (a phone held sideways too — a phone
+   draws cards): the row's verb and its ⋮ — the *Next step* column — frozen at the right edge on the row's fill with the 1px edge at rest, as the
+   first column is frozen at the left, so Approve · Pay · Confirm · Record a payment never sit off the frame however the middle scrolls. Only on
+   a list the page wraps in `.endFrozen` (money-form.ts' tablet sets); a desk and a mouse draw the table as before. */
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .endFrozen [role='table'] > [role='row'] > [data-col='next'] {
+    position: sticky; right: 0; z-index: 2;
+    background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant);
+  }
+  .endFrozen [role='table'] > [role='row'] > [role='columnheader'][data-col='next'] { z-index: 3; }
+  /* (the pending pass 2026-11-03 — PK4's P-18 #6) …and the house's scroll shadow, as every frozen column: the 1px edge at rest, the mirrored
+     shadow while there is table under it (CreditsTable writes `data-overflow` · `data-at-end`, the marks the Quotes, Contracts, Files and
+     Meetings tables' frozen ⋮ read) */
+  .endFrozen [role='table'][data-overflow]:not([data-at-end]) > [role='row'] > [data-col='next'] { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+}
+/* (P-16 · P-18) a money list's ghost (money-ghost-table.tsx): the desk's table and a phone's cards, or the tablet's set under a finger — the
+   width picks, as the page's own switch does */
+.ghostTableTablet { display: none; }
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .ghostTableDesk.ghostTableDesk { display: none; }
+  .ghostTableTablet.ghostTableTablet { display: block; }
+}
 /* a menu row that carries its moved control's testid — the span is no box of its own */
 .menuRow { display: contents; }
 /* the one red: ours and late (S-05) */
@@ -118,6 +140,9 @@
 
 /* the vendor's link page: the paper, then the answers */
 .answer { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+/* (the pending pass's landing 2026-11-03 — REG-4703, PQ's question 8 as recommended) the vendor's answer and its status note are the screen's, not
+   the paper's: a printed /po/<token> is the order alone, as the bars around it already are */
+@media print { .answer.answer { display: none; } }
 .answerButtons { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); }
 
 /* small layout helpers the dialogs and the panel share (no type or colour of their own) */
@@ -127,3 +152,18 @@
 .totalsBox { margin-top: var(--om-spacing-2); }
 .grandValue { font: var(--om-type-subheading-m); }
 .wrapRow { flex-wrap: wrap; row-gap: var(--om-spacing-1); }   /* a PO's title and its chips wrap on a phone rather than push it sideways */
+
+/* region FN — (UAT round 4, rows 561 · 361) Ask for checks: the house card row of `.picks` — tick · the bill · its amount · who checks it */
+.checkList { composes: picks; list-style: none; margin: 0; padding: 0; }
+.checkRow { display: grid; grid-template-columns: 24px minmax(0, 1fr) max-content 200px; gap: var(--om-spacing-3); align-items: center; min-height: 56px; padding: var(--om-spacing-2) var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-on-surface-border); }
+.checkRow:first-child { border-top: 0; }
+.checkRow[data-off] { color: var(--om-color-on-surface-secondary); }
+.checkWords { display: flex; flex-direction: column; min-width: 0; }
+.checkWho { min-width: 0; }
+.checkError { padding: var(--om-spacing-2) var(--om-spacing-4); font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); border-top: var(--om-border-1) solid var(--om-color-on-surface-border); }
+/* a phone: who checks it takes its own line under the bill */
+@media (max-width: 767px) {
+  .checkRow { grid-template-columns: 24px minmax(0, 1fr) max-content; }
+  .checkWho { grid-column: 2 / -1; }
+}
+/* end FN */

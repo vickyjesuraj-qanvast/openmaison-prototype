@@ -39,6 +39,9 @@ export type IntentId =
      "How is cash this month?" (figures · four weeks · doors), "Remind Ryan about VO-2" (the quote's reminder, proposed), "Kelvin’s budget vs
      similar leads" (a comparison) */
   | 'cash' | 'remind_client' | 'compare_lead'
+  /* (UAT round 2026-11-02, row 650 — Urban Home: a moodboard ask "returned only text") a moodboard, a look, finishes or colours asked for —
+     answered with a picture board (lib/maison-ai/answers/board.ts) */
+  | 'moodboard'
 
 /** Where the question was asked: the project page it was asked on, the milestone it is about (the milestone panel's "Ask Maison AI about this"). */
 export type AskContext = { projectId: string | null; milestoneId: string | null }
@@ -68,6 +71,10 @@ export const LEAD_FIELD_WORDS: Record<LeadField, string> = { budget: 'budget', p
 export type Match = { id: IntentId; params: AskParams; score: number }
 
 type IntentDef = { id: IntentId; words: [RegExp, number][]; needs?: 'project' | 'milestone'; /** (S10) words that rule it out */ unless?: RegExp }
+/** (row 650) The AI Visualizer's 25 looks (lib/visualizer/styles.ts) and the words people use for them, as one alternation — a look named with a
+    room or "look" asks for a board ("a Japandi living room", "the Scandi look"). */
+const BOARD_LOOKS = ['modern', 'scandinavian', 'scandi', 'industrial', 'japandi', 'classic', 'minimalist', 'art deco', 'bohemian', 'boho', 'coastal', 'farmhouse', 'mid-?century( modern)?',
+  'mediterranean', 'tropical', 'wabi-?sabi', 'bauhaus', 'hamptons?', 'rustic', 'transitional', 'hollywood glam', 'biophilic', 'maximalist', 'cottagecore', 'parisian', 'dubai luxury', 'balinese', 'contemporary'].join('|')
 const W = (re: RegExp, n: number): [RegExp, number] => [re, n]
 
 /* The words each intent answers to, and their weight — the strongest total wins; ties go to the earlier row. Money words outweigh the schedule's
@@ -142,7 +149,12 @@ const INTENTS: IntentDef[] = [
   /* (pending modules S18) what the member missed — their bell's unread notices and what is due; outweighs the overview's "what's new" */
   { id: 'missed', words: [W(/\bwhat (did|have) i miss(ed)?\b|\bdid i miss\b|\bi'?ve missed\b|\bmissed\b/, 8), W(/\b(my|any|the) (notifications?|notices?|bell)\b|\bunread\b/, 7), W(/\b(my|daily|today'?s) (summary|digest)\b|\bdigest\b/, 7), W(/\bsince (yesterday|my last|the last)\b/, 3)] },
   { id: 'overview', words: [W(/\b(overview|summary|summari[sz]e (the |my |our )?(studio|business|week|day)|how (are|is) (we|the studio|business|things) (doing|going)|what'?s (happening|new)|catch me up|brief me|morning brief|today'?s plan)\b/, 6)] },
-  { id: 'attach', words: [W(/\b(read|scan|upload|attach|analy[sz]e|digiti[sz]e|check|look at)\b[^.?!]{0,40}\b(pdf|files?|photos?|pictures?|images?|screenshots?|competitor'?s?|floor ?plans?)\b/, 6), W(/\b(render|visuali[sz]e|moodboard|3-?d|floor ?plans?)\b/, 4)] },
+  /* (UAT round 2026-11-02, row 650) a moodboard, or a look's finishes and colours — it outweighs the tools that read files ("visualise" stays theirs) */
+  { id: 'moodboard', words: [W(/\bmood ?-?boards?\b/, 9), W(/\b(show|find|give|suggest|pull|gather|put together|make|create|send|share|pick|choose)\b[^.?!]{0,40}\b(finishes|materials|palettes?|colou?r ?schemes?|colou?rs|swatches|textures|inspiration|look ?books?)\b/, 7),
+    W(/\b(inspiration|look ?books?|style ?boards?|colou?r palettes?)\b/, 5),
+    W(/\b(show|find|give|suggest)\b( me)?( some)?( (warm|cool|dark|light|white|black|grey|gr[ae]y|natural))?\s+(wood|oak|walnut|teak|marble|terrazzo|travertine|stone|tiles?|rattan|brass|concrete|velvet|linen|laminates?|veneers?|wallpapers?)\b/, 7), W(new RegExp(`\\b(${BOARD_LOOKS})\\b[^.?!]{0,30}\\b(look|vibe|feel|style|living|bedroom|kitchen|room|home|finishes|palette|colou?rs)\\b`), 6)],
+    unless: /\b(quotes?|invoices?|templates?|brand kit|contracts?)\b/ },
+  { id: 'attach', words: [W(/\b(read|scan|upload|attach|analy[sz]e|digiti[sz]e|check|look at)\b[^.?!]{0,40}\b(pdf|files?|photos?|pictures?|images?|screenshots?|competitor'?s?|floor ?plans?)\b/, 6), W(/\b(render|visuali[sz]e|3-?d|floor ?plans?)\b/, 4)] },
   { id: 'help', words: [W(/\b(what can you (do|answer)|what do you (know|do)|help me|how (do|does) (this|maison)|who are you|what are you)\b/, 6), W(/^help\b/, 6)] },
   { id: 'compliance_studio', words: [W(/\b(casetrust|bizsafe|acra|bizfile|drc|directory of renovation|bca|accreditations?|registrations?|licen[cs]es?)\b/, 5), W(/\b(studio|our|my company)\b/, 1)] },
   { id: 'compliance_rules', words: [W(/\b(rules?|permits?|regulations?|allowed|approvals?|apply|law|legal|requirements?|need to)\b/, 3), W(/\bcompliance\b/, 2), W(/\b(hdb|bto|flat|condo|condominium|executive condo|ec|landed|terrace|bungalow|semi-?d)\b/, 2)] },
@@ -387,6 +399,7 @@ export function askChips(o: { money: boolean; project: boolean; milestone: boole
     'Which registrations are still to do?',
     'Start a project',
     'Add a lead',   // (pending modules S05)
+    'A Japandi living room moodboard',   // (UAT round 2026-11-02, row 650) a picture board
     'What can you do?',   // (pending modules S10) the changes it proposes, in examples
   ]
 }

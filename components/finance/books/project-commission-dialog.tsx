@@ -91,7 +91,7 @@ export function ProjectCommissionDialog({ projectId }: { projectId?: string }) {
       if (!live) return
       if ('error' in r) { setFailed(r.error); setData(null) } else { setFailed(null); setData(r) }
       setLoadedFor(current)
-    }).catch((e: unknown) => { if (live) { setFailed(refusalOf(e)); setLoadedFor(current) } })
+    }).catch((e: unknown) => { if (live) { setFailed(refusalOf(e) ?? couldnt('read the commission')); setLoadedFor(current) } })   // (the pending pass's landing 2026-11-03 — REG-4701, a bug fix) a read that never answers (offline) says so — it read "Reading the project’s commission…" for ever
     return () => { live = false }
   }, [current, loadedFor])
   /* seed the form from what is in force (render-phase adjust) */

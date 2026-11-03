@@ -19,6 +19,8 @@
 .sub { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .amount { flex: 0 0 auto; font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
+/* (Projects on the move 2026-11-02, P-16) the card's note — What to know, a change's words — under the facts, the facts' own 14 */
+.note { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); overflow-wrap: anywhere; }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2); min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .status > * { min-width: 0; max-width: 100%; }
 .foot { display: flex; align-items: center; gap: var(--om-spacing-2); min-height: 44px; margin-bottom: calc(-1 * var(--om-spacing-2)); }

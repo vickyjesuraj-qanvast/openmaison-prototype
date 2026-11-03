@@ -25,8 +25,15 @@ export type FinanceCard = {
   amount?: ReactNode
   /** the project · when it is due — the facts after the name */
   line?: ReactNode
+  /** (Projects on the move 2026-11-02, P-16) a line of its own under the facts — Needs your attention's *What to know*, a variation order's change,
+      a payment's share and GST — at 14, wrapping */
+  note?: ReactNode
   status?: ReactNode
   next?: Next
+  /** (Projects on the move 2026-11-02, P-16) the verb waits while its step runs (the row's `isDisabled`), and a channel's glyph before its words
+      (Needs your attention's Remind, as its row draws it) */
+  busy?: boolean
+  nextIcon?: ReactNode
   /** (the restore 2026-10-31 — R-273 · R-274) a second text button after the verb — Client payments' Open / View receipt, as the row's cell has it */
   also?: Next
   menu?: ReactNode
@@ -69,10 +76,11 @@ export function FinanceCards<T>({ title, help, actions, rows, rowKey, card, empt
                   {s.amount ? <span className={c.amount}>{s.amount}</span> : null}
                 </div>
                 {s.line ? <p className={c.line}>{s.line}</p> : null}
+                {s.note ? <p className={c.note}>{s.note}</p> : null}
                 {s.status ? <div className={c.status}>{s.status}</div> : null}
                 {s.next || s.also || s.menu ? (
                   <div className={c.foot}>
-                    {s.next ? <Button appearance="text" onPress={s.next.run} data-testid={s.next.testId}>{s.next.label}</Button> : null}
+                    {s.next ? <Button appearance="text" onPress={s.next.run} isDisabled={s.busy} iconStart={s.nextIcon} data-testid={s.next.testId}>{s.next.label}</Button> : null}
                     {s.also ? <Button appearance="text" onPress={s.also.run} data-testid={s.also.testId}>{s.also.label}</Button> : null}
                     {s.menu}
                   </div>

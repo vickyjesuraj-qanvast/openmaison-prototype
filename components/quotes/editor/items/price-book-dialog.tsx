@@ -118,7 +118,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
 
         {tab === 'items' ? (
           items.length === 0 ? (
-            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Company › Price book, or save a line from a quote’s Items table (⋯ › Price book › Save to Price book).</span></div>
+            <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="list_alt" size={40} weight={300} /></span><span className={styles.emptyTitle}>No items yet</span><span className={styles.emptyHelp}>Add items under Company › Price book, or save a line from a quote’s Items table (the line’s ⋮ › Save to Price book).</span></div>
           ) : shownItems.length === 0 && itemBrowse.hereFolders.length === 0 && itemBrowse.finding ? <TabSearchEmpty noun="items" searching={q !== ''} onClearAll={clear} /> : (
             <>
             {!itemBrowse.finding && itemBrowse.openAt ? <FolderCrumbs root="Items" trail={itemBrowse.trail} onGo={itemBrowse.go} /> : null}
@@ -148,7 +148,7 @@ export function PriceBookDialog({ open, tab, onTab, items, sections, propertyTyp
           /* (pending modules S19) My Sections are Pro: on Free the tab is the lock — the studio's sections are kept */
           <ProLocked feature="package_creation" kept={sections.length ? `Your ${sections.length} ${sections.length === 1 ? 'section is' : 'sections are'} kept` : null} testId="book-sections-locked" />
         ) : sections.length === 0 ? (
-          <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="format_list_bulleted" size={40} weight={300} /></span><span className={styles.emptyTitle}>No saved sections yet</span><span className={styles.emptyHelp}>In a quote’s Items table, a section’s ⋯ › Save to Price book keeps it here for the next quote.</span></div>
+          <div className={styles.empty} role="status"><span className={styles.emptyGlyph} aria-hidden><Icon name="format_list_bulleted" size={40} weight={300} /></span><span className={styles.emptyTitle}>No saved sections yet</span><span className={styles.emptyHelp}>In a quote’s Items table, a section’s ⋮ › Save to Price book keeps it here for the next quote.</span></div>
         ) : shownSections.length === 0 && sectionBrowse.hereFolders.length === 0 && (q !== '' || !allTypes) ? <TabSearchEmpty noun="sections" searching={q !== ''} onClearAll={() => { setQuery(''); setAllTypes(true) }} /> : (
           <>
           {!sectionBrowse.finding && sectionBrowse.openAt ? <FolderCrumbs root="Sections" trail={sectionBrowse.trail} onGo={sectionBrowse.go} /> : null}

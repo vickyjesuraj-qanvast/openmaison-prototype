@@ -137,9 +137,11 @@ export function AreasCard({ quoteId, leadId, leadName, home, setHome, open, onTo
       </PortalMenu>
     </>
   ) : (
+    /* (the simplify pass 2026-11-02, REG-4565) on a folded section the head's two buttons open it first — saved per quote, as a press on its line
+       is — so the new room's name or the measure's dialog (inside the section's body) is in sight */
     <>
-      <Button variant="primary" appearance="text" iconStart={<Icon name="add" size={20} />} onPress={() => setMeasureOpen(true)} data-testid="areas-add-measure">Add a measure</Button>
-      <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => add()} data-testid="areas-add-room">Add room</Button>
+      <Button variant="primary" appearance="text" iconStart={<Icon name="add" size={20} />} onPress={() => { if (!open) onToggle(); setMeasureOpen(true) }} data-testid="areas-add-measure">Add a measure</Button>
+      <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => { if (!open) onToggle(); add() }} data-testid="areas-add-room">Add room</Button>
     </>
   )
 

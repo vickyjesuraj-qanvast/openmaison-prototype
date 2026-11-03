@@ -6,6 +6,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
+import { InfoTip } from '@/components/om/info-tip'   // (UAT round 4, row 409)
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
@@ -163,12 +164,13 @@ export function PoTable({ pos, vendors, projectName, projectOf, studio, open, ne
 
 /* ── Supplier bills ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf }: {
+export function BillTable({ bills, vendors, pos, projectName, projectOf, studio, open, next, menu, focus, empty, actions, title = 'Supplier bills', help, table, entityOf, checkWords }: {
   bills: BillView[]; vendors: VendorRecord[]; pos: PoView[]; projectName?: (id: string | null) => string; studio: boolean
   /** (the calm UI build, 5-26) the project's facts for the one Project cell */ projectOf?: (id: string | null) => ProjectFacts | null
   open: (b: BillView) => void; next: (b: BillView) => Next; menu: (b: BillView) => RowAction[]
   focus: string | null; empty: ReactNode; actions?: ReactNode; title?: string; help?: ReactNode; table: string
   /** (parity map, MO-079) the row's issuing entity — given only with two or more */ entityOf?: (b: BillView) => string | null
+  /** (UAT round 4, rows 561 · 361) its check in words, under its status — "Waiting on Germaine’s check" · "Checked by Germaine" */ checkWords?: (b: BillView) => string | null
 }) {
   const defs: TableColumnDef[] = [
     { key: 'bill', label: 'Bill', track: 'minmax(220px, 220fr)', locked: true },
@@ -192,7 +194,8 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
       case 'issued': return <span className={money.num}>{day(b.issuedOn)}</span>
       case 'due': return <span className={money.stack}><span className={money.num}>{day(b.dueOn)}</span>{b.overdueMinor ? <span className={wrap} data-tone="alert">{money2(b.overdueMinor)} overdue</span> : null}</span>
       case 'amount': return <span className={money.stack}><span className={money.num}>{money2(b.totalMinor)}</span>{b.paidMinor && b.balanceMinor ? <span className={wrap}>{money2(b.balanceMinor)} to pay</span> : null}</span>
-      case 'status': return tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])
+      case 'status': { const w = checkWords?.(b)   // (UAT round 4, row 561) on whom its check waits
+        return w ? <span className={money.tagStack}>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}<span className={wrap} data-testid="bill-check-words">{w}</span></span> : tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]) }
       case 'next': return nextCell(next(b), <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />)
       default: return null
     }
@@ -209,7 +212,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
                              b.issuedOn ? `issued ${day(b.issuedOn)}` : null,
                              b.dueOn ? <span key="d" className={b.overdueMinor ? fin.late : undefined}>{`due ${day(b.dueOn)}${b.overdueMinor ? ` · ${money2(b.overdueMinor)} overdue` : ''}`}</span> : null,
                              b.paidMinor && b.balanceMinor ? `${money2(b.balanceMinor)} to pay` : null),
-                           status: tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state]),
+                           status: <>{tagOf(BILL_STATE_LABEL[b.state], BILL_STATE_TONE[b.state])}{checkWords?.(b) ? <span data-testid="bill-check-words">{checkWords(b)}</span> : null}</>,   // (UAT round 4, row 561)
                            next: next(b), menu: <RowMenu label={`More actions for bill ${b.reference}`} title={`Bill ${b.reference}`} items={menu(b)} />,
                          })} />
   }
@@ -341,7 +344,8 @@ export function VendorTable({ vendors, counts, figures, open, menu, focus, empty
   ]
   /* (the restore 2026-10-31 — R-279) a contractor's row says it works on site, and the studio's code for it, as it did — the calm UI build (5-43 ·
      W-316) had left only "… · Contractor" and moved the rest to the vendor's panel, which keeps it too */
-  const what = (v: VendorRecord) => (v.contractor ? `${v.contractor.trades.join(' · ') || 'No trade set'} · works on site${v.contractor.code ? ` · ${v.contractor.code}` : ''}` : v.trade ?? 'No trade set')
+  /* (UAT round 4, rows 409 · 383) the studio's own code says it is one — "code 7:1:2:3", never the bare numbers */
+  const what = (v: VendorRecord) => (v.contractor ? `${v.contractor.trades.join(' · ') || 'No trade set'} · works on site${v.contractor.code ? ` · ${codeWords(v.contractor.code)}` : ''}` : v.trade ?? 'No trade set')
   const stateTag = (v: VendorRecord) => (v.mergedInto ? tagOf('Merged', 'default') : v.isActive ? tagOf('Active', 'green') : tagOf('Inactive', 'default'))
   const cell = (v: VendorRecord, key: string): ReactNode => {
     const c = counts(v.id)
@@ -358,9 +362,13 @@ export function VendorTable({ vendors, counts, figures, open, menu, focus, empty
     }
   }
   const attrs = (v: VendorRecord) => ({ 'data-vendor': v.id, 'data-focus': focus === v.id ? '' : undefined })
+  /* (UAT round 4, row 409 — Urban Home: "clarify the … calculation logic on the Vendors screen") what Committed and To pay count, on their heads */
+  const tips = figures ? { committed: <InfoTip size={24} label="What Committed counts" text={VENDOR_COMMITTED_TIP} testId="vendor-committed-tip" />, owed: <InfoTip size={24} label="What To pay counts" text={VENDOR_TO_PAY_TIP} testId="vendor-to-pay-tip" /> } : undefined
   const phone = useMediaQuery(MOBILE)
   if (phone) {
-    return <FinanceCards title="Vendors" testId="costs-vendors" rows={vendors} rowKey={(v) => v.id} help={help} empty={empty} actions={actions} rowAttrs={attrs}
+    /* a phone has no heads: the two figures' words ride one InfoTip at the list's head (the card's line says "S$… committed", its amount is to pay) */
+    const phoneTip = figures ? <InfoTip label="What the figures count" text={`${VENDOR_COMMITTED_TIP} ${VENDOR_TO_PAY_TIP}`} testId="vendor-figures-tip" /> : null
+    return <FinanceCards title="Vendors" testId="costs-vendors" rows={vendors} rowKey={(v) => v.id} help={help} empty={empty} actions={<>{phoneTip}{actions}</>} rowAttrs={attrs}
                          card={(v) => {
                            const c = counts(v.id)
                            return {
@@ -373,5 +381,13 @@ export function VendorTable({ vendors, counts, figures, open, menu, focus, empty
                            }
                          }} />
   }
-  return <CreditsTable table={table} title="Vendors" testId="costs-vendors" defs={defs} rows={vendors} rowKey={(v) => v.id} cell={cell} help={help} empty={empty} actions={actions} rowAttrs={attrs} />
+  return <CreditsTable table={table} title="Vendors" testId="costs-vendors" defs={defs} rows={vendors} rowKey={(v) => v.id} cell={cell} help={help} empty={empty} actions={actions} rowAttrs={attrs} headTips={tips} />
 }
+/* region FN — (UAT round 4, rows 409 · 383 · 455) the Vendors screen's figures and chips in words — what `costsOf` counts (lib/finance/costs.ts:
+   `byVendor`), said where the figure stands. Invented copy. */
+export const VENDOR_COMMITTED_TIP = 'Committed: what the studio has agreed to pay this vendor, with GST — purchase orders from the day they’re sent (their bills’ total when the bills come to more; a PO closed short, what was paid), supplier bills on no PO once they can be paid, and approved expenses bought from them. Drafts, POs waiting for approval and cancelled ones count for nothing.'
+export const VENDOR_TO_PAY_TIP = 'To pay: what the studio still owes them, with GST — committed less what was paid: the open purchase orders’ balances and the supplier bills on no PO not paid in full. A bill waiting for an Owner’s or an Admin’s OK counts once it’s approved; the red part is past its due day.'
+export const VENDOR_CHIPS_TIP = 'Active: the vendors you use. Contractors: the ones who work on site, with their trades — a vendor marked “Works on site”; they’re active vendors too, so they show under both. Inactive: the ones you don’t use any more — their records stay. All: every vendor.'
+/** (row 383) A vendor's code, said as one: "code 7:1:2:3" — the studio's own short name for them, set on the vendor. */
+export const codeWords = (code: string) => `code ${code}`
+/* end FN */

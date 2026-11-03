@@ -67,18 +67,19 @@ export const landedName = (name: string, img: string | null) =>
  * (up to 8 MB — refused at once past it, before anything is read) and the picture drawn of it — a PDF's first page, a video's first frame. A
  * picture the browser can't redraw (a HEIC on Chrome) goes up as it is, its own bytes kept, instead of the stand-in it used to become.
  */
-export async function uploadPicked(leadId: string | null, file: File, parentId: string | null = null): Promise<UploadAnswer> {
+export async function uploadPicked(leadId: string | null, file: File, parentId: string | null = null, o: { /** (UAT round 2026-11-02, row 639) the client sees it too */ shown?: boolean } = {}): Promise<UploadAnswer> {
   if (!leadId) return { error: 'A studio task has no lead’s Files to keep the upload in' }
+  const shown = o.shown === true ? { shown: true } : {}
   const img = file.type.startsWith('image/') || looksHeic(file) ? await uploadablePicture(file) : null
   /* (pending modules S20 — the AI Visualizer's HEIC line, "the iPhone default") a HEIC this browser can't draw keeps its own bytes, as before,
      and now wears the picture 1.0's converter draws of it — so it shows in Files and opens in the AI Visualizer like any photo */
-  if (img && looksHeic(file) && !/^data:image\/(?:jpeg|png|webp|gif)/.test(img)) return uploadFileRecord(leadId, { parentId, name: file.name, data: img, thumb: await heicThumb(file) })
-  if (img) return uploadFileRecord(leadId, { parentId, name: landedName(file.name, img), data: img })
+  if (img && looksHeic(file) && !/^data:image\/(?:jpeg|png|webp|gif)/.test(img)) return uploadFileRecord(leadId, { parentId, name: file.name, data: img, thumb: await heicThumb(file), ...shown })
+  if (img) return uploadFileRecord(leadId, { parentId, name: landedName(file.name, img), data: img, ...shown })
   if (file.size > FILE_UPLOAD_MAX) return { error: tooBigLine(file.name) }
   const raw = await readAsDataUrl(file).catch(() => null)
   if (!raw) return { error: 'This file didn’t read — pick it again' }
   const data = raw.replace(/^data:;base64,/, 'data:application/octet-stream;base64,')
   const kind = fileKindOf(file.name, file.type)
   const thumb = kind === 'pdf' ? await pdfFirstPage(file) : kind === 'video' ? await videoFirstFrame(file) : null
-  return uploadFileRecord(leadId, { parentId, name: file.name, data, thumb })
+  return uploadFileRecord(leadId, { parentId, name: file.name, data, thumb, ...shown })
 }

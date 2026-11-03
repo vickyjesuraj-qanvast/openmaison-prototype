@@ -84,37 +84,37 @@ export const PROJECT_COLUMNS: ProjectColumn[] = [
     cell: () => null,   // the table draws the identity cell itself (name over client · property, the open press)
     sort: (a, b) => a.name.localeCompare(b.name), text: (r) => r.name,
   },
-  { key: 'number', label: 'Number', track: '132px', cell: (r) => <span className={styles.oneLine}>{r.number}</span>, sort: (a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }), text: (r) => r.number },
+  { key: 'number', tabletHidden: true, label: 'Number', track: '132px', cell: (r) => <span className={styles.oneLine}>{r.number}</span>, sort: (a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }), text: (r) => r.number },
   /* (gaps build, package A — M-01) "On hold" beside the stage; it sorts after the running ones of its stage, and the export says it */
   { key: 'stage', label: 'Stage', track: '128px', cell: (r, { now }) => <StageTag stage={r.stage} hold={r.hold} now={now} />, sort: (a, b) => PROJECT_STAGES.indexOf(a.stage) - PROJECT_STAGES.indexOf(b.stage) || Number(!!a.hold) - Number(!!b.hold), text: (r) => `${STAGE_LABEL[r.stage]}${r.hold ? ' · On hold' : ''}` },   // (fix-A, A-24) the journey's order
   /* (parity P-17 · P-22) "Members" (REG-290) — the key stays `team` (the address' `?team=`, saved Column settings); the lead's cell, 160 as the
      lead's column; no sort (REG-468: several people per cell — the lead's Members lost its glyph) */
   { key: 'team', label: 'Members', track: '160px', cell: (r, { onAssign }) => <MembersCell row={r} onAssign={onAssign ? (el) => onAssign(r, el) : undefined} kb />, text: (r) => r.team.map((m) => m.name).join(', ') },
-  { key: 'value', label: 'Contract value', track: '172px', money: true, cell: (r) => (r.contractValueMinor ? <span className={styles.oneLine}>{moneyCard(r.contractValueMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.contractValueMinor ?? 0) - (b.contractValueMinor ?? 0), text: (r) => (r.contractValueMinor ? (r.contractValueMinor / 100).toFixed(2) : '') },
+  { key: 'value', tabletHidden: true, label: 'Contract value', track: '172px', money: true, cell: (r) => (r.contractValueMinor ? <span className={styles.oneLine}>{moneyCard(r.contractValueMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.contractValueMinor ?? 0) - (b.contractValueMinor ?? 0), text: (r) => (r.contractValueMinor ? (r.contractValueMinor / 100).toFixed(2) : '') },
   /* (Projects round 6, F-19) what the client has paid of it — the payments that count; Owners and Admins, as Contract value */
-  { key: 'collected', label: 'Collected', track: '172px', money: true, cell: (r) => (r.collectedMinor ? <span className={styles.oneLine}>{moneyCard(r.collectedMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.collectedMinor ?? 0) - (b.collectedMinor ?? 0), text: (r) => (r.collectedMinor ? (r.collectedMinor / 100).toFixed(2) : '') },
+  { key: 'collected', tabletHidden: true, label: 'Collected', track: '172px', money: true, cell: (r) => (r.collectedMinor ? <span className={styles.oneLine}>{moneyCard(r.collectedMinor)}</span> : <span className={styles.none}>—</span>), sort: (a, b) => (a.collectedMinor ?? 0) - (b.collectedMinor ?? 0), text: (r) => (r.collectedMinor ? (r.collectedMinor / 100).toFixed(2) : '') },
   /* (pending modules S45A — H-UHD-3; Urban Home Design's project summary, 1.0 4da810229 "Total Sales — Initial Amount bf GST") the sale as signed,
      before GST — the Sales report's Won value, the one rule `signedNetBy`; in Column settings, off until a studio turns it on; Owners and Admins
      (a money column). Its tooltip says what it stands on, so it never reads as Contract value less GST (which carries the variation orders). */
-  { key: 'valueNet', label: 'Value before GST', track: '188px', money: true, hidden: true, cell: (r) => valueNetCell(r), sort: (a, b) => (a.signedValue?.netMinor ?? -1) - (b.signedValue?.netMinor ?? -1), text: (r) => (r.signedValue ? (r.signedValue.netMinor / 100).toFixed(2) : '') },
+  { key: 'valueNet', tabletHidden: true, label: 'Value before GST', track: '188px', money: true, hidden: true, cell: (r) => valueNetCell(r), sort: (a, b) => (a.signedValue?.netMinor ?? -1) - (b.signedValue?.netMinor ?? -1), text: (r) => (r.signedValue ? (r.signedValue.netMinor / 100).toFixed(2) : '') },
   /* (S45A — UHD's "Sign Date") the day the client signed — the signed quote's or the contract's signature, else the Won day; off at first */
-  { key: 'signedOn', label: 'Signed on', track: '136px', hidden: true, cell: (r) => signedOnCell(r), sort: (a, b) => (a.signedOn?.at ?? Infinity) - (b.signedOn?.at ?? Infinity), text: (r) => (r.signedOn ? displayDate(new Date(r.signedOn.at)) : '') },
+  { key: 'signedOn', tabletHidden: true, label: 'Signed on', track: '136px', hidden: true, cell: (r) => signedOnCell(r), sort: (a, b) => (a.signedOn?.at ?? Infinity) - (b.signedOn?.at ?? Infinity), text: (r) => (r.signedOn ? displayDate(new Date(r.signedOn.at)) : '') },
   /* (parity P-22, B-09) 136, Target end's track: the head holds its label and its glyph (REG-723) */
-  { key: 'started', label: 'Start date', track: '136px', cell: (r) => dateCell(r.startDate), sort: byDate('startDate'), text: (r) => (r.startDate ? displayDate(r.startDate) : '') },
-  { key: 'targetEnd', label: 'Target end', track: '136px', cell: (r) => dateCell(r.targetEndDate), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
-  { key: 'activity', label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{relativeTime(r.lastActivity, new Date(now))}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
+  { key: 'started', tabletHidden: true, label: 'Start date', track: '136px', cell: (r) => dateCell(r.startDate), sort: byDate('startDate'), text: (r) => (r.startDate ? displayDate(r.startDate) : '') },
+  { key: 'targetEnd', tabletHidden: true, label: 'Target end', track: '136px', cell: (r) => dateCell(r.targetEndDate), sort: byDate('targetEndDate'), text: (r) => (r.targetEndDate ? displayDate(r.targetEndDate) : '') },
+  { key: 'activity', tabletHidden: true, label: 'Last activity', track: '156px', cell: (r, { now }) => <Tooltip label={displayDateTime(r.lastActivity)}><span className={styles.oneLine}>{relativeTime(r.lastActivity, new Date(now))}</span></Tooltip>, sort: byDate('lastActivity'), text: (r) => displayDateTime(r.lastActivity) },
   /* (Projects round 2) the schedule's: the next unfinished milestone with its day count (late ones first when sorted), and done of all */
   { key: 'nextMilestone', label: 'Next milestone', track: '220px', cell: (r) => <NextMilestoneCell s={r.schedule} />, sort: (a, b) => nextKey(a) - nextKey(b), text: (r) => nextMilestoneText(r.schedule) },
   { key: 'progress', label: 'Progress', track: '168px', cell: (r) => <ProgressCell s={r.schedule} />, sort: (a, b) => (a.schedule?.progress.pct ?? -1) - (b.schedule?.progress.pct ?? -1), text: (r) => progressText(r.schedule) },
   /* (REG-956, round 3) the newest update the client can see — "--" until one is published */
   /* (gaps build, package A — 8; 1.0 A-39) the project type, in Column settings — off until a studio turns it on, so the listing stays as drawn */
   /* (parity P-22, B-09) a category the Filters serve — no sort, as the lead's Property Type (REG-468) */
-  { key: 'projectType', label: 'Project type', track: '200px', hidden: true, cell: (r) => (r.projectType ? <span className={styles.oneLine}>{r.projectType}</span> : <span className={styles.none}>—</span>), text: (r) => r.projectType ?? '' },
+  { key: 'projectType', tabletHidden: true, label: 'Project type', track: '200px', hidden: true, cell: (r) => (r.projectType ? <span className={styles.oneLine}>{r.projectType}</span> : <span className={styles.none}>—</span>), text: (r) => r.projectType ?? '' },
   /* (S45A — UHD's "Lead Type") the lead's source, as the Leads listing's Source column shows it (132, no sort — a category, REG-468); off at first */
-  { key: 'source', label: 'Source', track: '132px', hidden: true, cell: (r) => (r.source ? <span className={styles.oneLine}>{r.source}</span> : <span className={styles.none}>—</span>), text: (r) => r.source ?? '' },
-  { key: 'lastUpdate', label: 'Last update', track: '144px', cell: (r, { now }) => (r.lastUpdate ? <Tooltip label={displayDateTime(r.lastUpdate)}><span className={styles.oneLine}>{relativeTime(r.lastUpdate, new Date(now))}</span></Tooltip> : <span className={styles.none}>—</span>), sort: (a, b) => (a.lastUpdate?.getTime() ?? 0) - (b.lastUpdate?.getTime() ?? 0), text: (r) => (r.lastUpdate ? displayDateTime(r.lastUpdate) : '') },
+  { key: 'source', tabletHidden: true, label: 'Source', track: '132px', hidden: true, cell: (r) => (r.source ? <span className={styles.oneLine}>{r.source}</span> : <span className={styles.none}>—</span>), text: (r) => r.source ?? '' },
+  { key: 'lastUpdate', tabletHidden: true, label: 'Last update', track: '144px', cell: (r, { now }) => (r.lastUpdate ? <Tooltip label={displayDateTime(r.lastUpdate)}><span className={styles.oneLine}>{relativeTime(r.lastUpdate, new Date(now))}</span></Tooltip> : <span className={styles.none}>—</span>), sort: (a, b) => (a.lastUpdate?.getTime() ?? 0) - (b.lastUpdate?.getTime() ?? 0), text: (r) => (r.lastUpdate ? displayDateTime(r.lastUpdate) : '') },
   /* (gaps build F2 — F2-Q1 · Q2) profit's margin with its tier, in Column settings — off at first; Owners and Admins (a money column) */
-  { key: 'margin', label: 'Margin', track: '176px', money: true, hidden: true, cell: (r) => marginTag(r), sort: (a, b) => marginKey(a) - marginKey(b), text: (r) => (r.profit ? marginCell(r.profit).text : '') },
+  { key: 'margin', tabletHidden: true, label: 'Margin', track: '176px', money: true, hidden: true, cell: (r) => marginTag(r), sort: (a, b) => marginKey(a) - marginKey(b), text: (r) => (r.profit ? marginCell(r.profit).text : '') },
 ]
 /** (S45A) Value before GST's cell: the figure in whole dollars (Contract value's), its tooltip naming what it stands on. *(invented copy)* */
 function valueNetCell(r: ProjectRow) {
@@ -139,6 +139,20 @@ const marginKey = (r: ProjectRow) => (r.profit && r.profit.state !== 'no_contrac
 const nextKey = (r: ProjectRow) => (r.schedule?.next ? (r.schedule.next.late ? -r.schedule.next.days : r.schedule.next.days) : Infinity)
 
 export const projectColumns = (studioMoney: boolean, /** (pending modules S41b-1) the Margin column */ margins = studioMoney): ProjectColumn[] => PROJECT_COLUMNS.filter((c) => (!c.money || studioMoney) && (c.key !== 'margin' || margins))
+
+/**
+ * (Projects on the move 2026-11-02, P-11 — PM-34) A touch tablet's first screen: **Project · Stage · Next milestone · Progress · Members** — who is
+ * on it and where it stands — the rest one switch away in Column settings (`tabletHidden` above), remembered for the tablet apart
+ * (`om.columns.projects.tablet`, the table core's per-breakpoint set, as Leads' L3 and Quotes' K4). The order is the tablet's own (the registry's
+ * order after them); the tracks are the tablet's floors, so the five stand beside the selection and the frozen ⋮ on a 1024 frame (the desk's
+ * 2,052 px ran in a 642 / 898 frame). The desk's registry, order and tracks are untouched.
+ */
+export const TABLET_ORDER = ['project', 'stage', 'nextMilestone', 'progress', 'team'] as const
+export const tabletColumns = (registry: ProjectColumn[]): ProjectColumn[] => {
+  const at = (k: string) => { const i = (TABLET_ORDER as readonly string[]).indexOf(k); return i < 0 ? TABLET_ORDER.length : i }
+  return registry.map((c, i) => ({ c, i })).sort((a, b) => at(a.c.key) - at(b.c.key) || a.i - b.i).map(({ c }) => c)
+}
+export const TABLET_TRACKS: Record<string, string> = { project: 'minmax(200px, 1fr)', stage: '128px', nextMilestone: 'minmax(168px, 1fr)', progress: '128px', team: '144px' }
 
 /**
  * (parity P-25, B-15) Export Projects is the Leads listing's statement (REG-610): the period reads the Start date; "Everything" is what the

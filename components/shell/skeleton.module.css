@@ -69,7 +69,7 @@
    The bones mirror the RESPONSIVE screen at each breakpoint, not the desktop one — a ghost that fades into a
    differently-shaped page is the REG-74 failure. `data-min` holds the desktop track width (it was an inline
    style, which no media query could reach). */
-.tableInner[data-min='1410'] { min-width: 1410px; }
+.tableInner[data-min='1313'] { min-width: 1313px; }   /* (the simplify pass 2026-11-02 — REG-4583) the listing's six floors + its actions band; was the mock's eight, 1410 */
 .tableInner[data-min='1316'] { min-width: 1316px; }
 
 @media (max-width: 1024px) {
@@ -191,3 +191,9 @@
     background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant);
   }
 }
+
+/* (the simplify pass 2026-11-02 — REG-4583) The desk listing's six columns fit a 1440 screen, so they share its width less the row's actions band
+   (components/leads/table.tsx ACTIONS_BAND · table.module.css .row::after — 116 with a mouse, 134 under a finger): the ghost ends each row on the
+   same band so its columns grow to where the page's land. */
+.deskBand { flex: 0 0 116px; align-self: stretch; }
+@media (hover: none) { .deskBand { flex-basis: 134px; } }

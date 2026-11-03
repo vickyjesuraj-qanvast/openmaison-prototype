@@ -20,6 +20,7 @@ import bank from './questionnaire-view.module.css'
 import defs from '@/components/om/definition-list.module.css'   // (pending modules S17) the bank is the studio's definitions list
 import note from './read-only-note.module.css'
 import integ from './integrations-view.module.css'
+import { INTAKE_READ } from './integrations-read'   // (UAT round 2026-11-02, row 640)
 import plan from './plan/plan.module.css'
 import { useUsageShape } from './plan/usage-shape'   // (the calm UI build 2026-10-27 — 5-38, lane B5-R)
 import tile from '@/components/om/stat-tile.module.css'
@@ -28,6 +29,7 @@ import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, MEMBER_WORDS, MEM
 import { linkedText } from '@/lib/settings/copy'
 import { BANK_HELP } from '@/lib/company/question-bank'
 import { CASETRUST_ID, STUDIO_ACTIONS } from '@/lib/compliance/studio-actions'
+import { CERTIFICATE_WORDS } from '@/lib/compliance/certificates'   // (the pending pass 2026-11-03, PL item 3) the Certificate column's words
 import { useSeedFlag, useSeedStudio, useViewerShape } from '@/lib/ghost-shape'
 import { WEBHOOK_PLATFORMS } from '@/lib/settings/types'
 import { LISTING_WORDS, qanvastConnectionText } from '@/lib/qanvast-listing/model'   // (pending modules S37)
@@ -75,11 +77,13 @@ export function ProfileGhost() {
           <section className={profile.card}>
             <div className={profile.cardHead}><Words as="h2" className={profile.cardTitle}>Registrations &amp; accreditations</Words><Words as="p" className={profile.cardHelp}>{linkedText(PROFILE_REGISTRATIONS_HELP)}</Words></div>
             <div className={profile.regTable}>
-              <div className={profile.regHead}><Bone w={84} h={10} /><Bone w={64} h={10} /><span className={profile.regCol}><Bone w={32} h={10} /></span></div>
+              <div className={profile.regHead}><Bone w={84} h={10} /><Bone w={64} h={10} /><Bone w={72} h={10} /><span className={profile.regCol}><Bone w={32} h={10} /></span></div>   {/* (the pending pass 2026-11-03, PL item 3) + Certificate */}
               {STUDIO_ACTIONS.map((a, i) => (
                 <div key={a.id} className={profile.regRow}>
                   <span className={profile.regName}><Words>{a.title}</Words><Words className={profile.regHelp}>{a.id === CASETRUST_ID ? CASETRUST_ROW_HELP : a.subtitle}</Words></span>
                   <span {...labelled(profile.regWho, 'Recorded')}><Line w={cycle([96, 16, 96, 16, 16], i)} lh={16} h={10} style={{ display: 'inline-flex', verticalAlign: 'top' }} /></span>   {/* who and when once recorded, else "—" — (pending modules S37) set on the line's top, as the words are: on a phone, beside the cell's "Recorded · " label, the inline box sat on its baseline and each row drew 1px taller than the page's */}
+                  {/* (the pending pass 2026-11-03, PL item 3) the certificate's cell — Add certificate for Owners and Admins (the demo keeps none), else "—" */}
+                  <span {...labelled(profile.regCert, CERTIFICATE_WORDS.column)}>{runs ? <GhostTextButton icon label={CERTIFICATE_WORDS.add} /> : <Line w={16} lh={16} h={10} />}</span>
                   <span {...labelled(profile.regCol, 'Done')}><Slot kind="switch" /></span>
                 </div>
               ))}
@@ -284,6 +288,8 @@ export function IntegrationsGhost() {
         <section className={integ.card}>{head('Qanvast', qanvastListed ? 'Connected' : 'Not connected', qanvastConnectionText(qanvastListed), SIMULATED_WORDS.qanvast)}</section>
         <section className={integ.card}>
           {head('Website form by email', 'Connected', 'Set your website form to email this address. Each enquiry becomes a lead with the source Website, unread until someone opens it. A phone number already on a lead goes to Review imported leads instead of a second lead.', SIMULATED_WORDS.email)}
+          {/* (UAT round 2026-11-02, row 640) What we read — the page's own lines */}
+          <div className={integ.readNote}><Words className={integ.eyebrow}>What we read</Words><div className={integ.readList}>{INTAKE_READ.map(([k, v]) => <div key={k} className={integ.readRow}><Words className={integ.readKey}>{k}</Words><Words className={integ.readValue}>{v}</Words></div>)}</div></div>
           <div className={integ.row}><Slot kind="btn" w={285} /><Slot kind="btn" w={92} /></div>
           <div className={integ.meta}><Line w={140} lh={16} h={10} />{runs ? <GhostTextButton icon label="Try it" /> : null}</div>
         </section>

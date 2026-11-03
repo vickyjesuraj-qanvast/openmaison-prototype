@@ -67,13 +67,13 @@ import { changeMarkOf, type ItemsBlock } from '@/lib/templates/model'   // (UAT 
 import { ReviseDialog } from './revise-dialog'
 import { VersionHistoryDrawer } from './version-history'
 import { gradeName, gradesJson as gradesJsonOf, gradesOf, inGrade, pickOf, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
-import { displayDate, displayDateLong, inputDate, money, parseInputDate, savedLabel } from '@/lib/format'
+import { displayDate, displayDateLong, fieldDateWords, inputDate, money, parseInputDate, savedLabel } from '@/lib/format'
 import { duration } from '@/lib/motion'
 import { quoteStatuses, viewedSince, type QuoteStatus } from '@/lib/leads/quote-filters'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteEditorData } from '@/lib/quotes/editor'
 import type { QuoteItem, QuotePayment } from '@/lib/db/schema'
-import { SECTION_KEYS, SECTION_LABELS, isFixedSection, parseSections, pinFixed, type QuoteSectionState, type SectionKey } from '@/lib/quotes/sections'
+import { SECTION_KEYS, SECTION_LABELS, arrivalSections, arrivalTab, generalLine, isFixedSection, pinFixed, type QuoteSectionState, type SectionKey } from '@/lib/quotes/sections'
 import { EditorHeader, type HeaderMenuAction } from './editor-header'
 import { EditorTabs } from './editor-tabs'
 import { CreateStrip, useStripExpanded } from './create-strip'
@@ -219,6 +219,11 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     const st = { omEdit: v === null ? null : v === '1' ? 'list' : 'section' }   // our own mark on the entry (Next keeps its tree beside it), so Back knows what it undoes
     if (how === 'push') window.history.pushState(st, '', url); else window.history.replaceState(st, '', url)
   }, [])
+  /* (the pending pass 2026-11-03 — the editor's lint, no change in behaviour) the autosave's flush, as a ref declared before the first
+     callback that reads it: declared below (with `flush`) it was read here before it existed, so the compiler took the ref for a plain value
+     handed to a hook and its write in the effect for a mutation. It holds the latest `flush` from the first commit on (the effect by the
+     autosave); nothing calls it before then — every caller is a press, a timer or a page leaving. */
+  const flushRef = useRef<() => Promise<void>>(async () => {})
   const openEdit = () => { void flushRef.current(); setEdit('1', 'push') }
   const openSection = useCallback((k: SectionKey) => { setEdit(k, split && window.history.state?.omEdit ? 'replace' : 'push') }, [setEdit, split])   // the pane swaps in place; a phone pushes, so ← is Back
   const backToList = useCallback(() => { if (window.history.state?.omEdit === 'section') window.history.back(); else setEdit('1', 'replace') }, [setEdit])
@@ -305,12 +310,12 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* (UAT round 2026-11-01, wave B — item 2) the home's areas key — the lead's, live as Home & areas is typed into; the Items table's Qty reads it */
   const [home, setHome] = useState(data.home)
   const areasCtx = useMemo(() => ({ home, units: data.units }), [home, data.units])
-  /* a quote that never laid its sections out opens Home & areas while the home has rooms, folded while it has none (the head says it is there) */
-  const [sections, setSections] = useState<QuoteSectionState[]>(() => { const list = parseSections(quote.sections); return quote.sections?.includes('"areas"') ? list : list.map((x) => (x.key === 'areas' ? { ...x, collapsed: !data.home.rooms.length } : x)) })
-  const [updatedAt, setUpdatedAt] = useState((quote.updatedAt ?? quote.createdAt).getTime())
-  const [clock, setClock] = useState(now)
-  const stamp = (t: number) => { setUpdatedAt(t); setClock(Date.now()) }
-  const [active, setActive] = useState<SectionKey>('general')
+  /* a quote that never laid its sections out opens Home & areas while the home has rooms, folded while it has none (the head says it is there);
+     (the simplify pass 2026-11-02, his pick Q1 — REG-4560) one that already has lines opens where its work is: General info and Home & areas
+     folded to a line each, Items open below them; a saved layout opens as saved; a link to General info (`?section=general`) keeps it open */
+  const [sections, setSections] = useState<QuoteSectionState[]>(() => arrivalSections(quote.sections, { lines: items.filter((i) => i.kind === 'item').length, rooms: data.home.rooms.length, section }))
+  const { updatedAt, setUpdatedAt, clock, setClock, stamp } = useSavedClock((quote.updatedAt ?? quote.createdAt).getTime(), now)   // (the pending pass 2026-11-03) the "Saved …" label's times
+  const [active, setActive] = useState<SectionKey>(() => arrivalTab(sections))   // (REG-4562) Items, past the folded lines above it
   const [statusOpen, setStatusOpen] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const fabRef = useRef<HTMLSpanElement>(null)
@@ -335,10 +340,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const netMinor = useMemo(() => { const t = quoteTotals(lines, { ...livePricing, gstRule: quote.gstRule ?? null }); return t.totalMinor - t.gstMinor }, [lines, livePricing, quote.gstRule])
   const amount2Live = useMemo(() => (liveGrades ? quoteTotals(inGrade(lines, 2), { ...livePricing, gstRule: quote.gstRule ?? null }).totalMinor : null), [liveGrades, lines, livePricing, quote.gstRule])   // (wave C — item 1)
 
-  // The saved label ages on its own clock (30 s), the only place time is read on the client (no Date.now() in render).
-  useEffect(() => { const t = setInterval(() => setClock(Date.now()), 30_000); return () => clearInterval(t) }, [])
-  // (REG-490) Arriving from the preview's "Open" lands on the section that needs work.
-  useEffect(() => { if (!section) return; const t = setTimeout(() => { document.getElementById(`section-${section}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, 350); return () => clearTimeout(t) }, [section])
+  // The saved label ages on its own clock (30 s) — `useSavedClock` below, the only place time is read on the client (no Date.now() in render).
 
   /* ── autosave: merge every change into one pending patch, write 600 ms after the last one, flush on leave ── */
   const pending = useRef<GeneralPatch>({})
@@ -353,8 +355,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
       setUpdatedAt(r.updatedAt); setClock(Date.now())
     } catch { fail('save the quote') }
   }
-  const flushRef = useRef(flush)
-  useEffect(() => { flushRef.current = flush })
+  useEffect(() => { flushRef.current = flush })   // (the pending pass 2026-11-03) the ref is declared above, before its first reader
   useEffect(() => {
     const onHide = () => { void flushRef.current() }
     window.addEventListener('pagehide', onHide)
@@ -397,6 +398,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* ── tabs: the strip follows the scroll; selecting a tab scrolls its section under the sticky block ── */
   // A chosen tab stays selected while its smooth scroll runs (a section near the page's end never reaches the line).
   const pinned = useRef<{ key: SectionKey; until: number } | null>(null)
+  const mainRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let raf = 0
     const onScroll = () => {
@@ -410,6 +412,16 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         const rects = list.map((s) => ({ key: s.key, rect: document.getElementById(`section-${s.key}`)?.getBoundingClientRect() ?? null }))
         let current: SectionKey = list[0]?.key ?? 'general'
         for (const r of rects) if (r.rect && r.rect.top <= line) current = r.key
+        /* (the simplify pass 2026-11-02, REG-4562) A folded run at the page's top — General info and Home & areas folded on arrival — sits under
+           the strip as one-line heads, not as the section being worked in: the spy passes over it to the first open section below while that
+           one shows, so the strip marks Items. From the first open section down every rule is as before. */
+        const drawn = rects.filter((r) => r.rect)
+        const at = drawn.findIndex((r) => r.key === current)
+        const foldedTo = (k: SectionKey) => list.find((s) => s.key === k)?.collapsed ?? false
+        if (at >= 0 && drawn.slice(0, at + 1).every((r) => foldedTo(r.key))) {
+          const open = drawn.slice(at + 1).find((r) => !foldedTo(r.key))
+          if (open?.rect && open.rect.top < window.innerHeight) current = open.key
+        }
         // At the very end of the page the sections below the line cannot scroll up to it: the one showing most wins.
         if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
           let best = 0
@@ -423,10 +435,14 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
       })
     }
     window.addEventListener('scroll', onScroll, { passive: true })
+    /* (REG-4562) …and when the page's shape moves without a scroll: a folded line opened where it stands (General info at the top) is the
+       section in view at once, as a scroll would have said */
+    const ro = new ResizeObserver(onScroll)
+    if (mainRef.current) ro.observe(mainRef.current)
     onScroll()
-    return () => { window.removeEventListener('scroll', onScroll); if (raf) cancelAnimationFrame(raf) }
+    return () => { window.removeEventListener('scroll', onScroll); ro.disconnect(); if (raf) cancelAnimationFrame(raf) }
   }, [])
-  const selectTab = (key: string) => {
+  const selectTab = (key: string, arrival = false) => {
     const k = key as SectionKey
     if (tabletDown) { if (isSectionKey(k)) openSection(k); return }   // (P-02) on the move a section is its own screen
     // A collapsed section opens when its tab is chosen — there is nothing to scroll to otherwise.
@@ -435,14 +451,29 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     const el = document.getElementById(`section-${k}`)
     if (!el) return
     const scroll = () => { const top = el.getBoundingClientRect().top + window.scrollY - STICKY - 24; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }) }
-    pinned.current = { key: k, until: performance.now() + 1500 }
+    pinned.current = { key: k, until: performance.now() + (arrival ? 2400 : 1500) }
     scroll()
     /* A section near the page's end opens as a height animation (section-card.tsx): its target sits past the page's scrollable
        height until it has grown, and a smooth scroll asked for a place the page cannot reach yet goes nowhere. Ask again once
        the body has settled (REG-429). */
     if (wasCollapsed) setTimeout(scroll, duration.step * 1000 + 40)
+    /* (the simplify pass 2026-11-02, REG-4566) an arrival's smooth scroll runs while the page is still settling — another scroll can cut it short:
+       once it should have landed, a section not under the strip is asked for again */
+    if (arrival) setTimeout(() => { if (Math.abs(el.getBoundingClientRect().top - STICKY - 24) > 4) scroll() }, 1200)
     setActive(k)
   }
+  /* (REG-490) Arriving from the preview's "Open", the bell or a bar (`?section=`) lands on the section that needs work — (the simplify pass
+     2026-11-02, REG-4566, a bug fix found on the way) through the tab press's own scroll: opened if folded, its head under the strip (a bare
+     `scrollIntoView` put it under the sticky header, and a scroll cut short left the strip on Items), the strip pinned to it while it lands. On
+     the move the section's own screen opens instead (the effect above). The latest `selectTab` is read when the timer fires — the section the
+     Payment schedule opened on arrival is open by then. */
+  const selectRef = useRef(selectTab)
+  useEffect(() => { selectRef.current = selectTab })
+  useEffect(() => {
+    if (!section || !(SECTION_KEYS as readonly string[]).includes(section)) return
+    const t = setTimeout(() => { if (window.matchMedia(TABLET_DOWN).matches || !document.getElementById(`section-${section}`)) return; selectRef.current(section, true) }, 350)
+    return () => clearTimeout(t)
+  }, [section])
 
   /* ── header actions ── */
   /* (REG-1066) a variation order is approved on its link, never signed — its pill has no Signed */
@@ -465,12 +496,15 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   }
   /* (UX audit Q3) The pill's statuses go through the house status change: Sent for Approval tells the approvers, the client's statuses ask
      first, every mark answers with Undo (components/leads/quotes/use-quote-status.tsx). */
-  const statusChange = useQuoteStatus(({ status: s, undo, undone }) => {
-    setStatus(s); stamp(Date.now())
+  /* (the pending pass 2026-11-03 — the editor's lint, no change in behaviour) the moment comes with the change (`at`, read where the mark
+     landed), so nothing here reads the clock while React may be rendering — the stamps are the same instant they were */
+  const statusChange = useQuoteStatus(({ status: s, undo, undone, at }) => {
+    setStatus(s); setUpdatedAt(at); setClock(at)
     if (undone) setRecord((x) => ({ ...x, sentAt: undo.sentAt, clientSentAt: undo.clientSentAt, submittedAt: undo.submittedAt, submittedBy: undo.submittedBy, confirmedAt: undo.confirmedAt, confirmedBy: undo.confirmedBy, confirmedVia: undo.confirmedVia ?? x.confirmedVia, confirmedMarkedBy: undo.confirmedMarkedBy ?? (undo.confirmedVia !== undefined ? null : x.confirmedMarkedBy) }))
-    else setRecord((x) => ({ ...x, sentAt: x.sentAt ?? Date.now(), ...(s === 'Sent for Approval' ? { submittedBy: me?.id ?? null, submittedAt: Date.now() } : {}), ...(s === 'Sent to Client' || s === 'Confirmed' || s === 'Signed' ? { clientSentAt: x.clientSentAt ?? Date.now() } : {}), ...(s === 'Confirmed' && !x.confirmedAt ? { confirmedAt: Date.now(), confirmedVia: 'marked', confirmedMarkedBy: me?.id ?? null } : {}) }))   // (S44F — NB-04) a mark is the studio's
+    else setRecord((x) => ({ ...x, sentAt: x.sentAt ?? at, ...(s === 'Sent for Approval' ? { submittedBy: me?.id ?? null, submittedAt: at } : {}), ...(s === 'Sent to Client' || s === 'Confirmed' || s === 'Signed' ? { clientSentAt: x.clientSentAt ?? at } : {}), ...(s === 'Confirmed' && !x.confirmedAt ? { confirmedAt: at, confirmedVia: 'marked', confirmedMarkedBy: me?.id ?? null } : {}) }))   // (S44F — NB-04) a mark is the studio's
   })
-  const changeStatus = (s: QuoteStatus) => { setStatusOpen(false); statusChange.change({ id: quote.id, number: quote.number, status }, s) }
+  /* (B-Q1) the pill marks a quote that may offer two grades: its offer rides with it, so Mark as confirmed asks which grade in its one dialog */
+  const changeStatus = (s: QuoteStatus) => { setStatusOpen(false); statusChange.change({ id: quote.id, number: quote.number, status, gradesJson: gradesLive, kind: quote.kind }, s) }
   /* (REG-1066, F-07) Mark as approved by the client, from the pill — the Money tab's own dialog and action: when and how the client approved
      it, the contract moves and the unsent invoices follow; one sentence with Undo. Written after the editor's last change has saved. */
   const [marking, setMarking] = useState(false)
@@ -708,6 +742,12 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const tabs = sections.filter((s) => !(data.variation && s.key === 'payment')).map((s) => ({ key: s.key, label: s.key === 'items' ? `Items · ${itemCount}` : s.key === 'files' ? `Files · ${fileCount}` : SECTION_LABELS[s.key] }))
   const titleOf = (k: SectionKey) => (k === 'items' ? `Items · ${itemCount}` : k === 'files' ? `Files · ${fileCount}` : SECTION_LABELS[k])
   const openOf = (k: SectionKey) => !(sections.find((s) => s.key === k)?.collapsed ?? true)
+  /* (the simplify pass 2026-11-02, REG-4561) General info folded says what it holds, on one line — the client (and the second), the site, who
+     prepared it, until when it holds, the template it prints with; cut with an ellipsis, said in full by the house Tooltip. Open, the form says it. */
+  const generalNote = generalLine({ client: lead.name, client2: general.client2Name, site: general.siteAddress, preparedBy: nameOf(general.preparedBy),
+    validUntil: general.validUntil ? fieldDateWords(general.validUntil) : null, template: templateState.current ? templateState.current.name : 'the studio default' })   // the Template card's own words
+  const generalFolded = mode === 'desk' && !openOf('general')
+  const generalOpen = openOf('general')   // (REG-4564) the reveal's ghost draws the shape the page opens in
   /* A section something needs on screen: opened on the desk, its own screen on the move (P-02). */
   const reveal = (k: SectionKey) => { if (tabletDown) { if (openKey !== k && isSectionKey(k)) openSection(k) } else if (!openOf(k)) toggle(k) }
   /* (UAT round 2026-11-01, item 7) a check's Show lines: the Items section opens and the table shows only its lines, under the check's words */
@@ -901,7 +941,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const screenOf = (k: SectionKey) => (shownKey === k ? openScreen : null)
 
   return (
-    <PageReveal skeleton={<EditorSkeleton />}>
+    <PageReveal skeleton={<EditorSkeleton general={generalOpen ? 'open' : 'folded'} />}>   {/* (REG-4564) the reveal knows how this quote opens */}
       <div className={styles.page} data-testid="quote-editor" data-strip={stripExpanded ? 'expanded' : 'collapsed'} data-shell={mode === 'desk' ? undefined : split ? 'split' : 'phone'} data-mode={mode}>
         {mode === 'desk' ? (
           <>
@@ -968,10 +1008,11 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         <NoteDialog open={changesOpen} title="Request changes" label="What should change?" help={`Goes back to ${nameOf(record.submittedBy) ?? 'whoever sent it'} at the top of the quote; the quote returns to Draft.`} action="Send back"
                     busy={approvalBusy} required maxLength={300} onClose={() => setChangesOpen(false)} onSubmit={requestChanges} />
         <div className={styles.body}>
-          <div className={styles.main}>
+          <div ref={mainRef} className={styles.main}>
             {/* (P-02) every section stays mounted and live on every width; on the move its host shows it only as the open screen */}
             <SectionHost screen={screenOf('general')}>
-              <SectionCard id="section-general" title={titleOf('general')} open={openOf('general')} onToggle={() => toggle('general')}>
+              <SectionCard id="section-general" title={titleOf('general')} open={openOf('general')} onToggle={() => toggle('general')}
+                           note={generalFolded && generalNote ? generalNote : undefined} noteFull={generalFolded && generalNote ? generalNote : undefined}>   {/* (REG-4561) */}
                 {bodyOf('general')}
               </SectionCard>
             </SectionHost>
@@ -1097,6 +1138,20 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
  * unless it is the open one, which the `SectionScreenContext` it provides turns into the section screen (section-card.tsx). Every section
  * stays mounted either way, so its state — the lines as edited, the schedule, the texts — is live for the Quote screen and never re-seeded.
  */
+/**
+ * (the pending pass 2026-11-03 — the editor's lint, no change in behaviour) The header's "Saved …" label's two times: when the quote was last
+ * written (`updatedAt`) and the label's own clock, which ages every 30 s and starts again at a write (`stamp`). They were three lines in the
+ * editor's body, where the compiler could not tell `stamp` (a write's own moment, read in handlers only) from a read while rendering; the clock
+ * is read here, in the interval and at a write, as before.
+ */
+function useSavedClock(first: number, now: number) {
+  const [updatedAt, setUpdatedAt] = useState(first)
+  const [clock, setClock] = useState(now)
+  useEffect(() => { const t = setInterval(() => setClock(Date.now()), 30_000); return () => clearInterval(t) }, [])
+  const stamp = (t: number) => { setUpdatedAt(t); setClock(Date.now()) }
+  return { updatedAt, setUpdatedAt, clock, setClock, stamp }
+}
+
 function SectionHost({ screen, children }: { screen: SectionScreen | null; children: ReactNode }) {
   return (
     <div className={styles.host} data-screen={screen ? '' : undefined}>

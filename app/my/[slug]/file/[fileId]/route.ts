@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import { portalBellReads } from '@/lib/db/schema'
 import { loginPath, portalPath } from '@/lib/portal/model'
-import { portalFileFor, serveLeadFile } from '@/lib/portal/files'
+import { portalFileFor, serveLeadFile, shownThroughFiles } from '@/lib/portal/files'
 import { portalGate } from '@/lib/portal/session'
 
 /**
@@ -20,7 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!f) return notFound(req, slug)
   /* (fix-F, F-14) a shown file the client opened is no longer new for them: What needs you, More's dot and the Files count let it go —
      kept as their read mark (the bell's store, `file:<id>`), never in a studio's preview. Opened = the file itself in a tab, not a thumbnail */
-  if (!gate.visitor.preview && f.shownToClientAt && isPage(req)) await db.insert(portalBellReads).values({ homeownerId: gate.visitor.homeownerId, rowKey: `file:${f.id}`, readAt: new Date() }).onConflictDoNothing()
+  /* (UAT round 2026-11-02, row 639) shown on its own or with its folder */
+  if (!gate.visitor.preview && isPage(req) && await shownThroughFiles(f)) await db.insert(portalBellReads).values({ homeownerId: gate.visitor.homeownerId, rowKey: `file:${f.id}`, readAt: new Date() }).onConflictDoNothing()
   return serveLeadFile(f, req, { thumb: new URL(req.url).searchParams.get('thumb') === '1' })   // (gaps build E, item 1) `?thumb=1`: a PDF's first page, a video's first frame
 }
 

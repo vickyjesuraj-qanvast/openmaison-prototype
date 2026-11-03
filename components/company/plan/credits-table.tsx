@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { ColumnSettingsDrawer } from '@/components/om/column-settings'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
 import { gridTemplateFor, useColumnLayout, useTableColumns, type TableColumnDef } from '@/components/om/table-columns'
@@ -13,13 +13,23 @@ import styles from './plan.module.css'
 /** (the calm UI build 2026-10-27 — 3-05) The head every table gives its row actions (a verb + ⋮) — on a phone's card that cell names nothing. */
 const ACTIONS_HEAD = 'Next step'
 
+/** (the pending pass 2026-11-03 — PK4's P-18 #6) Where the table stands sideways, written on the card as the house's right-frozen tables do
+    (quotes · contracts · files · meetings — `useOverflowX` + `data-at-end`): `data-overflow` while its tracks run past the frame, `data-at-end`
+    once it is scrolled to its right end (or does not scroll). A money list's frozen verb column (finance.module.css `.endFrozen`) casts the
+    house's mirrored shadow while there is table under it; the 1px edge stays at rest. Attributes only — no state, no render. */
+const markEdges = (el: HTMLElement) => {
+  const over = el.scrollWidth > el.clientWidth + 1
+  el.toggleAttribute('data-overflow', over)
+  el.toggleAttribute('data-at-end', !over || el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)
+}
+
 /**
  * (REG-704) One of Plan & AI credits' tables, on the listing's model like every table (REG-430 · 454 · 614): the first column frozen with
  * its 1px edge (the shadow only while scrolled sideways), heads resizable and draggable with the whole column travelling, the house
  * Column settings drawer from the section's tune button. A section head carries the title, one help line and the section's own tools.
  * (REG-727) The rules are the table core's (components/om/table-core.module.css, composed in plan.module.css); ≤767 each row is a card.
  */
-export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs }: {
+export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, actions, empty, noResults, testId, rowAttrs, headTips }: {
   table: string
   title: string
   help?: ReactNode
@@ -34,6 +44,8 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
   testId: string
   /** A row's own marks — the member an ask came from (`data-focus`). */
   rowAttrs?: (r: T) => Record<string, string | undefined>
+  /** (UAT round 4, row 409) what a head's figure counts — a house InfoTip (size 24) after its label, by column key */
+  headTips?: Partial<Record<string, ReactNode>>
 }) {
   const mobile = useMediaQuery(MOBILE)
   const prefs = useTableColumns(table, defs, mobile)
@@ -45,6 +57,17 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
   const D = useColumnDrag(prefs.columns, prefs.reorder)
   const L = { ...L0, style: (key: string) => ({ ...L0.style(key), ...D.style(key) }) }   /* (REG-614) the whole column travels with its head */
   const pin = (key: string) => (L.pinned(key) ? ` ${styles.pin}` : '')
+  /* (the pending pass 2026-11-03) the card's sideways marks, read again when the frame or its head row change width (a column hidden, widened, the
+     page turned) — the head row spans every track */
+  const watchEdges = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    markEdges(el)
+    const ro = new ResizeObserver(() => markEdges(el))
+    ro.observe(el)
+    const head = el.querySelector('[role="row"]')
+    if (head) ro.observe(head)
+    return () => ro.disconnect()
+  }, [])
   return (
     <section className={styles.section} aria-label={title} data-testid={testId}>
       <div className={styles.sectionHead}>
@@ -59,11 +82,12 @@ export function CreditsTable<T>({ table, title, help, defs, rows, rowKey, cell, 
       </div>
       {rows.length === 0 ? noResults ?? <p className={styles.empty}>{empty}</p> : (
         <div className={styles.card} role="table" aria-label={title} data-drag-root="" data-cols={table} style={{ '--tracks': tracks } as React.CSSProperties}
-             onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+             ref={watchEdges} onScroll={(e) => { e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0); markEdges(e.currentTarget) }}>
           <div ref={headRow} className={styles.head} role="row">
             {prefs.columns.map((c) => (
               <div key={c.key} className={`${styles.hCell}${pin(c.key)}`} role="columnheader" data-col={c.key} data-pin-edge={L.edge(c.key) || undefined} style={L.style(c.key)} {...D.head(c.key)}>
                 <span className={styles.hLabel}>{c.label}</span>
+                {headTips?.[c.key] ?? null}
                 <ColumnResizer table={table} column={c.key} label={c.label} min={c.locked ? 160 : 72} />
               </div>
             ))}

@@ -50,11 +50,15 @@
   :global(body[data-om-chrome-hidden]) .wrap[data-raised] { bottom: calc(var(--bottom-dock, 56px) + 26px); }
 }
 
+/* (the pending pass 2026-11-03, B-H1 — PK1's found-on-the-way) "A button holding keyboard focus stays" is keyed on KEYBOARD focus:
+   `:not(:has(:focus-visible))`, not `:not(:focus-within)`. The house focus contract hands focus back to the button when Maison AI's sheet
+   closes (S42 D-06), so after a tap the button held focus and never tucked or stepped aside until the member tapped elsewhere; a tap's focus
+   is not `:focus-visible`, a Tab's is — REG-286's reach for keyboard users is kept. Same specificity as before (one pseudo-class). */
 /* (wave E, E4 — the owner's call, gallery-3) A phone: while the page scrolls down the button slides off the bottom edge (its glow with it)
    and fades, so it never rests on a card's corner chip or the line being read; scrolling up, or stopping at the page's end, brings it back
    (maison-fab.tsx sets `data-tucked`). A tucked button takes no press; one holding keyboard focus stays. Reduced motion: at once. */
 @media (max-width: 767px) {
-  .wrap[data-tucked]:not(:focus-within) { transform: translateY(calc(100% + var(--app-mobile-dock-height, 0px) + 64px)); opacity: 0; pointer-events: none; }
+  .wrap[data-tucked]:not(:has(:focus-visible)) { transform: translateY(calc(100% + var(--app-mobile-dock-height, 0px) + 64px)); opacity: 0; pointer-events: none; }
 }
 @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
   .wrap { transition: none; }
@@ -63,7 +67,7 @@
    the page’s end (maison-fab.tsx `useTuckOnScroll` writes `data-tucked`), so it never sits on a table row's frozen ⋮ (the Leads, Quotes and
    Contracts tablet tables, a lead's tabs). A mouse at the same width keeps the desk's button. */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
-  .wrap[data-tucked]:not(:focus-within) { transform: translateY(calc(100% + var(--bottom-dock, 0px) + 96px)); opacity: 0; pointer-events: none; }
+  .wrap[data-tucked]:not(:has(:focus-visible)) { transform: translateY(calc(100% + var(--bottom-dock, 0px) + 96px)); opacity: 0; pointer-events: none; }
 }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) and (prefers-reduced-motion: reduce) {
   .wrap { transition: none; }
@@ -73,8 +77,8 @@
    (maison-fab.tsx `useStepAside` writes `data-aside`): it sinks a little and fades; one holding keyboard focus stays. At a desk (`fade`) its own
    box still takes a press (the pointer nearing brings it back first); under a finger (`pass`, a filled button under it) the tap goes through
    to that button. Reduced motion: at once (the rules above). */
-.wrap[data-aside]:not(:focus-within) { transform: translateY(16px) scale(0.92); opacity: 0; }
-.wrap[data-aside="pass"]:not(:focus-within) { pointer-events: none; }
+.wrap[data-aside]:not(:has(:focus-visible)) { transform: translateY(16px) scale(0.92); opacity: 0; }
+.wrap[data-aside="pass"]:not(:has(:focus-visible)) { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .wrap[data-aside] { transition: none; } }
 
 /* (gaps build E, item 3) The file viewer's strip of the folder's files runs along the bottom edge: while it is up the button steps over it
@@ -113,15 +117,15 @@
      up (`data-aside="tuck"`); a button holding keyboard focus stays */
   /* (the Leads round's landing 2026-11-02) …sliding out past its own edge, as a lifted one does: the scroll's slide down crossed what rests
      under it — a meeting's foot, the Items screen's foot — with a box that still sat on their moves */
-  .wrap[data-aside='tuck']:not(:focus-within) { transform: translateX(calc(100% + 48px)); opacity: 0; pointer-events: none; }
-  .wrap[data-side='left'][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(-100% - 48px)); }
+  .wrap[data-aside='tuck']:not(:has(:focus-visible)) { transform: translateX(calc(100% + 48px)); opacity: 0; pointer-events: none; }
+  .wrap[data-side='left'][data-aside='tuck']:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 48px)); }
   /* lifted off the floor, the tuck slides it out past its own edge — not down across the page */
-  .wrap[data-lifted][data-tucked]:not(:focus-within), .wrap[data-lifted][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(100% + 48px)); }
-  .wrap[data-lifted][data-side='left'][data-tucked]:not(:focus-within), .wrap[data-lifted][data-side='left'][data-aside='tuck']:not(:focus-within) { transform: translateX(calc(-100% - 48px)); }
+  .wrap[data-lifted][data-tucked]:not(:has(:focus-visible)), .wrap[data-lifted][data-aside='tuck']:not(:has(:focus-visible)) { transform: translateX(calc(100% + 48px)); }
+  .wrap[data-lifted][data-side='left'][data-tucked]:not(:has(:focus-visible)), .wrap[data-lifted][data-side='left'][data-aside='tuck']:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 48px)); }
 }
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   /* a tablet's left edge is the rail's right (maison-fab.tsx writes `--fab-edge`: the rail, or the safe area where a page has none) */
   .wrap[data-side='left'] { right: auto; left: calc(var(--fab-edge, 0px) + 24px); }
-  .wrap[data-lifted][data-tucked]:not(:focus-within) { transform: translateX(calc(100% + 56px)); }
-  .wrap[data-lifted][data-side='left'][data-tucked]:not(:focus-within) { transform: translateX(calc(-100% - 56px)); }
+  .wrap[data-lifted][data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(100% + 56px)); }
+  .wrap[data-lifted][data-side='left'][data-tucked]:not(:has(:focus-visible)) { transform: translateX(calc(-100% - 56px)); }
 }

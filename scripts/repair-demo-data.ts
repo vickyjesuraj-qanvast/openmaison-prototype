@@ -46,7 +46,7 @@ import { receiptHashSource } from '../lib/projects/choice-receipt-model'   // (g
 import { dayLabel, dayOf } from '../lib/projects/schedule-model'
 import { dataUrlBytes, isDataImage, liftPictures, parseAssets, renderAddress } from '../lib/visualizer/picture-store'
 import { statSync } from 'node:fs'
-import { missingStarters } from '../lib/leads/file-model'   // (gaps build E, R82)
+import { CLIENT_STARTER_FOLDER, missingStarters } from '../lib/leads/file-model'   // (gaps build E, R82) · (UAT round 2026-11-02, row 639, R197)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7327,6 +7327,53 @@ async function main() {
     note(`${ruleMade ? 'the studio’s Two grades rule set (E1 · E0 board, Carpentry); ' : ''}${offered ? `OM-10008 offers two grades — ${offered} Carpentry line(s) priced in E0; ` : 'OM-10008’s offer already stands; '}${dropped} stray second price(s) dropped, ${unpicked} stray pick(s) cleared, ${amounts} quote amount(s) kept to their grades`)
   }
 
+  /* ── R195 · A supplier bill checked by the project's person in charge (UAT round 4 — rows 561 · 361, his pick 2026-11-01, as recommended) ──
+     Style ID: admin sends each vendor invoice to the project's person in charge to verify, from one page. The demo shows one with its whole
+     trail: yesterday Hui Min (Admin) asked Michelle — the only member of Ryan D'Souza's project, its person in charge — to check Woodcraft
+     Carpentry's bill WC-2391 (S$7,630, on PO-2026-003, nothing paid on it), with a note. Its Activity line names who was asked, Michelle's bell
+     has the ask, and her Needs your attention says "Check Woodcraft Carpentry Pte Ltd’s bill". Seeded once, only while the bill has never been
+     asked about and nothing is paid on it — a check the app made is kept. Idempotent (fixed ids). */
+  console.log('\nR195 a supplier bill checked by the project’s person in charge')
+  {
+    const [b] = rows<{ id: string; reference: string; total_minor: number; check_state: string | null; check_log: string | null; project_id: string; lead_id: string; pname: string; vendor: string }>(await client.execute(
+      `SELECT b.id, b.reference, b.total_minor, b.check_state, b.check_log, b.project_id, p.lead_id, p.name AS pname, v.name AS vendor FROM supplier_bills b JOIN projects p ON p.id = b.project_id JOIN vendors v ON v.id = b.vendor_id WHERE b.reference = 'WC-2391' AND b.deleted_at IS NULL AND p.number = 'P-2026-001' LIMIT 1`))
+    const paidOn = b ? Number(rows<{ n: number }>(await client.execute({ sql: `SELECT count(*) AS n FROM payments_out WHERE bill_id = ? AND reversed_at IS NULL`, args: [b.id] }))[0]?.n ?? 0) : 0
+    const onTeam = b ? rows<{ m: string }>(await client.execute({ sql: `SELECT member_id AS m FROM lead_assignees WHERE lead_id = ? AND member_id = 'michelle'`, args: [b.lead_id] })).length > 0 : false
+    const people = rows<{ id: string }>(await client.execute(`SELECT id FROM members WHERE id IN ('huimin', 'michelle') AND coalesce(is_active, 1) = 1`)).length === 2
+    if (!b || !onTeam || !people) console.log('  skipped — Ryan D’Souza’s bill WC-2391, Michelle on his project or Hui Min is not in this database')
+    else if (b.check_state || b.check_log || paidOn) console.log(`  WC-2391 ${b.check_state ? `already has its check (${b.check_state})` : paidOn ? 'is paid on — a bill is checked before it is paid' : 'was asked about before'}`)
+    else {
+      const at = D0 - D + 15 * H
+      const noteText = 'Please check the cabinet count against what went up on site'
+      const money = `S$${(b.total_minor / 100).toLocaleString('en-SG', { minimumFractionDigits: 2 })}`
+      await client.execute({ sql: `UPDATE supplier_bills SET check_of = 'michelle', check_asked_by = 'huimin', check_asked_at = ?, check_note = ?, check_state = 'asked', check_answered_at = NULL, check_remark = NULL, check_from_minor = NULL, check_log = ? WHERE id = ?`,
+        args: [at, noteText, JSON.stringify([{ at: at * 1000, by: 'huimin', kind: 'asked', of: 'michelle', note: noteText }]), b.id] })
+      await client.execute({ sql: `INSERT OR IGNORE INTO lead_events (id, lead_id, kind, actor_id, at, detail, project_id) VALUES (?,?,?,?,?,?,?)`,
+        args: [sid(b.id, 'r195:event:asked'), b.lead_id, 'project_bill_check_asked', 'huimin', at, JSON.stringify({ name: b.pname, id: b.id, title: b.reference, vendor: b.vendor, to: money, of: 'Michelle', note: noteText }), b.project_id] })
+      const bell = await client.execute({ sql: `INSERT OR IGNORE INTO notifications (id, member_id, kind, title, body, href, lead_id, quote_id, channels, actor_id, created_at, read_at) VALUES (?,?,?,?,?,?,?,NULL,?,?,?,NULL)`,
+        args: [sid(b.id, 'r195:bell:michelle'), 'michelle', 'bill_check', `Hui Min asks you to check ${b.vendor}’s bill ${b.reference}`, `${money} · ${b.pname} — “${noteText}”`, `/projects/${b.project_id}/money?open=${encodeURIComponent(b.id)}&do=check`, b.lead_id, 'in_app,email', 'huimin', at] })
+      note(`WC-2391 sent to Michelle to check by Hui Min, with its Activity line${bell.rowsAffected ? ' and Michelle’s bell row' : ''}`)
+    }
+  }
+
+  /* ── R197 · What the client sees in Files (UAT round 2026-11-02, row 639 + 646 — Urban Home's O-1 · O-2, their two-folder idea) ───────────────
+     A new project's Files now opens with a sixth starter folder, "Shared with client", already shown to the client (lib/leads/starter-folders.ts):
+     every live demo project gets the same — made in the project's own moment by its maker (so Activity names it with the other starters), shown
+     from that moment — unless its lead already keeps one by that name (or "Shared with homeowner" / "For the client"). Nothing is moved into it:
+     what the client sees stays exactly what it was. Idempotent: a fixed id, made once; one the studio stopped showing stays stopped. */
+  console.log('\nR197 the folder shown to the client, on every project')
+  {
+    let made = 0
+    const also = [CLIENT_STARTER_FOLDER.name, ...CLIENT_STARTER_FOLDER.also].map((n) => n.toLowerCase())
+    for (const p of rows<{ lead: string; at: number; by: string | null }>(await client.execute(`SELECT lead_id AS lead, created_at AS at, created_by AS by FROM projects WHERE deleted_at IS NULL`))) {
+      const roots = rows<{ name: string }>(await client.execute({ sql: `SELECT name FROM lead_files WHERE lead_id = ? AND kind = 'folder' AND parent_id IS NULL AND deleted_at IS NULL`, args: [p.lead] }))
+      if (roots.some((r) => also.includes(r.name.trim().toLowerCase()))) continue
+      made += (await client.execute({ sql: `INSERT OR IGNORE INTO lead_files (id, lead_id, kind, name, thumb, created_at, parent_id, owner_id, size_bytes, mime, updated_at, shown_to_client_at) VALUES (?,?,'folder',?,NULL,?,NULL,?,NULL,NULL,?,?)`,
+        args: [sid(p.lead, `starter:${CLIENT_STARTER_FOLDER.name}`), p.lead, CLIENT_STARTER_FOLDER.name, p.at, p.by ?? 'dane', p.at, p.at] })).rowsAffected
+    }
+    note(made ? `${made} project(s) given the folder “${CLIENT_STARTER_FOLDER.name}”, shown to the client from the project’s start` : `every project keeps its “${CLIENT_STARTER_FOLDER.name}” folder`)
+  }
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -7633,7 +7680,9 @@ async function main() {
     ['opened portal with no first-open event (R71)', `SELECT h.lead_id FROM homeowner_lead_links h WHERE h.opened_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM lead_events e WHERE e.lead_id = h.lead_id AND e.kind = 'portal_opened')`],
     ['invited link with no invite event (R71)', `SELECT h.lead_id FROM homeowner_lead_links h WHERE h.invited_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM lead_events e WHERE e.lead_id = h.lead_id AND e.kind = 'invite_sent')`],
     ['withdrawn link with no withdrawal event (R71)', `SELECT h.lead_id FROM homeowner_lead_links h WHERE h.withdrawn_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM lead_events e WHERE e.lead_id = h.lead_id AND e.kind = 'portal_withdrawn')`],
-    ['folder marked shown to the client (R71)', `SELECT name FROM lead_files WHERE kind = 'folder' AND shown_to_client_at IS NOT NULL`],
+    /* (UAT round 2026-11-02, row 639, R197 — a deliberate change) a folder may now be shown to the client (what's inside shows); a project's own
+       folders never are — they file records that reach the client by their own rules */
+    ['project’s own folder shown to the client (R71 · R197)', `SELECT f.name FROM lead_files f WHERE f.kind = 'folder' AND f.shown_to_client_at IS NOT NULL AND f.parent_id IS NULL AND f.name IN ('Payments', 'Site updates', 'Choices') AND EXISTS (SELECT 1 FROM projects p WHERE p.lead_id = f.lead_id)`],
     /* (REG-911…932, R68) Projects round 1 */
     ['Won lead with no project (R68)', `SELECT l.name FROM leads l WHERE l.deleted_at IS NULL AND l.stage = 'Won' AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.lead_id = l.id)`],
     ['direct lead with no project (R68)', `SELECT l.name FROM leads l WHERE coalesce(l.direct, 0) = 1 AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.lead_id = l.id)`],
@@ -7839,7 +7888,7 @@ async function main() {
       'project_invoice_created','project_invoice_removed','project_invoice_recorded','project_invoice_details','project_invoice_approver_reminded','project_split_set',
       'task_outside','task_sent_outside','project_schedule_rebuilt','project_milestone_more_asked','project_milestone_more_approved','project_milestone_more_declined','project_milestone_more_withdrawn',
       'project_milestone_done_asked','project_milestone_done_approved','project_milestone_done_sent_back','project_milestone_done_withdrawn','project_schedule_share_asked','project_schedule_share_sent_back','project_schedule_share_withdrawn','project_stage_resolved',
-      'project_choice_declined','project_vo_declined','project_po_created','project_po_edited','project_po_submitted','project_po_withdrawn','project_po_sent_back','project_po_sent','project_po_answered','project_po_cancelled','project_po_closed','project_po_removed','project_bill_recorded','project_bill_edited','project_bill_removed','project_expense_logged','project_expense_edited','project_expense_approved','project_expense_sent_back','project_expense_removed','project_payout_recorded','project_payout_reversed','project_floor_plan_added','project_floor_plan_main','project_floor_plan_renamed','project_floor_plan_put_away','project_floor_plan_restored','project_floor_plan_scale','project_floor_plan_resolved','project_floor_plan_reopened','project_floor_plan_task','project_floor_plan_vo','project_floor_plan_confirmed','project_credit_issued','project_credit_voided','project_credit_refunded','project_commission_paid','project_commission_reversed','project_ticket_raised','project_ticket_resolved','project_ticket_reopened','project_ticket_closed','project_ticket_escalated','project_ticket_assigned','project_compliance_done','project_compliance_not_needed','project_compliance_reopened','project_compliance_tasks','project_layout_created','project_layout_shared','project_layout_share_updated','project_layout_unshared','project_layout_viewed','project_layout_linked','project_layout_deleted','project_layout_restored','project_contractor_assigned','project_contractor_moved','project_contractor_status','project_contractor_checked','project_contractor_unchecked','project_contractor_removed','home_areas_changed') AND kind NOT LIKE 'parity\_%' ESCAPE '\\'`],   /* (gaps build, package C) (gaps build D) */   /* (REG-634 · 641 · audit 2026-09-26 · UX audit T10 · REG-912) every kind LeadEventKind names */
+      'project_choice_declined','project_vo_declined','project_po_created','project_po_edited','project_po_submitted','project_po_withdrawn','project_po_sent_back','project_po_sent','project_po_answered','project_po_cancelled','project_po_closed','project_po_removed','project_bill_recorded','project_bill_edited','project_bill_removed','project_bill_check_asked','project_bill_check_answered','project_expense_logged','project_expense_edited','project_expense_approved','project_expense_sent_back','project_expense_removed','project_payout_recorded','project_payout_reversed','project_floor_plan_added','project_floor_plan_main','project_floor_plan_renamed','project_floor_plan_put_away','project_floor_plan_restored','project_floor_plan_scale','project_floor_plan_resolved','project_floor_plan_reopened','project_floor_plan_task','project_floor_plan_vo','project_floor_plan_confirmed','project_credit_issued','project_credit_voided','project_credit_refunded','project_commission_paid','project_commission_reversed','project_ticket_raised','project_ticket_resolved','project_ticket_reopened','project_ticket_closed','project_ticket_escalated','project_ticket_assigned','project_compliance_done','project_compliance_not_needed','project_compliance_reopened','project_compliance_tasks','project_layout_created','project_layout_shared','project_layout_share_updated','project_layout_unshared','project_layout_viewed','project_layout_linked','project_layout_deleted','project_layout_restored','project_contractor_assigned','project_contractor_moved','project_contractor_status','project_contractor_checked','project_contractor_unchecked','project_contractor_removed','home_areas_changed') AND kind NOT LIKE 'parity\_%' ESCAPE '\\'`],   /* (gaps build, package C) (gaps build D) */   /* (REG-634 · 641 · audit 2026-09-26 · UX audit T10 · REG-912) every kind LeadEventKind names */
     ['bank question with an unknown type (REG-612)', `SELECT question FROM studio_scope_questions WHERE question_type NOT IN ('text','yes_no','number','single_select','multi_select','date')`],
     ['member preferences that are not JSON (REG-612)', `SELECT name FROM members WHERE lead_preferences IS NOT NULL AND json_valid(lead_preferences) = 0`],
     ['custom field value on an inactive or missing field (REG-612)', `SELECT v.id FROM lead_custom_field_values v LEFT JOIN lead_custom_fields f ON f.id = v.field_id WHERE f.id IS NULL`],
@@ -8040,6 +8089,8 @@ async function main() {
     ['signed contract whose fingerprint is not its kept copy’s (C-04, R180)', `SELECT title FROM contracts WHERE id IN (${FINGERPRINT_OFF})`],
     /* (C-07, R181) the Default Quote PDF — its design, its draft, its versions — says the Letter style's words */
     ['Default Quote PDF still printing “Sales Contract”, “Gst {gst_rate}:” or “Fax:” as R31 seeded it (C-07, R181)', `SELECT 'design' FROM quote_templates t, json_tree(t.design_json) j WHERE t.id = '${DEFAULT_QUOTE}' AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER}) UNION ALL SELECT 'draft' FROM quote_templates t, json_tree(t.draft_json) j WHERE t.id = '${DEFAULT_QUOTE}' AND t.draft_json IS NOT NULL AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER}) UNION ALL SELECT 'v' || v.version FROM quote_template_versions v, json_tree(v.design_json) j WHERE v.template_id = '${DEFAULT_QUOTE}' AND j.key IN ('text', 'label') AND j.value IN (${OLD_LETTER})`],
+    /* (the pending pass 2026-11-03, PL item 3) a registration's certificate — none seeded; what the studio adds is a PDF or a picture, one live a registration */
+    ['registration certificate that is not a PDF or a picture, on no registration, or two live for one (PL item 3)', `SELECT id FROM studio_registration_files WHERE removed_at IS NULL AND ((data NOT LIKE 'data:application/pdf;base64,%' AND data NOT LIKE 'data:image/%') OR registration NOT IN ('HDB_DRC','CASETRUST_RENOVATION','BIZSAFE_ENTERPRISE','BCA_CONTRACTORS','ACRA_BIZFILE')) UNION ALL SELECT registration FROM studio_registration_files WHERE removed_at IS NULL GROUP BY registration HAVING count(*) > 1`],
   ]
   let failed = 0
   for (const [label, sql] of checks) {

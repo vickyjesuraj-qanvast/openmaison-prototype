@@ -244,6 +244,8 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await go(`/leads/${OLIVIA}/files`)
   const n0 = Number(one(`select count(*) from lead_files where lead_id = '${OLIVIA}'`))
   await p.locator('[data-testid="files-picker"]').setInputFiles([IMG[2], PDF])
+  /* (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Only the studio, then Upload */
+  await p.locator('[data-testid="upload-who-studio"]').click(); await p.locator('[data-testid="upload-who-go"]').click(); await p.waitForTimeout(150)
   ok(await p.locator('[data-testid="upload-toast"]').getByText('Uploading 2 files').isVisible(), 'the Files toast reads "Uploading 2 files"')
   ok(await seen('2 files uploaded', 12000), '"2 files uploaded"')
   ok(Number(one(`select count(*) from lead_files where lead_id = '${OLIVIA}'`)) === n0 + 2, 'both landed in Files')
@@ -260,6 +262,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   ok(await p.getByText('Drop to upload to All files').isVisible(), 'dragging files over the grid shows where they will land')
   await shot('t2-files-drop-over')
   await p.evaluate(() => { const t = document.querySelector('[data-kb-list="file"]'); t.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: window.__dt })) })
+  await p.waitForTimeout(400); await p.locator('[data-testid="upload-who-go"]').click()   // (UAT round 2026-11-02, a deliberate change — row 639) who sees it, then Upload
   ok(await seen('File uploaded', 12000), 'a drop uploads: "File uploaded"')
   ok(one(`select count(*) from lead_files where lead_id = '${OLIVIA}' and name = 'dropped-photo.jpg'`) === '1', 'the dropped photo is in Files')
 
@@ -269,7 +272,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await p.locator('button[aria-label="Filters"]').click(); await p.waitForTimeout(500)
   ok(await p.locator('[data-testid="files-filters"]').isVisible(), 'Filters opens the Files filters (no "Coming soon")')
   const tabs = (await p.locator('[data-testid="files-filters"] [role="tab"]').allInnerTexts()).map((s) => s.trim())
-  ok(tabs.join(' · ') === 'Type · Owner · Updated', `its panes: ${tabs.join(' · ')}`)
+  ok(tabs.join(' · ') === 'Type · Who sees it · Owner · Updated', `its panes: ${tabs.join(' · ')} (UAT round 2026-11-02, a deliberate change — row 639: Who sees it)`)
   await p.locator('[data-testid="files-filters"] button', { hasText: /^PDF$/ }).click(); await p.waitForTimeout(400)
   await shot('t9-files-filters-type')
   await p.locator('[data-testid="files-filters"]').getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400)

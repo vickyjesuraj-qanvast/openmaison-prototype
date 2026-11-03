@@ -33,6 +33,7 @@ import { whyClientWontHear } from '@/lib/portal/client-messages-send'
 /** The kinds the Money tab maps to its own controls (components/projects/money/needs-list.tsx). */
 export const MONEY_NEED_KINDS = [
   'money-approve', 'cost-po-approve', 'cost-expense-approve', 'cost-bill-approve', 'cost-bill-overdue', 'cost-po-overdue', 'cost-po-late',   // (parity map, MO-094) a PO's delivery late — P-B · (S44R, C8) a bill's OK
+  'cost-bill-check', 'cost-bill-not-right',   // (UAT round 4, rows 561 · 361) a bill you're asked to check · a bill you sent, answered Not right — after the approvals and what is ours and late
   'money-confirm', 'money-overdue', 'money-due-today', 'money-sent-back', 'money-ready', 'money-bill-vo', 'money-send-vo', 'money-out-of-step',
   'money-to-credit', 'money-to-refund', 'money-credit-held', 'money-trailing', 'cost-answered', 'money-insight',   // (pending modules S07) a client's credit held
 ] as const
@@ -42,7 +43,7 @@ const RANK: Record<MoneyNeedKind, number> = Object.fromEntries(MONEY_NEED_KINDS.
 
 /** Contract C's Money deep link: `?open=<record>` lights its row and opens its panel; `&do=` opens the step itself ((simplify round 2, R2-A)
     `&do=sendback` — an invoice, a PO or an expense waiting for approval: its Send back note). */
-export const moneyHref = (projectId: string, open?: string | null, step?: 'remind' | 'record' | 'confirm' | 'pay' | 'approve' | 'sendback' | 'send' | 'use' | null, hash?: string) =>
+export const moneyHref = (projectId: string, open?: string | null, step?: 'remind' | 'record' | 'confirm' | 'pay' | 'approve' | 'sendback' | 'send' | 'use' | 'check' | null, hash?: string) =>
   `/projects/${projectId}/money${open ? `?open=${encodeURIComponent(open)}${step ? (step === 'send' ? '&send=1' : `&do=${step}`) : ''}` : ''}${hash ? `#${hash}` : ''}`
 
 const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)).replace(/ ’\d\d$/, '') : '')
@@ -102,7 +103,7 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
        waits for an Owner's or an Admin's OK before anyone pays it — approved in the row */
     if (cv.approvesPo) for (const b of cs.bills.filter((x) => x.waits)) {
       push({ key: `money:bill-approve:${b.id}`, kind: 'cost-bill-approve', group: 'ok', tab: 'money', tone: 'approve', ref: b.id, amountMinor: b.totalMinor,
-        title: `Bill ${b.reference} from ${vendorName(b.vendorId)}`, meta: `${b.approvalWhy === 'differs' ? `More than ${cs.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : 'Over the approval limit, on no PO'} · recorded by ${nameOf(b.createdBy)} ${ago(b.createdAt, now)} — waiting for your approval before it is paid`,
+        title: `Bill ${b.reference} from ${vendorName(b.vendorId)}`, meta: `${b.approvalWhy === 'differs' ? `More than ${cs.pos.find((p) => p.id === b.poId)?.number ?? 'its PO'}` : 'Over the approval limit, on no PO'} · recorded by ${nameOf(b.createdBy)} ${ago(b.createdAt, now)} — waiting for your approval before it is paid${b.check?.state === 'asked' ? ` · ${nameOf(b.check.of)} checks it first` : ''}`,   // (UAT round 4, row 561) the order
         action: { label: 'Approve', href: href(b.id, 'approve') }, inline: 'approve-bill' })
     }
     /* ── ours, and late (S-05: the one red) — in the money group, so a hold or a completed project keeps them (needs-you.ts `holdSplit`) ── */
@@ -122,6 +123,23 @@ export async function fetchMoneyNeeds(projectId: string, viewer: Viewer, now: nu
     }
   }
 
+  /* region FN — (UAT round 4, rows 561 · 361, his pick 2026-11-01) a bill sent to the project's person in charge to check: the member asked sees
+     "Check {vendor}’s bill" with its amount (Check it opens their answer); whoever asked sees a Not right with its remark. Each once, theirs only. */
+  if (cs && cv) {
+    for (const b of cs.bills.filter((x) => x.check?.state === 'asked' && x.check.of === cv.id)) {
+      const c = b.check!
+      push({ key: `money:bill-check:${b.id}`, kind: 'cost-bill-check', group: 'money', tab: 'money', tone: 'neutral', ref: `check:${b.id}`, amountMinor: b.totalMinor,
+        title: `Check ${vendorName(b.vendorId)}’s bill`, meta: `${b.reference} · ${nameOf(c.askedBy)} asked ${ago(c.askedAt, now)}${c.note ? ` — “${c.note}”` : ''}`,   // (invented copy)
+        action: { label: 'Check it', href: href(b.id, 'check') } })
+    }
+    for (const b of cs.bills.filter((x) => x.check?.state === 'not_right' && x.check.askedBy === cv.id && x.paidMinor === 0)) {
+      const c = b.check!
+      push({ key: `money:bill-not-right:${b.id}`, kind: 'cost-bill-not-right', group: 'money', tab: 'money', tone: 'neutral', ref: `check:${b.id}`, amountMinor: b.totalMinor,
+        title: `${nameOf(c.of)} says ${vendorName(b.vendorId)}’s bill isn’t right`, meta: `${b.reference}${c.remark ? ` — “${c.remark}”` : ''}`,   // (invented copy)
+        action: { label: 'Open the bill', href: href(b.id) } })
+    }
+  }
+  /* end FN */
   /* region P-B (parity map 2026-10-10 — money out's new rows: a PO's delivery late, MO-094) */
   /* (parity map, MO-094 · PR-089 — 1.0's `overdue-po` issue) A PO past its expected delivery day and not marked delivered — for whoever prepares the
      project's POs (its team, their Managers, Owners and Admins). The vendor's lateness: neutral (S-05), never red. The Money tab draws its own

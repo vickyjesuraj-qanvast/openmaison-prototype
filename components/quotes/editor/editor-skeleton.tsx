@@ -1,9 +1,10 @@
 'use client'
 
+import { createContext, useContext, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { EditorHeadGhost } from '@/components/shell/editor-head-ghost'
-import { Line, Slot } from '@/components/shell/ghost-kit'
+import { GhostTable, Line, Slot, type Col } from '@/components/shell/ghost-kit'
 import { SECTION_KEYS } from '@/lib/quotes/sections'
 import bar from '@/components/quotes/screen/screen-bar.module.css'
 import styles from './editor-skeleton.module.css'
@@ -16,9 +17,27 @@ import styles from './editor-skeleton.module.css'
  * (Quotes on the move, P-01 · P-02 — 2026-10-22) At ≤1024 the page is the Quote screen, the section list or a section screen, by the
  * address (`?edit=`): the ghost draws that shape — the loader (streamed, so it ships both and the stylesheet picks by width) and the
  * reveal (the same component) alike, as REG-708 asks.
+ * (the simplify pass 2026-11-02, REG-4564) The desk opens a quote that has lines with General info and Home & areas folded to a line each and
+ * Items in view (REG-4560): the ghost draws that shape — the folded line, Home & areas' head, the Items card's head over its column heads and
+ * rows — or, for a quote that opens on General info (no lines yet, or a layout that keeps it open), today's General info card. The reveal is
+ * told (`general`); the loader, before the editor's data is read, is told by the quote's route layout, which reads the quote above the loaders
+ * (`QuoteGhostShape` — REG-817's rule: what the server knows now), plus the address's `?section=general`, which opens General info on arrival.
+ * Outside that layout (none today), the common case: a quote with lines.
  */
-export function EditorSkeleton() {
-  const edit = useSearchParams().get('edit')
+type Told = { general: boolean; saved: boolean }
+const OpensOnGeneral = createContext<Told | null>(null)
+/** (REG-4564 · REG-817) What the server knows now, for the editor's loader: whether this quote opens on General info (no lines yet, or a saved
+    layout that keeps it open) and whether its layout is saved (a saved one ignores `?section=general`, as `arrivalSections` does) — provided by
+    `app/(editor)/quotes/[quoteId]/layout.tsx`, above the loaders. */
+export function QuoteGhostShape({ general, saved, children }: Told & { children: ReactNode }) {
+  return <OpensOnGeneral.Provider value={{ general, saved }}>{children}</OpensOnGeneral.Provider>
+}
+
+export function EditorSkeleton({ general }: { /** the reveal's knowledge: how this quote's General info opens */ general?: 'open' | 'folded' }) {
+  const params = useSearchParams()
+  const told = useContext(OpensOnGeneral)
+  const generalOpen = general ? general === 'open' : !!told?.general || (!told?.saved && params.get('section') === 'general')
+  const edit = params.get('edit')
   const shape: 'read' | 'list' | 'section' = edit === null ? 'read' : edit === '1' || !(SECTION_KEYS as readonly string[]).includes(edit) ? 'list' : 'section'
   return (
     <GhostSheet label="Loading quote">
@@ -29,15 +48,25 @@ export function EditorSkeleton() {
         </div>
         <div className={styles.body}>
           <div className={styles.main}>
-            <div className={styles.card} data-open>
-              <div className={styles.cardHead}>
-                <Bone w={112} h={24} />
-                <Bone w={84} h={36} r={4} />
+            {generalOpen ? (
+              <div className={styles.card} data-open>
+                <div className={styles.cardHead}>
+                  <Bone w={112} h={24} />
+                  <Bone w={84} h={36} r={4} />
+                </div>
+                <div className={styles.grid}>
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Bone key={i} w="100%" h={48} r={4} />)}
+                </div>
               </div>
-              <div className={styles.grid}>
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Bone key={i} w="100%" h={48} r={4} />)}
+            ) : (
+              /* (REG-4564) General info folded: its title, then the one line that says what it holds */
+              <div className={styles.card} data-testid="ghost-general-folded">
+                <div className={`${styles.cardHead} ${styles.foldedHead}`}>
+                  <Bone w={112} h={24} />
+                  <Line w={540} lh={24} h={14} />
+                </div>
               </div>
-            </div>
+            )}
             {/* (UAT round 2026-11-01, wave B — item 2) Home & areas' head — open or folded by the home, so the ghost draws its head alone */}
             <div className={styles.card}>
               <div className={styles.cardHead}>
@@ -45,11 +74,13 @@ export function EditorSkeleton() {
                 <Bone w={200} h={36} r={4} />
               </div>
             </div>
-            <div className={styles.card}>
+            <div className={styles.card} data-open={generalOpen ? undefined : ''}>
               <div className={styles.cardHead}>
                 <Bone w={90} h={24} />
                 <Bone w={420} h={36} r={4} />
               </div>
+              {/* (REG-4564) the Items table in view under the folded lines: its column heads and the first rows */}
+              {generalOpen ? null : <GhostTable className={styles.itemsTable} cols={ITEMS_COLS} rows={10} head={56} row={80} />}
             </div>
           </div>
           <div className={styles.strip}>
@@ -71,6 +102,14 @@ export function EditorSkeleton() {
     </GhostSheet>
   )
 }
+
+/** (REG-4564) The Items table's columns as a quote with lines shows them on arrival — the row's handle · + · tick, #, Item (its name over its
+    description), Qty, Unit, Total, then the internal Cost and Markup — on the ghost kit's table (the listing's model). */
+const ITEMS_COLS: Col[] = [
+  { basis: 100, head: null, cell: { slot: 'icon' } }, { basis: 76, head: 16, cell: 24 },
+  { basis: 300, grow: 1, head: 40, cell: (r) => [r % 3 ? 200 : 260, r % 2 ? 160 : 200] },
+  { basis: 90, head: 28, cell: 28 }, { basis: 104, head: 32, cell: 44 }, { basis: 120, head: 44, cell: 88 }, { basis: 120, head: 40, cell: 80 }, { basis: 120, head: 52, cell: 80 },
+]
 
 /** The 56 bar: a leading icon, the title over its line, the trailing controls. */
 function BarGhost({ title = 150, sub = 190, trailing = ['icon'] as ('icon' | number)[] }: { title?: number; sub?: number; trailing?: ('icon' | number)[] }) {

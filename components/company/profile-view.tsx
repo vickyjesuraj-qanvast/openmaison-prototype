@@ -19,6 +19,7 @@ import { bringCardIntoView, useHashLanding } from './use-hash-landing'
 import { saveBrand } from '@/app/company/templates-actions'
 import { reasonOf, settle } from './templates/refusal'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
+import { evidenceRule, provenOnly } from '@/lib/compliance/studio-proof'   // (UAT round 4 2026-11-02, row 583)
 import { EMPTY_ENTITY, SOCIAL_LABEL, type IssuingEntity, type SocialKey, type StudioDetails } from '@/lib/templates/model'
 import { newId } from '@/lib/uid'
 import { readFileAsDataUrl } from '@/lib/templates/files'
@@ -36,6 +37,8 @@ import { setStudioGst } from '@/app/settings/actions'   // (one-home N-13) the s
 import { setStudioAction, undoStudioAction } from '@/app/projects/compliance-actions'   // (one-home N-07)
 import { CASETRUST_ID, STUDIO_ACTIONS, type StudioAction, type StudioActionState } from '@/lib/compliance/studio-actions'
 import type { RegistrationState } from '@/lib/compliance/queries'
+import { CERTIFICATE_WORDS, type RegistrationCertificate } from '@/lib/compliance/certificates'   // (the pending pass 2026-11-03, PL item 3)
+import { CertificateCell } from './registration-certificate'
 import { CASETRUST_ROW_HELP, ENTITY_GST_WORDS, ENTITY_QR_HELP, PROFILE_DETAILS_HELP, PROFILE_ENTITIES_HELP, PROFILE_REGISTRATIONS_HELP, PROFILE_TAGLINE_HELPER, profileSocialHelp } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
 import { QanvastListingCard } from './qanvast-listing-card'   // (pending modules S37)
 import type { ListingView } from '@/lib/qanvast-listing/model'
@@ -73,10 +76,11 @@ const TAB_CARD: Record<string, string> = { entities: 'entities', registrations: 
  * the Compliance Navigator reads it, and CaseTrust done puts the deposit-protection disclosure on every signing page.
  * (pending modules S37) **Listed on Qanvast** — the studio's application to be listed (1.0's /verify), made from this page's records.
  */
-export function ProfileView({ brand, from, canRun = true, usage = {}, about, registrations = {}, listing, qanvastReviews = false }: { brand: BrandSetting; from?: string; /** (REG-646, settings parity Q-07) */ canRun?: boolean
+export function ProfileView({ brand, from, canRun = true, usage = {}, about, registrations = {}, certificates = {}, listing, qanvastReviews = false }: { brand: BrandSetting; from?: string; /** (REG-646, settings parity Q-07) */ canRun?: boolean
   /** (pending modules S41b-5) the viewer opens Qanvast Ops › Reviews (the Owner, 1.0's rule) — Reviews' door to Request reviews */ qanvastReviews?: boolean
   /** (pending modules S37) the studio's listing on Qanvast — its application, its state, its proof */ listing?: ListingView
   /** (one-home N-07) the studio's registrations, with who recorded each and when */ registrations?: Record<string, RegistrationState>
+  /** (the pending pass 2026-11-03, PL item 3) each registration's certificate, when one is on record */ certificates?: Record<string, RegistrationCertificate>
   /** (gaps build H, H-Q21) the portal's About page: the year, the story, the awards, the photos */ about?: AboutSetup
   /** (REG-647, settings parity Q-10) How many live quotes and contracts name each entity (by its saved name) — an entity in use is retired, not removed. */
   usage?: Record<string, number> }) {
@@ -212,7 +216,7 @@ export function ProfileView({ brand, from, canRun = true, usage = {}, about, reg
             </div>
           </section>
           {/* (one-home N-07) The studio's registrations, recorded once — the Navigator and the signing pages read them. */}
-          <RegistrationsCard initial={registrations} canRun={canRun} />
+          <RegistrationsCard initial={registrations} canRun={canRun} certificates={certificates} />
           </ReadOnlyScope>
           {/* (pending modules S37) Listed on Qanvast — beside the registrations it sends: who vouches for the studio, one card after the other. Outside
               the read-only scope (its fieldset would disable What Qanvast has for those who only read): the card shows its presses to Owners and
@@ -334,7 +338,7 @@ function EntityMore({ e, first, open, onToggle, fallbackAccent, errors, onChange
  * (the Navigator's Done used to); a refusal puts the switch back and says why. CaseTrust done = every signing page carries the deposit-
  * protection disclosure and its tick (it was Settings › Quotes & pricing's own switch, gaps build D item 6).
  */
-function RegistrationsCard({ initial, canRun }: { initial: Record<string, RegistrationState>; canRun: boolean }) {
+function RegistrationsCard({ initial, canRun, certificates = {} }: { initial: Record<string, RegistrationState>; canRun: boolean; /** (the pending pass 2026-11-03, PL item 3) */ certificates?: Record<string, RegistrationCertificate> }) {
   const snackbar = useSnackbar()
   const { run } = useRun()
   const [states, setStates] = useState(initial)
@@ -366,19 +370,27 @@ function RegistrationsCard({ initial, canRun }: { initial: Record<string, Regist
       </div>
       <div className={styles.regTable} role="table" aria-label="Registrations and accreditations" data-card-table="">
         <div className={styles.regHead} role="row">
-          <span role="columnheader">Registration</span><span role="columnheader">Recorded</span><span role="columnheader" className={styles.regCol}>Done</span>
+          <span role="columnheader">Registration</span><span role="columnheader">Recorded</span><span role="columnheader">{CERTIFICATE_WORDS.column}</span><span role="columnheader" className={styles.regCol}>Done</span>   {/* (the pending pass 2026-11-03, PL item 3) the certificate's column */}
         </div>
         {STUDIO_ACTIONS.map((a) => {
           const st = states[a.id]
+          const proven = provenOnly(st)
           return (
             <div key={a.id} className={styles.regRow} role="row" data-testid="registration" data-id={a.id} data-done={st?.done ? '' : undefined}>
               <span role="cell" className={styles.regName}>
                 <span>{a.title}</span>
                 <span className={styles.regHelp}>{a.id === CASETRUST_ID ? CASETRUST_ROW_HELP : a.subtitle}</span>
               </span>
-              <span role="cell" className={styles.regWho} data-label="Recorded">{st ? `${st.byName ? `${st.byName} · ` : ''}${displayDate(new Date(st.at))}` : '—'}</span>
+              {/* (UAT round 4 2026-11-02, row 583) a registration the studio's own data proves (ACRA while a UEN is on record) says so and its switch
+                  rests, the reason on a hover or a tap — the server refuses the same press with the same words (`evidenceRule`) */}
+              <span role="cell" className={styles.regWho} data-label="Recorded">{proven ? st!.evidence : st ? `${st.byName ? `${st.byName} · ` : ''}${displayDate(new Date(st.at))}` : '—'}</span>
+              {/* (the pending pass 2026-11-03, PL item 3 — PJ's held question 2) the registration's certificate: Add certificate, or its name (View)
+                  and, for Owners and Admins, ⋮ View · Replace · Remove — each with Undo */}
+              <span role="cell" className={styles.regCert} data-label={CERTIFICATE_WORDS.column}><CertificateCell registration={a.id} title={a.title} certificate={certificates[a.id] ?? null} canRun={canRun} /></span>
               <span role="cell" className={styles.regCol} data-label="Done">
-                <Switch size="sm" isSelected={!!st?.done} isDisabled={!canRun || busy === a.id} onChange={(v: boolean) => { void mark(a, v) }} aria-label={`${a.title}: done`} />
+                {proven
+                  ? <Tooltip label={evidenceRule(st!.evidence!)}><span className={styles.regProof}><Switch size="sm" isSelected isDisabled aria-label={`${a.title}: done`} /></span></Tooltip>
+                  : <Switch size="sm" isSelected={!!st?.done} isDisabled={!canRun || busy === a.id} onChange={(v: boolean) => { void mark(a, v) }} aria-label={`${a.title}: done`} />}
               </span>
             </div>
           )

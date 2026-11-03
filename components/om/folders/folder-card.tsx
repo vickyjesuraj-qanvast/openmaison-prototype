@@ -50,8 +50,10 @@ export function FolderGroup({ label = 'Folders', head = true, ids, selected, onS
   )
 }
 
-export function FolderCard({ name, count, selected, onToggle, onOpen, onMenu, menuOpen }: {
+export function FolderCard({ name, count, selected, onToggle, onOpen, onMenu, menuOpen, mark }: {
   name: string
+  /** (UAT round 2026-11-02, row 639 — additive) A mark after the name — the Files tab's eye on a folder shown to the client. */
+  mark?: ReactNode
   /** "3 items" · "1 template" */
   count: string
   selected?: boolean
@@ -66,7 +68,7 @@ export function FolderCard({ name, count, selected, onToggle, onOpen, onMenu, me
       <button type="button" className={styles.folderMain} aria-label={`Open ${name}`} onClick={onOpen} data-kb-open>
         <Icon name="folder" size={24} className={styles.folderIcon} />
         <span className={styles.folderTexts}>
-          <span className={styles.folderName}>{name}</span>
+          {mark ? <span className={styles.nameRow}><span className={styles.folderName}>{name}</span>{mark}</span> : <span className={styles.folderName}>{name}</span>}
           <span className={styles.folderCount}>{count}</span>
         </span>
       </button>

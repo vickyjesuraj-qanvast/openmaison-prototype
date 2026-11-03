@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simpler at first sight</title>
+<style>
+/* One reading column: what Urban Home said, 2.0 today (the screen as it stands, with its counts), the recommendation drawn in
+   2.0's own look, the alternative, and what never changes. Tokens are OpenMaison 2.0's (Inter, the neutral ramp, primary #5500FF). */
+:root {
+  --om-primary: #5500ff; --om-primary-l10: #eee5ff; --om-primary-l20: #ddccff; --om-on-primary: #fff;
+  --surface: #ffffff; --bg: #f2f2f2; --ink: #1a1a1a; --ink-2: #555; --ink-3: #8a8a8a; --line: #e0e0e0; --line-2: #cccccc;
+  --red: #db382a; --red-l: #fbebea; --green: #387e47; --green-l: #edf5ee; --amber: #c17e22; --amber-l: #fef5ea; --band: #f0eef9; --internal: #f5f5f7;
+  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --om-primary: #a080ff; --om-primary-l10: #271a53; --om-primary-l20: #2f1f8f; --om-on-primary: #08021c;
+  --surface: #222; --bg: #161616; --ink: #e6e6e6; --ink-2: #b4b4b4; --ink-3: #8c8c8c; --line: #363636; --line-2: #4c4c4c;
+  --red: #ff6b5f; --red-l: #3b1a1a; --green: #7fd08f; --green-l: #1f3322; --amber: #ffc44d; --amber-l: #362c15; --band: #26203a; --internal: #2a2a2f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --om-primary: #a080ff; --om-primary-l10: #271a53; --om-primary-l20: #2f1f8f; --om-on-primary: #08021c;
+  --surface: #222; --bg: #161616; --ink: #e6e6e6; --ink-2: #b4b4b4; --ink-3: #8c8c8c; --line: #363636; --line-2: #4c4c4c;
+  --red: #ff6b5f; --red-l: #3b1a1a; --green: #7fd08f; --green-l: #1f3322; --amber: #ffc44d; --amber-l: #362c15; --band: #26203a; --internal: #2a2a2f; color-scheme: dark }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); }
+main { max-width: 1040px; margin: 0 auto; padding-block: 40px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.3; margin: 56px 0 6px; padding-top: 8px; text-wrap: balance; }
+h3 { font-size: 16px; margin: 24px 0 8px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.lede { color: var(--ink-2); font-size: 17px; max-width: 68ch; }
+.meta { color: var(--ink-3); font-size: 13px; margin-bottom: 28px; }
+.card { background: var(--surface); border-radius: 12px; padding: 20px 24px; margin: 16px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.rule { border-left: 4px solid var(--om-primary); }
+.said { border-left: 3px solid var(--line-2); padding: 2px 0 2px 14px; color: var(--ink-2); margin: 10px 0 16px; font-style: italic; max-width: 72ch; }
+.said b { font-style: normal; color: var(--ink); }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 2px 8px; border-radius: 4px; vertical-align: 2px; }
+.t-rec { background: var(--om-primary-l10); color: var(--om-primary); }
+.t-alt { background: var(--internal); color: var(--ink-2); }
+.t-keep { background: var(--green-l); color: var(--green); }
+.t-rev { background: var(--amber-l); color: var(--amber); }
+.glance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.glance .card { margin: 0; }
+.glance h3 { margin: 0 0 6px; }
+.glance p { font-size: 14px; color: var(--ink-2); margin: 0; }
+@media (max-width: 720px) { .glance { grid-template-columns: 1fr; } }
+figure { margin: 16px 0; }
+figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
+.pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } .pair figure:last-child { max-width: 260px; } }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-2); margin: 4px 0 12px; }
+.counts b { color: var(--ink); font-variant-numeric: tabular-nums; }
+ul.moves { margin: 8px 0 12px; padding-left: 20px; max-width: 76ch; }
+ul.moves li { margin: 4px 0; }
+table.ledger { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 4px; }
+table.ledger th, table.ledger td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.ledger th { font-size: 12px; color: var(--ink-3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.scroll { overflow-x: auto; }
+.q { counter-increment: q; }
+ol.qs { padding-left: 22px; }
+ol.qs li { margin: 10px 0; max-width: 76ch; }
+ol.qs li .rec { color: var(--om-primary); font-weight: 600; }
+
+/* ── drawn screens, in 2.0's look (always light: they are the app's own screens) ── */
+.mock { --m-ink: #1a1a1a; --m-2: #666; --m-3: #999; --m-line: #e5e5e5; --m-p: #5500ff; --m-pl: #eee5ff; --m-bg: #f2f2f2;
+  background: #fff; color: var(--m-ink); border: 1px solid var(--line-2); border-radius: 10px; overflow-x: auto; font: 13px/1.4 var(--f); }
+/* a drawn screen keeps the desk's width: on a phone it scrolls sideways inside its frame, never the page */
+.mock > * { min-width: 920px; }
+.mock .bar { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--m-line); }
+.mock .crumb { font-size: 11px; color: var(--m-2); }
+.mock .title { font-size: 18px; font-weight: 700; }
+.mock .sp { flex: 1; }
+.mock .btn { border: 1px solid #ccc; border-radius: 4px; padding: 6px 12px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.mock .btn.p { background: var(--m-p); border-color: var(--m-p); color: #fff; }
+.mock .chip { font-size: 10px; border: 1px solid #ccc; border-radius: 3px; padding: 1px 5px; color: var(--m-2); }
+.mock .tabs { display: flex; gap: 22px; padding: 0 18px; border-bottom: 1px solid var(--m-line); font-size: 12.5px; color: #444; white-space: nowrap; overflow: hidden; }
+.mock .tabs span { padding: 10px 0; }
+.mock .tabs .on { color: var(--m-p); font-weight: 600; box-shadow: inset 0 -3px 0 var(--m-p); }
+.mock .page { background: var(--m-bg); padding: 14px 18px; display: grid; gap: 10px; }
+.mock .sec { background: #fff; border: 1px solid var(--m-line); border-radius: 8px; }
+.mock .fold { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.mock .fold b { font-size: 14px; }
+.mock .fold .sum { color: var(--m-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.mock .chev { color: var(--m-2); font-size: 11px; width: 12px; }
+.mock .link { color: var(--m-p); font-weight: 600; white-space: nowrap; }
+.mock .tools { display: flex; gap: 6px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--m-line); }
+.mock .ico { width: 26px; height: 26px; border: 1px solid #ccc; border-radius: 4px; }
+.mock table { width: 100%; border-collapse: collapse; }
+.mock th { font-size: 10px; letter-spacing: .04em; color: #777; text-transform: uppercase; text-align: left; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--m-line); white-space: nowrap; }
+.mock td { padding: 9px 10px; border-bottom: 1px solid var(--m-line); white-space: nowrap; }
+.mock td.n, .mock th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.mock tr.secrow td { background: #f0eef9; font-weight: 600; }
+.mock .sub { color: var(--m-2); font-size: 11px; display: block; font-weight: 400; }
+.mock .av { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; color: #fff; font-size: 10px; font-weight: 700; }
+.mock .hover td { background: #f7f5fd; }
+.mock .task { border: 1px solid #ddd; border-radius: 4px; padding: 3px 8px; display: inline-block; }
+.mock .grp { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px 6px; font-weight: 700; font-size: 13px; }
+.mock .grp .c { color: var(--m-2); font-weight: 600; }
+.mock .crow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--m-line); }
+.mock .crow .who b { display: block; font-weight: 600; color: var(--m-p); }
+.mock .state { font-weight: 600; white-space: nowrap; }
+.mock .free { color: #387e47; } .mock .busy { color: #555; } .mock .over { color: #db382a; } .mock .soon { color: #c17e22; }
+.mock .glyph { width: 26px; height: 26px; border-radius: 50%; background: #f2f2f2; }
+.mock .open { padding: 6px 16px 12px 54px; display: grid; gap: 6px; }
+.mock .barx { height: 22px; border-radius: 4px; background: #eee5ff; font-size: 11px; padding: 3px 8px; color: #3a1a99; font-weight: 600; }
+.mock .barx.over { background: #fbebea; color: #af2d22; }
+.mock .note { font-size: 11px; color: var(--m-2); }
+.mock .ask { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid var(--m-line); border-radius: 8px; background: #fff; }
+.callout { font-size: 12px; color: var(--om-primary); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Simpler at first sight — four screens, nothing removed</h1>
+<p class="lede">Urban Home's loudest message is "simplify": the Dashboard, Leads and Quotes feel overwhelming, Excel is easier than the quote
+workspace, and the Contractor dashboard has too many words. Your restore of 31 October says the opposite must also hold: nothing is lost.
+This page proposes one rule that serves both, and draws what it means on the four screens they named.</p>
+<p class="meta">Built from: Urban Home's notes G-2, Q-0, L-1, C-2 (<code>urban-home-notes.md</code>) and rows 609 · 610 · 627; your theme pick
+"simplify: Build" (1 Nov); 2.0 as landed tonight (main, with round 4), on the demo base. Screens captured at 1440 × 1024 and 390 × 844.
+Nothing here is built.</p>
+
+<div class="card rule">
+  <h3 style="margin-top:0">The rule: quiet by default, everything one press away</h3>
+  <p>A screen opens on the one job it is for. What a studio reaches for less often <b>folds into a one-line summary</b>, <b>moves to the
+  row the pointer is on</b>, or <b>waits in Column settings</b>. It is never removed: each folded thing keeps its place, its words, its
+  shortcut and its ⌘K entry, opens with one press, and stays open for that member once they open it (as section folds and columns do today).</p>
+  <p style="margin:0">This is the opposite of the calm build's mistake: that build <i>took things away</i>; this <i>changes what shows first</i>.
+  Every proposal below says where each thing goes.</p>
+</div>
+
+<p><b>One thing to know first.</b> Urban Home's notes were written about <b>1.0</b>. 2.0's Dashboard has already been redesigned twice for this
+(the calm pass, your consistency calls), and Designers there see only their own work. So the first step is cheap: show Urban Home 2.0's four
+screens, then the three changes below.</p>
+
+<h2 id="glance">The four at a glance</h2>
+<div class="glance">
+  <div class="card"><h3>1 · Quotes: open where the work is <span class="tag t-rec">Change</span></h3>
+    <p>A quote that has lines opens on Items. General info and Home &amp; areas fold to one line each above it.</p></div>
+  <div class="card"><h3>2 · Leads: a list that fits the screen <span class="tag t-rec">Change</span></h3>
+    <p>Six columns by default instead of eight, so the list fits 1440 with no sideways scroll. "+ Add task" shows only on the row you're on.</p></div>
+  <div class="card"><h3>3 · Contractors: who is free, at a glance <span class="tag t-rec">Change</span></h3>
+    <p>Contractors grouped under Free · Free soon · Busy · Over. One line each. Their sites open under the row on a press.</p></div>
+  <div class="card"><h3>4 · Dashboard: show it as it is <span class="tag t-keep">Keep</span></h3>
+    <p>Already calm, already one person's work for a Designer. No change proposed.</p></div>
+</div>
+
+<!-- ───────────────────────────────── 1 · QUOTES ───────────────────────────────── -->
+<h2 id="q">1 · Quotes: open where the work is</h2>
+<p class="said"><b>Q-0</b> "Quotes has to be easier. Excel is easy. As soon as you open it, it's overwhelming; the first impression is that it
+isn't intuitive." · <b>Row 609</b> "Simplify the workspace … less clutter, a cleaner default layout."</p>
+
+<h3>2.0 today</h3>
+<div class="pair">
+  <figure><img src="shots/quote-1440.jpg" alt="The quote editor today at 1440: General info's form fills the first screen; Items is below it.">
+    <figcaption>OM-10008 at 1440. The first screen is General info's twelve fields and the template card. Items starts below the first screen.</figcaption></figure>
+  <figure><img src="shots/quote-390.jpg" alt="The Quote screen on a phone, which already opens as the document."><figcaption>A phone already opens the quote as its document (Quotes on the move). No change there.</figcaption></figure>
+</div>
+<div class="counts"><span>First screen at 1440: <b>61</b> controls · <b>521</b> words</span><span>Whole page: <b>458</b> controls · <b>1,180</b> words · <b>4,566 px</b> tall</span></div>
+<p>The Items table is the part that is like Excel, and it is the part a studio comes back to the quote for. Today the editor opens on the form
+filled once at the start. Since 11 Sep the rule has been "General info and Items open, the rest folded".</p>
+
+<h3>Recommended <span class="tag t-rec">A</span></h3>
+<div class="mock" role="img" aria-label="Drawn: the quote editor opening on Items, with General info and Home and areas folded to one line each above it.">
+  <div class="bar">
+    <div><div class="crumb">Leads / Vivien Lee / Quotes</div><div class="title">Whole-home renovation ▾ <span class="chip">OM-10008 · v1</span> <span class="chip">APPROVED</span></div></div>
+    <span class="sp"></span><span class="btn">Approved ▾</span><span class="btn p">Send ▾</span><span class="btn">Preview</span><span class="btn">⋮</span>
+  </div>
+  <div class="tabs"><span>General info</span><span>Home &amp; areas</span><span class="on">Items · 19</span><span>Payment schedule</span><span>Files · 0</span><span>Terms and conditions</span><span>Additional notes</span><span>Signature</span><span>Activity</span></div>
+  <div class="page">
+    <div class="sec fold"><span class="chev">▸</span><b>General info</b><span class="sum">Vivien Lee · Parc Clematis, Clementi · Prepared by Sarah · Valid until 5 Oct 2026 · Prints with 4-Room BTO</span><span class="link">Open</span></div>
+    <div class="sec fold"><span class="chev">▸</span><b>Home &amp; areas</b><span class="sum">6 rooms · floor 113.99 m² · 1,227.00 ft² · kept with Vivien Lee’s home</span><span class="link">Open</span></div>
+    <div class="sec">
+      <div class="fold" style="border-bottom:1px solid #e5e5e5"><span class="chev">▾</span><b>Items · 19</b><span class="sp"></span><span class="ico"></span><span class="btn">New section</span><span class="ico"></span><span class="ico"></span><span class="btn">Collapse all</span><span class="btn">View by: None ▾</span><span class="btn">Maison AI</span><span class="btn">Create ▾</span></div>
+      <div class="scroll"><table>
+        <tr><th>#</th><th>Item</th><th class="n">Qty</th><th>Unit</th><th class="n">Total E1</th><th class="n">Total E0</th><th class="n" style="background:#f5f5f7">Cost E1</th><th class="n" style="background:#f5f5f7">Cost E0</th></tr>
+        <tr class="secrow"><td>1</td><td>Kitchen <span class="sub">Kitchen carpentry, worktop and finishes</span></td><td></td><td></td><td class="n">S$14,900.00</td><td class="n">S$15,800.00</td><td class="n">S$11,265.00</td><td class="n">S$11,985.00</td></tr>
+        <tr><td>1.1</td><td>Kitchen carpentry, top and bottom</td><td class="n">36</td><td>ft run</td><td class="n">S$9,000.00</td><td class="n">S$9,900.00</td><td class="n">S$190.00</td><td class="n">S$210.00</td></tr>
+        <tr><td>1.2</td><td>Kitchen countertop, quartz</td><td class="n">21</td><td>ft run</td><td class="n">S$4,200.00</td><td class="n">S$4,200.00</td><td class="n">S$150.00</td><td class="n">S$150.00</td></tr>
+      </table></div>
+    </div>
+  </div>
+</div>
+<ul class="moves">
+  <li><b>A quote that has at least one line opens with Items in view</b> and its tab selected. General info and Home &amp; areas sit above it,
+    folded to one summary line each. Press the line (or its tab) and the section opens exactly as today.</li>
+  <li><b>A new quote with no lines opens as today</b>, on General info, because that's the job at that moment.</li>
+  <li><b>Folds are remembered per quote</b>, as they are now. Open General info once and that quote keeps it open.</li>
+  <li>Nothing else moves: the header, the tabs, every field, every Items tool, the Create menu and the client view are unchanged.</li>
+</ul>
+<p><span class="tag t-rev">Reverses</span> your 11 Sep rule ("General Info and Items open by default") for quotes that already have lines.</p>
+<h3>Alternative <span class="tag t-alt">B</span></h3>
+<p>Keep every section open, but select the Items tab on arrival and scroll to it. Lighter, but the form is still one scroll up and the page is still 4,566 px tall.</p>
+
+<!-- ───────────────────────────────── 2 · LEADS ───────────────────────────────── -->
+<h2 id="l">2 · Leads: a list that fits the screen</h2>
+<p class="said"><b>L-1</b> "I see so many things. Please simplify." (the Leads screen) · <b>G-2</b> "a lot of information everywhere (Dashboard, Leads, Quotes)".</p>
+<h3>2.0 today</h3>
+<div class="pair">
+  <figure><img src="shots/leads-1440.jpg" alt="The leads listing today at 1440 with eight columns and a purple Add task in every empty task cell.">
+    <figcaption>The listing at 1440: eight columns at rest (Lead name · Stage · Tasks · Members · Source · Budget · Property type · Created), so
+    it runs off the right edge. Every lead with no task shows a purple "+ Add task".</figcaption></figure>
+  <figure><img src="shots/leads-390.jpg" alt="The leads cards on a phone."><figcaption>A phone already shows cards (Leads on the move). No change there.</figcaption></figure>
+</div>
+<div class="counts"><span>First screen at 1440: <b>112</b> controls · <b>262</b> words</span><span>Whole list (31 leads): <b>220</b> controls · <b>604</b> words</span></div>
+
+<h3>Recommended <span class="tag t-rec">A</span></h3>
+<div class="mock" role="img" aria-label="Drawn: the leads list with six columns that fit the screen; Add task shows only on the row under the pointer.">
+  <div class="bar"><div class="title">Leads</div><span class="sp"></span><span class="btn p">+ New lead</span><span class="btn">Reports</span><span class="btn">⋮</span></div>
+  <div class="tools"><span class="btn">All leads · 31 ▾</span><span class="sp" style="flex:1"></span><span class="btn" style="font-weight:400;color:#888">Search name, phone, email…</span><span class="ico"></span><span class="ico"></span><span class="ico"></span></div>
+  <div class="scroll"><table>
+    <tr><th>Lead name</th><th>Stage</th><th>Tasks</th><th>Members</th><th>Last contact</th><th class="n">Budget (S$)</th></tr>
+    <tr><td><b>Rahul Menon</b><span class="sub">9665 2018</span></td><td>New ▾</td><td></td><td><span class="av" style="background:#469e59">S</span></td><td style="color:#999">—</td><td class="n">100,000</td></tr>
+    <tr class="hover"><td><b>Chloe Tan</b><span class="sub">9331 8842</span></td><td>New ▾</td><td><span class="link">+ Add task</span></td><td><span class="av" style="background:#f19e2b">M</span></td><td style="color:#999">—</td><td class="n">70,000</td></tr>
+    <tr><td><b>Nur Aisyah</b><span class="sub">9123 8801</span></td><td>New ▾</td><td><span class="task">Book a second meeting with Nur</span></td><td><span class="av" style="background:#4e58b4">D</span></td><td>Fri, 30 Oct ’26 · 4:15 PM<span class="sub">Call · Interested</span></td><td class="n">58,000</td></tr>
+    <tr><td><b>Cheryl Lim</b><span class="sub">9232 3113</span></td><td>Contacted ▾</td><td><span class="task">Call Cheryl back about her budget</span></td><td><span class="av" style="background:#4e58b4">D</span></td><td>Sun, 1 Nov ’26 · 11:02 AM<span class="sub">WhatsApp · Asked for a callback</span></td><td class="n">—</td></tr>
+    <tr><td><b>Priya Nair</b><span class="sub">9724 4810</span></td><td>Contacted ▾</td><td><span class="task">Meet Priya — first consultation</span></td><td><span class="av" style="background:#4e58b4">D</span></td><td>Thu, 29 Oct ’26 · 6:40 PM<span class="sub">Call · Meeting scheduled</span></td><td class="n">98,000</td></tr>
+  </table></div>
+</div>
+<p class="callout">Drawn with the demo's leads; the Last contact cells show the column's real format (the day and time, then channel · outcome) with illustrative values, not each record's.</p>
+<ul class="moves">
+  <li><b>The default column set is six</b>: Lead name · Stage · Tasks · Members · <b>Last contact</b> · Budget. It fits 1440 without
+    scrolling sideways. Last contact comes on because it answers the question a list of leads is opened for: who needs a call.</li>
+  <li><b>Source, Property type and Created go off by default</b>. They stay in Column settings, one tick away, and stay searchable and
+    filterable. A member who has already set their own columns keeps them (<code>om.columns.leads</code> is untouched).</li>
+  <li><b>"+ Add task" shows on the row under the pointer</b>, and on the focused row from the keyboard. On a touch screen it stays on every
+    row, because there is no hover. A row with no task shows an empty cell at rest.</li>
+  <li>Nothing else moves: the stage menus, the Assign popover, the selection, the kanban and the Review imported leads bar.</li>
+</ul>
+<p><span class="tag t-rev">Changes the mock</span> The listing's columns come from the Figma mock (REG-600 kept them on purpose). This is your call.</p>
+<h3>Alternative <span class="tag t-alt">B</span></h3>
+<p>Only the "+ Add task" change. The list keeps the mock's eight columns and still scrolls sideways at 1440.</p>
+
+<!-- ───────────────────────────────── 3 · CONTRACTORS ───────────────────────────────── -->
+<h2 id="c">3 · Contractors: who is free, at a glance</h2>
+<p class="said"><b>C-2</b> "The Contractor dashboard has too many words. Simplify: the job is to see who is free and who isn't, so site info
+isn't needed. It's very complicated."</p>
+<h3>2.0 today</h3>
+<div class="pair">
+  <figure><img src="shots/contractors-1440.jpg" alt="Projects, Workload, Contractors today: five project tiles, four contractor tiles, a band, then a row per contractor with site bars and three lines of status.">
+    <figcaption>Projects › Workload › Contractors at 1440. The first contractor appears below 600 px: after the Projects tiles, the four
+    contractor tiles and the "Starting with no contractor" band. Each row carries site bars plus three lines on the right.</figcaption></figure>
+  <figure><img src="shots/contractors-390.jpg" alt="The same view on a phone."><figcaption>On a phone, the first contractor is below the first screen.</figcaption></figure>
+</div>
+<div class="counts"><span>First screen at 1440: <b>49</b> controls · <b>195</b> words · <b>1</b> contractor visible in full</span></div>
+
+<h3>Recommended <span class="tag t-rec">A</span></h3>
+<div class="mock" role="img" aria-label="Drawn: contractors grouped under Free this week, Free soon, Busy and Over capacity, one line each; one row opened shows its sites.">
+  <div class="tools"><span class="btn">Members</span><span class="btn" style="background:#eee5ff;color:#5500ff;border-color:#ccb2ff">Contractors</span><span class="sp" style="flex:1"></span><span class="btn">Window: This week ▾</span><span class="btn" style="background:#eee5ff;color:#5500ff;border-color:#ccb2ff">By contractor</span><span class="btn">By site</span><span class="link">Vendors</span></div>
+  <div style="padding:12px 16px 0"><div class="ask"><span class="glyph"></span><div style="flex:1"><b>Painting has no contractor</b> <span class="note">· Executive Condo — Ryan D’Souza · was to start 30 Oct</span></div><span class="link">Add a contractor</span></div></div>
+  <div class="grp">Free this week <span class="c">4</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>ClearView Glass &amp; Aluminium</b><span class="note">Fittings</span></div><span class="state free">Free</span><span class="link">Assign</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>ColourPro Painting Services</b><span class="note">Painting</span></div><span class="state free">Free</span><span class="link">Assign</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>Floor Xpert</b><span class="note">Flooring</span></div><span class="state free">Free · next on 22 Nov</span><span class="link">Assign</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>Stone &amp; Tile Masonry</b><span class="note">Hacking · Masonry · Tiling</span></div><span class="state free">Free</span><span class="link">Assign</span></div>
+  <div class="grp">Has room <span class="c">2</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>AquaFlow Plumbing Works</b><span class="note">Plumbing</span></div><span class="state soon">1 of 2 · Ryan’s site runs late</span><span class="link">Assign</span></div>
+  <div class="crow"><span class="glyph"></span><div class="who"><b>Bright Spark Electrical</b><span class="note">Electrical</span></div><span class="state soon">1 of 2 · free from 4 Nov</span><span class="link">Assign</span></div>
+  <div class="grp">Over capacity <span class="c">1</span></div>
+  <div class="crow" style="background:#fbfbfd"><span class="glyph"></span><div class="who"><b>Woodcraft Carpentry ▾</b><span class="note">Carpentry</span></div><span class="state over">2 sites, runs 1</span><span></span></div>
+  <div class="open"><div class="barx">● Ryan D’Souza — Executive Condo · runs late</div><div class="barx over">Benjamin Han — HDB 5-Room</div><div class="note">code WC · the week’s bars as today</div></div>
+</div>
+<ul class="moves">
+  <li><b>Contractors are grouped by the question C-2 asks</b>: Free this week · Has room · Over capacity, each with its count. The four
+    tiles' counts become those group heads, so the tiles go. Busy contractors with no room left get their own group. The "No contractor
+    yet" count is the ask band, which stays first because it needs a decision.</li>
+  <li><b>A contractor is one line</b>: name, trades and one status phrase, plus Assign. The phrases are today's words, fewer of them: "Free",
+    "Free · next on 22 Nov", "1 of 2 · free from 4 Nov", "2 sites, runs 1".</li>
+  <li><b>The site bars and the code open under the row</b> on a press. By site keeps the full matrix, its three new columns included. The
+    "7 contractors · every running site counts" line moves into the Window menu's caption.</li>
+  <li>Nothing else moves: Window, By contractor / By site, Vendors, Assign and the Projects page above.</li>
+</ul>
+<h3>Alternative <span class="tag t-alt">B</span></h3>
+<p>Keep the layout. Drop the second status line on each row and the four tiles' captions. Fewer words, same shape. The site bars stay on every row.</p>
+
+<!-- ───────────────────────────────── 4 · DASHBOARD ───────────────────────────────── -->
+<h2 id="d">4 · Dashboard: show it as it is</h2>
+<p class="said"><b>G-2</b> "The product is overwhelming, with a lot of information everywhere (Dashboard, Leads, Quotes)."</p>
+<div class="pair">
+  <figure><img src="shots/dashboard-1440.jpg" alt="The Dashboard today: greeting, four Pulse cards, Needs your attention, Pipeline, Projects, Your day, Maison AI docked.">
+    <figcaption>The Dashboard at 1440 for the Owner (Whole studio). A Designer lands on their own work.</figcaption></figure>
+  <figure><img src="shots/dashboard-390.jpg" alt="The Dashboard on a phone."><figcaption>On a phone.</figcaption></figure>
+</div>
+<div class="counts"><span>First screen at 1440: <b>81</b> controls · <b>302</b> words</span></div>
+<p><span class="tag t-keep">Keep</span> 2.0's Dashboard was rebuilt for exactly this complaint, through the redesign and the calm pass with your
+corrections: no filled buttons, five rows in Needs your attention, one caption per card. Urban Home saw 1.0's. Recommendation: show them this one
+before changing anything else. If they still find it busy, the next candidate is the Pulse row (four cards) folding into the greeting line.</p>
+
+<!-- ───────────────────────────────── never ───────────────────────────────── -->
+<h2 id="never">What this never does</h2>
+<div class="card">
+  <ul class="moves" style="margin:0">
+    <li>Never removes a field, a column, a tool, a word a studio can reach, a route, a server action, a shortcut or a ⌘K entry. The
+      guard (<code>design-source/verify/ui-audit-build/guard.mjs</code>) runs before and after, as for the calm build and the restore.</li>
+    <li>Never changes a member's own choices: an open section stays open, set columns stay set.</li>
+    <li>Never changes the phone or tablet layouts built in "on the move". This is about the desk's first sight.</li>
+    <li>Never changes stored data. These are defaults and folds only, with no migration or repair.</li>
+  </ul>
+</div>
+
+<h2 id="qs">Every question, in one place</h2>
+<ol class="qs">
+  <li><b>Quotes.</b> A quote with lines opens on Items, with General info and Home &amp; areas folded to a line each (A), or only the Items tab
+    selected on arrival (B)? <span class="rec">Recommended: A.</span> It reverses the 11 Sep rule for quotes that have lines.</li>
+  <li><b>Leads.</b> Six default columns with Last contact on and Source / Property type / Created in Column settings, plus "+ Add task" on
+    the row you're on (A), or only the Add task change (B)? <span class="rec">Recommended: A.</span> It changes the mock's default columns.</li>
+  <li><b>Contractors.</b> Grouped under Free this week · Has room · Over capacity, one line each, site bars on a press (A), or the same layout
+    with fewer words (B)? <span class="rec">Recommended: A.</span></li>
+  <li><b>Dashboard.</b> Show Urban Home 2.0's Dashboard as it is, with no change now? <span class="rec">Recommended: yes.</span></li>
+  <li><b>Showing them.</b> Show Urban Home the four as drawn here before building (their G-1 asked for mockups first), or build and show the
+    result? <span class="rec">Recommended: show these drawings first. They're cheap to change, and the studio asked.</span></li>
+</ol>
+
+</main>
+</body>
+</html>

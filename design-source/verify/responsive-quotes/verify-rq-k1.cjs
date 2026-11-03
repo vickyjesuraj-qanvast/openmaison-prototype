@@ -347,11 +347,16 @@ const moneyRound = (minor) => `S$${new Intl.NumberFormat('en-SG', { maximumFract
     /* (the close-out round 2026-10-31) a signed quote keeps its template at the desk too: its Template card offers no Change, and the Create
        strip's Templates says why instead of opening the picker (the server refuses a change as well) */
     await go(d, `/quotes/${SIGNED.id}`, 2200)
+    /* (the simplify pass 2026-11-02, a deliberate change) a quote with lines and no saved layout opens with General info folded to its line (REG-4560): its Template card is one
+       press away — opened as a member does (the press saves the signed quote's layout, put back here) */
+    const layoutSigned = sql(`select quote(sections) from quotes where id = '${SIGNED.id}'`)
+    { const t = d.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded')) === 'false') { await t.click(); await settle(d, 700) } }
     const signedCard = d.getByTestId('template-card')
     ok(await signedCard.count() === 1 && await signedCard.getByRole('button', { name: /^(Change|Choose a template)$/ }).count() === 0, 'a signed quote’s Template card offers no Change')   // (the restore 2026-10-31, a deliberate change) the card's own Edit template and Save as new template are back (R-186 · R-187), so the rule is asked of Change by name
     ok(await signedCard.getByRole('button', { name: /^Edit template/ }).count() === 1 && await signedCard.getByRole('button', { name: 'Save as new template' }).count() === 1 && /Starts with|By trade|Your own sections/.test(await signedCard.innerText()), '…its Edit template, Save as new template and what the template started the quote with are back (R-186 · R-187 · R-188)')
     await d.getByRole('complementary', { name: 'Create' }).getByRole('button', { name: 'Templates' }).click(); await settle(d, 900)
     ok(await d.getByRole('dialog', { name: 'Choose a template' }).count() === 0 && await d.getByText('Couldn’t change the template — a signed quote keeps the template it was signed with').count() === 1, '…and the Create strip’s Templates says why instead of opening the picker')
+    sql(`update quotes set sections = ${layoutSigned} where id = '${SIGNED.id}'`)   // (the simplify pass 2026-11-02, a deliberate change)
     await shot(d, '18b-signed-templates-1440')
     await D.close()
 

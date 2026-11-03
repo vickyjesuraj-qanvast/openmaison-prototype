@@ -1,6 +1,9 @@
 // id → { file (under design-source/verify), env, args, db (a prepared base in R), prep (sql file run on the copy) }
 const P = {}
 const add = (id, file, o = {}) => { P[id] = { file, ...o } }
+// (UAT round 4 2026-11-02) a probe copied into its lane can't climb to the repo (`path.join(__dirname, '..', '..', '..')`) or reach a fixtures folder beside it
+const REPO = require('path').resolve(__dirname, '../../..'), VERIFY = `${REPO}/design-source/verify`
+const ROOTED = (c) => c.replace("path.join(__dirname, '..', '..', '..')", JSON.stringify(REPO))
 add('fixes720', 'ai-credits/owner-fixes-2026-09-28/verify-fixes-720.cjs')
 for (const r of [1, 3, 4, 5]) add(`cr-r${r}`, `ai-credits/verify-cr-r${r}.cjs`)
 add('rooms-menu', 'ai-visualizer/rooms-menu/verify-rooms-menu.cjs', { env: { DESIGN: 'b46000d1-1638-4c7c-af20-bebbcc3b9744' } })
@@ -153,8 +156,52 @@ add('ul-lb', 'uat-655/verify-ul-lb.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 // and hides for the session, never at rest on a control under a finger, a worded tick's place under a finger, the house Row's opt-in phoneFold
 // (env REF=<the base build on the same data> adds the desk's 1440 · 1025 pixel comparison; without it the desk checks still run)
 add('rp-pk1', 'responsive-projects/verify-rp-pk1.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// Projects (and Finance) on the move (2026-11-02), PK2 — the project page's frame, the Overview and the listing (rows 604 · 627, P-1): the header's
+// action only on its own view on a phone, one "View: X ▾" pill for 3+ views, Create in ⋮ under a finger to 1024, the upright Overview's phone
+// column, no site bar on Messages, one verb a Needs row, the phone card's where-it-stands line + WhatsApp, the tablet table's five columns with
+// ⋮ frozen, the summary as chips, contractors as words (env REF=<the base build on the same data> adds the 1440 · 1025 pixel comparison)
+add('rp-pk2', 'responsive-projects/verify-rp-pk2.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 // The studios' UAT round 2026-11-02, Leads & tasks — LC: the studio's property types (655), every active member By member (473), Reports › Leads'
 // Custom range and Filters (597 · 608), the quieter email defaults (606 + 336); it reads the build's server-reference manifest and runs its pure
 // rules (ul-lc-pure.mts) through tsx
 add('ul-lc', 'uat-655/verify-ul-lc.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// Projects (and Finance) on the move (2026-11-02), PK3 — the Schedule (the Gantt), the floor plan and conversations (rows 604 · 627, P-1): the rows on
+// one scale with a pinned ruler and today's line once, Mark done as the row's verb, the done ones folded, a phone's one-line summary; a phone held
+// sideways on the rows, a tablet held sideways opening on them with Rows · Timeline; the floor plan read first with Mark up's frame; a conversation
+// the screen's height (env REF=<the base build on the same data> adds the desk's 1440 · 1025 pixel comparison)
+add('rp-pk3', 'responsive-projects/verify-rp-pk3.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// Projects (and Finance) on the move (2026-11-02), PK4 — money on the move (rows 604 · 627, P-1): a Payments Needs row keeps one verb on a phone
+// (PM-25, the blocker), Finance's phone card on every money list (Payments, Costs, VOs, Needs your attention), a touch tablet's own sets with the
+// verb frozen at the right, the proof as Take a photo · Choose a file, the invoice sheet's foot as its next step, the paper's meta in one column
+// (env REF=<the base build on the same data> adds the desk's 1440 · 1025 pixel comparison; it confirms a payment from its row and undoes it)
+add('rp-pk4', 'responsive-projects/verify-rp-pk4.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The quote template editor's Items pane in Vicky's words (Wave 0 question V1, REG-4400…4408): Sub-totals as one choice, Optional items as three
+// picture choices, the Optional price card only with In the table; one pick = one undo step, Reset + Undo, the drawer, a touch tablet (BASE / OUT from run.cjs)
+add('v1-items-pane', 'template-items-pane-2026-11-02/verify-v1-items-pane.cjs')
+// The studios' UAT rows 246–655, round 4 — the remaining modules (2026-11-02): each package's own probe, then the area probes its rows touch
+// that were never registered (the stale labels they carried fixed, marked in place)
+add('ur-pj', 'uat-655/verify-ur-pj.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // PJ: By site's columns, a registration on record, VOs on the plan (0121's project_milestones.variation_id)
+add('ur-fn', 'uat-655/verify-ur-fn.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // FN: a goodwill discount, a bill checked by the project's person in charge, Vendors explained (0121's supplier_bills.check_*)
+add('ur-sh', 'uat-655/verify-ur-sh.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // SH: offline, Floorplan to 3D's colours / labels / door, Maison AI's moodboard
+add('ur-cc', 'uat-655/verify-ur-cc.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // CC: what the client sees in Files, What we read, one person in several studios
+add('pj-gap-e', 'projects/verify-pj-gap-e.cjs', { args: ['$DB', '$L/shots'], patch: ROOTED })   // Files (uploads now ask who sees it; six starter folders)
+add('pj-gap-i', 'projects/verify-pj-gap-i.cjs', { args: ['$DB', '$L/shots'] })   // compliance, the Navigator, workload, the AI draft
+add('pj-gap-f1', 'projects/verify-pj-gap-f1.cjs', { args: ['$DB', '$L/shots'], patch: ROOTED })   // money out
+for (const m of ['b', 'c', 'd']) add(`pm-${m}`, `parity-map-build/verify-pm-${m}.cjs`, { args: ['$DB', '$L/shots'] })   // Finance's parity map rows
+for (const s of ['s06', 's07']) add(`pm2-${s}`, `pending-modules/verify-pm2-${s}.cjs`, { args: ['$DB', '$L/shots', '$BASE'] })
+add('pm2-s20', 'pending-modules/verify-pm2-s20.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: (c) => c.replace("path.join(__dirname, 'pm2-s20', 'fixtures')", JSON.stringify(`${VERIFY}/pending-modules/pm2-s20/fixtures`)) })   // repeating expenses · overpayments · HEIC uploads
+add('ks', 'simplify-projects-finance/verify-ks.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // Projects & Finance, simplified
+add('us-sl', 'uat-655/verify-us-sl.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // the simplify pass 2026-11-02, SL: the leads listing's six columns, "+ Add task" on the row you're on, a saved set kept, the ghost
+add('us-sq', 'uat-655/verify-us-sq.cjs', { args: ['$DB', '$L/shots', '$BASE'] })   // the simplify pass (2026-11-02) SQ: a quote with lines opens on Items, General info and Home & areas folded to a line each (REG-4560…4564)
+// The simplify pass (2026-11-02) — SC: Projects › Workload › Contractors grouped by state, a contractor one line that opens (Urban Home's C-2)
+add('us-sc', 'uat-655/verify-us-sc.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The pending pass (2026-11-03), PP — the client's floor plan read first on a phone (B-P1) and the sample rooms in all 25 looks (B-T1)
+add('up-pp', 'uat-655/verify-up-pp.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The pending pass (2026-11-03) — PL: the New brief's figures from the studio's decided leads, Use the quieter defaults, a registration's certificate (0122), the stand-in words
+add('up-pl', 'uat-655/verify-up-pl.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// The pending pass (2026-11-03) — PQ: one dialog for a graded mark, Built from n parts, the editor's lint, the papers at A4, the Price book's path words
+add('up-pq', 'uat-655/verify-up-pq.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED })
+// The pending pass (2026-11-03) — PH: the Maison AI button's stay on keyboard focus, offline-aware inline errors, the money tables' frozen shadow,
+// the project's views that don't fit, a photo run's "Who sees it" (+ up-ph-pure.mts: every "try again" string, online letter for letter)
+add('up-ph', 'uat-655/verify-up-ph.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 module.exports = P

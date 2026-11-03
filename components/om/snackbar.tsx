@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Icon } from './icon'
 import { Tooltip } from './tooltip'
 import { snackbarRise } from '@/lib/motion'
+import { OFFLINE_REASON, offlineWords } from '@/lib/offline-words'
 import styles from './snackbar.module.css'
 
 type Snack = {
@@ -16,8 +17,13 @@ type Snack = {
   key?: string
   /** (REG-898) Which showing this is: a keyed snackbar replaced in place starts its clock again. */
   rev: number
+  /** (UAT round 2026-11-02, row 416) A held snackbar has no clock: it stays until its key replaces or withdraws it, or the Dismiss — the
+      connection notice ("You’re offline …"). It keeps its place through a page's '*' and the desk's stack of three. */
+  hold?: boolean
+  /** (row 416) On a phone and a tablet (one at a time, B-15) a held snackbar steps aside while another shows, and comes back when it goes. */
+  parked?: boolean
 }
-type SnackInput = Omit<Snack, 'id' | 'rev'>
+type SnackInput = Omit<Snack, 'id' | 'rev' | 'parked'>
 const SnackbarContext = createContext<(s: SnackInput) => void>(() => {})
 const DismissContext = createContext<(key: string) => void>(() => {})
 /** (REG-712) ⌘Z presses the newest snackbar's Undo — true when there was one. */
@@ -48,6 +54,47 @@ export function useDismissNewest() {
 export function useComingSoon() {
   const show = useSnackbar()
   return useCallback(() => show({ message: 'Coming soon in OpenMaison 2.0' }), [show])
+}
+
+/* ── (UAT round 2026-11-02, row 416 — Urban Home: "If I get disconnected from the internet, there is no warning message in the product to say
+   'Internet disconnected, your changes may not be saved.'") The connection, said by every snackbar host — the shell, the editors and each
+   client link (each mounts its own provider): while the browser is offline a held notice says so; on reconnect "Back online" for a moment; and
+   a save that fails meanwhile says why — "Couldn’t <what> — you’re offline" (`couldnt` in components/leads/tasks/use-run.ts, and here for a
+   line that was written as the house "— please try again"). 1.0's top banner (src/components/ui/offline-indicator.tsx) promised "Changes will
+   be saved locally" from its offline queue; 2.0 keeps no queue, so the words say what is true. ─────────────────────────────────────── */
+/** The key the connection notice shows under — "Back online" replaces it in place. */
+export const CONNECTION_KEY = 'om-connection'
+/** *(invented copy)* */
+export const OFFLINE_NOTICE = 'You’re offline. Changes you make now may not be saved.'
+/** *(invented copy)* */
+export const BACK_ONLINE = 'Back online'
+/** Why a save failed while the browser was offline — the end of "Couldn’t <what> — you’re offline" (lib/offline-words.ts, the one rule). */
+export { OFFLINE_REASON }
+/** Whether the browser says it has no connection — read at the moment a failure is said, never in render. */
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+/** A failure written the house way — "<what> — please try again" — said while the browser is offline: "<what> — you’re offline".
+    (the pending pass 2026-11-03, B-H2) Every snackbar's words go through the one rule (lib/offline-words.ts `offlineWords`), whatever starts
+    the line ("Couldn’t …", "The photo didn’t upload …", "Qanvast didn’t answer …"); a copy's failure, a rule's refusal, a success and words
+    with an Undo are left as they are. Online the message is never touched. */
+export function offlineLine(message: ReactNode): ReactNode {
+  if (typeof message !== 'string' || !isOffline()) return message
+  return offlineWords(message)
+}
+/** Only the outermost host watches the connection — a host inside another would say it twice. */
+const WatchedContext = createContext(false)
+function ConnectionWatch() {
+  const show = useContext(SnackbarContext)
+  useEffect(() => {
+    let online = navigator.onLine
+    const off = () => { online = false; show({ key: CONNECTION_KEY, message: OFFLINE_NOTICE, hold: true }) }
+    const on = () => { if (online) return; online = true; show({ key: CONNECTION_KEY, message: BACK_ONLINE }) }
+    /* a page that opened with no connection (a restored tab) says so at once */
+    const t = online ? 0 : window.setTimeout(off, 0)
+    window.addEventListener('offline', off)
+    window.addEventListener('online', on)
+    return () => { window.clearTimeout(t); window.removeEventListener('offline', off); window.removeEventListener('online', on) }
+  }, [show])
+  return null
 }
 
 /* (Dane UAT 3.23) A snackbar for the page a navigation lands on — "Saved as a draft" said on the gallery after the template editor's Back.
@@ -81,32 +128,49 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
   const nextRev = useRef(1)
   /** A keyed snackbar's id while it is on screen (surfaces-10). */
   const keyed = useRef(new Map<string, number>())
+  /** (row 416) The held snackbars' ids — they keep their key through a phone's one-at-a-time and a page's '*'. */
+  const held = useRef(new Set<number>())
+  const outer = useContext(WatchedContext)
 
   const dismiss = useCallback((id: number) => {
     for (const [k, v] of keyed.current) if (v === id) keyed.current.delete(k)
-    setSnacks((s) => s.filter((x) => x.id !== id))
+    held.current.delete(id)
+    /* (row 416) the last other snackbar gone: a held one set aside on a phone comes back */
+    setSnacks((s) => { const rest = s.filter((x) => x.id !== id); return rest.some((x) => !x.hold) ? rest : rest.map((x) => (x.parked ? { ...x, parked: false } : x)) })
   }, [])
 
-  const show = useCallback((s: SnackInput) => {
+  const show = useCallback((input: SnackInput) => {
+    const s: SnackInput = { ...input, message: offlineLine(input.message) }   // (row 416) a failure said while offline says so
     const was = s.key !== undefined ? keyed.current.get(s.key) : undefined
     const id = was ?? nextId.current++
     const rev = nextRev.current++
     if (s.key !== undefined) keyed.current.set(s.key, id)
+    if (s.hold) held.current.add(id); else held.current.delete(id)
     /* (Leads on the move, B-15 — his marks 2026-10-23, a house rule) On a phone and a tablet (≤1024) ONE snackbar shows at a time: a new one
        replaces the one on screen, and its Undo goes with it — two stacked bars were 112px over the page, and the older Undo undid a move that
-       was already over. The desk keeps the mock's stack of three. */
+       was already over. The desk keeps the mock's stack of three. (row 416) A held one steps aside instead, and comes back when it goes. */
     if (oneAtATime()) {
-      for (const [k, v] of keyed.current) if (v !== id) keyed.current.delete(k)
-      setSnacks([{ ...s, id, rev }])
+      for (const [k, v] of keyed.current) if (v !== id && !held.current.has(v)) keyed.current.delete(k)
+      setSnacks((prev) => [...prev.filter((x) => x.hold && x.id !== id).map((x) => ({ ...x, parked: true })), { ...s, id, rev }])
       return
     }
-    /* the same id keeps its place (and its motion) — only its words, its action and its clock change; one dropped off the stack comes back as new */
-    setSnacks((prev) => (prev.some((x) => x.id === id) ? prev.map((x) => (x.id === id ? { ...s, id, rev } : x)) : [...prev.slice(-2), { ...s, id, rev }]))
+    /* the same id keeps its place (and its motion) — only its words, its action and its clock change; one dropped off the stack comes back as
+       new; (row 416) a held one is never dropped off the stack */
+    setSnacks((prev) => {
+      if (prev.some((x) => x.id === id)) return prev.map((x) => (x.id === id ? { ...s, id, rev } : x))
+      const keep = prev.filter((x) => x.hold), rest = prev.filter((x) => !x.hold)
+      return [...keep, ...rest.slice(rest.length - Math.max(0, 2 - keep.length)), { ...s, id, rev }]
+    })
   }, [])
 
-  /* '*' withdraws every snackbar on screen — a page's snackbars when a dialog or a sheet opens over the page (the editor) */
+  /* '*' withdraws every snackbar on screen — a page's snackbars when a dialog or a sheet opens over the page (the editor); (row 416) the
+     connection notice is the app's, not the page's: it stays */
   const dismissKey = useCallback((k: string) => {
-    if (k === '*') { keyed.current.clear(); setSnacks([]); return }
+    if (k === '*') {
+      for (const [key, v] of keyed.current) if (!held.current.has(v)) keyed.current.delete(key)
+      setSnacks((s) => s.filter((x) => x.hold).map((x) => (x.parked ? { ...x, parked: false } : x)))
+      return
+    }
     const id = keyed.current.get(k); if (id !== undefined) dismiss(id)
   }, [dismiss])
 
@@ -128,7 +192,7 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
 
   /* (REG-712) ⌘Z answers the Undo on screen — the newest one — exactly as its button does */
   const onScreen = useRef<Snack[]>([])
-  useEffect(() => { onScreen.current = snacks }, [snacks])
+  useEffect(() => { onScreen.current = snacks.filter((x) => !x.parked) }, [snacks])
   const runUndo = useCallback(() => {
     const s = [...onScreen.current].reverse().find((x) => x.actionLabel === 'Undo' && x.onAction)
     if (!s) return false
@@ -144,10 +208,13 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <SnackbarContext.Provider value={show}>
-      <DismissContext.Provider value={dismissKey}><UndoContext.Provider value={runUndo}><NewestContext.Provider value={dismissNewest}>{children}</NewestContext.Provider></UndoContext.Provider></DismissContext.Provider>
+      <WatchedContext.Provider value>
+        <DismissContext.Provider value={dismissKey}><UndoContext.Provider value={runUndo}><NewestContext.Provider value={dismissNewest}>{children}</NewestContext.Provider></UndoContext.Provider></DismissContext.Provider>
+      </WatchedContext.Provider>
+      {outer ? null : <ConnectionWatch />}
       <div className={styles.host} role="status" aria-live="polite" data-om-snackbar="">{/* (simplify round 2) an open menu or panel (the bell) treats a press here as its own: Undo keeps it open */}
         <AnimatePresence>
-          {snacks.map((s) => <SnackBar key={s.id} s={s} onDismiss={dismiss} />)}
+          {snacks.filter((s) => !s.parked).map((s) => <SnackBar key={s.id} s={s} onDismiss={dismiss} />)}
         </AnimatePresence>
       </div>
     </SnackbarContext.Provider>
@@ -156,15 +223,18 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
 
 /** One snackbar and its own clock (REG-898). */
 function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void }) {
-  const { id, rev, actionLabel } = s
+  const { id, rev, actionLabel, hold: forever = false } = s
   const text = useRef<HTMLSpanElement>(null)
   const clock = useRef<{ timer: ReturnType<typeof setTimeout> | null; left: number; since: number; holds: Set<Hold>; up: (() => void) | null }>(
     { timer: null, left: SHORT_MS, since: 0, holds: new Set(), up: null },
   )
 
+  /** (row 416) a held snackbar has no clock — read on each start, so a held one replaced in place by a timed one ("Back online") starts its own */
+  const still = useRef(forever)
+  useLayoutEffect(() => { still.current = forever })
   const start = useCallback(() => {
     const c = clock.current
-    if (c.timer || c.holds.size) return
+    if (c.timer || c.holds.size || still.current) return
     c.since = performance.now()
     c.timer = setTimeout(() => { c.timer = null; onDismiss(id) }, c.left)
   }, [id, onDismiss])
@@ -204,7 +274,7 @@ function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void 
     c.left = actionLabel || wraps ? LONG_MS : SHORT_MS
     start()
     return () => { if (c.timer) { clearTimeout(c.timer); c.timer = null } }
-  }, [rev, actionLabel, start])
+  }, [rev, actionLabel, start, forever])
   /* gone while a finger was still down: its release listener goes with it */
   useEffect(() => {
     const c = clock.current
@@ -214,6 +284,8 @@ function SnackBar({ s, onDismiss }: { s: Snack; onDismiss: (id: number) => void 
   return (
     <motion.div
       className={styles.bar}
+      data-hold={forever || undefined}
+      data-testid={s.key === CONNECTION_KEY ? 'om-connection' : undefined}
       variants={snackbarRise}
       initial="initial"
       animate="animate"

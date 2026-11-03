@@ -61,6 +61,7 @@ export type ProjectEventKind = 'project_created' | 'project_renamed' | 'project_
      `to` the amount as words, `answer` the vendor's (accepted · changes · declined) and `via`, `po` the PO a bill or a payment is on, `claim` a claim's member */
   | 'project_po_created' | 'project_po_edited' | 'project_po_submitted' | 'project_po_withdrawn' | 'project_po_sent_back' | 'project_po_sent' | 'project_po_answered' | 'project_po_cancelled' | 'project_po_closed' | 'project_po_removed'
   | 'project_bill_recorded' | 'project_bill_edited' | 'project_bill_removed' | 'project_bill_approved'   // (S44R, C8) a bill's OK
+  | 'project_bill_check_asked' | 'project_bill_check_answered'   // (UAT round 4, row 561 — FN) a bill sent to a member to check, and their answer
   | 'project_expense_logged' | 'project_expense_edited' | 'project_expense_approved' | 'project_expense_sent_back' | 'project_expense_removed'
   /* (pending modules S06) an expense's repeat set, changed or stopped — `repeat` its rhythm as words ("every month"), `stopped` true when it ends,
      `why` 'completed' when the handover ended it; a logged one's `repeat` · `day` say the rule logged it (on `project_expense_logged`) */
@@ -80,6 +81,9 @@ export type ProjectEventKind = 'project_created' | 'project_renamed' | 'project_
   | 'project_ticket_raised' | 'project_ticket_resolved' | 'project_ticket_reopened' | 'project_ticket_closed' | 'project_ticket_escalated' | 'project_ticket_assigned'
   /* (gaps build I) compliance — `item` the checklist item's id, `title` its words, `n` the starter tasks made */
   | 'project_compliance_done' | 'project_compliance_not_needed' | 'project_compliance_reopened' | 'project_compliance_tasks'
+  /* (UAT round 4, row 468) the studio's record of a registration answered an item on this project (`source` the registration's short name), or
+     was taken off so it is to do again — lib/compliance/studio-sync.ts */
+  | 'project_compliance_on_record' | 'project_compliance_off_record'
   /* (gaps build J) the 3D Space Planner — `detail.id` the layout, `title` its name; a share's start, its changes shared, its stop, the client's
      first open (`by` client); a personal layout linked to the project; a layout deleted and restored */
   | 'project_layout_created' | 'project_layout_shared' | 'project_layout_share_updated' | 'project_layout_unshared' | 'project_layout_viewed' | 'project_layout_linked' | 'project_layout_deleted' | 'project_layout_restored'
@@ -112,6 +116,8 @@ export type ProjectEventDetail = LeadEventDetail & { number?: string; from?: str
   & { deferred?: { item: string; reason: string }[]; late?: boolean }
   /* (gaps build B) an invoice's changed details, a recorded invoice's own number */
   & { what?: string[]; ref?: string | null }
+  /* (UAT round 4, row 561 — FN) the member asked to check a bill, by name */
+  & { of?: string }
   /* (gaps build, package C) a rebuild's milestones kept, added and dropped; an ask's requester (by name); whether the answer re-asked the client */
   & { added?: string[]; dropped?: string[]; requester?: string; askedAgain?: boolean; kept?: number }
   /* (gaps build F1) money out's lines */

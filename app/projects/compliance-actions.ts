@@ -13,8 +13,10 @@ import { logProjectEvent } from '@/lib/projects/events'
 import { CHANGE_RULE, mayChangeProject } from '@/lib/projects/policy'
 import { SETTINGS_RULE } from '@/lib/projects/handover-model'
 import { complianceKindOf, isComplianceState, itemById, itemsFor, stateSentence, type ComplianceState } from '@/lib/compliance/model'
-import { STARTER_TASKS_KEY, STUDIO_COMPLIANCE_KEY, fetchStudioStates, type StudioActionState } from '@/lib/compliance/queries'
+import { STARTER_TASKS_KEY, STUDIO_COMPLIANCE_KEY, fetchRegistrations, fetchStudioStates, type StudioActionState } from '@/lib/compliance/queries'
 import { STUDIO_ACTIONS } from '@/lib/compliance/studio-actions'
+import { STUDIO_PROOF, evidenceRule, provenOnly, recordRule, shortOf } from '@/lib/compliance/studio-proof'   // (UAT round 4, rows 468 · 583)
+import { followRecord, pathsFollowing, takeBackRecord } from '@/lib/compliance/studio-sync'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 
 /*
@@ -63,6 +65,8 @@ export async function setComplianceItem(projectId: string, itemId: string, state
   if ('error' in g) return g
   const item = itemById(typeof itemId === 'string' ? itemId : '')
   if (!item || !itemsFor(complianceKindOf(g.l.propertyType)).some((i) => i.id === item.id)) return { error: NO_ITEM }
+  /* (UAT row 468) an item the studio's record answers is the record's — it changes on Company › Profile, for every project at once */
+  { const action = STUDIO_PROOF[item.id]; if (action && (await fetchStudioStates())[action]?.done) return { error: recordRule(shortOf(action)) } }
   const [was] = await db.select().from(projectCompliance).where(and(eq(projectCompliance.projectId, g.p.id), eq(projectCompliance.itemId, item.id))).limit(1)
   const before = was ? { state: was.state, by: was.by, at: was.at.getTime() } : null
   if ((was?.state ?? 'todo') === state) return { error: `It is ${state === 'todo' ? 'to do' : state === 'done' ? 'done' : 'not needed'} already` }
@@ -117,10 +121,14 @@ export async function setStarterTasks(input: { on: boolean }): Promise<{ on: boo
 /* ── The studio's registrations (I-Q12 → one-home N-07) ──
    One record (settings `compliance_studio`), recorded on Company › Profile › Registrations & accreditations; the Compliance Navigator and the
    signing pages (CaseTrust's disclosure) read it. Owners and Admins change it, with Undo. */
-function touchRegistrations() {
+async function touchRegistrations(actionId?: string) {
   revalidatePath('/company/profile')
   revalidatePath('/compliance')
   revalidatePath('/sign', 'layout')   // CaseTrust: the signing pages' disclosure follows the record
+  /* (UAT row 468) the projects whose checklist the registration answers, their tasks and the listing's / Dashboard's counts */
+  if (actionId) for (const path of await pathsFollowing(actionId)) revalidatePath(path)
+  revalidatePath('/projects', 'layout')
+  revalidatePath('/dashboard')
 }
 
 export async function setStudioAction(actionId: string, done: boolean): Promise<{ before: StudioActionState | null; state: StudioActionState } | Refusal> {
@@ -129,11 +137,17 @@ export async function setStudioAction(actionId: string, done: boolean): Promise<
   if (!runsStudio(viewer.role)) return { error: 'Only Owners and Admins mark the studio’s own compliance' }
   const a = STUDIO_ACTIONS.find((x) => x.id === actionId)
   if (!a) return { error: 'That step is not on the list any more' }
+  /* (UAT row 583) a registration the studio's own data proves (ACRA, while a UEN is on Profile) reads done whatever the switch says */
+  if (!done) { const read = (await fetchRegistrations())[a.id]; if (provenOnly(read)) return { error: evidenceRule(read!.evidence!) } }
   const all = await fetchStudioStates()
   const before = all[a.id] ?? null
-  const state: StudioActionState = { done: !!done, by: viewer.id, at: Date.now() }
+  const at = new Date()
+  /* (UAT row 468) the record reaches the projects whose checklist it answers: their starter tasks close (or open again), each says so in Activity */
+  const changes = !!before?.done !== !!done
+  const effects = changes ? await followRecord(a.id, !!done, { by: viewer.id, at, reopen: before?.done ? before.effects?.tasks ?? [] : [] }) : undefined
+  const state: StudioActionState = { done: !!done, by: viewer.id, at: at.getTime(), ...(effects && (effects.tasks.length || effects.lines.length) ? { effects } : {}) }
   await putSetting(STUDIO_COMPLIANCE_KEY, { ...all, [a.id]: state })
-  touchRegistrations()
+  await touchRegistrations(a.id)
   return { before, state }
 }
 export async function undoStudioAction(actionId: string, before: StudioActionState | null): Promise<{ ok: true } | Refusal> {
@@ -143,10 +157,16 @@ export async function undoStudioAction(actionId: string, before: StudioActionSta
   const a = STUDIO_ACTIONS.find((x) => x.id === actionId)
   if (!a) return { error: 'That step is not on the list any more' }
   const all = await fetchStudioStates()
+  /* (UAT row 468) the press being undone took its tasks and lines with it — they go back as they were */
+  const now = all[a.id]
+  if (now?.effects) await takeBackRecord(now.effects, now.done)
   const next = { ...all }
-  if (before && typeof before.done === 'boolean' && typeof before.at === 'number') next[a.id] = { done: before.done, by: typeof before.by === 'string' ? before.by : null, at: before.at }
-  else delete next[a.id]
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 500) : [])
+  if (before && typeof before.done === 'boolean' && typeof before.at === 'number') {
+    const fx = before.effects ? { tasks: ids(before.effects.tasks), lines: ids(before.effects.lines) } : null
+    next[a.id] = { done: before.done, by: typeof before.by === 'string' ? before.by : null, at: before.at, ...(fx && (fx.tasks.length || fx.lines.length) ? { effects: fx } : {}) }
+  } else delete next[a.id]
   await putSetting(STUDIO_COMPLIANCE_KEY, next)
-  touchRegistrations()
+  await touchRegistrations(a.id)
   return { ok: true }
 }

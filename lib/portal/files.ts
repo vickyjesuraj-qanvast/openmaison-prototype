@@ -1,9 +1,12 @@
 import 'server-only'
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadFiles, projectUpdateFiles, projectUpdates, projects, type LeadFile } from '@/lib/db/schema'
+import { floorPlanComments, floorPlanMarks, leadFiles, leadMessages, leads, projectFloorPlans, projectMessages, projectMilestones, projectPayments, projectSelectionOptions, projectSelections, projectTickets, projectUpdateFiles, projectUpdates, projects, ticketReplies, type LeadFile } from '@/lib/db/schema'
 import { sendStored, standInOf, storedBytes, storedThumb } from '@/lib/leads/file-store'   // (gaps build E, item 1)
-import { downloadName } from '@/lib/leads/file-model'
+import { downloadName, shownFolderOf, type ClientReach } from '@/lib/leads/file-model'
+import { titleCaseName } from '@/lib/format'
+import { isStudioOnly } from '@/lib/projects/floor-plan-model'
+import { messageFileIds } from '@/lib/projects/message-lines'
 import { LINK_CACHE } from '@/lib/visualizer/picture-store'
 import { portalPath } from './model'
 import { isSharedChoicePicture } from '@/lib/projects/choices'
@@ -29,7 +32,9 @@ export type PortalFileRule = ((file: LeadFile) => boolean | Promise<boolean>) & 
     through. A rule a later round appends wraps itself the same way (`inSection('money', …)`). */
 export const inSection = (section: SectionKey, rule: (file: LeadFile) => boolean | Promise<boolean>): PortalFileRule => Object.assign(rule, { section })
 export const PORTAL_FILE_RULES: PortalFileRule[] = [
-  inSection('files', (f) => !!f.shownToClientAt),   // (r4a) the lead's Files › Show to client
+  /* (r4a) the lead's Files › Show to client — (UAT round 2026-11-02, row 639) or a folder above it shown to the client: what's inside it, and
+     what is added later, shows */
+  inSection('files', (f) => shownThroughFiles(f)),
   inSection('choices', (f) => isSharedChoicePicture(f.id)),   // (Projects round 8) the picture of an option on a choice shared with the client
   inSection('money', (f) => isOwnProof(f.id, f.leadId)),   // (Projects round 6) the bank's confirmation the client sent with I have paid — off with the Money section (round 9)
   /* (r4b) a picture, video or document of a PUBLISHED update of the lead's project — never a draft's, one in review, sent back or withdrawn */
@@ -42,6 +47,89 @@ export const PORTAL_FILE_RULES: PortalFileRule[] = [
   inSection('issues', (f) => isClientTicketFile(f.id, f.leadId)),
   inSection('messages', (f) => isClientMessageFile(f.id, f.leadId)),
 ]
+
+/** (UAT round 2026-11-02, row 639) Whether the client has this file through Files — its own mark or a folder above it shown (the opened mark the
+    file route keeps reads it: a file shown with its folder is new until opened, as one shown on its own). */
+export async function shownThroughFiles(f: LeadFile): Promise<boolean> {
+  return !!f.shownToClientAt || !!shownFolderOf(f, await leadFolders(f.leadId))
+}
+
+/** The lead's folders, by id — the ancestors a file's Files rule reads (a folder shown to the client shows what's inside it). */
+async function leadFolders(leadId: string): Promise<Map<string, Pick<LeadFile, 'id' | 'name' | 'parentId' | 'kind' | 'shownToClientAt' | 'deletedAt'>>> {
+  const rows = await db.select({ id: leadFiles.id, name: leadFiles.name, parentId: leadFiles.parentId, kind: leadFiles.kind, shownToClientAt: leadFiles.shownToClientAt, deletedAt: leadFiles.deletedAt })
+    .from(leadFiles).where(and(eq(leadFiles.leadId, leadId), eq(leadFiles.kind, 'folder')))
+  return new Map(rows.map((r) => [r.id, r]))
+}
+
+/* ── (UAT round 2026-11-02, row 639 + 646 — Urban Home's O-1 · O-2) Every way the client reaches a lead's files, with the reason — the rules
+      above read for the whole lead at once, so Files can mark each file the client can open and say why. The same tables and the same tests as
+      each rule (the probe holds the two together); a section switched off on Company › Client portal lets nothing of its own through, here as
+      there. Files marked Shown — their own mark or their folder's — keep their mark while the Files page is off, and say it is off. ── */
+
+/** "Kitchen before the wall comes down.jpg" → the update of 3 Nov … — the lines the eye's tooltip says *(invented copy)*. */
+const day = (d: Date | null | undefined) => { if (!d) return ''; const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return `${d.getDate()} ${M[d.getMonth()]}` }
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+
+/** For each of `rows` (a lead's live files and folders) the ways its client reaches it — empty when only the studio sees it. */
+export async function clientReachOf(leadId: string, rows: Pick<LeadFile, 'id' | 'name' | 'parentId' | 'kind' | 'shownToClientAt' | 'deletedAt' | 'createdAt'>[]): Promise<Map<string, ClientReach[]>> {
+  const out = new Map<string, ClientReach[]>()
+  if (!rows.length) return out
+  const add = (id: string, r: ClientReach) => { const list = out.get(id); if (!list) out.set(id, [r]); else if (!list.some((x) => x.why === r.why)) list.push(r) }
+  const [[lead], sections] = await Promise.all([db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)).limit(1), fetchPortalSections()])
+  const first = titleCaseName(lead?.name ?? '').split(/\s+/)[0] || 'The client'
+  const hidden = new Set<string>(hiddenOf(sections))
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  /* Files › Show to client — its own mark, or its folder's */
+  const off = hidden.has('files') ? ' — the portal’s Files page is switched off' : ''
+  for (const r of rows) {
+    if (r.deletedAt) continue
+    if (r.shownToClientAt) { add(r.id, { kind: 'shown', why: `Shown to ${first}${r.kind === 'folder' ? ', with everything in it' : ''}${off}` }); continue }
+    const folder = shownFolderOf(r, byId)
+    if (folder) add(r.id, { kind: 'folder', why: `Shown to ${first} with the folder “${folder.name}”${off}`, folderId: folder.id, folder: folder.name })
+  }
+  const fileIds = rows.filter((r) => r.kind !== 'folder' && !r.deletedAt).map((r) => r.id)
+  if (!fileIds.length) return out
+  const mine = new Set(fileIds)
+  const [choices, proofs, ups, plans, tickets, replies, messages, early] = await Promise.all([
+    /* (Projects round 8) the picture of an option on a choice shared with the client */
+    hidden.has('choices') ? Promise.resolve([]) : db.select({ fileId: projectSelectionOptions.fileId, title: projectSelections.title }).from(projectSelectionOptions)
+      .innerJoin(projectSelections, eq(projectSelections.id, projectSelectionOptions.selectionId))
+      .where(and(inArray(projectSelectionOptions.fileId, fileIds), isNull(projectSelectionOptions.deletedAt), isNull(projectSelections.deletedAt), inArray(projectSelections.status, ['shared', 'chosen', 'declined']))),
+    /* (Projects round 6) the bank's confirmation the client sent with I have paid */
+    hidden.has('money') ? Promise.resolve([]) : db.select({ fileId: projectPayments.proofFileId }).from(projectPayments).innerJoin(projects, eq(projects.id, projectPayments.projectId))
+      .where(and(inArray(projectPayments.proofFileId, fileIds), eq(projectPayments.source, 'client'), eq(projects.leadId, leadId))),
+    /* (r4b) a published update's media */
+    hidden.has('updates') ? Promise.resolve([]) : db.select({ fileId: projectUpdateFiles.fileId, at: projectUpdates.publishedAt, made: projectUpdates.createdAt, milestone: projectMilestones.title }).from(projectUpdateFiles)
+      .innerJoin(projectUpdates, eq(projectUpdates.id, projectUpdateFiles.updateId)).innerJoin(projects, eq(projects.id, projectUpdates.projectId))
+      .leftJoin(projectMilestones, eq(projectMilestones.id, projectUpdates.milestoneId))   // (row 646) the work the update belongs to
+      .where(and(inArray(projectUpdateFiles.fileId, fileIds), eq(projects.leadId, leadId), eq(projectUpdates.status, 'published'), isNull(projectUpdates.deletedAt), isNull(projects.deletedAt))),
+    /* (gaps build G) a live plan — its original, and the photos on its marks (and their threads) the client can see */
+    hidden.has('floor-plan') ? Promise.resolve([]) : db.select({ id: projectFloorPlans.id, name: projectFloorPlans.name, fileId: projectFloorPlans.fileId }).from(projectFloorPlans).where(and(eq(projectFloorPlans.leadId, leadId), isNull(projectFloorPlans.putAwayAt))),
+    /* (gaps build H) a photo on one of the home's issues, or on an answer that isn't an internal note */
+    hidden.has('issues') ? Promise.resolve([]) : db.select({ subject: projectTickets.subject, photos: projectTickets.photos }).from(projectTickets).where(eq(projectTickets.leadId, leadId)),
+    hidden.has('issues') ? Promise.resolve([]) : db.select({ subject: projectTickets.subject, photos: ticketReplies.photos }).from(ticketReplies).innerJoin(projectTickets, eq(projectTickets.id, ticketReplies.ticketId)).where(and(eq(projectTickets.leadId, leadId), eq(ticketReplies.internal, false))),
+    /* (parity map, P-G) a photo or a file of a message still there — the client's conversation, and the lead's before Won */
+    hidden.has('messages') ? Promise.resolve([]) : db.select({ photos: projectMessages.photos, attachments: projectMessages.attachments }).from(projectMessages).where(and(eq(projectMessages.leadId, leadId), eq(projectMessages.channel, 'client'), isNull(projectMessages.deletedAt))),
+    hidden.has('messages') ? Promise.resolve([]) : db.select({ attachments: leadMessages.attachments }).from(leadMessages).where(and(eq(leadMessages.leadId, leadId), isNull(leadMessages.deletedAt))),
+  ])
+  for (const c of choices) if (c.fileId) add(c.fileId, { kind: 'choice', why: `Seen in the choice “${c.title}”` })
+  for (const p of proofs) if (p.fileId) add(p.fileId, { kind: 'proof', why: `${first} sent it with a payment` })
+  for (const u of ups) add(u.fileId, { kind: 'update', why: `Seen in the update of ${day(u.at ?? u.made)}${u.milestone ? ` — ${u.milestone}` : ''}` })   // (row 646) and the work it shows
+  if (plans.length) {
+    for (const p of plans) if (p.fileId && mine.has(p.fileId)) add(p.fileId, { kind: 'floor-plan', why: `Seen as the floor plan “${p.name}”` })
+    const marks = (await db.select({ id: floorPlanMarks.id, planId: floorPlanMarks.planId, shape: floorPlanMarks.shape, layer: floorPlanMarks.layer }).from(floorPlanMarks)
+      .where(and(inArray(floorPlanMarks.planId, plans.map((p) => p.id)), isNull(floorPlanMarks.deletedAt)))).filter((m) => !isStudioOnly(m.layer))
+    const planName = (planId: string) => plans.find((p) => p.id === planId)?.name ?? 'the plan'
+    for (const m of marks) for (const id of ids((m.shape as { photos?: unknown } | null)?.photos)) if (mine.has(id)) add(id, { kind: 'floor-plan', why: `Seen on a mark on the floor plan “${planName(m.planId)}”` })
+    if (marks.length) {
+      const comments = await db.select({ markId: floorPlanComments.markId, photos: floorPlanComments.photos }).from(floorPlanComments).where(and(inArray(floorPlanComments.markId, marks.map((m) => m.id)), isNull(floorPlanComments.deletedAt)))
+      for (const c of comments) for (const id of ids(c.photos)) if (mine.has(id)) add(id, { kind: 'floor-plan', why: `Seen on a mark on the floor plan “${planName(marks.find((m) => m.id === c.markId)?.planId ?? '')}”` })
+    }
+  }
+  for (const t of [...tickets, ...replies]) for (const id of ids(t.photos)) if (mine.has(id)) add(id, { kind: 'issue', why: `Seen in the issue “${t.subject}”` })
+  for (const m of [...messages, ...early]) for (const id of messageFileIds(m)) if (mine.has(id)) add(id, { kind: 'message', why: `Seen in the messages with ${first}` })
+  return out
+}
 
 /** The portal address of a file the client may open. */
 export const portalFileHref = (slug: string, fileId: string) => portalPath(slug, `file/${fileId}`)

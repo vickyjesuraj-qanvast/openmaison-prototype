@@ -16,12 +16,15 @@ import type { TableColumnDef } from '@/components/om/table-columns'
 import { displayDate, inputDate, parseInputDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { PAY_OUT_METHODS, methodInLine } from '@/lib/finance/model'
-import { CREDIT_REASONS, CREDIT_REASON_MAX, creditGstOf, creditableOf, heldNow, usableOn } from '@/lib/finance/credit-model'
+import { CREDIT_REASONS, CREDIT_REASON_MAX, creditGstOf, creditOfPct, creditableOf, heldNow, usableOn } from '@/lib/finance/credit-model'
 import type { CreditNoteView, ProjectBooks } from '@/lib/finance/books'
 import { isOutsideContract, type InvoiceView, type MoneySummary } from '@/lib/projects/money'
 import { issueCreditNote, recordCreditRefund, undoCreditRefund, undoIssueCreditNote, undoVoidCreditNote, voidCreditNote } from '@/app/finance/books-actions'
 import { undoApplyCredit, applyCredit } from '@/app/projects/payment-actions'   // (pending modules S07 — D-14) a client's credit used on a later invoice
 import { RowMenu, tagOf, type RowAction } from '../cost-tables'
+import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
+import { tabletSet, useMoneyForm } from '../money-form'
+import fin from '../finance.module.css'
 import money from '@/components/projects/money/money.module.css'
 import b from './books.module.css'
 
@@ -36,20 +39,23 @@ import b from './books.module.css'
  */
 const DEFS: readonly TableColumnDef[] = [
   { key: 'cn', label: 'Credit note', track: 'minmax(170px, 170fr)', locked: true },
-  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)' },
-  { key: 'reason', label: 'Reason', track: 'minmax(220px, 220fr)' },
+  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)', tabletHidden: true },
+  { key: 'reason', label: 'Reason', track: 'minmax(220px, 220fr)', tabletHidden: true },
   { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)' },
-  { key: 'issued', label: 'Issued', track: 'minmax(120px, 120fr)' },
+  { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true },
+  { key: 'issued', label: 'Issued', track: 'minmax(120px, 120fr)', tabletHidden: true },
   { key: 'status', label: 'Status', track: 'minmax(170px, 170fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
 ]
+/* (Projects on the move 2026-11-02, P-18) the Credit notes view on a touch tablet: Credit note · Amount · Status, the verb and ⋮ frozen right */
+const TABLET = { cn: 'minmax(150px, 170fr)', amount: 'minmax(112px, 130fr)', status: 'minmax(170px, 170fr)', next: 'minmax(170px, 170fr)' }
 type Issue = { invoiceId: string | null; amountMinor: number | null; reason: string }
 
 export function useCreditNotes({ projectId, books, m, people, focus, records = false, client = 'the client' }: { projectId: string; books: ProjectBooks | null | undefined; m: MoneySummary | null; people: { id: string; name: string }[]; focus: string | null
   /** (pending modules S07) this viewer records payments — and so takes a client's credit off an invoice */ records?: boolean; /** the client's first name */ client?: string }) {
   const router = useRouter()
   const snackbar = useSnackbar()
+  const { cards, tablet } = useMoneyForm()   // (Projects on the move 2026-11-02, P-16 · P-18)
   const [issuing, setIssuing] = useState<Issue | null>(null)
   const [voiding, setVoiding] = useState<CreditNoteView | null>(null)
   const [refunding, setRefunding] = useState<CreditNoteView | null>(null)
@@ -143,13 +149,30 @@ export function useCreditNotes({ projectId, books, m, people, focus, records = f
       ...(issues && !gone ? [{ label: 'Void the credit note', tone: 'danger' as const, run: () => setVoiding(c), disabled: !!c.refundMinor, help: c.refundMinor ? 'A refund is recorded on it' : 'It stays on the record with your reason' }] : []),
     ]
   }
-  /** (Q-05) the admin's Credit notes view — `actions` carries Billing's view chips into its head */
-  const table = (actions?: ReactNode) => (
-    <CreditsTable table="project-money-credits" title="Credit notes" testId="money-credits" defs={DEFS} rows={credits} rowKey={(c) => c.id} cell={cell} actions={actions}
-                  rowAttrs={(c) => ({ 'data-credit': c.id, 'data-focus': focus === c.id ? '' : undefined })}
-                  help="A credit note takes money off its invoice, its GST at the invoice’s rate; an overpayment’s holds the client’s money for a later invoice or a refund. The client sees each on their portal."
-                  empty="No credit notes on this project." />
-  )
+  /* (Projects on the move 2026-11-02, P-16) a phone's card — Finance's: the number (a tap opens its page) and the amount, its invoice, its reason, its
+     status with what was refunded, ONE verb and the ⋮ */
+  const statusTag = (c: CreditNoteView) => (c.status === 'void' ? tagOf('Void', 'default') : isHeld(c) && heldOf(c) > 0 ? tagOf('Credit held', 'blue') : isHeld(c) && !c.refundMinor ? tagOf('Used', 'green') : c.refundMinor ? tagOf('Refunded', 'green') : tagOf('Issued', 'blue'))
+  const cardOf = (c: CreditNoteView): FinanceCard => {
+    const gone = c.status === 'void'
+    const to = usableFor(c)[0]
+    return {
+      title: c.number, open: () => router.push(pageHref(c)), sub: `${c.invoiceLabel} · ${c.stageName}`, amount: money2(c.amountMinor), faint: gone,
+      line: cardLine(c.reason, `issued ${displayDate(new Date(c.issuedAt))}`, `by ${nameOf(c.issuedBy)}`, c.gstMinor ? `GST ${money2(c.gstMinor)}` : null),
+      note: gone ? `Void — ${c.voidReason}` : isHeld(c) ? heldLine(c) : undefined,
+      status: <>{statusTag(c)}{c.refundMinor ? <span>{money2(c.refundMinor)} by {methodInLine(c.refundMethod ?? '')}</span> : null}</>,
+      next: to ? { label: `Use on ${to.label ?? 'the invoice'}`, run: () => applyOn(c, to), testId: 'credit-use' } : issues && refundDueOf(c) > 0 ? { label: 'Record the refund', run: () => setRefunding(c), testId: 'credit-refund' } : null,
+      busy: busy === `use-${c.id}`, menu: <RowMenu label={`More for ${c.number}`} title={c.number} items={menuItems(c)} />,
+    }
+  }
+  /** (Q-05) the admin's Credit notes view — `actions` carries Billing's view chips into its head; (P-16 · P-18) cards on a phone, the tablet's set */
+  const cnT = tabletSet('project-money-credits', DEFS, tablet, TABLET)
+  const table = (actions?: ReactNode) => {
+    const attrs = (c: CreditNoteView) => ({ 'data-credit': c.id, 'data-focus': focus === c.id ? '' : undefined })
+    const help = 'A credit note takes money off its invoice, its GST at the invoice’s rate; an overpayment’s holds the client’s money for a later invoice or a refund. The client sees each on their portal.'
+    return cards
+      ? <FinanceCards title="Credit notes" testId="money-credits" rows={credits} rowKey={(c) => c.id} card={cardOf} actions={actions} rowAttrs={attrs} help={help} empty="No credit notes on this project." />
+      : <div className={`${money.contents} ${fin.endFrozen}`}><CreditsTable table={cnT.table} title="Credit notes" testId="money-credits" defs={cnT.defs} rows={credits} rowKey={(c) => c.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty="No credit notes on this project." /></div>
+  }
   const refundDue = refunding ? refundDueOf(refunding) : 0
   const dialogs = (
     <>
@@ -182,29 +205,46 @@ function IssueCreditDialog({ open, initial, invoices, busy, onClose, onSave }: {
   const [reason, setReason] = useState('')
   const [chip, setChip] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
+  /* (UAT round 4, row 560 — "a discount (amount or %)") as an amount, or as a share of the invoice's total — the amount it comes to is what is kept */
+  const [mode, setMode] = useState<'amount' | 'pct'>('amount')
+  const [pct, setPct] = useState('')
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
       const inv = invoices.find((i) => i.id === initial?.invoiceId) ?? invoices[0] ?? null
       setInvoiceId(inv?.id ?? null); setAmount(initial?.amountMinor ? (initial.amountMinor / 100).toFixed(2) : ''); setReason(initial?.reason ?? ''); setChip(null); setTried(false)
+      setMode('amount'); setPct('')
     }
   }
   const inv = invoices.find((i) => i.id === invoiceId) ?? null
   const left = inv ? creditableOf(inv) : 0
-  const minor = Math.round(Number(amount.replace(/,/g, '')) * 100)
-  const amountWhy = !inv ? 'Pick the invoice' : amount.trim() === '' || !(minor > 0) ? 'Enter the amount to credit' : minor > left ? `No more than the ${money2(left)} it has left` : undefined
+  const share = Number(pct.replace(/,/g, ''))
+  const minor = mode === 'pct' ? (inv && share > 0 ? creditOfPct(share, inv) : 0) : Math.round(Number(amount.replace(/,/g, '')) * 100)
+  const amountWhy = !inv ? 'Pick the invoice' : mode === 'pct'
+    ? (pct.trim() === '' || !(share > 0) ? 'Enter the percentage to credit' : share > 100 ? 'No more than 100%' : !(minor > 0) ? 'Enter the percentage to credit' : minor > left ? `No more than the ${money2(left)} it has left` : undefined)
+    : amount.trim() === '' || !(minor > 0) ? 'Enter the amount to credit' : minor > left ? `No more than the ${money2(left)} it has left` : undefined
   const reasonWhy = !reason.trim() ? 'Say why it is credited' : undefined
   const gst = inv && minor > 0 ? creditGstOf(minor, inv) : 0
   const save = () => { setTried(true); if (amountWhy || reasonWhy || !inv) return; onSave({ invoiceId: inv.id, amountMinor: minor, reason: reason.trim() }) }
   return (
     <Dialog open={open} onClose={onClose} title="Issue a credit note" size="form" width={600}
-            subtitle="It takes money off the invoice, its GST at the invoice’s own rate, and is numbered when issued. The client sees it on their portal."
+            subtitle="It takes money off the invoice, its GST at the invoice’s own rate, and is numbered when issued. The invoice prints it under its total with the new balance, and the client sees it on their portal."
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={save} isDisabled={busy} data-testid="credit-issue-save">{busy ? 'Issuing…' : 'Issue the credit note'}</Button></>}>
       <div className={money.fields} data-testid="credit-issue-dialog">
         <TextField label="Against the invoice" mode="select" options={invoices.map(label)} value={inv ? label(inv) : ''} onChange={(v) => setInvoiceId(invoices.find((i) => label(i) === v)?.id ?? null)} required error={tried && !inv ? 'Pick the invoice' : undefined} />
-        <TextField label="Amount to credit, GST included (S$)" value={amount} numeric="money" onChange={setAmount} required autoFocus error={tried ? amountWhy : undefined}
-                   helper={inv ? `${money2(left)} left to credit${gst ? ` · GST inside it ${money2(gst)}` : ''}` : undefined} />
+        {/* (UAT round 4, row 560) an amount or a share of the invoice's total; the amount it comes to is what is kept */}
+        <div>
+          <span className={money.fieldLabel}>Credit</span>
+          <Chips label="Credit" options={[{ value: 'amount', label: 'An amount' }, { value: 'pct', label: 'A percentage' }]} value={mode} onChange={(v) => { if (v === 'amount' || v === 'pct') setMode(v) }} testId="credit-mode" />
+        </div>
+        {mode === 'pct' ? (
+          <TextField label="Percentage of the invoice’s total (%)" value={pct} numeric="decimal" onChange={setPct} required autoFocus error={tried ? amountWhy : undefined} inputProps={{ 'data-testid': 'credit-pct' } as never}
+                     helper={inv ? (share > 0 && minor > 0 ? `${Number.isInteger(share) ? share : share.toFixed(2).replace(/0+$/, '')}% of the ${money2(inv.amountMinor)} total = ${money2(minor)}${gst ? `, GST inside it ${money2(gst)}` : ''} · ${money2(left)} left to credit` : `Of the ${money2(inv.amountMinor)} total, GST included · ${money2(left)} left to credit`) : undefined} />
+        ) : (
+          <TextField label="Amount to credit, GST included (S$)" value={amount} numeric="money" onChange={setAmount} required autoFocus error={tried ? amountWhy : undefined}
+                     helper={inv ? `${money2(left)} left to credit${gst ? ` · GST inside it ${money2(gst)}` : ''}` : undefined} />
+        )}
         <div>
           <span className={money.fieldLabel}>Reason</span>
           <Chips label="Reason" options={CREDIT_REASONS.map((r) => ({ value: r, label: r }))} value={chip} onChange={(v) => { setChip(v); setReason(v ?? '') }} testId="credit-reasons" />

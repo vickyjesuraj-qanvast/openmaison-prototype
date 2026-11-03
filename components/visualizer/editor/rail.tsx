@@ -11,6 +11,7 @@ import { CreditToken } from '@/components/om/credit-token'
 import type { Intent, Quality } from '@/lib/visualizer/model'
 import chips from '@/components/om/chips.module.css'
 import styles from './rail.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 export type Mode = 'surfaces' | 'furniture' | 'style' | 'lighting' | 'tools'
 export const MODES: { key: Mode; label: string; icon: string }[] = [
@@ -164,7 +165,7 @@ export function GenerateFooter({ changes, onClear, intent, variants, onVariants,
       {price?.per && price.repair ? <span className={styles.optsText} data-testid="viz-repair-note">If the camera moves in a version, it’s lined up with your photo again — {fmtN(price.repair)} AI credits a version</span> : null}
     </div>
   )
-  const errorLine = error ? <span className={styles.error} role="alert" data-testid="viz-error"><Icon name="error" size={16} weight={300} />{error}</span> : null
+  const errorLine = error ? <span className={styles.error} role="alert" data-testid="viz-error"><Icon name="error" size={16} weight={300} /><ConnectionWords>{error}</ConnectionWords></span> : null
   /* (REG-704) the chip rides on the button while it can run; the words say the price for a screen reader (the chip is decorative) */
   const priced = !!price && !!intent.kind && !busy
   const chip = priced ? <CostChip n={price.cost} /> : undefined

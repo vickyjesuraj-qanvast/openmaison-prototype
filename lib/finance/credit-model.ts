@@ -36,7 +36,11 @@ export const CREDIT_RULE = 'Only an Owner, an Admin or Accounting issues, voids 
 export const CREDIT_SENT_RULE = 'A credit note goes against a sent invoice'
 export const CREDIT_REASON_MAX = 300
 /** The reasons a studio gives most — the dialog's chips (the words are the studio's to change). */
-export const CREDIT_REASONS = ['Overcharged', 'Work left out', 'Goodwill', 'Contract adjustment'] as const
+/* (UAT round 4, row 560) "Goodwill discount" — the invoice's paper prints the reason under its total ("Less: goodwill discount (CN-…)") */
+export const CREDIT_REASONS = ['Overcharged', 'Work left out', 'Goodwill discount', 'Contract adjustment'] as const
+/** (UAT round 4, row 560 — Style ID: "a discount (amount or %) on invoices") A credit note given as a share: of the invoice's total, GST included
+    — what is kept is the amount it comes to (rounded to the cent), never more than the invoice has left to credit. */
+export const creditOfPct = (pct: number, invoice: Pick<InvoiceView, 'amountMinor'>) => Math.round((invoice.amountMinor * pct) / 100)
 
 /* ── (pending modules S07 — the projects card's D-14, as recommended: "an overpayment can become a credit note now that credit notes exist") ──
    A client who pays more than an invoice owes: the payment settles what was owed and the extra is THEIR credit — a credit note of its own kind,

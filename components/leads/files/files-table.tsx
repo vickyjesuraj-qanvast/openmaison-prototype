@@ -14,7 +14,7 @@ import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { displayDate, fileSize } from '@/lib/format'
-import { fileGlyph, fileHeadWords, fileTypeLabel, isFileSortKey, isFolder, type FileHeadSort, type FileRow, type FileSortKey } from '@/lib/leads/file-model'
+import { REACH_WORD, fileGlyph, fileHeadWords, fileShowRow, fileTypeLabel, folderShowRow, isFileSortKey, isFolder, reachLines, type FileHeadSort, type FileRow, type FileSortKey } from '@/lib/leads/file-model'
 import { FileMenu, FolderMenu, type FileAction, type FolderAction } from './files-grid'
 import type { SignRow } from '@/lib/contracts/file-signing'
 import styles from './files-table.module.css'
@@ -46,6 +46,8 @@ export type FilesTableProps = {
   onSort?: (key: FileSortKey) => void
   /** (pending modules S06) the viewer reads only (Accounting): no selection column, the menus keep Open and Download */
   readOnly?: boolean
+  /** (UAT round 2026-11-02, row 639) the client's first name — the Client cell's tooltip and the Show rows */
+  client?: string
 }
 
 /* Column order + head copy — exactly as the mock types it (931:40168, spec 01-toolbar-empty-list.txt "List view"). Every head carries unfold_more 16. */
@@ -77,7 +79,7 @@ const COL_CLASS: Record<string, string | undefined> = { title: styles.colTitle, 
  * No hover state is mocked: the row kebab (the tile's menu) sits at the row's right edge, visible on hover — the Quotes
  * hover pattern (.actions/.float) with the kebab only (build plan, logged). Title, Updated and File size sort (pending modules S05).
  */
-export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onRowMenu, columns, onReorder, placeOf, visualizeLabel, floorPlan, signRow, sort = null, onSort, readOnly = false }: FilesTableProps) {
+export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onRowMenu, columns, onReorder, placeOf, visualizeLabel, floorPlan, signRow, sort = null, onSort, readOnly = false, client = 'the client' }: FilesTableProps) {
   const [menuRow, setMenuRow] = useState<string | null>(null)
 
   const ids = rows.map((r) => r.id)
@@ -154,7 +156,7 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
           onMenuToggle={() => setMenuRow((m) => (m === row.id ? null : row.id))}
           onMenuClose={() => setMenuRow(null)}
           onOpenFolder={onOpenFolder} onOpenFile={onOpenFile} onOpenComments={onOpenComments} onRowMenu={onRowMenu}
-          place={placeOf?.(row)} visualize={visualizeLabel?.(row) ?? null} readOnly={readOnly} picture3d={!!floorPlan?.(row)} sign={signRow?.(row) ?? null}
+          place={placeOf?.(row)} visualize={visualizeLabel?.(row) ?? null} readOnly={readOnly} picture3d={!!floorPlan?.(row)} sign={signRow?.(row) ?? null} client={client}
         />
       ))}
     </div>
@@ -166,7 +168,7 @@ export function FilesTable({ rows, selected, onSelect, onOpenFolder, onOpenFile,
 function FileRowView({
   row, isSelected, onToggle,
   menuOpen, onMenuToggle, onMenuClose,
-  onOpenFolder, onOpenFile, onOpenComments, onRowMenu, L, place, visualize, readOnly, picture3d, sign,
+  onOpenFolder, onOpenFile, onOpenComments, onRowMenu, L, place, visualize, readOnly, picture3d, sign, client,
 }: {
   row: FileRow
   isSelected: boolean
@@ -185,6 +187,8 @@ function FileRowView({
   picture3d: boolean
   /** (S46D — D2) the row's Send for signature */
   sign: SignRow
+  /** (row 639) the client's first name */
+  client: string
 }) {
   const folder = isFolder(row)
   const open = () => (folder ? onOpenFolder(row) : onOpenFile(row))
@@ -255,9 +259,14 @@ function FileRowView({
         {row.attachedTo ? <span className={styles.oneLine}>{row.attachedTo}</span> : '—'}   {/* (T-06) what it is attached to is a word, not a capital tag */}
       </div>
 
-      {/* (Projects r4a) Client: "Shown" when the client's portal lists the file; a folder is never shown on its own. */}
+      {/* (Projects r4a) Client: "Shown" when the client's portal lists the file — (UAT round 2026-11-02, row 639) a folder shown to them too, and a
+          file they reach by another of the portal's rules says which ("In an update"), every reason in the tooltip */}
       <div className={`${styles.cell} ${L.pinned('client') ? styles.pin : ''}`} role="cell" data-col="client" data-pin-edge={L.edge('client') || undefined} style={L.style('client')}>
-        {row.shownToClientAt ? <span className={styles.shown} data-testid="file-shown-cell"><Icon name="visibility" size={16} weight={300} />Shown</span> : '—'}
+        {row.reach?.length ? (
+          <Tooltip label={reachLines(row.reach).join(' · ')}>
+            <span className={styles.shown} data-testid="file-shown-cell" data-reach={row.reach.map((r) => r.kind).join(' ')}><Icon name="visibility" size={16} weight={300} />{REACH_WORD[row.reach[0]!.kind]}</span>
+          </Tooltip>
+        ) : '—'}
       </div>
 
       {/* Row kebab — not mocked for the list; the tile's kebab at the row's right edge on hover (Quotes .actions/.float,
@@ -273,8 +282,8 @@ function FileRowView({
             </Tooltip>
           </span>
           {folder
-            ? <FolderMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} onPick={pick} name={row.name} locked={row.system ?? null} readOnly={readOnly} />
-            : <FileMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} onPick={pick} name={row.name} visualize={visualize} share={!!row.share} shown={!!row.shownToClientAt} readOnly={readOnly} picture3d={picture3d} paper={!!row.paper} sign={sign} />}
+            ? <FolderMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} onPick={pick} name={row.name} locked={row.system ?? null} readOnly={readOnly} show={folderShowRow(row, client)} />
+            : <FileMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} onPick={pick} name={row.name} visualize={visualize} share={!!row.share} shown={!!row.shownToClientAt} showRow={fileShowRow(row, client)} readOnly={readOnly} picture3d={picture3d} paper={!!row.paper} sign={sign} />}
         </span>
         </span>
       </span>

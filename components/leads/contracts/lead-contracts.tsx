@@ -228,7 +228,7 @@ export function LeadContracts({ leadId, data }: { leadId: string; data: LeadCont
       <DetailBulkBar count={phone ? selected.size : 0} actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting([...selected]) }]} onClear={() => setSelected(new Set())} />
       <ArchivedContractsSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb={`${data.lead.name} / Contracts`}
                               onUnarchive={async (ids) => { const r = await orThrow(unarchiveContracts(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} contracts unarchived` : 'Contract unarchived' }); refresh() }} />
-      <MarkSignedDialog open={!!marking} onClose={() => { setMarking(null); setMarkPick(null) }} today={new Date(now)} pick={markPick}
+      <MarkSignedDialog open={!!marking} onClose={() => { setMarking(null); setMarkPick(null) }} today={new Date(now)} pick={markPick} contractId={marking?.id ?? null}
                         onSave={async (o) => { const m = marking; if (!m) return
                           /* (UAT round 2026-11-01, wave C — item 1) the quote it names offers two grades: the dialog asks which one the client chose */
                           let asked = false

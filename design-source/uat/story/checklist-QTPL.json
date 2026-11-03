@@ -5,7 +5,7 @@
   "area": "Definitions",
   "feature": "What 'template' means: a design, a starter quote, a package",
   "now": "Built",
-  "why": "One quote template; priced lines live in My Sections (Q-01)"
+  "why": "One quote template; priced lines live in the Price book's Sections (Q-01)"
  },
  {
   "key": "QTPL",
@@ -109,7 +109,7 @@
   "area": "Definitions",
   "feature": "Starter content with priced items",
   "now": "Not built — by design",
-  "why": "Templates start empty sections; priced lines come from My Sections (Q-06)"
+  "why": "Templates start empty sections; priced lines come from the Price book's Sections (Q-06)"
  },
  {
   "key": "QTPL",
@@ -173,7 +173,7 @@
   "area": "Mismatches",
   "feature": "Templates carry priced starter lines",
   "now": "Not built — by design",
-  "why": "Starter sections only; priced lines via My Sections (Q-06)"
+  "why": "Starter sections only; priced lines via the Price book's Sections (Q-06)"
  },
  {
   "key": "QTPL",
@@ -1157,7 +1157,7 @@
   "area": "Content templates, rules, text",
   "feature": "Packages: bundles of lines",
   "now": "Built in parity round 3",
-  "why": "Now My Sections, with property type and tags"
+  "why": "Now the Price book's Sections, with property type and tags"
  },
  {
   "key": "QTPL",
@@ -1173,7 +1173,7 @@
   "area": "Content templates, rules, text",
   "feature": "Quote Templates with priced items",
   "now": "Not built — by design",
-  "why": "Starter sections and My Sections instead (Q-06)"
+  "why": "Starter sections and the Price book's Sections instead (Q-06)"
  },
  {
   "key": "QTPL",
@@ -1181,7 +1181,7 @@
   "area": "Content templates, rules, text",
   "feature": "Generation rules by project type",
   "now": "Later",
-  "why": "Held — starter sections and My Sections cover it (Q-07)"
+  "why": "Held — starter sections and the Price book's Sections cover it (Q-07)"
  },
  {
   "key": "QTPL",

@@ -226,6 +226,12 @@
      lines under a finger: the head link's box, 45 */
   .docLink { position: relative; }
   .docLink::after { content: ''; position: absolute; inset: -14px -4px; }
+  /* (Projects on the move wave 2's landing 2026-11-02, a bug fix) Signed quote and Contract stack one row apart (36) in View details' sheet and
+     the column: their 45 boxes overlapped by 9 and the lower link took the upper one's bottom — where two doc links stack, their boxes meet
+     halfway across the 19–20 between them (16 of row gap + the line's own 2s) and never overlap, as the identity block's neighbours do
+     (REG-379); the outer edges keep the 45's reach */
+  .value:has(+ .key + .value > .docLink) > .docLink::after { bottom: -9.5px; }
+  .value:has(> .docLink) + .key + .value > .docLink::after { top: -9.5px; }
 
   /* "Assign Member ›" is a text link on a 20px line — it takes a 44px box of its own (the row grows with it). */
   .link { min-height: 44px; }
@@ -255,3 +261,18 @@
 /* (the restore 2026-10-31 — R-44) the Owner row, then the Members list 16 below; the list's chat rows 16 below it (the calm build's) */
 .kv + .memberList { margin-top: var(--om-spacing-4); }
 .memberList + .kv { margin-top: var(--om-spacing-4); }
+
+/* (Projects on the move 2026-11-02, P-08 — additive, opt-in: only a column that carries `data-compact`, i.e. a page that asked with
+   `compactAt="upright"` — a project's Overview held upright or on a phone held sideways at 768 and up; the lead page never asks, REG-2734)
+   The phone's form of the column at a tablet's width: across the page above the cards, hugging its identity block, a rule under it instead of
+   beside it, the tablet's 24 inset; its sections live in the View details sheet. Written after the tablet's 300 and the strip's 72 (the same
+   weight here, later wins), so a column folded on this browser's desk reads the same. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .column[data-compact] {
+    flex: 0 0 100%; width: 100%; align-self: auto; min-height: 0; overflow: visible; align-items: stretch;
+    gap: var(--om-spacing-4); padding: var(--om-spacing-6);
+    border-right: 0; border-bottom: var(--om-border-1) solid var(--om-color-surface-variant);
+  }
+  /* View details under the identity block — its own width at a tablet's (a phone runs it across, REG-366) */
+  .column[data-compact] .viewInfo { display: flex; }
+}

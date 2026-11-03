@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Tag } from '@/components/ds'
+import { useSheetLayout } from '@/components/om/sheet'
 import { CostPanel, type PanelHistory, type PanelList } from '@/components/finance/cost-panel'
 import { tagOf, type RowAction } from '@/components/finance/cost-tables'
 import { displayDate } from '@/lib/format'
@@ -40,6 +41,7 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
   onClose: () => void
 }) {
   const router = useRouter()
+  const phone = useSheetLayout()   // (Projects on the move 2026-11-02, P-20)
   const m = data.money
   const i = focus ? m.invoices.find((x) => x.id === focus.id) ?? null : null
   const stage: StageView | null = i ? m.stages.find((s) => s.ref === i.stageRef) ?? null : null
@@ -141,13 +143,31 @@ export function InvoicePanel({ focus, data, inv, payments, cn, onClose }: {
   if (canRemind && focus?.step !== 'remind') actions.push({ label: 'Remind on WhatsApp', run: () => payments.remind(i), testId: 'panel-invoice-remind' })
   if (cn.canIssue(i)) actions.push({ label: 'Issue a credit note', run: () => cn.openIssue(i), testId: 'panel-invoice-credit' })
   const shown = new Set(actions.map((a) => a.label))
-  const menu: RowAction[] = inv.menuItems(i).filter((a) => !shown.has(a.label) && a.label !== 'Open the invoice' && a.label !== 'Preview the invoice' && a.label !== 'Copy the invoice link')
+  const paper = (a: RowAction) => a.label !== 'Open the invoice' && a.label !== 'Preview the invoice' && a.label !== 'Copy the invoice link'
+  const menu: RowAction[] = inv.menuItems(i).filter((a) => !shown.has(a.label) && paper(a))
+
+  /* (Projects on the move 2026-11-02, P-20 — PM-29) On a phone the sheet's foot is the invoice's next step, as its one filled button — Send (a
+     Draft ready) · Confirm (a payment the client says they sent) · Remind on WhatsApp (sent, due or late) · Record a payment (sent, nothing to
+     confirm) — the same steps its rows and ⋮ already run; every other step of the foot, Issue a credit note among them, moves to the head's ⋮
+     (the house RowMenu, a sheet), so nothing is lost. A tablet and the desk keep the foot as drawn. */
+  const confirming = payments.viewer.confirms ? pays.find((p) => p.status === 'to_confirm') ?? null : null
+  const dueNow = canRemind && (!!age?.late || (i.dueAt !== null && i.dueAt <= data.now))
+  const phoneStep = !phone ? null
+    : next && next.testId !== 'invoice-open' && i.status === 'draft' ? { label: next.label, run: next.run, testId: `panel-${next.testId}` }
+      : confirming ? { label: 'Confirm', run: () => payments.confirm(confirming), testId: 'panel-payment-confirm' }
+        : dueNow ? { label: 'Remind on WhatsApp', run: () => payments.remind(i), testId: 'panel-invoice-remind' }
+          : next && next.testId !== 'invoice-open' ? { label: next.label, run: next.run, testId: `panel-${next.testId}` } : null
+  const phoneMenu: RowAction[] = !phone ? [] : [
+    ...actions.filter((a) => a.label !== phoneStep?.label).map((a): RowAction => ({ label: a.label, run: a.run, testId: a.testId, disabled: a.disabled })),
+    ...(confirming && phoneStep?.label === 'Confirm' && !actions.some((a) => a.label === 'Not received') ? [{ label: 'Not received', run: () => payments.openRefuse(confirming), testId: 'panel-payment-not-received' }] : []),
+    ...inv.menuItems(i).filter((a) => a.label !== phoneStep?.label && !actions.some((x) => x.label === a.label) && paper(a)),
+  ]
 
   return (
     <CostPanel open title={i.label ? `${i.label} · ${i.stageName}` : `${i.stageName} invoice`} testId="invoice-panel" onClose={onClose}
                status={<>{invoiceTag(i.state)}{outside ? <span className={styles.sub}>{i.outside ? 'Outside the contract' : 'In the contract'}</span> : null}</>}
                note={note} facts={facts} lines={lines} totals={totals} amounts={amounts} links={links} lists={lists}
                history={history && history.stamp === stamp ? history.rows : []}
-               actions={actions} menu={menu} />
+               actions={phone ? (phoneStep ? [{ ...phoneStep, primary: true }] : []) : actions} menu={phone ? phoneMenu : menu} />
   )
 }

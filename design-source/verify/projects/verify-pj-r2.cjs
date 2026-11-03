@@ -344,8 +344,12 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
     const q = await phone.newPage()
     q.on('pageerror', (e) => errors.push(`phone: ${String(e).slice(0, 200)}`))
     await q.goto(`${BASE}/projects/${ryan}/schedule`, { waitUntil: 'networkidle' }); await q.waitForTimeout(1200)
-    ok(await q.locator('[data-testid="phone-milestone"]').count() === 7, 'a phone: the same seven rows')
-    ok(/days to go · 2 of 7 done/.test(await q.locator('[data-testid="schedule-summary"]').innerText()), 'the summary\'s two lines')
+    /* (Projects on the move 2026-11-02, a deliberate change — P-12) the done milestones fold into one row, "Done · n", opened in place; the summary
+       is one line of facts with Details */
+    { const fold = q.locator('[data-testid="phone-done-fold"]'); const folded = await fold.count() ? Number((await fold.innerText()).match(/Done · (\d+)/)?.[1] ?? 0) : 0
+      ok(await q.locator('[data-testid="phone-milestone"]').count() + folded === 7, 'a phone: the same seven rows (the done ones folded into one)')
+      if (folded) { await fold.tap(); await q.waitForTimeout(400); ok(await q.locator('[data-testid="phone-milestone"]').count() === 7, '…all seven, the fold opened') } }
+    ok(/days? · 2 of 7 done/.test(await q.locator('[data-testid="schedule-summary"]').innerText()), 'the summary\'s one line')
     ok(await q.locator('[data-testid="add-milestone"]').isVisible(), 'New milestone docked at the foot')   // (the calm UI build 2026-10-27, a deliberate change) was Add milestone
     ok(await q.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
     await q.screenshot({ path: path.join(dir, 'phone-390.png') })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button, Switch } from '@/components/ds'
 import { Chips } from '@/components/om/chips'
@@ -22,7 +22,7 @@ import { PhotoViewer } from '@/components/portal/project/photo-viewer'
 import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
 import { useRememberShape } from '@/lib/ghost-shape'
-import { useMediaQuery } from '@/lib/breakpoint'
+import { PHONE_SIDEWAYS, useMediaQuery } from '@/lib/breakpoint'
 import { displayDate } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import {
@@ -34,7 +34,10 @@ import {
   ALL_MARKS, CONFIRM_NATURE, LAYERS, NAME_MAX, filterMarks, isoDay, layerCounts, markName, numberMarks, pointSchedule, siteDiary, type HatchKey, type MarkFilter, type MarkShape, type MarkTool, type MarkView, type Pt, type Who,
 } from '@/lib/projects/floor-plan-model'
 import type { FloorPlanData } from '@/lib/projects/floor-plan'
-import { PlanCanvas, type CanvasTool } from './plan-canvas'
+import { PlanCanvas, PlanDrawing, PlanGlance, type CanvasTool } from './plan-canvas'
+import { PaperViewer } from '@/components/quotes/confirm/paper-viewer'   // (Projects on the move 2026-11-02, P-14) the house viewer — fit · pinch · pan
+import { MarkupFrame, useMarkupParam, useWindowHeight } from './markup-frame'   // (P-14; the pending pass 2026-11-03, B-P1 — shared with the client's)
+import canvasStyles from './plan-canvas.module.css'
 import { PlanToolbar, toolLine } from './plan-toolbar'
 import { MarkCard } from './mark-card'
 import { DiaryCard, PointsCard } from './plan-cards'
@@ -63,11 +66,25 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   const { run } = useRun()
   const phone = useSheetLayout()
   const touch = useMediaQuery('(hover: none)')
+  /* (Projects on the move 2026-11-02, P-14 — PM-23) a phone — and a phone held sideways, which follows it — reads the plan first: fit to the width,
+     the page scrolling under a finger, a tap opening it larger; **Mark up** opens the canvas in a frame of its own (`?markup=1`, so Back closes
+     it). Tablets and the desk keep the tools over the canvas. */
+  const sideways = useMediaQuery(PHONE_SIDEWAYS)
+  const readFirst = phone || sideways
   const plan = plans.find((p) => p.id === data.planId) ?? null
   const first = plans.length === 0
   useRememberShape(`lead.${project.id}.floor-plan`, first)
   const mayAct = viewer.mayChange
   const here = () => `${window.location.pathname}${window.location.search}`
+  /* (P-14) the mark-up frame: its own address entry, so the phone's Back closes it; ← and Done step back too (or drop the flag when it was
+     landed on) — (the pending pass 2026-11-03, B-P1) markup-frame.tsx, shared with the client's floor plan */
+  const { param: markupParam, open: openMarkup, close: closeMarkup } = useMarkupParam('1')
+  const markingUp = readFirst && markupParam && mayAct && !!plan
+  /* (P-14) the plan larger, in the house paper viewer */
+  const vh = useWindowHeight()   // (P-14) the frame's canvas fits under its bar and tool row
+  const [glance, setGlance] = useState(false)
+  const [glanceW, setGlanceW] = useState(0)
+  const onGlanceFit = useCallback((w: number) => setGlanceW(w), [])
 
   /* the marks on screen — the server's, with what this page drew, moved or deleted laid over them until the server says so */
   const [marks, setMarks] = useState<MarkView[]>(data.marks)
@@ -368,6 +385,17 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
           {plan ? (
             <div className={styles.layout}>
               <div className={styles.canvasCol} data-kb-own="">
+                {readFirst ? (
+                  /* (P-14) a phone reads first: Mark up where the tools were, the plan to read, a tap to see it larger */
+                  <>
+                    {mayAct ? <div className={styles.markupRow}><Button variant="primary" appearance="outlined" iconStart={<Icon name="draw" size={20} />} onPress={openMarkup} data-testid="plan-markup">Mark up</Button></div> : null}
+                    <PlanGlance plan={plan} marks={canvasMarks} nums={nums} selected={selected} onOpen={() => setGlance(true)} />
+                    <p className={styles.caption} data-testid="plan-caption">
+                      {mayAct ? 'Tap the plan to see it larger — pinch there to zoom.' : project.completed ? 'The project is completed — the floor plan stays as it was.' : 'Only the project’s team, their Managers, Owners and Admins mark up the plan.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
                 {mayAct ? (
                   <PlanToolbar side="studio" tool={tool} onTool={pickTool} symbol={symbol} onSymbol={setSymbol} pattern={pattern} onPattern={setPattern} style={pen} onStyle={setPen}
                                layer={layer} onLayer={setLayer} counts={counts} canUndo={undo.length > 0} onUndo={() => void undoLast()}
@@ -381,6 +409,8 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
                   {mayAct ? toolLine(tool, touch, !!plan.scale) : project.completed ? 'The project is completed — the floor plan stays as it was.' : 'Only the project’s team, their Managers, Owners and Admins mark up the plan.'}
                   {plan.scale ? null : mayAct && tool !== 'scale' ? ' No scale yet — Measure asks for it.' : null}
                 </p>
+                  </>
+                )}
                 <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; void photoPin(f) }} />
               </div>
               <aside className={styles.rail} aria-label="Marks">
@@ -416,6 +446,30 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
         </>
       )}
 
+      {/* (P-14) the mark-up frame: the canvas full screen, one tool row, ← · Mark up · Done */}
+      {markingUp && plan ? (
+        <MarkupFrame title="Mark up" subtitle={plan.name} onClose={closeMarkup}>
+          <PlanToolbar compact side="studio" tool={tool} onTool={pickTool} symbol={symbol} onSymbol={setSymbol} pattern={pattern} onPattern={setPattern} style={pen} onStyle={setPen}
+                       layer={layer} onLayer={setLayer} counts={counts} canUndo={undo.length > 0} onUndo={() => void undoLast()}
+                       onScale={() => { setAfter(null); setTool(tool === 'scale' ? 'select' : 'scale') }} scaled={!!plan.scale} />
+          <PlanCanvas key={plan.id} plan={plan} marks={canvasMarks} nums={nums} side="studio" tool={tool} symbol={symbol} pattern={pattern} style={pen} selected={selected} maxHeight={Math.max(180, vh - 200)}
+                      onSelect={setSelected} onDraw={(t, s) => void draw(t, s)} onMove={(id, s) => void move(id, s)} onErase={erase} onUndo={() => void undoLast()}
+                      onPhoto={(p) => { photoPoint.current = p; photoInput.current?.click() }} onScale={scale} onScaleCancel={() => { setTool('select'); setAfter(null) }} />
+          <p className={styles.caption} data-testid="plan-markup-caption">
+            <span className={styles.captionDot} style={{ ['--swatch' as string]: pen.color ?? '#5500FF' }} aria-hidden />
+            {toolLine(tool, touch, !!plan.scale)}
+            {plan.scale ? null : tool !== 'scale' ? ' No scale yet — Measure asks for it.' : null}
+          </p>
+        </MarkupFrame>
+      ) : null}
+      {readFirst && plan ? (
+        <PaperViewer open={glance} onClose={() => setGlance(false)} title={plan.name} subtitle={`${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}`} onFit={onGlanceFit} backLabel="Back to the floor plan"
+                     onDownload={() => router.push(withFrom(`/projects/${project.id}/floor-plan/${plan.id}?print=1`, here()))}>
+          <div className={canvasStyles.paperPlan} data-page="" style={{ width: glanceW || 1, height: (glanceW || 1) * (plan.height / Math.max(1, plan.width)) }} data-testid="plan-viewer-page">
+            <PlanDrawing plan={plan} marks={canvasMarks} nums={nums} selected={selected} width={glanceW || 1} />
+          </div>
+        </PaperViewer>
+      ) : null}
       <AddPlanDialog open={!!adding} onClose={() => setAdding(false)} files={data.files} hasPlans={plans.length > 0} client={client.first} busy={addBusy} startFromFiles={adding === 'files'} onAdd={(o) => void add(o)} />
       <RenameDialog open={!!renaming} name={plans.find((p) => p.id === renaming)?.name ?? ''} onClose={() => setRenaming(null)} onSave={(n) => { if (renaming) rename(renaming, n) }} />
       <Dialog open={putAwayOpen} onClose={() => setPutAwayOpen(false)} title="Plans put away" size="form" width={600}

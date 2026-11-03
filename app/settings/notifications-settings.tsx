@@ -2,7 +2,7 @@
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
-import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, WORDING_WORDS, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { EVENTS_CARD, EVENTS_PERSONAL, NOTIFICATIONS_HELP, QUIETER_WORDS, WORDING_WORDS, untouchedPointer } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { Button, Switch, TextArea } from '@/components/ds'
 import { Dialog, FootStart } from '@/components/om/dialog'
@@ -10,8 +10,9 @@ import { Drawer } from '@/components/om/drawer'
 import { Icon } from '@/components/om/icon'
 import { TextField } from '@/components/om/text-field'
 import { useSnackbar } from '@/components/om/snackbar'
-import { CHANNELS, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
-import { setMessageTemplate, setNotificationRules } from '@/app/notifications/actions'
+import { CHANNELS, EVENTS, FIELDS, IN_APP_ONLY, SAMPLE_FIELDS, UNTOUCHED_OPTIONS, DEFAULT_TEMPLATES, changesFromDefaults, renderTemplate, sampleFieldsFor, templateFor, type Channel, type EventKey, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { applyQuieterDefaults, setMessageTemplate, setNotificationRules, undoQuieterDefaults } from '@/app/notifications/actions'
+import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (the pending pass 2026-11-03, PL item 2)
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { ModuleHead } from './module-head'
 import { Tooltip } from '@/components/om/tooltip'
@@ -55,6 +56,29 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     try { const next = await setNotificationRules(patch); setRules(next); snackbar({ message: done }) }
     catch { setRules(prev); snackbar({ message: 'Couldn’t save the notification setting — please try again' }) }   // (sweep S4 #28) says what failed
   }
+  /* (the pending pass 2026-11-03, PL item 2 — LC's held question 5) "Use the quieter defaults": while the studio's rules differ from the house's
+     quieter defaults, Owners and Admins get one press that sets every event's channels to them, with the snackbar's Undo (the rules it
+     replaced are kept on the server). The follow-up rules below are left as they are. */
+  const differ = changesFromDefaults(rules.channels)
+  const [quieting, setQuieting] = useState(false)
+  const undoQuieter = async () => {
+    try {
+      const r = await undoQuieterDefaults()
+      if ('error' in r) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(r.error)) }); return }
+      setRules(r.rules); snackbar({ key: 'notifications-quieter', message: QUIETER_WORDS.undone })
+    } catch (e) { snackbar({ message: couldnt(QUIETER_WORDS.undo, refusalOf(e)) }) }
+  }
+  const toQuieter = async () => {
+    if (quieting) return
+    setQuieting(true)
+    try {
+      const r = await applyQuieterDefaults()
+      if ('error' in r) { snackbar({ message: couldnt(QUIETER_WORDS.use, refusalOf(r.error)) }); return }
+      setRules(r.rules)
+      if (r.changed) snackbar({ key: 'notifications-quieter', message: QUIETER_WORDS.done(r.changed), actionLabel: 'Undo', onAction: () => { void undoQuieter() } })
+    } catch (e) { snackbar({ message: couldnt(QUIETER_WORDS.use, refusalOf(e)) }) }
+    finally { setQuieting(false) }
+  }
   const toggle = (event: EventKey, channel: Channel, on: boolean) => {
     const label = EVENTS.find((e) => e.key === event)?.label ?? event
     void save({ channels: { ...rules.channels, [event]: { ...rules.channels[event], [channel]: on } } }, `${label}: ${CHANNELS.find((c) => c.key === channel)?.label} ${on ? 'on' : 'off'}`)
@@ -90,6 +114,16 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     catch { snackbar({ message: 'Couldn’t save the message — please try again' }) }
   }
   const house = (t: MessageTemplate) => DEFAULT_TEMPLATES.find((d) => d.event === t.event && d.channel === t.channel)!
+  /* the events card's head — (the pending pass 2026-11-03, PL item 2) with the quieter defaults' line while the rules differ from them */
+  const eventsHead = (
+    <div className={styles.settingHead}>
+      <span className={styles.settingTitle}>{EVENTS_CARD.title}</span>
+      {/* (pending modules S18) a member's own mute and daily summary live on Your profile — the way there */}
+      <span className={styles.settingHelp}>{EVENTS_CARD.help}{EVENTS_PERSONAL.lead}<HelpLink href="/profile#notifications" testId="events-personal-link">{EVENTS_PERSONAL.link}</HelpLink>{EVENTS_PERSONAL.end}</span>
+      {waLock.locked ? <span className={styles.settingHelp} data-testid="whatsapp-locked"><ProTag /> WhatsApp notifications come with Pro — on Free none goes out, and the column reads off; your choices are kept for Pro.</span> : null}
+      {!readOnly && differ ? <span className={styles.settingHelp} data-testid="notifications-differ">{QUIETER_WORDS.line(differ)}</span> : null}
+    </div>
+  )
   /* (the calm UI build, 5-05) the event whose wording is open in the drawer */
   const [wordingFor, setWordingFor] = useState<EventKey | null>(null)
   const wordingEvent = EVENTS.find((e) => e.key === wordingFor) ?? null
@@ -99,12 +133,14 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
                   help={NOTIFICATIONS_HELP} after={<span className={styles.headDoor}><HelpLink href="#sent-messages" testId="notifications-sent-link" standalone>{WORDING_WORDS.sent}</HelpLink></span>} />
 
       <div className={styles.setting} data-testid="notification-channels">
-        <div className={styles.settingHead}>
-          <span className={styles.settingTitle}>{EVENTS_CARD.title}</span>
-          {/* (pending modules S18) a member's own mute and daily summary live on Your profile — the way there */}
-          <span className={styles.settingHelp}>{EVENTS_CARD.help}{EVENTS_PERSONAL.lead}<HelpLink href="/profile#notifications" testId="events-personal-link">{EVENTS_PERSONAL.link}</HelpLink>{EVENTS_PERSONAL.end}</span>
-          {waLock.locked ? <span className={styles.settingHelp} data-testid="whatsapp-locked"><ProTag /> WhatsApp notifications come with Pro — on Free none goes out, and the column reads off; your choices are kept for Pro.</span> : null}
-        </div>
+        {/* (the pending pass 2026-11-03, PL item 2) while the rules differ from the quieter defaults, the head takes a line saying so and the press
+            beside it (the "New quotes start with" card's head row) — Owners and Admins only, as the switches */}
+        {!readOnly && differ ? (
+          <div className={styles.settingHeadRow}>
+            {eventsHead}
+            <Button variant="secondary" appearance="outlined" iconStart={<Icon name="restart_alt" size={20} />} isDisabled={quieting} onPress={() => { void toQuieter() }} data-testid="notifications-quieter">{QUIETER_WORDS.button}</Button>
+          </div>
+        ) : eventsHead}
         <div className={`${styles.eventTable} ${styles.wording}`} role="table" aria-label="Events and channels" data-card-table="">
           <div className={styles.eventHead} role="row">
             <span role="columnheader">Event</span><span role="columnheader">Who</span>

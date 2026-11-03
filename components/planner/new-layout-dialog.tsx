@@ -11,6 +11,7 @@ import { EXAMPLES, examplePlan } from '@/lib/planner/examples'
 import type { TemplatePick } from '@/lib/planner/queries'
 import { PlanDrawing } from './plan-drawing'
 import styles from './new-layout-dialog.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 export type NewLayoutPick = { templateKey: string | null; furnished: boolean; tracePlanId: string | null
   /** (parity map, TD-076) one of the studio's templates */ fromLayoutId: string | null
@@ -84,7 +85,7 @@ export function NewLayoutDialog({ open, onClose, projectName = null, leadName = 
               <Button onPress={() => { void start() }} isDisabled={busy} data-testid="planner-start">{busy ? 'Starting…' : fromPhoto ? 'Next' : 'Start'}</Button>
             </>}>
       <div className={styles.body} data-testid="planner-new-dialog">
-        {error ? <p className={styles.error} role="alert"><Icon name="error" size={18} weight={300} />{error}</p> : null}
+        {error ? <p className={styles.error} role="alert"><Icon name="error" size={18} weight={300} /><ConnectionWords>{error}</ConnectionWords></p> : null}
         {/* (the calm UI build, 6-30) one picker, its tabs */}
         <span className={styles.tabs} data-testid="planner-new-tabs">
           <SegmentedButton aria-label="Start from" selectedKeys={[tab]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'flats' || k === 'examples') goTab(k) }}>

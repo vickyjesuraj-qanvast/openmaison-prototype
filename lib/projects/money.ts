@@ -339,6 +339,10 @@ export type MoneySummary = {
   creditedMinor?: number; refundDueMinor?: number
   /** (pending modules S07 — D-14) the client's overpayments held as credit (issued ones), and what is left of them to use or refund */
   held?: HeldCredit[]; heldMinor?: number
+  /** (UAT round 4, row 560 — FN) What issued credit notes give back off the contract: those on the contract's invoices, beyond the part that only
+      brings the invoices sent back down to the contract (a bill above it put right — `toCreditMinor`'s). A goodwill discount, an overcharge given
+      back. What the contract brings in = contract − this; the profit and its margin read it (lib/finance/profit.ts `profitOf`). */
+  givenBackMinor?: number
 }
 
 /** (fix-D, D-06) A plan that only moves rounding cents between Drafts that already add up is not out of step — the last open Draft takes the
@@ -455,6 +459,7 @@ export function moneyOf(input: MoneyInput, now: number): MoneySummary {
     toCreditMinor: Math.max(0, contractInvoicedMinor - contractCreditedMinor - contractMinor),   // (gaps build F2) a credit note issued takes it off
     creditedMinor, refundDueMinor: sent.reduce((s, v) => s + (v.refundDueMinor ?? 0), 0),
     held, heldMinor: held.reduce((s, h) => s + h.heldMinor, 0),   // (pending modules S07 — D-14)
+    givenBackMinor: Math.max(0, contractCreditedMinor - Math.max(0, contractInvoicedMinor - contractMinor)),   // (UAT round 4, row 560) what credit notes give back off the contract
     stages, invoices: views, variations,
     outOfStep: (() => { const plan = rebalancePlan(contractMinor, input.invoices); return centsOnly(plan) ? [] : plan })(),   // (fix-D, D-06)
     readyCount: live.filter((v) => v.state === 'ready' && !isExtra(v)).length,

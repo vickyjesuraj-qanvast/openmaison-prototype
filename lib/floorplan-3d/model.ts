@@ -1,5 +1,6 @@
 import { planFromTemplate } from '@/lib/planner/templates'
 import { lookLabel, type Look, type PlaceRoom } from '@/lib/planner/photo'
+import { styleByName } from '@/lib/visualizer/styles'
 
 /*
  * (REG-2800) Tools › Floorplan to 3D Isometric — 1.0's module (`/tools/floorplan-3d-isometric`, Beta; spec docs/features/floorplan-3d/spec.md on
@@ -81,3 +82,71 @@ export const FP3D_WORDS = {
   /** (the calm UI build, 6-22) the wait for a sample's view */
   sampleWait: 'A sample plan’s views are ready-made — a moment.',
 }
+
+/* ── (UAT round 2026-11-02, row 632 — Builders Plus: "Allow them to choose colour, add scale to the Floor plan with naming, etc.") ──────────
+   1.0 drew every plan in its prompt's own look ("modern, tasteful interior style", LOCKED_ISO_PROMPT) and wrote NO TEXT on the render — no
+   colour choice, no names, no scale. 2.0 adds the three where they can be true:
+   · **Colours** — picked on Confirm and sent with the render through the image model's slot (lib/floorplan-3d/service.ts `render({ colours })`):
+     the model's own choice (1.0's), a few of the AI Visualizer's styles as palettes (the house's one vocabulary of looks), and the studio's
+     own materials from Company › Materials when it has any. A sample's views were drawn ahead in the model's own colours, and say so.
+   · **Room names and a scale** — drawn by 2.0 over a Top-down view whose rooms the model placed (`labels` · `scale` on its answer); a
+     Dollhouse view's angle doesn't map, so it offers the 3D Space Planner, which traces the plan with names, sizes and a ruler (S28). ── */
+
+/** A colour choice as the render request carries it: its palette (wall · accent · wood · metal · pop, the Visualizer's order) and, for the
+    studio's own, its materials by name. An empty palette is the model's own choice. */
+export type PlanColours = { key: string; label: string; palette: string[]; materials?: { name: string; category: string; hex: string }[] }
+export type ColourChoice = PlanColours & { /** the card's line */ line: string }
+/** The model's own choice — what 1.0 drew, and what every sample was drawn in. */
+export const MODEL_COLOURS = 'model'
+/** The studio's materials, when it has any. */
+export const OWN_COLOURS = 'ours'
+/** The AI Visualizer's styles offered as palettes — light, warm, neutral and dark, one each. */
+export const COLOUR_STYLES = ['Scandinavian', 'Japandi', 'Modern', 'Industrial'] as const
+/** A studio material the choice can carry (Company › Materials, active). */
+export type PlanMaterial = { name: string; category: string; hex: string }
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** The colour choices, in their order: the model's own, the four palettes, then the studio's materials when there are any. *(invented copy:
+    the model's card and the materials' card)* */
+export function colourChoices(materials: readonly PlanMaterial[]): ColourChoice[] {
+  const out: ColourChoice[] = [{ key: MODEL_COLOURS, label: 'The model’s choice', line: 'Modern and neutral — what it draws when you don’t pick', palette: [] }]
+  for (const name of COLOUR_STYLES) {
+    const st = styleByName(name)
+    if (st) out.push({ key: st.id, label: st.name, line: st.description, palette: st.colorPalette.filter((h) => HEX.test(h)).slice(0, 5) })
+  }
+  const mine = materials.filter((m) => HEX.test(m.hex) && m.name.trim()).slice(0, 8)
+  if (mine.length) out.push({ key: OWN_COLOURS, label: 'Our materials', line: `${mine.slice(0, 3).map((m) => m.name).join(' · ')}${mine.length > 3 ? ` +${mine.length - 3}` : ''} — from Company › Materials`, palette: mine.slice(0, 5).map((m) => m.hex), materials: mine.map((m) => ({ name: m.name, category: m.category, hex: m.hex })) })
+  return out
+}
+/** What a sample's colour choices say: its views were drawn in the model's own colours, so only that one is pressable. *(invented copy)* */
+export const SAMPLE_COLOURS = 'This sample’s views were drawn in the model’s own colours — the others are for your own plan.'
+/** The neutral swatches the model's own choice is drawn with on its card — the greys 1.0's prompt asks of its background, not a promise. */
+export const MODEL_SWATCHES = ['#F5F5F5', '#E0E0E0', '#BDBDBD', '#9E9E9E', '#616161'] as const
+
+/** A room's name over a Top-down view: where the model placed it (its middle, 0…1 of the picture) and its floor area when the plan's size
+    was read. */
+export type PlanLabel = { name: string; area: string | null; x: number; y: number }
+/** The plan's size on the picture: `metres` along the picture's width is `share` of it. */
+export type PlanScale = { metres: number; share: number }
+/** The scale bar: a round length (0.5 · 1 · 2 · 5 · 10 · 20 m) as long as it can be within a third of the picture's width, and its words. */
+export function scaleBar(s: PlanScale | null | undefined): { metres: number; share: number; label: string } | null {
+  if (!s || !(s.metres > 0) || !(s.share > 0) || !Number.isFinite(s.metres / s.share)) return null
+  const perMetre = s.share / s.metres
+  const fits = [0.5, 1, 2, 5, 10, 20].filter((m) => m * perMetre <= 1 / 3)
+  const m = fits.length ? fits[fits.length - 1]! : 0.5
+  const share = m * perMetre
+  if (share < 0.03 || share > 0.9) return null
+  return { metres: m, share, label: m < 1 ? `${m * 100} cm` : `${m} m` }
+}
+/** The labels a view can show: a Top-down view's rooms that sit on the picture, each named; none on a Dollhouse view — its angle doesn't map. */
+export function labelsFor(look: Look, labels: readonly PlanLabel[] | null | undefined): PlanLabel[] {
+  if (look !== 'top' || !labels) return []
+  return labels.filter((l) => l && typeof l.name === 'string' && l.name.trim() && l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1).slice(0, 40)
+}
+/** The door to the 3D Space Planner — for a view without names and a scale, and for a studio's own plan the prototype doesn't draw. *(invented copy)* */
+export const PLANNER_DOOR = {
+  title: 'Room names and a scale',
+  line: 'The 3D Space Planner traces this plan with its room names, sizes and a ruler — and the finishes you pick.',
+  held: 'Or trace it in the 3D Space Planner — its room names, sizes and a ruler, in 3D.',
+  button: 'Open in 3D Space Planner',
+} as const

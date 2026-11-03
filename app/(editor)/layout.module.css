@@ -6,3 +6,7 @@
    at that width — kept clear of the notch and the rounded corners, as the shell's frame now is (components/shell/app-shell.module.css). env()
    is 0 everywhere else; an editor's own fixed frame and pinned feet keep their own (the lanes' notes). */
 .surface { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+/* (the pending pass 2026-11-03, B-H3) A paper printed from here (an invoice, a receipt, a PO, a selection receipt, a credit note, a contract) is
+   white to the page's edges: the canvas's grey showed as a hairline round the content where the paper's white stopped a pixel short. The screen
+   keeps its canvas. */
+@media print { .surface { background: var(--om-color-surface-default); } }

@@ -111,7 +111,9 @@ export type StudioChrome = {
   /** a studio of one ("I work on my own") — Set up your studio and its ghost ask for no team */
   solo: boolean
   /** the studios on this prototype — the demo first — with the open one marked; empty while no studio was started here */
-  studios: { key: string; name: string; line: string; open: boolean }[]
+  studios: { key: string; name: string; line: string; open: boolean
+    /** (UAT round 2026-11-02, row 648) the signed-in person's role in that studio — they belong there by the same mobile or email — else null */
+    role?: string | null }[]
 }
 /** The demo's block as the mock draws it (REG-667). */
 /* (the calm UI build 2026-10-27 — the audit's 1-38, W-025) the block's second line is the member signed in ("Dane · Owner"); this is its fallback

@@ -24,18 +24,25 @@ export type ColumnKey =
 
 export type ColumnConfig = { key: ColumnKey; label: string; visible: boolean; pinned: boolean }
 
+/** (the simplify pass 2026-11-02 — REG-4580, his pick on the simplify proposal, Q2 "i agree with your recommendations") The desk's first sight
+ *  is six columns — Lead name · Stage · Tasks · Members · Last contact · Budget (S$) — so the list fits a 1440 screen with no sideways scroll (WIDTHS)
+ *  (Urban Home's L-1 "I see so many things. Please simplify."). Last contact comes on: it answers what a list of leads is opened for — who
+ *  needs a call. Source, Property type and Created go off by default and wait in Column settings right after Budget, in their old order; In
+ *  stage, Address, District and Next follow-up stay off. This order IS Column settings' order for a new browser. A browser that saved its
+ *  own set (`om.columns.leads`) keeps it: lib/column-prefs.ts `mergeColumnPrefs` reads the stored order and visibility first. Was the mock's
+ *  eight (779:19690, kept on purpose by REG-600): Lead name · Stage · Tasks · Members · Source · Budget · Property type · Created. */
 export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { key: 'name', label: 'Lead name', visible: true, pinned: true },   /* (the calm UI build 2026-10-27 — W-538) sentence case, as In stage · Last contact */
   { key: 'stage', label: 'Stage', visible: true, pinned: false },
-  { key: 'inStage', label: 'In stage', visible: false, pinned: false },   /* (UX audit L3) how long in the stage — "5d in Met", off until switched on */
   { key: 'tasks', label: 'Tasks', visible: true, pinned: false },
   { key: 'assignees', label: 'Members', visible: true, pinned: false },   /* REG-290: the key stays `assignees` (data), the label is Members */
-  { key: 'source', label: 'Source', visible: true, pinned: false },
+  { key: 'lastContact', label: 'Last contact', visible: true, pinned: false },   /* (REG-600) the latest contact log — (the simplify pass, REG-4580) on by default */
   { key: 'budget', label: 'Budget (S$)', visible: true, pinned: false },
-  { key: 'propertyType', label: 'Property type', visible: true, pinned: false },
-  { key: 'created', label: 'Created', visible: true, pinned: false },
+  { key: 'source', label: 'Source', visible: false, pinned: false },   /* (the simplify pass, REG-4580) off by default, one tick away */
+  { key: 'propertyType', label: 'Property type', visible: false, pinned: false },   /* (the simplify pass, REG-4580) off by default */
+  { key: 'created', label: 'Created', visible: false, pinned: false },   /* (the simplify pass, REG-4580) off by default */
+  { key: 'inStage', label: 'In stage', visible: false, pinned: false },   /* (UX audit L3) how long in the stage — "5d in Met", off until switched on */
   { key: 'address', label: 'Address', visible: false, pinned: false },
-  { key: 'lastContact', label: 'Last contact', visible: false, pinned: false },   /* (REG-600) off until switched on — the mock's table keeps its columns */
   { key: 'district', label: 'District', visible: false, pinned: false },   /* (REG-607) 1.0's Area / District, off until switched on */
   { key: 'nextFollowUp', label: 'Next follow-up', visible: false, pinned: false },   /* (REG-608) the earliest dated open task, off until switched on */
 ]
@@ -51,14 +58,21 @@ function tabletWhen(d: Date, now: number): string {
   return `${TABLET_DAYS[d.getDay()]} ${d.getDate()} ${TABLET_MONTHS[d.getMonth()]}${year} · ${displayTime(d)}`
 }
 const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']
+/* (the simplify pass 2026-11-02 — REG-4580) The tablet's hidden columns keep the order Column settings listed them in before the desk's set was
+   re-ordered: the desk's change is the desk's alone (brief: a touch tablet's set unchanged). */
+const TABLET_REST: readonly ColumnKey[] = ['inStage', 'tasks', 'source', 'budget', 'propertyType', 'created', 'address', 'district']
+const columnOf = (k: ColumnKey) => DEFAULT_COLUMNS.find((c) => c.key === k)!
 export const TABLET_COLUMNS: ColumnConfig[] = [
-  ...TABLET_SET.map((k) => ({ ...DEFAULT_COLUMNS.find((c) => c.key === k)!, visible: true })),
-  ...DEFAULT_COLUMNS.filter((c) => !TABLET_SET.includes(c.key)).map((c) => ({ ...c, visible: false })),
+  ...TABLET_SET.map((k) => ({ ...columnOf(k), visible: true })),
+  ...TABLET_REST.map((k) => ({ ...columnOf(k), visible: false })),
 ]
 
+/* (the simplify pass 2026-11-02 — REG-4580) Last contact 200 → 192: the desk's six (1197) and the actions band (116) are 1313 — inside the 1314 the
+   table has at 1440 with the rail folded, so nothing scrolls sideways. 152 inside still holds the widest day and time whole ("30 May ’30・10:40 AM"
+   is 151); the channel · outcome line under it cuts with its ellipsis as before ("WhatsApp · Callback requ…" was cut at 160 already). */
 const WIDTHS: Record<ColumnKey, number> = {
   name: 240, stage: 146, inStage: 180, tasks: 321, assignees: 160,
-  source: 132, budget: 138, propertyType: 158, created: 115, address: 240, lastContact: 200, district: 120, nextFollowUp: 240,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200 */
+  source: 132, budget: 138, propertyType: 158, created: 115, address: 240, lastContact: 192, district: 120, nextFollowUp: 240,   /* (Dane UAT 5.13) the widest "Wed, 28 May ’26 · 10:00 PM" uncut — was 200 */
 }
 /* (REG-468, sort audit 2026-09-16: "Remove the 17") A glyph only where ordering answers a question: names, stage, budget, dates.
    Members (several per cell), Source and Property Type (categories the filter serves) lost theirs. */
@@ -89,9 +103,12 @@ const ACTIONS_BAND = 116
  *  to its "On hold · Till …" line, Stage to "Quote Sent ▾", Last contact to its day and time, Members to two avatars, +n and Assign — with Next
  *  follow-up taking the rest (its longest day-and-time still loses its last letters, as it did at 184; less than before). Nothing that read whole
  *  is cut. The tablet ghost's columns say the same (components/shell/skeleton.tsx). */
+/*  (the simplify pass's regression 2026-11-03 — REG-4586, a bug fix) Last contact 162 → 168, Next follow-up 178 → 172: the widest day and time a
+ *  contact can show ("30 May ’26・10:40 AM", 151 at 14px) had 147 inside and a demo day with "20 Aug ’26・10:45 AM" (149) cut it — the K-12 rule
+ *  above says it reads whole. The six come from Next follow-up, the column that takes the rest; the five still end beside the band. */
 const TABLET_WIDTHS: Record<ColumnKey, number> = {
   name: 173, stage: 114, inStage: 150, tasks: 260, assignees: 136,
-  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 162, district: 112, nextFollowUp: 178,
+  source: 120, budget: 120, propertyType: 140, created: 108, address: 200, lastContact: 168, district: 112, nextFollowUp: 172,
 }
 const colStyle = (key: ColumnKey, dragged: number | undefined, widths: Record<ColumnKey, number> = WIDTHS) => (dragged ? { flex: `0 0 ${dragged}px` } : { flex: `${widths[key]} 0 ${widths[key]}px` })
 
@@ -147,6 +164,7 @@ function sortValue(row: LeadRow, key: ColumnKey): string | number {
 
 export function LeadsTable({
   openStageId = null,
+  openTaskId = null,
   rows,
   columns,
   unseenIds,
@@ -177,6 +195,8 @@ export function LeadsTable({
   touchTablet?: boolean
   /** Row whose stage menu is open — its stage cell shows the 2px primary outline (780:86452). */
   openStageId?: string | null
+  /** (the simplify pass 2026-11-02 — REG-4581) Row whose tasks popover is open: its "+ Add task" stays in sight while the popover hangs from it. */
+  openTaskId?: string | null
   rows: LeadRow[]
   columns: ColumnConfig[]
   /** A head dragged to a new place (REG-462): the visible keys in their new order. */
@@ -385,9 +405,12 @@ export function LeadsTable({
             ) : (
               /* No mocked affordance for a task-less lead — a visible link in the
                  Assign-link pattern opens the same popover (REG-44 → REG-90). (the restore 2026-10-31 — R-31) at rest again, as before the calm
-                 build's "No task" */
-              <button type="button" className={styles.assignLink}
+                 build's "No task" — (the simplify pass 2026-11-02 — REG-4581, partly reverses R-31 at a desk) with a mouse it shows on the row
+                 under the pointer, the row holding focus and while its popover is open; out of sight at rest (opacity only: still in the page,
+                 still pressed by Tab and read by a screen reader). A finger keeps it on every row (table.module.css .addTask). */
+              <button type="button" className={`${styles.assignLink} ${styles.addTask}`}
                       aria-label={`Add a task for ${row.name}`}
+                      aria-haspopup="dialog" aria-expanded={row.id === openTaskId} data-open={row.id === openTaskId || undefined}
                       onClick={(e) => onTaskClick(row, e.currentTarget)}>
                 <Icon name="add" size={20} />
                 Add task

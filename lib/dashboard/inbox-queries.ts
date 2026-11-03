@@ -761,6 +761,7 @@ export const CLEARING_KINDS = [
   'project_milestone_more_approved', 'project_milestone_more_declined', 'project_schedule_share_sent_back',
   'project_expense_approved', 'project_expense_sent_back', 'project_bill_approved', 'project_invoice_sent_back', 'project_po_sent_back', 'parity_c_commission_answered',
   'project_payment_confirmed', 'project_invoice_reminded', 'parity_s03_contract_reminded',
+  'project_bill_check_answered',   // (UAT round 4 2026-11-02, row 561)
 ] as const
 export async function clearedToday(memberId: string, now: number): Promise<number> {
   const from = new Date(studioDayStart(now))

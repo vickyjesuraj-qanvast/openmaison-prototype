@@ -358,7 +358,7 @@ const later = (q) => undo.push(q)
     ok(await ph.getByRole('menuitem', { name: /Purchase order/ }).count() >= 1, 'the one New (+) opens as a sheet on a phone, its Costs group with it')
     await shot(ph, 'f1-11-phone-new-cost', false)
     await ph.keyboard.press('Escape'); await settle(ph, 300)
-    await ph.locator('[data-testid="money-list-switch"]').getByRole('radio', { name: 'Billing' }).click(); await settle(ph, 300)   // the switch is remembered per browser — put it back
+    await ph.locator('[data-testid="money-list-switch"]').getByRole('radio', { name: 'Client payments' }).click(); await settle(ph, 300)   // (UAT round 4 2026-11-02, a stale label — renamed by an earlier round) the switch is remembered per browser — put it back
     await go(ph, '/company/finance/purchase-orders')
     ok(await overflow(ph) <= 1, 'Finance has no sideways scroll at 390')
     await shot(ph, 'f1-12-phone-finance')

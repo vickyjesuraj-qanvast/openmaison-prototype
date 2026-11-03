@@ -311,7 +311,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const chooser = p.waitForEvent('filechooser')
     await p.locator('[data-testid="files-take-photo"]').tap()
     const fc = await chooser
-    await fc.setFiles(jpeg); await settle(p, 2200)
+    await fc.setFiles(jpeg); await settle(p, 600); await p.locator('[data-testid="upload-who-go"]').tap(); await settle(p, 2200)   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
     ok(Number(sql(`select count(*) from lead_files where parent_id = '${KITCHEN}' and deleted_at is null`)) === before4 + 1, 'the photo lands in the open folder')
     const s = await p.locator('body').innerText()
     ok(/Photo saved to Kitchen/.test(s) && /Take another/.test(s), 'the snackbar says where it went and offers the next one')

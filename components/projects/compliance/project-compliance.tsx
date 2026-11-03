@@ -15,6 +15,7 @@ import { withFrom } from '@/lib/nav'
 import { COMPLIANCE_PHASES, groupByCategory, isCompliancePhase, tallyOf, type ComplianceAnswer, type ComplianceItem, type CompliancePhase, type ComplianceState } from '@/lib/compliance/model'
 import type { ComplianceData } from '@/lib/compliance/queries'
 import { setComplianceItem, undoComplianceItem } from '@/app/projects/compliance-actions'
+import { recordRule } from '@/lib/compliance/studio-proof'   // (UAT round 4, row 468)
 import { ItemHead, ItemRow } from './item-row'
 import { ProjectViews } from '../project-views'
 import styles from './compliance.module.css'
@@ -99,6 +100,9 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
   const menuItem = menu ? data.items.find((i) => i.id === menu) ?? null : null
   const menuState: ComplianceState = menuItem ? answers[menuItem.id]?.state ?? 'todo' : 'todo'
   const task = menuItem ? data.tasks[menuItem.id] ?? null : null
+  /* (UAT round 4, row 468) an item the studio's record answers changes only there — its three answers say why, and the record is one press away */
+  const onRecord = menuItem ? answers[menuItem.id]?.studio ?? null : null
+  const recordHelp = onRecord ? recordRule(onRecord.short) : undefined
 
   return (
     <div className={styles.tab} data-testid="project-compliance">
@@ -148,11 +152,12 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
             {data.mayChange ? (
               <>
                 <DropdownItem disabled={menuState === 'done'} onSelect={() => { setMenu(null); answer(menuItem, 'done') }}>Mark done</DropdownItem>
-                <DropdownItem disabled={menuState === 'not_needed'} help="It doesn’t apply to this job" onSelect={() => { setMenu(null); answer(menuItem, 'not_needed') }}>Not needed</DropdownItem>
-                <DropdownItem disabled={menuState === 'todo'} onSelect={() => { setMenu(null); answer(menuItem, 'todo') }}>Back to to do</DropdownItem>
+                <DropdownItem disabled={menuState === 'not_needed' || !!onRecord} help={recordHelp ?? 'It doesn’t apply to this job'} onSelect={() => { setMenu(null); answer(menuItem, 'not_needed') }}>Not needed</DropdownItem>
+                <DropdownItem disabled={menuState === 'todo' || !!onRecord} help={recordHelp} onSelect={() => { setMenu(null); answer(menuItem, 'todo') }}>Back to to do</DropdownItem>
                 <DropdownDivider />
               </>
             ) : null}
+            {onRecord ? <DropdownItem help="In Company › Profile" onSelect={() => { setMenu(null); router.push(`${withFrom('/company/profile', pathname)}#registrations`) }} testId="compliance-open-record">Open the studio’s record</DropdownItem> : null}
             {task ? <DropdownItem onSelect={() => { setMenu(null); router.push(withFrom(`${pathname.replace(/\/compliance$/, '/tasks')}?open=${encodeURIComponent(task.id)}`, pathname)) }}>Open its task</DropdownItem> : null}
             <DropdownItem onSelect={() => { setMenu(null); setOpen(menuItem.id) }}>Show details</DropdownItem>
             <DropdownItem onSelect={() => { setMenu(null); window.open(menuItem.source, '_blank', 'noopener') }}>{`Open ${menuItem.authority}’s page`}</DropdownItem>

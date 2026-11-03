@@ -18,6 +18,7 @@ import type { CostSummary } from './costs'
 import type { VendorRecord } from './model'
 import { ruleWords, type CommissionAsk, type CommissionPayoutRecord, type CommissionRuleRecord, type CommissionSummary } from './commission'
 import { marginCell, profitGrade, tierOf, TIER_LABEL, type ProfitView } from './profit'
+import { BUDGET_BANDS, NO_BUDGET, budgetBand } from '@/lib/leads/budget-bands'
 
 /* (parity map, FB-065 · FB-076 — his "build everything that's in 1.0" 2026-10-10) GST and Expenses join the reports: GST reverses REG-1307's
    "Tax report dropped"; Expenses is 1.0's expenses-only report. Each sits beside its kin — GST after Cash flow, Expenses after Vendor spend. */
@@ -230,12 +231,9 @@ function apRowsOf(i: ReportInput): ApRow[] {
   return rows.sort((a, b) => b.bucket - a.bucket || (a.due ?? 0) - (b.due ?? 0))
 }
 
-/* (parity map, FB-077 — 1.0's comparative analytics) the client's budget on the lead, in 1.0's four bands */
-const BUDGET_BANDS: { label: string; upTo: number }[] = [
-  { label: 'Under S$30,000', upTo: 3_000_000 }, { label: 'S$30,000 – S$60,000', upTo: 6_000_000 }, { label: 'S$60,000 – S$100,000', upTo: 10_000_000 }, { label: 'S$100,000 and over', upTo: Number.MAX_SAFE_INTEGER },
-]
-const budgetBand = (minor: number | null | undefined) => (!minor || minor <= 0 ? 'No budget' : BUDGET_BANDS.find((b) => minor < b.upTo)!.label)
-const BAND_ORDER = [...BUDGET_BANDS.map((b) => b.label), 'No budget']
+/* (parity map, FB-077 — 1.0's comparative analytics) the client's budget on the lead, in 1.0's four bands — (the pending pass 2026-11-03, PL item 1)
+   one rule with the lead's AI brief's budget fit, so it moved to lib/leads/budget-bands.ts unchanged */
+const BAND_ORDER = [...BUDGET_BANDS.map((b) => b.label), NO_BUDGET]
 /** Days to complete: start (In progress, else the record's making) → completed, in calendar days, over the completed projects. */
 const daysToComplete = (p: ReportProject) => (p.completedAt && p.startedAt ? Math.max(0, calendarDaysBetween(p.startedAt, p.completedAt)) : null)
 
@@ -345,8 +343,11 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
     const graded = (list: ReportProject[]) => list.filter((p) => profitGrade(p.profit) === 'graded')
     const g = graded(ps)
     const contract = sum(ps, (p) => p.money.contractMinor)
-    const gContract = sum(g, (p) => p.money.contractMinor), profit = sum(g, (p) => p.profit.profitMinor)
+    /* (UAT round 4, row 560) the margin is on what the contracts bring in — a goodwill credit note lowers the profit and the base alike */
+    const brings = (p: ReportProject) => p.profit.revenueMinor || p.money.contractMinor
+    const gContract = sum(g, brings), profit = sum(g, (p) => p.profit.profitMinor)
     const avg = gContract ? pct1((profit / gContract) * 100) : 0
+    const credited = ps.some((p) => p.profit.givenBackMinor > 0)
     /* (parity map, FB-077 — 1.0's comparative analytics) each group also says how long its completed projects took, start to completed, on
        average — 1.0's average duration; its average satisfaction is not carried (2.0 never asks the client for a rating) */
     const group = (keyOf: (p: ReportProject) => string[], order?: string[]) => {
@@ -354,7 +355,7 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
       for (const p of ps) for (const k of keyOf(p)) m.set(k, [...(m.get(k) ?? []), p])
       return [...m.entries()].map(([k, list]) => {
         const gl = graded(list)
-        const c = sum(list, (p) => p.money.contractMinor), gc = sum(gl, (p) => p.money.contractMinor), pr = sum(gl, (p) => p.profit.profitMinor), mg = gc ? pct1((pr / gc) * 100) : 0
+        const c = sum(list, (p) => p.money.contractMinor), gc = sum(gl, brings), pr = sum(gl, (p) => p.profit.profitMinor), mg = gc ? pct1((pr / gc) * 100) : 0   // (row 560)
         const ds = list.map(daysToComplete).filter((d): d is number => d !== null)
         return { id: k, tone: gc ? ({ healthy: 'green', tight: 'yellow', at_risk: 'red' } as const)[tierOf(mg)] : undefined, toneKey: 'margin', cells: { name: k, projects: list.length, contract: c, committed: sum(list, (p) => p.costs.committedMinor), profit: gl.length ? pr : null, margin: gc ? mg : null,
           days: ds.length ? dayWords(Math.round(sum(ds, (d) => d) / ds.length)) : null } }
@@ -374,17 +375,19 @@ export function buildReport(key: ReportKey, i: ReportInput, period: PeriodKey, o
            not on the value's hover: contract value less committed costs (both with GST, the project's Payments tab figure) on the projects whose
            costs passed a tenth of the contract; the margin weighted by contract value, early estimates left out. */
         { label: 'Expected profit', value: g.length ? money2(profit) : '--', grade: g.length && profit < 0 ? 'bad' : undefined,
-          help: g.length ? `Contract value less committed costs, both with GST, on ${g.length} project${g.length === 1 ? '' : 's'} with costs past a tenth of the contract` : 'No project has costs past a tenth of its contract yet' },
+          help: g.length ? `Contract value less ${credited ? 'credit notes and ' : ''}committed costs, both with GST, on ${g.length} project${g.length === 1 ? '' : 's'} with costs past a tenth of the contract` : 'No project has costs past a tenth of its contract yet' },   // (UAT round 4, row 560)
         { label: 'Expected margin', value: gContract ? `${avg}%` : '--', grade: gContract ? ({ healthy: 'good', tight: 'warn', at_risk: 'bad' } as const)[tierOf(avg)] : undefined,
-          help: gContract ? `${TIER_LABEL[tierOf(avg)]} · weighted by contract value · early estimates left out` : 'Shown once a project’s costs pass a tenth of its contract' },
+          help: gContract ? `${TIER_LABEL[tierOf(avg)]} · weighted by contract value${credited ? ' less credit notes' : ''} · early estimates left out` : 'Shown once a project’s costs pass a tenth of its contract' },
       ],
       tables: [
-        { key: 'projects', title: 'By project', help: 'Profit = contract value − committed costs, both with GST (the Money tab’s figure) — “--” until its costs pass a tenth of the contract.', empty: 'No project has a contract value yet.', columns: [
+        { key: 'projects', title: 'By project', help: `Profit = contract value${credited ? ' − credit notes given back' : ''} − committed costs, both with GST (the Money tab’s figure) — “--” until its costs pass a tenth of the contract.`, empty: 'No project has a contract value yet.', columns: [
           { key: 'project', label: 'Project', track: 'minmax(240px, 1.4fr)' }, { key: 'stage', label: 'Stage', track: '130px' }, { key: 'contract', label: 'Contract value', kind: 'money', track: '160px' },
+          /* (UAT round 4, row 560) what credit notes gave back off a contract — a goodwill discount — shown once any project has one */
+          ...(credited ? [{ key: 'credited', label: 'Credit notes', kind: 'money' as const, track: '150px' }] : []),
           { key: 'invoiced', label: 'Invoiced', kind: 'money', track: '150px' }, { key: 'collected', label: 'Collected', kind: 'money', track: '150px' }, { key: 'committed', label: 'Committed', kind: 'money', track: '150px' },
           { key: 'profit', label: 'Profit', kind: 'money', track: '150px' }, { key: 'margin', label: 'Margin', track: '170px' }],
-          rows: ps.map((p) => { const mc = marginCell(p.profit); const on = profitGrade(p.profit) === 'graded'; return { id: p.id, href: href(p.id), tone: mc.tone === 'default' ? undefined : mc.tone, toneKey: 'margin', cells: { project: `${p.name} · ${p.number}`, stage: STAGE_WORDS[p.stage] ?? p.stage, contract: p.money.contractMinor, invoiced: p.money.invoicedMinor, collected: p.money.collectedMinor, committed: p.costs.committedMinor, profit: on ? p.profit.profitMinor : null, margin: mc.text } } }),
-          total: { id: 't', strong: true, cells: { project: 'Total', stage: null, contract, invoiced: sum(ps, (p) => p.money.invoicedMinor), collected: sum(ps, (p) => p.money.collectedMinor), committed: sum(ps, (p) => p.costs.committedMinor), profit: g.length ? profit : null, margin: gContract ? `${avg}%` : null } } },
+          rows: ps.map((p) => { const mc = marginCell(p.profit); const on = profitGrade(p.profit) === 'graded'; return { id: p.id, href: href(p.id), tone: mc.tone === 'default' ? undefined : mc.tone, toneKey: 'margin', cells: { project: `${p.name} · ${p.number}`, stage: STAGE_WORDS[p.stage] ?? p.stage, contract: p.money.contractMinor, ...(credited ? { credited: p.profit.givenBackMinor ? -p.profit.givenBackMinor : null } : {}), invoiced: p.money.invoicedMinor, collected: p.money.collectedMinor, committed: p.costs.committedMinor, profit: on ? p.profit.profitMinor : null, margin: mc.text } } }),
+          total: { id: 't', strong: true, cells: { project: 'Total', stage: null, contract, ...(credited ? { credited: -sum(ps, (p) => p.profit.givenBackMinor) } : {}), invoiced: sum(ps, (p) => p.money.invoicedMinor), collected: sum(ps, (p) => p.money.collectedMinor), committed: sum(ps, (p) => p.costs.committedMinor), profit: g.length ? profit : null, margin: gContract ? `${avg}%` : null } } },
         { key: 'types', title: 'By project type', help: daysHelp, empty: 'No project has a type.', columns: groupCols, rows: group((p) => [p.projectType || 'No type']) },
         { key: 'designers', title: 'By designer', help: `A project with two people on it counts for both. ${daysHelp}`, empty: 'No project has a team.', columns: groupCols, rows: group((p) => (p.team.length ? p.team.map((m) => m.name) : ['Nobody'])) },
         /* (parity map, FB-077) 1.0's third grouping — the client's budget on the lead, in its four bands */

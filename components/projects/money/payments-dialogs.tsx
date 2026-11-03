@@ -9,6 +9,9 @@ import { Chips } from '@/components/om/chips'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Dropzone, FileTile } from '@/components/leads/move-stage/fields'
 import { uploadablePicture } from '@/components/leads/files/upload-picture'
+import { PhotoOrFile, useTouchPick } from '@/components/contracts/photo-or-file'
+import { readPickedPicture } from '@/components/contracts/read-picture'
+import { isPictureFile } from '@/lib/contracts/picture'
 import { inputDate, parseInputDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { NOTE_MAX, PAYMENT_METHODS, PROOF_CAP, PROOF_TYPES, REFERENCE_MAX, amountProblem, overpaidBy, overpaidLine, paidBeforeSent, paidOnProblem, type PaymentMethod } from '@/lib/projects/payments-model'
@@ -32,10 +35,15 @@ async function readProof(file: File): Promise<PickedProof | null> {
  * its remove. A picture or a PDF; read in the browser and carried inside the action's one object argument. The studio's Record a payment and
  * the client's I have paid share it.
  */
-export function ProofField({ proof, onProof, required = false, error, helper, title }: { proof: PickedProof | null; onProof: (p: PickedProof | null) => void; required?: boolean; error?: string; helper?: string
-  /** (fix-F, F-35) the box's words — the portal says "Add a screenshot or PDF" on a touch screen, where nothing is dropped */ title?: ReactNode }) {
+export function ProofField({ proof, onProof, required = false, error, helper, title, onSite = false }: { proof: PickedProof | null; onProof: (p: PickedProof | null) => void; required?: boolean; error?: string; helper?: string
+  /** (fix-F, F-35) the box's words — the portal says "Add a screenshot or PDF" on a touch screen, where nothing is dropped */ title?: ReactNode
+  /** (Projects on the move 2026-11-02, P-19 — PM-28) the studio's proof, taken on site: under a finger (a phone, a touch tablet) the box is
+      **Take a photo · Choose a file** — the Contracts rule (components/contracts/photo-or-file.tsx: "a photo is a document on site"); the photo is
+      read as the contract's photo is (a phone's HEIC turned JPEG, sized to travel — read-picture.ts) and kept as the confirmation. A desk and a
+      mouse keep the dropzone and its words. */ onSite?: boolean }) {
   const snack = useSnackbar()
   const [reading, setReading] = useState(false)
+  const touch = useTouchPick()
   const pick = async (file?: File) => {
     if (!file) return
     setReading(true)
@@ -45,10 +53,22 @@ export function ProofField({ proof, onProof, required = false, error, helper, ti
       onProof(p)
     } finally { setReading(false) }
   }
+  const pickOnSite = async (file?: File) => {
+    if (!file) return
+    if (!isPictureFile(file)) { void pick(file); return }
+    setReading(true)
+    try {
+      const r = await readPickedPicture(file)
+      if ('error' in r) { snack({ message: r.error }); return }
+      onProof({ name: r.name, dataUrl: r.data, image: true })
+    } finally { setReading(false) }
+  }
   return (
     <div data-testid="proof-field">
       <span className={styles.fieldLabel}>{required ? 'The bank’s confirmation *' : 'The bank’s confirmation (optional)'}</span>
       {proof ? <FileTile name={proof.name} thumb={proof.image ? proof.dataUrl : '/figma-assets/file-pdf.svg'} kind={proof.image ? 'image' : 'pdf'} onDelete={() => onProof(null)} />
+        : onSite && touch ? <PhotoOrFile label="Add the bank’s confirmation" ids={{ photo: 'proof-photo', file: 'proof-file' }} uploading={reading} fileAccept={PROOF_TYPES}
+                                         photoHelp="The cheque, or the transfer on a phone’s screen" fileHelp={helper ?? 'A screenshot of the transfer, or the PayNow receipt'} onPick={(f) => { void pickOnSite(f) }} />
         : <Dropzone title={title ?? <>Drop the screenshot or PDF here or <b>browse</b></>} helper={helper ?? 'A screenshot of the transfer, or the PayNow receipt'} accept={PROOF_TYPES} label="Add the bank’s confirmation" onPick={(f) => { void pick(f) }} uploading={reading} />}
       {error ? <span className={styles.sub} data-tone="alert">{error}</span> : null}
     </div>
@@ -111,7 +131,7 @@ export function RecordPaymentDialog({ open, invoice, today, busy, onClose, onSav
         </div>
         <TextField label="Reference" value={reference} onChange={setReference} maxLength={REFERENCE_MAX} helper="The bank’s or the cheque’s reference, so it can be matched later" />
         <TextField label="Note (optional)" value={note} onChange={setNote} maxLength={NOTE_MAX} helper="For the team — a bank charge, who paid" />
-        <ProofField proof={proof} onProof={setProof} />
+        <ProofField proof={proof} onProof={setProof} onSite />
       </div>
     </Dialog>
   )

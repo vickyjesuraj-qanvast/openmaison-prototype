@@ -58,6 +58,18 @@
   .actions { position: static; grid-column: -2 / -1; justify-self: center; width: auto; height: auto; }
   .actionsInner { position: static; transform: none; }
 }
+/* (Projects on the move 2026-11-02, P-11 — PM-34; the Leads table's tablet rule, L3) …and on a touch tablet (`data-tablet`) that cell is frozen at
+   the frame's right edge: the ⋮ is on every row's screen, its plate the row's own (white · hover · selected) with the row's top rule, the head's
+   band above it frozen with it; the mirrored frozen shadow only while more table lies to its left (`data-at-end`, projects-table.tsx). Cells
+   pad 12 at their end (24 at the desk) so the five tablet columns stand on a 1024 frame. */
+@media (hover: none) and (max-width: 1024px) {
+  .card[data-tablet] .actions { position: sticky; right: 0; z-index: 2; align-self: stretch; justify-self: stretch; display: flex; align-items: center; justify-content: center;
+    background: var(--om-color-surface-default); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+  .card[data-tablet] .row:hover .actions, .card[data-tablet] .row[data-selected] .actions { background: var(--om-color-primary-variant); }
+  .card[data-tablet] .head::after { content: ''; grid-column: -2 / -1; grid-row: 1; position: sticky; right: 0; z-index: 3; background: var(--om-color-surface-default); }
+  .card[data-tablet]:not([data-at-end]) .actions, .card[data-tablet]:not([data-at-end]) .head::after { box-shadow: var(--om-shadow-frozen-column-mirrored); }
+  .card[data-tablet] .cell:not(.colSel), .card[data-tablet] .hCell:not(.colSel) { padding-right: var(--om-spacing-3); }
+}
 
 /* (gaps build, package A — M-01) the hold's mark beside the stage's tag (a glyph that names itself, in the secondary ink), and its words on the
    row's second line before the property — the Leads listing's "On hold till" */

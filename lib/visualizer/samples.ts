@@ -77,7 +77,8 @@ export type SampleRoom = {
   context: string
   original: string
   /** (S43C) This photo in five styles, made ahead by the engine's own restyle (scripts/viz/sample-looks.mts — Generate's first variant, the
-      same picture): a Style card's picture. A restyle runs the engine on the photo as for any photo, so its outlines stay. */
+      same picture): a Style card's picture. A restyle runs the engine on the photo as for any photo, so its outlines stay. (the pending pass
+      2026-11-03, B-T1) in all 25 styles now — a Maison AI moodboard's rooms in any look, and every Style card's picture on a sample room. */
   looks: Record<string, string>
   /** The same room emptied — what Remove and Empty the room lay over the photo (S43C: made from the photo itself, see the room's file). */
   empty?: string

@@ -45,9 +45,11 @@ export function Bone({ w, h = 16, r, className, style }: { w: number | string; h
    sheets cycle through them (SHEET_ROWS below). */
 const NAME_W = [128, 96, 148, 112, 136, 104, 120, 156]
 const STAGE_W = [32, 32, 32, 32, 70, 70, 70, 34]
-const TASK_W = [180, 140, 210, 160, 190, 120, 170, 200]
-const SRC_W = [72, 56, 84, 64, 76, 60, 80, 68]
-const TYPE_W = [92, 70, 104, 84, 96, 74, 100, 88]
+/* (the simplify pass 2026-11-02 — REG-4583) a 0 is a lead with no task: with a mouse its cell reads empty at rest ("+ Add task" shows under the
+   pointer, table.module.css .addTask) — and Last contact's two lines, the day and time then how and what came of it, a 0 second line being
+   "No contact yet" on its own. Source and Property type went off the desk's first sight with their columns. */
+const TASK_W = [180, 0, 210, 160, 190, 0, 170, 200]
+const LAST_W: [number, number][] = [[142, 112], [96, 0], [150, 128], [140, 104], [96, 0], [146, 120], [138, 136], [150, 96]]
 const FILE_W = [168, 132, 190, 150, 176, 140]
 const ERR_W = [72, 210, 72, 168, 72, 240]
 
@@ -167,8 +169,8 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
           <div className={styles.headRow}>
             <span className={`${styles.col} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '173 0 173px' }}><Bone w={18} h={18} className={styles.selSlot} /><Bone w={72} h={12} /></span>
             <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={40} h={12} /></span>
-            <span className={styles.col} style={{ flex: '162 0 162px' }}><Bone w={88} h={12} /></span>
-            <span className={styles.col} style={{ flex: '178 0 178px' }}><Bone w={104} h={12} /></span>
+            <span className={styles.col} style={{ flex: '168 0 168px' }}><Bone w={88} h={12} /></span>
+            <span className={styles.col} style={{ flex: '172 0 172px' }}><Bone w={104} h={12} /></span>
             <span className={styles.col} style={{ flex: '136 0 136px' }}><Bone w={64} h={12} /></span>   {/* (W2-03 · held calls 2026-10-24, K-12) the tablet's floors, as table.tsx TABLET_WIDTHS */}
             <span className={styles.frozenEnd} />
           </div>
@@ -181,8 +183,8 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={12} />
               </span>
               <span className={styles.col} style={{ flex: '114 0 114px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /><Bone w={14} h={14} r={7} /></span>
-              <span className={styles.col} style={{ flex: '162 0 162px' }}><span className={styles.twoBones}><Bone w={120} h={14} /><Bone w={96} h={12} /></span></span>
-              <span className={styles.col} style={{ flex: '178 0 178px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
+              <span className={styles.col} style={{ flex: '168 0 168px' }}><span className={styles.twoBones}><Bone w={120} h={14} /><Bone w={96} h={12} /></span></span>
+              <span className={styles.col} style={{ flex: '172 0 172px' }}><span className={styles.twoBones}><Bone w={140} h={14} /><Bone w={64} h={12} /></span></span>
               <span className={styles.col} style={{ flex: '136 0 136px' }}>
                 <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
               </span>
@@ -194,8 +196,10 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
         </div>
         <div className={`${styles.tableWrap} ${styles.notMobile} ${styles.deskTable}`}>
           {/* data-min carries the desktop track width (a media query cannot reach an inline style); ≤1024 the
-              tracks hold and the wrap scrolls, exactly as the real table does (REG-269). */}
-          <div className={styles.tableInner} data-min="1410">
+              tracks hold and the wrap scrolls, exactly as the real table does (REG-269). (the simplify pass 2026-11-02 — REG-4583) The desk's
+              six — Lead name · Stage · Tasks · Members · Last contact · Budget (S$), table.tsx DEFAULT_COLUMNS · WIDTHS — and the actions band
+              they now share the width with (table.tsx ACTIONS_BAND, table.module.css .row::after): 1197 + 116. Was the mock's eight, 1410. */}
+          <div className={styles.tableInner} data-min="1313">
           <div className={styles.headRow}>
             {/* Lead Name is the listing's frozen column (table.module.css .pin) — the ghost freezes it too ≤1024. (parity P-26, B-17) It holds
                 the select-all box 16 in and the label at 52, as the page's head does (REG-610 · REG-614). */}
@@ -203,13 +207,13 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
             <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '321 0 321px' }}><Bone w={40} h={12} /></span>
             <span className={styles.col} style={{ flex: '160 0 160px' }}><Bone w={64} h={12} /></span>
-            <span className={styles.col} style={{ flex: '132 0 132px' }}><Bone w={48} h={12} /></span>
+            <span className={styles.col} style={{ flex: '192 0 192px' }}><Bone w={88} h={12} /></span>
             <span className={styles.col} style={{ flex: '138 0 138px' }}><Bone w={72} h={12} /></span>
-            <span className={styles.col} style={{ flex: '158 0 158px' }}><Bone w={88} h={12} /></span>
-            <span className={styles.col} style={{ flex: '115 0 115px' }}><Bone w={56} h={12} /></span>
+            <span className={styles.deskBand} />
           </div>
           {Array.from({ length: rows }, (_, i) => {
             const j = i % NAME_W.length   /* the mock's eight bone widths, cycled, so a taller sheet still reads as data */
+            const [last, how] = LAST_W[j] ?? [142, 112]
             return (
             <div key={i} className={styles.row}>
               <span className={`${styles.col} ${styles.nameCol} ${styles.pinCol} ${styles.selCol}`} style={{ flex: '240 0 240px' }}>
@@ -217,14 +221,13 @@ export function LeadsSkeleton({ label = 'Loading leads', l1 = true, first = fals
                 <Bone w={NAME_W[j] ?? 128} h={14} /><Bone w={72} h={10} />
               </span>
               <span className={styles.col} style={{ flex: '146 0 146px' }}><Bone w={STAGE_W[j] ?? 48} h={14} /><Bone w={14} h={14} r={7} /></span>
-              <span className={styles.col} style={{ flex: '321 0 321px' }}><Bone w={TASK_W[j] ?? 160} h={14} /></span>
+              <span className={styles.col} style={{ flex: '321 0 321px' }}>{TASK_W[j] ? <Bone w={TASK_W[j]} h={14} /> : null}</span>
               <span className={styles.col} style={{ flex: '160 0 160px' }}>
                 <span className={styles.avatars}><Bone w={24} h={24} r="50%" /><Bone w={24} h={24} r="50%" /></span>
               </span>
-              <span className={styles.col} style={{ flex: '132 0 132px' }}><Bone w={SRC_W[j] ?? 64} h={14} /></span>
+              <span className={styles.col} style={{ flex: '192 0 192px' }}>{how ? <span className={styles.twoBones}><Bone w={last} h={14} /><Bone w={how} h={12} /></span> : <Bone w={last} h={14} />}</span>
               <span className={styles.col} style={{ flex: '138 0 138px' }}><Bone w={64} h={14} /></span>
-              <span className={styles.col} style={{ flex: '158 0 158px' }}><Bone w={TYPE_W[j] ?? 88} h={14} /></span>
-              <span className={styles.col} style={{ flex: '115 0 115px' }}><Bone w={76} h={14} /></span>
+              <span className={styles.deskBand} />
             </div>
             )
           })}

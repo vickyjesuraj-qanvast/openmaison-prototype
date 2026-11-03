@@ -18,7 +18,8 @@ import { isMarketing, onLeads } from '@/lib/settings/roles'   // (pending module
 import { PAYNOW_MAX, PAYNOW_MSG, cleanPayNow } from '@/lib/finance/model'   // (simplify round 2)
 import { CAME_IN, INVITE_RULE, OWNER_INVITE_RULE, nowhereToSend, channelsFor, type InviteChannel } from '@/lib/company/invitations'   // (pending modules S09)
 import { cancelPendingInvitation, hasComeIn, inviteMember, latestInvitation, restoreInvitation, sendInvitation } from '@/lib/company/invitations-server'
-import { CODE_LENGTH, KEEP_A_KEY, SIGN_IN, codeWentTo, keyToConfirm, landlineOnlyKey, losesEverySignInKey } from '@/lib/auth/model'   // (pending modules S30)
+import { CODE_LENGTH, KEEP_A_KEY, SIGN_IN, codeWentTo, contactsOf, keyToConfirm, landlineOnlyKey, losesEverySignInKey } from '@/lib/auth/model'   // (pending modules S30)
+import { otherStudiosOf } from '@/lib/studios/registry'   // (UAT round 2026-11-02, row 648)
 import { takeTry } from '@/lib/auth/limit'
 import { INVITE_TOO_MANY, inviteTry, visitorTry } from '@/lib/auth/visitor'   // (pending modules S34)
 import { signInProvider } from '@/lib/auth/provider'
@@ -226,6 +227,22 @@ export async function sendMyContactCode(input: { name: string; email: string; ph
   const sent = await signInProvider().sendCode(key)
   if ('error' in sent) return { error: SIGN_IN.couldntSend }
   return { to: codeWentTo(key) }
+}
+
+/* ── (UAT round 2026-11-02, rows 648 + 344 — Urban Home: "users' email addresses already linked to another studio … can't be added") One person,
+   several studios: Add member never refuses a mobile or an email another studio has — the person keeps both, and picks a studio when they sign in.
+   Add member says so as the details are typed, by the other studio's name only (never anything else of it). Owners and Admins only — the people
+   who add members — and counted, so the box can't be used to sweep numbers. ───────────────────────────────────────────────────────────────── */
+export async function contactElsewhere(input: { phone: string; email: string }): Promise<{ studios: string[] } | { error: string }> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const viewer = await fetchViewer()
+  const block = addBlock(viewer, 'Designer')
+  if (block) return { error: block }
+  if (!takeTry(`elsewhere:${viewer.id}`, Date.now(), 30)) return { error: SIGN_IN.tooMany }
+  const phone = phoneDigits(typeof input?.phone === 'string' ? input.phone : '')
+  const email = (typeof input?.email === 'string' ? input.email : '').trim().toLowerCase().slice(0, 120)
+  const keys = contactsOf({ phone: phone || null, email: email || null })
+  return { studios: keys.length ? await otherStudiosOf(keys) : [] }
 }
 
 /* ── (REG-646, settings parity Q-06) Adding a member, deactivating one, bringing one back ─────────────────────────────── */

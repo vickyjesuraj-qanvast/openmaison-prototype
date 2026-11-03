@@ -7,6 +7,7 @@ import { AnswerBody } from '@/components/shell/maison-answer'
 import type { MaisonAnswer, MaisonProposal, MaisonReceipt, MaisonRow } from '@/lib/maison-ai'
 import type { DockContext } from '@/lib/dashboard/dock'
 import styles from './maison-dock.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /** One exchange of the docked conversation: the question, where its answer is, and what a change it ran did. */
 export type DockEntry = {
@@ -64,7 +65,7 @@ export function DockEntryView({ e, inline, onRetry, onReopen, onRow, onAsk, onOp
         e.slow ? <p className={styles.reading} role="status" data-testid="dock-reading">Looking through your records…</p> : <span className={styles.readingHold} aria-hidden />
       ) : failed || e.state === 'stopped' ? (
         <div className={styles.lineNote} role="status" data-testid="dock-note">
-          <span>{e.state === 'stopped' ? 'Stopped — nothing was looked up.' : 'Couldn’t look that up — please try again.'}</span>
+          <span><ConnectionWords>{e.state === 'stopped' ? 'Stopped — nothing was looked up.' : 'Couldn’t look that up — please try again.'}</ConnectionWords></span>
           <Button variant="secondary" appearance="text" onPress={() => onRetry(e)} data-testid="dock-retry">Retry</Button>
         </div>
       ) : a && e.proposal && !e.receipt ? (

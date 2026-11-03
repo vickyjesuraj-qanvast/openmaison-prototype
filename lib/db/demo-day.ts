@@ -86,6 +86,7 @@ export const EMBEDDED: { table: string; column: string; kind: 'json' | 'words' |
   { table: 'project_schedule_shares', column: 'changes', kind: 'json' },
   { table: 'floor_plan_marks', column: 'shape', kind: 'json' },
   { table: 'quotes', column: 'prepared_json', kind: 'json' },
+  { table: 'supplier_bills', column: 'check_log', kind: 'json' },   // (UAT round 4 2026-11-02, row 561) a bill's check history — each ask, change and answer
   { table: 'render_annotations', column: 'comments_json', kind: 'json' },
   { table: 'settings', column: 'value', kind: 'json', unless: { column: 'key', values: ['credit_alerts'] } },   // the credits' month is lib/credits/demo-month.ts's
   { table: 'nudge_state', column: 'spent', kind: 'json', anyNumber: true },

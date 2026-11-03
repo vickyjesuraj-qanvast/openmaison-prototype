@@ -27,6 +27,7 @@ import { raiseDueRepeats } from './repeats-server'
 import { isRepeatEvery } from './repeats'
 import { EXPENSE_CATEGORIES_KEY, parseExpenseCategories } from './expense-categories'
 import { parseCrewTrades } from '@/lib/projects/contractors-model'   // (S45B)
+import { isCheckState, parseCheckLog } from './bill-check'   // (UAT round 4, row 561)
 
 /*
  * (gaps build F1 — money out: the costs) Money out on the server: the records `costsOf` (lib/finance/costs.ts) reads, for one project or the
@@ -105,6 +106,9 @@ export const billRecord = (b: SupplierBill, docs: DocRow[]): BillRecord => {
     subtotalMinor: b.subtotalMinor, gstMinor: b.gstMinor, totalMinor: b.totalMinor, lines: parseBillLines(b.linesJson), note: b.note, readFrom: b.readFrom, readFields: parseFields(b.readFields),
     createdBy: b.createdBy, createdAt: b.createdAt.getTime(), docId: doc?.id ?? null, docName: doc?.name ?? null,
     approvalWhy: b.approvalWhy === 'limit' || b.approvalWhy === 'differs' ? b.approvalWhy : null, approvedBy: b.approvedBy, approvedAt: ms(b.approvedAt),   // (S44R, C8)
+    /* (UAT round 4, rows 561 · 361) its check by the project's person in charge */
+    check: b.checkOf && b.checkAskedAt && isCheckState(b.checkState) ? { of: b.checkOf, askedBy: b.checkAskedBy, askedAt: b.checkAskedAt.getTime(), note: b.checkNote, state: b.checkState,
+      answeredAt: ms(b.checkAnsweredAt), remark: b.checkRemark, fromMinor: b.checkFromMinor ?? null, log: parseCheckLog(b.checkLog) } : null,
   }
 }
 export const expenseRecord = (e: Expense, docs: DocRow[]): ExpenseRecord => ({
@@ -210,7 +214,9 @@ export type CostProject = { id: string; number: string; name: string; leadId: st
   /** (the calm UI build 2026-10-27, 5-26) the client's name — the first line of Finance's one Project cell (display only) */ client: string
   /** whether this viewer may raise a PO / record a bill / log an expense on it */ prepares: boolean; locked: string | null
   /** (parity map, MO-098) whether they may record a bill, an expense, a PO made elsewhere or a delivery on it — `prepares` for the team;
-      Accounting records on every project without raising a PO (lib/finance/rules.ts `recordsPo`) */ records: boolean }
+      Accounting records on every project without raising a PO (lib/finance/rules.ts `recordsPo`) */ records: boolean
+  /** (UAT round 4, row 561) its members in the order they joined — the first is its person in charge, whom a bill's check goes to by default */
+  team: string[] }
 /** The context a PO dialog works in: the project, the signed quote's lines, its milestones, the studio's GST and the issuing entity. */
 export type PoContext = { project: CostProject; quoteLines: QuotePick[]; milestones: { id: string; title: string }[]; gstRate: number
   /** (parity map, MO-011) where the vendor sends its invoice, to start — the issuing entity's name and address (its letterhead) */ billTo: string }
@@ -218,12 +224,13 @@ export type PoContext = { project: CostProject; quoteLines: QuotePick[]; milesto
 async function projectFacts(rows: { p: typeof projects.$inferSelect; l: typeof leads.$inferSelect }[], viewer: Viewer): Promise<(CostProject & { teamIds: string[]; seesMoney: boolean })[]> {
   if (!rows.length) return []
   const team = await db.select({ leadId: leadAssignees.leadId, memberId: leadAssignees.memberId }).from(leadAssignees).where(inArray(leadAssignees.leadId, rows.map((r) => r.l.id)))
+    .orderBy(asc(sql`coalesce(${leadAssignees.assignedAt}, 0)`), asc(leadAssignees.id))   // (UAT round 4, row 561) the first to join is the person in charge
   const qs = await db.select({ id: quotes.id, entity: quotes.issuingEntity }).from(quotes).where(inArray(quotes.id, rows.map((r) => r.p.quoteId).filter((x): x is string => !!x).concat('-')))
   return rows.map(({ p, l }) => {
     const teamIds = team.filter((t) => t.leadId === l.id).map((t) => t.memberId)
     return {
       id: p.id, number: p.number, name: p.name, leadId: l.id, stage: p.stage, address: l.propertyAddress ?? l.leadAddress ?? null, entity: qs.find((q) => q.id === p.quoteId)?.entity ?? null, quoteId: p.quoteId, client: titleCaseName(l.name),
-      prepares: preparesPo(viewer, teamIds), records: recordsPo(viewer, teamIds), locked: completedBlock(p.stage, 'money'), teamIds, seesMoney: seesMoney(viewer, teamIds),
+      prepares: preparesPo(viewer, teamIds), records: recordsPo(viewer, teamIds), locked: completedBlock(p.stage, 'money'), teamIds, seesMoney: seesMoney(viewer, teamIds), team: teamIds,
     }
   })
 }
@@ -325,7 +332,7 @@ export async function fetchFinance(): Promise<FinanceData> {
   const mine = (e: ExpenseRecord) => e.createdBy === viewer.id || e.claimantId === viewer.id
   const scoped = runs ? records : {
     pos: records.pos,
-    bills: records.bills.filter((b) => b.projectId !== null),
+    bills: records.bills.filter((b) => b.projectId !== null || b.check?.of === viewer.id),   // (UAT round 4, row 561) an overhead bill they are asked to check
     expenses: records.expenses.filter((e) => e.projectId !== null || mine(e)),
     payouts: records.payouts.filter((p) => p.projectId !== null || (p.kind === 'claim' && p.memberId === viewer.id)),
   }

@@ -10,6 +10,9 @@ import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { CreditsTable } from '@/components/company/plan/credits-table'
 import { RowMenu, type RowAction } from '@/components/finance/cost-tables'
+import { FinanceCards, cardLine, type FinanceCard } from '@/components/finance/finance-cards'
+import { tabletSet, useMoneyForm } from '@/components/finance/money-form'
+import fin from '@/components/finance/finance.module.css'
 import type { TableColumnDef } from '@/components/om/table-columns'
 import { withFrom } from '@/lib/nav'
 import { displayDate } from '@/lib/format'
@@ -29,14 +32,16 @@ import styles from './money.module.css'
 
 const DEFS: readonly TableColumnDef[] = [
   { key: 'receipt', label: 'Receipt', track: 'minmax(170px, 170fr)', locked: true },
-  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)' },
+  { key: 'invoice', label: 'Invoice', track: 'minmax(170px, 170fr)', tabletHidden: true },
   { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-  { key: 'paid', label: 'Paid on', track: 'minmax(150px, 150fr)' },
-  { key: 'from', label: 'From', track: 'minmax(180px, 180fr)' },
+  { key: 'paid', label: 'Paid on', track: 'minmax(150px, 150fr)', tabletHidden: true },
+  { key: 'from', label: 'From', track: 'minmax(180px, 180fr)', tabletHidden: true },
   { key: 'status', label: 'Status', track: 'minmax(220px, 220fr)' },
   { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
 ]
 const day = (ms: number | null) => (ms ? displayDate(new Date(ms)) : '--')
+/* (Projects on the move 2026-11-02, P-18) the Collected view on a touch tablet: Receipt · Amount · Status, the verb and ⋮ frozen right */
+const TABLET = { receipt: 'minmax(150px, 170fr)', amount: 'minmax(112px, 130fr)', status: 'minmax(170px, 220fr)', next: 'minmax(150px, 150fr)' }
 
 /**
  * (Projects round 6 — F-10 · F-11 · F-12 · F-14 · F-18 · Q-48) The Money tab's payments, as one hook its tab places. (simplify S-07 · S-08 · Q-05)
@@ -53,6 +58,7 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
   const router = useRouter()
   const snackbar = useSnackbar()
   const { run } = useRun()
+  const { cards, tablet } = useMoneyForm()   // (Projects on the move 2026-11-02, P-16 · P-18)
   const [busy, setBusy] = useState<string | null>(null)
   const [recording, setRecording] = useState<InvoiceView | null>(null)
   const [prefill, setPrefill] = useState<number | null>(null)   // (pending modules S10) Record a payment's amount, from Maison AI
@@ -165,13 +171,32 @@ export function usePayments(data: ProjectMoneyData, focus: string | null = null)
     : p.status === 'to_confirm' ? (p.trusted ? 'Counts already · check it arrived' : `Sent ${ago(p.createdAt, now)}`)
       : p.status === 'not_received' ? `${p.rejectedBy ?? 'Someone'}: ${p.rejectReason ?? ''}`
         : `${p.reversedBy ?? 'Someone'}: ${p.reverseReason ?? ''}`)
-  /** (Q-05) the admin's Payments view — `actions` carries Billing's view chips into its head */
-  const table = (actions?: ReactNode) => (
-    <CreditsTable table="project-money-payments" title="Payments" testId="money-payments" defs={DEFS} rows={pay.list} rowKey={(p) => p.id} cell={cell} actions={actions}
-                  rowAttrs={(p) => ({ 'data-payment': p.id, 'data-status': p.status, 'data-focus': focus === p.id || justMade === p.id ? '' : undefined })}
-                  help={`What ${client.firstName} has paid — confirmed with its receipt, or sent from the portal for ${confirmerNames || 'the studio'} to confirm.`}
-                  empty={`No payments yet — record one against a sent invoice, or ${client.firstName} says they paid from the portal.`} />
-  )
+  /* (Projects on the move 2026-11-02, P-16) a phone's card — Finance's: the receipt (a tap opens it) and the amount, the invoice it paid, when and
+     how, who it came from, the status with its line, ONE verb and the ⋮ */
+  const cardOf = (p: PaymentView): FinanceCard => {
+    const t = PAYMENT_STATUS_TONE[p.status]
+    const confirms = p.status === 'to_confirm' && pay.viewer.confirms
+    return {
+      title: p.receiptNumber ?? (p.status === 'to_confirm' ? 'No receipt yet' : 'No receipt'), open: p.receiptNumber ? () => router.push(receiptHref(p)) : undefined,
+      sub: `${p.invoiceNumber ?? '--'} · ${p.stageName}`, amount: money2(p.amountMinor), faint: p.status === 'reversed' || p.status === 'not_received',
+      line: cardLine(`paid ${day(p.paidOn)}`, `${methodLabel(p.method)}${p.reference ? ` · ${p.reference}` : ''}`, p.receiptNumber ? `issued ${day(p.confirmedAt)}` : p.status === 'to_confirm' ? 'receipt once confirmed' : null),
+      note: `${client.name} · ${p.source === 'client' ? 'Sent from their portal' : `Recorded by ${p.by}`}`,
+      status: <>{t === 'default' ? <Tag appearance="outlined">{PAYMENT_STATUS_LABEL[p.status]}</Tag> : <Tag appearance="outlined" color={t}>{PAYMENT_STATUS_LABEL[p.status]}</Tag>}<span>{statusLine(p)}</span></>,
+      next: confirms ? { label: 'Confirm', run: () => confirm(p), testId: 'payment-row-confirm' } : p.receiptNumber ? { label: 'Open', run: () => router.push(receiptHref(p)), testId: 'payment-open-receipt' } : null,
+      busy: busy === p.id, menu: <RowMenu label={`More actions for the payment of ${money2(p.amountMinor)}`} title={p.receiptNumber ?? `${money2(p.amountMinor)} · ${p.stageName}`} items={menuItems(p)} />,
+    }
+  }
+  /** (Q-05) the admin's Payments view — `actions` carries Billing's view chips into its head; (Projects on the move 2026-11-02, P-16 · P-18) cards
+      on a phone, the tablet's set with the verb frozen right */
+  const payT = tabletSet('project-money-payments', DEFS, tablet, TABLET)
+  const table = (actions?: ReactNode) => {
+    const attrs = (p: PaymentView) => ({ 'data-payment': p.id, 'data-status': p.status, 'data-focus': focus === p.id || justMade === p.id ? '' : undefined })
+    const help = `What ${client.firstName} has paid — confirmed with its receipt, or sent from the portal for ${confirmerNames || 'the studio'} to confirm.`
+    const empty = `No payments yet — record one against a sent invoice, or ${client.firstName} says they paid from the portal.`
+    return cards
+      ? <FinanceCards title="Payments" testId="money-payments" rows={pay.list} rowKey={(p) => p.id} card={cardOf} actions={actions} rowAttrs={attrs} help={help} empty={empty} />
+      : <div className={`${styles.contents} ${fin.endFrozen}`}><CreditsTable table={payT.table} title="Payments" testId="money-payments" defs={payT.defs} rows={pay.list} rowKey={(p) => p.id} cell={cell} actions={actions} rowAttrs={attrs} help={help} empty={empty} /></div>
+  }
 
   const dialogs = (
     <>

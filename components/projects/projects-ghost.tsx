@@ -75,10 +75,11 @@ export function ProjectsGhost() {
               <span className={toolbar.left}><Slot kind="pill" w={176} /></span>
               <span className={toolbar.right}>{/* (parity Q-08) the 280 box from 768 up — 44 on a touch pointer, as the page's — the glyph on a phone */}<Slot kind="fieldS" w={280} className={sk.notMobile} /><Slot kind="icon" className={sk.mobileOnly} /><Slot kind="icon" />{workload ? null : <Slot kind="icon" desk />}{views ? <Slot kind="btn" w={82} /> : null}</span>
             </div>
-            <p className={`${styles.phoneTiles} ${sk.mobileOnly}`}><Line w={248} lh={44} h={12} /></p>   {/* (the restore 2026-10-31) under the pill, where the page draws it */}
+            {/* (the restore 2026-10-31) under the pill, where the page draws it — (Projects on the move 2026-11-02, P-11) one row of 44 chips */}
+            <div className={`${styles.phoneTiles} ${sk.mobileOnly}`}><span className={styles.phoneChipGhost}>{[172, 152, 148].map((w, i) => <Bone key={i} w={w} h={44} r="var(--om-radius-1)" />)}</span></div>
             {contractors ? <ContractorsGhost chips={insights} bySite={bySite} /> : workload ? <><Slot kind="btn" w={204} /><WorkloadGhost /></> : (
               <>
-                <GhostTable head={56} row={64} rows={6} className={sk.notMobile} cols={[
+                <GhostTable head={56} row={64} rows={6} className={`${sk.notMobile} ${styles.deskTableGhost}`} cols={[
                   /* (parity P-22) the page's 40 track and its first column's 12 (REG-820): the kit pads 16, so the track gives the 4 back — the name lands at 52 */
                   { basis: 36, head: 18, cell: { slot: 'check' } },
                   { basis: 240, grow: 1, head: 56, cell: (r) => [[176, 152, 196, 164][r % 4]!, [212, 188, 236, 170][r % 4]!] },
@@ -94,6 +95,16 @@ export function ProjectsGhost() {
                   { basis: 144, head: 76, cell: 56 },   // (REG-956) Last update
                   { basis: 48, head: null, cell: null },
                 ]} />
+                {/* (Projects on the move 2026-11-02, P-11) a touch tablet's table: Project · Stage · Next milestone · Progress · Members, the ⋮ at the end */}
+                <GhostTable head={56} row={64} rows={6} className={styles.tabletTableGhost} cols={[
+                  { basis: 36, head: 18, cell: { slot: 'check' } },
+                  { basis: 200, grow: 1, head: 56, cell: (r) => [[148, 128, 160, 136][r % 4]!, [164, 140, 168, 132][r % 4]!] },
+                  { basis: 128, head: 40, cell: { slot: 'chip', w: 84 } },
+                  { basis: 168, grow: 1, head: 100, cell: (r) => [[136, 112, 132, 108][r % 4]!, [60, 72, 56, 64][r % 4]!] },
+                  { basis: 128, head: 64, cell: 96 },
+                  { basis: 144, head: 56, cell: { node: <><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></> } },
+                  { basis: 48, head: null, cell: { node: <Bone w={16} h={24} r="var(--om-radius-1)" /> } },
+                ]} />
                 {/* (parity P-26) the phone's cards, in the project card's own classes (project-cards.module.css → the lead card's): the name and
                     its age, the phone · client · property line, the number and dates, a rule, then the members, the stage tag and ⋮ */}
                 <div className={`${cardStyles.list} ${sk.mobileOnly}`}>
@@ -104,6 +115,8 @@ export function ProjectsGhost() {
                         <div className={sk.cardInfo}><Bone w={[236, 212, 248, 224][i]!} h={14} /></div>
                       </div>
                       <div className={sk.cardInfo}><Bone w={[256, 232, 264, 240][i]!} h={14} /></div>
+                      {/* (Projects on the move 2026-11-02, P-11) where it stands, over the 4px bar */}
+                      <div className={cardStyles.progressLine}><Bone w={[248, 200, 264, 224][i]!} h={14} /><Bone w="100%" h={4} r="var(--om-radius-full)" /></div>
                       <Bone w="100%" h={1} r={0} />
                       <div className={cardStyles.foot}>
                         <span className={cardStyles.members}><Slot kind="avatar" /><Slot kind="avatar" /><Bone w={24} h={24} r="var(--om-radius-1)" /></span>

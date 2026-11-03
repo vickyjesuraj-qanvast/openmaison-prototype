@@ -1,0 +1,9 @@
+/* (the pending pass 2026-11-03 — PL item 3) A registration's certificate: its name as the house text link with its kind's glyph, cut short on one
+   line; the ⋮ beside it. A touch target of 44 under a finger (REG-273's rule). */
+.cell { display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; max-width: 100%; }
+.link { composes: link from '../om/text-link.module.css'; display: inline-flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; max-width: 100%; min-height: 36px; }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.none { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (hover: none) {
+  .link { min-height: 44px; }
+}

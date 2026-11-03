@@ -26,11 +26,12 @@ import {
 import {
   BILL_RULE, CATEGORIES_RULE, CLAIM_FOR_RULE, COST_RULES_KEY, REPEAT_RULE, COST_SETTINGS_RULE, EXPENSE_APPROVE_RULE, EXPENSE_CHANGE_RULE, EXPENSE_RULE, OVERHEAD_BILL_RULE, PAY_RULE,
   approvesExpense, changesCostRules, expenseWaits, logsExpense, parseCostRules, paysOut, recordsBill, type CostRules,
-  BILL_APPROVE_RULE, BILL_WAITS_RULE, approvesBill, billWaitWhy, billWaitWords, type BillWaitWhy,   // (S44R, C8)
+  BILL_APPROVE_RULE, BILL_WAITS_RULE, approvesBill,   // (S44R, C8)
 } from '@/lib/finance/rules'
 import { docProblem, financeHref, forCosts, isRefusal, keepDoc, logCost, moneyHref, moneyWords, nameOf, touchCosts, type PickedDoc, type ProjectCtx, type Refusal } from '@/lib/finance/server'
 import type { Viewer } from '@/lib/leads/assign-policy'
 import { todoHref } from '@/lib/finance/sections'
+import { askBillApproval as askApproval, billWaitFor, type BillWait } from '@/lib/finance/bill-wait'   // (UAT round 4, row 561)
 
 /*
  * (gaps build F1 — F1-Q10 · Q11 · Q12) Supplier bills, expenses and payments out on the server, and Settings › Finance › Costs. A record on a
@@ -96,26 +97,10 @@ const billCols = (i: BillInput) => ({
    A bill recorded or changed by someone who approves nothing waits for an Owner's or an Admin's OK when it is over the PO approval limit on no PO,
    or takes its PO's bills over the PO by more than the studio's tolerance (lib/finance/rules.ts `billWaitWhy`). The approvers hear it in their
    bell and find it in Finance › To do › To approve; nobody pays it until it is approved (`recordPayout`). */
-type BillWait = { why: BillWaitWhy; words: string; po: { number: string; totalMinor: number; billedMinor: number } | null }
-async function billWaitFor(viewer: Pick<Viewer, 'role'>, i: Pick<BillInput, 'poId' | 'totalMinor'>, except?: string): Promise<BillWait | null> {
-  const rules = await fetchCostRules()
-  let po: BillWait['po'] = null
-  if (i.poId) {
-    const [o] = await db.select({ number: purchaseOrders.number, total: purchaseOrders.totalMinor }).from(purchaseOrders).where(eq(purchaseOrders.id, i.poId)).limit(1)
-    const others = (await db.select({ t: supplierBills.totalMinor }).from(supplierBills).where(and(eq(supplierBills.poId, i.poId), isNull(supplierBills.deletedAt), except ? ne(supplierBills.id, except) : undefined))).reduce((x, r) => x + r.t, 0)
-    po = { number: o?.number ?? 'its PO', totalMinor: o?.total ?? 0, billedMinor: others + Math.round(i.totalMinor) }
-  }
-  const why = billWaitWhy(viewer, rules, { totalMinor: Math.round(i.totalMinor) }, po ? { totalMinor: po.totalMinor, otherBilledMinor: po.billedMinor - Math.round(i.totalMinor) } : null)
-  return why ? { why, words: billWaitWords(why, { limitMinor: rules.poLimitMinor, po }, moneyWords), po } : null
-}
-/** The approvers hear that a bill waits for them — To do opens on it. */
-async function askBillApproval(s: Scope, billId: string, reference: string, vendor: string, totalMinor: number, wait: BillWait, o: { recorder?: string | null } = {}) {
+/* (UAT round 4, row 561) `billWaitFor` and `askBillApproval` live in lib/finance/bill-wait.ts — a bill's check reads the same rule */
+const askBillApproval = (s: Scope, billId: string, reference: string, vendor: string, totalMinor: number, wait: BillWait, o: { recorder?: string | null } = {}) =>
   /* the approvers hear it from whoever recorded it — an approval undone puts every approver's row back, the one who undid it too */
-  const actor = o.recorder !== undefined ? o.recorder : s.viewer.id
-  const runners = (await studioRunnerIds()).filter((id) => id !== actor)
-  await notify('bill_review', runners, { title: `${vendor}’s bill ${reference} needs your OK before it is paid`, body: `${moneyWords(totalMinor)} · ${wait.words}${s.ctx ? ` · ${s.ctx.p.name}` : ''}`, href: todoHref(billId), leadId: s.ctx?.p.leadId ?? null, actorId: actor,
-    fields: { '{bill}': reference, '{vendor}': vendor, '{amount}': moneyWords(totalMinor), '{note}': wait.words } })
-}
+  askApproval(s, billId, reference, vendor, totalMinor, wait, o.recorder !== undefined ? o.recorder : s.viewer.id)
 /** Record a supplier bill — on a project, or the studio's overhead; its file kept beside it. A likely duplicate asks first (`duplicate`).
     (S44R, C8) `waits` = it waits for an Owner's or an Admin's OK before it is paid — with the reason in words. */
 export async function recordBill(i: BillInput): Promise<{ id: string; waits?: string } | { duplicate: string } | Refusal> {

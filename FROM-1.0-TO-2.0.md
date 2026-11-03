@@ -19,7 +19,7 @@ take about ten minutes to read. Section 12 is the reference: one card per 1.0 mo
   it in production. Changing what a user sees is not part of it. The screens are Vicky's design (§11).
 - **Most of 1.0 was reshaped, not copied.** The job stays the same but the shape changed. The lead drawer became a page with tabs,
   a project's JSON timeline became milestone rows, and variation orders became quotes.
-- **The words changed too.** Escalations are now Tickets, Packages are My Sections and the Inbox is Messages. §5 lists every
+- **The words changed too.** Escalations are now Issues (the address stays `/tickets`), Packages are Sections in the Price book and the Inbox is Messages. §5 lists every
   rename.
 - **Some of 1.0 was left out on purpose.** Don't port it back (§8).
 - **A few calls are still open.** §9 lists them. Settle each one before you port that part.
@@ -160,8 +160,8 @@ Every old 1.0 address, on all three branches, lands on its 2.0 page (card A10). 
 | `/quote-preview/<token>`, `/quote/<token>` | `/quote/<token>` (view only), `/confirm/<token>` (confirm) | Split | Q5 |
 | Document Templates (Quote Designer) | Company › Templates › Quotes, the template editor | Reshaped | Q6 |
 | T&C templates, Payment Schedules | Company › Templates › T&Cs & Notes · Payment schedules · Tasks | Merged | Q7 |
-| Price Book | Company › Price book › My Items | Reshaped | Q8 |
-| Packages | Company › Price book › My Sections | Renamed | Q9 |
+| Price Book | Company › Price book › Items | Reshaped | Q8 |
+| Packages | Company › Price book › Sections | Renamed | Q9 |
 | Contract & Signing dialog, Signing Documents | Contracts (a real record), contract templates | New record | Q10 |
 | Signature requests, `/sign/<token>` | Signing links, bundles, the signing record | Reshaped | Q11 |
 | Quote X-Ray | Tools › Quote X-Ray | Reshaped | Q12 |
@@ -248,8 +248,8 @@ Search 2.0's code and screens for the 2.0 word. The 1.0 word won't be there.
 | Category / sub-category rows; Group | Section / sub-section (stored as `quote_items.kind = 'group'`) | Items table |
 | Price type | Print as | a line's ⋮ |
 | `spec_url` | Website Link (`link`) | Items column |
-| Packages | My Sections | Company › Price book |
-| Price Book (tab `catalogue`) | My Items | Company › Price book |
+| Packages | Sections | Company › Price book |
+| Price Book (tab `catalogue`) | Items | Company › Price book |
 | Waste Factor % | Waste (%) | a Price book item |
 | Quote Categories | Trades | Settings › Quotes & pricing |
 | Document Templates | Quote templates | Company › Templates |
@@ -259,7 +259,7 @@ Search 2.0's code and screens for the 2.0 word. The 1.0 word won't be there.
 | Contract & Signing, signature request | Contract (one per document); several sent together = a bundle | Contracts |
 | `submitted` · `rejected` · `sent_for_signature` · `client_signed` | Sent for Approval · Draft with a review note · Sent to Client · Signed | quote status |
 | Quote preview link | View-only link | the quote's ⋮ |
-| Starter Quote (Quote Rules) | Draft with Maison AI; My Sections by property type | Create Quote |
+| Starter Quote (Quote Rules) | Draft with Maison AI; Price book sections by property type | Create Quote |
 | My signature | Your signature | Your profile |
 | Digitize quote | Quote read | Usage, Create Quote |
 | Custom stage definitions | Lead stage rules | the Plans table |
@@ -344,7 +344,7 @@ Search 2.0's code and screens for the 2.0 word. The 1.0 word won't be there.
 - 1.0's `quote_templates` is an unused skeleton table. 2.0's `quote_templates` comes from 1.0's `studio_document_templates`
   (type `quote_pdf`).
 - 2.0's `invoices` is OpenMaison's bill to the studio. A studio's invoices to its clients are `project_invoices`.
-- 1.0's accounts tab `quote-templates` is Packages, which is 2.0's My Sections.
+- 1.0's accounts tab `quote-templates` is Packages, which is 2.0's Price book › Sections.
 - `users`, `organizations` and `memberships` in 2.0's schema are unused starter tables.
 - `lead_questionnaires` is unused; build against `questions`.
 
@@ -455,7 +455,7 @@ Search 2.0's code and screens for the 2.0 word. The 1.0 word won't be there.
 | `escalations`, `escalation_comments` | `project_tickets`, `ticket_replies` | |
 | `project_floor_plans`, `floor_plan_annotations`, `_annotation_comments`, `_approvals` | `project_floor_plans`, `floor_plan_marks`, `floor_plan_comments`, `floor_plan_confirmations` (+ `floor_plan_pictures`, `floor_plan_seen`) | |
 | `floor_plans`, `floor_plan_versions` | `space_layouts`, `space_layout_versions`, `space_layout_shares` | 3D layouts |
-| none (the browser's storage) | `project_compliance`, settings `compliance_studio` | |
+| none (the browser's storage) | `project_compliance`, settings `compliance_studio`, `studio_registration_files` (a registration's certificate) | |
 | `project_snag_items`, `project_templates`, `studio_portal_pages` | none | unused in 1.0 |
 
 ### AI, plans and the platform
@@ -519,8 +519,8 @@ named. Keep the charge before the work, the refund on failure, the proposal-firs
 | trial-bot-check | Every visitor is let through | `setBotCheck` · `lib/visualizer/trial/server.ts` | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Turnstile (plg) |
 | trial-workspaces | A `<db>.trial.db` file beside the demo's | `setTrialStore` · `lib/trial/store.ts` | `TRIAL_TOOLS_ENABLED` | `anon_workspaces` (plg) |
 | trial-limit-store | One server's memory | `setLimitStore` · `lib/visualizer/trial/server.ts` | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | in memory |
-| floorplan-3d | A studio's own plan is straightened, then the page says it isn't read or drawn here; a sample plan carries views made ahead | `setFloorplanRenderer` · `lib/floorplan-3d/service.ts` | `OPENROUTER_API_KEY` | `render/floorplan-3d-sandbox`, `lib/render/floorplan-pipeline.ts` |
-| ai-ask | About 45 questions answered by rule | `readQuestion` · `lib/maison-ai/answer.ts` | `OPENROUTER_API_KEY` | `api/buddy/` |
+| floorplan-3d | A studio's own plan is straightened, then the page says it isn't read or drawn here; a sample plan carries views made ahead; `render` takes `colours` and may return `labels` · `scale` | `setFloorplanRenderer` · `lib/floorplan-3d/service.ts` | `OPENROUTER_API_KEY` | `render/floorplan-3d-sandbox`, `lib/render/floorplan-pipeline.ts` |
+| ai-ask | About 45 questions answered by rule; a moodboard is answered with a picture board by rule (`lib/maison-ai/answers/board.ts`) | `readQuestion` · `lib/maison-ai/answer.ts` | `OPENROUTER_API_KEY` | `api/buddy/` |
 | ai-drafts | Messages drafted by rule | `stageDraft` · `lib/maison-ai/drafts.ts` | `OPENROUTER_API_KEY` | the `draft_client_message` tool |
 | meeting-reading | Notes and the brief by rule | `readMeeting`, `briefOf` · `lib/meetings/engine.ts` | `OPENROUTER_API_KEY` | `api/copilot/` |
 | quote-draft | A first cut from the Price book | `draftPlan` · `lib/quotes/draft.ts` | `OPENROUTER_API_KEY`, `TAVILY_API_KEY` | AI Quote Drafter |
@@ -996,7 +996,10 @@ One card per 1.0 module. Short names used on the cards:
 - **Changed:**
   - sign-up is self-serve;
   - set-up is a checklist ticked by the studio's own records, never forced;
-  - a no-account trial is claimed into the studio at sign-up (A9).
+  - a no-account trial is claimed into the studio at sign-up (A9);
+  - (UAT round 2026-11-02, row 648) a person in several studios picks one after the code (Choose a studio), remembered per browser; the
+    studio menu's Your studios switches; 1.0's one-profile-per-phone refusal ("already a team member" across studios) is gone — the account
+    model is the developers' (services: `studios`).
 - **Plug in:**
   - codes → `setSignInProvider`;
   - tenancy → `setStudioProvisioner`;
@@ -1128,7 +1131,7 @@ One card per 1.0 module. Short names used on the cards:
   - CSV and XLSX are read for real, and a PDF from its own text;
   - a photo or a scan is refused and the credits come back;
   - lines land as cost with no markup;
-  - the drafter builds from My Sections, then My Items by trade, and anything unpriced is S$0.
+  - the drafter builds from the Price book — its sections first, then its items by trade — and anything unpriced is S$0.
 - **Plug in:**
   - reading a file → `readQuoteUpload`;
   - PDF text → `readQuoteText`;
@@ -1204,12 +1207,12 @@ One card per 1.0 module. Short names used on the cards:
 - **Left out:** per-entity T&Cs; fixed-amount rows in a payment template.
 - **Read:** map 04 §1; `quote-templates-1.0-inventory/D-data-model.md` D-50…D-54.
 
-#### Q8 · Price book › My Items (1.0: Accounts › Price Book)
+#### Q8 · Price book › Items (1.0: Accounts › Price Book)
 - **1.0:** `/accounts?tab=catalogue`, `src/components/accounts/price-book-*.tsx`; API `price-book/*`;
   `src/lib/price-book-{matcher,parser,suggester}.ts`; tables `studio_price_book`, `price_book_history`,
   `price_book_pricing_tiers`, `price_book_suggestions`, `vendors`. Qanvast only: `price_book_vendor_prices` (migration 425).
 - **2.0:**
-  - screens: Company › Price book › My Items `/company/price-book`; in a quote: Add Item, the Price book dialog, Save to My Items,
+  - screens: Company › Price book › Items `/company/price-book`; in a quote: Add Item, the Price book dialog, Save to Price book,
     Match N lines;
   - code: `components/company/price-book/`, `components/quotes/editor/items/{price-book-dialog,match-book-dialog}.tsx`,
     `lib/company/price-book*.ts`, `app/company/price-book-actions.ts`, `lib/port/price-book-vendor-prices.ts`;
@@ -1227,12 +1230,12 @@ One card per 1.0 module. Short names used on the cards:
   - item photos are data URLs (§9 #6).
 - **Read:** map 14 §2, §4 (incl. 2a), §5; outcomes S12, S44P, S45C.
 
-#### Q9 · Price book › My Sections (1.0: Packages)
+#### Q9 · Price book › Sections (1.0: Packages)
 - **1.0:** `/accounts?tab=quote-templates` (labelled "Packages"), `/accounts?tab=quote-rules`; API
   `quotes/{assemblies,templates,generate-packages}`, `quote-generation-rules`; tables `studio_assemblies`,
   `quote_generation_rules`.
 - **2.0:**
-  - screens: Company › Price book › My Sections; in a quote, a section's ⋮ › Save section to My Sections;
+  - screens: Company › Price book › Sections; in a quote, a section's ⋮ › Save to Price book;
   - code: `components/company/price-book/{price-book-sections,section-dialog}.tsx`, `lib/company/price-book.ts`,
     `saveSectionToPriceBook`, `insertPriceBookSection`;
   - tables: `price_book_sections`.
@@ -1653,7 +1656,9 @@ One card per 1.0 module. Short names used on the cards:
   - Floorplan to 3D Isometric is 1.0's tool on its own page (REG-2800): photo → its rooms → Dollhouse or Top-down, drawn by the image
     model at `setFloorplanRenderer`, no credits as in 1.0; on the prototype a sample plan carries views made ahead (the HDB 4-Room in
     Dollhouse; the HDB 3-Room, the Condo 3-Bedroom and Top-down show once their views exist) and a studio's own plan stops after it is
-    straightened, said so;
+    straightened, said so; (UAT round 2026-11-02, row 632) Confirm offers colours (the model's own, four Visualizer palettes, Company ›
+    Materials) sent to `setFloorplanRenderer`; a Top-down view the model places rooms on gets names and a scale drawn by 2.0; a Dollhouse view
+    and a studio's own plan open the 3D Space Planner's Trace a floor-plan photo with the plan in;
   - the planner's Make a 3D picture draws from the rooms the studio places, with no credits;
   - a lead's layouts move to its project on Won.
 - **Left out:** Render Tour, HD mode and sun angle. 1.0's furniture models wait for a content port (§9 #8).
@@ -1667,7 +1672,8 @@ One card per 1.0 module. Short names used on the cards:
 - **2.0:**
   - screens: Tools › Compliance Navigator `/compliance`; Project › Tasks › Compliance; registrations on Company › Profile;
   - code: `app/compliance`, `components/compliance/*`, `components/projects/compliance/*`, `lib/compliance/*`;
-  - tables: `project_compliance`, `lead_tasks.compliance_item`; settings `compliance_studio`, `compliance_studio_notes`.
+  - tables: `project_compliance`, `lead_tasks.compliance_item`, `studio_registration_files` (a registration's certificate — PDF or photo, served at
+    `/company/registration-file/<id>` behind sign-in, REG-4645 · 4647); settings `compliance_studio`, `compliance_studio_notes`.
 - **Changed:**
   - state is stored on the server, with who and when;
   - starter tasks follow each item's flag and tick it.

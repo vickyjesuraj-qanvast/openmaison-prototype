@@ -46,9 +46,15 @@
 .lines .lineHead { font: var(--om-type-subheading-m); padding-bottom: var(--om-spacing-1); }
 .note { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: pre-line; overflow-wrap: anywhere; }
 .noteBlock { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
-@media (max-width: 767px) {
+/* (the pending pass 2026-11-03, B-H3) a phone's layout is a SCREEN's: a print re-lays the page at the paper's width less its margins (A4 at
+   the browser's default margins ≈ 718px) and took this phone layout — the PDF read as a phone's. `screen and` keeps a print on the desk's,
+   as REG-4030 did for the JS breakpoints (`screenOnly`). */
+@media screen and (max-width: 767px) {
   .parties { grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); }
   .totals { align-self: stretch; min-width: 0; }
+  /* (Projects on the move 2026-11-02, P-21 — PM-30, a bug fix) the meta's values share one start column on a phone — right-aligned in their
+     column, "INV-2026-001" began at 121 and the Issued / Due days at 152, under the title as a ragged edge */
+  .facts.facts dd { text-align: left; }
 }
 @media print { .pay { background: none; border: var(--om-border-1) solid var(--om-color-surface-variant); } }
 
@@ -63,7 +69,7 @@
 .accept { display: flex; flex-direction: column; gap: var(--om-spacing-3); padding-top: var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); break-inside: avoid; }
 .acceptLines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--om-spacing-6); margin-top: var(--om-spacing-6); }
 .acceptLine { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding-top: var(--om-spacing-2); border-top: var(--om-border-1) solid var(--om-color-on-surface-default); font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
-@media (max-width: 767px) { .acceptLines { grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); } }
+@media screen and (max-width: 767px) { .acceptLines { grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); } }   /* (B-H3) the screen's, never a print's */
 /* end P-D */
 
 /* (responsive audit 2026-10-23, W3-03) A paper page's title row on a phone: the title and its chips share the bar's quote-preview row, which

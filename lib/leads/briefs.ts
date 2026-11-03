@@ -10,9 +10,15 @@
  * (the restore 2026-10-31 — R-49…R-53) the stack, the tags, the figures and the restated facts are back as they were; the calm build's action
  * names and its Lost brief for a reason already on record stay.
  *
+ * (the pending pass 2026-11-03, PL item 1 — B-L1) The New briefs' figures ("3.1×", "sits in your studio's sweet spot", "2.2×") are the
+ * studio's own record now (`figures`, lib/leads/brief-figures.ts), each left out when its decided leads are too few to say it — and (extended to
+ * every stage) so are Contacted's, Met's, Quote Sent's and On Hold's ("2.4×", "1.8×", "within 10 days", "3×"); every other figure, star and
+ * share named what no record holds and is gone, the advice kept (a window that is advice — "within 24h", "within 5 days", "within 10%", "every
+ * 2 weeks", "within 48h" — stays).
  * Pure data: no clock, no randomness — the list order is stable across renders and reloads.
  */
 import { dayWords, displayDate, moneyCompact } from '@/lib/format'
+import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
 
 export type Brief = {
   /** The filled yellow tag in the card head ("Fresh lead · respond fast"). */
@@ -49,6 +55,10 @@ export type BriefLead = {
   signed?: boolean
   quoteStarted?: boolean
   meetingLogged?: boolean
+  /** (the pending pass 2026-11-03, PL item 1 — B-L1) What the briefs may say about the studio's own record — New's "3.1× more often", "sits in
+      your studio's sweet spot", "2.2× more often"; (every stage) Contacted's, Met's, Quote Sent's and On Hold's — each worked out from its
+      decided leads (lib/leads/brief-figures.ts), or left out when they are too few to say it. Absent = nothing on record: no figure is quoted. */
+  figures?: BriefFigures | null
 }
 
 /** (fix-A, A-26) The Won brief once the project exists: where the work is now, and the way there. Invented copy, in the briefs' voice. */
@@ -70,6 +80,9 @@ export const keysPhrase = (k: string | null | undefined): string | null => {
   if (v === 'Later') return 'keys due later'
   return `key collection ${v}`
 }
+/* (the pending pass 2026-11-03 — PL item 1, every stage) A bold nudge and what follows it: the record's figure, or the nudge's own advice — with
+   nothing on record to add, the nudge stands alone and ends in a full stop (REG-4642's rule). The nudge's words never change. */
+const nudge = (text: string, clause: string | null | false): Brief['text'] => (clause ? [{ t: `${text}:`, bold: true }, { t: clause }] : [{ t: `${text}.`, bold: true }])
 /** The record's facts, joined — only the ones it has ("HDB 4-Room, S$70.5K budget"), so a blank field never leaves ", ," or a false claim. */
 const facts = (...xs: (string | null | undefined)[]): string => xs.map((x) => (x ?? '').trim()).filter(Boolean).join(', ')
 
@@ -82,6 +95,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const source = (lead.source ?? '').trim(), propertyType = (lead.propertyType ?? '').trim()
   const budgetFact = known ? `${budget} budget` : 'budget not stated'
   const keep = (...bs: (Brief | null)[]): Brief[] => bs.filter((b): b is Brief => b !== null)
+  const fig = lead.figures ?? NO_FIGURES   // (the pending pass 2026-11-03, PL item 1) the record's figures, or none
 
   /* (S42E, E-11) A lead the studio has already met (a Hangout chat held, a meeting written up) is no fresh lead to call within 24h — its first
      brief says it was met and offers to log the meeting as its next stage, by the studio's rule. Invented copy, the briefs' voice. (S42G) The
@@ -109,17 +123,21 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Fresh lead · respond fast',
           text: [
             { t: `New inquiry${source ? ` from ${source}` : ''} — ${facts(propertyType, budgetFact, keys)}.${lead.contacted ? '' : ' No contact yet.'} ` },   // (row 436) the facts on record only
-            { t: 'Call or WhatsApp within 24h:', bold: true },
-            { t: ' leads contacted same-day reach Met 3.1× more often.' },
+            /* (the pending pass 2026-11-03, PL item 1) the mock's "3.1×" is the studio's own: its decided leads contacted on the day they came in
+               against the rest, reaching Met — said only when enough of them say it; else the nudge stands alone */
+            ...nudge('Call or WhatsApp within 24h', fig.sameDayMet && ` leads contacted same-day reach Met ${fig.sameDayMet}× more often.`),
           ],
           actions: ['Draft intro WhatsApp', 'Book the first meeting'],   // (the calm UI build) the action's name
         },
-        known && propertyType ? {   // (row 436) never "S$70K on a  sits…"
+        /* (the pending pass 2026-11-03, PL item 1) a sweet spot only where the record has one: leads of this property type in this budget band won
+           more often than the studio's others — else the whole brief (its tag "strong match" too) is left out. Its figure is the same leads
+           reaching Met against the rest; no record holds what a client was shown, so the mock's "leads shown a like-for-like project on the
+           first call" says what the record holds (invented copy: " leads like this one book a meet {n}× more often.") */
+        known && propertyType && fig.sweetSpot ? {   // (row 436) never "S$70K on a  sits…"
           tag: 'Budget fit · strong match',
           text: [
             { t: `${budget} on a ${propertyType} sits in your studio's sweet spot. ` },
-            { t: 'Open with a matching portfolio piece:', bold: true },
-            { t: ' leads shown a like-for-like project on the first call book a meet 2.2× more often.' },
+            ...nudge('Open with a matching portfolio piece', fig.likeMet && ` leads like this one book a meet ${fig.likeMet}× more often.`),
           ],
           actions: ['Pick a portfolio match', 'Suggest a package'],
         } : null,
@@ -127,8 +145,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Prepare the first call',
           text: [
             ...(source || keys ? [{ t: `${source ? `${source} lead` : 'Lead'}${keys ? `, ${keys}` : ''}. ` }] : []),   // (row 436)
-            { t: 'Ask about the move-in date early:', bold: true },
-            { t: ' timeline-driven clients decide on a designer within a week of first contact.' },
+            /* (the pending pass 2026-11-03, every stage) "timeline-driven clients decide on a designer within a week of first contact" — no record
+               says which clients are timeline-driven: the advice stands alone */
+            ...nudge('Ask about the move-in date early', null),
           ],
           actions: ['Build a call script', 'Set a follow-up reminder'],
         },
@@ -140,8 +159,10 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Keep momentum · book the meet',
           text: [
             ...(lead.contacted ? [{ t: 'First contact logged. ' }] : []),   // (row 436) a flexible move logs no contact — said only when one is
-            { t: 'Propose two slots and lock one in today:', bold: true },
-            { t: ' leads met within 7 days of contact convert to Met 2.4× more often.' },
+            /* (the pending pass 2026-11-03, every stage) the mock's "leads met within 7 days of contact convert to Met 2.4× more often" said Met of
+               leads already met; the record's figure: decided leads met within a week of first contact, won against the rest (invented copy:
+               " leads met within 7 days of first contact are won {n}× more often.") */
+            ...nudge('Propose two slots and lock one in today', fig.metSoonWon && ` leads met within 7 days of first contact are won ${fig.metSoonWon}× more often.`),
           ],
           actions: ['Propose meeting slots', 'Draft follow-up WhatsApp'],
         },
@@ -149,8 +170,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Site visit prep',
           text: [
             ...(facts(propertyType, keys) ? [{ t: `${facts(propertyType, keys)}. ` }] : []),   // (row 436)
-            { t: 'Offer the first meet on site:', bold: true },
-            { t: ' on-site first meetings move to Quote Sent 1.6× faster than showroom ones.' },
+            ...nudge('Offer the first meet on site', null),   // (the pending pass 2026-11-03, every stage) a meeting's record says in person or not, never site or showroom — "1.6× faster" dropped
           ],
           actions: ['Plan site visit', 'Send prep checklist'],
         },
@@ -162,8 +182,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Qualify the brief',
           text: [
             { t: known ? `Budget ${budget}, no questionnaire yet. ` : 'No budget or questionnaire yet. ' },
-            { t: 'Send the questionnaire before the meet:', bold: true },
-            { t: ' briefs answered in advance cut the first meeting by 25 minutes.' },
+            ...nudge('Send the questionnaire before the meet', null),   // (the pending pass 2026-11-03, every stage) no record keeps a meeting's length — "25 minutes" dropped
           ],
           actions: ['Send questionnaire', 'Summarise call remarks'],   // "notes" → "remarks" outside the Notes tab (REG-267)
         })
@@ -176,8 +195,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Quote window · 5 days',
           text: [
             ...(lead.meetingLogged ? [{ t: 'Meeting logged. ' }] : []),   // (row 436) only when the Met step holds one
-            { t: 'Send the quote within 5 days:', bold: true },
-            { t: ` quotes sent inside the window win 1.8× more often — start from ${propertyType ? `the ${propertyType}` : 'a'} package and ${known ? `fit it to ${budget}` : 'confirm the budget first'}.` },
+            /* (the pending pass 2026-11-03, every stage) "1.8×" is the studio's own — decided leads quoted within 5 days of the meeting, won against
+               the rest — else the sentence keeps its advice */
+            ...nudge('Send the quote within 5 days', `${fig.quickQuoteWon ? ` quotes sent inside the window win ${fig.quickQuoteWon}× more often —` : ''} start from ${propertyType ? `the ${propertyType}` : 'a'} package and ${known ? `fit it to ${budget}` : 'confirm the budget first'}.`),
           ],
           actions: ['Start quote from package', 'Draft meeting recap'],
         },
@@ -185,8 +205,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Budget check',
           text: [
             { t: `Stated budget ${budget}. ` },
-            { t: 'Quote within 10% of the stated figure:', bold: true },
-            { t: ' quotes further out get renegotiated twice as often before signing.' },
+            ...nudge('Quote within 10% of the stated figure', null),   // (the pending pass 2026-11-03, every stage) the 10% is advice; "renegotiated twice as often" no record holds
           ],
           actions: ['Compare to past quotes', 'Flag scope risks'],
         } : null,
@@ -194,8 +213,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Keep the client warm',
           text: [
             ...(lead.quoteStarted ? [{ t: 'The quote is in progress. ' }] : []),   // (row 436) only with a quote on the lead
-            { t: 'Share a moodboard while they wait:', bold: true },
-            { t: ' clients who see a direction before the quote accept it 1.4× more often.' },
+            ...nudge('Share a moodboard while they wait', null),   // (the pending pass 2026-11-03, every stage) no record says what a client saw before the quote — "1.4×" dropped
           ],
           actions: ['Share moodboard', 'Schedule check-in'],
         },
@@ -206,8 +224,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Follow up · day 3',
           text: [
             { t: 'Quote sent. ' },
-            { t: 'Check in on day 3 and ask what would make it a yes:', bold: true },
-            { t: ' most quotes are decided within 10 days of sending.' },
+            /* (the pending pass 2026-11-03, every stage) "most quotes are decided within 10 days of sending" is the studio's own now: the median
+               days from a quote sent to Won or Lost (invented copy: " half of your won or lost quotes had their answer within {n} days of sending.") */
+            ...nudge('Check in on day 3 and ask what would make it a yes', fig.decideDays !== null && ` half of your won or lost quotes had their answer within ${dayWords(fig.decideDays)} of sending.`),
           ],
           actions: ['Draft check-in message', 'Schedule a call'],
         },
@@ -215,17 +234,17 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Negotiation ready',
           text: [
             { t: `Quote against a ${budget} budget. ` },
-            { t: 'Prepare optional trims before they ask:', bold: true },
-            { t: ' a ready alternative closes 1.5× more often than a reworked quote.' },
+            ...nudge('Prepare optional trims before they ask', null),   // (the pending pass 2026-11-03, every stage) "1.5×" dropped — no record tells a ready alternative from a reworked quote
           ],
           actions: ['Prepare a revised quote', 'List optional trims'],
         } : null,
         {
           tag: 'Close with confidence',
           text: [
-            { t: `${source ? `${source} clients` : 'Clients'} compare two to three studios at this stage. ` },
-            { t: 'Send a recent client review with the follow-up:', bold: true },
-            { t: ' social proof lifts sign rate by 20%.' },
+            /* (the pending pass 2026-11-03, every stage) "compare two to three studios" and "social proof lifts sign rate by 20%" — numbers no record
+               holds (invented copy: "{source} clients may be comparing studios at this stage.") */
+            { t: `${source ? `${source} clients` : 'Clients'} may be comparing studios at this stage. ` },
+            ...nudge('Send a recent client review with the follow-up', null),
           ],
           actions: ['Attach a client review', 'Offer a site walk-through'],
         },
@@ -245,7 +264,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           text: [
             { t: lead.signed ? 'Signed and won. ' : 'Won. ' },   // (row 436) "signed" only with a signed quote or contract on record
             { t: 'Hand over to the project team within 48h:', bold: true },
-            { t: ' fast handovers keep clients at 4.8★ — confirm the milestone schedule and site start date.' },
+            { t: ' confirm the milestone schedule and site start date.' },   // (the pending pass 2026-11-03, every stage) "fast handovers keep clients at 4.8★" dropped — no rating is on record
           ],
           actions: ['Draft kickoff message', 'Create project checklist'],
         },
@@ -253,8 +272,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Referral moment',
           text: [
             { t: days !== null && days > 7 ? `Won ${dayWords(days)} ago. ` : 'The client just said yes. ' },   // (row 436) not "just" a month later
-            { t: 'Ask for a review and a referral now:', bold: true },
-            { t: ' requests made at signing are answered 3× more often than after handover.' },
+            ...nudge('Ask for a review and a referral now', null),   // (the pending pass 2026-11-03, every stage) "3× more often" dropped — no record keeps when a review was asked
           ],
           actions: ['Ask for a review', 'Send referral offer'],
         },
@@ -265,8 +283,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Parked · set a nudge',
           text: [
             { t: 'Lead is on hold. ' },
-            { t: 'Schedule a light check-in every 2 weeks:', bold: true },
-            { t: ' parked leads that hear from you resume 3× more often than ones left alone.' },
+            /* (the pending pass 2026-11-03, every stage) "3×" is the studio's own: decided leads that were parked, heard from while on hold or not,
+               coming back to the pipeline */
+            ...nudge('Schedule a light check-in every 2 weeks', fig.heardResume && ` parked leads that hear from you resume ${fig.heardResume}× more often than ones left alone.`),
           ],
           actions: ['Draft check-in message', 'Set follow-up reminder'],
         },
@@ -274,8 +293,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'Re-engage with news',
           text: [
             ...(propertyType || keys ? [{ t: `${propertyType ? `${propertyType} client` : 'Client'}${keys ? `, ${keys}` : ''}. ` }] : []),   // (row 436)
-            { t: 'Share a just-completed project of the same type:', bold: true },
-            { t: ' a fresh reference is the most common reason a parked lead comes back.' },
+            ...nudge('Share a just-completed project of the same type', null),   // (the pending pass 2026-11-03, every stage) "the most common reason a parked lead comes back" — no record keeps why
           ],
           actions: ['Share a recent project', 'Offer a revised package'],
         },
@@ -300,9 +318,10 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
         {
           tag: 'Keep the door open',
           text: [
-            { t: `${source ? `${source} clients` : 'Clients'} often renovate again within 5 years. ` },
-            { t: 'Send a short thank-you note:', bold: true },
-            { t: ' lost leads who part on good terms return or refer 1 time in 6.' },
+            /* (the pending pass 2026-11-03, every stage) "within 5 years" and "1 time in 6" — numbers no record holds (invented copy: "{source} clients
+               may renovate again one day.") */
+            { t: `${source ? `${source} clients` : 'Clients'} may renovate again one day. ` },
+            ...nudge('Send a short thank-you note', null),
           ],
           actions: lead.lostReason ? ['Log loss reason', 'Remind me in a year'] : ['Send a thank-you note', 'Remind me in a year'],   // (pending modules S10 — card held:maison-ai: 2.0 keeps no newsletter list, so the button that answered Coming soon became the reminder the card's line asks for) *(invented copy)* · (the calm UI build — 2-38) the first card's thank-you not twice
         },

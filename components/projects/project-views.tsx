@@ -4,6 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import { ChipRail } from '@/components/om/chip-rail'
+import { Icon } from '@/components/om/icon'
+import { ScopePill } from '@/components/om/scope-pill'
+import { PortalMenu } from '@/components/om/portal-menu'
+import { useSheetLayout } from '@/components/om/sheet'
+import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { UNCOUNTED_VIEWS, groupOf } from '@/lib/projects/tabs'
 import { useProjectContext } from './project-context'
 import { opensProjectView } from '@/lib/settings/roles'
@@ -57,11 +63,64 @@ export function ProjectViews({ slug, note }: { slug: string; /** a grey line aft
   }, [picked])
   const options = views.map((v) => {
     const n = UNCOUNTED_VIEWS.includes(v.slug) ? 0 : counts[v.slug] ?? 0
-    return { value: v.slug, label: n > 0 ? `${v.label} · ${n}` : v.label }
+    return { value: v.slug, label: n > 0 ? `${v.label} · ${n}` : v.label, name: v.label, n }
   })
+  /* (Projects on the move 2026-11-02, P-06 — PM-06) On a phone a group of views is ONE pill, "View: Messages ▾", whose sheet lists every view with
+     its count and a tick on the one you are on — at 390 the rail cut its neighbours to "Iss", "Mee", "Desig". A pick goes to the view's own
+     address, as a segment's press does. The desk and tablets keep the switch.
+     (the pending pass 2026-11-03 — PK2's held question 3: "a pill for two views too would answer it") **Two views take the pill too, when they
+     don't fit:** Tasks' two (All tasks · Compliance) sat partly under the rail's fade at 390 beside the four tools; where they fit the row (430) they
+     keep the switch (44 under a finger, project-views.module.css). Three or more views stay one pill on a phone, as P-06 drew them. Measured off the
+     switch itself: its track's own width against the room the row gives the views (`.views` takes the title's place, flex 1), drawn unseen until it
+     is known (`data-measuring`), and kept for the words it was measured with — a count that changes measures again. */
+  const phone = useSheetLayout()
+  /* (the pending pass's landing 2026-11-03 — REG-4704, PH's question 5 as recommended) a touch tablet measures too: a group whose switch runs past
+     its row (Client 29 px and Files & notes 61 px at 768 upright, under the rail's fade) takes the same pill; a group that fits keeps the switch */
+  const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
+  const measured = (phone && views.length === 2) || touchTablet
+  const [menuOpen, setMenuOpen] = useState(false)
+  const pillRef = useRef<HTMLButtonElement>(null)
+  const words = options.map((o) => o.label).join('|')
+  const [fit, setFit] = useState<{ words: string; need: number } | null>(null)
+  const [room, setRoom] = useState(0)
+  const need = fit?.words === words ? fit.need : null
+  const measuring = measured && need === null
+  const pill = (phone && views.length >= 3) || (measured && need !== null && need > room + 1)
+  const wordsNow = useRef(words)
+  useEffect(() => { wordsNow.current = words })
+  useEffect(() => {
+    const el = root.current
+    if (!(phone || touchTablet) || !el) return
+    const read = () => {
+      setRoom(el.clientWidth)
+      const track = el.querySelector<HTMLElement>('[role="group"] > *')
+      if (track) setFit({ words: wordsNow.current, need: track.scrollWidth })
+    }
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    const track = el.querySelector<HTMLElement>('[role="group"] > *')
+    if (track) ro.observe(track)
+    return () => ro.disconnect()
+  }, [phone, touchTablet, pill, words])
   if (views.length < 2) return null   // (parity map, PR-022) a group of one view (Accounting's Files) needs no switch
+  if (pill) {
+    const current = options.find((o) => o.value === picked) ?? options[0]!
+    return (
+      <div ref={root} className={styles.views} data-testid="project-views" data-pill="">
+        <ScopePill ref={pillRef} label={`View: ${current.name}`} open={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
+        <PortalMenu open={menuOpen} anchor={pillRef} onClose={() => setMenuOpen(false)} align="left" width={MENU_WIDTH.wide} role="menu" sheetTitle={group.label}>
+          {options.map((o) => (
+            <DropdownItem key={o.value} role="menuitemradio" checked={o.value === picked} testId={`project-view-${o.value}`}
+                          meta={o.n > 0 || o.value === picked ? <span className={styles.menuMeta}>{o.n > 0 ? <span>{o.n}</span> : null}{o.value === picked ? <Icon name="check" size={20} className={styles.menuTick} /> : null}</span> : undefined}
+                          onSelect={() => { setMenuOpen(false); if (o.value === picked) return; setPicked(o.value); router.push(href(o.value)) }}>{o.name}</DropdownItem>
+          ))}
+        </PortalMenu>
+        {note ? <span className={styles.note} data-testid="project-view-note">{note}</span> : null}
+      </div>
+    )
+  }
   return (
-    <div ref={root} className={styles.views} data-testid="project-views">
+    <div ref={root} className={styles.views} data-testid="project-views" data-measuring={measuring || undefined}>
       <ChipRail label={`${group.label} views`} className={styles.rail}>
         <SegmentedButton aria-label={`${group.label} views`} selectedKeys={[picked]} data-testid="project-view-chips"
                          onSelectionChange={(keys) => { const v = String([...keys][0] ?? ''); if (!v || v === picked) return; setPicked(v); router.push(href(v)) }}>

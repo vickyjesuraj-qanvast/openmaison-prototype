@@ -114,6 +114,9 @@ body {
   /* overflow-x: hidden was removed (REG-269): it silently clipped everything wider than the viewport, hiding
      exactly the failures the responsive gate measures. Wide content scrolls inside its own container instead. */
 }
+/* (the pending pass 2026-11-03, B-H3) A printed page is white past its paper: under a short paper (the portal's invoice, a receipt) the app's
+   grey canvas printed whenever backgrounds print — as a PDF renderer prints them. The screen keeps its grey. */
+@media print { body { background: var(--om-color-surface-default); } }
 
 h1,
 h2,
@@ -196,20 +199,22 @@ svg {
 /* Self-hosted subsets (audit 2026-08-30, PERF-ICON-FONT): the Google stylesheet render-blocked every page and served the
    FULL Material Symbols Rounded (3.08 MB) + Outlined (1.07 MB). public/fonts/*.subset.woff2 carry only the ~135 icon
    names this prototype uses (69 KB + 26 KB), keep the FILL / wght / opsz axes, and are same-origin so no DNS/TLS hop.
-   Regenerate with fontTools when a new icon name appears — public/fonts/ICONS.txt lists what is inside. */
+   Regenerate with fontTools when a new icon name appears — public/fonts/ICONS.txt lists what is inside.
+   (2026-11-02) `?v=` is the file's first 8 sha1 characters, stamped by scripts/subset-icons.py here and on app/layout.tsx's
+   preload: the address never changed, so a browser kept an August subset and drew every newer icon as its name. */
 @font-face {
   font-family: 'Material Symbols Rounded';
   font-style: normal;
   font-weight: 100 700;
   font-display: block;   /* icons are glyphs, not text: never show a fallback letter */
-  src: url('/fonts/material-symbols-rounded.subset.woff2') format('woff2');
+  src: url('/fonts/material-symbols-rounded.subset.woff2?v=550983ca') format('woff2');
 }
 @font-face {
   font-family: 'Material Symbols Outlined';
   font-style: normal;
   font-weight: 100 700;
   font-display: block;
-  src: url('/fonts/material-symbols-outlined.subset.woff2') format('woff2');
+  src: url('/fonts/material-symbols-outlined.subset.woff2?v=08e97883') format('woff2');
 }
 /* (pending modules S11, card held:quote-templates — "they will print in a fallback") The faces a quote template can name, self-hosted:
    the latin subsets of the curated web faces (+ Outfit, 1.0's sixth document font) and Carlito / Caladea, the metric twins Calibri and

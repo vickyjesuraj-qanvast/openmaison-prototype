@@ -9,9 +9,11 @@ import overview from '../project-overview.module.css'
 import { DocumentsGhost } from './documents-card'   // (Contracts on the move, C4 — P-11 · C-23)
 
 /** One Overview card's ghost: its head in its own words, then `rows` of the LEAD STAGES row (`two`: the Needs you row's two lines). */
-export function CardGhost({ title, rows, two, fold = 0, phone }: { title: string; rows: number; two?: boolean; /** (simplify round 3) the first rows fold on a phone (Progress's stage rows), a rule under them */ fold?: number
+export function CardGhost({ title, rows, two, fold = 0, phone, verbs }: { title: string; rows: number; two?: boolean; /** (simplify round 3) the first rows fold on a phone (Progress's stage rows), a rule under them */ fold?: number
   /** (pending modules S22) the rows a phone draws — a card that shows fewer there before its "Show n more" (the Dashboard's Needs you, four) */
-  phone?: number }) {
+  phone?: number
+  /** (Projects on the move 2026-11-02, P-10) each row's one verb on a line of its own on a phone and held upright, as Needs your attention lays it */
+  verbs?: boolean }) {
   const row = (i: number) => (
             <div key={i} className={phone !== undefined && i >= phone ? `${overview.row} ${deskOnly}` : overview.row} data-static="" data-two={two || undefined}>
               <Bone w={20} h={20} r="50%" />
@@ -21,6 +23,7 @@ export function CardGhost({ title, rows, two, fold = 0, phone }: { title: string
                   : <><Line w={[112, 96, 128, 88, 104][i % 5]!} lh={20} h={12} /><Line w={56} lh={16} h={10} /></>}
               </span>
               {two ? <Line w={56} lh={20} h={12} /> : null}
+              {verbs ? <span className={overview.ghostVerb}><Line w={[64, 56, 72, 48, 60][i % 5]!} lh={20} h={12} /></span> : null}
             </div>
   )
   const all = Array.from({ length: rows }, (_, i) => i)
@@ -51,7 +54,7 @@ export function OverviewGhost({ shape: s }: { shape: OverviewGhostShape }) {
       <AiBriefGhost more={false} single={false} />   {/* (the calm UI build 2026-10-27 — B2's request) a project keeps its stack of briefs */}
       <div className={overview.grid}>
         <div className={`${overview.column} ${overview.act}`}>
-          <span data-card="needs"><CardGhost title={s.setup ? 'Before work starts' : 'Needs your attention'} rows={s.setup ? 3 : 4} two /></span>   {/* (the restore 2026-10-31, R-109) as before the calm build */}
+          <span data-card="needs"><CardGhost title={s.setup ? 'Before work starts' : 'Needs your attention'} rows={s.setup ? 3 : 4} two verbs /></span>   {/* (the restore 2026-10-31, R-109) as before the calm build */}
           <span data-card="my-work"><CardGhost title="MY TASKS" rows={3} /></span>
           <span data-card="with-client"><CardGhost title="With the client" rows={s.setup ? 1 : 3} two /></span>
           {s.schedule && !s.setup && !s.closing ? <span data-card="coming-up"><CardGhost title="Coming up" rows={3} /></span> : null}

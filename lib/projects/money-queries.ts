@@ -24,7 +24,7 @@ import { CHANGE_RULE, seesMoney } from './policy'
 import { isAccounting } from '@/lib/settings/roles'
 import { isWithClient, moneyOf, type InvoiceRecord, type MoneyInput, type MoneyMilestone, type MoneyStage, type MoneySummary, type MoneyVariation } from './money'
 import { moneyPaymentsOf } from './payments-records'   // (Projects round 6) the payments that count, and the proofs waiting
-import { creditsOf } from '@/lib/finance/credit-records'   // (gaps build F2 — F2-Q9) credit notes
+import { creditsOf, invoiceCreditLines, type InvoiceCreditLine } from '@/lib/finance/credit-records'   // (gaps build F2 — F2-Q9) credit notes · (UAT round 4, row 560) the paper's lines
 import { netOf } from '@/lib/finance/commission'   // (pending modules S45A) the books' one division of a GST-inclusive figure
 import { completedBlock } from './handover-model'   // (REG-1069) a completed project's money reads only
 import {
@@ -404,6 +404,8 @@ export type InvoiceDocData = ProjectMoneyData & {
   layout: InvoicePaperLayout
   /** (parity map, FB-112 — P-D) the ways the studio takes money today: How to pay and Record a payment follow them */
   methods?: string[]
+  /** (UAT round 4, row 560) the credit notes it prints under its total — "Less: goodwill discount (CN-…)" — and the balance they leave */
+  credits?: InvoiceCreditLine[]
 }
 
 export async function fetchInvoiceDoc(projectId: string, invoiceId: string): Promise<InvoiceDocData | null> {
@@ -419,6 +421,7 @@ export async function fetchInvoiceDoc(projectId: string, invoiceId: string): Pro
     property: lead[0]?.propertyAddress ?? lead[0]?.leadAddress ?? null,
     layout: paperFor(await fetchInvoicePaper(), entity?.id ?? null),   // (gaps build B, item 14)
     methods: await fetchLiveMethodValues(),   // (parity map, FB-112)
+    credits: await invoiceCreditLines(invoice.id),   // (UAT round 4, row 560)
   }
 }
 

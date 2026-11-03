@@ -140,6 +140,9 @@ export function MaisonDock({ data }: { data: DockData }) {
 
   /* the questions out are read by the effect below — a request is data; the effect performs it, and only its answer sets state */
   const inflight = useRef(new Set<number>())
+  /* (the pending pass's landing 2026-11-03 — REG-4700, a bug fix: dash-d4) a question stopped while it read never takes the pane when its answer
+     arrives — it stays "Stopped — nothing was looked up." in the thread */
+  const stopped = useRef(new Set<number>())
   const receiptFor = useRef<number | null>(null)
   const onReceipt = useCallback((r: MaisonReceipt) => {
     const id = receiptFor.current
@@ -158,7 +161,7 @@ export function MaisonDock({ data }: { data: DockData }) {
           const proposal = answer.plan ? planned(answer.plan) : null
           const long = wide && !failedAnswer(answer) && (!!proposal || !isShortAnswer(answer))
           setEntries((list) => list.map((x) => (x.id === e.id && x.state === 'reading' ? { ...x, state: 'done', answer, proposal, inPane: long } : x)))
-          if (long) setPaneId(e.id)   // the newest long answer takes the pane; the one it held keeps its line in the thread
+          if (long && !stopped.current.has(e.id)) setPaneId(e.id)   // the newest long answer takes the pane; the one it held keeps its line in the thread
         }, () => setEntries((list) => list.map((x) => (x.id === e.id && x.state === 'reading' ? { ...x, state: 'failed' } : x))))
         .finally(() => { window.clearTimeout(slow); inflight.current.delete(e.id) })
     }
@@ -167,7 +170,7 @@ export function MaisonDock({ data }: { data: DockData }) {
   const reading = entries.some((e) => e.state === 'reading')
   const submit = () => { if (!text.trim()) return; addQuestion(text, { about, record: true }); setText('') }
   const askChip = (q: string) => { addQuestion(q, { about, record: false }); if (!desk) setSheetOpen(true) }
-  const stop = () => setEntries((list) => list.map((x) => (x.state === 'reading' ? { ...x, state: 'stopped' } : x)))
+  const stop = () => { for (const e of entries) if (e.state === 'reading') stopped.current.add(e.id); setEntries((list) => list.map((x) => (x.state === 'reading' ? { ...x, state: 'stopped' } : x))) }
   const retry = (e: DockEntry) => setEntries((list) => list.map((x) => (x.id === e.id ? { ...x, state: 'reading', slow: false, answer: null, proposal: null, inPane: false, receipt: null, dismissed: false } : x)))
   const open = useCallback((href: string) => {
     setPaneId(null); setSheetOpen(false)

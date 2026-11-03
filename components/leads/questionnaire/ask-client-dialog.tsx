@@ -9,6 +9,7 @@ import { readAskTarget } from '@/app/leads/questions-actions'
 import { waLink } from '@/lib/portal/model'
 import type { AskTarget } from '@/lib/portal/ask'
 import styles from './ask-client-dialog.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /**
  * Lead Details › Questionnaire › "Ask the client" (frame 177, 931:46853 — ModalComponent 931:46937, 400×302 r12;
@@ -109,7 +110,7 @@ export function AskClientDialog({ open, leadName, onClose, onSend, questions, le
         </div>
         {/* (parity map, CP-110) what the send will do beyond the ask, or why it can't go — the rule in the dialog, never a silent grey button */}
         {block ? <p className={styles.note} role="note" data-testid="ask-block">{block}</p>
-          : readError ? <p className={styles.note} role="note" data-testid="ask-block">{readError}</p>
+          : readError ? <p className={styles.note} role="note" data-testid="ask-block"><ConnectionWords>{readError}</ConnectionWords></p>
           : target?.state === 'invite' ? <p className={styles.note} data-testid="ask-invites">{`This also invites ${target.first} to your portal — they sign in with their phone number.`}</p>
           : null}
         {target?.stopped && !block ? <p className={styles.note} data-testid="ask-stopped">{target.stopped === 'closed' ? `OpenMaison has closed your portal for now — ${target.first} sees a notice until it’s open again.` : `Your portal is paused — ${target.first} sees a notice until it’s live again.`}</p> : null}

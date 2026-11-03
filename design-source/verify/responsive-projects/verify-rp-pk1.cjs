@@ -281,8 +281,12 @@ const FAB = '[data-maison-fab]'
       ok(g.aside === 'tuck' && !g.shown && g.events === 'none', `390: a control under its resting place tucks it — out of sight, no press (aside ${g.aside})`)
       await p.touchscreen.tap(centre(f).x, centre(f).y); await settle(p, 500)
       ok(await p.evaluate(() => document.querySelector('[data-probe-under]').dataset.pressed === '1') && !(await sheetOpen(p)), '390: a tap there reaches the control')
+      /* (the pending pass 2026-11-03, a deliberate change — B-H1, REG-4660) KEYBOARD focus holds it, not any focus: a script's focus after a tap
+         (the house focus contract handing it back) no longer does; a Tab onto the button still does */
       await p.evaluate(() => { const x = document.querySelector('[data-probe-under]'); x.focus() }); await p.evaluate((s) => document.querySelector(`${s} button`).focus(), FAB); await settle(p, 1200)
-      ok((await fab(p)).shown, '390: one holding keyboard focus stays')
+      ok(!(await fab(p)).shown, '390: a focus that isn’t keyboard focus (a script’s, after a tap) no longer holds it (the pending pass 2026-11-03, a deliberate change)')
+      await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); await settle(p, 1200)
+      ok(await p.evaluate((s) => document.querySelector(`${s} button`).matches(':focus-visible'), FAB) && (await fab(p)).shown, '390: one holding keyboard focus stays (the pending pass 2026-11-03, a deliberate change: a Tab onto it)')
       await p.evaluate(() => document.activeElement && document.activeElement.blur()); await settle(p, 1200)
       await p.evaluate(() => window.scrollBy(0, 500)); await settle(p, 700); await p.evaluate(() => window.scrollBy(0, -200)); await settle(p, 1300)
       ok((await fab(p)).shown, '390: an upward scroll mid-page brings it back (the member reaching for it)')

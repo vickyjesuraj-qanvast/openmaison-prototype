@@ -13,3 +13,19 @@
 .menuWrap { position: relative; display: inline-flex; margin-right: calc(-1 * var(--om-spacing-2)); }
 /* (REG-914) the reasons it needs attention: the red of an overdue task, the info line's type */
 .why { margin: 0; font: var(--om-type-body-s); color: var(--om-color-tertiary-red-default); }
+
+/* ── (Projects on the move 2026-11-02, P-11 — PM-35; Urban Home's rows 604 · 627) The card says who and where it stands. Drawn ≤767 only (the
+   listing's cards are the phone's). ── */
+/* the name wraps — the client's name, after the property, is the part a designer reads ("HDB 5-Room — Aish…" cut it); the age keeps its corner,
+   on the name's first line. Doubled over the lead card's one-line name. */
+.head.head { align-items: flex-start; }
+.name.name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; flex: 1 1 auto; }
+.head.head > .meta { min-height: 24px; }
+/* where it stands: done of all · the next milestone and its day (14), over the Overview's Progress bar at 4 */
+.progressLine { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; }
+.schedule { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.bar { composes: progress from './schedule/schedule.module.css'; }
+.bar.bar { height: 4px; margin: 0; }
+.barFill { composes: progressFill from './schedule/schedule.module.css'; }
+/* the reasons it needs attention, in red as the restore left them (R-104), at the card's 14 */
+.why.why { font: var(--om-type-body-m); }

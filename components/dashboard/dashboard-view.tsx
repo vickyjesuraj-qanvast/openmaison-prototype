@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNod
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { useSnackbar } from '@/components/om/snackbar'
+import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'   // (UAT round 2026-11-02, row 416) the house refusal words
 import { useRefreshOnReturn } from '@/components/om/use-refresh-on-return'
 import { useMaisonAi } from '@/lib/maison-ai'
 import { CARD_LABEL, HIDEABLE, type DashCardKey, type DashScope } from '@/lib/dashboard/frame'
@@ -92,8 +93,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
   const writeCards = useMemo(() => {
     const write = async (next: DashCardKey[], prev: DashCardKey[], message: string | null) => {
       setHidden(next)
-      const r = await setDashboardPrefs({ hidden: next }).catch(() => ({ error: 'You’re offline right now' }))
-      if ('error' in r) { setHidden(prev); snackbar({ message: `Couldn’t change your page — ${r.error}`, key: 'dash-cards' }); return }
+      const r = await setDashboardPrefs({ hidden: next }).catch((e: unknown) => ({ error: refusalOf(e) }))   // (UAT round 2026-11-02, row 416) the house words — "offline" only when it is
+      if ('error' in r) { setHidden(prev); snackbar({ message: couldnt('change your page', r.error), key: 'dash-cards' }); return }
       if (prev.some((k) => !next.includes(k) && data.hidden.includes(k))) router.refresh()
       if (message) snackbar({ message, key: 'dash-cards', actionLabel: 'Undo', onAction: () => { void write(prev, next, null) } })
     }
@@ -112,8 +113,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
   const toScope = async (next: DashScope) => {
     const prev = scope
     setScope(next)
-    const r = await setDashboardPrefs({ scope: next }).catch(() => ({ error: 'You’re offline right now' }))
-    if ('error' in r) { setScope(prev); snackbar({ message: `Couldn’t show ${next === 'mine' ? 'your own work' : 'the studio'} — ${r.error}`, key: 'dash-scope' }); return }
+    const r = await setDashboardPrefs({ scope: next }).catch((e: unknown) => ({ error: refusalOf(e) }))   // (row 416)
+    if ('error' in r) { setScope(prev); snackbar({ message: couldnt(`show ${next === 'mine' ? 'your own work' : 'the studio'}`, r.error), key: 'dash-scope' }); return }
     const params = new URLSearchParams(search.toString())
     if (next === 'mine') params.set('scope', 'mine'); else params.delete('scope')
     const to = `${pathname}${params.size ? `?${params}` : ''}`

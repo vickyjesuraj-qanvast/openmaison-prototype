@@ -40,3 +40,11 @@ export async function receiptExtraOf(paymentId: string): Promise<{ number: strin
   const cn = await heldCreditOfPayment(paymentId)
   return cn ? { number: cn.number, amountMinor: cn.amountMinor } : null
 }
+
+/** (UAT round 4, row 560 — FN) The credit notes an invoice's paper prints under its total — "Less: goodwill discount (CN-2026-003)": the issued
+    ones that lower it (an overpayment's credit lowers nothing; a void one counts for nothing), oldest first. The client already holds each. */
+export type InvoiceCreditLine = { number: string; reason: string; amountMinor: number }
+export async function invoiceCreditLines(invoiceId: string): Promise<InvoiceCreditLine[]> {
+  return db.select({ number: creditNotes.number, reason: creditNotes.reason, amountMinor: creditNotes.amountMinor }).from(creditNotes)
+    .where(and(eq(creditNotes.invoiceId, invoiceId), eq(creditNotes.status, 'issued'), eq(creditNotes.kind, 'credit'))).orderBy(asc(creditNotes.issuedAt))
+}

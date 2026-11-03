@@ -23,6 +23,7 @@ import { binds, termsLabel, type VendorRecord } from './model'
 import { costEntities, payable, type CostSummary } from './costs'
 import { pctWords, type CommissionAsk, type CommissionLine } from './commission'
 import { billWaitWords, type CostRules } from './rules'
+import { checkStatusWords } from './bill-check'   // (UAT round 4, row 561)
 import type { XeroKind } from './xero'
 import type { FinanceData } from './queries'
 
@@ -188,6 +189,8 @@ export function todoRows(i: TodoInput): TodoRow[] {
   }
   const me = i.viewer
   const old = (at: number | null) => !!at && i.now - at >= STUCK_DAYS * DAY
+  /* (UAT round 4, rows 561 · 361) a bill's check, said on its To pay and approval rows — on whom it waits, or its answer */
+  const checkKnow = (b: (typeof s.bills)[number]) => checkStatusWords(b.check, person, me.id)
 
   if (me.runs) {
     /* ── To approve ── (parity map, MO-098) a runner who approves nothing — Accounting — reads the same rows under Waiting for approval, the
@@ -218,7 +221,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
       const po = b.poId ? s.pos.find((x) => x.id === b.poId) ?? null : null
       const know = billWaitWords(b.approvalWhy ?? 'limit', { limitMinor: i.rules.poLimitMinor, po: po ? { number: po.number, totalMinor: po.totalMinor, billedMinor: po.billedMinor } : null }, money2)
       push(waitingRow('bill', { key: `billok-${b.id}`, group: 'approve', kind: 'bill', ref: b.id, title: `Bill ${b.reference} from ${vname(b.vendorId)}`, sub: po ? `On ${po.number}` : null,   /* (the calm UI build 2026-10-27, B3's ask) the project's rows' words */
-        projectId: b.projectId, project: pname(b.projectId), asker: first(b.createdBy), askedAt: b.createdAt, amountMinor: b.totalMinor, know }))
+        projectId: b.projectId, project: pname(b.projectId), asker: first(b.createdBy), askedAt: b.createdAt, amountMinor: b.totalMinor, know: [know, checkKnow(b)].filter(Boolean).join(' · ') }))
     }
     for (const m of i.money) for (const v of m.invoices) {
       if (v.state !== 'awaiting') continue
@@ -250,7 +253,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
         for (const b of unpaid) {
           const d = b.dueOn ? dueWordsOf(b.dueOn, i.now) : null
           into({ key: `bill-${b.id}`, group: 'pay', kind: 'bill', ref: b.id, title: vname(b.vendorId), sub: null, about: `Bill ${b.reference} · ${po.number}`, projectId: b.projectId, project: pname(b.projectId),
-            due: b.dueOn, dueWords: d?.words ?? null, late: !!d?.late && b.overdueMinor > 0, amountMinor: b.balanceMinor })
+            due: b.dueOn, dueWords: d?.words ?? null, late: !!d?.late && b.overdueMinor > 0, amountMinor: b.balanceMinor, know: checkKnow(b) })
         }
         const rest = Math.max(0, po.balanceMinor - unpaid.reduce((x, b) => x + b.balanceMinor, 0) - held)
         if (!rest) continue
@@ -266,7 +269,7 @@ export function todoRows(i: TodoInput): TodoRow[] {
         if (b.poId || b.balanceMinor <= 0 || b.waits) continue   // (S44R, C8) waiting for its OK — To approve's
         const d = b.dueOn ? dueWordsOf(b.dueOn, i.now) : null
         into({ key: `bill-${b.id}`, group: 'pay', kind: 'bill', ref: b.id, title: vname(b.vendorId), sub: null, about: `Bill ${b.reference}`, projectId: b.projectId, project: pname(b.projectId),
-          due: b.dueOn, dueWords: d?.words ?? null, late: !!d?.late && b.overdueMinor > 0, amountMinor: b.balanceMinor })
+          due: b.dueOn, dueWords: d?.words ?? null, late: !!d?.late && b.overdueMinor > 0, amountMinor: b.balanceMinor, know: checkKnow(b) })
       }
       for (const e of s.expenses) {
         if (e.state !== 'to_pay_back' || e.owedMinor <= 0) continue

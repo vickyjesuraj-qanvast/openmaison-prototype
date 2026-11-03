@@ -25,7 +25,8 @@ import { useShortcut } from '@/lib/keys/store'
 import { useMaisonAi, type MaisonSuggestion } from '@/lib/maison-ai'
 import { lateMilestones } from '@/app/projects/maison-actions'   // (gaps build I)
 import { answerQuestion } from '@/lib/maison-ai/answer'   // (parity map, PR-059)
-import { MOBILE, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, TOUCH_TABLET, usableViewportHeight, useMediaQuery } from '@/lib/breakpoint'
+import { ChipRail } from '@/components/om/chip-rail'   // (Projects on the move 2026-11-02, P-11) the phone's summary as one row of chips
 import { copyText } from '@/lib/clipboard'
 import { withFrom } from '@/lib/nav'
 import { moneyCompact } from '@/lib/format'
@@ -35,7 +36,7 @@ import { openLeadDesign } from '@/app/visualizer/actions'
 import { createDirectProject, putProjectOnHold, renameProject, resumeProject, undoHoldChange, type HoldUndo, type NewProjectInput } from '@/app/projects/actions'
 import { HoldProjectDialog } from './project-record-dialogs'   // (gaps build, package A — M-01)
 import { DUPLICATE_NAME, STAGE_LABEL, TEAM_NEEDED, type ProjectRow, type ProjectsListData } from '@/lib/projects/model'
-import { PROJECT_COLUMNS, projectColumns, projectStatement } from './project-columns'
+import { PROJECT_COLUMNS, projectColumns, projectStatement, tabletColumns } from './project-columns'
 import { ProjectsTable, type ProjectSort } from './projects-table'
 import { ProjectCards } from './project-cards'
 import { ProjectsToolbar } from './projects-toolbar'
@@ -140,7 +141,10 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
 
   /* ── the pipeline: scope → Filters → search → a head's sort ── */
   const registry = useMemo(() => projectColumns(data.totalValueMinor !== null, data.margins !== false && data.totalValueMinor !== null), [data.totalValueMinor, data.margins])   // (pending modules S41b-1)
-  const columnPrefs = useTableColumns('projects', registry, phone)
+  /* (Projects on the move 2026-11-02, P-11 — PM-34) a touch tablet opens the table on its own five columns, in its own order, remembered apart */
+  const touchTablet = useMediaQuery(TOUCH_TABLET) && !phone
+  const tabletRegistry = useMemo(() => tabletColumns(registry), [registry])
+  const columnPrefs = useTableColumns('projects', touchTablet ? tabletRegistry : registry, phone, touchTablet)
   /* (parity P-17) a row's members as just picked, until the server's rows arrive (the Leads listing's optimistic assignees) */
   const [optimisticTeam, setOptimisticTeam] = useState<Record<string, string[]>>({})
   const [seenRows, setSeenRows] = useState(data.rows)
@@ -356,15 +360,18 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
                            view={wl || cb ? { value: view, onChange: setView } : undefined} />
           {/* (the calm UI build 2026-10-27, 3-11 · T-15) a phone's tiles: one line under the pill, each fact a door to its scope (the same handles), the
               studio's open value after them — nothing in a tile is lost, nothing fills the first screen */}
+          {/* (Projects on the move 2026-11-02, P-11 — PM-36) …as ONE row of 44 chips (the house ChipRail: it scrolls, its pagers say so), the same
+              words and the same doors — the underlined links took ~230px before the first card; the studio's open value closes the row, a figure,
+              not a door */}
           {!first && phone ? (   /* (the restore 2026-10-31, R-103) on every view */
-            <p className={styles.phoneTiles} data-testid="project-tiles">
-              {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
-                <span key={s} className={styles.phoneTile}>
-                  <button type="button" className={styles.phoneDoor} aria-pressed={scope === s} data-alert={s === 'attention' || undefined} onClick={() => setScope(scope === s ? 'open' : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
-                </span>
-              ))}
-              {total !== null ? <span className={styles.phoneTile} data-testid="tile-value">{`${moneyCompact(total)} open`}</span> : null}
-            </p>
+            <div className={styles.phoneTiles} data-testid="project-tiles">
+              <ChipRail label="Projects at a glance" className={styles.phoneRail}>
+                {PHONE_ORDER.filter((s) => counts[s] > 0).map((s) => (
+                  <button key={s} type="button" className={styles.phoneChip} aria-pressed={scope === s} data-selected={scope === s || undefined} data-alert={s === 'attention' || undefined} onClick={() => setScope(scope === s ? 'open' : s)} data-testid={`tile-${s}`}>{PHONE_WORDS[s]!(counts[s])}</button>
+                ))}
+                {total !== null ? <span className={styles.phoneValue} data-testid="tile-value">{`${moneyCompact(total)} open`}</span> : null}
+              </ChipRail>
+            </div>
           ) : null}
           {first ? (
             <EmptyState icon="business_center" title="No projects yet" testId="projects-empty"
@@ -389,7 +396,7 @@ export function ProjectsWorkspace({ data, url }: { data: ProjectsListData; url: 
           ) : phone ? (
             <ProjectCards rows={filtered} query={query} now={now} onOpen={open} onMenu={onMenu} onAssign={openAssign} reason={scope === 'review' ? reviewLine : undefined} />
           ) : (
-            <ProjectsTable rows={filtered} columns={columnPrefs.columns} registry={registry} sort={sort} onSort={cycleSort} onReorder={columnPrefs.reorder}
+            <ProjectsTable rows={filtered} columns={columnPrefs.columns} registry={registry} sort={sort} onSort={cycleSort} onReorder={columnPrefs.reorder} tablet={touchTablet}
                            selected={live} onToggle={toggle} onToggleAll={toggleAll} onOpen={open} onMenu={onMenu} onAssign={openAssign} query={query} now={now} reason={scope === 'review' ? reviewLine : undefined} />
           )}
         </div>

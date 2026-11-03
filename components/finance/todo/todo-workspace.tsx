@@ -37,6 +37,8 @@ import { confirmPayment, markNotReceived, remindInvoice, undoConfirmPayment, und
 import { answerCommissionAsk, payMemberCommission, undoMemberCommission } from '@/app/finance/books-actions'
 import { retryXero } from '@/app/finance/xero-actions'
 import { ENTITY_COL, RowMenu, entityCell, recordLink, type Next, type RowAction } from '../cost-tables'
+import { FinanceCards, cardLine, type FinanceCard } from '../finance-cards'
+import { tabletSet, useMoneyForm } from '../money-form'
 import { useCosts } from '../use-costs'
 import { PayMemberDialog, RuleDialog, type PayMemberTarget } from '../books/commission-dialogs'
 import money from '@/components/projects/money/money.module.css'
@@ -65,35 +67,43 @@ const DEFS: Record<Cols, readonly TableColumnDef[]> = {
   approve: [
     { key: 'what', label: 'What', track: 'minmax(260px, 260fr)', locked: true },
     { key: 'project', label: 'Project', track: 'minmax(170px, 170fr)' },
-    { key: 'asked', label: 'Asked by', track: 'minmax(140px, 140fr)' },
+    { key: 'asked', label: 'Asked by', track: 'minmax(140px, 140fr)', tabletHidden: true },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'know', label: 'What to know', track: 'minmax(240px, 240fr)' },
+    { key: 'know', label: 'What to know', track: 'minmax(240px, 240fr)', tabletHidden: true },
     { key: 'next', label: 'Next step', track: 'minmax(190px, 190fr)' },
   ],
   pay: [
     { key: 'to', label: 'To', track: 'minmax(210px, 210fr)', locked: true },
-    { key: 'for', label: 'For', track: 'minmax(200px, 200fr)' },
+    { key: 'for', label: 'For', track: 'minmax(200px, 200fr)', tabletHidden: true },
     { key: 'project', label: 'Project', track: 'minmax(170px, 170fr)' },
-    { key: 'due', label: 'Due', track: 'minmax(170px, 170fr)' },
+    { key: 'due', label: 'Due', track: 'minmax(170px, 170fr)', tabletHidden: true },
     { key: 'amount', label: 'Amount', track: 'minmax(140px, 140fr)' },
     { key: 'next', label: 'Next step', track: 'minmax(170px, 170fr)' },
   ],
   collect: [
     { key: 'client', label: 'Client', track: 'minmax(190px, 190fr)', locked: true },
-    { key: 'invoice', label: 'Invoice', track: 'minmax(230px, 230fr)' },
+    { key: 'invoice', label: 'Invoice', track: 'minmax(230px, 230fr)', tabletHidden: true },
     { key: 'project', label: 'Project', track: 'minmax(170px, 170fr)' },
-    { key: 'due', label: 'Due', track: 'minmax(180px, 180fr)' },
+    { key: 'due', label: 'Due', track: 'minmax(180px, 180fr)', tabletHidden: true },
     { key: 'amount', label: 'Amount', track: 'minmax(140px, 140fr)' },
     { key: 'next', label: 'Next step', track: 'minmax(210px, 210fr)' },
   ],
   quiet: [
     { key: 'what', label: 'What', track: 'minmax(280px, 280fr)', locked: true },
     { key: 'project', label: 'Project', track: 'minmax(170px, 170fr)' },
-    { key: 'when', label: 'When', track: 'minmax(150px, 150fr)' },
+    { key: 'when', label: 'When', track: 'minmax(150px, 150fr)', tabletHidden: true },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'know', label: 'What to know', track: 'minmax(220px, 220fr)' },
+    { key: 'know', label: 'What to know', track: 'minmax(220px, 220fr)', tabletHidden: true },
     { key: 'next', label: 'Next step', track: 'minmax(170px, 170fr)' },
   ],
+}
+/* (Projects on the move 2026-11-02, P-18 — PM-32) a touch tablet's set for every group: the first column · Project · Amount, the verb and ⋮ frozen
+   right (at 768 the amount was cut and Approve sat off the frame); Column settings brings the rest back, remembered as `finance-todo-*.tablet` */
+const TABLET: Record<Cols, Record<string, string>> = {
+  approve: { what: 'minmax(200px, 260fr)', project: 'minmax(150px, 170fr)', amount: 'minmax(104px, 130fr)', next: 'minmax(150px, 190fr)' },
+  pay: { to: 'minmax(180px, 210fr)', project: 'minmax(150px, 170fr)', amount: 'minmax(104px, 140fr)', next: 'minmax(150px, 170fr)' },
+  collect: { client: 'minmax(170px, 190fr)', project: 'minmax(150px, 170fr)', amount: 'minmax(104px, 140fr)', next: 'minmax(170px, 210fr)' },
+  quiet: { what: 'minmax(200px, 280fr)', project: 'minmax(150px, 170fr)', amount: 'minmax(104px, 130fr)', next: 'minmax(150px, 170fr)' },
 }
 const colsOf = (g: TodoGroupKey): Cols => (g === 'approve' || g === 'waiting' ? 'approve' : g === 'pay' ? 'pay' : g === 'collect' ? 'collect' : 'quiet')   // (parity map, MO-098) Waiting for approval reads as To approve
 /** The WhatsApp glyph the house draws beside a channel's verb (the Dashboard's Remind, the identity block's) */
@@ -112,6 +122,7 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
   const router = useRouter()
   useRefreshOnReturn()   // (UAT round 2026-11-02, row 631) what other members did shows when you come back
   const phone = useSheetLayout()
+  const { cards, tablet } = useMoneyForm()   // (Projects on the move 2026-11-02, P-16 · P-18)
   const { run } = useRun()
   const snackbar = useSnackbar()
   const c = useCosts({ summary: s, vendors: f.vendors, projects: f.projects, fixed: null, rules: f.rules, viewer: f.viewer, people: f.people, trades: f.trades, gstRate: f.gstRate, now: f.now, studio: f.studio, entities: f.entities, categories: f.categories })
@@ -273,6 +284,26 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
     return null
   }
 
+  /* ── (Projects on the move 2026-11-02, P-16 — PM-31) a phone's card for every group — Client payments' and Costs' card one tab over (FinanceCards):
+     "PO-2026-008 to Stone & Tile Masonry · S$5,530" / the project · who asked and when (or what it is for, when it is due, red only when ours and
+     late) / What to know (14) / ONE verb and the ⋮. Every value a row's cells showed is on its card; it keeps the row's marks (`data-todo` · …).
+     ≥768 keeps R-270's tables. ── */
+  const cardOf = (r: TodoRow): FinanceCard => {
+    const o = opener(r)
+    const a = action(r)
+    const proj = projectOf(r)
+    return {
+      title: r.title, open: o ? ('href' in o ? () => router.push(o.href) : o.press) : undefined, openTestId: o && !('href' in o) ? 'todo-open' : undefined, sub: r.sub ?? undefined,
+      amount: r.amountMinor === null ? undefined : moneyCard(r.amountMinor),
+      line: cardLine(proj && proj !== '--' ? proj : null, entityChip(r.entity, options), r.asker ? `${r.asker}${r.askedAt ? ` · ${listDay(r.askedAt, data.now)}` : ''}` : null, r.about,
+        r.dueWords ? <span key="d" className={r.late ? t.late : undefined}>{r.dueWords}</span> : null, r.when, r.amountSub),
+      note: r.know ?? undefined,
+      next: a ? { label: a.label, run: a.run, testId: a.testId } : null, nextIcon: a?.channel ? <WhatsAppGlyph /> : undefined, busy: busy === r.key,
+      menu: <RowMenu label={`More for ${r.title}`} title={r.title} items={menu(r)} />,
+    }
+  }
+  const rowAttrsOf = (r: TodoRow) => ({ 'data-todo': r.key, 'data-kind': r.kind, 'data-focus': focus === r.key ? '' : undefined, 'data-kb-row': '', 'data-kb-id': r.key })
+
   /* ── the cells ── (the restore 2026-10-31 — R-271) the house table's, as they were, in the Finance lists' grammar today: the record's name in the
      page's ink, the facts wrapping instead of "…", "—" for an empty cell (the calm UI build's 5-12 · 5-25 · T-08) */
   const first = (r: TodoRow) => {
@@ -354,7 +385,7 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
     const d = DEFS[colsOf(g)]
     if (!options.length) return d
     const at = d.findIndex((x) => x.key === 'project') + 1
-    return [...d.slice(0, at), ENTITY_COL, ...d.slice(at)]
+    return [...d.slice(0, at), { ...ENTITY_COL, tabletHidden: true }, ...d.slice(at)]   // (P-18) a tablet's set starts without it
   }
   /* (parity map, MO-084 · FB-009) Recently — each row opens its record: money out's panel here, money in's on its project's Money */
   const openRecent = (r: RecentRow): { press: () => void } | { href: string } | null => {
@@ -430,10 +461,13 @@ export function TodoWorkspace({ data, open }: { data: TodoData; open: string | n
             </section>
           )
         }
-        return (
-          <div key={g} className={fin.grows}>
-            <CreditsTable table={`finance-todo-${colsOf(g)}`} title={TODO_GROUP[g].title} help={groupLine(g, list)} testId={`todo-${g}`} defs={defsOf(g)} rows={list} rowKey={(r) => r.key} cell={cell} empty={TODO_GROUP[g].empty}
-                          rowAttrs={(r) => ({ 'data-todo': r.key, 'data-kind': r.kind, 'data-focus': focus === r.key ? '' : undefined, 'data-kb-row': '', 'data-kb-id': r.key })} />
+        const set = tabletSet(`finance-todo-${colsOf(g)}`, defsOf(g), tablet, TABLET[colsOf(g)])
+        return cards ? (
+          <FinanceCards key={g} title={TODO_GROUP[g].title} help={groupLine(g, list)} testId={`todo-${g}`} rows={list} rowKey={(r) => r.key} card={cardOf} empty={TODO_GROUP[g].empty} rowAttrs={rowAttrsOf} />
+        ) : (
+          <div key={g} className={`${fin.grows} ${fin.endFrozen}`}>
+            <CreditsTable table={set.table} title={TODO_GROUP[g].title} help={groupLine(g, list)} testId={`todo-${g}`} defs={set.defs} rows={list} rowKey={(r) => r.key} cell={cell} empty={TODO_GROUP[g].empty}
+                          rowAttrs={rowAttrsOf} />
           </div>
         )
       })}

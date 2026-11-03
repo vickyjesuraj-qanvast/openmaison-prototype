@@ -48,6 +48,7 @@ export type PoRecord = {
   /** (parity map, MO-038) a PO made elsewhere, recorded: its own number is `number`; its file a cost document; never on the vendor's link */
   external: boolean; externalRef: string | null; externalFileId: string | null
 }
+import type { BillCheck } from './bill-check'   // (UAT round 4, row 561)
 export type BillLine = { id: string; description: string; qty: number; unitMinor: number }
 export type BillRecord = {
   id: string; projectId: string | null; vendorId: string; poId: string | null; reference: string; issuedOn: number; dueOn: number | null
@@ -56,6 +57,8 @@ export type BillRecord = {
   /** its file (`cost_documents`), when it keeps one */ docId: string | null; docName: string | null
   /** (S44R — UAT row 361, call C8) why it waits for an Owner's or an Admin's OK before it is paid (null = it never waited), and the OK */
   approvalWhy: 'limit' | 'differs' | null; approvedBy: string | null; approvedAt: number | null
+  /** (UAT round 4, rows 561 · 361) its check by the project's person in charge (lib/finance/bill-check.ts) — null when nobody was asked */
+  check: BillCheck | null
 }
 export type ExpenseStatus = 'pending' | 'approved' | 'sent_back'
 export type ExpenseRecord = {

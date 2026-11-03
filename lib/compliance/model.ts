@@ -44,8 +44,9 @@ export type ComplianceState = (typeof COMPLIANCE_STATES)[number]
 export const isComplianceState = (v: unknown): v is ComplianceState => typeof v === 'string' && (COMPLIANCE_STATES as readonly string[]).includes(v)
 export const STATE_LABEL: Record<ComplianceState, string> = { todo: 'To do', done: 'Done', not_needed: 'Not needed' }
 
-/** One item's answer as a page shows it. */
-export type ComplianceAnswer = { state: Exclude<ComplianceState, 'todo'>; by: string | null; at: number }
+/** One item's answer as a page shows it. (UAT row 468) `studio` — the studio's own record answers it (lib/compliance/studio-proof.ts): the
+    registration's id and its short name; `by` · `at` are then who recorded the registration and when. */
+export type ComplianceAnswer = { state: Exclude<ComplianceState, 'todo'>; by: string | null; at: number; studio?: { action: string; short: string } }
 /** The starter task tied to an item. */
 export type ComplianceTask = { id: string; done: boolean }
 

@@ -108,7 +108,7 @@ const putBack = () => {
     await more.getByLabel('Bank branch code').fill('081')
     await more.getByLabel('Footer text').fill('Demo Studio Pte Ltd · thank you for building with us')
     await shot(s, 'd03-profile-more-details')
-    await s.getByRole('button', { name: 'Save changes' }).click(); await settle(s, 1500)
+    await s.getByRole('button', { name: 'Save', exact: true }).click(); await settle(s, 1500)   // (UAT round 4 2026-11-02, a stale label — renamed by an earlier round)
     const brand = sql(`select value from settings where key='brand'`)
     ok(/"branch":"081"/.test(brand) && /thank you for building with us/.test(brand), 'FB-103 saved on the entity')
     await go(s, `/projects/${ben}/invoices/${mid}`)

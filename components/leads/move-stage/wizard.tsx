@@ -42,6 +42,7 @@ import styles from './wizard.module.css'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ReadOnlyScope } from '@/components/om/read-only'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 const SUGGESTED = 'Prepare sample designs and floor plan illustrations for the client'
 
@@ -624,7 +625,7 @@ export function MoveStageWizard({
               {footMessage ? (
                 <motion.p className={styles.stepError} role="alert" data-testid="move-step-refusal"
                           initial={{ x: 0 }} animate={{ x: [0, -4, 4, -4, 0], transition: { duration: duration.sheet } }}>
-                  <Icon name="error" size={20} />{footMessage}
+                  <Icon name="error" size={20} /><ConnectionWords>{footMessage}</ConnectionWords>
                 </motion.p>
               ) : null}
               {!anyOpen
@@ -707,7 +708,7 @@ export function MoveStageWizard({
                              data-testid="move-refusal"
                 >
                   <Icon name="error" size={16} />
-                  {refusal ?? invalidLine}
+                  <ConnectionWords>{refusal ?? invalidLine}</ConnectionWords>   {/* (the pending pass 2026-11-03, B-H2) offline it says so */}
                 </motion.span>
               </FootStart>
             ) : null}

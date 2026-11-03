@@ -17,8 +17,10 @@ import { nextWeekday } from './schedule-model'
 import { PHASES, type Draft } from './schedule-phases'
 import { complianceKindOf, type ComplianceKind } from '@/lib/compliance/model'
 
-export type AiLine = { trade: string | null; name: string; section: string | null }
-export type AiInput = { lines: AiLine[]; rooms: string[]; propertyType: string | null; projectType: string | null; quoteNumber: string | null; client?: string | null }
+/** (UAT row 559) `from` — the variation order a line came from ("VO-1"), when the draft reads the contract's work (lib/projects/schedule-variations.ts). */
+export type AiLine = { trade: string | null; name: string; section: string | null; from?: string | null }
+/** (UAT row 559) `variations` — the approved orders whose work the lines already carry ("VO-1", "VO-2"), for the draft's "read" line. */
+export type AiInput = { lines: AiLine[]; rooms: string[]; propertyType: string | null; projectType: string | null; quoteNumber: string | null; client?: string | null; variations?: string[] }
 export type AiDraft = Draft & { key: string; why: string }
 export type AiNote = { tone: 'risk' | 'tip'; text: string }
 export type AiPlan = { drafts: AiDraft[]; notes: AiNote[]; read: string; kind: ComplianceKind | null }
@@ -60,6 +62,15 @@ export function stageOfLine(l: AiLine): string | null {
   for (const [key, re] of WORDS) if (re.test(words)) return key
   return t ? 'installation' : null
 }
+/** (UAT row 559) The days a set of lines adds to the stages they belong to — each stage's days per line, at least one a stage (Maison AI's sizes):
+    what a variation order with no days of its own is estimated at, and what one that takes work out offers to take off. */
+export function daysForLines(lines: AiLine[]): number {
+  const by = new Map<string, number>()
+  for (const l of lines) { const k = stageOfLine(l); if (k) by.set(k, (by.get(k) ?? 0) + 1) }
+  let days = 0
+  for (const [k, n] of by) days += Math.max(1, Math.round(n * (SIZE[k]?.per ?? 0.5)))
+  return days
+}
 const roomsOf = (lines: AiLine[], scope: string[]): string[] => {
   const found = new Set<string>()
   for (const l of lines) { const w = `${l.name} ${l.section ?? ''}`; for (const [room, re] of ROOM_WORDS) if (re.test(w)) found.add(room) }
@@ -96,7 +107,10 @@ export function draftTimeline(input: AiInput, start: number, skip: readonly stri
     days = Math.max(s.min, Math.min(s.max, days))
     const rooms = roomsOf(mine, input.rooms)
     const named = [...new Set(mine.map((l) => l.name.trim()).filter(Boolean))].slice(0, 2)
-    const why = `${lines(mine.length, TRADE_WORD[ph.key] ?? ph.title.toLowerCase())}${rooms.length ? ` across ${words(rooms.slice(0, 3))}${rooms.length > 3 ? ` and ${rooms.length - 3} more` : ''}` : ''}${named.length ? ` — ${words(named.map((n) => `“${n.slice(0, 40)}”`))}` : ''}.`
+    /* (UAT row 559) the lines a variation order added to this stage, said by its number — "2 from VO-1" */
+    const orders = [...new Set(mine.map((l) => l.from).filter((x): x is string => !!x))]
+    const fromVo = orders.length ? ` (${mine.filter((l) => l.from).length} from ${words(orders)})` : ''
+    const why = `${lines(mine.length, TRADE_WORD[ph.key] ?? ph.title.toLowerCase())}${fromVo}${rooms.length ? ` across ${words(rooms.slice(0, 3))}${rooms.length > 3 ? ` and ${rooms.length - 3} more` : ''}` : ''}${named.length ? ` — ${words(named.map((n) => `“${n.slice(0, 40)}”`))}` : ''}.`
       + (ph.key === 'carpentry' ? ' Made off site while the services go in.' : ph.overlap ? ' Starts while the stage before finishes.' : '')
     parts.push({ key: ph.key, title: ph.title, days, overlap: ph.overlap ?? 0, why, askConfirm: false })
   }
@@ -124,7 +138,7 @@ export function draftTimeline(input: AiInput, start: number, skip: readonly stri
 
   const trades = new Set(input.lines.map((l) => stageOfLine(l)).filter(Boolean)).size
   const read = [
-    input.quoteNumber ? `${input.quoteNumber}’s ${input.lines.length} line${input.lines.length === 1 ? '' : 's'}` : null,
+    input.quoteNumber ? `${input.quoteNumber}’s ${input.lines.length} line${input.lines.length === 1 ? '' : 's'}${input.variations?.length ? ` with ${words(input.variations)}` : ''}` : null,   // (UAT row 559) the approved orders' work in
     trades ? `${trades} kind${trades === 1 ? '' : 's'} of work` : null,
     input.rooms.length ? `the scope’s ${input.rooms.length} room${input.rooms.length === 1 ? '' : 's'}` : null,
     input.propertyType ? `${/^(?:[aeiou]|hdb)/i.test(input.propertyType) ? 'an' : 'a'} ${input.propertyType}` : null,

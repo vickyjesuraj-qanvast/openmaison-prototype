@@ -28,12 +28,31 @@
 .tileBtn.tileBtn > *, .valueTile.valueTile > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
 .tileBtn.tileBtn:hover > * { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-secondary); }
 .tileBtn.tileBtn[aria-pressed='true'] > * { box-shadow: inset 0 0 0 var(--om-border-2) var(--om-color-primary-default); }
-/* (the calm UI build 2026-10-27, 3-11) a phone's one line of doors under the pill — the body's secondary words, each door a 44 target */
-.phoneTiles { margin: 0; padding: 0 var(--om-spacing-4) var(--om-spacing-2); display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-5); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
-.phoneTile { display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
-.phoneDoor { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--om-color-on-surface-default); text-decoration: underline; text-decoration-color: var(--om-color-on-surface-border); text-underline-offset: 3px; cursor: pointer; }
-.phoneDoor[data-alert] { color: var(--om-color-tertiary-red-default); }
-.phoneDoor[aria-pressed='true'] { color: var(--om-color-primary-default); text-decoration-color: currentColor; }
-.phoneDoor:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-1); }
+/* (the calm UI build 2026-10-27, 3-11) a phone's one line of doors under the pill — (Projects on the move 2026-11-02, P-11 — PM-36) as ONE row of the
+   house chips on the house ChipRail (44 under a finger, the rail scrolls with its pagers): the same words, the same doors, the pressed one the
+   chip's picked look, "need your attention" in the overdue red; the open value closes the row as words. The underlined links took ~230px. */
+.phoneTiles { margin: 0; padding: 0 0 var(--om-spacing-2); display: flex; min-width: 0; }
+.phoneRail.phoneRail { flex: 1 1 auto; }
+.phoneChip { composes: chip from '../om/chips.module.css'; }
+.phoneChip[data-alert]:not([data-selected]) { color: var(--om-color-tertiary-red-default); }
+.phoneValue { flex-shrink: 0; padding: 0 var(--om-spacing-2); font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
+/* the ghost's row: the chips' bones, 44 */
+.phoneChipGhost { display: flex; gap: var(--om-spacing-3); overflow: hidden; }
+
+/* (Projects on the move 2026-11-02, P-11 — PM-36) On a tablet the five tiles stand in ONE row (3 + 2 took ~230px over the list): each as wide as
+   its longest word, the open value on its one line ("S$ 261.9K" — a figure never breaks), the rest shared; where five don't fit (a narrower
+   frame) the row scrolls sideways. Doubled over the house row's 768–1024 rule. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .tiles.tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .tiles.tiles::-webkit-scrollbar { display: none; }
+  .valueTile.valueTile { white-space: nowrap; }
+}
 .tiles.tiles > [data-look='card'] { box-shadow: inset 0 0 0 var(--om-border-1) var(--om-color-on-surface-border); }   /* the ghost's tiles, boxed as the page's */
 .workloadOf.workloadOf { align-self: flex-start; }   /* the switch hugs its words, as the Leads listing's view switch */
+/* the listing ghost's two tables: the desk's columns, and a touch tablet's five (P-11) — each drawn where its table is */
+@media not all and (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .tabletTableGhost.tabletTableGhost { display: none; }
+}
+@media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
+  .deskTableGhost.deskTableGhost { display: none; }
+}

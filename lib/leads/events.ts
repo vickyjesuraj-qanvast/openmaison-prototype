@@ -69,6 +69,7 @@ export type LeadEventKind = 'member_removed' | 'field_edited' | 'task_deleted' |
   /* (gaps build F1) money out: a PO's every step, a supplier bill, an expense, a payment out — written by app/finance/actions.ts */
   | 'project_po_created' | 'project_po_edited' | 'project_po_submitted' | 'project_po_withdrawn' | 'project_po_sent_back' | 'project_po_sent' | 'project_po_answered' | 'project_po_cancelled' | 'project_po_closed' | 'project_po_removed'
   | 'project_bill_recorded' | 'project_bill_edited' | 'project_bill_removed' | 'project_bill_approved'   // (S44R, C8) a bill's OK
+  | 'project_bill_check_asked' | 'project_bill_check_answered'   // (UAT round 4, row 561 — FN) a bill sent to a member to check, and their answer
   | 'project_expense_logged' | 'project_expense_edited' | 'project_expense_approved' | 'project_expense_sent_back' | 'project_expense_removed'
   | 'project_payout_recorded' | 'project_payout_reversed'
   /* (gaps build G) the floor plan: a plan added (by the studio or the client), made the main plan, renamed, put away and back, its scale set; a mark
@@ -110,7 +111,7 @@ export const LEAD_EVENT_KINDS: readonly LeadEventKind[] = ['member_removed', 'fi
   'project_milestone_done_asked', 'project_milestone_done_approved', 'project_milestone_done_sent_back', 'project_milestone_done_withdrawn',
   'project_schedule_share_asked', 'project_schedule_share_sent_back', 'project_schedule_share_withdrawn', 'project_stage_resolved',
   'project_choice_declined', 'project_vo_declined',   // (gaps build D)
-  'project_po_created', 'project_po_edited', 'project_po_submitted', 'project_po_withdrawn', 'project_po_sent_back', 'project_po_sent', 'project_po_answered', 'project_po_cancelled', 'project_po_closed', 'project_po_removed', 'project_bill_recorded', 'project_bill_edited', 'project_bill_removed', 'project_bill_approved', 'project_expense_logged', 'project_expense_edited', 'project_expense_approved', 'project_expense_sent_back', 'project_expense_removed', 'project_payout_recorded', 'project_payout_reversed',   // (gaps build F1)
+  'project_po_created', 'project_po_edited', 'project_po_submitted', 'project_po_withdrawn', 'project_po_sent_back', 'project_po_sent', 'project_po_answered', 'project_po_cancelled', 'project_po_closed', 'project_po_removed', 'project_bill_recorded', 'project_bill_edited', 'project_bill_removed', 'project_bill_approved', 'project_bill_check_asked', 'project_bill_check_answered', 'project_expense_logged', 'project_expense_edited', 'project_expense_approved', 'project_expense_sent_back', 'project_expense_removed', 'project_payout_recorded', 'project_payout_reversed',   // (gaps build F1)
   'project_floor_plan_added', 'project_floor_plan_main', 'project_floor_plan_renamed', 'project_floor_plan_put_away', 'project_floor_plan_restored', 'project_floor_plan_scale', 'project_floor_plan_resolved', 'project_floor_plan_reopened', 'project_floor_plan_task', 'project_floor_plan_vo', 'project_floor_plan_confirmed',   // (gaps build G)
   'project_credit_issued', 'project_credit_voided', 'project_credit_refunded', 'project_commission_paid', 'project_commission_reversed',   // (gaps build F2)
   'project_ticket_raised', 'project_ticket_resolved', 'project_ticket_reopened', 'project_ticket_closed', 'project_ticket_escalated', 'project_ticket_assigned',   // (gaps build H)

@@ -1,5 +1,5 @@
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
-import { receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07)
+import { invoiceCreditLines, receiptExtraOf } from '@/lib/finance/credit-records'   // (pending modules S07) · (UAT round 4, row 560)
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadFiles, leads, projectInvoices, projectMilestones, projectPayments, projectScheduleShares, projects, type ProjectPayment } from '@/lib/db/schema'
@@ -222,6 +222,7 @@ export async function fetchPortalInvoice(visitor: PortalVisitor, invoiceId: stri
     invoice: b.invoice, money: b.money, letterhead: b.letterhead, entity: b.entity, studioPhone: b.studio.phone, studioEmail: b.studio.email,
     client: b.client, property: b.property, project: b.project, quoteNumber: b.quoteNumber, draftDue: now, now, layout: b.layout,   // (gaps build B, item 14)
     methods: b.methods,   // (parity map, FB-112 — P-D) How to pay follows the live ways
+    credits: await invoiceCreditLines(invoiceId),   // (UAT round 4, row 560) "Less: goodwill discount (CN-…)" and the new balance
   }
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
+import { screenOnly } from '@/lib/breakpoint'   // (the pending pass 2026-11-03, B-H3)
 import styles from './describe-box.module.css'
 
 type Recognition = { lang: string; interimResults: boolean; continuous: boolean; start: () => void; stop: () => void; abort: () => void
@@ -18,7 +19,8 @@ const recognitionCtor = (): RecognitionCtor | null => {
 const noop = () => () => {}
 /* How many lines the box rests on (describe-box.module.css): one ≤1024 wide or on a laptop's short screen, else two. */
 const ONE_LINE = '(max-width: 1024px), (max-height: 860px)'
-const watchLines = (fn: () => void) => { const q = window.matchMedia(ONE_LINE); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) }
+/* (the pending pass 2026-11-03, B-H3) asked of the screen, never a paper (REG-4030's `screenOnly`) */
+const watchLines = (fn: () => void) => { const q = window.matchMedia(screenOnly(ONE_LINE)); q.addEventListener('change', fn); return () => q.removeEventListener('change', fn) }
 /* (new:surfaces-furniture:Describe placeholder cut) the example fits the box it rests in, whole — never a line cut in half, never a
    phrase cut short: the longest that fits, measured in the box's own type at its own width (the rail's 372 · 336 · 300, the tray on any
    phone). Two lines take the full example; one line a shorter one; the tray's box (no caption above it) names itself. */
@@ -48,7 +50,7 @@ export function DescribeBox({ value, onChange, disabled = false, compact = false
 }) {
   const snack = useSnackbar()
   const canListen = useSyncExternalStore(noop, () => !!recognitionCtor(), () => false)
-  const oneLine = useSyncExternalStore(watchLines, () => window.matchMedia(ONE_LINE).matches, () => false)
+  const oneLine = useSyncExternalStore(watchLines, () => window.matchMedia(screenOnly(ONE_LINE)).matches, () => false)
   const [room, setRoom] = useState<Room | null>(null)
   const [listening, setListening] = useState(false)
   const rec = useRef<Recognition | null>(null)

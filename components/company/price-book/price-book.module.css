@@ -96,6 +96,24 @@
 .how[data-open] .howChev { transform: rotate(180deg); }
 .howList { margin: 0; padding: 0 var(--om-spacing-3) 0 calc(var(--om-spacing-3) + var(--om-spacing-5)); display: flex; flex-direction: column; gap: var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 @media (prefers-reduced-motion: reduce) { .howChev { transition: none; } }
+/* (the pending pass 2026-11-03, B-Q2) An item built from parts: "Built from n parts" folds them open under it — the fold above, its body lined up
+   with the fields (the fold sits 12 to their left, as its text button's padding does), the parts as the house card table (REG-727) — Part ·
+   Qty · Unit · Cost (a member who sees costs) — then one note line. A phone keeps the four columns, their gaps closed up. */
+.parts { align-self: stretch; display: flex; flex-direction: column; gap: var(--om-spacing-2); margin-left: var(--om-spacing-3); }
+.partsTable { composes: table from '../../om/card-table.module.css'; }
+.partsHead { composes: head from '../../om/card-table.module.css'; }
+.partsRow { composes: row from '../../om/card-table.module.css'; }
+.partsHead, .partsRow { grid-template-columns: minmax(0, 1fr) 64px 96px; }
+.partsTable[data-costs] .partsHead, .partsTable[data-costs] .partsRow { grid-template-columns: minmax(0, 1fr) 64px 96px 112px; }
+.partsNum { text-align: right; font-variant-numeric: tabular-nums; }
+.partsName { min-width: 0; overflow-wrap: anywhere; }
+.partsUnit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.partsNote { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) {
+  .partsHead, .partsRow, .partsTable[data-costs] .partsHead, .partsTable[data-costs] .partsRow { grid-template-columns: minmax(0, 1fr) max-content max-content; gap: var(--om-spacing-2); }
+  .partsTable[data-costs] .partsHead, .partsTable[data-costs] .partsRow { grid-template-columns: minmax(0, 1fr) max-content max-content max-content; }
+  .partsNote { font: var(--om-type-body-m); }
+}
 
 /* (UAT round 2026-11-01 — item 6b) an item that follows its trade's default markup: the switch and its words, the outcome under them */
 .followRow { display: flex; align-items: flex-start; gap: var(--om-spacing-3); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); cursor: pointer; }

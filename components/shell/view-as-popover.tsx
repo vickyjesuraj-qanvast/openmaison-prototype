@@ -28,6 +28,7 @@ import { signOut } from '@/app/sign-in/actions'   // (pending modules S30)
 import { forgetMember, forgetStudio } from '@/lib/auth/forget'
 import { openPrototypeStudio } from '@/app/studios/actions'   // (pending modules S31)
 import type { StudioChrome } from '@/lib/studios/model'
+import { YourStudios } from '@/components/auth/your-studios'   // (UAT round 2026-11-02, row 648)
 
 /** (REG-705, AI credits Q-41) The studio's plan, for a demo — Upgrade and the upgrade moment, a trial, a failed payment, a studio not counted yet. */
 const DEMO_PLANS: { key: DemoPlan; label: string; help: string }[] = [
@@ -260,6 +261,7 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
           <span className={panel.text}><span className={panel.label}>{leaving ? 'Signing out…' : 'Sign out'}</span></span>
         </button>
       </div>
+      <YourStudios studios={studios} onClose={onClose} />   {/* (UAT round 2026-11-02, row 648) a person in several studios switches here */}
       <div className={menuStyles.divider} role="separator" />
     </>
   ) : null

@@ -7,7 +7,8 @@
 //      trades (the vendor's Trade picked first), Sites at once (1–20, the house message) and Code, and saves them.
 //  2 · Projects › Workload: Members · Contractors (Owners, Admins, Managers); Contractors in the address (`of=contractors`); the four tiles
 //      agree with the rows (Free this week = rows free, Over capacity = rows over; a free row has no block, an over row more sites than it runs at
-//      once); a tile pressed narrows the rows; the gaps name a trade some active contractor does; By site is the house table with a column per
+//      once); a tile pressed narrows the rows [(the simplify pass 2026-11-02, a deliberate change — SC) the tiles went: their figures are the
+//      groups' heads and the band's count, each the tile's toggle]; the gaps name a trade some active contractor does; By site is the house table with a column per
 //      trade. A Designer (Germaine) meets Contractors only, no Members chip; Accounting and Marketing never open the listing.
 //  3 · A gap's Add a contractor opens the dialog on its milestone and trade, the free contractors first; Add → the row, its Activity line,
 //      the gap gone; Undo takes both away.
@@ -58,7 +59,9 @@ const restore = (d) => {
   const snackText = async (p) => (await snack(p).innerText().catch(() => '')).replace(/\s+/g, ' ')
   const undo = async (p) => { await snack(p).getByRole('button', { name: 'Undo' }).click(); await settle(p, 1500) }
   const sideways = (p) => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
-  const tileValue = async (p, key) => Number((await p.getByTestId(`crew-tile-${key}`).locator('[class*="value"]').first().innerText().catch(() => 'NaN')).trim())
+  /* (the simplify pass 2026-11-02, a deliberate change — SC) the four tiles went: each figure is its toggle on its group's head (Free · Over capacity) or
+     the band's head (No contractor yet) — the tile's handle on it, its figure in `data-count` */
+  const tileValue = async (p, key) => Number((await p.getByTestId(`crew-tile-${key}`).first().getAttribute('data-count').catch(() => 'NaN')) ?? 'NaN')
 
   const RYAN = sql(`select id from projects where number = 'P-2026-001'`)
   const RYAN_LEAD = sql(`select lead_id from projects where id = '${RYAN}'`)
@@ -91,7 +94,7 @@ const restore = (d) => {
     const vp = p.getByTestId('vendor-panel')
     await vp.waitFor({ timeout: 8000 }).catch(() => {})
     const vpText = (await vp.innerText().catch(() => '')).replace(/\s+/g, ' ')
-    ok(new RegExp(`On site Carpentry · ${capOf(WOOD)} sites? at once · WC`).test(vpText), 'its panel: On site — trades · sites at once · code')
+    ok(new RegExp(`On site Carpentry · ${capOf(WOOD)} sites? at once · code WC`).test(vpText), 'its panel: On site — trades · sites at once · code')   // (UAT round 4 2026-11-02, a deliberate change — row 383, REG-4463) a code reads "code WC"
     ok(/This week (Free this week|\d+ free slots?|Full|\d+ over)/.test(vpText), 'and how it stands this week, in the Workload view’s words')   // (the calm UI build 2026-10-27, a deliberate change) "n free slots" was "Room for n more"
     const sites = vp.getByTestId('vendor-panel-sites')
     ok(await sites.locator('li').count() === Number(sql(`select count(*) from project_contractors where vendor_id = '${WOOD}' and removed_at is null`)), 'Sites: every place it has on a project')
@@ -138,14 +141,21 @@ const restore = (d) => {
     { const free = await rows.evaluateAll((els) => els.filter((e) => ['free', 'room'].includes(e.getAttribute('data-state') || '')).map((e) => !!e.querySelector('[data-testid="contractor-assign"]')))
       ok(free.length > 0 && free.every(Boolean) && await view.getByTestId('contractor-menu').count() === 0, `every free row says Assign to a project (${free.length})`)
       const code = sql(`select coalesce(code,'') from vendors where id = '${WOOD}'`)
-      ok(!code || (await view.locator(`[data-testid="contractor-row"][data-contractor="${WOOD}"]`).innerText()).includes(`· ${code}`), `Woodcraft's row says its code (${code || 'none'})`)
-      ok(/every running site counts/.test(await view.getByTestId('contractors-caption').innerText()), 'the caption: every running site counts') }
+      /* (the simplify pass 2026-11-02, a deliberate change — SC) the code opens under the row with its week of sites: opened first, then read */
+      const wood = view.locator(`[data-testid="contractor-row"][data-contractor="${WOOD}"]`)
+      if ((await wood.getByTestId('contractor-toggle').getAttribute('aria-expanded')) !== 'true') { await wood.getByTestId('contractor-toggle').click(); await settle(p, 300) }
+      ok(!code || (await wood.innerText()).includes(`· code ${code}`), `Woodcraft's row says its code (${code || 'none'})`)   // (UAT round 4 2026-11-02, a deliberate change — row 383, REG-4542) "code WC", as Vendors reads it
+      await wood.getByTestId('contractor-toggle').click(); await settle(p, 200)
+      /* (the simplify pass 2026-11-02, a deliberate change — SC) the caption's sentence is the InfoTip beside Window: its words on a hover */
+      await view.getByTestId('contractors-caption').hover(); await settle(p, 900)
+      ok(/every running site counts/.test(await p.locator('[role="tooltip"]').last().innerText().catch(() => '')), 'the caption: every running site counts'); await p.mouse.move(2, 2) }
     const gapRows = view.getByTestId('contractor-gap')
     const nGaps = await gapRows.count()
     ok(nGaps === await tileValue(p, 'gaps') && nGaps >= 1, `No contractor yet = the gaps listed (${nGaps})`)
     const gapNames = await gapRows.evaluateAll((els) => els.map((e) => (e.getAttribute('data-trade') || '').toLowerCase()))
     ok(gapNames.every((t) => activeTrades.includes(t)), 'each gap is of a trade some active contractor does')
     await shot(p, '2-workload-contractors-1440')
+    /* (the simplify pass 2026-11-02 — SC) the tile's handle is on the Free head's count, which is the tile's toggle: the check as it was */
     await p.getByTestId('crew-tile-free').click(); await settle(p, 400)
     const narrowed = await view.getByTestId('contractor-row').evaluateAll((els) => els.map((e) => e.getAttribute('data-state')))
     ok(narrowed.length > 0 && narrowed.every((s) => s === 'free') && await p.getByTestId('crew-tile-free').getAttribute('aria-pressed') === 'true', 'a tile pressed narrows the rows to its state')
@@ -153,7 +163,7 @@ const restore = (d) => {
     /* 1.0's window: Next 30 days — the free tile's words follow, and nobody free over a month is busy this week */
     await view.getByRole('button', { name: /^Window: This week/ }).click(); await settle(p, 300)
     await p.getByRole('menuitemradio', { name: 'Next 30 days' }).click(); await settle(p, 500)
-    ok(/Free in the next 30 days/i.test(await p.getByTestId('crew-tile-free').innerText()), 'Window › Next 30 days: the tiles say so')
+    ok(/Free in the next 30 days/i.test(await view.locator('[data-testid="contractor-group"][data-state="free"] h3').innerText()), 'Window › Next 30 days: the Free group’s head says so')   // (the simplify pass 2026-11-02, a deliberate change — SC) was “the tiles say so”: the words are the head's, its figure the count
     const wide = await view.getByTestId('contractor-row').evaluateAll((els) => els.filter((e) => e.getAttribute('data-state') === 'free').map((e) => e.getAttribute('data-contractor')))
     ok(wide.every((id) => states.find((x) => x.id === id)?.state === 'free'), 'free over 30 days ⇒ free this week')
     await view.getByRole('button', { name: /^Window:/ }).click(); await settle(p, 300)

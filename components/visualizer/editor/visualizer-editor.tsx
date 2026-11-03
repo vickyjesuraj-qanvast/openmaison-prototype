@@ -102,7 +102,7 @@ type Run = { title: string; step: number; steps: string[]; roomId: string; roomN
  * it on the canvas; the version's ⋯ takes it to Files, a quote or the client. ≤1024 (portrait, phones) the camera-app model: the photo,
  * the versions, the mode dock, and a tray that opens the mode's panel above the dock (Q-25).
  */
-export function VisualizerEditor({ data, from, initialRoom, initialVersion = null, initialPin = null, initialNote = null, initialNotice = null, initialFile = null }: {
+export function VisualizerEditor({ data, from, initialRoom, initialVersion = null, initialPin = null, initialNote = null, initialNotice = null, initialFile = null, initialBoard = null }: {
   data: VisualizerEditorData; from: string | undefined; initialRoom: string | null
   /** (F095 · F098) the version to open on — a filed render, the bell's link */
   initialVersion?: string | null
@@ -114,18 +114,20 @@ export function VisualizerEditor({ data, from, initialRoom, initialVersion = nul
   initialNotice?: string | null
   /** (Q-31) a lead photo to add as a room on arrival */
   initialFile?: { id: string; name: string; url: string } | null
+  /** (UAT round 2026-11-02, row 650) the version whose Moodboard opens on arrival — Maison AI's door (`&board=1`) */
+  initialBoard?: string | null
 }) {
   useShortcutsHere(VISUALIZER_KEYS)   // (REG-714) the ? panel lists the design editor's own keys
   return (
     <PageReveal skeleton={<VisualizerEditorSkeleton />}>
-      <Editor data={data} from={from} initialRoom={initialRoom} initialVersion={initialVersion} initialPin={initialPin} initialNote={initialNote} initialNotice={initialNotice} initialFile={initialFile} />
+      <Editor data={data} from={from} initialRoom={initialRoom} initialVersion={initialVersion} initialPin={initialPin} initialNote={initialNote} initialNotice={initialNotice} initialFile={initialFile} initialBoard={initialBoard} />
     </PageReveal>
   )
 }
 
-function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNote, initialNotice, initialFile }: {
+function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNote, initialNotice, initialFile, initialBoard }: {
   data: VisualizerEditorData; from: string | undefined; initialRoom: string | null; initialVersion: string | null; initialPin: string | null; initialNote: string | null; initialNotice: string | null
-  initialFile: { id: string; name: string; url: string } | null
+  initialFile: { id: string; name: string; url: string } | null; initialBoard: string | null
 }) {
   const router = useRouter()
   const snack = useSnackbar()
@@ -189,7 +191,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
   const here = useCallback(() => {
     if (typeof window === 'undefined') return `/visualizer/${data.design.id}`
     const u = new URL(window.location.href)
-    for (const k of ['file', 'v', 'version', 'pin', 'note']) u.searchParams.delete(k)
+    for (const k of ['file', 'v', 'version', 'pin', 'note', 'board']) u.searchParams.delete(k)
     const { room: r, version: v } = placeRef.current
     if (r) u.searchParams.set('room', r)
     if (v) u.searchParams.set('v', v === ORIGINAL ? 'original' : v)
@@ -732,7 +734,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
   }
   const [share, setShare] = useState<string[] | null>(null)
   const [present, setPresent] = useState<string | null>(null)
-  const [board, setBoard] = useState<string | null>(null)
+  const [board, setBoard] = useState<string | null>(initialBoard)   // (row 650) Maison AI's door opens it on arrival
   /* (round 3) Present and the moodboard fill the screen — a "ready" snackbar raised before they opened would sit on their corner */
   const dismissSnack = useSnackbarDismiss()
   useEffect(() => { if (present || board) dismissSnack('viz-ready') }, [present, board, dismissSnack])
@@ -914,7 +916,7 @@ function Editor({ data, from, initialRoom, initialVersion, initialPin, initialNo
   useEffect(() => {
     if (!roomId) return
     const u = new URL(window.location.href)
-    const spent = ['file', 'v', 'version', 'pin', 'note'].filter((k) => u.searchParams.has(k))
+    const spent = ['file', 'v', 'version', 'pin', 'note', 'board'].filter((k) => u.searchParams.has(k))
     if (u.searchParams.get('room') === roomId && !spent.length) return
     u.searchParams.set('room', roomId); for (const k of spent) u.searchParams.delete(k)
     window.history.replaceState(null, '', `${u.pathname}${u.search}`)

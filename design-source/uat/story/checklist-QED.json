@@ -861,7 +861,7 @@
   "area": "The price book",
   "feature": "Auto-match and AI search",
   "now": "Built",
-  "why": "“Match N lines” to My Items by rule, also after an upload (S12)"
+  "why": "“Match N lines” to the Price book’s Items by rule, also after an upload (S12)"
  },
  {
   "key": "QED",
@@ -893,7 +893,7 @@
   "area": "Getting lines in",
   "feature": "Packages of lines",
   "now": "Built",
-  "why": "My Sections"
+  "why": "The Price book’s Sections"
  },
  {
   "key": "QED",
@@ -909,7 +909,7 @@
   "area": "Getting lines in",
   "feature": "Templates as a source of lines",
   "now": "Built",
-  "why": "Templates start sections; My Sections carry lines"
+  "why": "Templates start sections; the Price book’s Sections carry lines"
  },
  {
   "key": "QED",

@@ -5,9 +5,10 @@
 Reads public/fonts/ICONS.txt plus any names given, downloads the full variable fonts from the Google CSS API (cached in
 /tmp), resolves each name through the font's ligature table (aliases such as `people_alt` map to another glyph), keeps
 every `.fill` variant, and writes the two subsets back with the ligature and FILL features intact (rlig · rclt). The
-letters and digits stay in the font so the browser can match the ligatures. Then rewrites ICONS.txt sorted.
+letters and digits stay in the font so the browser can match the ligatures. Then rewrites ICONS.txt sorted, and stamps
+each file's `?v=` (its first 8 sha1 characters) in app/globals.css and app/layout.tsx so no browser keeps an old subset.
 """
-import io, os, re, subprocess, sys, urllib.request
+import hashlib, io, os, re, subprocess, sys, urllib.request
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,6 +65,21 @@ def ligature_map(font):
         return tuple(out)
     return rev, name_to_glyphs
 
+def stamp_version(out_name):
+    """The font's address carries its content hash, so a re-subset is a new address to every browser."""
+    with open(os.path.join(FONTS, out_name), 'rb') as f:
+        version = hashlib.sha1(f.read()).hexdigest()[:8]
+    pattern = re.compile(re.escape(out_name) + r'(\?v=[0-9a-f]+)?')
+    for rel in ('app/globals.css', 'app/layout.tsx'):
+        path = os.path.join(ROOT, rel)
+        with open(path) as f:
+            text = f.read()
+        stamped = pattern.sub(f'{out_name}?v={version}', text)
+        if stamped != text:
+            with open(path, 'w') as f:
+                f.write(stamped)
+    return version
+
 def main():
     listed = [l.strip() for l in open(os.path.join(FONTS, 'ICONS.txt')) if l.strip()]
     names = sorted(set(listed + sys.argv[1:]))
@@ -89,7 +105,7 @@ def main():
                '--text=abcdefghijklmnopqrstuvwxyz_0123456789', '--layout-features=liga,calt,rlig,rclt', '--no-layout-closure',
                '--flavor=woff2', f'--output-file={out}', '--no-hinting', '--desubroutinize', '--notdef-outline']
         subprocess.run(cmd, check=True)
-        print(f'  {key}: {len(keep)} glyphs → {out_name} ({os.path.getsize(out) // 1024} KB)')
+        print(f'  {key}: {len(keep)} glyphs → {out_name} ({os.path.getsize(out) // 1024} KB) ?v={stamp_version(out_name)}')
     with open(os.path.join(FONTS, 'ICONS.txt'), 'w') as f:
         f.write('\n'.join(names) + '\n')
     print(f'ICONS.txt: {len(names)} names')

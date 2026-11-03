@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button, SearchBar } from '@/components/ds'
 import { EmptyState } from '@/components/om/empty-state'
@@ -8,6 +8,7 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
+import { useSheetLayout } from '@/components/om/sheet'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
@@ -25,6 +26,33 @@ import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { ConversationDetails } from './conversation-details'
 import tstyles from '../threads/thread.module.css'
 import styles from './messages.module.css'
+
+/**
+ * (Projects on the move 2026-11-02, P-15 — PM-22: on a phone the conversation was a card in the page, its composer after the thread and under the
+ * site bar) A phone draws the conversation as a pane the height of the screen from where it starts down to the dock (/chat) or the screen's foot
+ * (a project, where the site bar steps off — `--app-mobile-dock-height` is whichever is there): the lines scroll inside it, newest at the bottom,
+ * and the composer stays at its foot. The pane's top is measured, never guessed — whatever sits above it (the project's header and views, /chat's
+ * head) — and kept as what is above it changes; the stylesheet does the rest (`--pane-top`, messages.module.css).
+ */
+function usePaneFit(ref: RefObject<HTMLElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (!on) { el.style.removeProperty('--pane-top'); return }
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const top = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))
+      if (el.style.getPropertyValue('--pane-top') !== `${top}px`) el.style.setProperty('--pane-top', `${top}px`)
+    }
+    const later = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    measure()
+    const ro = new ResizeObserver(later)
+    ro.observe(document.body)
+    window.addEventListener('resize', later)
+    return () => { ro.disconnect(); window.removeEventListener('resize', later); if (frame) cancelAnimationFrame(frame); el.style.removeProperty('--pane-top') }
+  }, [ref, on])
+}
 
 /** How often an open conversation checks for new lines (1.0 polled every 5 s, I-337). */
 const POLL_MS = 8000
@@ -86,6 +114,9 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
   const [readAt, setReadAt] = useState(initial.readAt)
   if (seen !== initial) { if (seen.key !== initial.key) setReadAt(initial.readAt); setSeen(initial); setData(initial) }   // render-phase adjust: a new conversation opened in /chat
   const scroller = useRef<HTMLDivElement>(null)
+  const pane = useRef<HTMLElement>(null)
+  const phone = useSheetLayout()
+  usePaneFit(pane, phone)   // (P-15) a phone: the screen's height, the composer at its foot
   const key = data.key
   const pid = data.project?.id ?? null
   const count = data.lines.length
@@ -167,7 +198,21 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
 
   /* the newest line in view — on open and when one arrives (never while a search or a landing holds the view) */
   const holding = !!current
-  useLayoutEffect(() => { const el = scroller.current; if (el && !holding) el.scrollTop = el.scrollHeight }, [count, key, holding])
+  useLayoutEffect(() => { const el = scroller.current; if (el && !holding) el.scrollTop = el.scrollHeight }, [count, key, holding, phone])   // (P-15) and as a phone's pane takes its height
+  /* (P-15) a phone's pane changes height as what is above it settles (the page's reveal, the header's button, a turn of the phone): a reader at
+     the newest line stays there; one who scrolled up keeps their place */
+  const holdingRef = useRef(holding)
+  useEffect(() => { holdingRef.current = holding }, [holding])
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || !phone) return
+    let atEnd = true
+    const onScroll = () => { atEnd = el.scrollHeight - el.clientHeight - el.scrollTop <= 4 }
+    const ro = new ResizeObserver(() => { if (atEnd && !holdingRef.current) el.scrollTop = el.scrollHeight })
+    el.addEventListener('scroll', onScroll, { passive: true })
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', onScroll); ro.disconnect() }
+  }, [phone])
   /* read up to now while it is open */
   const latest = data.lines[data.lines.length - 1]?.at ?? 0
   useEffect(() => { void markConversationRead(key).then(() => onRead?.()) }, [key, latest, onRead])
@@ -248,7 +293,7 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
     : data.kind === 'lead-team' ? { title: 'No team messages yet', help: `Talk ${client}’s lead through with the team here — ${client} never sees it. Once Won, it carries on in the project’s Team conversation.` }
     : null
   return (
-    <section className={styles.card} aria-label={data.chat ? `Messages · ${data.title}` : data.kind === 'team' || data.kind === 'lead-team' ? `Team messages · ${data.title}` : `Messages with ${client}`} data-testid="project-conversation" data-conversation={data.kind}>
+    <section ref={pane} className={styles.card} data-pane={phone || undefined} aria-label={data.chat ? `Messages · ${data.title}` : data.kind === 'team' || data.kind === 'lead-team' ? `Team messages · ${data.title}` : `Messages with ${client}`} data-testid="project-conversation" data-conversation={data.kind}>
       <div className={styles.convHead} data-testid="conversation-head">
         <span className={styles.convStart}>{headStart}</span>
         {finding ? (

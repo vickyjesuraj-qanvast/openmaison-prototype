@@ -95,7 +95,7 @@ const ROOT_SOFTWARE = '864bccd2-fe15-4b0a-abf2-9a63cf3c67b0'   // R83's design s
       const rows = p.locator('[data-expense]').filter({ hasText: 'Design software subscription' })
       ok(await rows.count() === logged.length + 1, 'Money out lists the first one and every one its repeat logged')
       ok((await rows.first().innerText()).includes('Every month'), 'each row says how often it repeats')
-      ok(/Logged by its repeat/.test(await rows.last().innerText()), 'the one its repeat logged says so')
+      ok(/Repeats every month/.test(await rows.last().innerText()), 'the one its repeat logged says so')   // (UAT round 4 2026-11-02, a stale label — renamed by an earlier round)
       await rows.last().getByTestId('expense-open').click(); await settle(p, 800)
       const panel = p.getByTestId('expense-panel')
       const text = (await panel.innerText()).replace(/\s+/g, ' ')

@@ -13,7 +13,8 @@ import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { Words } from '@/components/shell/ghost-kit'
 import { focusWhenLive } from '@/components/portal/portal-sign-in'
 import Link from 'next/link'
-import { requestSignInCode, signInWithCode } from '@/app/sign-in/actions'
+import { chooseSignInStudio, requestSignInCode, signInWithCode, type StudioChoice } from '@/app/sign-in/actions'
+import { ChoiceCard } from '@/components/om/choice-card'   // (UAT round 2026-11-02, row 648) Choose a studio
 import { CODE_LENGTH, RESEND_S, SIGN_IN, SIGN_IN_NOTICE } from '@/lib/auth/model'
 import { SIGN_UP_PATH, isSignInReason, type SignInReason } from '@/lib/auth/paths'
 import { forgetStudio } from '@/lib/auth/forget'
@@ -25,6 +26,9 @@ import { site } from '@/lib/site/model'
 import styles from './sign-in.module.css'
 
 const NOTICE_ICON: Record<SignInReason, string> = { out: 'logout', ended: 'schedule', deactivated: 'lock', qanvast: 'link_off' }
+/** (UAT round 2026-11-02, rows 648 + 344) the Choose a studio step's words *(invented copy)* */
+const STUDIO_LEDE = (n: number) => `You’re in ${n} studios on OpenMaison. Which one do you want to open?`
+const STUDIO_REMEMBER = 'We’ll open it for you next time on this browser — switch any time from your name in the studio menu.'
 const noticeText = (r: SignInReason) => { const n = SIGN_IN_NOTICE[r]; return n.line ? `${n.title}. ${n.line}` : `${n.title}.` }
 /* (REG-708) the demo's who-to-try line is the studio's data: the page tells this browser's ghosts its words, so the loader that paints before
    the page wraps it as the page will; before any visit, the base demo's own line */
@@ -52,7 +56,11 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
 }) {
   const router = useRouter()
   const snackbar = useSnackbar()
-  const [step, setStep] = useState<'contact' | 'code'>('contact')
+  const [step, setStep] = useState<'contact' | 'code' | 'studio'>('contact')
+  /* (UAT round 2026-11-02, rows 648 + 344) a person in several studios picks one after the code — the studios' names and their role in each */
+  const [choices, setChoices] = useState<StudioChoice[]>([])
+  const [picked, setPicked] = useState<string | null>(null)
+  const [pickError, setPickError] = useState<string | null>(null)
   const [raw, setRaw] = useState('')
   const [contactError, setContactError] = useState<string | null>(null)
   const [noAccount, setNoAccount] = useState(false)
@@ -98,6 +106,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
     try {
       const r = await signInWithCode({ contact: raw, code: value, remember, next })
       if ('error' in r) { setCodeError(r.error); return }
+      if ('choose' in r) { setChoices(r.choose); setPicked(r.choose[0]?.key ?? null); setPickError(null); setStep('studio'); return }   // (row 648)
       landed = true
       /* (pending modules S31) their studio is another of this prototype's — it opened: a full load, so nothing of the one before stays */
       /* (pending modules S41b-3) what came over from the website's free trial is said once, on the page they land on */
@@ -107,7 +116,22 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
     } catch { snackbar({ message: 'Couldn’t sign you in — please try again' }) }
     finally { if (!landed) setBusy(false) }
   }
-  const back = () => { setStep('contact'); setSent(null); setCodeError(null) }
+  /* (row 648) the studio picked opens — the code is not asked again (the server held it for ten minutes) */
+  const open = async () => {
+    if (busy || !picked) return
+    setBusy(true)
+    let landed = false
+    try {
+      const r = await chooseSignInStudio({ key: picked, next })
+      if ('error' in r) { setPickError(r.error); return }
+      landed = true
+      if (r.switched) { forgetStudio(); if (r.claimed) carrySnackbar(r.to, landedLine(r.claimed)); window.location.assign(r.to); return }
+      if (r.claimed) carrySnackbar(r.to, landedLine(r.claimed))
+      router.replace(r.to)
+    } catch { snackbar({ message: 'Couldn’t sign you in — please try again' }) }
+    finally { if (!landed) setBusy(false) }
+  }
+  const back = () => { setStep('contact'); setSent(null); setCodeError(null); setChoices([]); setPickError(null) }
   /* (pending modules S31) the number or email nobody has rides to sign-up in this tab, so it isn't typed twice */
   const handOver = () => { try { if (noAccount && raw.trim()) sessionStorage.setItem(HANDOFF_KEY, raw.trim()); else sessionStorage.removeItem(HANDOFF_KEY) } catch { /* typed again */ } }
   /* paused (the platform's switch): 1.0's "Contact support for account setup", once a number has no account — shown only when it applies */
@@ -117,6 +141,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
 
   const lede = step === 'contact'
     ? 'Enter your mobile number or work email. We’ll send you a 6-digit code.'
+    : step === 'studio' ? STUDIO_LEDE(choices.length)
     : `We sent a 6-digit code to ${sent?.to ?? ''}. ${sent?.joining ? 'Enter it to join your studio’s team.' : 'Enter it to sign in.'}`
   return (
     <PageReveal skeleton={<StudioSignInGhost demo={demo} hint={hint ?? ''} signUps={signUps} />}>
@@ -131,7 +156,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
               <img className={styles.wordmark} src="/figma-assets/logo-wordmark.svg" alt="OpenMaison" />
             </Link>
             <div className={portal.signinText}>
-              <h1 className={portal.h1s}>Sign in to OpenMaison</h1>
+              <h1 className={portal.h1s}>{step === 'studio' ? 'Choose a studio' : 'Sign in to OpenMaison'}</h1>
               <p className={portal.lede16} data-testid="sign-in-lede">{lede}</p>
             </div>
           </div>
@@ -143,6 +168,18 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
                          onChange={(v) => { setRaw(typingNumber(v) ? digitsOnly(v).slice(0, 8) : v.slice(0, 120)); setContactError(null); setNoAccount(false) }}
                          leading={raw && typingNumber(raw) ? '+65' : undefined} autoComplete="username" error={contactError ?? undefined} />
               <button type="submit" className={portal.go} disabled={busy} data-testid="sign-in-send">{busy ? 'Sending…' : 'Send me a code'}</button>
+            </form>
+          ) : step === 'studio' ? (
+            /* (UAT round 2026-11-02, rows 648 + 344) the sign-up's radio cards: each studio by its name, the person's role in it */
+            <form className={portal.form} onSubmit={(e) => { e.preventDefault(); void open() }} noValidate>
+              <div className={styles.choices} role="radiogroup" aria-label="Your studios" data-testid="sign-in-studios">
+                {choices.map((c) => (
+                  <ChoiceCard key={c.key} title={c.name} help={c.joining ? `${c.role} · your invitation is waiting` : c.role} selected={picked === c.key} onSelect={() => { setPicked(c.key); setPickError(null) }} testId={`sign-in-studio-${c.key}`} />
+                ))}
+              </div>
+              {pickError ? <p className={portal.error} role="alert" data-testid="sign-in-studio-error">{pickError}</p> : null}
+              <button type="submit" className={portal.go} disabled={busy || !picked} data-testid="sign-in-open">{busy ? 'Opening…' : `Open ${choices.find((c) => c.key === picked)?.name ?? 'the studio'}`}</button>
+              <p className={styles.fine} data-testid="sign-in-studio-remember">{STUDIO_REMEMBER}</p>
             </form>
           ) : (
             <form className={portal.form} onSubmit={(e) => { e.preventDefault(); void signIn() }} noValidate>
@@ -158,7 +195,7 @@ export function StudioSignIn({ next, notice, hint, demo, signUps = 'open' }: {
           )}
 
           <div className={styles.foot}>
-            {step === 'code' ? <p className={portal.line}><button type="button" className={portal.link} onClick={back} data-testid="sign-in-back">Use another number or email</button></p>
+            {step !== 'contact' ? <p className={portal.line}><button type="button" className={portal.link} onClick={back} data-testid="sign-in-back">Use another number or email</button></p>
               : noAccount ? <p className={portal.line} data-testid="sign-in-no-account">{SIGN_IN.noAccountHelp}</p> : null}
             {step === 'contact' ? door : null}
             {/* (the restore 2026-10-31 — R-27) the demo's two lines under the form again: what any code is, then who to try (the calm UI build had

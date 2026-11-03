@@ -1,5 +1,5 @@
 import { serviceSlot, type Named } from '@/lib/services/slots'
-import type { Look, PlaceRoom } from './model'
+import type { Look, PlaceRoom, PlanColours, PlanLabel, PlanScale } from './model'
 
 /*
  * (REG-2800) THE IMAGE MODEL BEHIND Tools › Floorplan to 3D Isometric — one slot (lib/services/slots.ts), listed in lib/services/registry.ts.
@@ -18,13 +18,17 @@ import type { Look, PlaceRoom } from './model'
 
 /** How well the render's rooms matched the plan's (1.0's fidelity gate) — null when it wasn't checked. */
 export type Fidelity = { matched: number; total: number } | null
-export type PlanRender = { image: string; fidelity: Fidelity }
+/** (UAT round 2026-11-02, row 632) …and, on a Top-down view, where it placed each room (`labels`, the middle of each, 0…1) and the plan's size on
+    the picture (`scale`) — 2.0 draws the names and a scale bar over the view from them (the model writes no text, 1.0's rule). Optional: a
+    model that doesn't place rooms leaves them out and the page offers the 3D Space Planner instead. */
+export type PlanRender = { image: string; fidelity: Fidelity; labels?: PlanLabel[] | null; scale?: PlanScale | null }
 
 export type FloorplanRenderer = Named & {
   /** 1.0's inventory pass: the rooms the straightened plan holds, or null when none could be read (the page says so and still lets it draw). */
   readRooms(input: { scan: string }): Promise<PlaceRoom[] | null>
-  /** 1.0's generateWithGate: the look drawn from the plan, its rooms checked against `rooms` and retried once — `image` is a URL or a data URL. */
-  render(input: { scan: string; rooms: PlaceRoom[] | null; look: Look }): Promise<PlanRender>
+  /** 1.0's generateWithGate: the look drawn from the plan, its rooms checked against `rooms` and retried once — `image` is a URL or a data URL.
+      (row 632) `colours` — the palette (and the studio's materials) to draw the finishes in; null is the model's own choice, 1.0's prompt as it is. */
+  render(input: { scan: string; rooms: PlaceRoom[] | null; look: Look; colours: PlanColours | null }): Promise<PlanRender>
 }
 
 /** What the stand-in says if it is ever asked — the page never asks it (it reads `floorplanLive()` first). *(invented copy)* */

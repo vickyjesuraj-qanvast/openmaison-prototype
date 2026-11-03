@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Checkbox } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
@@ -12,7 +12,7 @@ import { useColumnDrag } from '@/components/om/column-drag'
 import { useOverflowX } from '@/components/om/use-overflow-x'
 import { highlightMatch } from '@/components/leads/highlight'
 import type { ProjectRow } from '@/lib/projects/model'
-import type { ProjectColumn } from './project-columns'
+import { TABLET_TRACKS, type ProjectColumn } from './project-columns'
 import { PROJECT_MENU_WIDTH, ProjectMenuItems, type ProjectMenuAction } from './project-menu'
 import { holdWords } from './project-columns'
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
@@ -33,7 +33,7 @@ const SEL = (style: CSSProperties | undefined): CSSProperties => ({ ...style, gr
  * (parity P-22, B-06) The Quotes table's selection column — a 40 track, the box 16 in — so the name lands at 52 (REG-820); the whole Project
  * cell opens the project (REG-349's guard: a control inside keeps its own press). (parity P-17) The Members cell assigns from the row.
  */
-export function ProjectsTable({ rows, columns, registry, sort, onSort, onReorder, selected, onToggle, onToggleAll, onOpen, onMenu, onAssign, query, now, reason }: {
+export function ProjectsTable({ rows, columns, registry, sort, onSort, onReorder, selected, onToggle, onToggleAll, onOpen, onMenu, onAssign, query, now, reason, tablet = false }: {
   rows: ProjectRow[]
   columns: readonly TableColumn[]
   registry: ProjectColumn[]
@@ -51,15 +51,28 @@ export function ProjectsTable({ rows, columns, registry, sort, onSort, onReorder
   now: number
   /** (fix-E, E-21) The row's reason line in a scope that names its own (Needs my review); else the first attention reason. */
   reason?: (r: ProjectRow) => string | null
+  /** (Projects on the move 2026-11-02, P-11 — PM-34) A touch tablet: the columns' tablet floors (`TABLET_TRACKS`) and the row's ⋮ frozen at the
+      frame's right edge (projects-table.module.css), its shadow only while more table lies to its left (`data-at-end`). */
+  tablet?: boolean
 }) {
   const byKey = new Map(registry.map((c) => [c.key, c]))
   const widths = useColumnWidths('projects')
-  const tracks = gridTemplateFor(columns, widths, '40px', ACTIONS_TRAIL.kebab)   // the name opens the row (REG-450); the kebab is the row's one action — (parity P-22) the selection track is the Quotes table's 40
+  const tracks = gridTemplateFor(tablet ? columns.map((c) => ({ ...c, track: TABLET_TRACKS[c.key] ?? c.track })) : columns, widths, '40px', ACTIONS_TRAIL.kebab)   // the name opens the row (REG-450); the kebab is the row's one action — (parity P-22) the selection track is the Quotes table's 40
   const headRow = useRef<HTMLDivElement>(null)
   const L0 = useColumnLayout(columns, headRow, { leading: 40 })
   const D = useColumnDrag(columns, onReorder)
   const L = { ...L0, style: (key: string) => ({ ...L0.style(key), ...D.style(key) }) }   /* (REG-614) the whole column travels */
   const [frame, overflowing] = useOverflowX()
+  /* (P-11) whether the table's right end is in view — the frozen ⋮'s shadow says more lies to its left (the Leads table's tablet rule) */
+  useEffect(() => {
+    const el = frame.current
+    if (!tablet || !el || typeof ResizeObserver === 'undefined') return
+    const mark = () => el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)
+    mark()
+    const ro = new ResizeObserver(mark); ro.observe(el)
+    const head = el.querySelector('[role="row"]'); if (head) ro.observe(head)   // the table's own width (a column shown or hidden)
+    return () => ro.disconnect()
+  }, [frame, tablet, columns])
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const all = rows.length > 0 && rows.every((r) => selected.has(r.id))
   const some = !all && rows.some((r) => selected.has(r.id))
@@ -70,7 +83,8 @@ export function ProjectsTable({ rows, columns, registry, sort, onSort, onReorder
   return (
     <div ref={frame} className={styles.card} role="table" aria-label="Projects" data-drag-root="" data-kb-list="project" data-cols="projects" data-overflow={overflowing || undefined}
          style={{ '--tracks': tracks } as CSSProperties}
-         onScroll={(e) => e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollLeft > 0)}>
+         data-tablet={tablet || undefined}
+         onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); if (tablet) el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) }}>
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={SEL(L.style('sel'))}>
           <Checkbox isSelected={all} isIndeterminate={some} isDisabled={rows.length === 0} onChange={onToggleAll} aria-label="Select all projects" />

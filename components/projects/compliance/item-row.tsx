@@ -8,6 +8,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { MetaChip } from '@/components/om/meta-chip'
 import { displayDate } from '@/lib/format'
 import type { ComplianceAnswer, ComplianceItem, ComplianceState, ComplianceTask } from '@/lib/compliance/model'
+import { onRecordWords } from '@/lib/compliance/studio-proof'
 import styles from './compliance.module.css'
 
 export const TIMING: Record<ComplianceItem['timing'], string> = { before_permit: 'Before the permit is applied for', before_start: 'Before works start', during_works: 'While the works run', on_completion: 'When the works are done' }
@@ -55,7 +56,9 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
             {state === 'todo' ? <span className={styles.level} data-level={item.level}>{item.level === 'mandatory' ? 'Required' : 'Recommended'}</span>
               : <MetaChip color={state === 'done' ? 'green' : 'default'}>{state === 'done' ? 'Done' : 'Not needed'}</MetaChip>}
             <span>{item.authority}</span>
-            {answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${displayDate(new Date(answer.at))}`}</span> : null}
+            {/* (UAT round 4, row 468) an item the studio's record answers says so — "On record since 3 Oct 2026 · Dane" — and where (the tooltip) */}
+            {answer?.studio ? <Tooltip label={`${answer.studio.short} is on the studio’s record, on Company › Profile`}><span data-testid="compliance-who" data-record="">{onRecordWords(answer, displayDate(new Date(answer.at)))}</span></Tooltip>
+              : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${displayDate(new Date(answer.at))}`}</span> : null}
             {task ? <span>{task.done ? 'Its task is done' : 'Has a task'}</span> : null}
           </span>
         </span>

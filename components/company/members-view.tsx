@@ -21,7 +21,7 @@ import { runsStudio } from '@/lib/leads/assign-policy'
 import { addBlock, deactivateBlock, detailsBlock, reactivateBlock, roleChangeBlock } from '@/lib/company/member-rules'
 import { displayDate, isSgPhone, phoneDigits, phoneTyped, titleCaseName } from '@/lib/format'
 import type { MembersData, MemberRow } from '@/lib/company/members'
-import { addMember, cancelMemberInvitation, deactivateMember, inviteMemberAgain, reactivateMember, saveMemberDetails, sendMemberInvitation, setMemberAccepting, setMemberCapacity, setMemberManager, setMemberPreferences, setMemberRole, type Released } from '@/app/company/members-actions'
+import { addMember, contactElsewhere, cancelMemberInvitation, deactivateMember, inviteMemberAgain, reactivateMember, saveMemberDetails, sendMemberInvitation, setMemberAccepting, setMemberCapacity, setMemberManager, setMemberPreferences, setMemberRole, type Released } from '@/app/company/members-actions'
 import { INVITE_DAYS, channelWords, channelsFor, inviteLine, inviteStateOf, joinPath, waitingOn, type InviteState } from '@/lib/company/invitations'   // (pending modules S09)
 import { copyText } from '@/lib/clipboard'
 import { openPlans, openSeats, useCredits } from '@/components/credits/credits-client'
@@ -160,6 +160,17 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
     window.setTimeout(() => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })), away ? 300 : 0)
   }
   const [busy, setBusy] = useState(false)
+  /* (UAT round 2026-11-02, rows 648 + 344) the person may already use OpenMaison with another studio — Add member never refuses them; the note
+     says so as the mobile or the email is typed (the other studio's name only), once it reads as a mobile or an email */
+  const lookupKey = adding ? [isSgPhone(phoneDigits(adding.phone)) ? phoneDigits(adding.phone) : '', EMAIL_RE.test(adding.email.trim()) ? adding.email.trim().toLowerCase() : ''].join('|') : '|'
+  const [elsewhere, setElsewhere] = useState<{ key: string; studios: string[] } | null>(null)
+  useEffect(() => {
+    if (lookupKey === '|') return
+    const [phone = '', email = ''] = lookupKey.split('|')
+    const t = window.setTimeout(() => { void contactElsewhere({ phone, email }).then((r) => setElsewhere({ key: lookupKey, studios: 'error' in r ? [] : r.studios }), () => {}) }, 400)
+    return () => window.clearTimeout(t)
+  }, [lookupKey])
+  const otherStudios = elsewhere?.key === lookupKey ? elsewhere.studios : []
   /* (sweep S4 #23) the house messages (lib/forms.ts) — the lead form's words for a name, a phone and an email */
   const addErrors = adding ? {
     name: adding.name.trim() ? undefined : MSG.required,
@@ -517,6 +528,7 @@ export function MembersView({ data, from }: { data: MembersData; from?: string }
               return (
                 <div className={styles.addNotes}>
                   <p className={styles.addNote} data-testid="add-member-invite"><Icon name="mail" size={18} weight={300} className={styles.inviteIcon} /><span>{reach.length ? `We’ll send ${first} an invitation by ${channelWords(reach)} — a link to join, open for ${INVITE_DAYS} days.` : `Add a mobile number or an email to send ${first} an invitation — or add them now and send it later.`}</span></p>
+                  {otherStudios.length ? <p className={styles.addNote} data-testid="add-member-elsewhere"><Icon name="storefront" size={18} weight={300} className={styles.inviteIcon} /><span>{`${adding.name.trim() ? `${titleCaseName(adding.name).split(/\s+/)[0]} already uses` : 'This person already uses'} OpenMaison with ${otherStudios.join(' and ')} — they’ll pick your studio when they sign in.`}</span></p> : null}   {/* (row 648) *(invented copy)* */}
                   {seat ? <p className={styles.addNote} data-testid="add-member-seats"><Icon name="info" size={18} weight={300} className={styles.inviteIcon} /><span>{`Your plan has ${seatWords(seatLimit)} and ${seatTakers} ${seatTakers === 1 ? 'member uses' : 'members use'} the AI tools — ${first === 'them' ? 'they make' : `${first} makes`} ${seatTakers + 1}. ${seatWho ? `${seatWho} changes the plan’s seats.` : seatsHere ? 'A seat more is S$35 a month.' : 'Seats are changed in Plans.'}`}{seatsHere ? <> <Button appearance="text" onPress={() => openSeats({ nested: true })} data-testid="add-member-seats-change">Change seats</Button></> : null}</span></p> : null}
                 </div>
               )

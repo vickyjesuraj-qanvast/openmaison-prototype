@@ -27,6 +27,7 @@ import {
 } from '@/lib/projects/updates-model'
 import { ClientUpdateCard } from './client-card'
 import styles from './updates.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /** The row's square: the picture, a video's poster, else the kind's glyph. */
 function AttThumb({ a }: { a: Att }) {
@@ -308,7 +309,7 @@ export function UpdateComposer({ open, projectId, clientFirst, reachLine = null,
               <input ref={cameraInput} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ''; if (files.length) pickMany(files) }} data-testid="composer-camera-input" />
             </div>
             {phone ? words : null}
-            {refused ? <span className={styles.upFailed} role="alert" data-testid="composer-refused">{refused}</span> : null}
+            {refused ? <span className={styles.upFailed} role="alert" data-testid="composer-refused"><ConnectionWords>{refused}</ConnectionWords></span> : null}
           </div>
         )}
       </Dialog>

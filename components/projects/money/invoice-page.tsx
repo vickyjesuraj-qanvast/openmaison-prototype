@@ -126,6 +126,7 @@ export function InvoicePage({ d, from, print }: { d: InvoiceDocData; from?: stri
                 invoice: i, money: d.money!, letterhead: d.letterhead, entity: d.entity, studioPhone: d.studio.phone, studioEmail: d.studio.email,
                 client: d.client, property: d.property, project: { name: d.project.name, number: d.project.number }, quoteNumber: d.quote?.number ?? null,
                 draftDue: due.getTime(), now: d.now, layout: d.layout, methods: d.methods ?? null,   // (parity map, FB-112 — P-D) How to pay follows the live ways
+                credits: d.credits ?? null,   // (UAT round 4, row 560) "Less: goodwill discount (CN-…)" and the new balance
               }} />
             </div>
           </div>

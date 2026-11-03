@@ -1,0 +1,102 @@
+[
+ {
+  "tag": "1440",
+  "name": "dashboard",
+  "controlsFirst": 81,
+  "controlsAll": 99,
+  "wordsFirst": 302,
+  "wordsAll": 393,
+  "pageHeight": 1579,
+  "filledFirst": 0
+ },
+ {
+  "tag": "1440",
+  "name": "leads",
+  "controlsFirst": 112,
+  "controlsAll": 220,
+  "wordsFirst": 262,
+  "wordsAll": 604,
+  "pageHeight": 2356,
+  "filledFirst": 0
+ },
+ {
+  "tag": "1440",
+  "name": "lead",
+  "controlsFirst": 71,
+  "controlsAll": 76,
+  "wordsFirst": 255,
+  "wordsAll": 361,
+  "pageHeight": 1524,
+  "filledFirst": 0
+ },
+ {
+  "tag": "1440",
+  "name": "quote",
+  "controlsFirst": 61,
+  "controlsAll": 458,
+  "wordsFirst": 521,
+  "wordsAll": 1180,
+  "pageHeight": 4566,
+  "filledFirst": 0
+ },
+ {
+  "tag": "1440",
+  "name": "contractors",
+  "controlsFirst": 49,
+  "controlsAll": 53,
+  "wordsFirst": 195,
+  "wordsAll": 249,
+  "pageHeight": 1357,
+  "filledFirst": 0
+ },
+ {
+  "tag": "390",
+  "name": "dashboard",
+  "controlsFirst": 39,
+  "controlsAll": 83,
+  "wordsFirst": 130,
+  "wordsAll": 369,
+  "pageHeight": 3304,
+  "filledFirst": 0
+ },
+ {
+  "tag": "390",
+  "name": "leads",
+  "controlsFirst": 34,
+  "controlsAll": 204,
+  "wordsFirst": 77,
+  "wordsAll": 792,
+  "pageHeight": 8041,
+  "filledFirst": 0
+ },
+ {
+  "tag": "390",
+  "name": "lead",
+  "controlsFirst": 22,
+  "controlsAll": 40,
+  "wordsFirst": 78,
+  "wordsAll": 219,
+  "pageHeight": 2817,
+  "filledFirst": 0
+ },
+ {
+  "tag": "390",
+  "name": "quote",
+  "controlsFirst": 10,
+  "controlsAll": 26,
+  "wordsFirst": 85,
+  "wordsAll": 298,
+  "pageHeight": 3875,
+  "filledFirst": 0
+ },
+ {
+  "tag": "390",
+  "name": "contractors",
+  "controlsFirst": 33,
+  "controlsAll": 45,
+  "wordsFirst": 105,
+  "wordsAll": 244,
+  "pageHeight": 1978,
+  "filledFirst": 0
+ }
+]

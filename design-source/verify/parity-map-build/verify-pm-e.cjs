@@ -209,6 +209,7 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     // ── SC-094 · a variation order's days ──────────────────────────────────────────────────────────────────────────────────────────────────
     console.log('SC-094 · Adds days to the schedule')
     await go(`/quotes/${aishaVo}`)
+    { const t = p.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await p.waitForTimeout(600) } }   // (the simplify pass 2026-11-02, a deliberate change) a VO with lines opens with General info folded to its line (REG-4560); the quotes snapshot above puts the saved layout back
     const daysBox = p.locator('input[name="vo-days"]')
     ok(await daysBox.count() === 1 && await daysBox.isEnabled(), 'a VO with the client: General info’s Adds days to the schedule')
     await daysBox.fill('2'); await daysBox.blur(); await p.waitForTimeout(1200)
@@ -216,6 +217,7 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     await go(`/quotes/${aishaVo}/preview`)
     ok(/Adds 2 days to the schedule/.test(await p.locator('body').innerText()), 'the VO’s paper prints it')
     await go(`/quotes/${ryanVo}`)
+    { const t = p.locator('#section-general button[aria-controls="section-general-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await p.waitForTimeout(600) } }   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560)
     ok(await p.locator('input[name="vo-days"]').isDisabled() && /revise the order/.test(await p.locator('body').innerText()), 'an approved VO’s days are locked, and it says why')
     sql(`update quotes set timeline_days = 3 where id='${ryanVo}'`)
     await go(`/projects/${ryan}`)

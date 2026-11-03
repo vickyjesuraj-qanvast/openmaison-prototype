@@ -186,6 +186,20 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
           primary: p && c && c.deliverable(p) ? { label: 'Mark delivered', run: () => c.markDelivered(p), testId: 'po-late-delivered', busy: c.busy === p.id } : link(r) }
       }
       /* end P-B */
+      /* region FN — (UAT round 4, rows 561 · 361) a bill to check (its member's Check it), and one answered Not right (back with whoever asked) */
+      case 'cost-bill-check': {
+        const b = s?.bills.find((x) => x.id === r.ref?.replace(/^check:/, ''))
+        const next = b && c ? c.billNext(b) : null
+        return { icon: 'receipt_long', testId: 'costs-bill-check', attrs: b ? { 'data-bill-check-need': b.id } : undefined, secondary: b && c ? [{ label: 'Open', run: () => c.openBill(b) }] : [],
+          primary: next && next.act === 'check' ? { label: next.label, run: next.run, testId: 'costs-check-bill' } : link(r) }
+      }
+      case 'cost-bill-not-right': {
+        const b = s?.bills.find((x) => x.id === r.ref?.replace(/^check:/, ''))
+        const again = b && c ? c.billMenu(b).find((a) => a.act === 'ask-check' && !a.disabled) : undefined
+        return { icon: 'receipt_long', testId: 'costs-bill-not-right', secondary: again ? [{ label: again.label.replace(/…$/, ''), run: again.run }] : [],
+          primary: b && c ? { label: 'Open the bill', run: () => c.openBill(b), testId: 'costs-open-bill' } : link(r) }
+      }
+      /* end FN */
       default:
         return { icon: 'info', testId: 'money-need', secondary: [], primary: link(r) }
     }
@@ -207,10 +221,16 @@ export function MoneyNeeds({ rows, data, inv, payments, cn, costs, onOpenInvoice
     /* an approval's verb reads "Approve" — the one that also sends opens its send, which says so */
     const verb = d.primary ? { label: r.tone === 'approve' && /^Approve/.test(d.primary.label) ? 'Approve' : d.primary.label, onPress: () => d.primary!.run(), busy: d.primary.busy, testId: d.primary.testId } : null
     const second = d.secondary.map((b) => ({ label: b.label, onPress: () => b.run(), busy: b.busy, testId: b.testId }))
+    /* (Projects on the move 2026-11-02, P-17 — PM-25, the blocker: "Confirm" ran off the card at 390 and was gone at 320) on a phone the row keeps
+       its ONE verb — the row's own step (Confirm · Pay · Approve · Send · Record a payment …) — and folds the others, in their order, into its ⋮
+       (the house Row's `phoneFold`, PK1 · P-04; the Dashboard's rule, REG-3065); the words take the row's width — the title at 16, the detail at
+       14, the amount at the title line's end — and the verb its own line (money.module.css `.needRow`). Every width above a phone is as it was. */
     return (
-      <Row key={r.key} two icon={d.icon} name={r.title} caption={r.meta} meta={r.amountMinor ? money2(r.amountMinor) : undefined}   /* a money page keeps the cents its tables print (T-12) */
-           state={r.key === redKey ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined}
-           actions={[...second, ...(verb ? [verb] : [])]} testId={d.testId} attrs={{ 'data-need': r.kind, ...(d.attrs ?? {}) }} />
+      <Row key={r.key} two icon={d.icon} name={<span className={styles.needWords}>{r.title}</span>} caption={r.meta ? <span className={styles.needDetail}>{r.meta}</span> : undefined}
+           meta={r.amountMinor ? <span className={styles.needAmount}>{money2(r.amountMinor)}</span> : undefined}   /* a money page keeps the cents its tables print (T-12) */
+           state={r.key === redKey ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined} className={styles.needRow}
+           actions={[...second, ...(verb ? [verb] : [])]} phoneFold={{ primary: verb ? second.length : 0, title: r.title, testId: 'money-need-more' }}
+           testId={d.testId} attrs={{ 'data-need': r.kind, ...(d.attrs ?? {}) }} />
     )
   }
   return (

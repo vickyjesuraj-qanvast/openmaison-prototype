@@ -23,7 +23,83 @@ export type FileRow = LeadFile & {
   /** (pending modules S07 — the steps' note after S05) A money paper's entry — an invoice's, a receipt's, a credit note's, a selection receipt's:
       its page's address. It holds no bytes of its own; Open and Download both go to the paper the client sees (Download prints it). */
   paper?: string | null
+  /** (UAT round 2026-11-02, row 639) Every way the client reaches this file (or folder) on their portal — the portal's own rules
+      (lib/portal/files.ts `clientReachOf`), each with its reason; empty = only the studio sees it. */
+  reach?: ClientReach[]
 }
+
+/* ── (UAT round 2026-11-02, row 639 + 646 — Urban Home's O-1 · O-2: "clear demarcation of files shared with the homeowner and those internal")
+      What the client can see, said on every file — one rule (lib/portal/files.ts), its words here, client-safe ─────────────────────────── */
+
+/** How a file reaches the client: marked Shown (its own mark), inside a folder shown to them, or by one of the portal's other rules — a published
+    update's media, a shared choice's picture, the floor plan or a photo on one of its marks, an issue's photo, a message's, the client's own
+    proof of payment. */
+export type ClientReachKind = 'shown' | 'folder' | 'update' | 'choice' | 'floor-plan' | 'issue' | 'message' | 'proof'
+export type ClientReach = { kind: ClientReachKind; /** the eye's tooltip line *(invented copy)* */ why: string; /** the folder it is shown with — its id and name */ folderId?: string; folder?: string }
+/** The Client column's word for each way *(invented copy)*. */
+export const REACH_WORD: Record<ClientReachKind, string> = {
+  shown: 'Shown', folder: 'Shown', update: 'In an update', choice: 'In a choice', 'floor-plan': 'On the floor plan', issue: 'In an issue', message: 'In messages', proof: 'Their proof',
+}
+/** Marked by the studio — its own mark or its folder's — as against reached through another of the portal's pages. */
+export const isMarked = (r: ClientReach) => r.kind === 'shown' || r.kind === 'folder'
+/** The eye's tooltip: every reason, one a line. */
+export const reachLines = (reach: readonly ClientReach[] | undefined) => (reach ?? []).map((r) => r.why)
+
+/** The nearest folder above a file or a folder that is shown to the client (live), or null — what's inside a shown folder shows, and what is
+    added to it later. A trashed folder on the way shows nothing. */
+export function shownFolderOf<T extends Pick<LeadFile, 'id' | 'parentId' | 'kind' | 'shownToClientAt' | 'deletedAt'>>(f: { parentId: string | null }, byId: ReadonlyMap<string, T>): T | null {
+  let at = f.parentId
+  for (let n = 0; at && n < 32; n++) {
+    const p = byId.get(at)
+    if (!p || p.deletedAt) return null
+    if (p.kind === 'folder' && p.shownToClientAt) return p
+    at = p.parentId
+  }
+  return null
+}
+/** When the client could first open a file through Files: its own mark, else the later of its folder's mark and its own arrival — null when
+    neither shows it. */
+export function filesShownAt<T extends Pick<LeadFile, 'id' | 'parentId' | 'kind' | 'shownToClientAt' | 'deletedAt' | 'createdAt'>>(f: T, byId: ReadonlyMap<string, T>): Date | null {
+  if (f.shownToClientAt) return f.shownToClientAt
+  const folder = shownFolderOf(f, byId)
+  if (!folder?.shownToClientAt) return null
+  return f.createdAt.getTime() > folder.shownToClientAt.getTime() ? f.createdAt : folder.shownToClientAt
+}
+
+/** (row 639) Who sees an upload — chosen as it goes up, remembered per browser (`om.files.uploadWho`): only the studio (the default) or the
+    client too. Inside a folder shown to the client there is nothing to choose: what lands there shows. */
+export type UploadWho = 'studio' | 'client'
+export const UPLOAD_WHO_KEY = 'om.files.uploadWho'
+/** The words of the choice *(invented copy)* — the client's first name in the second. */
+export const uploadWhoWords = (first: string): Record<UploadWho, { title: string; help: string }> => ({
+  studio: { title: 'Only the studio', help: `${first} won’t see it on their portal` },
+  client: { title: `Also ${first}`, help: `It appears on ${first}’s portal, under Files` },
+})
+/** A folder that can't be shown to the client, and why — a project's own folders file records that reach the client by their own rules
+    (a receipt on Payments, an update's photos once published), never all at once *(invented copy)*. */
+export const SYSTEM_FOLDER_SHOW_RULE = (name: string) => `${name} files the project’s own records — they reach the client by their own rules, not as a folder`
+/** (row 639) The snackbar after Show this folder / Stop showing *(invented copy)*. */
+export const folderShownLine = (name: string, on: boolean, inside: number, first: string) =>
+  (on ? `“${name}” is shown to ${first}${inside ? `, with ${inside === 1 ? 'the file' : `the ${inside} files`} in it` : ''}` : `“${name}” is no longer shown to ${first}`)
+/** (row 639) A folder's ⋮ row and why it can't be pressed: shown already with a folder above it, or a project's own folder. */
+export function folderShowRow(f: Pick<FileRow, 'shownToClientAt' | 'system'> & { reach?: ClientReach[] }, first: string): { label: string; help: string; disabled: boolean } {
+  if (f.shownToClientAt) return { label: 'Stop showing this folder', help: `It leaves ${first}’s portal — files shown on their own stay`, disabled: false }
+  const above = f.reach?.find((r) => r.kind === 'folder')
+  if (above) return { label: `Show this folder to ${first}`, help: `Shown already, with “${above.folder ?? ''}”`, disabled: true }
+  if (f.system) return { label: `Show this folder to ${first}`, help: f.system, disabled: true }
+  return { label: `Show this folder to ${first}`, help: `${first} sees what’s in it, and what you add later`, disabled: false }
+}
+/** (row 639) A file's Show to client row: a file shown with its folder can't be taken off on its own — the row says why. */
+export function fileShowRow(f: Pick<FileRow, 'shownToClientAt'> & { reach?: ClientReach[] }, first: string): { label: string; help: string; disabled: boolean } {
+  if (f.shownToClientAt) return { label: 'Stop showing to client', help: `It leaves ${first}’s portal`, disabled: false }
+  const folder = f.reach?.find((r) => r.kind === 'folder')
+  if (folder) return { label: 'Show to client', help: `Shown with the folder “${folder.folder ?? ''}”`, disabled: true }
+  return { label: 'Show to client', help: `It appears on ${first}’s portal`, disabled: false }
+}
+
+/** (row 639, the studio's two-folder idea) The starter folder a new project's Files opens with, already shown to the client: what goes in it,
+    the client sees. The studio's own to rename, move or stop showing. `also`: names a studio may already keep for it. */
+export const CLIENT_STARTER_FOLDER = { name: 'Shared with client', also: ['Shared with homeowner', 'For the client'] } as const
 
 /* ── (S42 audit C-03, call C·4 as recommended — his "build all of them" 2026-10-11; listed in s42/calls-for-vicky.md for his review) A money
       paper stays with its record ─────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -198,24 +274,28 @@ export function searchFiles<T extends LeadFile & Partial<Pick<FileRow, 'owner' |
 export type FileFilters = {
   /** File type labels as the File type column prints them (fileTypeLabel): "JPEG" · "PNG" · "PDF" · "Folder" … */
   types: string[]
+  /** (UAT round 2026-11-02, row 639) Who sees it: `client` = what the client can reach on their portal (the eye's set), `studio` = the rest. */
+  seen: UploadWho[]
   /** Owner member ids. */
   owners: string[]
   /** d/m/yyyy (DateField — picked, never typed, REG-119) — the last change's day, from and to. */
   from: string
   to: string
 }
-export const EMPTY_FILE_FILTERS: FileFilters = { types: [], owners: [], from: '', to: '' }
-export const activeFileGroups = (f: FileFilters) => ({ types: f.types.length > 0, owners: f.owners.length > 0, updated: !!(parseInputDate(f.from) || parseInputDate(f.to)) })
+export const EMPTY_FILE_FILTERS: FileFilters = { types: [], seen: [], owners: [], from: '', to: '' }
+export const activeFileGroups = (f: FileFilters) => ({ types: f.types.length > 0, seen: (f.seen ?? []).length > 0, owners: f.owners.length > 0, updated: !!(parseInputDate(f.from) || parseInputDate(f.to)) })
 export const activeFileFilterCount = (f: FileFilters) => Object.values(activeFileGroups(f)).filter(Boolean).length
 /** The type labels a lead's files carry, in the column's words — the Type pane's chips. */
 export const fileTypesIn = (files: Pick<LeadFile, 'kind' | 'mime' | 'name'>[]) => [...new Set(files.map(fileTypeLabel))].sort((a, b) => (a === 'Folder' ? -1 : b === 'Folder' ? 1 : a.localeCompare(b)))
 /** Rows that pass every active group; Updated reads the last change (the upload when nothing changed since). */
-export function applyFileFilters<T extends LeadFile>(rows: T[], f: FileFilters): T[] {
+export function applyFileFilters<T extends LeadFile & { reach?: ClientReach[] }>(rows: T[], f: FileFilters): T[] {
   const from = parseInputDate(f.from)?.getTime() ?? null
   const toDay = parseInputDate(f.to)
   const to = toDay ? toDay.getTime() + 86_400_000 : null
+  const seen = f.seen ?? []
   return rows.filter((r) => {
     if (f.types.length && !f.types.includes(fileTypeLabel(r))) return false
+    if (seen.length && !seen.includes(r.reach?.length ? 'client' : 'studio')) return false   // (row 639) Shown to {client} · Only the studio
     if (f.owners.length && (!r.ownerId || !f.owners.includes(r.ownerId))) return false
     const at = (r.updatedAt ?? r.createdAt).getTime()
     if (from !== null && at < from) return false

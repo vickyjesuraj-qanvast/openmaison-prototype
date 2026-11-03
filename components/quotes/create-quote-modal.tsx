@@ -37,6 +37,7 @@ import { money2 } from '@/lib/quotes/math'
 import { draftQuote } from '@/app/quotes/draft-actions'
 import { BRIEF_MAX, type DraftPlan } from '@/lib/quotes/draft'
 import styles from './create-quote-modal.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /** "used 2w ago" (the 1.0 card's meta): days under a week, weeks under a month, then the date. */
 /** The rail shows the default and the most recently used; the rest sit behind View all (design reference). */
@@ -298,7 +299,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
                   {!asked ? null : reading ? (
                     <p className={styles.uploadNote} role="status"><Icon name="auto_awesome" size={20} weight={300} />Reading your brief…</p>
                   ) : shown?.error ? (
-                    <p className={styles.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span>{shown.error}</span></p>
+                    <p className={styles.uploadNote} role="status" data-tone="error"><Icon name="error" size={20} weight={300} /><span><ConnectionWords>{shown.error}</ConnectionWords></span></p>
                   ) : shown?.plan && !shown.plan.groups.length ? (
                     <p className={styles.uploadNote} role="status" data-testid="draft-nothing"><Icon name="info" size={20} weight={300} /><span>Maison AI didn’t find any works in that. Name the rooms or the works — like “kitchen cabinets” or “paint the whole flat”.</span></p>
                   ) : shown?.plan ? (

@@ -12,8 +12,25 @@ import { MembersCell, StageTag, holdWords } from './project-columns'
 import { PROJECT_MENU_WIDTH, ProjectMenuItems, type ProjectMenuAction } from './project-menu'
 import { holdSummary } from '@/lib/projects/hold'   // (gaps build, package A — M-01)
 import { subLine } from './projects-table'
+import { waHref } from '@/components/leads/lead-card-words'   // (Projects on the move 2026-11-02, P-11) the lead card's WhatsApp, L3
+import { dayLabel, dayOf, dueWords, type ScheduleFacts } from '@/lib/projects/schedule-model'
 import styles from './project-cards.module.css'
 import lead from '@/components/leads/lead-cards.module.css'   // (parity P-23) the lead card's tel line and its foot's links, composed
+
+/**
+ * (Projects on the move 2026-11-02, P-11 — PM-35; Urban Home's rows 604 · 627) Where the job stands, from `ProjectRow.schedule`: done of all, then the
+ * next milestone and its day — "2 of 7 · Next: Painting · starts Mon 9 Nov" ("ends …" while it runs, "6 days late" once its end has passed, the
+ * listing's Next milestone words), "7 of 7 · All done", or "No schedule yet". *(invented copy: "Next:", "starts", "ends", "All done" after the
+ * count, "No schedule yet")*
+ */
+export function scheduleLine(s: ScheduleFacts | null, now: number): string {
+  if (!s?.milestones) return 'No schedule yet'
+  const head = `${s.progress.done} of ${s.progress.total}`
+  const n = s.next
+  if (!n) return `${head} · All done`
+  const when = n.late ? dueWords(n.days, true) : n.status === 'not_started' && n.start > dayOf(new Date(now)) ? `starts ${dayLabel(n.start)}` : n.days === 0 ? 'ends today' : `ends ${dayLabel(n.end)}`
+  return `${head} · Next: ${n.title} · ${when}`
+}
 
 /**
  * (REG-924, REG-377) The listing at ≤767: a table of records is cards — the Leads listing's card (1082:25585, lead-cards.module.css): the
@@ -37,7 +54,15 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
             </button>
             <p className={styles.info}>
               {/* (parity P-23) the client's number dials, as the lead card's first fact (UX audit L11) */}
-              {r.phone ? <><span className={lead.telWrap}><a className={lead.tel} href={`tel:${phoneDisplay(r.phone).replace(/\s/g, '')}`} aria-label={`Call ${r.client}, ${phoneLocal(r.phone)}`} data-testid="card-tel">{q ? highlightPhone(phoneLocal(r.phone), q) : phoneLocal(r.phone)}</a></span><span className={styles.dot} aria-hidden>·</span></> : null}
+              {r.phone ? <><span className={lead.telWrap}><a className={lead.tel} href={`tel:${phoneDisplay(r.phone).replace(/\s/g, '')}`} aria-label={`Call ${r.client}, ${phoneLocal(r.phone)}`} data-testid="card-tel">{q ? highlightPhone(phoneLocal(r.phone), q) : phoneLocal(r.phone)}</a>
+                {/* (Projects on the move 2026-11-02, P-11) WhatsApp beside the number — the lead card's glyph and its 44 box (L3), wa.me on the press */}
+                {((wa) => (wa ? (
+                  <a className={lead.wa} href={wa} target="_blank" rel="noopener" aria-label={`WhatsApp ${r.client}`} data-testid="card-whatsapp">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/figma-assets/whatsapp-grey.svg" width={16} height={16} alt="" />
+                  </a>
+                ) : null))(waHref(r.phone))}
+              </span><span className={styles.dot} aria-hidden>·</span></> : null}
               <span>{hit(subLine(r))}</span>   {/* (fix-A, A-31) what the name doesn't say */}
             </p>
           </div>
@@ -48,6 +73,11 @@ export function ProjectCards({ rows, query, now, onOpen, onMenu, onAssign, reaso
             {r.targetEndDate ? <><span className={styles.dot} aria-hidden>·</span><span>Ends {displayDate(r.targetEndDate)}</span></> : null}
             {r.hold ? <><span className={styles.dot} aria-hidden>·</span><span data-testid="card-hold">{holdWords(r.hold)}</span></> : null}{/* (gaps build, package A — M-01) */}
           </p>
+          {/* (Projects on the move 2026-11-02, P-11 — PM-35) where it stands: done of all, the next milestone and its day, over the Progress card's bar */}
+          <div className={styles.progressLine} data-testid="card-schedule">
+            <p className={styles.schedule}>{scheduleLine(r.schedule, now)}</p>
+            {r.schedule?.milestones ? <span className={styles.bar} role="progressbar" aria-label="Milestones done" aria-valuenow={r.schedule.progress.pct} aria-valuemin={0} aria-valuemax={100}><span className={styles.barFill} style={{ width: `${r.schedule.progress.pct}%` }} /></span> : null}
+          </div>
           {/* (the restore 2026-10-31, R-104) every reason it needs attention, in red, on the card — as before the calm build (no "+n more") */}
           {((w) => (w ? <p className={styles.why} data-testid="card-attention">{w}</p> : null))(reason ? reason(r) : r.attention.join(' · ') || null)}
           <hr className={styles.rule} />

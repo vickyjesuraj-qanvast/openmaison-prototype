@@ -144,6 +144,7 @@ const ledgerSum = () => n(`select coalesce(sum(case when reason = 'shadow_spend'
       console.log('6 · A HEIC in the lead’s Files — its own bytes kept, its picture drawn, opened as a room')
       await go(p, `/leads/${LEAD}/files`)
       await p.getByTestId('files-picker').setInputFiles({ name: 'site-bedroom.heic', mimeType: 'image/heic', buffer: fs.readFileSync(path.join(FIX, 'bedroom.heic')) })
+      await p.getByTestId('upload-who-go').click()   // (UAT round 2026-11-02, a deliberate change — row 639) a pick first asks who sees it: Upload (Only the studio)
       await p.waitForFunction(() => [...document.querySelectorAll('body *')].some((e) => e.textContent === 'site-bedroom.heic'), null, { timeout: 30000 }).catch(() => {})
       await settle(p, 2500)
       const f = json(`select id, mime, thumb, size_bytes as size from lead_files where lead_id = '${LEAD}' and name = 'site-bedroom.heic' and deleted_at is null order by created_at desc limit 1`)[0]

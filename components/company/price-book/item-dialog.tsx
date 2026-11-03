@@ -34,6 +34,7 @@ import { Switch } from '@/components/ds'
 import { tradeKey } from '@/lib/settings/types'
 import { markupFromPct, markupPctText } from '@/lib/quotes/markup'   // (UAT round 2026-11-01 — item 6b)
 import { HowItWorks } from './how-it-works'
+import { BuiltFromParts } from './built-from-parts'   // (the pending pass 2026-11-03, B-Q2)
 import { UNITS_RULE } from '@/lib/settings/units'
 import { PERSONAL_LINE } from '@/lib/company/price-book-rules'   // (UAT round 2026-11-01, row 551)
 
@@ -221,6 +222,11 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
               <TextField label="Unit price (S$)" numeric="money" value={d.markup} onChange={set('markup')} helper="What a quote line starts at" />
             </div>
           )}
+        </ReadOnlyScope>
+        {/* (the pending pass 2026-11-03, B-Q2) an item saved with its parts says so under its price, read-only — outside the read-only scope so
+            its fold opens in a read-only dialog too */}
+        {item ? <BuiltFromParts linesJson={item.linesJson} costs={costs} /> : null}
+        <ReadOnlyScope readOnly={!!readOnly}>
           <div className={styles.pair}>
             <TextField label="Trade" mode="select" options={categories} value={d.category || NO_CATEGORY} onChange={(v) => set('category')(v === NO_CATEGORY ? '' : v)} helper="The studio’s trades — Settings › Quotes & pricing"
                        action={{ label: 'New trade…', onSelect: () => setNaming(true), disabled: !canAddTrade, help: canAddTrade ? undefined : TRADES_RULE, testId: 'new-category-row' }} />   {/* (S44P, row 319) */}

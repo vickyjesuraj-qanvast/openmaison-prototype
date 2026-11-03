@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
 import { GhostTabs, Line, Slot } from '@/components/shell/ghost-kit'
 import hdr from '@/components/shell/page-header-l2.module.css'
+import ic from '@/components/leads/detail/info-column.module.css'   // (Projects on the move 2026-11-02, P-08) the column's phone form, held upright
 import lead from '@/components/shell/detail-skeleton.module.css'
 import { InfoColumnGhost, QuickLinksGhost } from '@/components/shell/detail-skeleton'   // (parity P-07) one ghost family with the lead's
 import { tabGhost } from '@/components/leads/detail/tab-ghosts'
@@ -82,6 +83,28 @@ const siteBarKey = (projectId: string) => `om.shape.project.${projectId || '_'}.
 export function useRememberSiteBar(projectId: string, on: boolean) {
   useEffect(() => { setFlagPref(siteBarKey(projectId), on) }, [projectId, on])
 }
+/* (Projects on the move 2026-11-02, P-05) whether the header's filled action is this view's (on a phone it shows only there) — per view, as this
+   browser last saw it; a view never seen here draws none on a phone (the action has one view of its own) */
+const primaryKey = (projectId: string, slug: string) => `om.shape.project.${projectId || '_'}.primary.${slug || 'overview'}`
+export function useRememberPrimaryHere(projectId: string, slug: string, here: boolean) {
+  useEffect(() => { setFlagPref(primaryKey(projectId, slug), here) }, [projectId, slug, here])
+}
+/** (P-08) The info column's phone form, held upright: the identity block (the name and its pencil, the number with Copy and WhatsApp, the email)
+    and View details across — the live column's own classes with its `data-compact` mark (info-column.module.css). */
+function InfoUprightGhost() {
+  return (
+    <div className={ic.column} data-compact="" aria-hidden>
+      <div className={ic.identity}>
+        <div className={ic.nameRow}><span className={ic.name}><Line w={200} lh={32} h={24} /></span><span className={ic.nameActions}><Bone w={20} h={20} r={4} /></span></div>
+        <div className={ic.contact}>
+          <div className={ic.contactRow}><Line w={92} lh={20} h={12} /><Bone w={16} h={16} r={4} /><Bone w={16} h={16} r={4} /></div>
+          <div className={ic.contactRow}><Line w={176} lh={20} h={12} /><Bone w={16} h={16} r={4} /></div>
+        </div>
+      </div>
+      <div className={ic.viewInfo}><Slot kind="btn" w={132} /></div>
+    </div>
+  )
+}
 /** The site bar's ghost: the dock frame's four columns — drawn ≤767 only, as the bar is (project-frame.module.css). */
 function SiteBarGhost() {
   return (
@@ -91,7 +114,8 @@ function SiteBarGhost() {
   )
 }
 
-export function ProjectGhost({ tab, shape, siteBar }: { tab?: string; shape?: ProjectShape; /** (simplify Q-04) the phone's site bar is up */ siteBar?: boolean }) {
+export function ProjectGhost({ tab, shape, siteBar, primaryHere }: { tab?: string; shape?: ProjectShape; /** (simplify Q-04) the phone's site bar is up */ siteBar?: boolean
+  /** (Projects on the move 2026-11-02, P-05) the header's filled action is this view's — on a phone it shows only there */ primaryHere?: boolean }) {
   const path = usePathname()?.split('/') ?? []
   const slug = tab ?? path[3] ?? ''
   const projectId = path[2] ?? ''
@@ -106,7 +130,11 @@ export function ProjectGhost({ tab, shape, siteBar }: { tab?: string; shape?: Pr
   const booksBody = books ? (slug === '' || slug === 'money' ? <MoneyGhost band={first} /> : opensProjectView('Accounting', slug) ? null : <span />) : null
   const body = booksBody ?? (slug === 'updates' ? <UpdatesGhost first={first} title={title} /> : slug === 'schedule' ? <ScheduleGhost first={first} /> : slug === 'money' ? <MoneyGhost band={first} /> : slug === 'choices' ? <ChoicesGhost first={first} title={title} /> : slug === 'floor-plan' ? <FloorPlanGhost first={first} title={title} /> : slug === 'messages' ? <MessagesGhost title={title} /> : slug === 'tickets' ? <TicketsGhost first={first} title={title} /> : slug === 'compliance' ? <ComplianceGhost title={title} /> : slug === 'designs' ? <DesignsGhost first={first} title={title} /> : slug ? tabGhost(slug, first, title) : null)   // (REG-951 · Projects rounds 2 · 8) the project's own Updates, Schedule and Choices
   const [rememberedBar] = useFlagPref(siteBarKey(projectId), false)
-  const bar = (siteBar ?? rememberedBar) && tab !== 'schedule' && !books   // the Schedule keeps its own dock (the frame's rule) · (parity map, PR-022) never Accounting's
+  /* the Schedule keeps its own dock (the frame's rule) · (parity map, PR-022) never Accounting's · (Projects on the move 2026-11-02, P-09) nor
+     Messages, whose composer owns the foot — read off the view the ghost draws, so the loader agrees with the page */
+  const bar = (siteBar ?? rememberedBar) && slug !== 'schedule' && slug !== 'messages' && !books
+  const [rememberedHere] = useFlagPref(primaryKey(projectId, slug), false)
+  const here = primaryHere ?? rememberedHere
   return (
     <GhostSheet label="Loading project">
       {/* the L2 header on its own classes (page-header-l2.module.css), as the lead's ghost draws it: the crumb over the name and its chips (the
@@ -124,7 +152,7 @@ export function ProjectGhost({ tab, shape, siteBar }: { tab?: string; shape?: Pr
         {books ? null : <>
         <div className={hdr.actions}>
           <span className={frame.anchor}><Slot kind="btn" w={176} /></span>
-          <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={slug === '' || undefined}><Slot kind="btn" w={132} fill /></span>   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview */}
+          <span className={`${frame.anchor} ${frame.primary}`} data-on-overview={slug === '' || undefined} data-elsewhere={here ? undefined : ''}><Slot kind="btn" w={132} fill /></span>   {/* (the calm UI build 2026-10-27, 3-09) as the header: no button on a phone's Overview */}
         </div>
         <div className={hdr.titleActions}><Slot kind="icon" /></div>
         </>}
@@ -133,14 +161,17 @@ export function ProjectGhost({ tab, shape, siteBar }: { tab?: string; shape?: Pr
       {/* (S43E, F3-03 W3-04) the open tab’s place, so the strip never jumps sideways at the hand-over (S42 A-10’s rule, here too) */}
       <GhostTabs labels={books ? ['Payments', 'Files'] : PROJECT_TAB_GROUPS.filter((g) => g.key !== 'money' || s.money).map((g) => g.label)}
                  active={books ? (slug === 'files' ? 1 : 0) : Math.max(0, PROJECT_TAB_GROUPS.filter((g) => g.key !== 'money' || s.money).findIndex((g) => g.key === groupOf(slug).key))} />
-      <div className={frame.row} aria-hidden>
-        {body ? null : <InfoColumnGhost sections={s.customFields ? [...PROJECT_SECTIONS, CUSTOM_SECTION] : PROJECT_SECTIONS} />}
+      <div className={frame.row} data-info={body ? undefined : ''} aria-hidden>
+        {body ? null : <>
+          <span className={frame.infoDeskGhost}><InfoColumnGhost sections={s.customFields ? [...PROJECT_SECTIONS, CUSTOM_SECTION] : PROJECT_SECTIONS} /></span>
+          <span className={frame.infoUprightGhost}><InfoUprightGhost /></span>   {/* (Projects on the move 2026-11-02, P-08) held upright */}
+        </>}
         <div className={frame.centre}>
           {/* (simplify S-01) the Overview's body from its own layout: the brief, then act (Needs you · My tasks · With {client} · Coming up)
               and glance (Progress · Money · Recent activity) — components/projects/overview/overview-ghost.tsx */}
           {body ?? <OverviewGhost shape={s} />}
         </div>
-        {books ? null : <QuickLinksGhost count={STRIP_LINKS} />}
+        {books ? null : <span className={frame.createGhost}><QuickLinksGhost count={STRIP_LINKS} /></span>}   {/* (P-07) none under a finger up to 1024 */}
       </div>
       {bar ? <SiteBarGhost /> : null}
     </GhostSheet>

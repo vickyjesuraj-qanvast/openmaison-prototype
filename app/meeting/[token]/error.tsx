@@ -5,6 +5,7 @@ import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
 import sign from '@/components/contracts/sign/signing-page.module.css'
 import styles from '@/components/meetings/client/meeting-link-page.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /**
  * (pending modules S23) The meeting link failed on the way: the client links' notice with Try again (Next's `retry` — the page is fetched and
@@ -19,7 +20,7 @@ export default function Error({ error, retry }: { error: Error & { digest?: stri
         <div className={sign.notice} role="alert">
           <span className={sign.uploadedGlyph}><Icon name="error" size={32} /></span>
           <h1 className={sign.noticeTitle}>Something went wrong</h1>
-          <p className={sign.uploadedHelp}>This page didn’t load. Please try again in a moment.</p>
+          <p className={sign.uploadedHelp}><ConnectionWords>{'This page didn’t load. Please try again in a moment.'}</ConnectionWords></p>
           <Button variant="secondary" appearance="outlined" iconStart={<Icon name="refresh" size={20} />} onPress={retry}>Try again</Button>
         </div>
       </main>

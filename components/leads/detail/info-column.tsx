@@ -7,7 +7,7 @@ import { displayCustomValue, type CustomFieldDef, type CustomValues } from '@/li
 import { Button } from '@/components/ds'
 import { Sheet } from '@/components/om/sheet'
 import { setFlagPref, useFlagPref } from '@/lib/prefs'
-import { MOBILE, TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
+import { MOBILE, TOUCH_TABLET, screenOnly, useMediaQuery } from '@/lib/breakpoint'
 import type { Member } from '@/lib/db/schema'
 import type { LeadRow } from '@/lib/leads/queries'
 import type { LeadFormField } from '@/components/leads/lead-form'
@@ -45,7 +45,7 @@ const listeners = new Set<() => void>()
 const subscribe = (cb: () => void) => {
   listeners.add(cb)
   window.addEventListener('storage', cb)
-  const mq = window.matchMedia(MOBILE)   // the default flips with the breakpoint, so a resize re-reads it
+  const mq = window.matchMedia(screenOnly(MOBILE))   // the default flips with the breakpoint, so a resize re-reads it — (the pending pass 2026-11-03, B-H3) the screen's width, never a paper's (REG-4030)
   mq.addEventListener('change', cb)
   return () => { listeners.delete(cb); window.removeEventListener('storage', cb); mq.removeEventListener('change', cb) }
 }
@@ -55,7 +55,7 @@ const read = (): ColumnState => {
     const raw = localStorage.getItem(KEY)
     if (raw === 'expanded' || raw === 'collapsed') return raw
   } catch {}
-  return window.matchMedia(MOBILE).matches ? 'collapsed' : 'expanded'
+  return window.matchMedia(screenOnly(MOBILE)).matches ? 'collapsed' : 'expanded'
 }
 const write = (s: ColumnState) => {
   cached = s
@@ -80,6 +80,9 @@ const BLOCKS: { icon: string; label: string; section: string | null }[] = [
 const PROJECT_INFO = { icon: 'info', label: 'Project info', section: 'Project info' }
 const blocksFor = (project: boolean) => (project ? BLOCKS.map((b) => (b.section === 'Lead info' ? PROJECT_INFO : b)) : BLOCKS)
 const slug = (title: string) => title.toLowerCase().replace(/\s+/g, '-')
+/** (Projects on the move 2026-11-02, P-08 — additive, opt-in) A tablet held upright, or a phone held sideways at 768 and up: where a page that asks
+    (`compactAt="upright"` — a project's Overview) draws this column in its phone form. The same words as components/projects/overview/upright.ts. */
+const UPRIGHT = '(min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px)'
 const sectionId = (title: string) => `info-section-${slug(title)}`
 
 export type InfoColumnProps = {
@@ -110,6 +113,10 @@ export type InfoColumnProps = {
   /** (the calm UI build 2026-10-27 — audit 2-03 · 3-32) A section's "Add district, area size…" link opened Edit details ON its first empty
    *  field (REG-224). (the restore 2026-10-31 — R-46) the empty rows are back and the link went with them; the prop stays accepted, unused. */
   onEditField?: (field: LeadFormField) => void
+  /** (Projects on the move 2026-11-02, P-08 — additive, opt-in) Where the column takes its phone form — the identity block and View details, the
+   *  sections in the house sheet (REG-366): `'phone'` (≤767, the default — the lead page passes nothing, REG-2734) or `'upright'` (also a tablet
+   *  held upright and a phone held sideways, the project's Overview). */
+  compactAt?: 'phone' | 'upright'
 }
 
 /** (parity P-01) A project's own facts, as words — the page formats them. (simplify S-01) …and its documents: the signed quote and the contract
@@ -125,7 +132,7 @@ type InfoRow = { k: string; value: ReactNode | null; /** 'project': added throug
 const has = (v: string | null | undefined) => v != null && v.trim() !== ''
 
 export function InfoColumn({
-  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, home = null,
+  lead, team = [], onEdit, onAssign, onAssigneeMenu, onCopy, onWhatsApp, onDirections, portal = null, customFields = [], customValues = {}, project, teamChatHref = null, home = null, compactAt = 'phone',
 }: InfoColumnProps) {
   /* (parity P-01) the record the column speaks of — its labels say "project" on a project's page */
   const noun = project ? 'project' : 'lead'
@@ -203,6 +210,11 @@ export function InfoColumn({
 
   /* (REG-304) Whole-column state — see the file comment. */
   const mobile = useMediaQuery(MOBILE)
+  /* (P-08) the phone's form also held upright, where the page asks — `compact` stands for `mobile` in every choice below; `data-compact` marks
+     the wider shapes for the stylesheet (≤767 keeps its own rules) */
+  const upright = useMediaQuery(UPRIGHT)
+  const compact = mobile || (compactAt === 'upright' && upright)
+  const wideCompact = compact && !mobile
   const [infoOpen, setInfoOpen] = useState(false)   // (REG-366) the phone's details sheet
   const state = useSyncExternalStore(subscribe, read, serverSnapshot)
   const animate = useSyncExternalStore(subscribe, () => cached !== null, () => false)
@@ -305,7 +317,7 @@ export function InfoColumn({
     </>
   )
 
-  if (!expanded && !mobile) {
+  if (!expanded && !compact) {
     return (
       <aside className={styles.column} aria-label={project ? 'Project info' : 'Lead info'} data-state="collapsed" data-animate={animate || undefined}>
         <Tooltip label={`Expand ${noun} details`} side="right">
@@ -329,7 +341,7 @@ export function InfoColumn({
 
   const toggleLabel = expanded ? `Collapse ${noun} details` : `Expand ${noun} details`
   return (
-    <aside className={styles.column} aria-label={project ? 'Project info' : 'Lead info'} data-state={expanded ? 'expanded' : 'collapsed'} data-animate={animate || undefined}>
+    <aside className={styles.column} aria-label={project ? 'Project info' : 'Lead info'} data-state={expanded ? 'expanded' : 'collapsed'} data-animate={animate || undefined} data-compact={wideCompact ? '' : undefined}>
       {/* Identity block (858:24788): name row · phone · email · address, 4 apart */}
       <div className={styles.identity}>
         <div className={styles.nameRow}>
@@ -343,7 +355,7 @@ export function InfoColumn({
             {/* (REG-304) The column's own toggle beside the pencil — the panel glyph, ≥768 only. (REG-366) A phone
                 does not fold the sections under this block any more: it opens them in a sheet from a named button
                 under the identity, so the bare chevron whose destination nobody could guess is gone. */}
-            {mobile ? null : (
+            {compact ? null : (
               <Tooltip label={toggleLabel}>
                 <button type="button" className={styles.iconBtn} aria-label={toggleLabel} aria-expanded={expanded} onClick={toggle}>
                   <Icon name="left_panel_close" size={20} weight={300} />
@@ -399,14 +411,14 @@ export function InfoColumn({
       </div>
 
       {/* (REG-366) On a phone the sections live in the details sheet below, never inline. */}
-      {expanded && !mobile ? (<>
+      {expanded && !compact ? (<>
       <div className={styles.rule} />
       {sections}
       </>) : null}
 
       {/* (REG-366, user 2026-09-06) The phone's way into the record's details: a named secondary button under the identity block, opening the
           SAME sections in a bottom sheet (REG-353). (the calm UI build 2026-10-27 — W-013) "View details" — the page calls her a lead. */}
-      {mobile ? (
+      {compact ? (
         <>
           <div className={styles.viewInfo}>
             <Button variant="secondary" appearance="outlined" onPress={() => setInfoOpen(true)}>View details</Button>

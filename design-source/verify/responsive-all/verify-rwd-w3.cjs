@@ -96,6 +96,15 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
     const mid = c.left + c.width / 2, whole = c.left >= rail.left - 1 && c.right <= rail.right + 1
     return { inside: mid > rail.left && mid < rail.right && (whole || c.width > rail.width), scroll: v.querySelector('[role="group"]').scrollLeft }
   })
+  /* (Projects on the move 2026-11-02, a deliberate change) on a phone a group of three or more views is one "View: X ▾" pill (P-06): the view you are
+     on is the pill's own words, whole on the screen — there is no rail to scroll */
+  const VIEW_WORD = { tickets: 'Issues', messages: 'Messages', meetings: 'Meetings', designs: 'Designs', activity: 'Activity', questionnaire: 'Questionnaire', updates: 'Updates' }
+  const pillNames = (p) => p.evaluate(() => {
+    const b = document.querySelector('[data-testid="project-views"][data-pill] button'); if (!b) return null
+    const c = b.cloneNode(true); c.querySelectorAll('.msr, .mso').forEach((x) => x.remove())
+    const r = b.getBoundingClientRect()
+    return { text: c.textContent.replace(/\s+/g, ' ').trim(), whole: r.left >= 0 && r.right <= innerWidth }
+  })
   try {
     // ── 1 · the view you are on is in its rail (W3-01) ─────────────────────────────────────────────────────────────────────────────────
     console.log('1 · a grouped tab’s view switch shows the view you are on')
@@ -103,15 +112,16 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       const c = await ctxOf(o); const p = await c.newPage(); watch(p, `views-${tag}`)
       for (const t of ['tickets', 'messages', 'meetings', 'designs', 'activity', 'questionnaire']) {
         await go(p, `/projects/${BEN}/${t}`)
-        const m = await chipInRail(p)
-        ok(m && m.inside, `${tag}: on ${t} its own chip is inside the rail`, JSON.stringify(m))
+        const m = await pillNames(p)   // (Projects on the move 2026-11-02, a deliberate change) the pill names it (P-06)
+        ok(m && m.whole && m.text === `View: ${VIEW_WORD[t]}`, `${tag}: on ${t} its own view is named, whole (the pill — Projects on the move 2026-11-02, a deliberate change)`, JSON.stringify(m))
       }
-      /* a tap on a neighbour goes there, and lands with that one in view */
+      /* a pick of a neighbour goes there, and lands with that one named — (Projects on the move 2026-11-02, a deliberate change) through the pill's sheet */
       await go(p, `/projects/${BEN}/updates`)
-      await p.locator('[data-testid="project-views"] [role="radio"]', { hasText: 'Issues' }).tap()   // (the calm UI build 2026-10-27, a deliberate change) the view reads "Issues" (3-37)
+      await p.locator('[data-testid="project-views"][data-pill] button').tap(); await settle(p, 700)
+      await p.getByRole('menuitemradio', { name: /^Issues/ }).tap()   // (the calm UI build 2026-10-27, a deliberate change) the view reads "Issues" (3-37)
       await p.waitForURL(/\/tickets/, { timeout: 15000 }); await settle(p, 1300)
-      const m = await chipInRail(p)
-      ok(m && m.inside, `${tag}: a tap on Tickets lands on Tickets with its chip in view`)
+      const m = await pillNames(p)
+      ok(m && m.whole && m.text === 'View: Issues', `${tag}: a pick of Tickets lands on Tickets with its view named`)
       if (tag === '320') await shot(p, '01-views-tickets-320')
       await c.close()
     }
@@ -172,7 +182,11 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
     // ── 4 · the Schedule under a finger (W3-05) ───────────────────────────────────────────────────────────────────────────────────────
     console.log('4 · the Schedule under a finger')
     {
-      const c = await ctxOf(TABLET_SIDE); const p = await c.newPage(); watch(p, 'schedule-1024')   // (held calls 2026-10-24, W3-04 — a deliberate change of this rule: was 768 upright)
+      const c = await ctxOf(TABLET_SIDE)   // (held calls 2026-10-24, W3-04 — a deliberate change of this rule: was 768 upright)
+      /* (Projects on the move 2026-11-02, a deliberate change — P-13) a tablet held sideways opens on the rows; the timeline these checks press is one
+         press away (Rows · Timeline, remembered per browser) — picked here as a member who chose it would have */
+      await c.addInitScript(() => { try { localStorage.setItem('om.schedule.view', '1') } catch { /* */ } })
+      const p = await c.newPage(); watch(p, 'schedule-1024')
       await go(p, `/projects/${BEN}/schedule`)
       const g = await box(p, '[data-testid="milestone-grip"]')
       ok(g.w >= 44 && g.h >= 44, `1024 sideways touch: the grip is a 44 press (${Math.round(g.w)}×${Math.round(g.h)})`)
@@ -231,8 +245,12 @@ const DESK = { viewport: { width: 1440, height: 1024 } }
       ok(v.r <= 320 && v.x >= 0, `320: Vendors is on the screen (${Math.round(v.x)}–${Math.round(v.r)})`)
       const names = await p.locator('[data-testid="contractor-open"]').evaluateAll((els) => els.map((e) => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, w: Math.round(e.getBoundingClientRect().width) })))
       ok(names.length > 0 && names.every((n) => !n.cut || n.w >= 140), '320: every contractor’s name reads whole, or keeps at least 140px (its state takes the next line)', JSON.stringify(names.filter((n) => n.cut && n.w < 140)))
-      const lines = await p.locator('[data-testid="contractor-row"]').evaluateAll((els) => els.map((e) => { const s = e.querySelector('[class*="__state"]').getBoundingClientRect(), b = e.querySelector('[class*="__bar"]').getBoundingClientRect(); return s.bottom <= b.top + 1 && s.right <= e.getBoundingClientRect().right }))
-      ok(lines.every(Boolean), '320: a card reads name · state · then its bar of slots, all inside the card')
+      /* (Projects on the move 2026-11-02, a deliberate change) a contractor with nothing booked is its row of words — no bar on a phone (P-11)
+         (the simplify pass 2026-11-02, a deliberate change — SC) a row is one line — its phrase (`contractor-load`) and Assign — and its booked sites
+         open under it on a press: every row opened first, then the same rule read on the new anatomy */
+      { const ts = p.locator('[data-testid="contractor-toggle"]'); for (let i = 0; i < await ts.count(); i++) if ((await ts.nth(i).getAttribute('aria-expanded')) === 'false') { await ts.nth(i).click(); await p.waitForTimeout(150) } }
+      const lines = await p.locator('[data-testid="contractor-row"]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(), s = e.querySelector('[data-testid="contractor-load"]').getBoundingClientRect(), a = e.querySelector('[data-testid="contractor-assign"]')?.getBoundingClientRect(), b = e.querySelector('[class*="__bar"]').getBoundingClientRect(); return s.right <= r.right && (!a || a.right <= r.right) && (b.height === 0 || (s.bottom <= b.top + 1 && b.right <= r.right)) }))
+      ok(lines.every(Boolean), '320: a card reads name · state · then its booked sites (none drawn when nothing is booked — Projects on the move 2026-11-02, a deliberate change), all inside the card')
       await p.locator('[data-testid="contractor-lines"]').scrollIntoViewIfNeeded(); await shot(p, '06-contractors-320')
       await c.close()
     }

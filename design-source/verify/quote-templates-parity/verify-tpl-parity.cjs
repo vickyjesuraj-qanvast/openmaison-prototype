@@ -130,19 +130,22 @@ async function sw(scope, name) { const input = scope.getByRole('switch', { name 
   })
   await step('editor Q-21: sub-total in the heading', async () => {
     await moreOptions()
-    const subSw = insp.getByRole('switch', { name: /Sub-total under each section/ }).first()
-    if (!(await subSw.isChecked())) await sw(insp, /Sub-total under each section/)
-    await insp.getByText('In the heading', { exact: true }).first().click(); await page.waitForTimeout(900)
+    /* (Vicky's V1 call 2026-11-02, a deliberate change) the switch and "Sub-total sits" under More options are one Sub-totals choice at the top */
+    await pickSelect(page, insp, 'Sub-totals', 'In the section heading'); await page.waitForTimeout(900)
     const n = await page.locator('[data-page] [data-band-amount]').count()
     ok('bands carry their sub-totals', n >= 1, `${n} band amounts`)
     await page.locator('[data-page] [data-band-amount]').first().scrollIntoViewIfNeeded(); await shot('09-editor-subtotal-band')
   })
   await step('editor Q-11: the Optional price column', async () => {
+    /* (Vicky's V1 call 2026-11-02, a deliberate change) the Optional works switch and the column's note are the top level's Optional items,
+       and (his review the same day) the column's card has no switch of its own: In the table turns the column on, and its card appears */
+    const group = insp.getByRole('radiogroup', { name: 'Optional items' })
+    await group.scrollIntoViewIfNeeded(); await group.getByRole('radio', { name: /In the table/ }).click(); await page.waitForTimeout(900)
     const card = insp.getByTestId('column-card').filter({ hasText: 'Optional price' })
-    await card.scrollIntoViewIfNeeded(); await sw(card, 'Print the Optional price column'); await page.waitForTimeout(900)
-    const note = await insp.getByText('The Optional price column is on').count()
+    const picked = (await group.getByRole('radio', { checked: true }).innerText()).trim()
+    const oldSw = await insp.getByRole('switch', { name: /Optional works section|Print the Optional price column/ }).count()
     const optHead = await page.locator('[data-page] tr[data-head] td').filter({ hasText: /^Optional$/ }).count()
-    ok('column on, the Optional works switch gives way to the note', note === 1, `head cells ${optHead}`)
+    ok('In the table turns the column on: its card shows, no switch of its own', /^In the table/.test(picked) && oldSw === 0 && (await card.count()) === 1, `head cells ${optHead}`)
     await shot('10-editor-optional-column')
   })
   await step('editor Q-19: Reset this block, then Undo', async () => {

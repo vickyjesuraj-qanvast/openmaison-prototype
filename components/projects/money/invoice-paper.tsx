@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { displayDate, displayDateLong } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { InvoiceView, MoneySummary } from '@/lib/projects/money'
@@ -30,7 +31,12 @@ export type InvoicePaperData = {
      How to pay shows the bank only while Bank transfer is on and PayNow (its ID and QR) only while PayNow is on. Absent = every way. */
   methods?: string[] | null
   /* end P-D */
+  /** (UAT round 4, row 560 — FN) the credit notes issued against it, oldest first: each prints under the total — "Less: goodwill discount
+      (CN-2026-003)" — and the balance they leave is what is due. Absent or empty = none. */
+  credits?: { number: string; reason: string; amountMinor: number }[] | null
 }
+/** (row 560) A credit note's reason as the paper's line says it — its first letter lower-cased ("goodwill discount"), an acronym kept ("VO-2"). */
+const lowerFirst = (t: string) => (t.length > 1 && t[1] === t[1]!.toUpperCase() && /[A-Z]/.test(t[1]!) ? t : t.charAt(0).toLowerCase() + t.slice(1))
 
 /**
  * (Projects round 5, F-12 · F-15) The invoice as a page — on the issuing entity's letterhead (the quote's own, `docLetterhead`'s rule: another
@@ -59,6 +65,10 @@ export function InvoicePaper({ d }: { d: InvoicePaperData }) {
   const hasBank = L.showBank && (bankOn || payNowOn)   // (gaps build B, item 14) the paper may leave the bank out · (parity map, FB-112) and the ways switched off
   /* (fix-D, D-03) paid in full: a stamp says so (as Void and Draft do), the total is the total, and nothing asks to be paid */
   const paid = i.status === 'sent' && i.paidMinor > 0 && i.balanceMinor === 0
+  /* (UAT round 4, row 560) its credit notes print under the total, and what they leave is due — credited in full, nothing asks to be paid */
+  const credits = i.status === 'sent' ? (d.credits ?? []).filter((c) => c.amountMinor > 0) : []
+  const credited = credits.length > 0
+  const settled = paid || (credited && i.balanceMinor === 0)
   /* (fix-D, D-02 · F-08) the contract it was raised on — stamped when it was sent; a Draft reads the contract as it stands today */
   const b = i.basis
   const exact = Math.abs(i.amountMinor - Math.round((b.contractMinor * i.pct) / 100)) <= 100
@@ -71,7 +81,8 @@ export function InvoicePaper({ d }: { d: InvoicePaperData }) {
             <h1 className={styles.docTitle}>{taxInvoice ? 'Tax invoice' : 'Invoice'}</h1>
             {kind === 'external' && !voided ? <span className={styles.stamp} data-testid="invoice-recorded-stamp">Recorded — made outside OpenMaison</span> : null}
             {voided ? <span className={styles.stamp} data-tone="void">Void — {i.voidReason}</span> : draft ? <span className={styles.stamp}>Draft — numbered when it is sent</span>
-              : paid ? <span className={styles.stamp} data-tone="paid" data-testid="invoice-paid-stamp">Paid in full{i.paidOn ? ` on ${displayDate(new Date(i.paidOn))}` : ''} — thank you</span> : null}
+              : paid ? <span className={styles.stamp} data-tone="paid" data-testid="invoice-paid-stamp">Paid in full{i.paidOn ? ` on ${displayDate(new Date(i.paidOn))}` : ''} — thank you</span>
+                : settled ? <span className={styles.stamp} data-tone="paid" data-testid="invoice-credited-stamp">Credited in full — nothing to pay</span> : null}
           </div>
           <dl className={styles.facts}>
             <dt>Invoice no.</dt><dd data-testid="invoice-number" className={styles.nowrap}>{i.number ?? i.externalRef ?? '—'}</dd>
@@ -139,13 +150,15 @@ export function InvoicePaper({ d }: { d: InvoicePaperData }) {
         <dl className={styles.totals} data-testid="invoice-totals">
           <dt>Subtotal</dt><dd>{money2(i.subtotalMinor)}</dd>
           {m.gstRate && !(kind === 'one_off' && !i.chargeGst) ? <><dt>GST ({m.gstRate}%)</dt><dd>{money2(i.gstMinor)}</dd></> : null}   {/* (gaps build B) a one-off charged no GST prints none */}
-          <dt className={styles.grand}>{paid || voided ? 'Total' : 'Total due'}</dt><dd className={styles.grand} data-testid="invoice-total">{money2(i.amountMinor)}</dd>
-          {/* (Projects round 6, G-301) once something is paid: what is paid and the balance */}
-          {i.status === 'sent' && i.paidMinor > 0 && L.showBalance ? <><dt>Paid</dt><dd data-testid="invoice-paid">{money2(Math.min(i.paidMinor, i.amountMinor))}</dd><dt>Balance due</dt><dd data-testid="invoice-balance">{money2(i.balanceMinor)}</dd></> : null}
+          <dt className={styles.grand}>{paid || voided || credited ? 'Total' : 'Total due'}</dt><dd className={styles.grand} data-testid="invoice-total">{money2(i.amountMinor)}</dd>
+          {/* (UAT round 4, row 560 — Style ID's goodwill discount after invoicing) each credit note against it, then the balance it leaves */}
+          {credits.map((c) => <Fragment key={c.number}><dt data-testid="invoice-credit-line">Less: {lowerFirst(c.reason)} ({c.number})</dt><dd data-testid="invoice-credit-amount">−{money2(c.amountMinor)}</dd></Fragment>)}
+          {/* (Projects round 6, G-301) once something is paid: what is paid and the balance — (row 560) and once a credit note took some off */}
+          {i.status === 'sent' && ((i.paidMinor > 0 && L.showBalance) || credited) ? <>{i.paidMinor > 0 ? <><dt>Paid</dt><dd data-testid="invoice-paid">{money2(Math.min(i.paidMinor, i.amountMinor))}</dd></> : null}<dt>Balance due</dt><dd data-testid="invoice-balance">{money2(i.balanceMinor)}</dd></> : null}
         </dl>
         {/* (gaps build B, item 3) a note to the client */}
         {i.clientNote ? <section className={styles.noteBlock} aria-label="Note" data-testid="invoice-client-note"><span className={styles.eyebrow}>Note</span><p className={styles.note}>{i.clientNote}</p></section> : null}
-        {paid || voided ? null : <section className={styles.pay} aria-label="How to pay" data-testid="invoice-pay">
+        {settled || voided ? null : <section className={styles.pay} aria-label="How to pay" data-testid="invoice-pay">
           <div className={styles.payText}>
             <span className={styles.payTitle}>How to pay</span>
             {hasBank ? (
@@ -156,7 +169,7 @@ export function InvoicePaper({ d }: { d: InvoicePaperData }) {
                 {bankOn && e!.branch ? <><dt>Branch code</dt><dd data-testid="invoice-branch">{e!.branch}</dd></> : null}   {/* (parity map, FB-103) */}
                 {bankOn && e!.swift ? <><dt>SWIFT</dt><dd>{e!.swift}</dd></> : null}
                 {payNowOn ? <><dt>PayNow</dt><dd>{e!.payNow}</dd></> : null}
-                <dt>Amount</dt><dd>{money2(i.status === 'sent' && i.paidMinor > 0 ? i.balanceMinor : i.amountMinor)}</dd>
+                <dt>Amount</dt><dd>{money2(i.status === 'sent' && (i.paidMinor > 0 || credited) ? i.balanceMinor : i.amountMinor)}</dd>
                 <dt>Reference</dt><dd>{reference}</dd>
               </dl>
             ) : L.showBank && inPerson ? <p className={styles.payNote} data-testid="invoice-pay-in-person">{`By ${inPerson} — ${h.name} records it when it arrives.`}</p>   /* (parity map, FB-112) only cheques or cash are taken */

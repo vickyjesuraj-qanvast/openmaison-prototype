@@ -89,7 +89,7 @@ export type NeedFacts = {
   ending: { near: boolean; mayHandover: boolean }
   /** (parity map, SC-094 — P-E) the approved variation orders whose extra days nobody has answered yet (lib/projects/schedule.ts `voDaysOf` ›
       `open`); optional — a loader that doesn't fill it shows no such row */
-  voDays?: { id: string; number: string; title: string; days: number }[]
+  voDays?: { id: string; number: string; title: string; days: number; /** (UAT row 559) what it does to the work — an order with no days of its own waits for its lines */ work?: { adds: number; takes: number } }[]
   /** (S45B · H-UHD-2) work starting within the week (or under way) of a trade the studio's contractors do, with nobody of it on it
       (lib/projects/contractors-model.ts `unstaffedOf`); optional — a loader that doesn't fill it shows no such row */
   crewGaps?: { milestoneId: string; title: string; trade: string; start: number; /** "It starts in 3 days" · "It was to start 13 Oct" */ when: string }[]
@@ -273,7 +273,7 @@ export const NEED_PRODUCERS: NeedProducer[] = [
      dialog picks the milestone (the running one first) and moves what follows, or Not now. Neutral: the client's change, our schedule to keep. */
   (f) => (f.stage === 'in_progress' && !f.hold && f.mayChange ? (f.voDays ?? []) : []).map((v): NeedRow => ({
     key: `vo-days:${v.id}`, kind: 'vo-days', group: 'late', tab: 'schedule', tone: 'neutral', ref: v.id,
-    title: `${v.number} adds ${dayWords(v.days)} — update the schedule?`, meta: `${v.title} · approved by ${f.client}`,   // (the calm UI build 2026-10-27, W-426) · (the restore 2026-10-31, R-115) the caption says which change adds the days
+    title: v.days > 0 ? `${v.number} adds ${dayWords(v.days)} — update the schedule?` : `${v.number} ${v.work?.adds ? 'adds work' : 'takes work out'} — update the schedule?`, meta: `${v.title} · approved by ${f.client}`,   // (the calm UI build 2026-10-27, W-426) · (the restore 2026-10-31, R-115) the caption says which change adds the days · (UAT row 559; invented copy) an order with no days of its own, by its work
     action: { label: 'Update schedule', href: tab(f, 'schedule', `vo=${enc(v.id)}`) },   // (the calm UI build 2026-10-27, W-557)
   })),
   /* (S45B · H-UHD-2 — 1.0's "unstaffed workscopes starting ≤7 days", the number its spec says the studio will watch; invented copy) work starting

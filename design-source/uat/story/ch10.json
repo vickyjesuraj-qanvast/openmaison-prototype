@@ -72,8 +72,8 @@
   "scene": "A day as Sarah, designer",
   "module": "Price book",
   "try": "Propose a new item for the price book",
-  "how": "1. Side navigation \"Company\" › \"Price book\" › \"New\" › \"Propose an item\"\n2. \"Item name\": Rattan wardrobe door · \"Unit\": Pieces · \"Cost (S$)\": 180 · \"Markup (S$)\": 70 · \"Category\": Carpentry\n3. Click \"Propose\"",
-  "expect": "\"Rattan wardrobe door proposed — it’s on your quotes now; an Owner or an Admin approves it for the studio\"; the item wears a \"Proposed\" chip",
+  "how": "1. Side navigation \"Company\" › \"Price book\" › \"New\" › \"Propose an item\"\n2. \"Item name\": Rattan wardrobe door · \"Unit\": Pieces · \"Cost (S$)\": 180 · \"Markup (S$)\": 70 · \"Trade\": Carpentry\n3. Click \"Propose\"",
+  "expect": "\"Rattan wardrobe door proposed — it’s on your quotes now; an Owner or an Admin approves it for the studio\"; the item reads \"Waiting for approval\"",
   "in10": "Different from 1.0: 1.0’s pending items were live for everyone",
   "as": "Sarah",
   "covers": [
@@ -178,7 +178,7 @@
   "module": "Notifications",
   "try": "Return to Dane and see what is waiting",
   "how": "1. \"Demo Studio\" block › \"View as\" › \"Dane\"\n2. Click \"Notifications\" (the bell)\n3. Close it and click \"Company\" in the side navigation",
-  "expect": "The bell has \"Quote OM-10006 needs your approval\" and \"Sarah proposed “Rattan wardrobe door” for My Items\"; Company shows awaiting and proposed counts",
+  "expect": "The bell has \"Quote OM-10006 needs your approval\" and \"Sarah proposed “Rattan wardrobe door” for the Price book\"; Company shows an approvals count beside \"Templates\" and \"Price book\" (e.g. \"2 approvals\")",
   "in10": "Different from 1.0: bell notices instead of approval tasks",
   "as": "Dane",
   "covers": [
@@ -211,8 +211,8 @@
   "scene": "Back to Dane: answer the team",
   "module": "Price book",
   "try": "Send Sarah’s price-book item back with a note",
-  "how": "1. \"Company\" › \"Price book\", click the \"2 proposed\" chip (or \"Kind: All\" › \"Proposed\")\n2. Open \"Rattan wardrobe door\"\n3. Click \"Send back…\", write what should change, click \"Send back\"",
-  "expect": "The item showed \"Sarah proposed this item …\" with \"Send back…\" and \"Approve\"; once sent back it leaves My Items",
+  "how": "1. \"Company\" › \"Price book\", click the \"2 approvals\" chip (or \"Type: All\" › \"Waiting for approval\")\n2. Open \"Rattan wardrobe door\"\n3. Click \"Send back…\", write what should change, click \"Send back\"",
+  "expect": "The item showed \"Sarah proposed this item …\" with \"Send back…\" and \"Approve\"; once sent back it leaves the Price book",
   "in10": "Different from 1.0: the note reaches the bell, not e-mail",
   "as": "Dane",
   "covers": [

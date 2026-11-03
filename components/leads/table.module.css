@@ -136,6 +136,14 @@
   transition: color var(--motion-hover);
 }
 .assignLink:hover { color: var(--om-color-on-primary-variant); }
+/* (the simplify pass 2026-11-02 — REG-4581) "+ Add task" on a lead with no task: with a mouse it shows on the row under the pointer, on the row
+   holding focus and while its popover is open (table.tsx `openTaskId`), the Edit pair's rule (.rowActions below); at rest it is out of sight, so a
+   task-less cell reads empty. Opacity only — never display: none — so it keeps its place, Tab still reaches it (and shows it) and a screen reader
+   still reads it. `hover: none` never reaches this block: a finger keeps it on every row (REG-273). */
+@media (hover: hover) {
+  .addTask { opacity: 0; transition: color var(--motion-hover), opacity var(--motion-hover); }
+  .row:hover .addTask, .row:focus-within .addTask, .addTask[data-open] { opacity: 1; }
+}
 .memberStack { display: flex; align-items: center; gap: var(--om-spacing-2); }
 .plusBox {
   width: 24px; height: 24px;

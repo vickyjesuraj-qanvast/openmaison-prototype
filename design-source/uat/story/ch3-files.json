@@ -6,7 +6,7 @@
  },
  {
   "name": "supplier-price-list.csv",
-  "purpose": "A supplier's price list imported into My Items (steps 3.12–3.13): two new items, one match on an existing item (name + vendor), one repeated row, one new trade.",
+  "purpose": "A supplier's price list imported into the Price book (steps 3.12–3.13): two new items, one match on an existing item (name + vendor), one repeated row, one new trade.",
   "content": "Item,Kind,Description,Unit,Cost,Markup,Category,Vendor\n\"Shower screen, tempered glass\",Purchase,\"10 mm clear tempered glass, fixed panel with hinged door\",set,650.00,250.00,Glass & Mirror,Glass Studio SG\n\"Vinyl flooring, supply and install\",Purchase,5 mm SPC vinyl planks with underlay,sqft,5.80,1.50,Flooring,Floor Xpert\nFeature wall wallpaper,Purchase,\"Textured vinyl wallpaper, supply and hang\",sqft,3.20,1.30,Painting,Wallpaper Hub\n\"Shower screen, tempered glass\",Purchase,\"10 mm clear tempered glass, fixed panel with hinged door\",set,640.00,260.00,Glass & Mirror,Glass Studio SG\n"
  }
 ]

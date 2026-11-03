@@ -97,5 +97,8 @@
 /* (UAT round 2026-11-01, wave B — item 2) A quiet line after the title (Home & areas' "6 rooms · floor 72.10 m² · …, kept with Vivien Lee's home"): one
    line that gives way to the section's own tools — the card's other heads have none. */
 .note { min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.label:has(> .note) { flex: 1 1 auto; }   /* the head's label gives way only through its note — the title keeps its width (4-41) */
-.label:has(> .note) > .toggle { flex-shrink: 0; }
+.label:has(> .note), .label:has(> * > .note) { flex: 1 1 auto; }   /* the head's label gives way only through its note — the title keeps its width (4-41); (the simplify pass 2026-11-02) the note may sit inside the house Tooltip's box-less anchor */
+.label:has(> .note) > .toggle, .label:has(> * > .note) > .toggle { flex-shrink: 0; }
+/* (the simplify pass 2026-11-02, REG-4563) A folded section's line is part of its press (section-card.tsx): it takes the head's free width, so a
+   pointer anywhere along it opens the section, and wears the hand the title wears. */
+.note[data-opens] { flex: 1 1 auto; cursor: pointer; }

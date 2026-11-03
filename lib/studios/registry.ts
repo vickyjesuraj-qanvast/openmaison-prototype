@@ -123,6 +123,54 @@ export async function findElsewhere(c: Contact): Promise<FoundElsewhere | null> 
   return null
 }
 
+/* ── (UAT round 2026-11-02, rows 648 + 344 — Urban Home: "users already linked to another studio … allowing one email to belong to more than
+      one studio") One person, several studios ─────────────────────────────────────────────────────────────────────────────────────────────
+   A person is who their mobile number or email says: each studio keeps its own member for them (Members never asks another studio), and
+   sign-in finds every studio they belong to — the open one first — and asks which to open when there is more than one (app/sign-in). This
+   prototype's studios are database files side by side; PRODUCTION keeps one account per person with a membership per studio — the developers'
+   tenancy (lib/services/registry.ts `studios`) answers `studiosOfContact` from it, and nothing about another studio leaves but its name. */
+
+/** Where a person belongs: the studio, their member there, their role, and whether they may come in (active; an invitation still open). */
+export type StudioPlace = { key: string; name: string; memberId: string; role: string; isActive: boolean; joining: boolean; expired: boolean; open: boolean }
+/** Every studio on this prototype where `c` belongs to a member — the open studio first, then the demo's and the ones started here. */
+export async function studiosOfContact(c: Contact, now = Date.now()): Promise<StudioPlace[]> {
+  const open = openStudioKey()
+  const keys = [open, ...[DEMO_KEY, ...(await madeStudioKeys())].filter((k) => k !== open)]
+  const out: StudioPlace[] = []
+  for (const key of keys) {
+    const client = clientOf(key)
+    if (!client) continue
+    try {
+      if (key !== DEMO_KEY) await migrateStudio(client, key)
+      const d = dbOf(client)
+      const cols = { id: members.id, role: members.role, isActive: members.isActive, welcomedAt: members.welcomedAt }
+      const [m] = c.kind === 'phone'
+        ? await d.select(cols).from(members).where(eq(members.phone, c.value)).limit(1)
+        : await d.select(cols).from(members).where(sql`lower(${members.email}) = ${c.value}`).limit(1)
+      if (!m) continue
+      const [inv] = await d.select({ status: studioInvitations.status, expiresAt: studioInvitations.expiresAt }).from(studioInvitations)
+        .where(eq(studioInvitations.memberId, m.id)).orderBy(desc(studioInvitations.createdAt)).limit(1)
+      const joining = inv?.status === 'pending' && !m.welcomedAt
+      const name = (await summaryOf(key))?.name ?? 'A studio'
+      out.push({ key, name, memberId: m.id, role: m.role, isActive: m.isActive, joining, expired: joining && inv!.expiresAt.getTime() <= now, open: key === open })
+    } catch { /* a studio that can't be read is skipped */ }
+  }
+  return out
+}
+/** The studios a person may open — any of their sign-in keys (a mobile, an email), each studio once, the open one first. */
+export async function placesOfPerson(contacts: Contact[], now = Date.now()): Promise<StudioPlace[]> {
+  const seen = new Map<string, StudioPlace>()
+  for (const c of contacts) for (const p of await studiosOfContact(c, now)) if (p.isActive && !p.expired && !seen.has(p.key)) seen.set(p.key, p)
+  return [...seen.values()].sort((a, b) => Number(b.open) - Number(a.open))
+}
+/** The other studios a mobile number or an email belongs to, by name only — Add member says so before it adds them (never anything else of the
+    other studio). */
+export async function otherStudiosOf(contacts: Contact[]): Promise<string[]> {
+  const names = new Set<string>()
+  for (const c of contacts) for (const p of await studiosOfContact(c)) if (!p.open && p.isActive) names.add(p.name)
+  return [...names]
+}
+
 /** Reset prototype to base: the demo opens and the studios started here go (their files and their folder). */
 export async function clearPrototypeStudios(): Promise<number> {
   setOpenStudioUrl(null)

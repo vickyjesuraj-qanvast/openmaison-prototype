@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button, Switch, Tag as TagChip } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -26,6 +26,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import styles from './integrations-view.module.css'
 import { SIMULATED_WORDS, type SimulatedKey } from '@/lib/services/registry'   // (pending modules S34)
 import { QANVAST_CONNECTION } from '@/lib/qanvast-listing/model'   // (pending modules S37)
+import { INTAKE_READ } from './integrations-read'   // (UAT round 2026-11-02, row 640)
 
 type Arrival = { fileName: string; at: number; rows: number }
 /** (pending modules S34) The connections that are still stand-ins here — the studio reads it on each card (lib/services/registry.ts's words). */
@@ -47,6 +48,25 @@ function CopyButton({ text, label, done, what, variant = 'text' }: { text: strin
   return variant === 'text'
     ? <Button appearance="text" iconStart={<Icon name={copied ? 'check' : 'content_copy'} size={18} />} onPress={() => { void copy() }}>{copied ? 'Copied' : label}</Button>
     : <Button variant="secondary" appearance="outlined" onPress={() => { void copy() }}>{copied ? 'Copied' : label}</Button>
+}
+
+/* ── (UAT round 2026-11-02, rows 640 + 638 — Urban Home: "would OpenMaison read their other emails, or only lead-related ones?"; Dyel: website
+      leads by email) What the email connections read, said plainly on their cards — before connecting and once connected, the same lines. The
+      facts are the integration's own: Google's read-only Gmail permission and the inbox's address (1.0's `gmail.readonly` + `userinfo.email`),
+      only mail from the platforms and domains ticked (the query is built from that list — 1.0's `buildSenderQuery`), each enquiry kept as a lead
+      with a note of which emails were read (1.0's `processed_message_ids`), nothing else opened or kept, Disconnect ending the access; and the
+      forwarding address as the private way — only what the studio's form sends or the studio forwards. *(invented copy)* ── */
+function ReadNote({ rows, testId }: { rows: [string, ReactNode][]; testId: string }) {
+  return (
+    <div className={styles.readNote} data-testid={testId}>
+      <span className={styles.eyebrow}>What we read</span>
+      <dl className={styles.readList}>
+        {rows.map(([k, v]) => (
+          <div key={k} className={styles.readRow}><dt className={styles.readKey}>{k}</dt><dd className={styles.readValue}>{v}</dd></div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 
 /** The Meta form's fields and the lead fields they land in — fixed for the demo; the platform maps a real form's questions. */
@@ -181,6 +201,8 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
             <p className={styles.cardHelp}>Set your website form to email this address. Each enquiry becomes a lead with the source Website, unread until someone opens it. A phone number already on a lead goes to Review imported leads instead of a second lead.</p>
             <SimulatedLine k="email" on={simulated.email} />
           </div>
+          {/* (UAT round 2026-11-02, row 640) the private way: only what arrives at this address */}
+          <ReadNote testId="int-email-read" rows={INTAKE_READ.map(([k, v]) => [k, v])} />
           <div className={styles.row}>
             <code className={styles.address} data-testid="intake-address">{address}</code>
             <Button variant="secondary" appearance="outlined" iconStart={<Icon name="content_copy" size={20} />} onPress={() => { void copy() }}>{copied ? 'Copied' : 'Copy'}</Button>
@@ -320,6 +342,15 @@ export function IntegrationsView({ capture: initial, studioName, arrivals, from,
             <p className={styles.cardHelp}>Leads that arrive by email from the portals — Homereno, Houzz, Renopedia and more — are read and added to the listing with the portal as their source; a known phone waits in Review imported leads.</p>
             <SimulatedLine k="gmail" on={simulated.gmail} />
           </div>
+          {/* (UAT round 2026-11-02, rows 640 + 638) what connecting Gmail lets OpenMaison read — the same lines before and after connecting */}
+          <ReadNote testId="int-gmail-read" rows={[
+            ['What it asks for', `Google’s read-only permission for the one inbox you connect${email.connected && email.address ? ` (${email.address})` : ''}, and that inbox’s address. It can’t send, change or delete your mail.`],
+            ['Which emails', <span key="which" data-testid="int-gmail-read-domains">{`Only mail from ${[...email.platforms, ...email.custom].length ? [...email.platforms, ...email.custom].join(' · ') : 'the platforms and domains you tick below'} — new mail since the last sync.`}</span>],
+            ['What we keep', 'Each enquiry as a lead — the name, mobile, email, budget, property type and the message — and which emails were read, so none comes in twice.'],
+            ['Everything else', 'Never opened, read or kept.'],
+            ['The private way', <span key="private">Connect an inbox you use only for enquiries, or use the <HelpLink href="#email" testId="int-gmail-read-forward">forwarding address</HelpLink> instead — then we see only what your form sends or you forward.</span>],
+            ['Stop any time', 'Disconnect ends the access at once.'],
+          ]} />
           {email.connected ? (
             <>
               <div className={styles.row}><code className={styles.address} data-testid="gmail-address">{email.address}</code><span className={styles.hint}>{email.lastSyncAt ? `Last sync: ${displayDateTimeDot(new Date(email.lastSyncAt))}` : 'Not yet synced'}</span></div>

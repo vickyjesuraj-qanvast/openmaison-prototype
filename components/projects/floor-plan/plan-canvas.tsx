@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { Button } from '@/components/ds'
+import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
 import { TextField } from '@/components/om/text-field'
@@ -346,5 +347,61 @@ export function PlanCanvas({
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * (Projects on the move 2026-11-02, P-14 — PM-23: a finger on the plan drew or did nothing, the page scrolled only from its margins) The plan on a
+ * phone's page, to read: fit to the width with its marks and numbers, the page scrolling under a finger (`touch-action: pan-y pinch-zoom` — no
+ * tool, no gesture of its own); a tap opens it larger in the house paper viewer (fit · pinch · pan). Marking up is the frame's (`?markup=1`).
+ */
+export function PlanGlance({ plan, marks, nums, selected, onOpen }: {
+  plan: { id: string; width: number; height: number; picture: string; scale: number | null; name: string }
+  marks: readonly CanvasMark[]
+  nums: Map<string, string>
+  selected: string | null
+  onOpen: () => void
+}) {
+  const wrap = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 0, vh: 800 })
+  useEffect(() => {
+    const el = wrap.current; if (!el) return
+    const measure = () => setBox((b) => (b.w === el.clientWidth && b.vh === window.innerHeight ? b : { w: el.clientWidth, vh: window.innerHeight }))
+    measure()
+    const ro = new ResizeObserver(measure); ro.observe(el)
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [])
+  const aspect = plan.width / Math.max(1, plan.height)
+  const fw = Math.max(0, Math.min(box.w, Math.round(box.vh * 0.62) * aspect)), fh = fw / aspect
+  return (
+    <div ref={wrap} className={styles.wrap} data-testid="plan-glance">
+      <button type="button" className={styles.glance} style={{ width: fw || undefined, height: fh || undefined }} onClick={onOpen}
+              aria-label={`${plan.name} — ${marks.length} ${marks.length === 1 ? 'mark' : 'marks'}. Open it larger`} data-testid="plan-glance-open">
+        <PlanDrawing plan={plan} marks={marks} nums={nums} selected={selected} width={fw} />
+        <span className={styles.glanceHint} aria-hidden><Icon name="open_in_full" size={20} /></span>
+      </button>
+    </div>
+  )
+}
+
+/** (P-14) The plan and its marks drawn at a width — the glance on the page and the page in the paper viewer. */
+export function PlanDrawing({ plan, marks, nums, selected = null, width }: {
+  plan: { width: number; height: number; picture: string; scale: number | null }
+  marks: readonly CanvasMark[]
+  nums: Map<string, string>
+  selected?: string | null
+  width: number
+}) {
+  const u = plan.width / Math.max(1, width)
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={styles.picture} src={plan.picture} alt="" draggable={false} />
+      <svg className={styles.marks} viewBox={`0 0 ${plan.width} ${plan.height}`} preserveAspectRatio="none" aria-hidden>
+        <HatchDefs marks={marks} u={u} />
+        {marks.map((m) => <MarkShapeSvg key={m.id} m={m} ctx={{ w: plan.width, h: plan.height, u, num: nums.get(m.id), scale: plan.scale, selected: m.id === selected }} />)}
+      </svg>
+    </>
   )
 }

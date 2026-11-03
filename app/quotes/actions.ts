@@ -583,6 +583,17 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
   return { status, number: q.number, undo, told, moveTo: await moveOffer(q.leadId, quoteId, status) }
 }
 
+/** (the pending pass 2026-11-03, B-Q1) What Mark as confirmed · Mark as signed asks before its dialog opens: the quote's two grades and each
+    one's total, when it offers two and its client hasn't chosen — `markQuoteStatus`'s own ask, read first so the one dialog carries it; null
+    for any other quote (it asks as before). Reads only; the role rule first, as every quote action. */
+export async function quoteGradeAsk(quoteId: string): Promise<{ ask: PickAsk | null } | { error: string }> {
+  const no = await deskRefusal(); if (no) return no
+  const q = await load(quoteId)
+  if (!q) return { error: 'The quote is gone — it was deleted' }
+  if (q.kind === 'variation' || !awaitsPick(q)) return { ask: null }
+  return { ask: await pickAskOf(q, (await leadName(q.leadId)) ?? 'The client') }
+}
+
 /** (Q3) The mark's Undo: the status and every stamp as they were, and the approvers' bell lines it raised taken back. */
 export async function undoQuoteStatus(quoteId: string, undo: StatusUndo): Promise<{ status: QuoteStatus } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read

@@ -28,6 +28,8 @@
 .folderIcon { color: var(--om-color-on-surface-secondary); flex-shrink: 0; }
 .folderTexts { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .folderName { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (UAT round 2026-11-02, row 639) the name and its mark, only when a host passes one (the Files tab's eye) — every other card is as it was */
+.nameRow { display: flex; align-items: center; gap: var(--om-spacing-1); min-width: 0; }
 .folderCount { font: var(--om-type-body-xs); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .kebab {
   border: 0; background: none; padding: 0; cursor: pointer;

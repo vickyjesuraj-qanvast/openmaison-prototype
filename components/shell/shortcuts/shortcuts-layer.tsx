@@ -16,6 +16,7 @@ import {
   rowsOf, tabRow, tabsOf, toggle, wordsOf,
 } from './dom'
 import { ShortcutsPanel } from './shortcuts-panel'
+import { screenOnly } from '@/lib/breakpoint'   // (the pending pass 2026-11-03, B-H3)
 import styles from './shortcuts.module.css'
 
 /**
@@ -254,7 +255,7 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
       /* (responsive audit 2026-10-23, W6 — a bug fix, W2 · W4-28) a tap is a click with detail 1: on a phone and a touch tablet the tips
          ("Next time, press C for New") came after a few taps, for keys there are none to press. A tip only where a key can be pressed —
          the house Keys' own rule (components/om/keys.module.css): a pointer that hovers, or a real keyboard already used. */
-      if (!window.matchMedia('(hover: hover)').matches && !document.documentElement.hasAttribute('data-hw-keyboard')) return
+      if (!window.matchMedia(screenOnly('(hover: hover)')).matches && !document.documentElement.hasAttribute('data-hw-keyboard')) return   // (the pending pass 2026-11-03, B-H3) through the house's screen rule (a pointer query is left as it is)
       const tabEl = t.closest<HTMLElement>('[data-kb-tabs] [role="tab"]')
       if (tabEl) {
         const tabs = tabsOf(tabEl.closest<HTMLElement>('[data-kb-tabs]')!)

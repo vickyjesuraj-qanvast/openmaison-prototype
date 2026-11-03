@@ -108,6 +108,7 @@ export const RULE_PLACES: Partial<Record<string, RulePlace>> = {
   'po-send': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },
   'expense-log': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },
   'bill-approve': { href: '/settings?section=finance#cost-settings', label: 'Settings › Finance › Costs' },   // (S44R, C8)
+  'bill-check': { href: '/company/finance/money-out?kind=bills', label: 'Finance › Costs › Supplier bills' },   // (UAT round 4 2026-11-02, row 561)
   /* (gaps build F2) the books' rules */
   'commission-run': { href: '/settings?section=finance#commission-settings', label: 'Settings › Finance › Commission' },
   'credit-issue': { href: '/settings?section=finance#credit-settings', label: 'Settings › Finance › Credit notes' },   // (simplify S-15) back on Settings › Finance, under Money in
@@ -141,7 +142,7 @@ const AREA_OF: Record<string, PermissionArea> = {
   approve: 'Quotes and contracts', payments: 'Quotes and contracts', 'payments-pick': 'Quotes and contracts', 'payments-approve': 'Quotes and contracts', 'delete-quote': 'Quotes and contracts', 'delete-contract': 'Quotes and contracts', unsign: 'Quotes and contracts', countersign: 'Quotes and contracts', 'delete-xray': 'Quotes and contracts',
   publish: 'Templates and the price book', 'price-book': 'Templates and the price book', 'price-book-approve': 'Templates and the price book', 'price-book-personal': 'Templates and the price book', 'price-book-sections': 'Templates and the price book', folders: 'Templates and the price book', 'file-template': 'Templates and the price book',
   'project-money': 'Money in', 'project-vo': 'Money in', 'invoice-send': 'Money in', 'invoice-void': 'Money in', 'vo-approved': 'Money in', 'payment-record': 'Money in', 'payment-confirm': 'Money in', 'payment-reverse': 'Money in', 'credit-issue': 'Money in',
-  'cost-see': 'Money out', 'cost-figures': 'Money out', 'po-prepare': 'Money out', 'po-send': 'Money out', 'po-approve': 'Money out', 'bill-record': 'Money out', 'bill-approve': 'Money out', 'expense-log': 'Money out', 'expense-approve': 'Money out', 'pay-out': 'Money out', 'vendor-add': 'Money out', 'vendor-change': 'Money out',
+  'cost-see': 'Money out', 'cost-figures': 'Money out', 'po-prepare': 'Money out', 'po-send': 'Money out', 'po-approve': 'Money out', 'bill-record': 'Money out', 'bill-approve': 'Money out', 'bill-check': 'Money out', 'expense-log': 'Money out', 'expense-approve': 'Money out', 'pay-out': 'Money out', 'vendor-add': 'Money out', 'vendor-change': 'Money out',
   'profit-see': 'Profit and commission', 'commission-see': 'Profit and commission', 'commission-ask': 'Profit and commission', 'commission-run': 'Profit and commission', 'commission-pay': 'Profit and commission', xero: 'Profit and commission',
   'viz-design': 'Design tools', 'viz-room': 'Design tools', 'viz-folder': 'Design tools', materials: 'Design tools', 'layout-start': 'Design tools',
   'ai-use': 'AI credits and the plan', 'ai-buy': 'AI credits and the plan', 'ai-amounts': 'AI credits and the plan', 'ai-plan': 'AI credits and the plan', 'ai-usage': 'AI credits and the plan',
@@ -342,6 +343,8 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     /* (S44R — UAT row 361, call C8, as recommended; REVERSES F1-Q10) a bill over the limit with no PO, or more than its PO by over the tolerance,
        waits for an Owner's or an Admin's OK before it is paid (invented copy) */
     row('bill-approve', 'Approve a supplier bill over the limit or off its PO, before it is paid', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    /* (UAT round 4 2026-11-02, rows 561 · 361) a bill sent to the project's person in charge to check — the member asked changes its amount and answers (invented copy) */
+    row('bill-check', 'Ask a member to check a supplier bill — the member asked changes its amount and answers', (r) => (recordsBill({ id: ME, role: r, teamIds: [] }, null) ? 'yes' : onTeam(r))),
     row('expense-log', 'Log an expense or a claim', (r) => (runsStudio(r) ? 'yes' : rules.expenseApproval === false ? 'own' : 'submit-own'),
       expenseWaits('Accounting', { expenseApproval: rules.expenseApproval !== false }) ? 'submit' : 'yes'),   // (parity map, MO-098) on any project; theirs wait as a member's do
     row('expense-approve', 'Approve an expense or a claim', (r) => (runsStudio(r) ? 'yes' : 'no')),
@@ -380,7 +383,7 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
     row('project-workload', 'See the Workload view and Company › Reports › Projects', (r) => (runsStudio(r) ? 'yes' : r === 'Manager' ? 'team' : 'no')),   // (parity P-38) REG-1361's home
     row('project-capacity', 'Set the most projects each member can run', (r) => (runsStudio(r) ? 'yes' : 'no')),
     row('project-compliance', 'Answer a project’s compliance checklist', onTeam),
-    row('studio-compliance', 'Mark the studio’s own compliance steps done', (r) => (runsStudio(r) ? 'yes' : 'no')),
+    row('studio-compliance', 'Mark the studio’s own compliance steps done, and add their certificates', (r) => (runsStudio(r) ? 'yes' : 'no')),   // (the pending pass 2026-11-03, PL item 3) a certificate follows its registration's rule
     /* (pending modules S37) Company › Profile › Listed on Qanvast — 1.0's /verify was the owner's alone; 2.0's Profile rule */
     row('qanvast-listing', 'Apply to be listed on Qanvast, or change the listing', (r) => (listingBlock(r) === null ? 'yes' : 'no')),
   )

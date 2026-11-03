@@ -6,7 +6,9 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { moneyCard } from '@/lib/format'
 import { NEEDS_SHOWN, NEEDS_SHOWN_PHONE, holdSplit, type NeedAction, type NeedRow } from '@/lib/projects/needs-you'
 import type { Hold } from '@/lib/projects/hold'
-import { Row, type RowButton } from './row'
+import { Row, RowMore, type PhoneFold, type RowButton } from './row'
+import { useMediaQuery } from '@/lib/breakpoint'
+import { UPRIGHT } from './upright'
 import { backLabelOf } from './use-need-actions'
 import { needIcon } from '@/lib/projects/need-icon'
 import styles from '../project-overview.module.css'
@@ -33,6 +35,7 @@ const recordOf = (href: string) => href.replace(/&(?:do=[^&#]*|send=1)/g, '')
     first, then the row's second step: (simplify round 2) an approval's Send back / Decline, answered here (`h.sendBack`); else the row's own
     (Change · Remind · Open). */
 export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: NeedHandlers; /** (3-07) the card's one red row — the worst late one */ red?: boolean }) {
+  const upright = useMediaQuery(UPRIGHT)   // (Projects on the move 2026-11-02, P-10) a tablet held upright reads the row as a phone does
   const buttons: RowButton[] = []
   /* (the calm UI build 2026-10-27, 1-09 · 5-13) an approval's verb is "Approve" — one that also sends opens its send, which says so */
   if (r.inline) {
@@ -47,11 +50,21 @@ export function NeedRowView({ r, h, red = r.tone === 'late' }: { r: NeedRow; h: 
   const second = r.secondary
   if (back) buttons.push({ label: back, onPress: () => h.sendBack(r), busy: h.busy === r.key, testId: 'need-send-back' })   // the words open the record — its old "Open" is theirs
   else if (second && (second.href || second.run || r.kind === 'hold')) buttons.push({ label: second.label, onPress: (el) => h.act(second, el, r), testId: 'need-secondary' })
+  /* (Projects on the move 2026-11-02, P-10 — PM-11; the Dashboard's rule, REG-3065) On a phone the row keeps ONE text verb — its own step, always
+     first (Approve before Send back / Decline, Confirm before See the bank's confirmation, Pay before Open) — and its ⋮ holds the other, through
+     the house Row's fold (PK1's `phoneFold`); held upright (P-08 gives it the width) the row folds the same way here. Each folded verb keeps its
+     handle on its menu row and presses as it did. The layout — the words across, the amount at the title's end, the verb on a line of its own —
+     is project-overview.module.css's. */
+  const fold: PhoneFold = { primary: 0, title: r.title, testId: 'need-more' }
+  const folded = upright && buttons.length >= 2
+  const menu = folded ? (
+    <RowMore items={buttons.slice(1).map((b) => ({ label: b.label, onPress: () => b.onPress(document.body), testId: b.testId, disabled: b.busy }))} label="More actions" title={r.title} testId="need-more" />
+  ) : undefined
   return (
     <Row two icon={iconOf(r)} name={r.title} caption={r.meta} meta={r.amountMinor ? moneyCard(r.amountMinor) : undefined}
          state={red ? 'alert' : undefined} tone={r.tone === 'approve' ? 'approve' : undefined}
          href={r.inline && r.action.href ? h.link(recordOf(r.action.href)) : undefined}
-         actions={buttons} testId={`need-${r.kind}`} />
+         actions={folded ? buttons.slice(0, 1) : buttons} menu={menu} phoneFold={fold} testId={`need-${r.kind}`} />
   )
 }
 

@@ -7,7 +7,7 @@ import { quoteNetsOf, signedNetBy } from '@/lib/projects/money-queries'
 import { fetchInsights, type InsightsData } from './insights'
 import { fetchLeadRows, type LeadRow } from './queries'
 import { fetchViewer, visibleLeadIds } from './visibility'
-import { JOURNEY, WON, type SalesData, type SalesFacts, type SalesMoney } from './sales'
+import { WON, reachedOf, type SalesData, type SalesFacts, type SalesMoney } from './sales'
 
 /*
  * (pending modules S45A — H-UHD-1) Reports › Leads › Sales on the server: the facts each lead's figures derive from, for an Owner or an Admin
@@ -19,7 +19,7 @@ import { JOURNEY, WON, type SalesData, type SalesFacts, type SalesMoney } from '
 /** A quote's place when it values an OPEN lead: with the client, then approved, then waiting for approval, then a draft — newest first. */
 const RANK: Record<string, number> = { Signed: 5, Confirmed: 4, 'Sent to Client': 4, Approved: 3, 'Sent for Approval': 2, Draft: 1 }
 /** The quote went to the client: stamped when it first did, or a status only the client's side gives it. */
-const sentToClient = (q: Pick<Quote, 'clientSentAt' | 'status'>) => !!q.clientSentAt || q.status === 'Sent to Client' || q.status === 'Confirmed' || q.status === 'Signed'
+export const sentToClient = (q: Pick<Quote, 'clientSentAt' | 'status'>) => !!q.clientSentAt || q.status === 'Sent to Client' || q.status === 'Confirmed' || q.status === 'Signed'
 
 /** Owners and Admins: the Sales report's facts (null for anyone else). `rows` / `insights` — reads a caller already made (the Dashboard's). */
 export async function fetchSales(o: { rows?: LeadRow[]; insights?: InsightsData } = {}): Promise<SalesData | null> {
@@ -47,8 +47,7 @@ export async function fetchSales(o: { rows?: LeadRow[]; insights?: InsightsData 
     const row = byRow.get(f.id)
     const mine = logs.filter((g) => g.leadId === f.id)
     const sent = qs.some((q) => q.leadId === f.id && sentToClient(q))
-    const stageAt = (s: string) => JOURNEY.indexOf(s as (typeof JOURNEY)[number])
-    const reached = Math.max(stageAt(f.stage), ...mine.map((g) => stageAt(g.toStage)), f.outreachAt !== null ? 1 : 0, sent ? 3 : 0, f.wonAt !== null ? WON : 0, 0)
+    const reached = reachedOf(f, mine.map((g) => g.toStage), sent)   // (the pending pass 2026-11-03, PL item 1) the rule, shared with the New brief's figures
     const budget = row?.budgetMinor && row.budgetMinor > 0 ? row.budgetMinor : null
     const project = ps.find((p) => p.leadId === f.id)
     const q = best.get(f.id), qn = q ? nets.get(q.id) : undefined

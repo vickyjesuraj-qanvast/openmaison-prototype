@@ -22,7 +22,7 @@ import { revalidateLead } from '@/lib/leads/queries'
 import { createTask } from '@/app/leads/tasks-actions'
 import { logProjectEvent } from '@/lib/projects/events'
 import { CHANGE_RULE, mayChangeProject, seesMoney } from '@/lib/projects/policy'
-import { fetchScheduleRules, fetchScheduleRulesStored, milestonesOf, paymentOptionsOf, quoteSourcesOf, quoteTrades, latestShares, templateOptions } from '@/lib/projects/schedule'
+import { contractTrades, fetchScheduleRules, fetchScheduleRulesStored, milestonesOf, paymentOptionsOf, quoteSourcesOf, latestShares, templateOptions } from '@/lib/projects/schedule'
 import {
   CLIENT_NOTE_MAX, DAY_MS, DESCRIPTION_MAX, MILESTONE_COLORS, RESOLVE_MAX, STATUS_LABEL, TITLE_MAX, WAITING_ON, clientRows, dateOfDay, dayLabel, dayMonth, dayOf, dayOfIso, dayOfStored, handoverOf, isMilestoneStatus, moveSentence, moveWith, snapshotFor,
   changeWords, followersOf,   // (simplify S-18)
@@ -49,7 +49,8 @@ import { UNDO_SNACKBAR_MS, type HeldMail } from '@/lib/notifications/held'
 import { asAskedBy } from '@/lib/projects/acting-author'
 /* (parity map, P-E) a variation order's days on the schedule; suggested tasks; this package's own Activity lines */
 import { quotes } from '@/lib/db/schema'
-import { VO_DAYS_EVENT } from '@/lib/projects/schedule'
+import { VO_DAYS_EVENT, voDaysOf, type VoWork } from '@/lib/projects/schedule'
+import { voMilestoneTitle } from '@/lib/projects/schedule-variations'   // (UAT round 4, row 559)
 import { logParityEvent } from '@/lib/projects/create'
 import { suggestFromQuote, type QuoteTaskGroup } from '@/lib/projects/task-suggestions'
 
@@ -126,7 +127,7 @@ async function draftsFor(p: Project, source: ScheduleSource, start: number): Pro
   if (source === 'blank') return { drafts: [], words: '' }
   if (source === 'quote') {
     if (!p.quoteId) return { error: 'This project has no signed quote to start from' }
-    return { drafts: draftsFromPhases(phasesFor(await quoteTrades(p.quoteId)), start), words: 'from the signed quote' }
+    return { drafts: draftsFromPhases(phasesFor(await contractTrades(p.quoteId, p.leadId)), start), words: 'from the signed quote' }   // (UAT row 559) with the approved orders' work
   }
   if ('quote' in source) {
     const q = (await quoteSourcesOf(p.leadId, p.quoteId)).find((x) => x.id === source.quote)
@@ -142,7 +143,7 @@ async function draftsFor(p: Project, source: ScheduleSource, start: number): Pro
     const [lead] = await db.select({ propertyType: leads.propertyType, name: leads.name }).from(leads).where(eq(leads.id, p.leadId)).limit(1)
     const skip = (Array.isArray(want.skip) ? want.skip : []).filter((x): x is string => typeof x === 'string').slice(0, 40)
     const { parseScope } = await import('@/lib/projects/model')
-    const plan = draftTimeline({ lines: q.items ?? [], rooms: parseScope(p.scope), propertyType: lead?.propertyType ?? null, projectType: p.projectType, quoteNumber: q.number, client: lead ? titleCaseName(lead.name).split(/\s+/)[0] ?? null : null }, start, skip)
+    const plan = draftTimeline({ lines: q.items ?? [], rooms: parseScope(p.scope), propertyType: lead?.propertyType ?? null, projectType: p.projectType, quoteNumber: q.number, client: lead ? titleCaseName(lead.name).split(/\s+/)[0] ?? null : null, variations: q.variations ?? [] }, start, skip)   // (UAT row 559) the orders' work in
     if (!plan.drafts.length) return { error: 'Every milestone was left out — tick at least one' }
     return { drafts: plan.drafts, words: `drafted by Maison AI from ${q.number}` }
   }
@@ -1661,8 +1662,10 @@ export async function setVariationDays(quoteId: string, o: { days: number | null
   touch(c.p.id, c.p.leadId)
   return { days: next }
 }
-/** What an answer did, for its Undo: its line, the dates it moved, the ask for more time it filed. */
-export type VoDaysUndo = { projectId: string; eventId: string; move: MoveUndo | null; askId: string | null }
+/** What an answer did, for its Undo: its line, the dates it moved, the ask for more time it filed — (UAT row 559) the milestone its work added
+    and the milestones it put after that one. */
+export type VoDaysUndo = { projectId: string; eventId: string; move: MoveUndo | null; askId: string | null
+  added?: { id: string; relinked: { id: string; followsId: string | null; gap: number }[] } | null }
 async function answeredAlready(projectId: string, quoteId: string): Promise<boolean> {
   const rows = await db.select({ detail: leadEvents.detail }).from(leadEvents).where(and(eq(leadEvents.projectId, projectId), eq(leadEvents.kind, VO_DAYS_EVENT)))
   return rows.some((r) => (r.detail as { id?: unknown } | null)?.id === quoteId)
@@ -1702,15 +1705,91 @@ export async function moveForVariation(quoteId: string, input: { milestoneId: st
   const sentence = `${shortTitle(me.title)} runs ${daysWord(v.days)} longer for ${v.q.number} — it ends ${dayLabel(end)}${followed.length ? `; ${plural(followed.length, 'milestone')} moved with it` : ''}.${tasksWord(w.tasks.length, followed.length > 0)}`
   return { sentence, undo: { projectId: g.p.id, eventId, move: undoOf(g.p.id, w, null), askId: null } }
 }
-/** Not now: the dates stay; the order leaves Needs you (the Schedule still counts its days). */
+/** Not now: the dates stay; the order leaves Needs you (the Schedule still counts its days). (UAT row 559) an order with no days of its own that
+    changes the work is answered the same way. */
 export async function notNowVariationDays(quoteId: string, projectId: string): Promise<{ sentence: string; undo: VoDaysUndo } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const g = await forProject(typeof projectId === 'string' ? projectId : '')
   if ('error' in g) return g
-  const v = await approvedVoDays(quoteId, g.p.id); if ('error' in v) return v
+  const v = await approvedVoAsk(quoteId, g.p.id); if ('error' in v) return v
   const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_vo_days', { id: v.q.id, number: v.q.number, days: v.days, answer: 'not_now' })
   touch(g.p.id, g.p.leadId)
-  return { sentence: `The schedule stays as it is — ${v.q.number}’s ${daysWord(v.days)} are still counted on it.`, undo: { projectId: g.p.id, eventId, move: null, askId: null } }   // (invented copy)
+  return { sentence: v.days > 0 ? `The schedule stays as it is — ${v.q.number}’s ${daysWord(v.days)} are still counted on it.` : `The schedule stays as it is — ${v.q.number}’s work isn’t on it.`, undo: { projectId: g.p.id, eventId, move: null, askId: null } }   // (invented copy)
+}
+
+/* ── (UAT round 4 2026-11-02, row 559 — Style ID: "VOs (both additions and deductions) are not being reflected in the project plan") ──────────
+   An approved order's WORK on the plan, from its dialog on the Schedule: **Add its work** — a milestone "VO-1 · {its title}" after the milestone
+   picked (its stage's by default), as long as the order's own days or its lines' estimate; what followed the picked one now waits for it and
+   moves when it must. **Shorten** — an order that takes work out takes its lines' days off the milestone picked, and what follows comes forward.
+   Each is the order's answer (a `parity_e_vo_days` line — never a flag on the order), with one Undo; the client sees it once the schedule is
+   shared, as every change. INVENTED COPY: the sentences. */
+async function approvedVoAsk(quoteId: string, projectId: string): Promise<{ q: typeof quotes.$inferSelect; days: number; work: VoWork | undefined } | Refusal> {
+  const [q] = await db.select().from(quotes).where(and(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''), eq(quotes.projectId, projectId), eq(quotes.kind, 'variation'), isNull(quotes.deletedAt))).limit(1)
+  if (!q) return { error: VO_GONE }
+  const { isApprovedVariation } = await import('@/lib/projects/money')
+  if (!isApprovedVariation(q.status)) return { error: `${q.number} isn’t approved yet — its work counts once the client approves it` }
+  if (await answeredAlready(projectId, q.id)) return { error: `${q.number} is answered already` }
+  const ask = (await voDaysOf([projectId])).get(projectId)?.open.find((x) => x.id === q.id)
+  if (!ask) return { error: `${q.number} changes neither the work nor the days` }
+  return { q, days: ask.days, work: ask.work }
+}
+const nextWorkday = (n: number) => { let d = n; while ([0, 6].includes(new Date(d * DAY_MS).getUTCDay())) d++; return d }
+export async function addVariationWork(quoteId: string, input: { afterId: string; days: number }): Promise<{ sentence: string; undo: VoDaysUndo } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
+  const g = await forMilestone(typeof input?.afterId === 'string' ? input.afterId : '')
+  if ('error' in g) return g
+  const v = await approvedVoAsk(quoteId, g.p.id); if ('error' in v) return v
+  if (!v.work?.adds) return { error: `${v.q.number} adds no work to put on the schedule` }
+  const days = typeof input?.days === 'number' && Number.isFinite(input.days) ? Math.round(input.days) : 0
+  if (days < 1 || days > VO_DAYS_MAX) return { error: `Between 1 and ${VO_DAYS_MAX} days` }
+  const after = g.list.find((m) => m.id === g.row.id)!
+  const today = dayOf(new Date())
+  const start = nextWorkday(Math.max(nextWeekday(after.end), today))
+  const end = start + days - 1
+  const id = randomUUID()
+  const now = new Date()
+  const title = voMilestoneTitle(v.q.number, v.q.title, TITLE_MAX)
+  const followers = g.list.filter((m) => m.followsId === after.id)
+  /* the new milestone in place, then what followed the picked one waiting for it — the move carries them (the Schedule's own rule) */
+  const mine: Milestone = { ...after, id, title, position: after.position + 1, start, end, status: 'not_started', followsId: after.id, gap: start - after.end, paymentRef: null, paymentDue: 'end', clientVisible: true,
+    confirm: { askedAt: null, answer: null, note: null, answeredAt: null }, waiting: null, plan: null, doneAt: null, tasks: { total: 0, done: 0 }, after: [], description: null, color: null, startedAt: null, resolved: null, doneAsked: null, clientNote: null, resumeOn: null }
+  const withIt = [...g.list.map((m) => (m.followsId === after.id ? { ...m, followsId: id } : m)), mine]
+  const { list, followed } = moveWith(withIt, id, start, end)
+  await db.insert(projectMilestones).values({ id, projectId: g.p.id, title, position: after.position + 1, startDate: dateOfDay(start), endDate: dateOfDay(end), status: 'not_started',
+    followsId: after.id, gapDays: start - after.end, clientVisible: true, variationId: v.q.id, description: v.work.words ? `What ${v.q.number} adds: ${v.work.words}.` : null,
+    createdBy: stampBy, updatedBy: stampBy, createdAt: now, updatedAt: now })
+  const relinked = followers.map((f) => ({ id: f.id, followsId: f.followsId, gap: f.gap }))
+  if (followers.length) await db.update(projectMilestones).set({ followsId: id, updatedBy: stampBy, updatedAt: now }).where(inArray(projectMilestones.id, followers.map((f) => f.id)))
+  const order = g.list.map((m) => m.id)
+  order.splice(order.indexOf(after.id) + 1, 0, id)
+  await renumber(g.p.id, order)
+  const w = await writeDates(withIt, list)
+  await syncTarget(g.p.id)
+  const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_vo_days', { id: v.q.id, number: v.q.number, days, answer: 'added', milestoneId: id, title, after: after.title, n: followed.length })
+  touch(g.p.id, g.p.leadId)
+  const sentence = `${v.q.number}’s work is on the schedule after ${shortTitle(after.title)} — ${rangeLabel(start, end)}${followed.length ? `; ${plural(followed.length, 'milestone')} moved with it` : ''}.${tasksWord(w.tasks.length, followed.length > 0)}`
+  return { sentence, undo: { projectId: g.p.id, eventId, move: undoOf(g.p.id, w, null), askId: null, added: { id, relinked } } }
+}
+export async function shortenForVariation(quoteId: string, input: { milestoneId: string; days: number }): Promise<{ sentence: string; undo: VoDaysUndo } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const g = await forMilestone(typeof input?.milestoneId === 'string' ? input.milestoneId : '')
+  if ('error' in g) return g
+  const v = await approvedVoAsk(quoteId, g.p.id); if ('error' in v) return v
+  if (!v.work?.takes) return { error: `${v.q.number} takes no work out` }
+  const me = g.list.find((m) => m.id === g.row.id)!
+  if (me.status === 'done') return { error: 'Pick a milestone still to do — a done one keeps its dates' }
+  const days = typeof input?.days === 'number' && Number.isFinite(input.days) ? Math.round(input.days) : 0
+  if (days < 1 || days > VO_DAYS_MAX) return { error: `Between 1 and ${VO_DAYS_MAX} days` }
+  const end = Math.max(me.start, me.end - days)
+  if (end === me.end) return { error: `${shortTitle(me.title)} is one day long already` }
+  const { list, followed } = moveWith(g.list, me.id, me.start, end)
+  const w = await writeDates(g.list, list)
+  await syncTarget(g.p.id)
+  const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_vo_days', { id: v.q.id, number: v.q.number, days: me.end - end, answer: 'shortened', milestoneId: me.id, title: me.title, to: dayLabel(end), n: followed.length })
+  touch(g.p.id, g.p.leadId)
+  const sentence = `${shortTitle(me.title)} runs ${daysWord(me.end - end)} shorter for ${v.q.number} — it ends ${dayLabel(end)}${followed.length ? `; ${plural(followed.length, 'milestone')} came forward with it` : ''}.${tasksWord(w.tasks.length, followed.length > 0)}`
+  return { sentence, undo: { projectId: g.p.id, eventId, move: undoOf(g.p.id, w, null), askId: null } }
 }
 /** An answer's Undo: the dates back (a move), the ask taken back (an ask), its line gone — the order waits in Needs you again. */
 export async function undoVariationDays(u: VoDaysUndo): Promise<{ ok: true } | Refusal> {
@@ -1718,6 +1797,13 @@ export async function undoVariationDays(u: VoDaysUndo): Promise<{ ok: true } | R
   const g = await forProject(typeof u?.projectId === 'string' ? u.projectId : '')
   if ('error' in g) return g
   if (u.move) await restoreDates(g.p, u.move)
+  /* (UAT row 559) the order's milestone goes (softly, as a rebuild's Undo takes its added ones), and what followed the picked one follows it again */
+  if (u.added && typeof u.added.id === 'string') {
+    const now = new Date()
+    await db.update(projectMilestones).set({ deletedAt: now, updatedAt: now }).where(and(eq(projectMilestones.id, u.added.id), eq(projectMilestones.projectId, g.p.id)))
+    for (const r of Array.isArray(u.added.relinked) ? u.added.relinked : []) if (typeof r?.id === 'string') await db.update(projectMilestones).set({ followsId: typeof r.followsId === 'string' ? r.followsId : null, gapDays: Math.round(r.gap) || 0, updatedAt: now }).where(and(eq(projectMilestones.id, r.id), eq(projectMilestones.projectId, g.p.id)))
+    await renumber(g.p.id)
+  }
   if (typeof u.askId === 'string' && u.askId) { const r = await withdrawMoreTime(u.askId, { undo: true }); if ('error' in r && r.error !== 'That ask is answered already') return r }
   if (typeof u.eventId === 'string') await db.delete(leadEvents).where(and(eq(leadEvents.id, u.eventId), eq(leadEvents.projectId, g.p.id), eq(leadEvents.kind, VO_DAYS_EVENT)))
   await syncTarget(g.p.id)

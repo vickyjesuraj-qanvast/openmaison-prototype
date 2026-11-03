@@ -6,7 +6,9 @@ import { BRAND_KEY } from '@/lib/templates/brand'
 import { parseStudio, shortStudioName } from '@/lib/settings/types'
 import { displayDate } from '@/lib/format'
 import { DEMO_CHROME, DEMO_KEY, ORIGIN_KEY, parseOrigin, type StudioChrome } from './model'
-import { openStudioKey, prototypeStudios } from './registry'
+import { openStudioKey, placesOfPerson, prototypeStudios } from './registry'
+import { readStudioSession } from '@/lib/auth/session'
+import { contactsOf } from '@/lib/auth/model'
 
 /**
  * (pending modules S31) The studio block's words for the studio this prototype has open (the app shell reads it once a page): the demo keeps
@@ -22,12 +24,24 @@ export async function fetchStudioChrome(): Promise<StudioChrome> {
   const name = shortStudioName(parseStudio(read('studio')).name)
   const origin = parseOrigin(read(ORIGIN_KEY))
   const open = openStudioKey()
+  /* (UAT round 2026-11-02, row 648) the studios the signed-in person belongs to by their mobile or email — the menu's Your studios — read only
+     while there is more than one studio here */
+  const roles = list.length ? await yourRoles() : new Map<string, string>()
   const studios = list.map((s) => ({
     key: s.key, name: s.name, open: s.key === open,
     line: s.key === DEMO_KEY ? 'The demo’s studio' : [s.origin ? `Started ${displayDate(new Date(s.origin.madeAt))}` : 'Started here', s.owner].filter(Boolean).join(' · '),
+    role: roles.get(s.key) ?? null,
   }))
   if (!origin) return { ...DEMO_CHROME, name, studios }
   const [owner] = await db.select({ name: members.name }).from(members).where(eq(members.id, origin.ownerId)).limit(1)
   const logo = (read(BRAND_KEY) as { kit?: { logo?: unknown } } | null)?.kit?.logo
   return { name, owner: owner?.name ?? name, baseId: origin.ownerId, mark: typeof logo === 'string' && logo ? logo : null, solo: origin.kind === 'solo', studios }
+}
+
+/** (UAT round 2026-11-02, row 648) The signed-in person's role in each studio they belong to, by key. */
+async function yourRoles(): Promise<Map<string, string>> {
+  const s = await readStudioSession()
+  if (!s.in) return new Map()
+  const [me] = await db.select({ phone: members.phone, email: members.email }).from(members).where(eq(members.id, s.memberId)).limit(1)
+  return new Map((await placesOfPerson(me ? contactsOf(me) : [])).map((p) => [p.key, p.role]))
 }

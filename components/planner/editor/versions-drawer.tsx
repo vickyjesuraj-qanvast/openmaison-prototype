@@ -13,6 +13,7 @@ import type { LayoutVersionRow } from '@/lib/planner/queries'
 import { readLayoutVersions } from '@/app/planner/actions'
 import { PlanDrawing } from '../plan-drawing'
 import styles from './versions-drawer.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /** The plan as a version compares it — its rooms, pieces and levels (never where the 3D camera was left). */
 const shape = (p: PlanDoc) => JSON.stringify({ r: p.rooms, p: p.pieces, l: p.levels ?? [], n: p.levelName ?? null, w: p.wallsLow })
@@ -60,7 +61,7 @@ export function VersionsDrawer({ open, onClose, layoutId, doc, library, block, o
             <Button onPress={() => { void save() }} isDisabled={busy} iconStart={<Icon name="save" size={20} weight={300} />} data-testid="planner-save-version">{busy ? 'Saving…' : 'Save a version'}</Button>
           </div>
         ) : null}
-        {error ? <p className={styles.line} role="alert">{error}</p> : !rows ? <p className={styles.line}>Reading the versions…</p> : rows.length ? (
+        {error ? <p className={styles.line} role="alert"><ConnectionWords>{error}</ConnectionWords></p> : !rows ? <p className={styles.line}>Reading the versions…</p> : rows.length ? (
           <ul className={styles.list} aria-label="Versions">
             {rows.map((v, i) => {
               const same = shape(v.plan) === now

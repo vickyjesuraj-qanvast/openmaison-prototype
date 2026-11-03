@@ -849,7 +849,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                               }, () => snackbar({ message: 'Couldn’t renew the link — please try again' }))
                             }} />
         <AutomationDialog open={autoDialog} onClose={() => setAutoDialog(false)} reminders={auto.reminders} thankYou={auto.thankYou} onChange={changeAuto} />
-        <MarkSignedDialog open={signedOpen} onClose={() => { setSignedOpen(false); setMarkPick(null) }} today={new Date(now)} pick={markPick}
+        <MarkSignedDialog open={signedOpen} onClose={() => { setSignedOpen(false); setMarkPick(null) }} today={new Date(now)} pick={markPick} contractId={contract.id}
                           onSave={async (o) => {
                             try {
                               await flushRef.current(); const r = await markContractSigned(contract.id, o)

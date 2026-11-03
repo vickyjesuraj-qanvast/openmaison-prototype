@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components/ds'
+import { Button, Switch } from '@/components/ds'
 import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { ChoiceCard } from '@/components/om/choice-card'
@@ -16,17 +16,18 @@ import { RoomList } from '@/components/planner/photo/room-list'
 import { cornersStart, readPlanFile, readPlanUrl, squareByCorners, straightenPlan, type ReadPlan, type Straightened } from '@/components/planner/photo/straighten-photo'
 import { quadUsable, type Quad } from '@/lib/planner/corners'
 import { lookLabel, roomSentence } from '@/lib/planner/photo'
-import { FP3D_WORDS, LOOK_CHOICES, READY_SAMPLES, lookNotReady, renderFileName, sampleLooks, sampleRooms, type Look, type PlaceRoom, type SamplePlan } from '@/lib/floorplan-3d/model'
+import { FP3D_WORDS, LOOK_CHOICES, MODEL_COLOURS, MODEL_SWATCHES, PLANNER_DOOR, READY_SAMPLES, SAMPLE_COLOURS, colourChoices, labelsFor, lookNotReady, renderFileName, sampleLooks, sampleRooms, scaleBar, type ColourChoice, type Look, type PlaceRoom, type PlanLabel, type PlanMaterial, type PlanScale, type SamplePlan } from '@/lib/floorplan-3d/model'
 import type { Fidelity } from '@/lib/floorplan-3d/service'
 import { readFloorPlanRooms, renderFloorPlan } from '@/app/floorplan-3d/actions'
 import { BetaTag, FloorplanGhost } from './floorplan-ghost'
+import { PhotoDialog } from '@/components/planner/photo/photo-dialog'   // (UAT round 2026-11-02, row 632) the 3D Space Planner's Trace a floor-plan photo, with the plan in
 import welcome from '@/components/visualizer/home/welcome.module.css'
 import pageStyles from '@/app/leads/leads.module.css'
 import styles from './floorplan-tool.module.css'
 
 type Source = { kind: 'sample'; sample: SamplePlan } | { kind: 'own'; name: string }
 type Stage = 'idle' | 'reading' | 'confirm' | 'generating' | 'done' | 'error'
-type Result = { image: string; look: Look; take: number; fidelity: Fidelity }
+type Result = { image: string; look: Look; take: number; fidelity: Fidelity; /** (row 632) a Top-down view's rooms and size, when the model placed them */ labels: PlanLabel[]; scale: PlanScale | null }
 type Failure = { title: string; help: string; retry: boolean }
 
 /** 1.0's failures, in its words, split into the house empty state's title and line. */
@@ -54,7 +55,8 @@ const SAMPLE_BEAT = 700
  * needs them (1.0's own gap); the plan stays in view, faded, while it renders (1.0); and the landing says before the upload what the
  * prototype does with a studio's own plan, so it is never a surprise after it.
  */
-export function FloorplanTool({ live }: { /** an image model answers (lib/floorplan-3d/service.ts `floorplanLive`) */ live: boolean }) {
+export function FloorplanTool({ live, materials = [] }: { /** an image model answers (lib/floorplan-3d/service.ts `floorplanLive`) */ live: boolean
+  /** (UAT round 2026-11-02, row 632) the studio's own materials (Company › Materials) — a colour choice of their own */ materials?: PlanMaterial[] }) {
   const snackbar = useSnackbar()
   const [stage, setStage] = useState<Stage>('idle')
   const [source, setSource] = useState<Source | null>(null)
@@ -72,6 +74,14 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
   const [result, setResult] = useState<Result | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [step, setStep] = useState(0)
+  /* (UAT round 2026-11-02, row 632) the colours the plan is drawn in; the names and scale over a Top-down view; the 3D Space Planner's door
+     (Trace a floor-plan photo, opened here with the plan in — the original a studio dropped, or the sample's picture) */
+  const choices = useMemo(() => colourChoices(materials), [materials])
+  const [colours, setColours] = useState<string>(MODEL_COLOURS)
+  const [labelsOn, setLabelsOn] = useState(true)
+  const [ownFile, setOwnFile] = useState<File | null>(null)
+  const [tracing, setTracing] = useState<File | null>(null)
+  const [opening, setOpening] = useState(false)
   const run = useRef(0)
   const top = useRef<HTMLDivElement>(null)
 
@@ -94,7 +104,7 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
   const reset = () => {
     run.current++
     setStage('idle'); setSource(null); setRead(null); setOut(null); setQuarter(0); setSquared(null); setCorners(null); setCornerPic(null)
-    setRooms(null); setEditing(false); setResult(null); setFailure(null); setStep(0)
+    setRooms(null); setEditing(false); setResult(null); setFailure(null); setStep(0); setColours(MODEL_COLOURS); setOwnFile(null)
   }
   const fail = (f: Failure) => { setFailure(f); setStage('error') }
 
@@ -102,7 +112,7 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
   const begin = async (src: Source, picked: () => Promise<ReadPlan | { error: string } | null>) => {
     const me = ++run.current
     setSource(src); setStage('reading'); setStep(0); setFailure(null); setResult(null); setRooms(null); setEditing(false)
-    setRead(null); setOut(null); setQuarter(0); setSquared(null); setCorners(null); setCornerPic(null)
+    setRead(null); setOut(null); setQuarter(0); setSquared(null); setCorners(null); setCornerPic(null); setColours(MODEL_COLOURS)
     const r = await picked().catch(() => null)
     if (run.current !== me) return
     if (!r || 'error' in r) { fail(r && 'error' in r ? { ...UNREAD, help: r.error } : UNREAD); return }
@@ -120,7 +130,24 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
     setStage('confirm'); setStep(1)
   }
   const pickSample = (s: SamplePlan) => { void begin({ kind: 'sample', sample: s }, () => readPlanUrl(s.plan, s.name)) }
-  const pickFile = (f?: File) => { if (f) void begin({ kind: 'own', name: f.name.replace(/\.[^.]+$/, '') || 'Floor plan' }, () => readPlanFile(f, f.name)) }
+  const pickFile = (f?: File) => { if (f) { setOwnFile(f); void begin({ kind: 'own', name: f.name.replace(/\.[^.]+$/, '') || 'Floor plan' }, () => readPlanFile(f, f.name)) } }
+  /* (row 632) the 3D Space Planner's door: Trace a floor-plan photo opens over this page with the plan already in — the file a studio dropped,
+     or the sample's own picture — and its Place the rooms opens the new layout, its Back coming here */
+  const openPlanner = async () => {
+    if (opening) return
+    if (ownFile && !sample) { setTracing(ownFile); return }
+    if (!sample) return
+    setOpening(true)
+    try {
+      const res = await fetch(sample.plan)
+      const blob = res.ok ? await res.blob() : null
+      if (!blob) { snackbar({ message: 'Couldn’t open the plan — please try again', key: 'fp3d-planner' }); return }
+      setTracing(new File([blob], `${sample.name}.${blob.type === 'image/png' ? 'png' : 'jpg'}`, { type: blob.type || 'image/jpeg' }))
+    } catch { snackbar({ message: 'Couldn’t open the plan — please try again', key: 'fp3d-planner' }) } finally { setOpening(false) }
+  }
+  const chosen = choices.find((c) => c.key === colours) ?? choices[0]!
+  /** a sample's views were drawn in the model's own colours — the other choices are for a studio's own plan */
+  const colourOff = (c: ColourChoice) => (sample && c.key !== MODEL_COLOURS ? SAMPLE_COLOURS : null)
 
   /* ── S28's rescues: a quarter turn, the four corners ── */
   const restraighten = async (q: number, sq: ReadPlan | null) => {
@@ -162,13 +189,13 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
       await new Promise((r) => setTimeout(r, Math.max(0, SAMPLE_BEAT - (Date.now() - started))))
       if (run.current !== me) return
       if (!ok) { fail(NOT_DRAWN); return }
-      setResult({ image, look: l, take, fidelity: null }); setStage('done')
+      setResult({ image, look: l, take, fidelity: null, labels: [], scale: null }); setStage('done')
       return
     }
-    const r = await renderFloorPlan({ scan: out.data, rooms, look: l }).catch(() => null)
+    const r = await renderFloorPlan({ scan: out.data, rooms, look: l, colours: chosen.palette.length ? { key: chosen.key, label: chosen.label, palette: chosen.palette, ...(chosen.materials ? { materials: chosen.materials } : {}) } : null }).catch(() => null)
     if (run.current !== me) return
     if (!r || 'error' in r) { fail(r && 'error' in r ? { ...NOT_DRAWN, help: r.error } : NOT_DRAWN); return }
-    setResult({ image: r.image, look: l, take: 0, fidelity: r.fidelity }); setStage('done')
+    setResult({ image: r.image, look: l, take: 0, fidelity: r.fidelity, labels: labelsFor(l, r.labels), scale: l === 'top' ? r.scale ?? null : null }); setStage('done')
   }
   const download = () => {
     if (!result) return
@@ -179,6 +206,19 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
 
   const turnLine = !out ? '' : squared ? 'Squared by its corners and cleaned' : out.angle ? `Straightened by ${Math.abs(out.angle).toFixed(1)}° and cleaned` : 'Already straight — cleaned'
   const matched = !result?.fidelity || result.fidelity.matched === result.fidelity.total
+  /* (row 632) a Top-down view the model placed the rooms on: their names and a scale bar over it, one switch away */
+  const marks = result ? labelsFor(result.look, result.labels) : []
+  const bar = result && result.look === 'top' ? scaleBar(result.scale) : null
+  const canMark = marks.length > 0 || !!bar
+  const plannerDoor = (line: string) => (
+    <div className={styles.section} data-testid="fp3d-planner">
+      <span className={styles.eyebrow}>{PLANNER_DOOR.title}</span>
+      <p className={styles.note}>{line}</p>
+      <span className={styles.buttons}>
+        <Button variant="secondary" appearance="outlined" iconStart={<Icon name="view_in_ar" size={20} />} isDisabled={opening} onPress={() => { void openPlanner() }} data-testid="fp3d-planner-open">{PLANNER_DOOR.button}</Button>
+      </span>
+    </div>
+  )
 
   return (
     <PageReveal skeleton={<FloorplanGhost live={live} />}>
@@ -283,6 +323,11 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
                     <>
                       <p className={styles.prototype} data-testid="fp3d-held"><Icon name="info" size={18} weight={300} /><span>{FP3D_WORDS.held}</span></p>
                       <SampleList onPick={pickSample} />
+                      {/* (row 632) the plan the prototype doesn't draw, traced where names, sizes and a ruler already are */}
+                      {ownFile ? <>
+                        <p className={styles.note}>{PLANNER_DOOR.held}</p>
+                        <span className={styles.buttons}><Button variant="secondary" appearance="outlined" iconStart={<Icon name="view_in_ar" size={20} />} onPress={() => { void openPlanner() }} data-testid="fp3d-planner-open">{PLANNER_DOOR.button}</Button></span>
+                      </> : null}
                     </>
                   ) : summary ? (
                     <>
@@ -303,6 +348,14 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
                     <LookCards on={look} notReady={notReady} onPick={setLook} testId="fp3d-look" />
                   </div>
                 ) : null}
+                {/* (UAT round 2026-11-02, row 632) the colours it is drawn in — a sample's views keep the model's own, said once above the choices */}
+                {!held ? (
+                  <div className={styles.section} data-testid="fp3d-colours">
+                    <span className={styles.eyebrow}>Colours</span>
+                    {sample ? <p className={styles.note} data-testid="fp3d-colours-note">{SAMPLE_COLOURS}</p> : null}
+                    <ColourCards choices={choices} on={colours} off={colourOff} onPick={setColours} />
+                  </div>
+                ) : null}
                 <div className={styles.buttons}>
                   {!held ? <Button iconStart={<Icon name="auto_awesome" size={20} />} isDisabled={turning || !!corners} onPress={() => { void generate(look) }} data-kb="create" data-kb-label="Generate" data-testid="fp3d-generate">{`Generate ${look === 'dollhouse' ? 'dollhouse' : 'top-down'} view`}</Button> : null}
                   <Button variant="secondary" appearance="outlined" onPress={reset} data-testid="fp3d-reset">Use a different plan</Button>
@@ -315,8 +368,21 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
               <section className={styles.card} aria-label="Your 3D floor plan" data-testid="fp3d-result">
                 <span className={styles.eyebrow}>Your 3D floor plan</span>
                 <div className={styles.well} data-filled="">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a ready-made sample view, or the image model's */}
-                  <img src={result.image} alt={`${name} — ${lookLabel(result.look)} view`} className={styles.render} data-testid="fp3d-render" data-take={result.take} />
+                  <span className={styles.view}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a ready-made sample view, or the image model's */}
+                    <img src={result.image} alt={`${name} — ${lookLabel(result.look)} view`} className={styles.render} data-testid="fp3d-render" data-take={result.take} />
+                    {/* (row 632) the rooms' names and a scale bar, drawn by 2.0 where the model placed the rooms — the render itself carries no text (1.0) */}
+                    {canMark && labelsOn ? (
+                      <span className={styles.marks} data-testid="fp3d-marks">
+                        {marks.map((m, i) => (
+                          <span key={`${m.name}-${i}`} className={styles.mark} style={{ left: `${(m.x * 100).toFixed(2)}%`, top: `${(m.y * 100).toFixed(2)}%` }} data-testid="fp3d-mark">
+                            <span className={styles.markName}>{m.name}</span>{m.area ? <span className={styles.markArea}>{m.area}</span> : null}
+                          </span>
+                        ))}
+                        {bar ? <span className={styles.scale} style={{ width: `${(bar.share * 100).toFixed(2)}%` }} data-testid="fp3d-scale"><span className={styles.scaleLine} aria-hidden /><span className={styles.scaleText}>{bar.label}</span></span> : null}
+                      </span>
+                    ) : null}
+                  </span>
                 </div>
                 {/* (the restore 2026-10-31, R-379) the sample's name and how its views were made, as before the calm UI build */}
                 {sample ? <p className={styles.note} data-testid="fp3d-sample-note">{FP3D_WORDS.sampleNote(sample.name)}</p> : null}
@@ -333,6 +399,17 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
                   <LookCards on={result.look} notReady={notReady} onPick={(l) => { if (l !== result.look) void generate(l) }} testId="fp3d-switch" />
                   <p className={styles.note}>Switching regenerates in the new style.</p>
                 </div>
+                {/* (UAT round 2026-11-02, row 632) the names and a scale over a Top-down view the model placed the rooms on; any other view, the
+                    3D Space Planner's door — it traces the plan with its room names, sizes and a ruler */}
+                {canMark ? (
+                  <div className={styles.section} data-testid="fp3d-labels">
+                    <span className={styles.eyebrow}>{PLANNER_DOOR.title}</span>
+                    <label className={styles.switchRow}>
+                      <span>{bar ? 'Show the room names and a scale' : 'Show the room names'}</span>
+                      <Switch size="sm" isSelected={labelsOn} onChange={(v: boolean) => setLabelsOn(v)} aria-label="Room names and a scale" data-testid="fp3d-labels-switch" />
+                    </label>
+                  </div>
+                ) : plannerDoor(PLANNER_DOOR.line)}
                 <div className={styles.buttons}>
                   <Button variant="secondary" appearance="outlined" onPress={reset} data-testid="fp3d-new">Start a new plan</Button>
                 </div>
@@ -341,8 +418,30 @@ export function FloorplanTool({ live }: { /** an image model answers (lib/floorp
           ) : null}
         </div>
       </div>
+      {/* (row 632) Trace a floor-plan photo, opened here with the plan in; its Place the rooms opens the layout, whose Back returns here */}
+      <PhotoDialog open={!!tracing} onClose={() => setTracing(null)} target={null} from={tracing ? { kind: 'picked', file: tracing } : { kind: 'upload' }} back="/floorplan-3d" />
     </PageReveal>
   )
+}
+
+/** (UAT round 2026-11-02, row 632) The colours as the house ChoiceCard with a small drawing of each palette (V1's picture at the start) — one
+    radio group; a choice the plan can't take stays in its place, not pressable. */
+function ColourCards({ choices, on, off, onPick }: { choices: ColourChoice[]; on: string; off: (c: ColourChoice) => string | null; onPick: (key: string) => void }) {
+  return (
+    <div className={styles.colours} role="radiogroup" aria-label="Colours">
+      {choices.map((c) => (
+        <ChoiceCard key={c.key} title={c.label} help={c.line} picture={paletteDrawing(c.palette.length ? c.palette : [...MODEL_SWATCHES])} pictureAt="start"
+                    selected={on === c.key} disabled={!!off(c)} onSelect={() => onPick(c.key)} testId={`fp3d-colour-${c.key}`} />
+      ))}
+    </div>
+  )
+}
+/** A palette as a small drawing — its colours side by side, the card's picture (data: the palette is the record's, never a design value). */
+function paletteDrawing(hexes: readonly string[]): string {
+  const list = hexes.filter((h) => /^#[0-9a-f]{6}$/i.test(h)).slice(0, 5)
+  const w = 80 / Math.max(1, list.length)
+  const bars = list.map((h, i) => `<rect x='${(i * w).toFixed(2)}' y='0' width='${(w + 0.5).toFixed(2)}' height='56' fill='${h}'/>`).join('')
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='80' height='56' viewBox='0 0 80 56'>${bars}</svg>`)}`
 }
 
 /** 1.0's two looks as the house ChoiceCard with its picture (REG-2802) — one radio group, both always there (1.0); one with no view to show

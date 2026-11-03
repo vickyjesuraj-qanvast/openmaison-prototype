@@ -9,7 +9,7 @@ import { countLine } from '@/lib/folders'
 import { Icon } from '@/components/om/icon'
 import { Tooltip } from '@/components/om/tooltip'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
-import { fileGlyph, type FileRow } from '@/lib/leads/file-model'
+import { fileGlyph, fileShowRow, folderShowRow, reachLines, type FileRow } from '@/lib/leads/file-model'
 import { SEND_FOR_SIGNATURE, SIGN_HELP, type SignRow } from '@/lib/contracts/file-signing'
 import styles from './files-grid.module.css'
 
@@ -18,8 +18,8 @@ export type FileAction = 'open' | 'move' | 'duplicate' | 'download' | 'rename' |
   | 'shown'   // (Projects r4a) Show to client / Stop showing to client
   | 'picture3d'   // (pending modules S28) a floor plan's Make a 3D picture
   | 'sign'   // (S46D — D2) a PDF's Send for signature
-/** Folder card kebab (931:40130, 200×154): Open · Move · Rename · Delete. */
-export type FolderAction = 'open' | 'move' | 'rename' | 'delete'
+/** Folder card kebab (931:40130, 200×154): Open · Move · Rename · Delete — (UAT round 2026-11-02, row 639) and Show this folder to {client}. */
+export type FolderAction = 'open' | 'move' | 'rename' | 'delete' | 'show'
 
 /** One grid date group (931:39120) — `lib/leads/file-model.ts` groupByDay's shape. */
 export type FileGroup = { day: number; label: string; files: FileRow[] }
@@ -46,6 +46,23 @@ export type FilesGridProps = {
   floorPlan?: (f: FileRow) => boolean
   /** (S46D — D2) a file's Send for signature row: null hides it; `why` says why it can't be pressed (lib/contracts/file-signing.ts) */
   signRow?: (f: FileRow) => SignRow
+  /** (UAT round 2026-11-02, row 639) the client's first name — the eye's words and the Show rows' */
+  client?: string
+}
+
+/** (UAT round 2026-11-02, row 639 + 646) The eye on a file, a folder or a row the client can open on their portal — its tooltip says every way
+    they reach it (shown by the studio, with a folder, in an update, a choice, the floor plan, an issue, a message). One mark for all, so a
+    file the client sees by any rule never passes for the studio's own. */
+export function ReachMark({ row, className, testId = 'file-shown-mark' }: { row: Pick<FileRow, 'reach'>; className?: string; testId?: string }) {
+  const lines = reachLines(row.reach)
+  if (!lines.length) return null
+  return (
+    <Tooltip label={lines.join(' · ')}>
+      <span className={className} role="img" aria-label={lines.join('. ')} data-testid={testId} data-reach={(row.reach ?? []).map((r) => r.kind).join(' ')}>
+        <Icon name="visibility" size={16} weight={300} />
+      </span>
+    </Tooltip>
+  )
 }
 
 /** The tile's kind glyph: "image" 20/Regular red, "picture_as_pdf" for a PDF (931:39125 caption). (REG-950) an update's document and video
@@ -87,7 +104,7 @@ function FileName({ name }: { name: string }) {
   )
 }
 
-export function FilesGrid({ folders, groups, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onFolderMenu, onFileMenu, placeOf, visualizeLabel, readOnly = false, floorPlan, signRow }: FilesGridProps) {
+export function FilesGrid({ folders, groups, selected, onSelect, onOpenFolder, onOpenFile, onOpenComments, onFolderMenu, onFileMenu, placeOf, visualizeLabel, readOnly = false, floorPlan, signRow, client = 'the client' }: FilesGridProps) {
   /* (REG-728) The tile's menu opens through the body portal, anchored to the pressed kebab, as the folder card's (REG-664) — an
      inline menu hung inside the tile's row. One menu at a time, so one instance serves every tile. */
   const [menu, setMenu] = useState<string | null>(null)
@@ -130,12 +147,13 @@ export function FilesGrid({ folders, groups, selected, onSelect, onOpenFolder, o
           {folders.map((f) => (
             <FolderCard key={f.id} name={f.name} selected={selected.has(f.id)} onToggle={readOnly ? undefined : () => toggle(f.id)} onOpen={() => onOpenFolder(f)}
                         count={placeOf ? `${placeOf(f)} · ${countLine(f.itemCount, 'item', 'items')}` : countLine(f.itemCount, 'item', 'items')}
-                        menuOpen={folderMenu === f.id} onMenu={readOnly ? undefined : (el) => { folderAnchor.current = el; setFolderMenu((m) => (m === f.id ? null : f.id)) }} />
+                        menuOpen={folderMenu === f.id} onMenu={readOnly ? undefined : (el) => { folderAnchor.current = el; setFolderMenu((m) => (m === f.id ? null : f.id)) }}
+                        mark={<ReachMark row={f} className={styles.shownMark} testId="folder-shown-mark" />} />   /* (row 639) a folder shown to the client */
           ))}
         </FolderGroup>
       ) : null}
-      <FolderMenu open={!!menuFolder} anchor={folderAnchor} onClose={() => setFolderMenu(null)} name={menuFolder?.name ?? ''} onPick={pickFolder} locked={menuFolder?.system ?? null} />
-      <FileMenu open={!!menuFile} anchor={fileAnchor} onClose={() => setMenu(null)} name={menuFile?.name} visualize={menuFile ? visualizeLabel?.(menuFile) ?? null : null} share={!!menuFile?.share} shown={menuFile ? !!menuFile.shownToClientAt : null} onPick={pickFile} readOnly={readOnly} picture3d={!!menuFile && !!floorPlan?.(menuFile)} paper={!!menuFile?.paper} sign={menuFile ? signRow?.(menuFile) ?? null : null} />
+      <FolderMenu open={!!menuFolder} anchor={folderAnchor} onClose={() => setFolderMenu(null)} name={menuFolder?.name ?? ''} onPick={pickFolder} locked={menuFolder?.system ?? null} show={menuFolder ? folderShowRow(menuFolder, client) : null} />
+      <FileMenu open={!!menuFile} anchor={fileAnchor} onClose={() => setMenu(null)} name={menuFile?.name} visualize={menuFile ? visualizeLabel?.(menuFile) ?? null : null} share={!!menuFile?.share} shown={menuFile ? !!menuFile.shownToClientAt : null} showRow={menuFile ? fileShowRow(menuFile, client) : null} onPick={pickFile} readOnly={readOnly} picture3d={!!menuFile && !!floorPlan?.(menuFile)} paper={!!menuFile?.paper} sign={menuFile ? signRow?.(menuFile) ?? null : null} />
 
       {groups.map((g) => {
         const ids = g.files.map((f) => f.id)
@@ -180,8 +198,9 @@ export function FilesGrid({ folders, groups, selected, onSelect, onOpenFolder, o
                         <span className={styles.nameGroup}>
                           <Icon name={kindIcon(f)} size={20} className={styles.kindIcon} />
                           <FileName name={f.name} />
-                          {/* (Projects r4a) the tile's badge: the client's portal shows this file */}
-                          {f.shownToClientAt ? <Tooltip label="Shown to client"><span className={styles.shownMark} role="img" aria-label="Shown to client" data-testid="file-shown-mark"><Icon name="visibility" size={16} weight={300} /></span></Tooltip> : null}   {/* (fix-A, A-37) the house tooltip and a name */}
+                          {/* (Projects r4a) the tile's badge: the client's portal shows this file — (fix-A, A-37) the house tooltip and a name — (UAT round
+                              2026-11-02, row 639) by any of the portal's rules, each reason in the tooltip */}
+                          <ReachMark row={f} className={styles.shownMark} testId="file-shown-mark" />
                         </span>
                       </span>
                     </button>
@@ -224,11 +243,13 @@ export function FilesGrid({ folders, groups, selected, onSelect, onOpenFolder, o
 
 /** Folder kebab menu 931:40130 (200×154) — verbatim order; Delete #db382a. Shared by the grid's folder cards and the list's folder rows.
  *  (REG-728) Through the body portal, anchored to the kebab (`anchor` must hold it, so a second press on it toggles). */
-export function FolderMenu({ open, anchor, onClose, onPick, name, locked = null, readOnly = false }: { open: boolean; anchor: RefObject<HTMLElement | null>; onClose: () => void; onPick: (a: FolderAction) => void; name?: string
+export function FolderMenu({ open, anchor, onClose, onPick, name, locked = null, readOnly = false, show = null }: { open: boolean; anchor: RefObject<HTMLElement | null>; onClose: () => void; onPick: (a: FolderAction) => void; name?: string
   /** (fix-A, A-19) A project's own folder: why it keeps its name and place — Move, Rename and Delete read disabled with it (REG-728). */
   locked?: string | null
   /** (pending modules S06) the viewer reads only (Accounting): Open */
   readOnly?: boolean
+  /** (UAT round 2026-11-02, row 639) Show this folder to {client} / Stop showing this folder — its line says what it does, or why it can't */
+  show?: { label: string; help: string; disabled: boolean } | null
 }) {
   return (
     <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={name || 'Folder'}>
@@ -236,6 +257,7 @@ export function FolderMenu({ open, anchor, onClose, onPick, name, locked = null,
       {readOnly ? null : <>
       <DropdownItem onSelect={() => onPick('move')} disabled={!!locked} title={locked ?? undefined}>Move</DropdownItem>
       <DropdownItem onSelect={() => onPick('rename')} disabled={!!locked} title={locked ?? undefined}>Rename</DropdownItem>
+      {show ? <DropdownItem onSelect={() => onPick('show')} disabled={show.disabled} help={show.help} testId="folder-show">{show.label}</DropdownItem> : null}
       <DropdownItem tone="danger" onSelect={() => onPick('delete')} disabled={!!locked} title={locked ?? undefined}>Delete</DropdownItem>
       </>}
     </PortalMenu>
@@ -244,7 +266,9 @@ export function FolderMenu({ open, anchor, onClose, onPick, name, locked = null,
 
 /** File kebab menu 931:40131 (200×226) — verbatim order; Delete #db382a. Shared by the grid's tiles and the list's file rows.
  *  (REG-728) Through the body portal, anchored to the kebab (`anchor` must hold it, so a second press on it toggles). */
-export function FileMenu({ open, anchor, onClose, onPick, name, visualize = null, share = false, shown = null, readOnly = false, picture3d = false, paper = false, sign = null }: { open: boolean; anchor: RefObject<HTMLElement | null>; onClose: () => void; onPick: (a: FileAction) => void; name?: string
+export function FileMenu({ open, anchor, onClose, onPick, name, visualize = null, share = false, shown = null, showRow = null, readOnly = false, picture3d = false, paper = false, sign = null }: { open: boolean; anchor: RefObject<HTMLElement | null>; onClose: () => void; onPick: (a: FileAction) => void; name?: string
+  /** (UAT round 2026-11-02, row 639) the Show row's words and whether it can be pressed — a file shown with its folder says so */
+  showRow?: { label: string; help: string; disabled: boolean } | null
   /** (REG-675, AI Visualizer Q-31) the item's words: a photo opens as a room of the lead's design, a filed render as its own version (F095); null hides it */
   visualize?: string | null
   /** (UX audit 2026-09-30, T9) the file has a client link — Copy link · Send on WhatsApp after Download */
@@ -277,7 +301,9 @@ export function FileMenu({ open, anchor, onClose, onPick, name, visualize = null
       {share ? <DropdownItem onSelect={() => onPick('copyLink')}>Copy link</DropdownItem> : null}
       {share ? <DropdownItem onSelect={() => onPick('whatsapp')}>Send on WhatsApp</DropdownItem> : null}
       <SignItem sign={sign} onPick={() => onPick('sign')} />
-      {shown !== null ? <DropdownItem onSelect={() => onPick('shown')} help={shown ? 'It leaves the client’s portal' : 'It appears in the client’s portal'}>{shown ? 'Stop showing to client' : 'Show to client'}</DropdownItem> : null}
+      {shown !== null ? (showRow
+        ? <DropdownItem onSelect={() => onPick('shown')} disabled={showRow.disabled} help={showRow.help}>{showRow.label}</DropdownItem>
+        : <DropdownItem onSelect={() => onPick('shown')} help={shown ? 'It leaves the client’s portal' : 'It appears in the client’s portal'}>{shown ? 'Stop showing to client' : 'Show to client'}</DropdownItem>) : null}
       {paper ? null : <DropdownItem onSelect={() => onPick('rename')}>Rename</DropdownItem>}
       {paper ? null : <DropdownItem tone="danger" onSelect={() => onPick('delete')}>Delete</DropdownItem>}
     </PortalMenu>

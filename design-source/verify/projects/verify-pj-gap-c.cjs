@@ -526,8 +526,10 @@ const TODAY = dayNum(Date.now())
       const m = await mc.newPage()
       m.on('pageerror', (e) => errors.push(`390: ${String(e).slice(0, 160)}`))
       await go(`/projects/${ryan}/schedule`, m)
-      /* (the restore 2026-10-31, a deliberate change — R-126) the ask above the rows again, and on Carpentry's row */
-      ok(await m.locator('[data-testid="schedule-asks"]').isVisible() && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask above the rows and on Carpentry’s row')
+      /* (the restore 2026-10-31, a deliberate change — R-126) the ask above the rows again, and on Carpentry's row. (Projects on the move 2026-11-02, a
+         deliberate change — P-12 (5)) on a phone the ask is said once: where the header's button carries it, the band steps back */
+      const said = await m.locator('[data-testid="schedule-asks"]').isVisible() || /more time/i.test(await m.locator('[data-testid="project-primary"]').innerText().catch(() => ''))
+      ok(said && /More time asked/.test(await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().innerText()), '390: the ask above the rows (the band, or the header’s button) and on Carpentry’s row')
       ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
       await shot('phone-schedule-390', true, m)
       await m.locator('[data-testid="phone-milestone"]').filter({ hasText: 'Carpentry' }).first().click(); await m.waitForTimeout(1000)

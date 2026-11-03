@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { GhostChips, GhostTable, Line, Slot, Words, cycle, type Col } from '@/components/shell/ghost-kit'
+import { MoneyGhostTable } from './money-ghost-table'
 import { CompanyGhostFrame } from '@/components/company/company-ghost-frame'
 import { BOOKS_TABS, FINANCE_TABS, financeTabsFor, moneyInKindOf, moneyOutKindOf, moneyOutKindsFor } from '@/lib/finance/sections'
 import { BooksGhost } from './books/books-ghost'   // (gaps build F2)
@@ -79,6 +80,10 @@ const todoCols = (heads: number[], first: number, tracks: number[]): Col[] => he
   ? { basis: first, grow: first, head: h, cell: (r: number) => [cycle(['74%', '58%', '66%'], r), cycle(['52%', '64%', '40%'], r)], stick: true }
   : i === heads.length - 1 ? { basis: tracks[i - 1]!, grow: tracks[i - 1]!, head: h, cell: { slot: 'btn', w: cycle([110, 72, 96], i) } }
   : { basis: tracks[i - 1]!, grow: tracks[i - 1]!, head: h, cell: (r: number) => cycle(['72%', '56%', '64%'], r + i) }))
+/* (Projects on the move 2026-11-02, P-16 · P-18) a group's card on a phone (Finance's FinanceCards: name and amount, the facts, What to know, the
+   verb's foot) and its tablet set — the first column · Project · Amount and the verb (todo-workspace.tsx TABLET) */
+const TODO_CARD = { card: 184, lines: 4 }
+const TODO_TABLET: Record<'approve' | 'pay' | 'collect' | 'quiet', number[]> = { approve: [0, 1, 3, 5], pay: [0, 2, 4, 5], collect: [0, 2, 4, 5], quiet: [0, 1, 3, 5] }
 const TODO_SHAPES = {
   approve: todoCols([32, 52, 60, 56, 88, 70], 260, [170, 140, 130, 240, 190]),
   pay: todoCols([20, 24, 52, 30, 56, 70], 210, [200, 170, 170, 140, 170]),
@@ -122,13 +127,15 @@ const RecentGhost = ({ runs }: { runs: boolean }) => (
   </section>
 )
 
-const Section = ({ title, help, cols, rows, card = 222, lines = 5 }: { title: string; help: string; cols: Col[]; rows: number; /** (pending modules S17) a phone's card as the page's stack draws the table's row */ card?: number; /** (the calm UI build, 5-10) a phone card's lines */ lines?: number }) => (
+const Section = ({ title, help, cols, rows, card = 222, lines = 5, tablet, tool }: { title: string; help: string; cols: Col[]; rows: number; /** (pending modules S17) a phone's card as the page's stack draws the table's row */ card?: number; /** (the calm UI build, 5-10) a phone card's lines */ lines?: number
+  /** (Projects on the move 2026-11-02, P-18) a touch tablet's set, by place — none: the desk's table at every width above a phone */ tablet?: number[]
+  /** (UAT round 4, row 561) a text button in the head's tools — Supplier bills' Ask for checks — its words */ tool?: string }) => (
   <section className={plan.section}>
     <div className={plan.sectionHead}>
       <div className={plan.sectionTitles}><Words as="h2" className={plan.sectionTitle}>{title}</Words><Words className={plan.sectionHelp}>{help}</Words></div>
-      {rows ? <div className={plan.sectionTools}><Slot kind="icon" desk /></div> : null}
+      {rows ? <div className={plan.sectionTools}>{tool ? <Words>{tool}</Words> : null}<Slot kind="icon" desk /></div> : null}
     </div>
-    {rows ? <GhostTable cols={cols} rows={rows} head={56} row={64} phone={{ card, lines }} /> : null}
+    {rows ? (tablet ? <MoneyGhostTable cols={cols} tablet={tablet} rows={rows} phone={{ card, lines }} /> : <GhostTable cols={cols} rows={rows} head={56} row={64} phone={{ card, lines }} />) : null}
   </section>
 )
 
@@ -173,7 +180,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
         <span className={fin.toolEnd}><Slot kind="btn" w={110} /></span>
       </div>
       {phoneTools(todoChips, false, todoLabels)}
-      {(runs ? (keeper ? BOOKS_TODO : RUNNER_TODO) : MEMBER_TODO).map((g) => <Section key={g.title} title={g.title} help={g.help} cols={TODO_SHAPES[g.shape]} rows={g.rows} />)}
+      {(runs ? (keeper ? BOOKS_TODO : RUNNER_TODO) : MEMBER_TODO).map((g) => <Section key={g.title} title={g.title} help={g.help} cols={TODO_SHAPES[g.shape]} rows={g.rows} card={TODO_CARD.card} lines={TODO_CARD.lines} tablet={TODO_TABLET[g.shape]} />)}
       <RecentGhost runs={runs} />
     </div>,
   )
@@ -182,6 +189,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
       <div className={fin.toolbar}>
         <span className={fin.search} style={{ display: 'flex' }}><Slot kind="btn" w="100%" /></span>
         <GhostChips widths={crews ? [85, 112] : [85]} />   {/* (the calm UI build, 5-27) Active · Contractors; Inactive and All only while a vendor is inactive — (Vicky 2026-10-29: brought back) each with its count, data, so their desk widths */}
+        <Slot kind="icon" />   {/* (UAT round 4, row 409) what the chips show — the house InfoTip */}
         <span className={fin.toolEnd}><Slot kind="btn" w={138} /></span>
       </div>
       <Section title="Vendors" help="The studio’s sub-contractors and suppliers. Merge a duplicate into the one that stays; deactivate one you no longer use." cols={VENDOR_COLS} rows={7} card={170} lines={3} />
@@ -204,7 +212,7 @@ export function FinanceGhost({ tab: given, runs: told, asks }: { tab?: string; r
         <span className={fin.toolEnd}><Slot kind="btn" w={110} /></span>
       </div>
       {phoneTools(kindChips, true, kindLabels)}
-      <div className={fin.kindBody}>{kind === 'expenses' && expLocked ? <ProLockedGhost feature="expense_management" /> : <Section title={g.title} help={g.help} cols={g.cols} rows={7} card={210} lines={4} />}</div>   {/* (the calm UI build, 5-10) a phone's card on the Leads model */}
+      <div className={fin.kindBody}>{kind === 'expenses' && expLocked ? <ProLockedGhost feature="expense_management" /> : <Section title={g.title} help={g.help} cols={g.cols} rows={7} card={210} lines={4} tool={kind === 'bills' && runs ? 'Ask for checks' : undefined} />}</div>   {/* (the calm UI build, 5-10) a phone's card on the Leads model · (UAT round 4, row 561) Supplier bills' Ask for checks */}
     </div>,
   )
 }

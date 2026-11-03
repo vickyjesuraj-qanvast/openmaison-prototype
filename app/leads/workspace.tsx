@@ -692,6 +692,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
                 onRowSeen={markSeen}
                 onNameClick={openLead}   /* (parity P-18) */
                 openStageId={stageMenu?.id ?? null}
+                openTaskId={tasksFor?.id ?? null}   /* (the simplify pass 2026-11-02 — REG-4581) "+ Add task" stays in sight while its popover is open */
                 onStageClick={(row, anchor) => setStageMenu((m) => (m?.id === row.id ? null : { id: row.id, el: anchor, ...stagePos(anchor) }))}   /* toggles on its own cell (REG-153 / REG-332) */
                 onTaskClick={openTasks}
                 now={nowTick}

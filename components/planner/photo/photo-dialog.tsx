@@ -21,9 +21,13 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { quadUsable, type Quad } from '@/lib/planner/corners'
 import { SizeFields, sizeOf, type Measured } from './size-fields'
 import styles from './photo-dialog.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 /** Where the floor plan comes from: picked in the dialog, a file already in the client's Files, or a floor plan of the project's Floor plan tab. */
 export type PhotoFrom = { kind: 'upload' } | { kind: 'file'; fileId: string; name: string } | { kind: 'plan'; planId: string }
+  /* (UAT round 2026-11-02, row 632) a plan already picked elsewhere — Tools › Floorplan to 3D Isometric's "Open in 3D Space Planner": read as
+     if it were dropped here */
+  | { kind: 'picked'; file: File }
 
 /**
  * (pending modules S28 — card studio:floorplan-isometric-ai, 1.0's Tools › Floorplan to 3D Isometric in 2.0's shape) **Make a 3D picture** — one
@@ -149,6 +153,19 @@ export function PhotoDialog({ open, onClose, target, from = { kind: 'upload' }, 
     setRead(r)
     void redo(r, true, 0, null)
   }
+  /* (row 632) opened with a plan already picked: read once per opening, as a drop would — once "For" has its list (a read started before it
+     would leave the list's answer behind: both go by `run`) */
+  const pickedFile = from.kind === 'picked' ? from.file : null
+  const pickedReady = open && !!pickedFile && (!!target || options !== null || !!error)
+  const pickRef = useRef(pick)
+  const pickedDone = useRef<File | null>(null)
+  useEffect(() => { pickRef.current = pick })
+  useEffect(() => {
+    if (!open) { pickedDone.current = null; return }
+    if (!pickedReady || !pickedFile || pickedDone.current === pickedFile) return
+    pickedDone.current = pickedFile
+    queueMicrotask(() => { void pickRef.current(pickedFile) })
+  }, [open, pickedReady, pickedFile])
   const reset = () => { run.current++; setFile(null); setRead(null); setOut(null); setMeasured(null); setError(null); setBusy(null); setCorners(null); setSquared(null) }
   /* (S42 D·1) Square it by its corners: the handles start where they were left, else on the sheet the paper finder reads */
   const openCorners = () => {
@@ -230,7 +247,7 @@ export function PhotoDialog({ open, onClose, target, from = { kind: 'upload' }, 
               </>
             )}>
       <div className={styles.body} data-testid="photo-dialog">
-        {error ? <p className={styles.error} role="alert"><Icon name="error" size={18} weight={300} />{error}</p> : null}
+        {error ? <p className={styles.error} role="alert"><Icon name="error" size={18} weight={300} /><ConnectionWords>{error}</ConnectionWords></p> : null}
         {facts?.block ? <p className={styles.error} role="alert" data-testid="photo-block"><Icon name="lock" size={18} weight={300} />{facts.block}</p> : null}
         {step === 1 ? (
           <>

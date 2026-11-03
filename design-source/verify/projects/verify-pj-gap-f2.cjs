@@ -122,7 +122,7 @@ const PHONE = { ben: '97731968' }
     await snack(s).getByRole('button', { name: 'Undo' }).click(); await settle(s, 1500)
     ok(sql(`select count(*) from credit_notes where number='CN-2026-003'`) === '0' && sql(`select count(*) from lead_events where kind='project_credit_issued' and json_extract(detail,'$.number')='CN-2026-003'`) === '0', 'Undo takes the note, its file and its line back')
     await go(s, `/projects/${ryan}/money`)
-    await issue('2000', 'Goodwill')
+    await issue('2000', 'Goodwill discount')   // (UAT round 2026-11-02, a deliberate change) REG-4451 — the chip reads "Goodwill discount"
     const cn3 = CN('CN-2026-003')
     ok(!!cn3, 'issued again')
     await billingView(s, 'Credit notes')

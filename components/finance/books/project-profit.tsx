@@ -4,7 +4,7 @@ import { StatTile } from '@/components/om/stat-tile'
 import { MetaChip } from '@/components/om/meta-chip'
 import { Tooltip } from '@/components/om/tooltip'
 import { money2 } from '@/lib/quotes/math'
-import { profitShown, type ProfitView } from '@/lib/finance/profit'
+import { contractWords, profitShown, type ProfitView } from '@/lib/finance/profit'
 import styles from '@/components/projects/money/money.module.css'
 
 /**
@@ -22,7 +22,7 @@ export function ProfitTile({ profit: p, onPress }: { profit: ProfitView
   onPress?: () => void }) {
   const shown = profitShown(p)
   const how = p.state === 'no_contract' ? 'Profit needs a contract value'
-    : `Contract ${money2(p.contractMinor)} − costs ${money2(p.committedMinor)}${shown.graded === 'graded' ? ` = ${money2(p.profitMinor)}, ${p.marginPct}% of the contract` : ' — shown once costs pass a tenth of the contract'}`
+    : `Contract ${money2(p.contractMinor)}${p.givenBackMinor ? ` − credit notes ${money2(p.givenBackMinor)}` : ''} − costs ${money2(p.committedMinor)}${shown.graded === 'graded' ? ` = ${money2(p.profitMinor)}, ${p.marginPct}% of ${contractWords(p)}` : ' — shown once costs pass a tenth of the contract'}`   // (UAT round 4, row 560) a goodwill discount lowers it
   return (
     <StatTile label="Profit" value={<Tooltip label={how}><span tabIndex={onPress ? undefined : 0} className={styles.tileValue}>{shown.value}</span></Tooltip>} figure={shown.value} grade={shown.grade} testId="tile-profit"
               press={onPress ? { label: `Profit ${shown.value}, ${shown.word}. ${how}. Opens Costs`, onPress } : undefined}

@@ -28,12 +28,17 @@ const noop = () => {}
  * is the screen's scroller (the `fill` body), fixed over the list from the top of the viewport. The section's own content renders
  * unchanged. Esc goes back while the screen is the topmost surface. The Items table's full-page Expand keeps its own frame (`fill`).
  */
-export function SectionCard({ id, title, open, onToggle, actions, onHandlePointerDown, fill, sticky, note, children }: {
+export function SectionCard({ id, title, open, onToggle, actions, onHandlePointerDown, fill, sticky, note, noteFull, children }: {
   id: string
   title: string
   /** (UAT round 2026-11-01, wave B — item 2, additive) A quiet line after the title, in the head — Home & areas' "6 rooms · floor 72.10 m² · …"; a
-   *  section screen (≤1024) carries it as its bar's line when the editor gives none. */
+   *  section screen (≤1024) carries it as its bar's line when the editor gives none.
+   *  (the simplify pass 2026-11-02, REG-4563, additive) While the section is folded the line is part of its press: a pointer anywhere on it
+   *  opens the section as the title does (the title stays the one keyboard stop, `aria-expanded` on it as before). */
   note?: ReactNode
+  /** (the simplify pass 2026-11-02, REG-4561, additive) The note's words in full: the house Tooltip says them while the line cuts them with its
+   *  ellipsis (`whenCut`) — General info's folded line. */
+  noteFull?: string
   open: boolean
   onToggle: () => void
   actions?: ReactNode
@@ -101,7 +106,10 @@ export function SectionCard({ id, title, open, onToggle, actions, onHandlePointe
             <span id={`${id}-title`} className={styles.title}>{title}</span>
             <span className={styles.chev} aria-hidden><Icon name="keyboard_arrow_up" size={20} /></span>
           </button>
-          {note ? <span className={styles.note}>{note}</span> : null}
+          {note ? (() => {
+            const line = <span className={styles.note} data-testid={`${id}-note`} data-opens={open ? undefined : ''} onClick={open ? undefined : onToggle}>{note}</span>
+            return noteFull ? <Tooltip label={noteFull} whenCut>{line}</Tooltip> : line
+          })() : null}
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>

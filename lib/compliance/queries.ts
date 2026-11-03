@@ -1,13 +1,16 @@
 import 'server-only'
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadAssignees, leadTasks, leads, members, projectCompliance, projects, settings } from '@/lib/db/schema'
+import { leadAssignees, leadTasks, leads, members, projectCompliance, projects, settings, studioRegistrationFiles } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { mayChangeProject } from '@/lib/projects/policy'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { complianceKindOf, itemsFor, KIND_LABEL, phaseOfStage, tallyOf, type ComplianceAnswer, type ComplianceItem, type ComplianceKind, type CompliancePhase, type ComplianceTask } from './model'
 import { REGISTRATIONS_KEY, parseStudioStates, type StudioActionState } from './studio-actions'
+import { evidenceOf, studioAnswers, withEvidence, withStudioAnswers } from './studio-proof'   // (UAT round 4, rows 468 · 583)
+import { BRAND_KEY, parseBrandSetting } from '@/lib/templates/brand'
 import { REGISTRATION_NOTES_KEY, parseRegistrationNotes, type RegistrationNote } from './notes'   // (parity map, TD-110)
+import { certificateHref, type RegistrationCertificate } from './certificates'   // (the pending pass 2026-11-03, PL item 3)
 
 /* (gaps build I) What the Compliance tab, the Navigator and the tab's count read — Who sees leads first, on every read. */
 
@@ -36,17 +39,26 @@ export async function fetchStarterTasksOn(): Promise<boolean> {
   try { return JSON.parse(r.value) !== false } catch { return true }
 }
 
+/** Each project's answers — its own, with (UAT row 468) the studio's record laid over the items a registration answers: CaseTrust, bizSAFE and
+    HDB's DRC read Done on every project while the studio has them on record (lib/compliance/studio-proof.ts). The tab's count, the Dashboard,
+    the handover checklist and Maison AI read this one function, so each says the same. */
 export async function answersOf(projectIds: string[]): Promise<Map<string, Record<string, ComplianceAnswer>>> {
   const out = new Map<string, Record<string, ComplianceAnswer>>()
   if (!projectIds.length) return out
-  const rows = await db.select().from(projectCompliance).where(inArray(projectCompliance.projectId, projectIds))
-  const names = new Map((await db.select({ id: members.id, name: members.name }).from(members)).map((m) => [m.id, m.name]))
+  const [rows, team, states] = await Promise.all([
+    db.select().from(projectCompliance).where(inArray(projectCompliance.projectId, projectIds)),
+    db.select({ id: members.id, name: members.name }).from(members),
+    fetchStudioStates(),
+  ])
+  const names = new Map(team.map((m) => [m.id, m.name]))
   for (const r of rows) {
     if (r.state !== 'done' && r.state !== 'not_needed') continue
     const m = out.get(r.projectId) ?? {}
     m[r.itemId] = { state: r.state, by: r.by ? names.get(r.by) ?? null : null, at: r.at.getTime() }
     out.set(r.projectId, m)
   }
+  const studio = studioAnswers(Object.fromEntries(Object.entries(states).map(([k, s]) => [k, { ...s, byName: s.by ? names.get(s.by) ?? null : null }])))
+  if (Object.keys(studio).length) for (const id of projectIds) out.set(id, withStudioAnswers(out.get(id) ?? {}, studio))
   return out
 }
 
@@ -87,8 +99,9 @@ export async function complianceCountsOf(list: { id: string; stage: string; prop
 
 export const STUDIO_COMPLIANCE_KEY = REGISTRATIONS_KEY
 export { parseStudioStates, type StudioActionState }
-/** A registration as the pages show it: done or not, and who recorded it, when. */
-export type RegistrationState = StudioActionState & { byName: string | null }
+/** A registration as the pages show it: done or not, and who recorded it, when — (UAT row 583) or, read done by the studio's own data, why
+    ("UEN on record"; never stored). */
+export type RegistrationState = StudioActionState & { byName: string | null; evidence?: string | null }
 export type NavigatorData = {
   states: Record<string, RegistrationState>
   /** (parity map, TD-110) each registration's note — who wrote it last, when */
@@ -96,6 +109,8 @@ export type NavigatorData = {
   legalName: string
   uen: string
   mayChange: boolean
+  /** (the pending pass 2026-11-03, PL item 3) each registration's certificate, when one is on record — the record's View */
+  certificates?: Record<string, RegistrationCertificate>
 }
 export async function fetchStudioStates(): Promise<Record<string, StudioActionState>> {
   const [r] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, STUDIO_COMPLIANCE_KEY)).limit(1)
@@ -103,9 +118,20 @@ export async function fetchStudioStates(): Promise<Record<string, StudioActionSt
 }
 /** (one-home N-07) The record with each recorder's name — Company › Profile's Registrations card and the Navigator read the same. */
 export async function fetchRegistrations(): Promise<Record<string, RegistrationState>> {
-  const [states, names] = await Promise.all([fetchStudioStates(), db.select({ id: members.id, name: members.name }).from(members)])
+  const [states, names, profile] = await Promise.all([fetchStudioStates(), db.select({ id: members.id, name: members.name }).from(members), studioUens()])
   const byId = new Map(names.map((m) => [m.id, m.name]))
-  return Object.fromEntries(Object.entries(states).map(([k, s]) => [k, { ...s, byName: s.by ? byId.get(s.by) ?? null : null }]))
+  const read: Record<string, RegistrationState> = Object.fromEntries(Object.entries(states).map(([k, s]) => [k, { ...s, byName: s.by ? byId.get(s.by) ?? null : null }]))
+  /* (UAT row 583) ACRA reads done while a UEN is on Company › Profile — dated the day the profile was last saved (its record keeps no other) */
+  return withEvidence(read, evidenceOf({ uens: profile.uens }), profile.at ?? Date.now())
+}
+/** (UAT row 583) The UENs on Company › Profile — the studio's, and each issuing entity's still in use — and when the profile was last saved. */
+export async function studioUens(): Promise<{ uens: string[]; at: number | null }> {
+  const [r] = await db.select({ value: settings.value, at: settings.updatedAt }).from(settings).where(eq(settings.key, BRAND_KEY)).limit(1)
+  if (!r) return { uens: [], at: null }
+  try {
+    const b = parseBrandSetting(JSON.parse(r.value))
+    return { uens: [b.details.uen, ...b.details.entities.filter((e) => !e.retired).map((e) => e.uen)].filter((u): u is string => typeof u === 'string' && !!u.trim()), at: r.at ? r.at.getTime() : null }
+  } catch { return { uens: [], at: null } }
 }
 /** (parity map, TD-110) The registrations' notes, each with its writer's name. */
 export async function fetchRegistrationNotes(): Promise<Record<string, RegistrationNote & { byName: string | null }>> {
@@ -113,13 +139,35 @@ export async function fetchRegistrationNotes(): Promise<Record<string, Registrat
   const byId = new Map(names.map((m) => [m.id, m.name]))
   return Object.fromEntries(Object.entries(parseRegistrationNotes(r?.value)).map(([k, n]) => [k, { ...n, byName: n.by ? byId.get(n.by) ?? null : null }]))
 }
+/** (the pending pass 2026-11-03, PL item 3) Each registration's live certificate (one per registration — the newest, should two ever be live), with
+    who added it — Company › Profile's row and the Navigator's record read the same. The file's bytes stay on the server (its route sends them). */
+export async function fetchRegistrationCertificates(): Promise<Record<string, RegistrationCertificate>> {
+  const [rows, names] = await Promise.all([
+    db.select({ id: studioRegistrationFiles.id, registration: studioRegistrationFiles.registration, name: studioRegistrationFiles.name, mime: studioRegistrationFiles.mime, sizeBytes: studioRegistrationFiles.sizeBytes, addedBy: studioRegistrationFiles.addedBy, addedAt: studioRegistrationFiles.addedAt })
+      .from(studioRegistrationFiles).where(isNull(studioRegistrationFiles.removedAt)),
+    db.select({ id: members.id, name: members.name }).from(members),
+  ])
+  const byId = new Map(names.map((m) => [m.id, m.name]))
+  const out: Record<string, RegistrationCertificate> = {}
+  for (const r of rows.sort((a, b) => a.addedAt.getTime() - b.addedAt.getTime())) {
+    out[r.registration] = { id: r.id, name: r.name, mime: r.mime, sizeBytes: r.sizeBytes, addedAt: r.addedAt.getTime(), addedBy: r.addedBy, byName: r.addedBy ? byId.get(r.addedBy) ?? null : null, href: certificateHref(r.id) }
+  }
+  return out
+}
 export async function fetchNavigator(): Promise<NavigatorData> {
-  const [viewer, states, notes, { fetchBrand }] = await Promise.all([fetchViewer(), fetchRegistrations(), fetchRegistrationNotes(), import('@/lib/templates/queries')])
+  const [viewer, states, notes, { fetchBrand }, certificates] = await Promise.all([fetchViewer(), fetchRegistrations(), fetchRegistrationNotes(), import('@/lib/templates/queries'), fetchRegistrationCertificates()])
   const brand = await fetchBrand()
   const first = brand.details.entities[0]
   return {
     states, notes,
     legalName: first?.name || brand.details.name || '', uen: brand.details.uen ?? '',
     mayChange: runsStudio(viewer.role),
+    certificates,   /* (the pending pass 2026-11-03, PL item 3) */
   }
+}
+/** (the pending pass 2026-11-03, PL item 3) A certificate's bytes for its route — a live one, or one taken off moments ago (Undo can bring it back,
+    and a page open from before keeps its View working until it reads again). */
+export async function registrationFileData(id: string): Promise<{ name: string; data: string } | null> {
+  const [r] = await db.select({ name: studioRegistrationFiles.name, data: studioRegistrationFiles.data }).from(studioRegistrationFiles).where(eq(studioRegistrationFiles.id, String(id ?? ''))).limit(1)
+  return r ?? null
 }

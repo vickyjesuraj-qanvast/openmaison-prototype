@@ -119,3 +119,14 @@
 .newGroup { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
 /* (S26) a client not yet on their page: the composer's line carries the way to invite them (the house text link, at the line's size) */
 .inviteLink { composes: link from '../../om/text-link.module.css'; font: var(--om-type-subtitle-s); }
+
+/* ── (Projects on the move 2026-11-02, P-15 — PM-22) A conversation on a phone is the screen's height: the pane runs from where it starts
+   (`--pane-top`, measured by conversation.tsx — the ghost's estimate when there is none) down to the dock or the screen's foot, never shorter
+   than a short phone's room for a few lines; its lines scroll inside it (opening at the newest), the composer stays at its foot. The head's
+   search · People and files · ⋮ are 44 a side under a finger. Tablets and the desk keep the card. ── */
+@media (max-width: 767px) {
+  .card[data-pane], .tab > .card, .pane > .card { height: max(320px, calc(100dvh - var(--pane-top, 236px) - var(--app-mobile-dock-height, 0px) - var(--om-spacing-2))); overflow: hidden; }
+  .card[data-pane] > .scroll, .tab > .card > .scroll, .pane > .card > .scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+  .card[data-pane] > .foot, .tab > .card > .foot, .pane > .card > .foot { flex: none; padding-bottom: var(--om-spacing-3); }
+  .convHead { position: relative; z-index: 1; min-height: 60px; flex: none; }
+}

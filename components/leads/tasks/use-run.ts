@@ -2,7 +2,8 @@
 
 import { useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useSnackbar } from '@/components/om/snackbar'
+import { OFFLINE_REASON, isOffline, useSnackbar } from '@/components/om/snackbar'
+import { offlineWords } from '@/lib/offline-words'
 
 type Snack = Parameters<ReturnType<typeof useSnackbar>>[0]
 
@@ -41,6 +42,11 @@ export function refusalOf(e: unknown): string | null {
 /** "Couldn’t <what> — <reason>" (the rule's first letter lowered, its full stop dropped), or the house "please try again". A reason that
  *  already says what failed ("Couldn’t …", "Nothing was deleted — …") is the whole line on its own. */
 export const couldnt = (what: string, reason?: string | null) => {
+  /* (UAT round 2026-11-02, row 416) a save that failed while the browser was offline says so — never "please try again" while nothing can
+     reach the studio; a caller that already knew ("You’re offline right now", the Items table) says it in the same words */
+  if (reason && /^You’re offline\b/i.test(reason)) return `Couldn’t ${what} — ${OFFLINE_REASON}`
+  /* (the pending pass 2026-11-03, B-H2) the one rule (lib/offline-words.ts) — so a copy's failure keeps its words offline, as the snackbar's do */
+  if (!reason && isOffline()) return offlineWords(`Couldn’t ${what} — please try again`)
   if (!reason) return `Couldn’t ${what} — please try again`
   const line = reason.replace(/\.$/, '')
   if (/^(Couldn’t|Nothing )/.test(line) || line.includes(' — ')) return line

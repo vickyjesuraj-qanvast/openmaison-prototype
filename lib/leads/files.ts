@@ -13,6 +13,7 @@ import { rawAddress } from './file-store'
 import { canOpenLead, fetchViewer } from './visibility'
 import { isAccounting, opensWorkspace } from '@/lib/settings/roles'
 import { contractsKeeping } from '@/lib/contracts/files'   // (S46D — D2)
+import { clientReachOf } from '@/lib/portal/files'   // (UAT round 2026-11-02, row 639) what the client can see, by the portal's one rule
 
 /* Lead Details › Files (931-39056) — loaders for the tab and the viewer. */
 
@@ -82,6 +83,8 @@ async function loadRows(leadId: string): Promise<{ rows: FileRow[]; team: Member
     onTask.has(id) ? 'Task' : onNote.has(id) ? 'Note' : onReturn.has(id) ? 'Return' : null
   /* (fix-A, A-19) a project's own folders keep their name and place */
   const hasProject = !!(await db.select({ id: projects.id }).from(projects).where(eq(projects.leadId, leadId)).limit(1))[0]
+  /* (UAT round 2026-11-02, row 639) every way the client reaches each file or folder — the portal's own rules, with the reason */
+  const reach = await clientReachOf(leadId, all)
   const rows: FileRow[] = all.map((f) => ({
     ...f,
     owner: f.ownerId ? byMember.get(f.ownerId) ?? null : null,
@@ -92,6 +95,7 @@ async function loadRows(leadId: string): Promise<{ rows: FileRow[]; team: Member
     system: systemFolderReason(f, hasProject),
     bytes: withBytes.has(f.id),   // (gaps build E, item 1)
     paper: papers.get(f.id) ?? null,   // (pending modules S07)
+    reach: reach.get(f.id) ?? [],   // (row 639)
   }))
   return { rows, team }
 }

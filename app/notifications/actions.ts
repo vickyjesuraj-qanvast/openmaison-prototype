@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 import { members, notifications, settings } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
 import { RULES_KEY, TEMPLATES_KEY, fetchFeed, fetchMessageTemplates, fetchNotificationRules } from '@/lib/notifications/queries'
-import { parseRules, parseTemplates, type FeedRow, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
+import { DEFAULT_RULES, NOTIFICATIONS_RULE, changesFromDefaults, parseRules, parseTemplates, type FeedRow, type MessageTemplate, type NotificationRules } from '@/lib/notifications/model'
 import { deliverDerived } from '@/lib/notifications/delivery'
 import { tellPaymentsDue } from '@/lib/portal/payment-due'   // (simplify round 2, R2-D's Needs 1)
 import { sendDueSummaries } from '@/lib/notifications/summary-server'   // (pending modules S18)
@@ -58,6 +58,41 @@ export async function setNotificationRules(patch: Partial<NotificationRules>): P
   await db.insert(settings).values({ key: RULES_KEY, value: JSON.stringify(next), updatedAt: new Date() }).onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(next), updatedAt: new Date() } })
   touch()
   return next
+}
+/* (the pending pass 2026-11-03, PL item 2 — LC's held question 5) "Use the quieter defaults": one press that sets every event's channels to the
+   house's quieter defaults (`DEFAULT_RULES` — what a studio that never chose starts with), the follow-up rules left as they are. Owners and
+   Admins only; a refusal answers `{ error }`. The rules it replaced are kept on the server for the snackbar's Undo — never handed in by the
+   browser, so an Undo can't switch on a channel the plan refuses (WhatsApp on Free) that the studio didn't already have. */
+const QUIETER_UNDO_KEY = 'notification_rules_undo'
+const putSetting = async (key: string, value: unknown) => {
+  const v = JSON.stringify(value)
+  await db.insert(settings).values({ key, value: v, updatedAt: new Date() }).onConflictDoUpdate({ target: settings.key, set: { value: v, updatedAt: new Date() } })
+}
+export async function applyQuieterDefaults(): Promise<{ rules: NotificationRules; changed: number } | { error: string }> {
+  const m = await me()
+  if (m.role !== 'Owner' && m.role !== 'Admin') return { error: NOTIFICATIONS_RULE }
+  const cur = await fetchNotificationRules()
+  const changed = changesFromDefaults(cur.channels)
+  if (!changed) return { rules: cur, changed: 0 }
+  const next = parseRules({ ...cur, channels: DEFAULT_RULES.channels })
+  await putSetting(QUIETER_UNDO_KEY, { channels: cur.channels, by: m.id, at: Date.now() })
+  await putSetting(RULES_KEY, next)
+  touch()
+  return { rules: next, changed }
+}
+export async function undoQuieterDefaults(): Promise<{ rules: NotificationRules } | { error: string }> {
+  const m = await me()
+  if (m.role !== 'Owner' && m.role !== 'Admin') return { error: NOTIFICATIONS_RULE }
+  const [kept] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, QUIETER_UNDO_KEY)).limit(1)
+  let was: { channels?: unknown } | null = null
+  try { was = kept ? JSON.parse(kept.value) as { channels?: unknown } : null } catch { was = null }
+  if (!was?.channels || typeof was.channels !== 'object') return { error: 'There is nothing to put back' }
+  const cur = await fetchNotificationRules()
+  const next = parseRules({ ...cur, channels: was.channels })
+  await putSetting(RULES_KEY, next)
+  await db.delete(settings).where(eq(settings.key, QUIETER_UNDO_KEY))
+  touch()
+  return { rules: next }
 }
 export async function setMessageTemplate(t: MessageTemplate): Promise<MessageTemplate[]> {
   await assertRunsStudio()

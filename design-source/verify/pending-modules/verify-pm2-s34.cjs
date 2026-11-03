@@ -297,7 +297,7 @@ async function measure(b, opts, url, blocks, max = 30) {
         for (const k of ['qanvast', 'email', 'meta', 'gmail', 'xero']) lines[k] = await text(p.locator(`[data-testid="int-simulated-${k}"]`))   // (the restore 2026-10-31, a deliberate change) R-262: each says its sentence in its own line again (no Demo chip)
         if (tag === '1440') {
           ok(Object.values(lines).every((t) => t.startsWith('Simulated on this prototype')), 'Integrations: Qanvast, the email intake, Meta, Email lead sources and Xero each say “Simulated on this prototype”', lines)
-          ok(/Xero/.test(lines.xero) && /Simulate an enquiry/.test(lines.email) && /Sync now/.test(lines.gmail) && /returned lead/.test(lines.qanvast), '…each in its own words', lines)
+          ok(/Xero/.test(lines.xero) && /Try it plays one/.test(lines.email) /* (the pending pass 2026-11-03, a deliberate change) PL item 4: the line names its button, "Try it" */ && /Sync now/.test(lines.gmail) && /returned lead/.test(lines.qanvast), '…each in its own words', lines)
           ok(/comes later/.test(await text(p.locator('[data-testid="int-calendar-line"]'))), 'Calendar invites: the studio’s own calendar comes later (its slot is empty)')
           ok((await p.locator('[data-testid="webhook-row"]').count()) >= 1 && !(await p.locator('[data-testid="int-webhooks"] [data-testid^="int-simulated"]').count()), 'Webhooks carry no simulated line — their URLs are real')
           await shot(p, 's34-integrations-1440')

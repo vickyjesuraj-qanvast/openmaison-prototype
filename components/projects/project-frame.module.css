@@ -57,3 +57,41 @@
   :global(html) :global(body):has(.siteBar) { --app-mobile-dock-height: calc(70px + env(safe-area-inset-bottom, 0px)); }
   .body:has(.siteBar) .centre { padding-bottom: calc(var(--fab-clearance, 96px) + var(--app-mobile-dock-height)); }
 }
+
+/* ── Projects on the move (2026-11-02 — Urban Home's UAT rows 604 · 627, note P-1; his "build the recommendations") ─────────────────────────
+   Every rule below sits under a narrow width or a finger: the desk (≥1025, a mouse) is byte-identical. */
+
+/* (P-05 — PM-05 · PM-17) On a phone the header's filled action shows only on the view where its work is done (`data-elsewhere`, the frame's
+   `primaryTabOf`), and there it takes its own full-width line under Stage ▾, 48 tall, its words on one line — at 320 it wrapped to four
+   lines in a 96 box. The action row (the house header's `.actions`, a direct parent of `.primary`) lets it wrap; `:has()` carries the weight
+   (0,2,1 over the house's 0,1,0), so the order the sheets land in never matters. A phone held sideways keeps the tablet's one-row header and
+   the same rule: the action only on its own view, and none on the Overview (the brief leads with it there). */
+@media (max-width: 767px) {
+  .primary.primary[data-elsewhere] { display: none; }
+  :global(header) :has(> .primary.primary) { flex-wrap: wrap; }
+  .primary.primary { flex: 1 1 100%; }
+  .primary.primary button { height: 48px; min-height: 48px; }
+  .primaryLabel.primaryLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .primary.primary[data-elsewhere], .primary.primary[data-on-overview] { display: none; }
+}
+
+/* (P-07 — PM-07) Under a finger up to 1024 (and a phone held sideways) the project's Create strip is not drawn — the frame leaves it out once it
+   has read the width; this keeps it (and its ghost) off the first paint before that. `aside[data-set='project']` is the strip's own mark
+   (components/leads/detail/quick-links.tsx), so the lead page's strip is never reached. */
+.createGhost { display: contents; }
+@media (hover: none) and (max-width: 1024px), (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .row > :global(aside[data-set='project']), .createGhost { display: none; }
+}
+
+/* (P-08 — PM-08 · PM-09) Held upright (768–1024 portrait) or a phone held sideways (768 and up): the Overview's row wraps, so the info column —
+   in its phone form there (`compactAt="upright"`, info-column.module.css `[data-compact]`) — takes the first line across the page and the
+   cards the full width under it. The ghost's row carries the same mark; its column ghost swaps for the compact one. */
+.infoDeskGhost { display: contents; }
+.infoUprightGhost { display: none; }
+@media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait), (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) and (max-height: 500px) {
+  .row.row[data-info] { flex-wrap: wrap; align-content: flex-start; }
+  .infoDeskGhost { display: none; }
+  .infoUprightGhost { display: contents; }
+}

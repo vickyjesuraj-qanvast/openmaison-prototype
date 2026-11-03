@@ -16,3 +16,5 @@
 .fineLink { composes: link from '../om/text-link.module.css'; font: var(--om-type-subheading-s); }
 .foot { composes: foot from '../portal/portal.module.css'; }
 .foot:empty { display: none; }
+/* (UAT round 2026-11-02, rows 648 + 344) Choose a studio — the sign-up's radio cards, stacked */
+.choices { composes: choices from './sign-up.module.css'; }

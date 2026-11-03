@@ -15,14 +15,15 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { bottomSheet, modalPanel, overlayFade } from '@/lib/motion'
 import { MSG } from '@/lib/forms'
 import { parseInputDate } from '@/lib/format'
-import { EMPTY_FILE_FILTERS, activeFileGroups, type FileFilters } from '@/lib/leads/file-model'
+import { EMPTY_FILE_FILTERS, activeFileGroups, type FileFilters, type UploadWho } from '@/lib/leads/file-model'
 import type { Member } from '@/lib/db/schema'
 /* The Tasks filters modal's own sheet — the shared shell (components/om/filters-modal.module.css) through it, nothing of this modal's own. */
 import styles from '@/components/leads/tasks/tasks-filters-modal.module.css'
 
-type Group = 'types' | 'owners' | 'updated'
+type Group = 'types' | 'seen' | 'owners' | 'updated'
 const TABS: { key: Group; label: string }[] = [
   { key: 'types', label: 'Type' },
+  { key: 'seen', label: 'Who sees it' },   // (UAT round 2026-11-02, row 639) *(invented copy)*
   { key: 'owners', label: 'Owner' },
   { key: 'updated', label: 'Updated' },
 ]
@@ -33,8 +34,10 @@ const TABS: { key: Group; label: string }[] = [
  * Members pane's rows) and Updated (the day of the last change, from and to, picked never typed). Every change reaches the grid or list at
  * once (REG-464): Done only closes, Clear All empties the draft. No mock — the house panes, logged.
  */
-export function FilesFiltersModal({ open, team, types, value, onApply, onClose, now }: {
+export function FilesFiltersModal({ open, team, types, value, onApply, onClose, now, client = 'the client' }: {
   open: boolean
+  /** (UAT round 2026-11-02, row 639) the client's first name — "Shown to {client}" */
+  client?: string
   team: Member[]
   /** The type labels present in the lead's files (`fileTypesIn`). */
   types: string[]
@@ -65,6 +68,8 @@ export function FilesFiltersModal({ open, team, types, value, onApply, onClose, 
   const fromD = parseInputDate(draft.from), toD = parseInputDate(draft.to)
   const rangeBad = !!fromD && !!toD && fromD.getTime() > toD.getTime()
   useLiveApply(open, draft, value, !rangeBad, onApply)   // (REG-464) an inverted range waits until it is fixed
+  /* (row 639) Who sees it: Shown to {client} (everything their portal reaches — the eye's set) · Only the studio */
+  const SEEN: { key: UploadWho; label: string }[] = [{ key: 'client', label: `Shown to ${client}` }, { key: 'studio', label: 'Only the studio' }]
   const toggleOwner = (id: string) => setDraft((d) => ({ ...d, owners: d.owners.includes(id) ? d.owners.filter((x) => x !== id) : [...d.owners, id] }))
 
   return (
@@ -91,6 +96,12 @@ export function FilesFiltersModal({ open, team, types, value, onApply, onClose, 
                   <>
                     <span className={styles.sectionTitle}>Type</span>
                     <Chips multiple label="Type" options={types} value={draft.types} onChange={(v) => setDraft((d) => ({ ...d, types: v }))} />
+                  </>
+                ) : tab === 'seen' ? (
+                  <>
+                    <span className={styles.sectionTitle}>Who sees it</span>
+                    <Chips multiple label="Who sees it" options={SEEN.map((x) => x.label)} value={SEEN.filter((x) => (draft.seen ?? []).includes(x.key)).map((x) => x.label)}
+                           onChange={(v) => setDraft((d) => ({ ...d, seen: SEEN.filter((x) => v.includes(x.label)).map((x) => x.key) }))} />
                   </>
                 ) : tab === 'owners' ? (
                   <>

@@ -124,6 +124,7 @@ connected); Maison AI, writing help, the X-Ray, the bill reader and the planner 
 - **1.0's env:** `NEXT_PUBLIC_SUPABASE_URL` · `SUPABASE_SERVICE_ROLE_KEY` · `OPENMAISON_SIGN_UPS_PAUSED`
 - **A studio sees it:** nowhere (server-side only)
 - **Replaces 1.0's:** src/app/api/admin/studios (POST) · seedDefaultStudioTaxonomies · autoProvisionUser
+- **One person, several studios** (UAT round 4 2026-11-02, row 648): sign-in finds every studio a mobile or an email belongs to (`lib/studios/registry.ts` `studiosOfContact`), asks which after the code (the checked code held ten minutes, `lib/auth/studio-pick.ts`; remembered per browser), and Your studios switches (`switchMyStudio`). With your tenancy: one account per person, a membership per studio; answer `studiosOfContact` from it, carry the person between studios on the account's session, drop the in-memory hold.
 
 ### `payments` — Paying OpenMaison — plans, AI credits, seats
 *Plan & AI credits · a real service, behind a slot · slot `payments`*
@@ -371,6 +372,7 @@ connected); Maison AI, writing help, the X-Ray, the bill reader and the planner 
 - **In:** readRooms({ scan }) — the straightened plan as a data URL · render({ scan, rooms, look: dollhouse | top }) — rooms as the studio confirmed them, or null.
 - **Out:** PlaceRoom[] | null · { image (a URL or a data URL), fidelity: { matched, total } | null }
 - **When it fails:** A throw: the page says 1.0’s “The 3D render didn’t come through. This is usually temporary — try again.” with Try again; a fidelity short of the plan shows 1.0’s soft note under the render.
+- **Since the UAT round 4 (2026-11-02, row 632):** `render` also takes `colours` (the model's own, a Visualizer palette, or the studio's materials from Company › Materials) and may return `labels` (room names and sizes placed on the plan) and a `scale`; 2.0 draws the names and a scale bar over a Top-down view. A sample's views keep their own colours.
 - **Swap:** `setFloorplanRenderer({ name, readRooms, render })` — `lib/floorplan-3d/service.ts`
 - **1.0's env:** `OPENROUTER_API_KEY`
 - **A studio sees it:** Floorplan to 3D Isometric (“This is the prototype, so your own plan isn’t read or drawn in 3D…”)

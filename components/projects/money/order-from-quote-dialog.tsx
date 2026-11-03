@@ -12,6 +12,7 @@ import { wasteLine } from '@/lib/company/price-book-waste'
 import { orderFromQuote, orderFromQuoteLines, undoOrderFromQuote, type OrderFromQuote } from '@/app/finance/order-from-quote-actions'
 import pick from '@/components/quotes/editor/items/omit-dialog.module.css'
 import styles from './money.module.css'
+import { ConnectionWords } from '@/components/om/connection-words'
 
 const lineCost = (l: { qty: number; costMinor: number }) => Math.round((Number.isFinite(l.qty) ? l.qty : 0) * l.costMinor)
 
@@ -67,7 +68,7 @@ export function OrderFromQuoteDialog({ open, projectId, onClose, onMade }: { ope
             <div className={pick.empty} role="status">
               <span className={pick.emptyGlyph} aria-hidden><Icon name="request_quote" size={40} weight={300} /></span>
               <span className={pick.emptyTitle}>{read.error ? 'Nothing to order here' : !data?.quote ? 'No signed quote yet' : 'No line names who does it'}</span>
-              <span className={pick.emptyHelp}>{read.error ?? (!data?.quote ? 'Order from the quote reads the signed quote’s lines — raise a purchase order from New ▾ instead.' : 'Set each line’s Vendor/Sub on the quote, or raise a purchase order and Add from the quote.')}</span>
+              <span className={pick.emptyHelp}><ConnectionWords>{read.error ?? (!data?.quote ? 'Order from the quote reads the signed quote’s lines — raise a purchase order from New ▾ instead.' : 'Set each line’s Vendor/Sub on the quote, or raise a purchase order and Add from the quote.')}</ConnectionWords></span>
             </div>
           ) : (
             <div className={pick.list} role="list" aria-label="The quote’s lines by vendor">

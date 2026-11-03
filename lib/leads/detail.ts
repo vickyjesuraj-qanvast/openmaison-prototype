@@ -9,6 +9,8 @@ import { db } from '@/lib/db'
 import { leadAssignees, leadFiles, leadNotes, leadReturns, projects, questions, quotes, type LeadFile, type Member, type Quote } from '@/lib/db/schema'
 import { factsFrom, heldMeetingsOf } from '@/lib/leads/insights'
 import { responseTime, type ResponseTime } from '@/lib/leads/tat'
+import { fetchBriefFigures } from '@/lib/leads/brief-figures-queries'   // (the pending pass 2026-11-03, PL item 1)
+import type { BriefFigures } from '@/lib/leads/brief-figures'
 import { fetchCustomFields, fetchCustomValues } from '@/lib/company/custom-fields'
 import type { CustomFieldDef, CustomValues } from '@/lib/leads/custom-fields-model'
 import { fetchMemberStats } from '@/lib/company/members'
@@ -100,6 +102,9 @@ export type LeadDetail = {
   portal: PortalLink | null
   /** (REG-611, parity R-03) The lead's three turnaround legs — created → assigned → first contact → Won — for the LEAD STAGES card's line. */
   responseTime: ResponseTime
+  /** (the pending pass 2026-11-03, PL item 1 — B-L1) What the New brief may say about the studio's own record (lib/leads/brief-figures.ts): each
+      figure from its decided leads, or left out when they are too few to say it. */
+  briefFigures: BriefFigures
   /** (REG-612, parity Q-25) The studio's active custom fields and this lead's values. */
   customFields: CustomFieldDef[]
   customValues: CustomValues
@@ -247,6 +252,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
     portal,
     responseTime: responseTime(factsFrom(lead, assignRows, logs, contactNotes, await heldMeetingsOf([id])), now),   /* (REG-611) · (the Dashboard redesigned, P-13) a meeting held is contact, as Last contact counts it */
     customFields, customValues, memberStats,   /* (REG-612) */
+    briefFigures: await fetchBriefFigures(lead),   /* (the pending pass 2026-11-03, PL item 1) read only for a lead in New */
     home: await fetchHomeAreas(id),   /* (UAT round 2026-11-01, wave B — item 2) */
     project: projectRow ? { id: projectRow.id, number: projectRow.number, stage: projectRow.stage, name: projectRow.name } : null,   /* (REG-911) · (fix-A, A-26) */
     deletedProject: projectAny?.deletedAt ? { id: projectAny.id, number: projectAny.number } : null,   /* (Projects round 7) */

@@ -15,3 +15,30 @@
 @media (max-width: 1024px) {
   :global(*):has([data-om-search-open]) > .views { display: none; }
 }
+
+/* (Projects on the move 2026-11-02, P-06 — PM-06) Under a finger up to 1024 the view switch is 44 tall, drawn — the rail clips the house's 44
+   overlay to the 36 it draws (app/globals.css; measured 81×36 on every view at 390, 768 and 1024). `[role='radiogroup'] > [role='radio']` with
+   the doubled class outweighs the DS item's `._group_[data-size=md] ._item_` (0,4,0 over 0,3,0), wherever the sheets land. */
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .views.views [role='radiogroup'] > [role='radio'] { height: 44px; }
+  .ghostSeg.ghostSeg { height: 44px; }
+}
+/* (the pending pass 2026-11-03) on a phone the switch is drawn unseen while its width is measured against the row's room — then it shows, or
+   the pill takes its place (project-views.tsx) */
+.views[data-measuring] > :not(.note) { visibility: hidden; }
+/* the phone's pill (3+ views, or two that don't fit the row): its sheet's row end — the view's count, then the tick on the one you are on */
+.menuMeta { display: inline-flex; align-items: center; gap: var(--om-spacing-2); color: var(--om-color-on-surface-secondary); }
+.menuTick { color: var(--om-color-primary-default); }
+/* the ghost's two shapes — the switch's box at the desk and on tablets (44 under a finger), the pill on a phone for three or more views */
+.ghostPill { display: none; }
+@media (max-width: 767px) {
+  .ghostPill { display: contents; }
+  .ghostSwitch[data-pill] { display: none; }
+}
+/* (the pending pass 2026-11-03) below 430 two views' switch doesn't fit beside the tools — the pill for two views too; from 430 they keep the switch */
+@media (max-width: 429px) {
+  .ghostSwitch.ghostSwitch { display: none; }
+}
+@media (min-width: 430px) and (max-width: 767px) {
+  .ghostPill[data-two] { display: none; }
+}
