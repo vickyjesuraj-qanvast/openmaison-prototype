@@ -20,6 +20,7 @@ Figma: `JCGkMBFLjeOyXYiEkOxFMO` (OpenMaison 2.0). Design system: `@openmaison/re
 4. **Generic pieces everywhere.** Every screen ships the shell (rail, page header, ghost loader `loading.tsx` + `PageReveal`, tooltips, snackbar host, Maison AI FAB — the FAB and its sheet come with `AppShell`, REG-507; a page with scripted suggestions registers them with `useMaisonAi`). Reuse `components/om/*`; never hand-roll an input, menu, dialog or picker. Checklist: `design-source/context/page-checklist.md`.
 5. **Remember rules.** When the user says "remember this", it goes into the register, the checklist and the memory directory (`~/.claude/projects/-Users-livspace-Documents-GitHub-openmaison-prototype/memory/`).
 6. Keep review workflows compact (the user dislikes long waits). Commit only when the user says so.
+7. **Handoffs go through `scripts/handoff.sh`, never raw git** (from Samarth, 2026-11-04). Developers build only from the `handoff` branch; `main` stays the working branch and new work never goes on `handoff`. Before any git action that hands work to the developers (a Cut is now a `ship --slug=cut-N`), fixes a bug they found, or syncs `handoff` with `main`, read [`HANDOFF_WORKFLOW.md`](HANDOFF_WORKFLOW.md) — its exit 3 means ask him, then re-run with `--yes`.
 
 ## Stack & conventions
 

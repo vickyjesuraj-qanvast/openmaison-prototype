@@ -5,8 +5,20 @@ import prettier from 'eslint-config-prettier'
 /** @type {import('eslint').Linter.Config[]} */
 const eslintConfig = [
   {
-    // public/pdfjs/ is pdf.js's own worker bundle and vendor/ the design system's build output — both generated, never edited here
-    ignores: ['.next/**', 'node_modules/**', 'drizzle/**', 'next-env.d.ts', 'design-source/**', 'public/pdfjs/**', 'vendor/**'],
+    // public/pdfjs/ and public/tesseract/ are pdf.js's and tesseract.js's own minified bundles, vendor/ the design system's
+    // build output — all generated, never edited here. .claude/ holds agents' worktrees (whole copies of this repo) and
+    // build tooling, never part of this checkout's code.
+    ignores: [
+      '.next/**',
+      'node_modules/**',
+      'drizzle/**',
+      'next-env.d.ts',
+      'design-source/**',
+      'public/pdfjs/**',
+      'public/tesseract/**',
+      'vendor/**',
+      '.claude/**',
+    ],
   },
   ...next,
   ...nextTypescript,

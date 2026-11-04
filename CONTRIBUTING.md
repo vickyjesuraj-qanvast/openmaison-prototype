@@ -9,6 +9,17 @@ see changes without Vicky.
 
 ## 1 · Run it
 
+**Build from the `handoff` branch, not `main`.** `main` is Vicky's working branch and carries work in progress; `handoff`
+moves only when he hands something finished over (each handoff is tagged `handoff-YYYY-MM-DD-<name>`, so you can compare
+two), plus bug fixes in between. Get it, and every later handoff, with
+
+```bash
+git fetch origin && git checkout handoff && git reset --hard origin/handoff   # reset, not pull: handoff is re-pointed
+```
+
+A fix between handoffs comes through a plain `git pull` on `handoff`. Never commit or push to `handoff` — tell Vicky about
+the bug; [`HANDOFF_WORKFLOW.md`](HANDOFF_WORKFLOW.md) is how it's fixed.
+
 ```bash
 npm run dev          # http://localhost:3000
 ```
@@ -135,7 +146,8 @@ data, so change the data to fit the screen:
 
 ## 8 · Pull requests
 
-1. Branch from `main`; `main` takes changes only through pull requests.
+1. Branch from `main`; `main` takes changes only through pull requests. (You build from `handoff`, §1; changes still go to
+   `main`, and reach `handoff` with the next handoff.)
 2. Fill in the pull-request template, including screenshots for anything visible.
 3. `CODEOWNERS` requests Vicky's review. Anything in his lane needs his approval before it merges.
 4. Keep `design-source/REGISTER.md` to Vicky — propose an entry in the pull request and he adds it.

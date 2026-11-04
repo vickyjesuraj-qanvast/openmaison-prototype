@@ -49,6 +49,9 @@ changed rule), treat that part as visible.
 - Before a pull request, run `npm run design:lint`, and `npm run design:anatomy` against `next start` on a scratch
   database. Never raise `design-lint.baseline.json` to make a check pass — fix the code, or ask Vicky.
 - Commit only when asked, never push to `main` directly, and open a pull request for review.
+- Build from the `handoff` branch, never from `main` — `main` is Vicky's work in progress. Update with
+  `git fetch origin && git checkout handoff && git reset --hard origin/handoff`. Never commit or push to `handoff`: it
+  moves only through `scripts/handoff.sh`, run by Vicky. A bug on it goes to him ([`HANDOFF_WORKFLOW.md`](HANDOFF_WORKFLOW.md)).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

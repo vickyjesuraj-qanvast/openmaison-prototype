@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # handoff = the branch developers build from (HANDOFF_WORKFLOW.md); its fixes get the same checks as main.
+    branches: [main, handoff]
   pull_request:
 
 # Every pull request must pass these before it can merge. The design system is vendored into vendor/, so a checkout

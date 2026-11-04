@@ -16,6 +16,7 @@ Not a mockup: real database, real server actions, real state.
 | **[FROM-1.0-TO-2.0.md](FROM-1.0-TO-2.0.md)** | Where every part of 1.0 lives in 2.0: what changed, what was left out, the renamed words, the tables, and the stand-ins to plug in |
 | **[CLAUDE.md](CLAUDE.md)** › *Map* | Where every screen, action, table and rule lives, module by module |
 | [AGENTS.md](AGENTS.md) | The rules AI coding assistants follow in this repo |
+| [HANDOFF_WORKFLOW.md](HANDOFF_WORKFLOW.md) | Which branch to build from (`handoff`, not `main`), and how handoffs and fixes reach it |
 
 
 ---

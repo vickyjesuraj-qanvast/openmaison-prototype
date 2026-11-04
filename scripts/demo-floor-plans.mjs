@@ -83,7 +83,7 @@ plan('floor-plan-existing.png', (g) => {
   title(g, 'SkyOasis @ Dawson — existing layout', 'HDB 5-room · drawn 1:100 · lengths in mm')
 })
 plan('floor-plan-proposed.png', (g) => {
-  const { L, T, R, B } = hdbShell(g)
+  const { L, T, R } = hdbShell(g)
   wall(g, L, 470, 980, 470); wall(g, 600, T, 600, 470); wall(g, 980, T, 980, 470)
   wall(g, 1080, 470, R, 470)   // the kitchen opens to the living — its wall is hacked
   wall(g, 980, 470, 980, 640)
