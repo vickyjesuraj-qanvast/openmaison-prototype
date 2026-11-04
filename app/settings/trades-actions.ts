@@ -9,6 +9,7 @@ import { parseTradeNotes, tradeKey } from '@/lib/settings/types'
 import { cleanTradeNote } from '@/lib/settings/trade-notes'
 import { TRADES_FULL, TRADES_MAX, TRADES_RULE, listedAs, sameName, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'
 import { setTrades } from './actions'
+import { readTradeSubs, writeTradeSubs } from '@/lib/settings/trade-subcategories'   // (sub-categories 2026-11-04)
 
 /* (S44P — his UAT ask 2026-10-15, rows 319 · 340; triage M14) The trades' own writes beyond the list setter: a trade added from the Price
    book's item dialog, and two trades merged into one — with its Undo. Owners and Admins, as every Settings setter (REG-624); a refusal
@@ -117,6 +118,14 @@ export async function mergeTrade(input: { from: string; into: string; note?: str
   const typed = typeof input.note === 'string' ? cleanTradeNote(input.note) : null   // (pending calls 2026-11-03, card c30) a formatted note merges as written
   if (fk !== ik) { if (typed === null && !notes[ik] && notes[fk]) notes[ik] = notes[fk]!; delete notes[fk] }
   if (typed !== null) { if (typed) notes[ik] = typed; else delete notes[ik] }
+  /* (sub-categories 2026-11-04) the trade it joins takes the merged trade's sub-categories after its own (any case once); the merged trade's
+     list rests under its name, as a removed trade's does */
+  {
+    const subs = await readTradeSubs()
+    const mine = subs[ik] ?? [], theirs = fk !== ik ? subs[fk] ?? [] : []
+    undo.intoSubs = subs[ik] ? [...mine] : null
+    if (theirs.length) await writeTradeSubs({ ...subs, [ik]: [...mine, ...theirs] })
+  }
   const trades = await setTrades(cur.filter((t) => t !== from))
   await writeNotes(notes)
   touch()
@@ -165,6 +174,13 @@ export async function undoMergeTrade(u: TradeMergeUndo): Promise<{ trades: strin
   if (fk !== ik) { if (fromNote) notes[fk] = fromNote; else delete notes[fk] }
   if (intoNote) notes[ik] = intoNote; else delete notes[ik]
   await writeNotes(notes)
+  /* (sub-categories 2026-11-04) `into`'s sub-categories as they were before the merge (a record made before them leaves the lists alone) */
+  if (fk !== ik && (Array.isArray(u.intoSubs) || u.intoSubs === null)) {
+    const subs = await readTradeSubs()
+    const was = Array.isArray(u.intoSubs) ? u.intoSubs.filter((x): x is string => typeof x === 'string').slice(0, 200) : []
+    if (was.length) subs[ik] = was; else delete subs[ik]
+    await writeTradeSubs(subs)
+  }
   touch()
   return { trades, notes: parseTradeNotes(await readNotes()) }
 }

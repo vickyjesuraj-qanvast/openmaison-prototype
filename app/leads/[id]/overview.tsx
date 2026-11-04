@@ -28,7 +28,7 @@ import { LostDialog, OnHoldDialog } from '@/components/leads/move-stage/dialogs'
 import { AskClientDialog, askedLine } from '@/components/leads/questionnaire/ask-client-dialog'
 import { MoveStageWizard, type MovePick } from '@/components/leads/move-stage/wizard'
 import { GHOST_MIN_MS } from '@/components/shell/page-reveal'
-import { readMoveParams, type MoveStep } from '@/lib/leads/move-link'
+import { readMoveParams, readStudioMove, type MoveStep } from '@/lib/leads/move-link'
 import { StageDropdown } from '@/components/leads/stage-dropdown'
 import { CREATE_EVENTS } from '@/components/leads/tasks/use-create-intent'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
@@ -425,6 +425,21 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
     router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false })
     if (h) void handoffRun.current?.(h)
   }, [handoffKey, pathname, router])
+  /* (lead stages 2026-11-04 — REG-5010 · REG-5028) Maison AI's "Move X to Site measured" (`?move=stage&stage=<slug>`, lib/leads/move-link.ts
+     `moveToStageHref`): the stage request, with its rules — the step, the refusal or the quick move, as the pill would */
+  const studioMove = searchParams.get('move') === 'stage' ? searchParams.get('stage') ?? '' : ''
+  const studioDone = useRef('')
+  useEffect(() => {
+    if (!studioMove) { studioDone.current = ''; return }
+    if (studioDone.current === studioMove) return
+    studioDone.current = studioMove
+    const here = new URLSearchParams(window.location.search)
+    const stage = readStudioMove(here)
+    for (const k of ['move', 'stage']) here.delete(k)
+    const rest = here.toString()
+    router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false })
+    if (stage) window.setTimeout(() => stageRequest.current?.(stage), GHOST_MIN_MS)
+  }, [studioMove, pathname, router])
   /* ── (Dane's UAT 5.19 · 8.17) Arrivals that point at one thing on the page: `?pulse=lead-stages` (the "Moved to X" snackbar's View, from
      another tab) brings the LEAD STAGES card into view and pulses it once — the house attention pulse; `?open=<contractId>` on the Contracts
      tab (a signed notice on a lead already Won) does the same for that contract's row. Read once as the page reveals (GHOST_MIN_MS), then

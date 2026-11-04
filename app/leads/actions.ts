@@ -1,6 +1,6 @@
 'use server'
 
-import { fetchLeadSources, fetchQuoteApproval, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
+import { fetchLeadSources, fetchQuoteApproval, isApprover, fetchPropertyTypes, fetchLeadStages } from '@/lib/settings/queries'
 import { othersOf } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { diffFields, logLeadEvent, logTaskEvent, printField } from '@/lib/leads/events'
@@ -13,7 +13,8 @@ import { randomUUID } from 'node:crypto'
 import { db, type Db } from '@/lib/db'
 import { contracts, leadAssignees, leadCustomFieldValues, leadCustomFields, leadFiles, leadNotes, leads, members, noteAttachments, questions, quotes, studioScopeQuestions } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'
-import { ALL_STAGES, TASK_KINDS, type Stage } from '@/lib/leads/enums'
+import { TASK_KINDS, type Stage } from '@/lib/leads/enums'
+import { isKnownStage, isRecordedStage, journeyOf, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 // (REG-287) The app's one phone rule and one strict d/m/yyyy parser — the CSV import used to carry private copies
 // of both, and the date copy accepted impossible dates (32/13/2026) the UI refuses.
 import { formatInputDateTime, parseInputDate, phoneDigits, startOfDay, titleCaseName } from '@/lib/format'
@@ -24,7 +25,7 @@ import { leadColumns, leadInputBlock, type LeadFormInput } from '@/lib/leads/lea
 import { keepQuoteSentUpload, recordWonUpload, splitStageFiles } from '@/lib/contracts/won'
 import { ensureProjectForLead } from '@/lib/projects/create'
 import { LEAD_HAS_PROJECT, leadHasProjectNamed, leadsHaveProjects } from '@/lib/projects/handover-model'   // (Projects round 7, Q-27)
-import { isActiveStage, projectHoldsWon, roleStageBlock } from '@/lib/leads/stage-policy'   // (fix-E, A-01) · (S42F) a lead past New needs a member
+import { isActiveStage, moveRefusal, projectHoldsWon, roleStageBlock } from '@/lib/leads/stage-policy'   // (fix-E, A-01) · (S42F) a lead past New needs a member
 import { purgeLeads, splitKept, type KeptLead } from '@/lib/leads/purge'   // (fix-E, E-01 · E-09) · (pending modules S46C · R1) the shared rule
 import { adjustedPhrase, countChanges, readAmount, readArea, readDate, readDistrict, readImportRecord, readPropertyType, readSource, readStage, type AdjustedCount, type ImportAdjustment } from '@/lib/leads/import-values'
 import { projects as projectRows } from '@/lib/db/schema'   // (fix-A, A-05 · A-21) a lead's project, for the words and the address
@@ -45,9 +46,27 @@ import { taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls bui
  * back. A value outside the mock's vocabulary makes a lead that no column shows and no policy can move. Reject it.
  * (Same shape as the `kind` guard REG-285 added to updateTask; the vocabulary itself stays in lib/leads/enums.ts.)
  */
-const isStage = (s: unknown): s is string => typeof s === 'string' && (ALL_STAGES as readonly string[]).includes(s)
+/* (lead stages 2026-11-04 — REG-4997) …or one of the studio's own live stages (Settings › Lead management › Lead stages, lib/leads/journey.ts);
+   an Undo may name a studio stage removed since (`assertRecordedStage`) — history keeps its name. The caller reads the studio's stages first. */
+const isStage = (s: unknown): s is string => isKnownStage(s)
 function assertStage(...stages: unknown[]): void {
   for (const s of stages) if (!isStage(s)) throw new Error(`Unknown stage: ${String(s)}`)
+}
+function assertRecordedStage(...stages: unknown[]): void {
+  for (const s of stages) if (!isRecordedStage(s)) throw new Error(`Unknown stage: ${String(s)}`)
+}
+/**
+ * (lead stages 2026-11-04 — REG-4997) The server's order check — `moveStage` and `quickMoveStage` took the client's word for it. The lead as
+ * it stands in the database, the studio's journey and how leads move (Linear · Flexible), the member's role: the gate's own words
+ * (`blockedReason` — "Complete Site measured first", "Assign a member first", Marketing past Quote Sent) and the kanban's for a stage passed.
+ */
+async function orderRefusal(leadId: string, toStage: string): Promise<string | null> {
+  const { fetchLeadRow } = await import('@/lib/leads/queries')
+  const { fetchStageMovement } = await import('@/lib/settings/queries')
+  const [{ row }, mode, viewer] = await Promise.all([fetchLeadRow(leadId), fetchStageMovement(), fetchViewer()])
+  if (!row) return 'This lead was deleted'
+  if (row.stage === toStage) return null
+  return moveRefusal(row, toStage, mode, viewer.role)
 }
 
 /** The transaction handle Drizzle hands a `db.transaction` callback. */
@@ -148,12 +167,15 @@ export async function moveStage(input: {
   tasks: MoveTask[]
   followUpAt?: string | null
 }): Promise<{ logId: string; stamped: string | null; /** (REG-911) the project a Won move made (or the lead already had) */ projectId: string | null; /** (REG-1052) its number, for the one sentence "Project P-… created" */ projectNumber: string | null; /** (pending modules S23) the meeting a Contacted log's in-person next step planned — its snackbar says so */ planned?: { id: string; at: number } | null } | { error: string }> {
-  assertStage(input.fromStage, input.toStage)   // (REG-286)
+  await fetchLeadStages()   // (lead stages 2026-11-04) the studio's journey, for every check below
+  assertStage(input.toStage)   // (REG-286)
+  assertRecordedStage(input.fromStage)
   { const byRole = roleStageBlock((await fetchViewer()).role, input.toStage); if (byRole) return { error: byRole } }   // (S44O — call C6) never Marketing's
   const held = await projectHoldFor(input.leadId, input.toStage)   // (fix-E, A-01) a lead whose project is live stays Won
   if (held) return { error: held }
   const nobody = await teamNeededFor(input.leadId, input.toStage)   // (S42F)
   if (nobody) return { error: nobody }
+  { const out = await orderRefusal(input.leadId, input.toStage); if (out) return { error: out } }   // (lead stages 2026-11-04 — REG-4997)
   const incomplete = await stageFieldsRefusal(input.toStage, input.payload, true)   // (S43B · F1-07) the window's own checks, on the server
   if (incomplete) return { error: incomplete }
   /* (pending modules S03) the Won step's picked PDF travels inside the payload and is kept with its contract — never in the stage log */
@@ -554,6 +576,12 @@ export async function restoreLeads(leadIds: string[]): Promise<number> {
   const res = await db.update(leads)
     .set({ deletedAt: null, deleteReason: null, stage: sql`coalesce(stage_before_delete, stage)`, stageBeforeDelete: null })
     .where(and(inArray(leads.id, leadIds), isNotNull(leads.deletedAt)))
+  /* (lead stages 2026-11-04 — REG-5003) a lead deleted from a studio stage removed since comes back at the stage before it — never into a stage
+     no column, menu or rule shows */
+  const { custom } = await fetchLeadStages()
+  for (const c of custom.filter((x) => x.removedAt)) {
+    await db.update(leads).set({ stage: resumeOn(c.name, journeyOf(custom), custom) ?? 'New' }).where(and(inArray(leads.id, leadIds), eq(leads.stage, c.name), isNull(leads.deletedAt)))
+  }
   revalidateEveryLead()   // (REG-286)
   return res.rowsAffected
 }
@@ -602,6 +630,7 @@ export async function importLeads(input: ImportPayloadInput): Promise<{
   adjusted: AdjustedCount[]; changes: ImportAdjustment[]; leadIds: string[]
 }> {
   const { imports, importRows } = await import('@/lib/db/schema')
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5029) a sheet's "Site measured" lands on the studio's own stage
   const studioSources = (await fetchLeadSources()).sources.map((s) => s.name)
   const studioTypes = (await fetchPropertyTypes()).types   // (UAT round 2026-11-02, row 655) a sheet's property type lands on the studio's own list
   /* The batch's one source must be one of the studio's; anything else is ignored and each row keeps its own. */
@@ -690,6 +719,7 @@ export async function importLeads(input: ImportPayloadInput): Promise<{
  *  "4rm HDB" — is read the way a new import is: k / m amounts, synonyms onto the vocabulary. A value already read passes through unchanged. */
 async function leadFromImport(data: Record<string, string>) {
   const { KEY_COLLECTION_OPTIONS } = await import('@/lib/leads/enums')
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5029) the studio's own live stages are read too
   const now = new Date()
   const budget = readAmount(data['Estimated Budget (S$)'] ?? '').value
   const startDate = readDate(data['Estimated Start Date'] ?? '').value
@@ -824,12 +854,15 @@ export async function mergeImportRow(rowId: string, picks: Record<string, 'exist
 
 /** Flexible stage movement (and linear moves backwards / out of On Hold): the lead moves at once; no details are captured. */
 export async function quickMoveStage(input: { leadId: string; fromStage: string; toStage: string }): Promise<{ logId: string } | { error: string }> {
-  assertStage(input.fromStage, input.toStage)   // (REG-286)
+  await fetchLeadStages()   // (lead stages 2026-11-04)
+  assertStage(input.toStage)   // (REG-286)
+  assertRecordedStage(input.fromStage)
   { const byRole = roleStageBlock((await fetchViewer()).role, input.toStage); if (byRole) return { error: byRole } }   // (S44O — call C6)
   const held = await projectHoldFor(input.leadId, input.toStage)   // (fix-E, A-01)
   if (held) return { error: held }
   const nobody = await teamNeededFor(input.leadId, input.toStage)   // (S42F)
   if (nobody) return { error: nobody }
+  { const out = await orderRefusal(input.leadId, input.toStage); if (out) return { error: out } }   // (lead stages 2026-11-04 — REG-4997)
   const { leads, stageLogs } = await import('@/lib/db/schema')
   const { randomUUID: uuid } = await import('node:crypto')
   const now = new Date()
@@ -852,7 +885,8 @@ export async function quickMoveStage(input: { leadId: string; fromStage: string;
 
 /** Snackbar Undo for a quick move: the lead returns to where it was and the move leaves no trace in its journey. */
 export async function undoStageMove(input: { leadId: string; logId: string; toStage: string }): Promise<void | { error: string }> {
-  assertStage(input.toStage)   // (REG-286)
+  await fetchLeadStages()   // (lead stages 2026-11-04) an Undo may name a studio stage removed since
+  assertRecordedStage(input.toStage)   // (REG-286)
   const held = await projectHoldFor(input.leadId, input.toStage)   // (fix-E, A-01) an Undo never parks a lead whose project is live
   if (held) return { error: held }
   const { leads, stageLogs, notifications } = await import('@/lib/db/schema')
@@ -988,6 +1022,7 @@ export async function undoParkLeads(input: { logIds: string[]; noteIds: string[]
 
 /** Corrections to a completed stage (Move stage window, linear movement): the stage's latest log takes the new details. */
 export async function updateStageDetails(input: { leadId: string; stage: string; data: unknown }): Promise<{ ok: true } | { error: string }> {
+  await fetchLeadStages()   // (lead stages 2026-11-04)
   assertStage(input.stage)   // (REG-286)
   { const byRole = roleStageBlock((await fetchViewer()).role, input.stage); if (byRole) return { error: byRole } }   // (S44O — call C6)
   const incomplete = await stageFieldsRefusal(input.stage, input.data, false)   // (S43B · F1-07) a correction is checked as the window checks it

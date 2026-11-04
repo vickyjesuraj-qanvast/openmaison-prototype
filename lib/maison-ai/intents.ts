@@ -7,6 +7,7 @@
  */
 import { PROPERTY_TYPES, SOURCES } from '@/lib/leads/enums'
 import type { MoveStep } from '@/lib/leads/move-link'
+import { liveStudioStages } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 export type IntentId =
   | 'late' | 'next' | 'milestone'
@@ -57,6 +58,8 @@ export type AskParams = {
   client?: string; phone?: string; propertyType?: string
   /** (pending modules S05) Add a lead: its budget in dollars, its source, its email · Move a lead: the step · Edit a lead: the field */
   budget?: number; source?: string; email?: string; step?: MoveStep; field?: LeadField
+  /** (lead stages 2026-11-04 — REG-5028) a move into one of the studio's own stages, by its name ("Move Farah to Site measured") */
+  stage?: string
   /** (pending modules S10) a money record to start, an amount named, which quotes, a role named, a reminder for the lead's members */
   moneyKind?: MoneyKind; amount?: number; quoteScope?: QuoteScope; role?: string; followUp?: boolean; ageing?: boolean
 }
@@ -250,6 +253,13 @@ export function leadParams(q: string): Pick<AskParams, 'client' | 'phone' | 'pro
   if (email) out.email = email[0]
   return out
 }
+/** (lead stages 2026-11-04 — REG-5028) The studio's own live stage a move names ("to Site measured") — its name as the studio spells it; the
+    longest name first, so "Site measured again" is never read as "Site measured". None while the studio keeps none. */
+export function studioStageNamed(q: string): string | undefined {
+  const s = norm(q)
+  const esc = (x: string) => x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  return [...liveStudioStages()].sort((a, b) => b.name.length - a.name.length).find((c) => new RegExp(`\\b(to|as|on|into|at)\\s+${esc(c.name)}(?![\\w])`).test(s))?.name
+}
 /** (pending modules S05) The step a move names — "to Met", "as won", "on hold". */
 export function stepOf(q: string): MoveStep | undefined {
   const s = norm(q)
@@ -352,6 +362,9 @@ export function matchQuestion(question: string, ctx: AskContext): Match | null {
     if (def.id === 'compliance_project' && ctx.projectId && !kindOf(s)) score += 1
     if (score > (best?.score ?? 2)) best = { id: def.id, params: {}, score }
   }
+  /* (lead stages 2026-11-04 — REG-5028) a move into a studio's own stage — the move verb, then "to <its name>" — weighs as a move to one of the
+     seven does */
+  if (/\b(move|mark|put|set|change|shift|bring|take)\b/.test(s) && studioStageNamed(question) && 7 > (best?.score ?? 2)) best = { id: 'move_lead', params: {}, score: 7 }
   /* asked about one milestone (its panel's "Ask Maison AI about this") and nothing else in the words: the milestone itself */
   if (!best && ctx.milestoneId) best = { id: 'milestone', params: {}, score: 3 }
   if (!best) return null
@@ -364,7 +377,7 @@ export function matchQuestion(question: string, ctx: AskContext): Match | null {
   if (best.id === 'gst') params.quarter = /\blast quarter\b|\bprevious quarter\b/.test(s) ? 'last' : 'this'
   if (best.id === 'start_project') Object.assign(params, startParams(question))
   if (best.id === 'add_lead') Object.assign(params, leadParams(question))   // (pending modules S05)
-  if (best.id === 'move_lead') { const step = stepOf(question); if (step) params.step = step }
+  if (best.id === 'move_lead') { const own = studioStageNamed(question); if (own) params.stage = own; else { const step = stepOf(question); if (step) params.step = step } }   // (lead stages) a studio's own stage first
   if (best.id === 'edit_lead') { const field = fieldOf(question); if (field) params.field = field }
   if (best.id === 'money_new') { const k = moneyKindOf(s); if (k) params.moneyKind = k }
   if (best.id === 'record_payment' || best.id === 'money_new') { const a = amountOf(question); if (a) params.amount = a }

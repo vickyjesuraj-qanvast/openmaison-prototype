@@ -23,7 +23,7 @@ import { designChangeBlock, materialChangeBlock, roomDeleteBlock } from '@/lib/v
 import { templateChangeBlock } from '@/lib/company/template-rules'
 import { mayBuyCredits, mayChangePlan, maySetAmounts, usageReach } from '@/lib/credits/policy'
 import { mayRunPortal } from '@/lib/portal/model'
-import { onProject, seesCosts, type TeamRow } from '@/lib/projects/policy'   // (the Cut 3 follow-ups, ro2 · ro3) the project-team rows' one rule
+import { asksCommissionRate, onProject, seesCosts, type TeamRow } from '@/lib/projects/policy'   // (the Cut 3 follow-ups, ro2 · ro3) the project-team rows' one rule
 import { allows, override } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
 import { marksVariationApproved, voidsInvoices } from '@/lib/projects/invoices-model'
 import { mayCreateProject } from '@/lib/projects/policy'   // (Projects round 7)
@@ -384,7 +384,9 @@ export function permissionRows(rules: StudioRules): PermissionRow[] {
   rows.push(
     row('profit-see', 'See a project’s profit and margin, a PO’s margin against the quote, and the Profit and loss and Profitability reports', (r) => (seesBooks(r) && seesCostsAs(r, costs) ? 'yes' : 'no')),   // (parity map, FB-114) the books · (pending modules S41b-1) and the cost switch
     row('commission-see', 'See commission — what is earned, paid and owed', (r) => (seesBooks(r) ? 'yes' : 'own')),
-    row('commission-ask', 'Ask for another commission rate on a project', (r) => (override(me(r), 'commission-ask') === false ? 'no' : runsStudio(r) ? 'yes' : teamReach('commission-ask', r))),   // (ro2) through its row
+    /* (2026-11-04, his mark y1 — the Cut 4 follow-ups' FC #4) read by the rule the server reads (`asksCommissionRate`: the ask is for the member's
+       own commission on a project they work on), so every role reads "Their own" — it read Yes for Admins and "Their team's" for Managers */
+    row('commission-ask', 'Ask for another commission rate on a project', (r) => teamReach('commission-ask', r, asksCommissionRate)),   // (ro2) through its row
     /* (parity map, FB-114 — a deliberate change of this row) paying commission is running the money (Accounting); setting it is the studio's */
     row('commission-run', 'Set commission rates and shares, and answer rate requests', (r) => (runsCommission(r) ? 'yes' : 'no')),
     row('commission-pay', 'Pay commission', (r) => (runsMoney(r) ? 'yes' : 'no')),

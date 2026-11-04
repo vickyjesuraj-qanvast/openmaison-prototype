@@ -5,13 +5,14 @@ import { moodboardAnswer } from './answers/board'   // (UAT round 2026-11-02, ro
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, projectMilestones, projectSelections, projects, quotes, stageLogs } from '@/lib/db/schema'
-import { fetchStageMovement } from '@/lib/settings/queries'   // (S42 B-11)
+import { fetchLeadStages, fetchStageMovement } from '@/lib/settings/queries'   // (S42 B-11) · (lead stages 2026-11-04)
 import { isActiveStage, isCompletedFor, stageIntent } from '@/lib/leads/stage-policy'
 import type { Stage } from '@/lib/leads/enums'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { titleCaseName } from '@/lib/format'
-import { moveStageHref } from '@/lib/leads/move-link'
+import { moveStageHref, moveToStageHref } from '@/lib/leads/move-link'
+import { liveStudioStages, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { seesMoney } from '@/lib/projects/policy'
 import { milestonesOf } from '@/lib/projects/schedule'
 import { STATUS_LABEL, dayLabel, dayOf, isLate, lateBy, plural, predsOf, rangeLabel, type Milestone } from '@/lib/projects/schedule-model'
@@ -23,7 +24,7 @@ import { answersOf, complianceCountsOf, fetchRegistrations } from '@/lib/complia
 import { STUDIO_ACTIONS } from '@/lib/compliance/studio-actions'
 import type { MaisonAnswer, MaisonRow } from '@/lib/maison-ai'
 import { NOT_YOURS, go, reportAnswer, row, seenProjects, type Ctx } from './answers/common'
-import { LEAD_FIELD_WORDS, askChips, cleanQuestion, fieldOf, leadParams, matchQuestion, startParams, stepOf, type AskParams, type IntentId } from './intents'
+import { LEAD_FIELD_WORDS, askChips, cleanQuestion, fieldOf, leadParams, matchQuestion, startParams, stepOf, studioStageNamed, type AskParams, type IntentId } from './intents'
 import { isAccounting, isMarketing, seesBooks } from '@/lib/settings/roles'
 import { PROFIT_HIDDEN, seesCost, seesProfit } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { recordAsked } from './history-store'
@@ -203,12 +204,14 @@ async function owedAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
 
 async function startAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
   const visible = await visibleLeadIds(c.viewer)
+  /* (lead stages 2026-11-04 — REG-5028) a lead in a studio's own stage after Quote Sent is one move from Won too */
+  const quoting = ['Quote Sent', ...liveStudioStages((await fetchLeadStages()).custom).filter((x) => x.after === 'Quote Sent').map((x) => x.name)]
   /* a Won lead with no project (won before projects existed) opens its own project; a lead whose quote is confirmed or signed is one move from it */
   const won = (await db.select({ id: leads.id, name: leads.name }).from(leads).where(and(eq(leads.stage, 'Won'), eq(leads.direct, false), isNull(leads.deletedAt))))
     .filter((l) => !visible || visible.has(l.id))
   const withProject = new Set(won.length ? (await db.select({ leadId: projects.leadId }).from(projects).where(inArray(projects.leadId, won.map((l) => l.id)))).map((r) => r.leadId) : [])
   const ready = (await db.select({ leadId: quotes.leadId, name: leads.name, number: quotes.number, status: quotes.status }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
-    .where(and(inArray(quotes.status, ['Confirmed', 'Signed']), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(leads.deletedAt), eq(leads.stage, 'Quote Sent'))))
+    .where(and(inArray(quotes.status, ['Confirmed', 'Signed']), eq(quotes.kind, 'quote'), isNull(quotes.deletedAt), isNull(leads.deletedAt), inArray(leads.stage, quoting))))
     .filter((q, i, all) => (!visible || visible.has(q.leadId)) && all.findIndex((y) => y.leadId === q.leadId) === i)
   const fill = new URLSearchParams({ new: '1' })
   if (p.client) fill.set('client', p.client)
@@ -269,11 +272,13 @@ async function addLeadAnswer(c: Ctx, p: AskParams): Promise<MaisonAnswer> {
 
 async function moveLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<MaisonAnswer> {
   if (isAccounting(c.viewer.role)) return { title: 'Not for Accounting', text: ON_LEADS }
-  const step = p.step ?? stepOf(question)
-  if (!step) return { title: 'Which stage?', text: 'Name the stage — like “Move Olivia Martinez to Met” or “Put Arjun Mehta on hold”.' }
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5028) the studio's own stages, and every rule below on its journey
+  const own = p.stage ?? studioStageNamed(question)   // a studio's own stage, named
+  const step = own ? undefined : p.step ?? stepOf(question)
+  if (!step && !own) return { title: 'Which stage?', text: 'Name the stage — like “Move Olivia Martinez to Met” or “Put Arjun Mehta on hold”.' }
   const named = await leadsNamed(c, question)
-  if (!named.length) return { title: 'Which lead?', text: `Name the lead as it is written — like “Move Olivia Martinez to ${STEP_WORD[step]}”.` }
-  const into = STEP_WORD[step]
+  const into = own ?? STEP_WORD[step!]
+  if (!named.length) return { title: 'Which lead?', text: `Name the lead as it is written — like “Move Olivia Martinez to ${into}”.` }
   /* (S42 B-11) the stage rules asked here, before the press, as the stage pill asks them (lib/leads/stage-policy.ts): a move the rules refuse is a
      row that says why — the lead opens where it is fixed — never a press that lands on a refusal; a stage the lead has passed opens nothing */
   const ids = named.map((l) => l.id)
@@ -285,7 +290,7 @@ async function moveLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
   ])
   const policyLead = (l: (typeof named)[number]) => {
     const parked = !isActiveStage(l.stage) ? logs.filter((g) => g.leadId === l.id && g.toStage === l.stage).at(-1)?.fromStage ?? null : null
-    return { stage: l.stage, resumeStage: parked && isActiveStage(parked) ? parked : null, assignees: links.filter((a) => a.leadId === l.id), project: projs.find((p) => p.leadId === l.id) ?? null } as unknown as Parameters<typeof stageIntent>[0]   // the policy reads only the stage, how many members and the project's number
+    return { stage: l.stage, resumeStage: resumeOn(parked), assignees: links.filter((a) => a.leadId === l.id), project: projs.find((p) => p.leadId === l.id) ?? null } as unknown as Parameters<typeof stageIntent>[0]   // the policy reads only the stage, how many members and the project's number
   }
   const verdicts = named.map((l) => { if (l.stage === into) return 'there'; const pl = policyLead(l); return stageIntent(pl, into as Stage, mode, c.viewer.role).kind === 'blocked' ? 'held' : isCompletedFor(pl, into as Stage) ? 'past' : 'moves' })
   return {
@@ -299,7 +304,7 @@ async function moveLeadAnswer(c: Ctx, question: string, p: AskParams): Promise<M
       const intent = stageIntent(pl, into as Stage, mode, c.viewer.role)
       if (intent.kind === 'blocked') return row(c, `held:${l.id}`, `${l.name} can’t move to ${into} yet`, intent.message, `/leads/${l.id}`)
       if (isCompletedFor(pl, into as Stage)) return row(c, `past:${l.id}`, `${l.name} is past ${into}`, `Now ${l.stage} — nothing moves backwards`, `/leads/${l.id}`)
-      return row(c, `move:${l.id}`, `Move ${l.name} to ${into}`, `Now ${l.stage} · ${phoneWords(l.phone)}`, moveStageHref(l.id, step))
+      return row(c, `move:${l.id}`, `Move ${l.name} to ${into}`, `Now ${l.stage} · ${phoneWords(l.phone)}`, own ? moveToStageHref(l.id, own) : moveStageHref(l.id, step!))
     }),
   }
 }

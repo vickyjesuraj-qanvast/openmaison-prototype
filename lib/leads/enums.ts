@@ -10,7 +10,11 @@
 export const STAGES = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 export const INACTIVE_STAGES = ['On Hold', 'Lost'] as const
 export const ALL_STAGES = [...STAGES, ...INACTIVE_STAGES] as const
-export type Stage = (typeof ALL_STAGES)[number]
+/** One of the seven built-in stages. */
+export type BuiltinStage = (typeof ALL_STAGES)[number]
+/** (lead stages 2026-11-04 — REG-4990) A lead's stage: one of the seven, or a studio's own stage between them (lib/leads/journey.ts) — stored
+    by name as the seven are. The literal names still complete; anything that orders stages reads the studio's journey, never `STAGES`. */
+export type Stage = BuiltinStage | (string & {})
 
 export const SOURCES = [
   'Qanvast', 'Instagram', 'Referral', 'Walk-in', 'Facebook', 'Organic',

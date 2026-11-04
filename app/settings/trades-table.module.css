@@ -23,3 +23,19 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1199px) {
   .name.name { padding-block: 12px; margin-block: -12px; min-width: 44px; }
 }
+/* (sub-categories 2026-11-04 — 1.0's chips under each category) a trade's sub-categories, a line of its own under the trade's row: a quiet caption,
+   the house tokens, then the add (a text button, or its box). It spans the row, under the row's cells (a phone's note line too). */
+.subs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+.subsLabel { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin-right: var(--om-spacing-1); }
+.subsAdd { display: inline-flex; align-items: flex-start; gap: var(--om-spacing-2); width: 280px; max-width: 100%; }
+.subsAdd > :first-child { flex: 1; min-width: 0; }
+@media (max-width: 767px) {
+  .subsAdd { width: 100%; }
+}
+/* (sub-categories 2026-11-04) a trade with none: "+ Sub-category" beside its name — at a desk it rests unseen until the row is under the pointer
+   or holds the focus (opacity only: it stays in the tab order and is read); under a finger it is always there */
+.nameCell { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--om-spacing-3); min-width: 0; }
+@media (hover: hover) {
+  .subsOpen.subsOpen { opacity: 0; transition: opacity var(--motion-hover); }
+  .row:hover .subsOpen.subsOpen, .row:focus-within .subsOpen.subsOpen { opacity: 1; }
+}

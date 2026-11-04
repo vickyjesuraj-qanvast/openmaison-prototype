@@ -10,7 +10,7 @@ import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_VISIBILITY, DEFAULT_QUOTE_APPROVAL, 
 import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
-  PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
+  PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
   financeModuleHelp, leadsModuleHelp, linkedText, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
   MEETINGS_WORDS, MEETING_CARDS, checklistWordsLine, meetingsModuleHelp, weightsTotalLine,
 } from '@/lib/settings/copy'
@@ -19,7 +19,9 @@ import { categoryLabel, checklistFor } from '@/lib/meetings/checklists'
 import meetingsCard from './meetings-settings.module.css'
 import { AREA_LABEL, REACH_LABEL, ROLE_COLUMNS, RULE_PLACES, permissionGroups, permissionRows } from '@/lib/settings/permissions'
 import { NEW_ROLE, ROLES_EDIT_HELP } from '@/lib/settings/role-editor'   // (the pending calls build 2026-11-03, p1-b1)
-import { ALL_STAGES } from '@/lib/leads/enums'
+import { INACTIVE_STAGES } from '@/lib/leads/enums'
+import { isStudioStage, journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
+import { useJourney } from '@/components/leads/journey-context'
 import { DEFAULT_PROPERTY_TYPES, PROPERTY_TYPES_HELP, PROPERTY_TYPES_TITLE } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { CHANNELS, IN_APP_ONLY } from '@/lib/notifications/model'
 import { AREA_WORDS, EVENT_AREAS } from '@/lib/notifications/areas'   // (REG-4874) the events by area
@@ -252,21 +254,35 @@ function StudioCards() {
 /** (pending modules S05) Lead management: Lead stages — the seven stages on the card table (what each keeps · its switch · the leads in it),
     then how leads move — Untouched leads, Lead sources. */
 function LeadsCards({ runs }: { runs: boolean }) {
+  const { custom } = useJourney()   // (lead stages 2026-11-04) the studio's own stages, from the shell — loader and page read the same list
+  const own = custom.some((c) => !c.removedAt)
+  const rows = [...journeyOf(custom), ...INACTIVE_STAGES]
   return (
     <>
       <Setting title="Lead stages" help={LEAD_STAGES_HELP}>
         {/* (S42 B-12) the card's own read-only line, for whoever may only read it — as the page draws it */}
         {runs ? null : <p className={note.note}><Bone w={20} h={20} r={4} /><Words>Only Owners and Admins change the lead settings.</Words></p>}
-        <div className={`${styles.eventTable} ${stagesCard.table}`}>
-          <div className={`${styles.eventHead} ${stagesCard.row}`}><Bone w={40} h={10} /><Bone w={150} h={10} /><span className={stagesCard.countHead}><Bone w={64} h={10} /></span></div>
-          {ALL_STAGES.map((st) => {
+        {/* (lead stages 2026-11-04 — REG-4999) the studio's journey, as the card lists it: its own stages in place with their ⋮, the Add a stage
+            row under the active ones for whoever may change them — the shell's journey, read here as the page reads it */}
+        <div className={`${styles.eventTable} ${stagesCard.table}`} data-own={own || undefined}>
+          <div className={`${styles.eventHead} ${stagesCard.row}`}><Bone w={40} h={10} /><Bone w={150} h={10} /><span className={stagesCard.countHead}><Bone w={64} h={10} /></span>{own ? <span className={stagesCard.menuHead} /> : null}</div>
+          {rows.map((st) => {
             const ask = STAGE_ASK_WORDS[st]
+            const studio = own && isStudioStage(st, custom)
             return (
-              <div key={st} className={`${styles.eventRow} ${stagesCard.row}`}>
-                <span className={stagesCard.stage}><Bone w={8} h={8} r="50%" /><Words>{st}</Words></span>
-                <span className={stagesCard.keeps}><Words>{STAGE_RECORDS[st]}</Words>{ask ? <SwitchWords className={stagesCard.ask} label={ask.label} help={`· ${ask.help}`} /> : null}</span>
-                <span className={stagesCard.count}><Line w={56} lh={20} h={12} /></span>
-              </div>
+              <Fragment key={st}>
+                <div className={`${styles.eventRow} ${stagesCard.row}`} data-studio={studio ? '' : undefined}>
+                  <span className={stagesCard.stage}><Bone w={8} h={8} r="50%" /><Words>{st}</Words></span>
+                  <span className={stagesCard.keeps}><Words>{(studio ? STUDIO_STAGE_RECORD : STAGE_RECORDS[st]) ?? ''}</Words>{ask ? <SwitchWords className={stagesCard.ask} label={ask.label} help={`· ${ask.help}`} /> : null}</span>
+                  <span className={stagesCard.count}><Line w={56} lh={20} h={12} /></span>
+                  {own ? <span className={stagesCard.menuCell}>{studio && runs ? <Bone w={20} h={20} r={4} /> : null}</span> : null}
+                </div>
+                {st === 'Won' && runs ? (
+                  <div className={`${styles.eventRow} ${stagesCard.row} ${stagesCard.addRow}`}>
+                    <span className={stagesCard.addCell}><GhostTextButton icon label="Add a stage" /><Words className={styles.settingHelp}>{STUDIO_STAGES_LINE}</Words></span>
+                  </div>
+                ) : null}
+              </Fragment>
             )
           })}
         </div>

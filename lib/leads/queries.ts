@@ -6,9 +6,11 @@ import { db } from '@/lib/db'
 import { importRows, imports, leadAssignees, leadReturns, leadTasks, leads, meetings, members, stageLogs, leadNotes, quoteComparisons, projects, quotes } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import type { ImportBatch, ImportRow, Lead, LeadTask, Member, StageLog } from '@/lib/db/schema'
-import { STAGES, type Stage } from '@/lib/leads/enums'
+import type { Stage } from '@/lib/leads/enums'
 import { DETAIL_TABS, detailHref } from '@/lib/leads/stage-policy'
 import { mergeStageData, type WizardData } from '@/lib/leads/stage-data'
+import { onJourney, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
+import { fetchLeadStages } from '@/lib/settings/queries'
 
 export type LeadRow = Lead & {
   tasks: LeadTask[]
@@ -122,6 +124,7 @@ const HELD_OUTCOME = 'Meeting held'
 /** (pending modules S27) The leads among `ids` that have had contact — by `lastContactOf`, the listing's own rule (the bell's untouched notice). */
 export async function fetchContactedLeadIds(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set()
+  await fetchLeadStages()   // (lead stages 2026-11-04) a studio step's log is folded by its id
   const [contacts, logs, held] = await Promise.all([
     db.select({ leadId: leadNotes.leadId, contactedAt: leadNotes.contactedAt, createdAt: leadNotes.createdAt, channel: leadNotes.channel, outcome: leadNotes.outcome }).from(leadNotes).where(and(inArray(leadNotes.leadId, ids), eq(leadNotes.kind, 'contact'))),
     db.select().from(stageLogs).where(inArray(stageLogs.leadId, ids)).orderBy(asc(stageLogs.createdAt)),
@@ -159,11 +162,13 @@ function buildLeadRows(rows: Lead[], { tasks, links, team, logs, rets, contacts,
   }
   const latestReturn = new Map<string, LeadRow['returnStatus']>()
   for (const r of rets) latestReturn.set(r.leadId, r.status === 'processing' || r.status === 'rejected' || r.status === 'approved' ? r.status : null)
-  const isActive = (s: string): s is (typeof STAGES)[number] => (STAGES as readonly string[]).includes(s)
+  /* (lead stages 2026-11-04 — REG-4991) active = on the studio's journey; a lead parked from a studio stage since removed resumes at the stage
+     before it (`resumeOn`) */
+  const isActive = (s: string): boolean => onJourney(s)
   const resumeStageOf = (l: Lead): Stage | null => {
     if (isActive(l.stage)) return null
     const last = logsByLead.get(l.id)?.filter((g) => g.toStage === l.stage).at(-1)
-    return last && isActive(last.fromStage) ? last.fromStage : null
+    return last ? resumeOn(last.fromStage) : null
   }
   return rows.map((l) => {
     const stageData = mergeStageData(logsByLead.get(l.id) ?? [])
@@ -192,6 +197,7 @@ function buildLeadRows(rows: Lead[], { tasks, links, team, logs, rets, contacts,
 
 /** Full listing payload — 18 rows; joins resolved in memory. */
 export async function fetchLeadRows(): Promise<{ rows: LeadRow[]; team: Member[]; now: number }> {
+  await fetchLeadStages()   // (lead stages 2026-11-04) the studio's journey, in place before the rows read it
   const [allLeads, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held] = await Promise.all([
     db.select().from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false))).orderBy(desc(leads.createdAt)),   // (REG-911) a direct project's client is no lead in the pipeline
     db.select().from(leadTasks).orderBy(sql`${leadTasks.dueAt} is null, ${leadTasks.dueAt} asc`),
@@ -217,6 +223,7 @@ export async function fetchLeadRows(): Promise<{ rows: LeadRow[]; team: Member[]
  * `logs` rides along because the caller needs the lead's stage logs too, and this already loaded them.
  */
 export async function fetchLeadRow(id: string): Promise<{ row: LeadRow | null; team: Member[]; logs: StageLog[]; now: number }> {
+  await fetchLeadStages()   // (lead stages 2026-11-04)
   const [rows, tasks, links, team, logs, rets, contacts, xrays, projs, quoteRows, held] = await Promise.all([
     db.select().from(leads).where(and(eq(leads.id, id), isNull(leads.deletedAt))).limit(1),   // a trashed lead has no detail page, exactly as the listing path excluded it
     db.select().from(leadTasks).where(eq(leadTasks.leadId, id)).orderBy(sql`${leadTasks.dueAt} is null, ${leadTasks.dueAt} asc`),

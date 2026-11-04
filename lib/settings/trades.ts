@@ -83,4 +83,6 @@ export type TradeMergeUndo = {
   lines: { was: string; ids: string[] }[]
   /** a section's lines: [sub-section index (−1 = the section's own lines), line index, the name it carried] */
   sections: { id: string; at: [number, number, string][] }[]
+  /** (sub-categories 2026-11-04) `into`'s sub-categories before the merge added `from`'s — absent on a record made before them */
+  intoSubs?: string[] | null
 }

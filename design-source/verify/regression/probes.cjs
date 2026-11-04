@@ -221,4 +221,9 @@ add('pc-ro', 'pending-calls/verify-pc-ro.cjs', { args: ['$DB', '$L/shots', '$BAS
 add('pc-fa', 'pending-calls/verify-pc-fa.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 add('pc-fb', 'pending-calls/verify-pc-fb.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 add('pc-fc', 'pending-calls/verify-pc-fc.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (lead stages 2026-11-04 — REG-4990…5032) a studio's own lead stages between the seven: Settings, the window, the listing, the lead page, the readers
+add('stg', 'lead-stages-2026-11-04/verify-stg.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (sub-categories 2026-11-04 — REG-5060…) a trade's sub-categories (Settings › Trades), the item's Sub-category reading them, Suggest sub-categories
+// from the Price book's bulk bar with its review, the refusals, R200's records, 390 / 768 touch
+add('sub', 'price-book-subcategories-2026-11-04/verify-sub.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

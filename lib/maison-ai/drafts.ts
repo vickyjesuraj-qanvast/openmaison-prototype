@@ -6,6 +6,7 @@
  * REG-169 — his sign-off owed). *(invented copy)*
  */
 import { displayDayMonth } from '@/lib/format'
+import { milestoneOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 export type DraftLead = {
   name: string
@@ -44,7 +45,7 @@ export const DRAFTS = {
 /** The follow-up the Ask box drafts for a lead where it stands — what the lead page's brief offers at that stage, in its words. */
 export function stageDraft(l: DraftLead, me: string | null): { what: string; text: string } {
   if (l.onProject) return { what: 'a check-in on the works', text: DRAFTS.projectCheckIn(l) }
-  switch (l.stage) {
+  switch (milestoneOf(l.stage) ?? l.stage) {   // (lead stages 2026-11-04 — REG-5028) a studio's own stage drafts as the built-in stage before it
     case 'New': return { what: 'an intro', text: DRAFTS.intro(l, me) }
     case 'Contacted': return { what: 'a follow-up', text: DRAFTS.followUp(l) }
     case 'Met': return { what: 'a meeting recap', text: DRAFTS.meetingRecap(l) }

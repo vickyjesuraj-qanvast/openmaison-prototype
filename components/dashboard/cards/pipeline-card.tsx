@@ -26,7 +26,7 @@ export function PipelineCard({ data }: { data: PipelineData | null }) {
           const width = data.max ? Math.max(s.count ? 4 : 0, Math.round((s.count / data.max) * 100)) : 0
           const label = `${s.label}: ${s.count === 1 ? '1 lead' : `${s.count} leads`} — open the Leads listing`
           return (
-            <Link key={s.stage} href={s.href} className={styles.stageRow} aria-label={label} data-testid="pipeline-stage" data-stage={s.stage} data-step={i} data-won={s.stage === 'Won' || undefined}>
+            <Link key={s.stage} href={s.href} className={styles.stageRow} aria-label={label} data-testid="pipeline-stage" data-stage={s.stage} data-step={s.step ?? i} data-won={s.stage === 'Won' || undefined}>   {/* (lead stages 2026-11-04 — REG-5023) the milestone's tone */}
               <span className={styles.stageName}>{s.label}</span>
               <span className={styles.stageTrack}>
                 <span className={styles.stageBar} style={{ width: `${width}%` }} />

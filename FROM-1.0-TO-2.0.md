@@ -14,7 +14,7 @@ take about ten minutes to read. Section 12 is the reference: one card per 1.0 mo
 - **2.0 is the product. 1.0 is where the data and the real services come from.** Every feature on 1.0's production branches has
   a home in 2.0, or a written reason it was left out (§8).
 - **2.0 runs on its own.** Run `npm run dev` and nothing else. It has its own database (libSQL / SQLite), its own schema
-  (`lib/db/schema.ts`) and its own migrations (`drizzle/`, up to `0114`). You don't need 1.0 running to work on 2.0.
+  (`lib/db/schema.ts`) and its own migrations (`drizzle/`, up to `0123`). You don't need 1.0 running to work on 2.0.
 - **Your job has three parts:** port 1.0's data into 2.0's tables (§6), plug real services into 2.0's stand-ins (§7), and run
   it in production. Changing what a user sees is not part of it. The screens are Vicky's design (§11).
 - **Most of 1.0 was reshaped, not copied.** The job stays the same but the shape changed. The lead drawer became a page with tabs,
@@ -600,7 +600,9 @@ Each of these was Vicky's call, recorded in the audit named.
 - Temperature (hot / warm / cold) and AI fit / intent scores.
 - Archive and revive as a state of its own. An archived lead lands in Lost ("Archived in 1.0") and Resume brings it back; a delete is soft
   for 30 days, then for good.
-- Renaming, adding or reordering stages (on hold). ~~Custom roles; per-member permission overrides~~ **built 3 Nov** (card `p1-b1`, see below).
+- ~~Renaming, adding or reordering stages~~ **a studio's own stages built 4 Nov** (REG-4990…5032): the seven stay exactly as they are; a studio adds
+  its own between New and Won (settings key `lead_stages`, `lib/leads/journey.ts`, see the port rule `p1-x-stages` below). ~~Custom roles;
+  per-member permission overrides~~ **built 3 Nov** (card `p1-b1`, see below).
 - Settings saved in 1.0 but never read: Lead Categories, `pipeline_stages`, AI Assignment Logic, Quote Sharing, `ads_enabled`,
   `id_buddy_enabled`.
 - Raise Complaint and Promote; Hangout vouchers; SMS sign-in on the Hangout page.
@@ -667,7 +669,7 @@ named before you port that part; nothing here changes a screen unless it says so
 | `p1-q2` | The untouched-lead delay on PLG | Keep 2.0's card (30 minutes by default). PLG works out the rule only for leads that arrive after the switch. |
 | `p1-q3` | How ownership passes, on PLG | Port 2.0's rule (an Owner makes an Owner; the studio keeps one). If PLG must keep a single Owner, the Owner's row gets "Make {name} the Owner" (a confirm naming what passes: the plan, the bills, Settings; you become an Admin) — that screen needs Vicky's review. |
 | `p1-q4` | Contracts already numbered "…2" on PLG | Never rename a contract the client has seen or signed. Rename only drafts never sent, at the port, to 2.0's numbering and only where the new name is free; list every rename in the port log. New contracts follow REG-788 from the switch. |
-| `p1-x-stages` | A PLG studio's own lead stages | Keep the seven. Map each studio's stages onto them, every lead kept in place; the first time an Owner opens Lead stages after the switch, one note says what moved ("Brought over from OpenMaison 1.0 — your stages … are now … ; every lead kept its place. See the leads it moved"). |
+| `p1-x-stages` | A PLG studio's own lead stages | Keep the seven. Map each studio's stages onto them, every lead kept in place; the first time an Owner opens Lead stages after the switch, one note says what moved ("Brought over from OpenMaison 1.0 — your stages … are now … ; every lead kept its place. See the leads it moved"). **Settled again 4 Nov, now that a studio can keep stages of its own** (REG-4990…5032; Vicky's "A" on the Cut 5 questions page, `p1`): a PLG stage that matches one of the seven maps onto it; one that doesn't becomes a studio stage (`lead_stages`, `after` = the built-in stage before it), its leads and logs keeping its name. The Owner's one note says what was mapped and what was kept. |
 | `p1-x-cookies` | The Cookie Policy on PLG's site | 2.0's sentence "We do not use advertising or tracking cookies" is untrue on PLG (GA4, Mixpanel, Clarity, the Meta pixel). Replace it when PLG takes 2.0's website; the words, and whether a consent choice is needed, are for Vicky and OpenMaison's legal adviser. |
 
 **Built 3 Nov 2026, and how 1.0's data meets it** (the pending calls build — each card in
@@ -684,6 +686,7 @@ named before you port that part; nothing here changes a screen unless it says so
 | 1.0's per-category contractor (`f32987f83`) | The trade's Vendor in View by: Trade (`quotes.trade_vendors_json`) | Carry it per quote. |
 | 1.0's per-line name / description colours (`e3b2433e5`, migration 521) | The studio's own named kit colours (Brand kit › Colours, up to six) — never a free hex | Once per distinct hex, `adoptHexAsKitColor(kit, hex, name?)` (`lib/templates/brand.ts`) → the line's highlight takes the key (a description colour → a `data-kit` span); with six taken, the line ports plain. |
 | SKU, sub-category, internal note on items | The Price book item dialog's More details (`price_book_items.sku · sub_category · internal_note`) | Carry them. |
+| A category's sub-categories (`studio_quote_categories.subcategories`, mig 172; Accounts › Quote Categories) and Casantro's "Suggest subcategories" (`8670ac17f`, `feat/parametric-integration`) — **built 4 Nov** (REG-5060…5070) | Settings › Quotes & pricing › Trades: each trade's sub-categories (setting `trade_subcategories`, `{ [trade]: string[] }`); the item's Sub-category offers its trade's names, a new one joins the list; Company › Price book › Items' bulk bar › Suggest sub-categories with a review, by rule (`lib/company/subcategory-suggest.ts` — only names the trade already uses, never a new one); a sub-category inside a quote stays 2.0's sub-section (Q-18, 25 Sep) | Each category's `subcategories` → `trade_subcategories[<its trade>]` (one spelling each, 40 characters). 1.0's model is the registry's `rule` entry `subcategory-suggester` (swap `suggestSubCategories`, `OPENROUTER_API_KEY`); keep the review before anything is written. Never suggests at import, as 1.0. |
 | Seats on the plan | Add member, Invite again, Reactivate and a role change into a seat-taking role refused past the plan's seats (`seatLimitOf`; REG-1780 reversed; an Undo within 10 minutes of a deactivation is never refused) | — |
 | Sign-up's "send me news" (`f866ac2de`, migration 453) | Sign-up's box, unticked (`members.marketing_opt_in · marketing_opt_in_at` on the Owner); Your profile › Your notifications › News and offers from OpenMaison gives or withdraws it (`setMyNews`) | A production provisioner's `create(s, { via, at, marketingOptIn? })` writes them only when ticked; a real marketing list reads `marketing_opt_in` when it sends and honours a withdrawal. |
 | Tax invoice layout (`4dac80b9c`) | Settings › Finance › Invoice paper › Layout: Like an accounting package | — |

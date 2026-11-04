@@ -1,0 +1,290 @@
+<title>Pending from 1.0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* One item per card in five groups: what it is, where it stands, and a mark. Your calls and holds take an answer (the recommended one marked);
+   the developers' and the studios' items take a status. Marks save to the page's store (collection `picks`) for the build session to read.
+   OpenMaison 2.0's tokens, as on the Cut 3 questions page: Inter, primary #5500FF, a violet-biased neutral ramp. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff; --amber: #8a5800; --amber-l: #fdf3e2; --green: #2f7a43; --green-l: #e9f4ec;
+  --blue: #1f5fa8; --blue-l: #e7f0fa;
+  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+code { font: 12.5px var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.chip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.chip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px;
+  padding-block: 0 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; padding-top: 40px; display: grid; gap: 2px; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--surface); color: var(--ink); } nav a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+.intro { padding: 40px 0 8px; max-width: 720px; }
+h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16px; margin: 0 0 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); } .box p:last-of-type { margin-bottom: 12px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+.tool.go { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .confirm.on { display: flex; }
+.notice { display: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; } .notice.on { display: block; }
+.group { margin-top: 36px; }
+.group h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; }
+.gintro { margin: 0 0 6px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; margin: 12px 0; }
+.q.done { box-shadow: inset 3px 0 0 var(--p); }
+.qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font: 700 12px var(--f); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.kind { font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 2px 7px; }
+.kind.decide { color: var(--p-ink); background: var(--p-l); }
+.kind.hold { color: var(--amber); background: var(--amber-l); }
+.kind.track { color: var(--blue); background: var(--blue-l); }
+.area { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; text-wrap: balance; }
+.from { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); }
+.now { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.ask { margin: 0; font-weight: 600; font-size: 15px; }
+.opts { display: grid; gap: 8px; margin: 14px 0 10px; }
+.opts.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.opt:hover { border-color: var(--ink-3); }
+.ol { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ot { flex: 1; min-width: 0; font-size: 14.5px; }
+.recb { flex: none; font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-l); border-radius: 4px; padding: 2px 7px; align-self: center; }
+.opt[aria-checked="true"] { border-color: var(--p); background: var(--p-l); }
+.opt[aria-checked="true"] .ol { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.opt.other .ot { color: var(--ink-2); }
+.note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; min-height: 36px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { display: block; min-height: 18px; font-size: 12.5px; color: var(--green); margin-top: 4px; }
+.empty { display: none; margin: 12px 0; padding: 14px 18px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); font-size: 14px; }
+.empty.on { display: block; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; } nav a { background: var(--surface); border: 1px solid var(--line); } .chips { margin-left: 0; } }
+@media (max-width: 640px) { h1 { font-size: 26px; } .meter { width: 80px; } .opts.row { grid-template-columns: minmax(0, 1fr); }
+  .wrap, .bar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar"><div class="in">
+  <span class="brand">Pending from 1.0</span>
+  <span class="prog"><span class="meter"><i id="meter"></i></span><span id="prog">0 marked</span></span>
+  <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-show="open" aria-pressed="false">Not marked</button>
+    <button type="button" class="chip" data-show="mine" aria-pressed="false">Your answers</button>
+    <button type="button" class="chip" data-show="track" aria-pressed="false">To track</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <nav aria-label="Groups" id="nav"></nav>
+  <main>
+    <div class="intro">
+      <h1>What's still pending from 1.0</h1>
+      <p class="lede">Every 1.0 commit up to 3 November was checked against 2.0, and every card you answered is built in Cut 3 and Cut 4. These <span id="total">35</span> items are what's left: new 1.0 work since then, your holds, the developers' jobs, the studios' answers and your own calls.</p>
+      <div class="box">
+        <p><b>Your call</b> and <b>On hold</b> items take an answer, with the recommended one marked. <b>To track</b> items take a status. Add a note to any of them. Your marks save on this page and I read them from here.</p>
+        <div class="tools">
+          <button type="button" class="tool" id="restBtn">Answer the rest as recommended</button>
+          <button type="button" class="tool" id="copyBtn">Copy my marks</button>
+          <span class="confirm" id="conf"><span id="confText"></span><button type="button" class="tool go" id="confGo">Mark them</button><button type="button" class="tool" id="confNo">Cancel</button></span>
+        </div>
+        <p class="notice" id="notice">Your marks can't be saved in this view. They stay in this browser; press <b>Copy my marks</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <div id="body"></div>
+    <p class="empty" id="empty">Nothing here with this filter.</p>
+  </main>
+</div>
+<script>
+(() => {
+  // decide = your call (A recommended) · hold = keep or lift · track = a status, no recommendation
+  const OPTS = {
+    decide: null, // per item: a, b
+    hold: [['keep', 'Keep on hold'], ['lift', 'Lift the hold: audit it next']],
+    track: [['handed', 'Asked or handed over'], ['done', 'Done'], ['drop', 'Drop it']],
+  }
+  const KIND = { decide: 'Your call', hold: 'On hold', track: 'To track' }
+  const GROUPS = [
+    { id: 'new', name: 'New in 1.0 since 3 Nov', intro: 'I fetched 1.0 on 4 Nov. <code>deployment/qanvast</code>’s two newest commits (samarth’s Quotes fixes) were already in the 3 Nov check. <code>feat/parametric-integration</code> took 26 commits on 3 Nov: 25 are Livspace’s 3D tool and its prices, which stay with the Livspace hold. One is a generic piece.', items: [
+      { id: 'n1', kind: 'decide', area: 'Price book', title: 'Suggest subcategories for Price book items', from: '1.0 · <code>feat/parametric-integration</code> · <code>8670ac17f</code> · Casantro’s ask, 2 Nov',
+        now: '2.0’s Price book items have had a sub-category since Cut 3 (card <code>p1-c8</code>), typed by hand. In 1.0 a bulk action, <b>Suggest subcategories</b>, asks a model for each picked item, prefers the category’s existing sub-categories, and opens a dialog to review and apply them.',
+        ask: 'Do we take it into 2.0?', a: 'Keep it with the Livspace hold until a Singapore studio asks', b: 'Draw it as a card: suggestions by rule (the item’s words against the category’s sub-categories), reviewed before they apply' },
+    ] },
+    { id: 'holds', name: 'On hold by your decision', intro: 'Parked on your word. Each stays out until you lift it.', items: [
+      { id: 'h1', kind: 'hold', area: 'Platform', title: 'Countries beyond Singapore, other currencies and languages', from: '<code>FROM-1.0-TO-2.0.md</code> §8 · card <code>p1-x-countries</code>',
+        now: 'Every amount is SGD and every word English. 1.0 has a UAE get-started page, FX rates, a country picker at sign-in and 23 translated phrases.' },
+      { id: 'h2', kind: 'hold', area: 'Platform', title: 'Livspace Parametric 3D with Casantro', from: '1.0 · <code>feat/parametric-integration</code> · 88 commits to the 3 Nov check, 26 more on 3 Nov',
+        now: 'A separate product for India: Livspace’s 3D design tool hosted inside OpenMaison, with its catalogue and prices. Held with countries beyond Singapore.' },
+      { id: 'h3', kind: 'hold', area: 'Shell', title: 'Dark mode, themes, guided tours and the Home Screen choice', from: '<code>FROM-1.0-TO-2.0.md</code> §8 · your S43 scope, 15 Oct',
+        now: 'Parked. 2.0 has one light look; the first-run empty states and <b>Set up your studio</b> stand in for tours.' },
+      { id: 'h4', kind: 'hold', area: 'Leads', title: 'Adding, renaming or reordering lead stages', from: '<code>FROM-1.0-TO-2.0.md</code> §8 · card <code>p1-x-stages</code>',
+        now: 'The seven stages stay. Settings › Lead stages holds each stage’s rules only. A PLG studio’s own stages map onto the seven at the port.' },
+      { id: 'h5', kind: 'hold', area: 'Quotes', title: 'GST-inclusive printing', from: '<code>FROM-1.0-TO-2.0.md</code> §8',
+        now: 'Quotes print amounts before GST, with GST on its own line.' },
+    ] },
+    { id: 'dev', name: 'For the developers', intro: 'Real services and the data port. Nothing here changes a screen except the kanban’s <b>Show 50 more</b>, which is drawn on its card. The rules are in <code>FROM-1.0-TO-2.0.md</code> §7 and §9.', items: [
+      { id: 'd1', kind: 'track', area: 'Leads · Price book', title: 'Long lists at real volume', from: 'card <code>c29</code>',
+        now: '1.0’s studios have up to 3,000 leads and 2,440 Price book items, and 2.0 draws every row. The rule: draw only the rows near the screen; a kanban column shows 50 leads, then <b>Show 50 more</b>.' },
+      { id: 'd2', kind: 'track', area: 'Quotes · Contracts', title: 'The client signs exactly the PDF they were sent', from: 'card <code>v1-frozen-pdf</code> · Contracts on the move C4',
+        now: 'With the PDF service: draw the PDF when a quote or contract goes out, store it with its fingerprint and stamp the signature onto that file. A photographed signed contract gets its PDF on the server too.' },
+      { id: 'd3', kind: 'track', area: 'Plans', title: 'Hide plans and AI credits for a studio billed outside', from: 'card <code>v1-whitelabel-plan</code> · Urban Home',
+        now: 'One deployment switch beside <code>PLAN_GATING_DISABLED</code>. No studio sees a setting.' },
+      { id: 'd4', kind: 'track', area: 'Data port', title: 'Clean 1.0’s units and descriptions on the way in', from: 'cards <code>v1-units-count</code> · <code>v1-desc-text</code>',
+        now: 'A unit with a count in it (“2 Lot”) ports as Qty 1, Unit “Lot”. A description whose first line repeats the name loses that line, and an “OPTION n (…)” line becomes a sub-section.' },
+      { id: 'd5', kind: 'track', area: 'Data port', title: 'PLG’s port rules', from: 'cards <code>p1-q1</code>…<code>p1-q4</code> · <code>p1-x-stages</code>',
+        now: '“Not opened yet” starts at the switch; the untouched-lead delay counts new leads only; ownership passes as 2.0 does; a contract numbered “…2” is renamed only if it was never sent; PLG’s stages map onto the seven with one note to the Owner.' },
+      { id: 'd6', kind: 'track', area: 'Services', title: 'Real providers for three stand-ins', from: 'Cut 2’s list §2d · rows 369 · 605 · 607 · 632',
+        now: '1.0’s vision model in the picture reader; WhatsApp from the studio’s own number; the image model’s Top-down view, for room names and a scale in Floorplan to 3D.' },
+      { id: 'd7', kind: 'track', area: '3D Space Planner', title: '1.0’s detailed furniture models', from: '<code>FROM-1.0-TO-2.0.md</code> §9 #8',
+        now: 'The 393 pieces are already in the planner as drawn shapes. The 330 model files (113 MB) load on demand from storage, never into the repo.' },
+      { id: 'd8', kind: 'track', area: 'Payments', title: 'Dodo’s environment names', from: '<code>FROM-1.0-TO-2.0.md</code> §9 #5',
+        now: '2.0 and PLG name the payment keys and the webhook differently. Pick one set.' },
+      { id: 'd9', kind: 'track', area: 'Price book', title: 'Where Price book photos are stored', from: '<code>FROM-1.0-TO-2.0.md</code> §9 #6',
+        now: 'They sit in the item as data URLs today, with no storage slot in the services registry.' },
+      { id: 'd10', kind: 'track', area: 'Roles', title: 'Accounting’s refusal first in every server action', from: '<code>FROM-1.0-TO-2.0.md</code> §9 #7 · S45C',
+        now: 'Pages already refuse; some actions rely on the page. The developers build it, then you review.' },
+    ] },
+    { id: 'studios', name: 'Waiting on the studios', intro: 'Each needs a studio’s answer, file or data. Where 2.0 had to pick a default, it is built to the recommendation.', items: [
+      { id: 's1', kind: 'track', area: 'Dyel', title: 'Dyel’s revised-quote and VO formats', from: 'rows 634 · 635', now: 'Ask Dyel for both before building.' },
+      { id: 's2', kind: 'track', area: 'Urban Home', title: 'Urban Home’s build-up rounding', from: 'row 420', now: 'A build-up comes to 779.68 in 2.0 and 779.45 on their sheet. Ask for the sheet to see their rounding.' },
+      { id: 's3', kind: 'track', area: 'Urban Home', title: 'Urban Home’s contractor list per category', from: 'row 501', now: 'A quote can name one contractor per trade (card <code>v1-contractor-per-category</code>). Ask how they use their list.' },
+      { id: 's4', kind: 'track', area: 'Urban Home', title: 'Urban Home’s draft and tax invoice papers', from: 'row 457', now: 'The accounting-package invoice layout is built (card <code>c28</code>). Their own papers would settle it.' },
+      { id: 's5', kind: 'track', area: 'Quotes', title: 'One contractor per section', from: 'Q-B4 · Cut 1’s list §2', now: 'Not built. A line’s vendor and one contractor per trade are.' },
+      { id: 's6', kind: 'track', area: 'Roles', title: 'A different role on each project', from: 'Q-B5 · Cut 1’s list §2', now: 'Not built. A member has one role across the studio.' },
+      { id: 's7', kind: 'track', area: 'Quotes · Contracts', title: 'A signer for each company', from: 'R8 countersign · Urban Home', now: 'Built: the member who prepared it countersigns, and each company has its own stamp. Not built: a named signer per company.' },
+      { id: 's8', kind: 'track', area: 'Quotes', title: 'Areas measured at the site visit, and cost or sell formulas from areas', from: 'B2 · Cut 1’s list §2', now: 'Not built. A quote’s areas are typed in the editor’s Home & areas.' },
+      { id: 's9', kind: 'track', area: 'All studios', title: '38 setup rows to enter at go-live', from: 'Cut 2’s list §3', now: 'Urban Home, Style ID, Spaces Studio, Dyel and three others: their templates, fonts, units, T&Cs and Price book data. 2.0 can already hold each one.' },
+      { id: 's10', kind: 'track', area: 'Plans', title: 'The GST line at checkout', from: 'S42 pending ledger H-04', now: 'Finance confirms the words before go-live.' },
+      { id: 's11', kind: 'track', area: 'Leads', title: 'A real Homematch lead sheet', from: 'S42 pending ledger H-05', now: 'The lead-sheet PDF import still reads a guessed layout. Only a studio’s real file settles it.' },
+    ] },
+    { id: 'yours', name: 'Your calls and jobs', intro: 'The first five are answers only you can give; the last three are jobs only you can do.', items: [
+      { id: 'y1', kind: 'decide', area: 'Roles & access', title: '“Ask for another commission rate” in the roles table', from: 'Cut 4 follow-ups · FC #4',
+        now: 'The table reads Yes for Admins and “Their team’s” for Managers, but the server has always asked that the member is on the project’s team.',
+        ask: 'What should the table say?', a: 'Let it say “Their own” for every role (one word)', b: 'Leave the table as it reads' },
+      { id: 'y2', kind: 'decide', area: 'Finance', title: '“Save and send” in the purchase order dialog', from: 'Cut 4 follow-ups · FC #7',
+        now: 'A member who can’t send a PO over the limit can still press it, and the server refuses with the tick’s words. Finance › Costs’ own row already rests its verb.',
+        ask: 'Should the button rest too?', a: 'Rest it, with the same words on hover or tap', b: 'Leave it pressable; the refusal says why' },
+      { id: 'y3', kind: 'decide', area: 'Reports', title: 'Reports › Leads’ loading ghost on a phone, some days', from: 'Cut 4’s one red test · <code>ghosts-same-390</code>',
+        now: 'Response time counts working hours, and each restore moves the demo’s dates onto other weekdays, so a “vs prior” chip appears on some days only. The ghost can’t know which.',
+        ask: 'Which fix?', a: 'Give R198’s past leads slower assignment times, so the chip is there every day', b: 'Accept a one-chip difference on those days' },
+      { id: 'y4', kind: 'decide', area: 'Cut 4', title: 'Cut 4’s other 13 follow-up points', from: '<code>built-2026-11-03/followups/held-questions.md</code>',
+        now: 'All built to the recommendation: Send together’s wording, the S$0 rule on the Quote screen, the seats Undo window, the news opt-in, the project-team ticks and the rest.',
+        ask: 'Keep them?', a: 'Keep them as built', b: 'I’ll go through them' },
+      { id: 'y5', kind: 'decide', area: 'Cuts 1 and 2', title: 'About 170 calls in Cut 1 and Cut 2’s held lists, and S42’s 30 approve rows', from: '<code>held-questions-cut-1-2026-11-02.md</code> · <code>held-questions-cut-2-2026-11-02.md</code> · <code>s42/pending-ledger.md</code>',
+        now: 'Each is built to my recommendation and waits only for your OK.',
+        ask: 'Confirm them?', a: 'Confirm them as built', b: 'I’ll go through them' },
+      { id: 'y6', kind: 'track', area: 'Website', title: 'The Cookie Policy on PLG’s site', from: 'card <code>p1-x-cookies</code>',
+        now: '2.0’s line “We do not use advertising or tracking cookies” isn’t true on PLG, which runs GA4, Mixpanel, Clarity and the Meta pixel. The words, and whether a consent choice is needed, are yours and the legal adviser’s.' },
+      { id: 'y7', kind: 'track', area: 'GitHub', title: 'Turn on branch protection for main', from: 'S42 pending ledger H-03 · REG-726', now: 'So the design checks block a pull request that fails them.' },
+      { id: 'y8', kind: 'track', area: 'UAT', title: 'Copy the UAT changes into the shared Google Sheet', from: 'S42 pending ledger H-02', now: 'The testers type into the sheet, and the connector can’t write cells, so the workbook’s changes go in by hand.' },
+    ] },
+  ]
+
+  const body = document.getElementById('body'), nav = document.getElementById('nav')
+  const all = []
+  let num = 0
+  for (const g of GROUPS) {
+    const sec = document.createElement('section'); sec.className = 'group'; sec.id = g.id
+    sec.innerHTML = `<h2>${g.name}</h2><p class="gintro">${g.intro}</p>`
+    for (const it of g.items) {
+      num++
+      const opts = it.kind === 'decide' ? [['A', it.a], ['B', it.b]] : OPTS[it.kind]
+      const rec = it.kind === 'decide' ? 'A' : it.kind === 'hold' ? 'keep' : ''
+      const el = document.createElement('article'); el.className = 'q'; el.dataset.id = it.id; el.dataset.kind = it.kind; el.dataset.rec = rec
+      const optHtml = opts.map(([v, t], i) => `<button type="button" class="opt" role="radio" aria-checked="false" data-v="${v}"><span class="ol">${it.kind === 'decide' ? v : i + 1}</span><span class="ot">${t}</span>${v === rec ? '<span class="recb">Recommended</span>' : ''}</button>`).join('')
+        + (it.kind === 'track' ? '' : `<button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say it in the note)</span></button>`)
+      el.innerHTML = `<div class="qhead"><span class="n">${num}</span><span class="kind ${it.kind}">${KIND[it.kind]}</span><span class="area">${it.area}</span></div>
+        <h3>${it.title}</h3><p class="from">${it.from}</p><p class="now">${it.now}</p>${it.ask ? `<p class="ask">${it.ask}</p>` : ''}
+        <div class="opts${it.kind === 'track' ? ' row' : ''}" role="radiogroup" aria-label="${it.kind === 'track' ? 'Status' : 'Answer'}">${optHtml}</div>
+        <label class="note" for="note-${it.id}">Note <textarea id="note-${it.id}" rows="1" placeholder="Optional"></textarea></label><span class="saved" aria-live="polite"></span>`
+      sec.appendChild(el); all.push(el)
+    }
+    body.appendChild(sec)
+    const a = document.createElement('a'); a.href = `#${g.id}`; a.innerHTML = `${g.name}<span>${g.items.length}</span>`; nav.appendChild(a)
+  }
+  document.getElementById('total').textContent = String(all.length)
+
+  const ans = {}; let db = null; const LS = 'pending-1to2-marks'
+  try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(ans)) } catch {} }
+  let show = 'all'
+  function paint() {
+    let n = 0, shown = 0
+    for (const el of all) {
+      const a = ans[el.dataset.id]; const done = !!(a && a.choice); if (done) n++
+      el.classList.toggle('done', done)
+      for (const b of el.querySelectorAll('.opt')) b.setAttribute('aria-checked', String(!!a && a.choice === b.dataset.v))
+      const ta = el.querySelector('textarea'); if (ta && document.activeElement !== ta) ta.value = (a && a.note) || ''
+      const k = el.dataset.kind
+      const vis = show === 'all' || (show === 'open' && !done) || (show === 'mine' && k !== 'track') || (show === 'track' && k === 'track')
+      el.hidden = !vis; if (vis) shown++
+    }
+    for (const sec of document.querySelectorAll('section.group')) sec.hidden = ![...sec.querySelectorAll('article.q')].some((el) => !el.hidden)
+    document.getElementById('empty').classList.toggle('on', shown === 0)
+    document.getElementById('prog').textContent = `${n} of ${all.length} marked`
+    document.getElementById('meter').style.width = `${(n / all.length) * 100}%`
+  }
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(ans[id] || {}), ...patch, at: new Date().toISOString() }
+    ans[id] = now; keep(); paint()
+    const tag = el && el.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept in this browser'; return }
+    try { await db.doc(`picks/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1500) } } catch { if (tag) tag.textContent = 'Not saved. Try again, or use Copy my marks.' }
+  }
+  for (const el of all) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.opt')) b.addEventListener('click', () => save(id, { choice: ans[id] && ans[id].choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea'); let t = 0
+    ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta.addEventListener('blur', () => { clearTimeout(t); if (((ans[id] && ans[id].note) || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+  for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => { show = b.dataset.show; for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b)); paint() })
+  const conf = document.getElementById('conf')
+  const openRec = () => all.filter((el) => el.dataset.rec && !(ans[el.dataset.id] && ans[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => { const n = openRec().length; document.getElementById('confText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'item' : 'items'} as recommended? The To track items stay as they are.` : 'Every item with a recommendation is answered.'; document.getElementById('confGo').hidden = !n; conf.classList.add('on') })
+  document.getElementById('confNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('confGo').addEventListener('click', async () => { conf.classList.remove('on'); for (const el of openRec()) await save(el.dataset.id, { choice: el.dataset.rec }, el) })
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const lines = all.map((el, i) => {
+      const a = ans[el.dataset.id] || {}; const t = el.querySelector('h3').textContent
+      const label = a.choice ? (a.choice === 'other' ? 'something else' : (el.querySelector(`.opt[data-v="${a.choice}"] .ot`) || {}).textContent + (a.choice === el.dataset.rec ? ' (recommended)' : '')) : 'not marked'
+      return `${i + 1}. [${el.dataset.id}] ${t}: ${label}${a.note ? ` — ${a.note}` : ''}`
+    })
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my marks' }, 1800)
+  })
+  paint()
+  const warn = () => document.getElementById('notice').classList.add('on')
+  const timer = setTimeout(() => { if (!db) warn() }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => { clearTimeout(timer); if (!d) { warn(); return } db = d
+      db.collection('picks').onSnapshot((snap) => { for (const doc of snap.docs) ans[doc.id] = doc.data(); keep(); paint() }, warn) }).catch(() => { clearTimeout(timer); warn() })
+  } else { clearTimeout(timer); warn() }
+})()
+</script>

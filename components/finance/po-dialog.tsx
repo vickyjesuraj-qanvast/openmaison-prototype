@@ -15,7 +15,7 @@ import { DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/drop
 import { inputDate, parseInputDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import { DESCRIPTION_MAX, LINES_MAX, NOTE_MAX, advanceOf, lineAmount, nameKey, poLinesProblem, poTotals, type AdvanceKind, type PoRecord, type VendorRecord } from '@/lib/finance/model'
-import { PO_TERMS, poWaits, waitWhy, type CostRules, type PoTerms } from '@/lib/finance/rules'
+import { PO_RULE, PO_TERMS, isBigPo, poWaits, waitWhy, type CostRules, type PoTerms } from '@/lib/finance/rules'
 import type { CostProject, PoContext, QuotePick } from '@/lib/finance/queries'
 import type { PoInput } from '@/app/finance/po-actions'
 import { VendorField } from './vendor-field'
@@ -121,6 +121,9 @@ export function PoDialog({ open, initial, context, projects, onPickProject, vend
     setPicking(false)
   }
   const sendLabel = waits ? 'Save and submit for approval' : 'Save and send'
+  /* (2026-11-04, his mark y2 — the Cut 4 follow-ups' FC #7) a PO over the limit or with an advance, for a member whose row "Send a purchase order
+     over the limit…" is off: the button rests with the server's words (the house tooltip, a tap too), as Finance › Costs' row offers no verb */
+  const bigWhy = context && context.project.bigPo === false && isBigPo(rules, { totalMinor: t.totalMinor, advanceMinor: advance }) ? (context.project.bigPoWhy ?? PO_RULE) : null
   return (
     <>
       <Dialog open={open} onClose={onClose} title={initial ? `Edit ${initial.number}` : 'New purchase order'} size="form" width={1200} closeOnScrim={false}
@@ -128,7 +131,9 @@ export function PoDialog({ open, initial, context, projects, onPickProject, vend
               footer={<>
                 <Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
                 <Button variant="secondary" appearance="outlined" onPress={() => save('draft')} isDisabled={busy || !context} data-testid="po-save-draft">Save as Draft</Button>
-                <Button onPress={() => save(waits ? 'submit' : 'send')} isDisabled={busy || !context} data-testid="po-save-send">{busy ? 'Saving…' : sendLabel}</Button>
+                {bigWhy
+                  ? <Tooltip label={bigWhy}><span><Button isDisabled data-testid="po-save-send">{sendLabel}</Button></span></Tooltip>
+                  : <Button onPress={() => save(waits ? 'submit' : 'send')} isDisabled={busy || !context} data-testid="po-save-send">{busy ? 'Saving…' : sendLabel}</Button>}
               </>}>
         <div className={money.fields} data-testid="po-dialog">
           {projects && !initial ? (

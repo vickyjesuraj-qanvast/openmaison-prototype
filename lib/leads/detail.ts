@@ -18,7 +18,7 @@ import type { MemberStats } from '@/lib/leads/suggest'
 import { fetchPortalLink, type PortalLink } from '@/lib/leads/portal'
 import { summarise } from '@/lib/leads/question-model'
 import { fetchReturnDetail, type ReturnDetail } from '@/lib/leads/returns'
-import { STAGES } from '@/lib/leads/enums'
+import { currentJourney, studioStageOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { fetchLeadRow, type LeadRow } from '@/lib/leads/queries'
 import { isWizardPayload } from '@/lib/leads/stage-data'
 import { fetchQuoteApproval, fetchStageMovement, fetchLeadSources, fetchLeadReasons, isApprover } from '@/lib/settings/queries'
@@ -33,7 +33,8 @@ import { activityGlyph } from '@/lib/leads/activity-glyph'   // (activity by dat
 
 /* Lead Details › Overview (858-24770) — everything the page reads, derived on the server so the client never touches Date.now(). */
 
-export type ActiveStage = (typeof STAGES)[number]
+/* (lead stages 2026-11-04 — REG-5006) an active stage is one on the studio's journey — the five and its own */
+export type ActiveStage = string
 /** (REG-548) Whether the lead's current stage already holds the record that completes it — the same test the Move stage
     rail applies when it ticks the stage the lead is in (tester feedback 2026-09-15: a saved log, then "no green tick" on
     the Overview). Linear movement always leaves one behind; Flexible movement's instant moves can leave a stage bare. */
@@ -45,7 +46,7 @@ function stageLogged(stage: ActiveStage, lead: LeadRow): boolean {
     case 'Met': return (d.meetings?.length ?? 0) > 0
     case 'Quote Sent': return !!(d.quoteSelected || d.quoteUploaded)
     case 'Won': return !!(d.wonQuote || d.wonQuoteUploaded)
-    default: return false
+    default: { const own = studioStageOf(stage); return !!(own && d.studio?.[own.id]) }   // (lead stages 2026-11-04) a studio stage's own step
   }
 }
 
@@ -131,7 +132,7 @@ export type LeadDetail = {
   heldMeeting?: { id: string; at: number; where: string } | null
 }
 
-const isActive = (s: string): s is ActiveStage => (STAGES as readonly string[]).includes(s)
+const isActive = (s: string): boolean => currentJourney().includes(s)   // (lead stages 2026-11-04) the studio's journey (fetchLeadRow installed it)
 /* (parity P-29 · Q-14, the owner's pick 2026-10-08) Calendar days, as the listing and the reports count them (`calendarDaysBetween`,
    lib/format.ts) — a stage entered yesterday evening is "1 day" this morning, never "0 days" until 24 hours have passed. */
 const daysBetween = (from: number, to: number) => Math.max(0, calendarDaysBetween(from, to))
@@ -173,6 +174,7 @@ async function fetchLeadDetailUncached(id: string): Promise<LeadDetail | null> {
   }
   const parkedLog = isActive(lead.stage) ? null : logs.filter((l) => l.toStage === lead.stage).at(-1) ?? null
   const journeyStage = isActive(lead.stage) ? lead.stage : lead.resumeStage
+  const STAGES = currentJourney()   // (lead stages 2026-11-04 — REG-5006) the studio's journey: a studio stage is its own row, in place
   const journey = journeyStage && isActive(journeyStage) ? STAGES.indexOf(journeyStage) : -1
   const parkedAt = parkedLog?.createdAt.getTime() ?? null
   const timeline: StageStep[] = STAGES.map((stage, i) => {

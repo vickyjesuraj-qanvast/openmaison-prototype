@@ -18,6 +18,7 @@
  * Pure data: no clock, no randomness — the list order is stable across renders and reloads.
  */
 import { dayWords, displayDate, moneyCompact } from '@/lib/format'
+import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
 
 export type Brief = {
@@ -114,7 +115,9 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
   const days = lead.daysInStage ?? null
   const ago = days === null ? 'recently' : days === 0 ? 'today' : `${dayWords(days)} ago`
   const lostWhy = (lead.lostReason ?? '').replace(/^Others:\s*/, '')
-  switch (stage) {
+  /* (lead stages 2026-11-04 — REG-5024) a studio's own stage reads the brief of the built-in stage before it (its milestone): a lead in "Site
+     measured" after Contacted is still booking its meet */
+  switch (milestoneOf(stage) ?? stage) {
     case 'New':
       if (lead.met) return keep(metAlready(lead.met))
       return keep(

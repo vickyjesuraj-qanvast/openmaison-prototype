@@ -3,6 +3,7 @@ import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghos
 import { Bone } from '@/components/shell/skeleton'
 import { PROJECTS_SHOWN, PROJECTS_SHOWN_PHONE, SITE_SHOWN, TEAM_KEY, TEAM_SHOWN, encodeDayActs, type DayAct } from '@/lib/dashboard/cards'
 import styles from './cards.module.css'
+import { milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 /*
  * (the calm pass, 2026-10-26 — lane C3, for the page's ghost: lane C1's components/dashboard/dashboard-ghost.tsx) Each card's ghost drawn on the
@@ -102,11 +103,17 @@ function ActBone({ act }: { act: DayAct }) {
 }
 
 /** Pipeline: its five stage rows and the line under them (`quietDoor` — an Owner's or an Admin's "going quiet" is a door, a finger's 44). */
-export function PipelineGhost({ quietDoor = true }: { quietDoor?: boolean }) {
+export function PipelineGhost({ quietDoor = true, journey }: { quietDoor?: boolean
+  /** (lead stages 2026-11-04 — REG-5023) the studio's journey, as the page's bars read it — its own stages are rows in place, each in the tone and
+      sample width of the built-in stage before it; none: the five as always */
+  journey?: readonly string[] }) {
+  const rows: (readonly [string, number, number])[] = journey && journey.length !== STAGES.length
+    ? journey.map((st) => { const m = Math.max(0, milestoneIndex(st)); return [st, STAGES[m]?.[1] ?? 43, m] as const })
+    : STAGES.map(([st, w], i) => [st, w, i] as const)
   return (
     <CardGhost card="pipeline" title="Pipeline" legend={<Words className={styles.headFact}>19 open</Words>}>
       <div className={styles.funnel}>
-        {STAGES.map(([stage, w], i) => (
+        {rows.map(([stage, w, i]) => (
           <span key={stage} className={styles.stageRow} data-step={i}>
             <Words className={styles.stageName}>{stage}</Words>
             <span className={styles.stageTrack}><Bone w={`${w}%`} h={10} r="999px" /></span>

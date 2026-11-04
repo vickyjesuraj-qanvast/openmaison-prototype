@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { DEFAULT_LEAD_SOURCES, parseLeadSources, type LeadSourceEntry, DEFAULT_LEAD_VISIBILITY, parseLeadVisibility, type LeadVisibility, DEFAULT_LEAD_CAPTURE, parseLeadCapture, type LeadCapture, DEFAULT_LEAD_REASONS, parseLeadReasons, type LeadReasons } from '@/lib/settings/types'
 import { priceBookItems, quoteItems, settings } from '@/lib/db/schema'
 import { DEFAULT_LEAD_STAGE_RULES, parseLeadStageRules, type LeadStageRules } from './types'
+import { EMPTY_LEAD_STAGES, installLeadStages, parseLeadStages, type LeadStagesSetting } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { COST_VISIBILITY_KEY, DEFAULT_COST_VISIBILITY, parseCostVisibility, type CostVisibility } from './cost-visibility'   // (pending modules S41b-1)
 import { approves, DEFAULT_NUMBERING, DEFAULT_QUOTE_APPROVAL, DEFAULT_QUOTE_RULES, DEFAULT_STAGE_MOVEMENT, DEFAULT_STUDIO, DEFAULT_TEMPLATE_APPROVAL, parseNumbering, parseQuoteApproval, parseQuoteRules, parseStageMovement, parseStudio, parseTemplateApproval, parseTrades, parseTradeNotes, tradeKey, type Numbering, type QuoteApproval, type QuoteRules, type StageMovement, type Studio, type TemplateApproval } from './types'
 
@@ -17,6 +18,31 @@ export async function fetchLeadStageRules(): Promise<LeadStageRules> {
   const [row] = await db.select().from(settings).where(eq(settings.key, LEAD_STAGE_RULES_KEY)).limit(1)
   if (!row) return DEFAULT_LEAD_STAGE_RULES
   try { return parseLeadStageRules(JSON.parse(row.value)) } catch { return DEFAULT_LEAD_STAGE_RULES }
+}
+
+/* (lead stages 2026-11-04 — REG-4990) A studio's own lead stages, between the seven (lib/leads/journey.ts). Read once a request (React's
+   `cache`) and put in place for every rule that orders stages; an unread or missing row is the seven alone. */
+export const LEAD_STAGES_KEY = 'lead_stages'
+export async function readLeadStages(): Promise<LeadStagesSetting> {
+  try {
+    const [row] = await db.select().from(settings).where(eq(settings.key, LEAD_STAGES_KEY)).limit(1)
+    return row ? parseLeadStages(JSON.parse(row.value)) : EMPTY_LEAD_STAGES
+  } catch { return EMPTY_LEAD_STAGES }
+}
+const leadStagesBox = cache((): { v: LeadStagesSetting | null } => ({ v: null }))
+/** The studio's stages — read once a request and installed (`installLeadStages`), so the request's rules read the studio's journey. */
+export async function fetchLeadStages(): Promise<LeadStagesSetting> {
+  const box = leadStagesBox()
+  box.v ??= await readLeadStages()
+  installLeadStages(box.v.custom)
+  return box.v
+}
+/** After a change: read again and put the fresh list in place for the rest of this request. */
+export async function refreshLeadStages(): Promise<LeadStagesSetting> {
+  const box = leadStagesBox()
+  box.v = await readLeadStages()
+  installLeadStages(box.v.custom)
+  return box.v
 }
 
 /** Studio setting; unset → linear (the default for new studios, user 2026-08-29). */

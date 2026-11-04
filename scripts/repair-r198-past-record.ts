@@ -113,6 +113,10 @@ const PAST: Past[] = [
 
 /** Each lead's own fixed id (the seed every record of it hangs off). */
 export const pastLeadId = (sid: Ctx['sid'], key: string) => sid(`r198:${key}`, 'lead')
+/** (2026-11-04, his mark y3 — the Cut 4 landing's ghost) An older studio was slower to assign: a past lead's member is put on it two hours after it
+    came in (today's leads: half an hour, R3). It keeps Reports › Leads' "Time to assign" change against the span before there every day, so
+    the page draws the chip its ghost draws; under three hours, so it still comes before a same-day first contact. R3 stamps the same. */
+export const PAST_ASSIGN_AFTER = 2 * 3600
 export const PAST_KEYS = PAST.map((p) => p.key)
 
 export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void> {
@@ -140,7 +144,7 @@ export async function repairPastRecord({ client, sid, note }: Ctx): Promise<void
     const quotedAt = p.quote && metAt ? metAt + p.quote.after * D + 5 * H : null
     const last = quotedAt ?? metLogged ?? contacted
     const decidedAt = last + p.decide.after * D + 2 * H
-    const assignedAt = created + 40 * 60
+    const assignedAt = created + PAST_ASSIGN_AFTER
     /* ── the lead, seen, its member ── */
     await exec(`INSERT OR IGNORE INTO leads (id, name, phone, email, source, property_type, property_address, budget_minor, stage, style, key_collection, condition, area, created_at, updated_at, seen_at, direct, area_rooms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0)`,
       [lead, p.name, p.phone, p.email, p.source, p.type, p.address, p.budget, 'won' in p.decide ? 'Won' : 'Lost', p.style, p.keys, p.condition, p.district, created, decidedAt, created + 30 * 60])

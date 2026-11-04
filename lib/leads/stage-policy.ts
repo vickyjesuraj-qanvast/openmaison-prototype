@@ -1,4 +1,5 @@
-import { STAGES, type Stage } from '@/lib/leads/enums'
+import type { Stage } from '@/lib/leads/enums'
+import { currentJourney, isStudioStage, resumeOn, stageIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-04 — REG-4991)
 import type { LeadRow } from '@/lib/leads/queries'
 import type { StageMovement } from '@/lib/settings/types'
 import { carriesLeadTab } from '@/lib/projects/tabs'   // (one-home N-10)
@@ -8,12 +9,17 @@ import { isMarketing } from '@/lib/settings/roles'   // (S44O — call C6)
  * Stage movement policy (Settings › Leads, REG-111 … REG-132) as pure helpers, shared by the listing and the
  * Lead Details pages so both surfaces gate stages identically (checklist › Parity sweep).
  */
-export type ActiveStage = (typeof STAGES)[number]
-export const isActiveStage = (s: string): s is ActiveStage => (STAGES as readonly string[]).includes(s)
+/* (lead stages 2026-11-04 — REG-4991) Every rule here orders stages by the studio's journey (lib/leads/journey.ts): the seven's five active
+   stages with the studio's own in place. `journey` defaults to the one installed for this request / browser; with no studio stage it is `STAGES`,
+   so every answer is the one it always was. */
+type Journey = readonly string[]
+export type ActiveStage = Stage
+/** On the journey — one of the five active stages, or a live studio stage. On Hold, Lost (and a removed studio stage) are not. */
+export const isActiveStage = (s: string, journey: Journey = currentJourney()): boolean => stageIndex(s, journey) >= 0
 
-/** Where a lead's journey continues from — On Hold / Lost leads resume at the stage they left. */
-export const journeyIdx = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>) =>
-  STAGES.indexOf((isActiveStage(lead.stage) ? lead.stage : lead.resumeStage ?? '') as ActiveStage)
+/** Where a lead's journey continues from — On Hold / Lost leads resume at the stage they left (a removed studio stage: the stage before it). */
+export const journeyIdx = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>, journey: Journey = currentJourney()) =>
+  stageIndex(isActiveStage(lead.stage, journey) ? lead.stage : resumeOn(lead.resumeStage, journey), journey)
 
 /**
  * (fix-E, A-01) A lead whose project is live stays Won: parking or losing the work is the project's business (Complete handover, Delete
@@ -34,30 +40,47 @@ export function projectHold(lead: { project?: { number: string } | null }, stage
     Marketing never reads: the lead's designer moves it there. One sentence for the stage menu's row, the kanban's spring-back, the LEAD STAGES
     rows and the server (`moveStage` · `quickMoveStage` · `updateStageDetails`). *(invented copy)* */
 export const MARKETING_STAGE_RULE = 'Quote Sent and Won go with a quote — the lead’s designer moves it there'
-export const roleStageBlock = (role: string | null | undefined, stage: string): string | null =>
-  isMarketing(role) && (stage === 'Quote Sent' || stage === 'Won') ? MARKETING_STAGE_RULE : null
+/** (lead stages 2026-11-04 — REG-4996) …and so does a studio's own stage after Quote Sent: it goes with the quote that went. *(invented copy)* */
+export const marketingStudioStageRule = (stage: string) => `${stage} comes after Quote Sent — the lead’s designer moves it there`
+export const roleStageBlock = (role: string | null | undefined, stage: string, journey: Journey = currentJourney()): string | null => {
+  if (!isMarketing(role)) return null
+  if (stage === 'Quote Sent' || stage === 'Won') return MARKETING_STAGE_RULE
+  return isStudioStage(stage) && stageIndex(stage, journey) > stageIndex('Quote Sent', journey) ? marketingStudioStageRule(stage) : null
+}
 
 /** Why `stage` can't be chosen for `lead` right now (null = allowed). Doubles as the tooltip / snackbar copy. (S44O — C6) `role`: the member
     choosing — Marketing never moves a lead into Quote Sent or Won. */
-export function blockedReason(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'assignees'> & { project?: LeadRow['project'] }, stage: Stage, mode: StageMovement, role?: string | null): string | null {
-  const byRole = roleStageBlock(role, stage)   // (S44O — C6)
+export function blockedReason(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'assignees'> & { project?: LeadRow['project'] }, stage: Stage, mode: StageMovement, role?: string | null, journey: Journey = currentJourney()): string | null {
+  const byRole = roleStageBlock(role, stage, journey)   // (S44O — C6) · (lead stages) and a studio stage after Quote Sent
   if (byRole) return byRole
   const held = projectHold(lead, stage)   // (fix-E, A-01)
   if (held) return held
   // New is not complete without an owner: nothing moves past New until at least one member is assigned (REG-130), in both policies.
-  if (isActiveStage(stage) && stage !== 'New' && lead.assignees.length === 0) return 'Assign a member first'
+  if (isActiveStage(stage, journey) && stage !== 'New' && lead.assignees.length === 0) return 'Assign a member first'
   // A LOST lead cannot jump to a stage it never reached: it is over, and the way back is to resume where it stopped
   // (user 2026-08-31 — "once the lead is lost then why we need to enable the not completed milestones"). On Hold is a
   // pause, not an end, so it keeps resuming anywhere. Stages the lead did reach stay open, which is the way back.
-  if (lead.stage === 'Lost' && isActiveStage(stage) && STAGES.indexOf(stage) > journeyIdx(lead)) {
-    const resumeAt = STAGES[journeyIdx(lead)]
+  if (lead.stage === 'Lost' && isActiveStage(stage, journey) && stageIndex(stage, journey) > journeyIdx(lead, journey)) {
+    const resumeAt = journey[journeyIdx(lead, journey)]
     return resumeAt ? `Resume at ${resumeAt} first` : 'This lead is lost'
   }
-  if (!isActiveStage(lead.stage)) return null   // a parked lead may resume at any stage (with a confirm)
-  if (mode !== 'linear' || !isActiveStage(stage)) return null
-  const from = journeyIdx(lead)
-  if (STAGES.indexOf(stage) <= from + 1) return null
-  return `Complete ${STAGES[from + 1]} first`
+  if (!isActiveStage(lead.stage, journey)) return null   // a parked lead may resume at any stage (with a confirm)
+  if (mode !== 'linear' || !isActiveStage(stage, journey)) return null
+  const from = journeyIdx(lead, journey)
+  if (stageIndex(stage, journey) <= from + 1) return null
+  return `Complete ${journey[from + 1]} first`
+}
+
+/**
+ * (lead stages 2026-11-04 — REG-4997) The server's own order check (`moveStage` · `quickMoveStage` took the client's word for it): the gate's
+ * words (`blockedReason`), and an active lead never moves back to a stage it passed — the kanban's spring-back words. A stage the lead is
+ * already in is no move at all (null — the caller keeps its own answer).
+ */
+export function moveRefusal(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'assignees'> & { project?: LeadRow['project'] }, stage: Stage, mode: StageMovement, role?: string | null, journey: Journey = currentJourney()): string | null {
+  const blocked = blockedReason(lead, stage, mode, role, journey)
+  if (blocked) return blocked
+  if (lead.stage !== stage && isActiveStage(lead.stage, journey) && isCompletedFor(lead, stage, journey)) return `${stage} is already completed — stages don’t move back`
+  return null
 }
 
 /* ── The stage-movement dispatch, once (REG-286) ───────────────────────────────────────────────────────────
@@ -98,7 +121,8 @@ export function stageIntent(
   if (held) return { kind: 'blocked', message: held }
   if (stage === 'On Hold') return { kind: 'hold' }
   if (stage === 'Lost') return { kind: 'lost' }
-  const from = journeyIdx(lead), to = STAGES.indexOf(stage as ActiveStage)
+  const journey = currentJourney()   // (lead stages) the studio's journey
+  const from = journeyIdx(lead, journey), to = stageIndex(stage, journey)
   // A parked lead (On Hold / Lost) resuming really changes where it is — one confirm, any stage the gate allows.
   // That gate is what keeps a Lost lead's un-reached stages shut (REG-225); active leads keep their path below.
   if (!isActiveStage(lead.stage)) {
@@ -113,7 +137,7 @@ export function stageIntent(
   if (stage !== 'New' && lead.assignees.length === 0) return { kind: 'blocked', message: 'Assign a member first' }
   if (mode === 'linear') {
     if (to === from + 1) return { kind: 'wizard', stage }
-    return { kind: 'blocked', message: blockedReason(lead, stage, mode) ?? `Complete ${STAGES[from + 1]} first` }
+    return { kind: 'blocked', message: blockedReason(lead, stage, mode, undefined, journey) ?? `Complete ${journey[from + 1]} first` }
   }
   if (stage === 'Won') return { kind: 'wizard', stage }
   return { kind: 'quick', stage }
@@ -127,13 +151,13 @@ export function stageIntent(
  */
 export function resumeNeedsStep(lead: Pick<LeadRow, 'stage' | 'resumeStage'>, stage: Stage): boolean {
   if (stage !== 'Quote Sent' && stage !== 'Won') return false
-  return STAGES.indexOf(stage) > journeyIdx(lead)
+  return stageIndex(stage) > journeyIdx(lead)
 }
 
-/** The stage an active lead moves into next (null at Won, or for a parked lead — it resumes instead). */
-export function nextStageOf(lead: Pick<LeadRow, 'stage' | 'resumeStage'>): ActiveStage | null {
-  if (!isActiveStage(lead.stage)) return null
-  return STAGES[journeyIdx(lead) + 1] ?? null
+/** The stage an active lead moves into next on the studio's journey (null at Won, or for a parked lead — it resumes instead). */
+export function nextStageOf(lead: Pick<LeadRow, 'stage' | 'resumeStage'>, journey: Journey = currentJourney()): ActiveStage | null {
+  if (!isActiveStage(lead.stage, journey)) return null
+  return journey[journeyIdx(lead, journey) + 1] ?? null
 }
 
 /**
@@ -149,14 +173,14 @@ export function nextStageOf(lead: Pick<LeadRow, 'stage' | 'resumeStage'>): Activ
 export function heldMeetingStep(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'assignees'> & { project?: LeadRow['project'] }, mode: StageMovement): 'Contacted' | 'Met' | null {
   if (lead.project || lead.stage === 'Lost') return null
   if (!isActiveStage(lead.stage) && lead.stage !== 'On Hold') return null
-  if (journeyIdx(lead) >= STAGES.indexOf('Met')) return null
+  if (journeyIdx(lead) >= stageIndex('Met')) return null
   const intent = stageIntent(lead, 'Met', mode)
   if (intent.kind === 'wizard' || intent.kind === 'quick' || intent.kind === 'confirm-resume') return 'Met'
   return nextStageOf(lead) === 'Contacted' ? 'Contacted' : null
 }
 
 /** Where a parked lead picks up again when nothing else is chosen: the stage it left, else New. */
-export const resumeStageOf = (lead: Pick<LeadRow, 'resumeStage'>): ActiveStage => lead.resumeStage && isActiveStage(lead.resumeStage) ? lead.resumeStage : 'New'
+export const resumeStageOf = (lead: Pick<LeadRow, 'resumeStage'>): ActiveStage => resumeOn(lead.resumeStage) ?? 'New'   // (lead stages) a removed studio stage → the stage before it
 
 /**
  * (UX audit 2026-09-30, L1 · L6 — extends REG-469) Why Convert to Project cannot open the Won step for this lead right now; null when
@@ -168,7 +192,8 @@ export function convertBlock(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'assi
   if (!isActiveStage(lead.stage)) return `Resume at ${resumeStageOf(lead)} first`
   const base = blockedReason(lead, 'Won', mode)
   if (!base || !base.startsWith('Complete ')) return base
-  const left = STAGES.slice(journeyIdx(lead) + 1, STAGES.indexOf('Won'))
+  const journey = currentJourney()   // (lead stages) the whole path on the studio's journey
+  const left = journey.slice(journeyIdx(lead, journey) + 1, stageIndex('Won', journey))
   if (left.length < 2) return base
   return `Complete ${left.slice(0, -1).join(', ')} and ${left[left.length - 1]} first`
 }
@@ -195,8 +220,8 @@ export function headHasPrimary(lead: Pick<LeadRow, 'stage' | 'resumeStage' | 'as
 export const canReturnLead = (lead: { source: string; returnStatus: string | null | undefined; /** (fix-E, A-01) a return moves the lead to Lost — a lead whose project is live stays Won */ project?: { number: string } | null }) =>
   lead.source === 'Qanvast' && lead.returnStatus !== 'processing' && lead.returnStatus !== 'approved' && !lead.project
 
-export const isCompletedFor = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>, stage: Stage) =>
-  isActiveStage(lead.stage) && isActiveStage(stage) && STAGES.indexOf(stage) <= journeyIdx(lead)
+export const isCompletedFor = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>, stage: Stage, journey: Journey = currentJourney()) =>
+  isActiveStage(lead.stage, journey) && isActiveStage(stage, journey) && stageIndex(stage, journey) <= journeyIdx(lead, journey)
 
 /** Lead Details tabs (858:24784) — Overview is the lead's home; the rest arrive with their own mocks. */
 export const DETAIL_TABS = [

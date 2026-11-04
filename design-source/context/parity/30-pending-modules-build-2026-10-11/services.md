@@ -500,6 +500,19 @@ connected); Maison AI, writing help, the X-Ray, the bill reader and the planner 
 - **A studio sees it:** nowhere (server-side only)
 - **Replaces 1.0's:** —
 
+### `subcategory-suggester` — Suggesting a sub-category for Price book items
+*Price book · by rule where 1.0 asked a model* (sub-categories 2026-11-04 — 1.0's "Suggest subcategories", Casantro's ask of 2 Nov)
+
+- **Today (the stand-in):** Each ticked item with a trade and no sub-category takes the sub-category of the item in its trade that reads most like it, else the name on its trade’s list its own name says — only names the studio already uses in that trade; nothing close, no proposal. Proposed in a review first; nothing is written until Apply.
+- **In:** `SuggestInput` — the items to file (name, description, trade, sub-category), the studio’s book they are read against, each trade’s list (`TradeSubs`, the setting `trade_subcategories`)
+- **Out:** `SuggestOutput` — one `Proposal` per item (a name, or null for none; what it read), and the items left alone (already filed · no trade)
+- **When it fails:** Nothing close: no proposal for that item — its row waits for a name to be typed, or a skip.
+- **Swap:** `suggestSubCategories(input)` — `lib/company/subcategory-suggest.ts` (called on the server by `suggestPriceBookSubCategories` in `app/company/price-book-actions.ts`, so a model's key stays there)
+- **1.0's env:** `OPENROUTER_API_KEY`
+- **A studio sees it:** Company › Price book › Items › Suggest sub-categories
+- **Replaces 1.0's:** `src/lib/price-book/subcategory-suggest.ts` · `src/app/api/price-book/subcategory-suggestions/route.ts` · `src/components/price-book/subcategory-suggest-dialog.tsx`
+- **Note:** 1.0 sent only the items’ names, descriptions (160 characters) and the category names to google/gemini-2.5-flash (temperature 0, JSON, batches of 50, 10 a minute per studio), its existing sub-categories listed first; below a confidence of 0.4 was no suggestion. 1.0’s model may invent a name and its no-key stand-in proposed “General”; a model plugged in here should keep 2.0’s answer — only a name already in the trade (its list, or on its items). Not metered in 1.0 (no AI credits) or here.
+
 ### `bill-reader` — Reading a supplier bill
 *Finance · by rule where 1.0 asked a model*
 

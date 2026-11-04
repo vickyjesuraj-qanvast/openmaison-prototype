@@ -22,7 +22,8 @@ import { PageHeader } from '@/components/shell/page-header'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { QanvastSkeleton } from '@/components/shell/skeleton'
 import { displayDate, displayDateTimeTight, money, phoneDisplay } from '@/lib/format'
-import { INACTIVE_STAGES, STAGES } from '@/lib/leads/enums'
+import { INACTIVE_STAGES } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'
 import type { QanvastLeadsData } from '@/lib/leads/qanvast'
 import { RETURN_FILTERS } from '@/lib/leads/return-tags'
 import { filterByQuery } from '@/lib/search'
@@ -99,6 +100,7 @@ export function QanvastLeads({ data, leadRows, team, viewer, liveSources, custom
 
   /* ── status scope: null = All Leads · a stage name · a return label (RETURN_FILTERS) ── */
   const [scope, setScope] = useState<string | null>(null)
+  const { stages: STAGES } = useJourney()   // (lead stages 2026-11-04 — REG-5030) the scope menu's Active group: the studio's own stages in place
   const [scopeOpen, setScopeOpen] = useState(false)
   const scoped = useMemo(() => {
     if (scope === null) return rows

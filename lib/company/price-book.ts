@@ -7,6 +7,8 @@ import { fetchTrades, fetchUnits } from '@/lib/settings/queries'
 import { fetchViewer } from '@/lib/leads/visibility'
 import { itemVisible, runsBook } from './price-book-rules'
 import { bookItemFor, sectionBodyFor, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
+import { readTradeSubs } from '@/lib/settings/trade-subcategories'
+import type { TradeSubs } from './subcategory-suggest'
 
 /* Company › Price book (REG-594): My Items and My Sections as libraries — what the quote editor's Add Item row offers. */
 
@@ -24,6 +26,9 @@ export type PriceBookData = {
   tradeMarkups: Record<string, number>
   /** (S44I — M9) the studio's units (Settings › Quotes & pricing › Units) — the item and section dialogs' Unit list */
   units: string[]
+  /** (sub-categories 2026-11-04) each trade's sub-categories (Settings › Quotes & pricing › Trades), by the trade's key — the item's
+      Sub-category list and Suggest sub-categories read them, with the ones already on the items */
+  subs: TradeSubs
   /** (REG-652, price book parity Q-03) Who is reading: an Owner or an Admin changes the book; anyone else reads it and proposes items. */
   viewer: { id: string; role: string }
   runsBook: boolean
@@ -42,7 +47,7 @@ async function usage(): Promise<Map<string, number>> {
 }
 
 export async function fetchPriceBookData(): Promise<PriceBookData> {
-  const [all, sections, n, trades, v, team, units] = await Promise.all([
+  const [all, sections, n, trades, v, team, units, subs] = await Promise.all([
     db.select().from(priceBookItems).orderBy(asc(priceBookItems.name)),
     db.select().from(priceBookSections).orderBy(asc(priceBookSections.name)),
     usage(),
@@ -50,6 +55,7 @@ export async function fetchPriceBookData(): Promise<PriceBookData> {
     fetchViewer(),
     db.select({ id: members.id, name: members.name, color: members.color }).from(members),
     fetchUnits(),
+    readTradeSubs(),   // (sub-categories 2026-11-04)
   ])
   const who = new Map(team.map((m) => [m.id, m]))
   const nameOf = (id: string | null) => (id ? who.get(id)?.name ?? null : null)
@@ -67,7 +73,7 @@ export async function fetchPriceBookData(): Promise<PriceBookData> {
   return {
     items: itemRows.filter((i) => !i.deletedAt), deletedItems: itemRows.filter((i) => !!i.deletedAt),
     sections: sectionRows.filter((s) => !s.deletedAt), deletedSections: sectionRows.filter((s) => !!s.deletedAt),
-    vendors, trades: trades.trades, units: units.units, viewer, runsBook: runsBook(viewer), costs: sight.costs, now: Date.now(),
+    vendors, trades: trades.trades, units: units.units, subs, viewer, runsBook: runsBook(viewer), costs: sight.costs, now: Date.now(),
     tradeMarkups: sight.costs ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : {},   // (UAT round 2026-11-01 — item 6b)
   }
 }

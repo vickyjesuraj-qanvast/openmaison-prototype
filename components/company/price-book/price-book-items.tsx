@@ -13,7 +13,9 @@ import { BOOK_RULE, PERSONAL_SHORT, isPersonal, itemChangeBlock } from '@/lib/co
 import { ITEM_KINDS, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, type ItemKind } from '@/lib/quotes/items-model'
 import { PRICE_BOOK_KINDS, PRICE_BOOK_TABS } from '@/lib/company/sections'
 import type { PriceBookData, PriceBookItemRow } from '@/lib/company/price-book'
-import { approvePriceBookItem, bringBackPriceBookItem, bulkUpdatePriceBookItems, undoBulkPriceBook, createPriceBookItem, deletePriceBookItems, deletePriceBookItemsForever, duplicatePriceBookItem, emptyPriceBookItemTrash, importPriceBookItems, renamePriceBookItem, restorePriceBookItems, sendBackPriceBookItem, undoPriceBookImport, updatePriceBookItem, type ImportBatch, type PriceBookItemInput } from '@/app/company/price-book-actions'
+import { approvePriceBookItem, bringBackPriceBookItem, bulkUpdatePriceBookItems, undoBulkPriceBook, createPriceBookItem, deletePriceBookItems, deletePriceBookItemsForever, duplicatePriceBookItem, emptyPriceBookItemTrash, importPriceBookItems, renamePriceBookItem, restorePriceBookItems, sendBackPriceBookItem, undoPriceBookImport, updatePriceBookItem, setPriceBookSubCategories, undoPriceBookSubCategories, type ImportBatch, type PriceBookItemInput, type SubUndo } from '@/app/company/price-book-actions'
+import { SuggestSubCategoriesDialog } from './suggest-sub-categories-dialog'   // (sub-categories 2026-11-04)
+import { knownSubs, subsFor } from '@/lib/company/subcategory-suggest'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { BulkEditDialog, type BulkEdit } from './bulk-edit-dialog'
 import { LibraryGallery, settle, type LibraryItem } from '@/components/company/templates/library-gallery'
@@ -98,6 +100,28 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
   /* (REG-653, price book parity Q-15) The list's bulk changes: Set category · Set vendor · Set markup · Delete — the Owners' and Admins'. */
   const [bulkEdit, setBulkEdit] = useState<{ kind: BulkEdit; ids: string[]; clear: () => void } | null>(null)
   const [bulkDelete, setBulkDelete] = useState<{ ids: string[]; clear: () => void } | null>(null)
+  /* (sub-categories 2026-11-04 — 1.0's bulk bar: Set category · Suggest subcategories · …) the review of the ticked items' sub-categories; it
+     closes once the server has written them, and the snackbar's Undo puts each back */
+  const [suggest, setSuggest] = useState<{ ids: string[]; clear: () => void } | null>(null)
+  const [suggestBusy, setSuggestBusy] = useState(false)
+  const applySubs = async (picks: { id: string; subCategory: string }[]) => {
+    const b = suggest; if (!b || suggestBusy) return
+    setSuggestBusy(true)
+    const got: { changed: number; refused: { id: string; name: string; why: string }[]; undo: SubUndo | null } = { changed: 0, refused: [], undo: null }
+    try {
+      const ok = await run('file the items under their sub-categories', async () => { const r = (await settle(setPriceBookSubCategories({ picks }))) as typeof got; Object.assign(got, r); router.refresh() })
+      if (!ok) return   // the refusal said; the review stays with what was picked
+      setSuggest(null); b.clear()
+      const undo = got.undo
+      /* (invented copy, 1.0's "n items filed under a subcategory") a refused row says why, after the count */
+      const first = got.refused[0]
+      const more = first ? ` — ${got.refused.length === 1 ? `${first.name} wasn’t (${lowerRule(first.why)})` : `${got.refused.length} weren’t (${lowerRule(first.why)})`}` : ''
+      snackbar({ key: 'price-book-subs', message: `${got.changed} ${got.changed === 1 ? 'item' : 'items'} filed under a sub-category${more}`,
+        ...(undo && undo.items.length ? { actionLabel: 'Undo', onAction: () => { void run('undo the change', async () => { await settle(undoPriceBookSubCategories(undo)); router.refresh() }, { key: 'price-book-subs', message: 'Change undone' }) } } : {}) })
+    } finally { setSuggestBusy(false) }
+  }
+  /* (sub-categories 2026-11-04) a trade's names for the item dialog's Sub-category: its list (Settings), then every name its items carry */
+  const subNames = (trade: string) => ({ options: knownSubs(trade, data.subs, items), list: subsFor(data.subs, trade) })
   /* (S44P, M14 — row 341, triage §12.12) a category typed in two cases is one entry — the trades' own spelling first, else the first item's */
   const categories = useMemo(() => oneSpelling(data.trades, items.map((i) => i.category)), [data.trades, items])
   const kindsPresent = useMemo(() => ITEM_KINDS.filter((k) => items.some((i) => kindOf(i) === k)), [items])
@@ -177,6 +201,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       ]}
       bulk={runsBook ? (ids, clear) => [
         { label: 'Set trade', onClick: () => setBulkEdit({ kind: 'category', ids, clear }) },
+        { label: 'Suggest sub-categories', onClick: () => setSuggest({ ids, clear }) },   /* (sub-categories 2026-11-04) 1.0's place, after Set category */
         { label: 'Set vendor', onClick: () => setBulkEdit({ kind: 'vendor', ids, clear }) },
         ...(costs ? [{ label: 'Set markup', onClick: () => setBulkEdit({ kind: 'markup', ids, clear }) }] : []),
         { label: 'Delete', tone: 'danger', onClick: () => setBulkDelete({ ids, clear }) },
@@ -237,7 +262,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         start: (place) => (runsBook
           ? { primary: { label: 'Import from a spreadsheet', icon: 'upload_file', onPress: () => setImportOpen(true) }, secondary: { label: 'New item', icon: 'add', onPress: () => setEdit({ open: true, item: null, folderId: place.folderId }) } }
           : { primary: { label: 'Propose an item', icon: 'add', onPress: () => setEdit({ open: true, item: null, folderId: place.folderId }) } }) }}>   {/* (sweep S5 #22) the help offers what this member can do */}
-      <ItemDialog open={edit.open} item={editItem} onClose={() => setEdit({ open: false, item: null })} onSave={save} trades={data.trades} units={data.units} now={now} costs={costs} canAddTrade={runsBook} canAddUnit={runsBook} tradeMarkups={data.tradeMarkups}
+      <ItemDialog open={edit.open} item={editItem} onClose={() => setEdit({ open: false, item: null })} onSave={save} trades={data.trades} units={data.units} now={now} costs={costs} canAddTrade={runsBook} canAddUnit={runsBook} tradeMarkups={data.tradeMarkups} subNames={subNames}
                   proposing={!runsBook} personal={!!edit.personal} readOnly={editItem ? block(editItem) : null}
                   onBringBack={editItem && !block(editItem) ? (h) => bringBack(editItem, h) : undefined}
                   proposal={editItem && editItem.status === 'proposed' ? { by: editItem.proposer, at: editItem.createdAt.getTime(), canReview: runsBook, onApprove: (edited) => { if (editItem) return approve(editItem, edited) }, onSendBack: () => { if (editItem) askSendBack(editItem) } } : null} />
@@ -270,6 +295,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
                         void run('change the items', async () => { const v = await settle(bulkUpdatePriceBookItems(b.ids, change)); const n = typeof v === 'number' ? v : b.ids.length; b.clear(); router.refresh()
                           snackbar({ message: `${n} ${n === 1 ? 'item' : 'items'} changed`, actionLabel: 'Undo', onAction: () => { void run('undo the change', async () => { await settle(undoBulkPriceBook(prev)); router.refresh() }, 'Change undone') } }) })
                       }} />
+      <SuggestSubCategoriesDialog open={!!suggest} ids={suggest?.ids ?? []} busy={suggestBusy} onClose={() => { if (!suggestBusy) setSuggest(null) }} onApply={(picks) => { void applySubs(picks) }} />
       <ConfirmDialog open={!!bulkDelete} title={`Delete ${bulkDelete?.ids.length ?? 0} ${bulkDelete?.ids.length === 1 ? 'item' : 'items'}?`} confirmLabel="Delete"
                      message="Quotes already carrying them keep their lines. New quotes can’t pick them until you restore them from Deleted items."
                      onCancel={() => setBulkDelete(null)} onConfirm={() => { const b = bulkDelete; setBulkDelete(null); if (b) void run('delete the items', async () => { await settle(deletePriceBookItems(b.ids)); b.clear(); router.refresh() }, { message: `${b.ids.length} ${b.ids.length === 1 ? 'item' : 'items'} deleted`, actionLabel: 'Undo', onAction: () => { void run('restore the items', async () => { await settle(restorePriceBookItems(b.ids)); router.refresh() }, 'Items restored') } }) }} />

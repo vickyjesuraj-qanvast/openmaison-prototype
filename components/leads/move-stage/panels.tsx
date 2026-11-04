@@ -28,7 +28,9 @@ import { isPictureData, NOT_A_CONTRACT_FILE } from '@/lib/contracts/picture'
 import photoStyles from '@/components/contracts/photo-or-file.module.css'
 import { NOT_A_PDF } from '@/lib/contracts/pdf'
 import { useMoveScreen } from './screen-context'
-import { AddLogLine, contactSummary, LogSummary, meetingSummary, MoveContactLog, MoveMeetingLog } from './move-fields'
+import { AddLogLine, contactSummary, LogSummary, meetingSummary, MoveContactLog, MoveMeetingLog, logFilesOf, dropFile } from './move-fields'
+import { LogNotes, LogPhotos, WhenRow } from '@/components/leads/log/log-fields'   // (lead stages 2026-11-04) a studio stage's step on the move
+import { emptyStudioStep, type StudioStep } from '@/lib/leads/stage-data'
 import { WonChecklist } from './won-checklist'
 
 /** (pending modules S05) A quote's PDF refusal in a quote's words — the contracts' says a contract is kept as one. (Leads on the move, Q-03) A
@@ -423,6 +425,53 @@ export function MetPanel({
                      onChange={(p) => setLog(i, p)} onAutoFill={() => onAutoFill(i)} />
       ))}
     </>
+  )
+}
+
+/**
+ * (lead stages 2026-11-04 — REG-5004) A studio's own stage's step: one short entry — When (required, opened at now, never after now —
+ * `MSG.notFuture`), Notes (optional), files (optional, the steps' own Attach: the lead's files or an upload). No Auto Fill, no suggested tasks.
+ * Kept under the stage's id (`WizardData.studio`), so a rename never loses it. One step per screen on a phone and an upright tablet: the log
+ * sheet's own When · Notes · Take a photo · Choose a file (as Met's log there); the desk's window: the When field, Notes, the Attach row.
+ * Read-only once the stage is completed, with its Edit (the whole-stage Edit, as Quote Sent's). *(invented copy: the Attach row's label)*
+ */
+export function StudioStepPanel({ stageId, data, update, errors, today, onAttach, fileOf, move }: {
+  stageId: string
+  data: WizardData; update: (patch: Partial<WizardData>) => void
+  errors: StageErrors; today: Date
+  onAttach?: () => void
+  fileOf?: FileOf
+  /** one step per screen: the opening moment, the client's first name, a picked file's upload */
+  move?: { openedAt: number; first: string; onPickFile: (file: File) => void; uploading: boolean }
+}) {
+  const step: StudioStep = data.studio?.[stageId] ?? emptyStudioStep()
+  const set = (patch: Partial<StudioStep>) => update({ studio: { ...data.studio, [stageId]: { ...step, ...patch } } })
+  const ro = useReadOnly()
+  const screen = useMoveScreen()
+  if (screen && move) {
+    return (
+      <section className={styles.stack24} data-testid="studio-step">
+        <WhenRow value={step.when} onChange={(v) => set({ when: v })} now={move.openedAt} openedAt={move.openedAt} error={errors.stepWhen} />
+        <LogNotes value={step.notes} onChange={(v) => set({ notes: v })} />
+        <LogPhotos files={logFilesOf(step.files, step.fileIds, fileOf)} uploading={move.uploading} onPick={move.onPickFile} onLibrary={onAttach} first={move.first}
+                   label="Photos and files (optional)" onRemove={(id) => set(dropFile(step, id))} />
+      </section>
+    )
+  }
+  return (
+    <div className={styles.stack24} data-testid="studio-step">
+      <DateTimeField label="When" value={ro ? shownWhen(step.when) : step.when} required today={today} defaultNow max="now"
+                     onChange={(v) => set({ when: v })} error={errors.stepWhen} />
+      <div className={styles.stack12}>
+        <span className={fieldStyles.sectionLabel}>Notes (optional)</span>
+        <NotesArea value={step.notes} onChange={(v) => set({ notes: v })} />
+      </div>
+      <Divider />
+      <div className={styles.stack12}>
+        <SectionRow label="Attach files (optional)" action={<LinkButton icon="attach_file" onClick={() => onAttach?.()}>Attach</LinkButton>} />
+        <AttachedTiles names={step.files} ids={step.fileIds} fileOf={fileOf} onRemove={(j) => set({ files: dropAt(step.files, j) ?? [], fileIds: dropAt(step.fileIds, j) })} />
+      </div>
+    </div>
   )
 }
 

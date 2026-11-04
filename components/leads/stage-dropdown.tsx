@@ -5,7 +5,8 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { Button } from '@/components/ds'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { anchoredSurface } from '@/lib/motion'
-import { STAGES, INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5007) the studio's journey
 import { REFUSED_KEY, Tooltip } from '@/components/om/tooltip'
 import { useSnackbar } from '@/components/om/snackbar'
 import { Icon } from '@/components/om/icon'
@@ -50,13 +51,14 @@ export function StageDropdown({
   blocked?: (stage: Stage) => string | null
   /** 836:23422: the lead's stage reads "current"; stages it has passed carry a green check. */
   current?: Stage | null
-  /** Index (in STAGES) of the last completed active stage — On Hold / Lost leads keep the checks of where they left. */
+  /** Index (on the studio's journey) of the last completed active stage — On Hold / Lost leads keep the checks of where they left. */
   doneThrough?: number
   /** ≤767 this is the canvas' "Move stage" sheet (1d) and names the lead it moves: "Olivia Martinez · 9123 4567". */
   subject?: string
 }) {
   const snackbar = useSnackbar()
   const sheet = useSheetLayout()
+  const { stages: STAGES } = useJourney()   // (lead stages 2026-11-04) the active group lists the studio's own stages in place
   /* (Leads on the move, P-05 · A-06) a finger's menu: the next move first, and a locked row says why IN the row (REG-656's rule) — a tap never
      had to be spent to learn it. A mouse keeps the mock's rows and the tooltip, byte for byte. */
   const touch = useMediaQuery(TOUCH_TABLET)
@@ -68,7 +70,7 @@ export function StageDropdown({
   const item = (s: Stage) => {
     const why = blocked?.(s) ?? null
     const isCurrent = s === current
-    const done = !isCurrent && (STAGES as readonly string[]).indexOf(s) <= doneThrough && (STAGES as readonly string[]).includes(s)
+    const done = !isCurrent && STAGES.indexOf(s) <= doneThrough && STAGES.includes(s)
     const rowWhy = finger && why ? why : undefined
     return (
       <span key={s} className={ddStyles.row} onClick={why && onLocked ? () => onLocked(s, why) : why && !finger ? () => { if (isTouchPointer()) snackbar({ message: why, key: REFUSED_KEY }) } : undefined}>   {/* (S43E W1-01) the house Tooltip says it on touch too — one keyed snackbar; (leads on the move, A-06) a finger's row prints it instead */}

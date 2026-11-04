@@ -24,6 +24,8 @@ import { cleanWaste } from '@/lib/company/price-book-waste'   // (pending module
 import { bookItemFor, keptCostOfTrue, keptCostPatch, sectionFor, sectionWithKeptCosts, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { COST_HIDDEN, seesCost } from '@/lib/settings/cost-visibility'
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { cleanSubName, knownSubs, spellingIn, subsFor, suggestSubCategories, type SuggestItem } from '@/lib/company/subcategory-suggest'   // (sub-categories 2026-11-04)
+import { joinTradeSubs, leaveTradeSubs, readTradeSubs } from '@/lib/settings/trade-subcategories'
 
 /* Company › Price book (REG-594): the studio's items and sections, edited outside any quote. Every write revalidates the page
    the quote editor reads from on its next load. Deletes are soft (REG-502's rule): a deleted entry leaves the Add Item popover
@@ -99,11 +101,13 @@ export async function createPriceBookItem(input: PriceBookItemInput & { folderId
      convention (the import's, the paste's) — until an Owner or an Admin who sees costs sets them */
   if (!v.costs) input = { ...input, costMinor: Math.max(0, (input.costMinor ?? 0) + (input.markupMinor ?? 0)), markupMinor: 0 }
   const landed = await landingFolder('book-items', input.folderId, itemChangeBlock(v, { status, createdBy: v.id }))
+  input = await spelledSub(input, input.category)   // (sub-categories 2026-11-04)
   await db.insert(priceBookItems).values({ ...row(id, input, now), status, createdBy: v.id, updatedBy: v.id, folderId: landed.folderId })
   await logBookChange(id, 'created', v.id, null, null, now)
   if (status === 'proposed') await proposeNotice(id, v.id)
-  touch()
   const [r] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, id))
+  await joinSub(r)   // (sub-categories 2026-11-04) a new sub-category joins its trade's list
+  touch()
   return { ...bookItemFor(r!, sightOf(v)), refused: landed.refused }   // (pending modules S41b-1)
 }
 
@@ -115,7 +119,23 @@ export async function updatePriceBookItem(id: string, patch: Partial<PriceBookIt
   const block = itemChangeBlock(v, cur)
   if (block) return refuse(block)
   await movePersonal(cur, patch.personal, v)   // (UAT round 2026-11-01, row 551)
-  return bookItemFor(await writeItem(cur, patch, note ?? null, v), sightOf(v))   // (pending modules S41b-1)
+  patch = await spelledSub(patch, patch.category !== undefined ? patch.category : cur.category)   // (sub-categories 2026-11-04)
+  const written = await writeItem(cur, patch, note ?? null, v)
+  await joinSub(written)   // (sub-categories 2026-11-04) a new sub-category joins its trade's list
+  return bookItemFor(written, sightOf(v))   // (pending modules S41b-1)
+}
+
+/* (sub-categories 2026-11-04 — 1.0: "a sub-category typed new on an item, or accepted new from Suggest, joins its category's list") A name typed
+   in another case than its trade's list takes the list's spelling (one name per sub-category, the trades' rule); a new one joins the list once
+   the item is the studio's — a proposal's at its approval, a personal item's never (it is its maker's alone). */
+async function spelledSub<T extends Partial<PriceBookItemInput>>(patch: T, category: string | null | undefined): Promise<T> {
+  if (!patch.subCategory || !category) return patch
+  const hit = spellingIn(subsFor(await readTradeSubs(), category), patch.subCategory)
+  return hit && hit !== patch.subCategory ? { ...patch, subCategory: hit } : patch
+}
+async function joinSub(item: PriceBookItem | undefined): Promise<{ trade: string; name: string }[]> {
+  if (!item || item.status !== 'live' || item.deletedAt || !item.category || !item.subCategory) return []
+  return joinTradeSubs([{ trade: item.category, name: item.subCategory }])
 }
 /** (UAT round 2026-11-01, row 551) Who uses it, changed by its maker: their personal item offered to the studio (an Owner's or an Admin's joins
     the book, anyone else's is proposed — the reviewers hear of it), or their proposal kept for themselves (it leaves the reviewers' list). A
@@ -333,6 +353,95 @@ export async function undoBulkPriceBook(prev: { id: string; category?: string | 
   return n
 }
 
+/* ── sub-categories (2026-11-04 — 1.0's "Suggest subcategories", Casantro's ask; his l1 "A") ───────────────────────────────────────────── */
+
+/** One item the review shows: its proposal (or none) and the names its trade already uses — the row's list. */
+export type SubSuggestRow = { id: string; name: string; trade: string; vendor: string | null; subCategory: string | null; basis: 'items' | 'list' | null; like: string | null
+  /** every name the trade uses (its list, then its items') — the row's list */ options: string[]; /** the trade's own list — a name not on it joins it */ list: string[] }
+/** What Suggest sub-categories read: a row per item it may file, and how many it left alone — already filed, with no trade, or not the viewer's
+    to change (someone else's proposal). */
+export type SubSuggestion = { rows: SubSuggestRow[]; skipped: { filed: number; noTrade: number; blocked: number } }
+/** What an Apply changed, for its Undo: each item's sub-category before, and the names that joined their trades' lists. */
+export type SubUndo = { items: { id: string; was: string | null }[]; joined: { trade: string; name: string }[] }
+
+/**
+ * Suggest sub-categories (the Items list's bulk bar, after Set trade): for the ticked items, a sub-category each by the rule — or by the model a
+ * developer plugs in through the same function (`suggestSubCategories`, registry `subcategory-suggester`). Read only — nothing is written until
+ * Apply. The book it reads against is what this member sees of it (every live item, their own proposals and personal items). Not metered.
+ */
+export async function suggestPriceBookSubCategories(ids: string[]): Promise<SubSuggestion | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const v = await who()
+  const want = (Array.isArray(ids) ? ids : []).filter((x): x is string => typeof x === 'string').slice(0, 1000)
+  if (!want.length) return { rows: [], skipped: { filed: 0, noTrade: 0, blocked: 0 } }
+  const { itemVisible } = await import('@/lib/company/price-book-rules')
+  const [all, lists] = await Promise.all([db.select().from(priceBookItems).where(isNull(priceBookItems.deletedAt)), readTradeSubs()])
+  const seen = all.filter((i) => itemVisible(v, i))
+  const asked = seen.filter((i) => want.includes(i.id))
+  const blocked = asked.filter((i) => itemChangeBlock(v, i)).length
+  const mine = asked.filter((i) => !itemChangeBlock(v, i))
+  const read = (i: PriceBookItem): SuggestItem => ({ id: i.id, name: i.name, description: i.description, trade: i.category, subCategory: i.subCategory })
+  const out = suggestSubCategories({ items: mine.map(read), book: seen.map(read), lists })
+  const byId = new Map(mine.map((i) => [i.id, i]))
+  const rows: SubSuggestRow[] = out.proposals.flatMap((p) => {
+    const i = byId.get(p.id)
+    if (!i || !i.category) return []
+    return [{ id: i.id, name: i.name, trade: i.category, vendor: i.vendor, subCategory: p.subCategory, basis: p.basis, like: p.like, options: knownSubs(i.category, lists, seen, i.id), list: subsFor(lists, i.category) }]
+  }).sort((a, b) => a.trade.localeCompare(b.trade) || a.name.localeCompare(b.name))   // by trade, then name — the rows of one trade together
+  return { rows, skipped: { filed: out.skipped.filter((x) => x.why === 'filed').length, noTrade: out.skipped.filter((x) => x.why === 'no-trade').length, blocked } }
+}
+
+/**
+ * The review's Apply: each picked item takes its sub-category, through the item's own write and its rule (`itemChangeBlock` — a refused row
+ * says why and the rest go on); one History row each; a name new to its trade joins the trade's list (the studio's items only, as an item's
+ * own save). Answers what changed, what was refused, and the record its Undo puts back.
+ */
+export async function setPriceBookSubCategories(input: { picks: { id: string; subCategory: string }[] }): Promise<{ changed: number; refused: { id: string; name: string; why: string }[]; undo: SubUndo } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const v = await who()
+  const picks = (Array.isArray(input?.picks) ? input.picks : []).slice(0, 1000).filter((p) => p && typeof p.id === 'string').map((p) => ({ id: p.id, sub: cleanSubName(p.subCategory).slice(0, 60) })).filter((p) => p.sub)
+  if (!picks.length) return refuse('Pick a sub-category for at least one item')   // (invented copy)
+  const rows = await db.select().from(priceBookItems).where(inArray(priceBookItems.id, picks.map((p) => p.id)))
+  const lists = await readTradeSubs()
+  const undo: SubUndo = { items: [], joined: [] }
+  const refused: { id: string; name: string; why: string }[] = []
+  let changed = 0
+  for (const p of picks) {
+    const cur = rows.find((r) => r.id === p.id)
+    if (!cur || cur.deletedAt) { refused.push({ id: p.id, name: cur?.name ?? 'An item', why: GONE }); continue }
+    const block = itemChangeBlock(v, cur)
+    if (block) { refused.push({ id: cur.id, name: cur.name, why: block }); continue }
+    if (!cur.category) { refused.push({ id: cur.id, name: cur.name, why: 'It has no trade — set its trade first' }); continue }   // (invented copy)
+    const sub = spellingIn(subsFor(lists, cur.category), p.sub) ?? p.sub   // the list's spelling, as an item's own save takes it
+    if (cur.subCategory === sub) continue
+    const written = await writeItem(cur, { subCategory: sub }, 'Suggest sub-categories', v)
+    undo.items.push({ id: cur.id, was: cur.subCategory })
+    undo.joined.push(...await joinSub(written))
+    changed++
+  }
+  touch(); revalidatePath('/settings')
+  return { changed, refused, undo }
+}
+
+/** The Apply's Undo: each item's sub-category back as it was (History keeps both steps), and the names that joined their lists leave them. */
+export async function undoPriceBookSubCategories(undo: SubUndo): Promise<{ restored: number } | Refusal> {
+  { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
+  const v = await who()
+  const items = (Array.isArray(undo?.items) ? undo.items : []).slice(0, 1000).filter((x) => x && typeof x.id === 'string' && (x.was === null || typeof x.was === 'string'))
+  let restored = 0
+  for (const x of items) {
+    const [cur] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, x.id))
+    if (!cur || itemChangeBlock(v, cur)) continue   // deleted for good since, or no longer theirs to change — nothing to put back
+    await writeItem(cur, { subCategory: x.was }, 'Undo', v); restored++
+  }
+  const joined = (Array.isArray(undo?.joined) ? undo.joined : []).slice(0, 1000).filter((j) => j && typeof j.trade === 'string' && typeof j.name === 'string')
+  /* a name leaves its list only while no item of the studio's carries it now (one filed by hand since keeps it) */
+  const live = joined.length ? await db.select({ category: priceBookItems.category, sub: priceBookItems.subCategory }).from(priceBookItems).where(and(isNull(priceBookItems.deletedAt), isNotNull(priceBookItems.subCategory), eq(priceBookItems.status, 'live'))) : []
+  await leaveTradeSubs(joined.filter((j) => !live.some((l) => l.category && l.sub && l.category.trim().toLowerCase() === j.trade.trim().toLowerCase() && l.sub === j.name)))
+  touch(); revalidatePath('/settings')
+  return { restored }
+}
+
 /** Delete · restore: an Owner or an Admin — or a Designer withdrawing their own proposal. */
 export async function deletePriceBookItems(ids: string[]): Promise<void | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
@@ -391,6 +500,7 @@ export async function approvePriceBookItem(id: string): Promise<void | Refusal> 
   const now = new Date()
   await db.update(priceBookItems).set({ status: 'live', reviewedBy: v.id, reviewedAt: now, reviewNote: null, updatedAt: now, updatedBy: v.id }).where(eq(priceBookItems.id, id))
   await logBookChange(id, 'approved', v.id, null, null, now)
+  await joinSub({ ...cur, status: 'live' })   // (sub-categories 2026-11-04) the proposal's new sub-category joins its trade's list now
   const { notify } = await import('@/lib/notifications/emit')
   if (cur.createdBy) await notify('price_book_answered', [cur.createdBy], { title: `${await nameOf(v.id)} approved “${cur.name}” — it’s in the Price book for the studio`, href: `/company/price-book?open=${encodeURIComponent(cur.id)}`, actorId: v.id })   // (UX audit V11) the item itself
   touch()

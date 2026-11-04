@@ -27,6 +27,8 @@ import { EMPTY_FILTERS } from '@/lib/leads/filters'
 import { writeListing } from '@/lib/leads/listing-url'
 import { QUIET_DAYS } from '@/lib/leads/sales'
 import type { Stage } from '@/lib/leads/enums'
+import { journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
+import { fetchLeadStages } from '@/lib/settings/queries'
 import { publishedSiteUpdateRows } from './updates'
 import { seesTeam } from './model'
 import type { DashCtx } from './context'
@@ -189,7 +191,7 @@ const todoHref = (ctx: DashCtx, r: TodoRow) => (r.projectId && (r.kind === 'invo
 /** Pipeline (P-07): the visible leads by stage — the Leads listing's own rows and scopes — and the ones going quiet (Sales' own rule). */
 export async function fetchPipeline(ctx: DashCtx): Promise<PipelineData | null> {
   if (!ctx.workspace && !ctx.desk) return null
-  const rows = await ctx.read.visibleLeads()
+  const [rows, { custom }] = await Promise.all([ctx.read.visibleLeads(), fetchLeadStages()])   // (lead stages 2026-11-04 — REG-5023) the studio's journey
   const mine = ctx.scope === 'mine'
   const set = mine ? rows.filter((r) => r.assignees.some((a) => a.id === ctx.viewer.id)) : rows
   const listing = (stage: Stage | null) => {
@@ -197,7 +199,7 @@ export async function fetchPipeline(ctx: DashCtx): Promise<PipelineData | null> 
     return ctx.from(q ? `/leads?${q}` : '/leads')
   }
   return pipelineOf(set.map((r) => ({ stage: r.stage, createdAt: r.createdAt.getTime(), lastContactAt: r.lastContact?.at.getTime() ?? null })), ctx.now, {
-    quietDays: QUIET_DAYS, href: (s) => listing(s as Stage), listHref: listing(null),
+    quietDays: QUIET_DAYS, href: (s) => listing(s as Stage), listHref: listing(null), journey: journeyOf(custom),
     /* Sales' Going quiet reads every lead (All time) — the same count — and is an Owner's and an Admin's report; anyone else's line is words */
     quietHref: runsStudio(ctx.role) && !mine ? ctx.from('/company/reports/leads?report=sales&range=all') : '',
   })

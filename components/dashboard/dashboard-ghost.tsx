@@ -4,6 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { Slot, Words, cycle, deskOnly, phoneOnly } from '@/components/shell/ghost-kit'
 import { Bone } from '@/components/shell/skeleton'
 import { useFirstRunShape, useSeedFlag, useViewerShape } from '@/lib/ghost-shape'
+import { useJourney } from '@/components/leads/journey-context'
 import { useCountPref } from '@/lib/prefs'
 import { CARD_LABEL, cardsFor, type DashCardKey } from '@/lib/dashboard/frame'
 import { INBOX_SHOWN, INBOX_SHOWN_PHONE } from '@/lib/dashboard/inbox'
@@ -59,6 +60,7 @@ const TRACK_W = 214
 export function DashboardGhost() {
   const runs = useSeedFlag('role.runs', false)
   const accounting = useViewerShape('role.accounting')
+  const { stages: journey } = useJourney()   // (lead stages 2026-11-04 — REG-5023) Pipeline's bars, as the page draws them
   const marketing = useViewerShape('role.marketing')
   const manager = useSeedFlag('dashboard.manager', false)
   const costs = useSeedFlag('role.costs', true)
@@ -140,7 +142,7 @@ export function DashboardGhost() {
             {on('site') ? slot('site', <SiteGhost tiles={siteTiles} />) : null}
           </div>
           <div className={styles.glance}>
-            {on('pipeline') && !quiet ? slot('pipeline', <PipelineGhost quietDoor={runs} />) : null}
+            {on('pipeline') && !quiet ? slot('pipeline', <PipelineGhost quietDoor={runs} journey={journey} />) : null}
             {on('projects') && projectsShown ? slot('projects', <ProjectsGhost rows={projectRows} />) : null}
             {on('team') ? slot('team', <TeamGhost rows={teamRows} crew={crew} />) : null}
           </div>

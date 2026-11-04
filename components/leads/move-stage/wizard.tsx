@@ -17,7 +17,10 @@ import { useOnTheMove } from '@/components/leads/log/use-move-layout'
 import { MoveScreen } from './screen-context'
 import { MOBILE, useMediaQuery } from '@/lib/breakpoint'
 import { modalPanel, overlayFade, duration, ease, spring } from '@/lib/motion'
-import { STAGES, type Stage, reminderTaskTitle } from '@/lib/leads/enums'
+import { type Stage, reminderTaskTitle } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5004) the studio's journey
+import { studioStageOf } from '@/lib/leads/journey'
+import { journeyIdx } from '@/lib/leads/stage-policy'
 import type { MoveTask } from '@/app/leads/actions'
 import type { LeadRow } from '@/lib/leads/queries'
 import { detailHref } from '@/lib/leads/stage-policy'
@@ -30,13 +33,13 @@ import { fetchQuoteSendRule, fetchStageAsks, fetchUsualSplit } from '@/app/leads
 import { fetchHeldMeetingForMet } from '@/app/meetings/actions'   // (S42G)
 import type { LeadFile, Member } from '@/lib/db/schema'
 import type { StageMovement } from '@/lib/settings/types'
-import { NewPanel, ContactedPanel, MetPanel, QuoteSentPanel, WonPanel, approvedQuoteRows, signedContractRows, signedQuoteRows, wonQuoteRows, type MoveStep, type SendRule } from './panels'
+import { NewPanel, ContactedPanel, MetPanel, QuoteSentPanel, WonPanel, StudioStepPanel, approvedQuoteRows, signedContractRows, signedQuoteRows, wonQuoteRows, type MoveStep, type SendRule } from './panels'
 import { AutoFillDialog, SuggestedTasksDialog } from './dialogs'
 import { LinkButton, ReadPictureBox } from './fields'
 import { LeaveGuard } from '@/components/company/leave-guard'
 import { pastedPicture } from '@/lib/pictures/read'
 import { withFrom } from '@/lib/nav'
-import { defaultMilestones, emptyLog, emptyMeeting, emptyWizardData, validateStage, SYSTEM_CONTRACT, SYSTEM_QUOTE, type ContactLog, type MeetingLog, type StageAsks, type StageErrors, type WizardData } from './types'
+import { defaultMilestones, emptyLog, emptyMeeting, emptyStudioStep, emptyWizardData, validateStage, SYSTEM_CONTRACT, SYSTEM_QUOTE, type ContactLog, type MeetingLog, type StageAsks, type StageErrors, type WizardData } from './types'
 import { formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import styles from './wizard.module.css'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
@@ -54,6 +57,29 @@ export type MovePick = { quoteId?: string | null; contractId?: string | null; lo
 const isBlankLog = (l: ContactLog | undefined) => !!l && !l.channel && !l.when && !l.outcome && !l.nextStepWhen && !l.nextStepMode && !l.files.length && !l.notes.trim()
 /** (S42G) a Met log nobody has started — a carried meeting takes its place */
 const isBlankMeeting = (m: MeetingLog | undefined) => !!m && !m.where && !m.when && !m.files.length && !m.notes.trim() && !m.meetingId
+/**
+ * (lead stages 2026-11-04 — REG-5005, a bug fix; the Livspace audit's 1.0 bug `14710aff1`) A completed Contacted or Met that never held a log
+ * (a Flexible quick move, a seeded lead) opens with one empty placeholder log; Add log then put the new one beside it and Save checked both — the
+ * untouched placeholder's required fields refused the save. A blank log beside a written one is no log: it is neither checked nor kept. A step
+ * whose every log is blank keeps its first, so Save still asks for it.
+ */
+function withoutBlankLogs(d: WizardData): WizardData {
+  const logs = d.logs.some((l) => !isBlankLog(l)) ? d.logs.filter((l) => !isBlankLog(l)) : d.logs
+  const meetings = d.meetings.some((m) => !isBlankMeeting(m)) ? d.meetings.filter((m) => !isBlankMeeting(m)) : d.meetings
+  return logs.length === d.logs.length && meetings.length === d.meetings.length ? d : { ...d, logs, meetings }
+}
+/** The errors of the logs a save keeps — a blank log beside a written one says nothing (`withoutBlankLogs`). */
+function keptLogErrors(d: WizardData, e: StageErrors): StageErrors {
+  const someLog = d.logs.some((l) => !isBlankLog(l)), someMeeting = d.meetings.some((m) => !isBlankMeeting(m))
+  const out: StageErrors = {}
+  for (const [k, v] of Object.entries(e)) {
+    const m = /^(logs|meetings)\.(\d+)\./.exec(k)
+    if (m && m[1] === 'logs' && someLog && isBlankLog(d.logs[Number(m[2])])) continue
+    if (m && m[1] === 'meetings' && someMeeting && isBlankMeeting(d.meetings[Number(m[2])])) continue
+    out[k] = v
+  }
+  return out
+}
 
 /**
  * Move stage (780:83579 / 780:91593) under stage-movement policy (user 2026-08-29):
@@ -115,20 +141,25 @@ export function MoveStageWizard({
   /* (on the move, P-03's rule) a log being written now opens at now — Change picks another moment; read once, as the window opens */
   const [openedAt] = useState(() => Date.now())
   const nowStamp = formatInputDateTime(new Date(openedAt))
+  /* (lead stages 2026-11-04 — REG-5004) the rail, the step count and every lock read the studio's journey: its own stages in place */
+  const { stages: STAGES } = useJourney()
   // On Hold / Lost leads resume from the stage they left; a lead with no history starts before New.
-  const fromIdx = STAGES.indexOf((STAGES as readonly string[]).includes(lead.stage) ? lead.stage as (typeof STAGES)[number] : lead.resumeStage as (typeof STAGES)[number])
+  const fromIdx = journeyIdx(lead, STAGES)
   const [active, setActive] = useState<Stage>(targetStage)
   /* (UX audit 2026-09-30) A hand-off fills the step being ENTERED; a completed stage opens as it was recorded. */
-  const entering = STAGES.indexOf(targetStage as (typeof STAGES)[number]) > fromIdx
+  const entering = STAGES.indexOf(targetStage) > fromIdx
   /* (on the move) a log whose only value is the opening moment is still a blank one — a hand-off's log or a held meeting takes its place */
   const unstamped = <L extends { when: string }>(l: L | undefined): L | undefined => (l && l.when === nowStamp ? { ...l, when: '' } : l)
   const unstampedRef = useRef(unstamped)   // the opening moment never changes — read by the held meeting's late arrival below
   const initialData = (): WizardData => {
-    const base: WizardData = {
+    const fresh: WizardData = {
       ...emptyWizardData(lead.assignees.map((m) => m.id)),
       ...lead.stageData,                              // what earlier saves recorded, so completed stages open filled in
       assignees: lead.assignees.map((m) => m.id),
     }
+    /* (lead stages 2026-11-04) a studio stage being entered opens its step at now — Change picks another moment */
+    const own = entering ? studioStageOf(targetStage) : undefined
+    const base: WizardData = own && !fresh.studio?.[own.id] ? { ...fresh, studio: { ...fresh.studio, [own.id]: emptyStudioStep(nowStamp) } } : fresh
     /* (pending modules S23) A meeting held with the co-pilot (or written up) arrives as the Met entry — the meeting IS the log, its id with it;
        the blank first log takes it, else it joins the list (a meeting already in the list is never added twice). */
     const met = pick?.meeting
@@ -166,7 +197,7 @@ export function MoveStageWizard({
   /* (pending modules S05 — REG-149's 'Q-101' stand-in retired) the lead's files, for the steps' Attach rows: the house Attach files modal over
      the window — pick from Files or upload (the Files tab's own upload) — and the tiles are the files themselves */
   const [library, setLibrary] = useState<LeadFile[]>([])
-  type AttachTarget = { kind: 'log' | 'meeting'; index: number } | { kind: 'quoteMeeting' | 'quoteRender' }
+  type AttachTarget = { kind: 'log' | 'meeting'; index: number } | { kind: 'quoteMeeting' | 'quoteRender' } | { kind: 'studio'; id: string }   // (lead stages) a studio stage's step
   const [attachFor, setAttachFor] = useState<AttachTarget | null>(null)
   const fileOf = (id: string) => library.find((f) => f.id === id)
   const pickRef = useRef({ pick, entering, targetStage })
@@ -286,7 +317,7 @@ export function MoveStageWizard({
     /* (pending modules S05) the studio's asks: the next call or meeting only when the lead is moving INTO Contacted — a correction of a
        stage it passed long ago never stops on a rule turned on since; the signed contract on every Won save */
     const asks: StageAsks = { wonContract: stageAsks.wonContract, contactNextStep: stage === 'Contacted' && STAGES.indexOf('Contacted') > fromIdx ? stageAsks.contactNextStep : false }
-    const e = validateStage(stage, d, asks, new Date(at))   // (UAT 2026-11-02, rows 390 · 433 · 442) a log is never after now
+    const e = keptLogErrors(d, validateStage(stage, d, asks, new Date(at)))   // (UAT 2026-11-02, rows 390 · 433 · 442) a log is never after now · (REG-5005) a blank log beside a written one says nothing
     const hold = stage === 'Quote Sent' ? quoteHoldOf(d) : null
     const wonHold = stage === 'Won' ? wonHoldOf(d) : null
     const held = hold && !e.quote ? { ...e, quote: hold } : e
@@ -295,7 +326,7 @@ export function MoveStageWizard({
   // Errors only surface after the first Save attempt, then re-compute live so each clears as the user fixes it.
   const errors: StageErrors = showErrors ? check(active, data) : {}
 
-  const activeIdx = STAGES.indexOf(active as (typeof STAGES)[number])
+  const activeIdx = STAGES.indexOf(active)
   const editing = activeIdx <= fromIdx           // a completed stage is open
   /* (REG-334, user 2026-09-04) A lead still in New owns its members here: the New panel is editable and Save assigns them.
      Past New the panel stays read-only (members move through the Assign popover), as before. */
@@ -347,22 +378,24 @@ export function MoveStageWizard({
     const add = <L extends { files: string[]; fileIds?: string[] }>(l: L): L => ({ ...l, files: [...l.files, ...names], fileIds: [...(l.fileIds ?? l.files.map(() => '')), ...ids] })
     setData((d) => t.kind === 'log' ? { ...d, logs: d.logs.map((l, i) => (i === t.index ? add(l) : l)) }
       : t.kind === 'meeting' ? { ...d, meetings: d.meetings.map((m, i) => (i === t.index ? add(m) : m)) }
+      : t.kind === 'studio' ? { ...d, studio: { ...d.studio, [t.id]: add(d.studio?.[t.id] ?? emptyStudioStep()) } }
       : t.kind === 'quoteMeeting' ? { ...d, quoteMeetingFiles: [...(d.quoteMeetingFiles ?? []), ...ids] }
       : { ...d, quoteRenderFiles: [...(d.quoteRenderFiles ?? []), ...ids] })
   }
   const attachedOf = (t: AttachTarget | null): string[] => (!t ? [] : t.kind === 'log' ? data.logs[t.index]?.fileIds ?? [] : t.kind === 'meeting' ? data.meetings[t.index]?.fileIds ?? []
+    : t.kind === 'studio' ? data.studio?.[t.id]?.fileIds ?? []
     : t.kind === 'quoteMeeting' ? data.quoteMeetingFiles ?? [] : data.quoteRenderFiles ?? [])
   /** The modal's upload — the Files tab's own (bytes kept); the new file joins the library so its tile can draw it. */
   const uploadForAttach = (file?: File) => (file ? uploadPicked(lead.id, file).then((r) => { if (r && !('error' in r)) setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); return r }) : undefined)
   /* (Leads on the move, P-03 · Q-02) Take a photo · Choose a file on a log: the picked file goes up at once through the same upload and joins the
      log; a refusal says why; the log's rows read "Uploading…" while it travels */
   const [uploadingAt, setUploadingAt] = useState<Record<string, number>>({})
-  const pickFileFor = (kind: 'log' | 'meeting', index: number, file: File) => {
-    const key = `${kind}.${index}`
+  const pickFileFor = (kind: 'log' | 'meeting' | 'studio', index: number, file: File, id = '') => {
+    const key = kind === 'studio' ? `studio.${id}` : `${kind}.${index}`
     const step = (n: number) => setUploadingAt((u) => ({ ...u, [key]: Math.max(0, (u[key] ?? 0) + n) }))
     step(1)
     void uploadPicked(lead.id, file).then((r) => {
-      if (r && !('error' in r)) { setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); attachTo({ kind, index }, [r]) }
+      if (r && !('error' in r)) { setLibrary((l) => [r, ...l.filter((x) => x.id !== r.id)]); attachTo(kind === 'studio' ? { kind, id } : { kind, index }, [r]) }
       else snackbar({ message: couldnt(`upload ${file.name}`, r && 'error' in r ? r.error : null) })
     }, () => snackbar({ message: couldnt(`upload ${file.name}`, null) })).finally(() => step(-1))
     /* (UAT round 2026-11-02, row 369 — "the phone's log sheet: already photo-first; now it is read") a screenshot of a call or a chat taken for a
@@ -472,7 +505,8 @@ export function MoveStageWizard({
       return
     }
     if (pending) return
-    if (editing) { commit(() => onUpdate({ stage: active, data })); return }
+    const kept = withoutBlankLogs(data)   // (REG-5005) a blank log beside a written one is no log
+    if (editing) { commit(() => onUpdate({ stage: active, data: kept })); return }
     if (active === 'Contacted') {
       // Journey (user 2026-08-29): fields (manual or Auto Fill) → Save → Suggested tasks → Save there completes the stage.
       // Logs append oldest → newest (Add Log), so the operative commitment is the last one with a next step —
@@ -486,10 +520,10 @@ export function MoveStageWizard({
       setSuggestOpen(true)
       return
     }
-    commit(() => onSave({ toStage: active, data, tasks: [], quoteNumber: signedQuoteNumber() }))
+    commit(() => onSave({ toStage: active, data: kept, tasks: [], quoteNumber: signedQuoteNumber() }))
   }
   /* (REG-608) The auto-added reminder is a dated Follow-up for the lead's members (1.0's follow-up task); the suggestions stay plain. */
-  const finishWithTasks = (titles: string[]) => { setSuggestOpen(false); commit(() => onSave({ toStage: active, data, tasks: titles.map((t): MoveTask => (autoAddedTask && t === autoAddedTask ? { title: t, kind: 'Follow-up', dueAt: autoAddedDue, assignLeadMembers: true } : t)), quoteNumber: null })) }
+  const finishWithTasks = (titles: string[]) => { setSuggestOpen(false); commit(() => onSave({ toStage: active, data: withoutBlankLogs(data), tasks: titles.map((t): MoveTask => (autoAddedTask && t === autoAddedTask ? { title: t, kind: 'Follow-up', dueAt: autoAddedDue, assignLeadMembers: true } : t)), quoteNumber: null })) }
   /** The number of the system quote a Won move selected — an uploaded quote has none the window could know. */
   const signedQuoteNumber = () =>
     active === 'Won' && data.wonQuoteTab === 'system'
@@ -548,7 +582,8 @@ export function MoveStageWizard({
       if (reminder && !lead.tasks.some((t) => t.title === reminder)) tasks = [{ title: reminder, kind: 'Follow-up', dueAt: parseInputDateTime(last!.nextStepWhen)?.toISOString() ?? null, assignLeadMembers: true }]
     }
     try {
-      const r = editing ? await onUpdate({ stage: active, data }) : await onSave({ toStage: active, data, tasks, quoteNumber: signedQuoteNumber() })
+      const kept = withoutBlankLogs(data)   // (REG-5005)
+      const r = editing ? await onUpdate({ stage: active, data: kept }) : await onSave({ toStage: active, data: kept, tasks, quoteNumber: signedQuoteNumber() })
       if (typeof r === 'string' && r) { setRefusal(r); return false }
       setTouched(false)
       return true
@@ -568,7 +603,13 @@ export function MoveStageWizard({
                                                 onAttach={(w) => setAttachFor({ kind: w === 'meeting' ? 'quoteMeeting' : 'quoteRender' })} fileOf={fileOf} leadName={lead.name} />
       case 'Won': return <WonPanel data={data} update={update} errors={errors} leadBudgetMinor={lead.budgetMinor} leadName={lead.name} docs={docs} onCreateQuote={createQuote} onCreateContract={createContract} contractOptional={stageAsks.wonContract === false}   // (pending modules S05)
                                     memberNames={lead.assignees.map((m) => m.name)} usualSplit={usualSplit} />
-      default: return null
+      default: {
+        /* (lead stages 2026-11-04 — REG-5004) a studio's own stage: its one short step */
+        const own = studioStageOf(active)
+        if (!own) return null
+        return <StudioStepPanel stageId={own.id} data={data} update={update} errors={errors} today={today} onAttach={() => setAttachFor({ kind: 'studio', id: own.id })} fileOf={fileOf}
+                                move={screen ? { openedAt, first, onPickFile: (f) => pickFileFor('studio', 0, f, own.id), uploading: (uploadingAt[`studio.${own.id}`] ?? 0) > 0 } : undefined} />
+      }
     }
   }
 

@@ -1,0 +1,24 @@
+/* (sub-categories 2026-11-04) Suggest sub-categories — the quote editor's Match lines review (match-book-dialog.module.css), composed: its body,
+   bordered list, caption head and tick rows; each row ends with its sub-category box (240 at a desk; under the words on a phone). */
+.body { composes: body from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.list { composes: list from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.groupHead { composes: groupHead from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.row { composes: row from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.text { composes: text from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.name { composes: name from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.meta { composes: meta from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.empty { composes: empty from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.emptyGlyph { composes: emptyGlyph from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.emptyTitle { composes: emptyTitle from '../../quotes/editor/items/match-book-dialog.module.css'; }
+.emptyHelp { composes: emptyHelp from '../../quotes/editor/items/match-book-dialog.module.css'; }
+/* the row: tick · the words · the box (doubled for the composed row's own tracks, order-proof — the whole-app audit's load-order rule) */
+.row.row { grid-template-columns: auto minmax(0, 1fr) 240px; align-items: start; padding-block: var(--om-spacing-3); }
+.row.row > :first-child { margin-top: 12px; }   /* the tick sits on the name's line, beside the 48 box */
+.text.text { padding-top: 4px; }
+.field { min-width: 0; }
+.meta[data-none] { color: var(--om-color-on-surface-disabled); }
+.status { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); padding: var(--om-spacing-4) 0; }
+@media (max-width: 767px) {
+  .row.row { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--om-spacing-3); }   /* the box's floated label clears the words above it (the composed row packs a phone's lines 2 apart) */
+  .field { grid-column: 2; }
+}

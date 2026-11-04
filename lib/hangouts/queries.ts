@@ -2,9 +2,10 @@ import 'server-only'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { hangoutDesigners, hangoutEvents, hangoutMeetings, hangoutParticipations, hangoutRegistrations, hangoutShifts, leadAssignees, leads, meetings as leadMeetings, members, projects, stageLogs, studioInvitations, type HangoutEvent, type HangoutShift } from '@/lib/db/schema'
-import { fetchStageMovement } from '@/lib/settings/queries'
+import { fetchLeadStages, fetchStageMovement } from '@/lib/settings/queries'
+import { onJourney, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { heldMeetingStep, stageIntent } from '@/lib/leads/stage-policy'
-import { STAGES, type Stage } from '@/lib/leads/enums'
+import type { Stage } from '@/lib/leads/enums'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { onLeads, opensWorkspace, runsStudio } from '@/lib/settings/roles'
 import { currentPhotoId } from '@/lib/company/member-photo-store'
@@ -143,7 +144,7 @@ export async function fetchHangout(eventId: string, now = Date.now()): Promise<H
   const [leadRows, liveProjects, movement, links, logs] = await Promise.all([
     leadIds.length ? db.select({ id: leads.id, name: leads.name, phone: leads.phone, stage: leads.stage }).from(leads).where(inArray(leads.id, leadIds)) : Promise.resolve([]),
     leadIds.length ? db.select({ id: projects.id, number: projects.number, leadId: projects.leadId }).from(projects).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt))) : Promise.resolve([]),
-    fetchStageMovement(),
+    fetchStageMovement().then(async (m) => { await fetchLeadStages(); return m }),   // (lead stages 2026-11-04) the studio's journey, for `stepFor`
     /* (S43B · F1-06) the stage rule needs each chat's lead as the meeting page reads it (`meetingStepFor`): its members and, when parked, where it left */
     leadIds.length ? db.select({ leadId: leadAssignees.leadId, memberId: leadAssignees.memberId }).from(leadAssignees).where(inArray(leadAssignees.leadId, leadIds)) : Promise.resolve([]),
     leadIds.length ? db.select({ leadId: stageLogs.leadId, fromStage: stageLogs.fromStage, toStage: stageLogs.toStage }).from(stageLogs).where(inArray(stageLogs.leadId, leadIds)).orderBy(asc(stageLogs.createdAt)) : Promise.resolve([]),
@@ -153,9 +154,9 @@ export async function fetchHangout(eventId: string, now = Date.now()): Promise<H
      its meeting page offers it (S42G, `heldMeetingStep`); it used to be asked with no members and no resume stage, and End offered nothing. */
   const stepFor = (l: { id: string; stage: string }) => {
     const p = liveProjects.find((x) => x.leadId === l.id)
-    const active = (STAGES as readonly string[]).includes(l.stage)
+    const active = onJourney(l.stage)   // (lead stages 2026-11-04 — REG-5027) on the studio's journey
     const left = active ? null : logs.filter((g) => g.leadId === l.id && g.toStage === l.stage).at(-1)?.fromStage ?? null   // lib/leads/queries.ts `resumeStageOf`
-    const lead = { stage: l.stage as Stage, resumeStage: left && (STAGES as readonly string[]).includes(left) ? left : null, assignees: links.filter((a) => a.leadId === l.id), project: p ? { id: p.id, number: p.number } : null } as unknown as Parameters<typeof heldMeetingStep>[0]
+    const lead = { stage: l.stage as Stage, resumeStage: resumeOn(left), assignees: links.filter((a) => a.leadId === l.id), project: p ? { id: p.id, number: p.number } : null } as unknown as Parameters<typeof heldMeetingStep>[0]
     const next = heldMeetingStep(lead, movement)
     return { next, resume: !!next && !active, lostable: stageIntent(lead, 'Lost', movement).kind === 'lost' }
   }

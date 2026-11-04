@@ -341,6 +341,8 @@ export async function renameTrade(from: string, to: string): Promise<{ trades: s
   if (tradeKey(from) !== tradeKey(name) && notes[tradeKey(from)]) { notes[tradeKey(name)] = notes[tradeKey(from)]!; delete notes[tradeKey(from)]; await writeTradeNotes(notes) }
   /* (UAT round 2026-11-01 — item 6b) the trade's default markup goes with its name, as its note does */
   { const { readAllTradeMarkups, writeTradeMarkups } = await import('@/lib/settings/trade-markups'); const m = await readAllTradeMarkups(); if (tradeKey(from) !== tradeKey(name) && typeof m[tradeKey(from)] === 'number') { m[tradeKey(name)] = m[tradeKey(from)]!; delete m[tradeKey(from)]; await writeTradeMarkups(m) } }
+  /* (sub-categories 2026-11-04) …and its sub-categories, as 1.0's category kept its list through a rename (it held it by id) */
+  { const { readTradeSubs, writeTradeSubs } = await import('@/lib/settings/trade-subcategories'); const s = await readTradeSubs(); const list = s[tradeKey(from)]; if (tradeKey(from) !== tradeKey(name) && list) { s[tradeKey(name)] = [...(s[tradeKey(name)] ?? []), ...list]; delete s[tradeKey(from)]; await writeTradeSubs(s) } }
   const trades = await setTrades(named.map((x) => x.name))
   revalidatePath('/company/price-book'); revalidatePath('/leads', 'layout')
   return { trades, notes: parseTradeNotes(await readTradeNotes()) }

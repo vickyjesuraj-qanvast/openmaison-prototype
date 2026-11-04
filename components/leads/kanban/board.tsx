@@ -10,7 +10,8 @@ import { Tooltip } from '@/components/om/tooltip'
 import { ScrollPagers } from '@/components/om/scroll-pagers'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { PortalMenu } from '@/components/om/portal-menu'
-import { STAGES, INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008)
 import { displayDateLong, isOverdue, moneySGD, phoneLocal } from '@/lib/format'
 import { ScopePill } from '@/components/om/scope-pill'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
@@ -23,8 +24,9 @@ import { agoWords, stageAge } from '@/lib/leads/row-text'
 import styles from './board.module.css'
 
 type Band = { tone: 'green' | 'yellow'; label: string; stages: readonly Stage[] }
-const BANDS: Band[] = [
-  { tone: 'green', label: 'ACTIVE', stages: STAGES },
+/* (lead stages 2026-11-04 — REG-5008) the Active band is the studio's journey: its own stages are columns in place */
+const bandsOf = (journey: readonly Stage[]): Band[] => [
+  { tone: 'green', label: 'ACTIVE', stages: journey },
   { tone: 'yellow', label: 'INACTIVE', stages: INACTIVE_STAGES },
 ]
 
@@ -399,6 +401,8 @@ export function KanbanBoard({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const boardRef = useRef<HTMLDivElement>(null)
   const touch = useMediaQuery(TOUCH_TABLET)
+  const { stages: journey } = useJourney()
+  const BANDS = bandsOf(journey)
   const allByStage = new Map<Stage, LeadRow[]>()
   for (const band of BANDS) for (const s of band.stages) allByStage.set(s, [])
   for (const r of rows) allByStage.get(r.stage as Stage)?.push(r)

@@ -18,7 +18,7 @@ import { parseInputDate } from '@/lib/format'
 import { EMPTY_TASK_FILTERS, activeTaskGroups, type TaskFilters, type TaskSort, type TaskStatus } from '@/lib/leads/task-filters'
 import type { Member, Tag } from '@/lib/db/schema'
 import type { TaskLead } from '@/lib/leads/tasks'
-import { STAGES } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'
 import styles from './tasks-filters-modal.module.css'
 
 /* Lead Details › Tasks › Filters (902:28963, panes 184–189) — the listing FiltersModal shell with the tasks' six groups. */
@@ -82,6 +82,7 @@ export function TasksFiltersModal({
   const panel = useRef<HTMLDivElement>(null)
   /* (REG-353) ≤767 this modal is the canvas' bottom sheet: it rises off the bottom edge and wears the grabber. */
   const sheet = useSheetLayout()
+  const { stages: STAGES } = useJourney()   // (lead stages 2026-11-04 — REG-5031) the Stage chips: the studio's journey, its own stages in place
   useEscapeLayer(open, panel, onClose)
   useDialogFocus(open, panel)
   const [scrollRef, bodyScrolls] = useOverflow()   // the footer's shadow follows the body's scroll (REG-322)

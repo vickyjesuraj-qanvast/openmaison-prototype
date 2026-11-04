@@ -2,7 +2,8 @@
 
 import { Icon } from '@/components/om/icon'
 import { Dropdown, DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
-import { STAGES, INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { INACTIVE_STAGES, type Stage } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5007) the studio's journey
 import { ATTENTION_LABEL, type AttentionScope } from '@/lib/leads/filters'
 import styles from './menus.module.css'
 
@@ -38,6 +39,7 @@ export function StageFilterDropdown({
   /** (UX audit L3) Mine and the to-do group: each scope's count, the one picked, the pick. */
   attention?: { counts: Record<AttentionScope, number>; value: AttentionScope | null; onSelect: (key: AttentionScope) => void }
 }) {
+  const { stages: STAGES } = useJourney()   // (lead stages 2026-11-04) the studio's own stages, each its own row in journey order
   /* the count as text: a 0 is still printed */
   const item = (label: string, n: number, stage: Stage | null) => (
     <DropdownItem key={label} role="menuitemradio" checked={value === stage && !attention?.value} meta={String(n)}

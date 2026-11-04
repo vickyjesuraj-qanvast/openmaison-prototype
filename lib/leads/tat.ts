@@ -7,6 +7,7 @@
  * calendar days in words, "12 days" — never 1.0's "12d" — so a lead's Response time and its report never disagree.
  */
 import { BLANK } from './row-text'
+import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { calendarDaysBetween, durationWords, fieldDateWords, inputDate } from '@/lib/format'
 
 export type LeadFacts = {
@@ -162,7 +163,8 @@ export function aboutWords(ms: number | null): string {
     lead had reached Quote Sent — (the restore 2026-10-31 — R-59) the Overview no longer passes it, so the running Won leg reads from the first
     reply on again. */
 export function responseLine(r: ResponseTime, stage?: string): string {
-  const wonInSight = stage === undefined || stage === 'Quote Sent' || stage === 'Won' || r.legs.some((l) => l.key === 'won' && l.state === 'done')
+  const at = stage === undefined ? undefined : milestoneOf(stage) ?? stage   // (lead stages 2026-11-04 — REG-5022) a studio stage after Quote Sent counts as it
+  const wonInSight = at === undefined || at === 'Quote Sent' || at === 'Won' || r.legs.some((l) => l.key === 'won' && l.state === 'done')
   const parts = r.legs.filter((l) => l.state !== 'pending' && (l.key !== 'won' || wonInSight)).map((l) => {
     const t = aboutWords(l.ms)
     if (l.key === 'assignment') return l.state === 'done' ? `assigned in ${t}` : `not assigned for ${t}`

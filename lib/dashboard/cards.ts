@@ -14,6 +14,7 @@
 import { calendarDaysBetween, dayWords } from '@/lib/format'
 import { plural } from '@/lib/projects/schedule-model'
 import type { ProjectHealth } from './health'
+import { currentJourney, milestoneIndex } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 export type { ProjectHealth } from './health'
 
@@ -121,7 +122,10 @@ export const PIPELINE_JOURNEY = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won']
 /** (the calm UI build 2026-10-27 — the audit's 1-34, T-17) the stage list's own labels — "Quote Sent", as the listing, the stage pill and the Move
     stage window write it (was "Quote sent" here alone) */
 export const PIPELINE_WORD: Record<(typeof PIPELINE_JOURNEY)[number], string> = { New: 'New', Contacted: 'Contacted', Met: 'Met', 'Quote Sent': 'Quote Sent', Won: 'Won' }
-export type PipelineStage = { stage: string; label: string; count: number; href: string }
+export type PipelineStage = { stage: string; label: string; count: number; href: string
+  /** (lead stages 2026-11-04 — REG-5023) the bar's tone: its milestone's place (New 0 … Won 4) — a studio's own stage takes the tone of the
+      built-in stage before it */
+  step: number }
 export type PipelineData = {
   stages: PipelineStage[]
   /** going quiet — 2.0's one word for a lead that needs a nudge (Sales' rule: open, no contact for over QUIET_DAYS). (2026-10-27, his "take a
@@ -141,8 +145,9 @@ export type PipelineData = {
 export type PipelineLead = { stage: string; createdAt: number; lastContactAt: number | null }
 
 /** Leads by stage: the listing's count for each stage, and the open ones going quiet (Sales' `quietDays` rule). */
-export function pipelineOf(leads: PipelineLead[], now: number, o: { quietDays: number; href: (stage: string) => string; listHref: string; quietHref: string }): PipelineData | null {
-  const stages = PIPELINE_JOURNEY.map((s) => ({ stage: s, label: PIPELINE_WORD[s], count: leads.filter((l) => l.stage === s).length, href: o.href(s) }))
+export function pipelineOf(leads: PipelineLead[], now: number, o: { quietDays: number; href: (stage: string) => string; listHref: string; quietHref: string; /** (lead stages) the studio's journey — its own stages are bars in place */ journey?: readonly string[] }): PipelineData | null {
+  const journey = o.journey ?? currentJourney()   // (lead stages 2026-11-04 — REG-5023) with no studio stage: PIPELINE_JOURNEY exactly
+  const stages = journey.map((s) => ({ stage: s, label: PIPELINE_WORD[s as (typeof PIPELINE_JOURNEY)[number]] ?? s, count: leads.filter((l) => l.stage === s).length, href: o.href(s), step: Math.max(0, milestoneIndex(s)) }))
   if (!stages.some((s) => s.count)) return null
   const working = leads.filter((l) => l.stage !== 'Won' && l.stage !== 'Lost' && l.stage !== 'On Hold')
   const quiet = working.filter((l) => calendarDaysBetween(l.lastContactAt ?? l.createdAt, now) > o.quietDays).length

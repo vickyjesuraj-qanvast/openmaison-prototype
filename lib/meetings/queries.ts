@@ -14,7 +14,8 @@ import { isWizardPayload, type MeetingLog } from '@/lib/leads/stage-data'
 import { STAGES } from '@/lib/leads/enums'
 import { formatInputDateTime, parseInputDateTime } from '@/lib/format'
 import { heldMeetingStep } from '@/lib/leads/stage-policy'   // (S42G)
-import { fetchStageMovement } from '@/lib/settings/queries'
+import { fetchLeadStages, fetchStageMovement } from '@/lib/settings/queries'
+import { milestoneIndex, onJourney, resumeOn } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import type { MeetingStep } from './next-step'
 import { answersFrom, type ObjectionAnswer } from './objections'
 import { parseWords, type OwnItem } from './checklists'
@@ -56,9 +57,10 @@ export async function fetchPlaybook(): Promise<Playbook> {
 }
 
 /** Whether the lead's journey has reached Met (a held meeting then joins the Met step's log list). */
+/* (lead stages 2026-11-04 — REG-5027) on the studio's journey: a studio's own stage counts as the built-in stage before it (its milestone) */
 export const reachedMet = (stage: string, resumeStage?: string | null) => {
-  const s = (STAGES as readonly string[]).includes(stage) ? stage : resumeStage ?? 'New'
-  return STAGES.indexOf(s as (typeof STAGES)[number]) >= STAGES.indexOf('Met')
+  const s = onJourney(stage) ? stage : resumeOn(resumeStage) ?? 'New'
+  return milestoneIndex(s) >= STAGES.indexOf('Met')
 }
 
 /**
@@ -75,10 +77,11 @@ export async function meetingStepFor(leadId: string): Promise<MeetingStep | null
     fetchStageMovement(),
   ])
   if (!lead) return null
-  const active = (STAGES as readonly string[]).includes(lead.stage)
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5027) the studio's journey
+  const active = onJourney(lead.stage)
   /* a parked lead resumes from the stage it left (lib/leads/queries.ts `resumeStageOf`) */
   const left = active ? null : logs.filter((g) => g.toStage === lead.stage).at(-1)?.fromStage ?? null
-  const resumeStage = left && (STAGES as readonly string[]).includes(left) ? left : null
+  const resumeStage = resumeOn(left)
   /* the policy reads only the stage, where a parked lead left, how many members and the project */
   const step = heldMeetingStep({ stage: lead.stage, resumeStage, assignees: links, project: project ?? null } as unknown as Parameters<typeof heldMeetingStep>[0], mode)
   return step ? { step, resume: !active } : null
@@ -221,6 +224,7 @@ export async function fetchLeadMeetings(leadId: string): Promise<LeadMeetingsDat
     teamOf(),
     fetchViewer(),
     fetchBrand(),
+    fetchLeadStages(),   // (lead stages 2026-11-04) `reachedMet` reads the studio's journey
   ])
   const stageRows = lead ? await db.select({ id: stageLogs.id }).from(stageLogs).where(and(eq(stageLogs.leadId, leadId), eq(stageLogs.toStage, 'Met'))).limit(1) : []
   return {
@@ -345,6 +349,7 @@ export async function fetchMeetingRoom(id: string): Promise<MeetingRoomData | nu
   const lastBrief = lastBriefed ? parseBrief(lastBriefed.briefJson) : null
   /* the meeting's own time: from its start to its end — a meeting on now runs to now; one written up after, to its planned end */
   const winFrom = full.startedAt ?? full.startsAt, winTo = full.endedAt ?? (full.status === 'live' ? Date.now() : full.endsAt ?? full.startsAt + DEFAULT_LENGTH_MIN * 60_000)
+  await fetchLeadStages()   // (lead stages 2026-11-04) `reachedMet` reads the studio's journey
   const [fileRows, designRows, readingRows, others, quoteRow, metRow] = await Promise.all([
     full.fileIds.length || full.recordingFileId ? db.select({ id: leadFiles.id, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb }).from(leadFiles).where(and(inArray(leadFiles.id, [...full.fileIds, ...(full.recordingFileId ? [full.recordingFileId] : [])]), isNull(leadFiles.deletedAt))) : Promise.resolve([]),
     db.select({ jobId: renderJobs.id, createdAt: renderJobs.createdAt, designId: projectRooms.designId, name: visualizerDesigns.name }).from(renderJobs).innerJoin(projectRooms, eq(projectRooms.id, renderJobs.roomId)).innerJoin(visualizerDesigns, eq(visualizerDesigns.id, projectRooms.designId)).where(and(eq(renderJobs.leadId, m.leadId), gte(renderJobs.createdAt, new Date(winFrom - 60_000)), lte(renderJobs.createdAt, new Date(winTo + 60_000)))),

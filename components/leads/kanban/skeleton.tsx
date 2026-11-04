@@ -2,7 +2,8 @@
 
 import shell from '@/components/shell/skeleton.module.css'
 import { Bone, GhostSheet } from '@/components/shell/skeleton'
-import { STAGES, INACTIVE_STAGES } from '@/lib/leads/enums'
+import { INACTIVE_STAGES } from '@/lib/leads/enums'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04 — REG-5008) the board's columns, as the page draws them
 import styles from './skeleton.module.css'
 
 /* Deterministic card counts / name widths per column so the bones read as a board, not a grid. */
@@ -19,8 +20,9 @@ const NAME_W: Record<string, number> = { New: 30, Contacted: 68, Met: 28, 'Quote
  * has no search params, so the streaming phase still shows the table ghost.
  */
 export function KanbanSkeleton() {
+  const { stages: journey } = useJourney()
   const bands: { tone: 'green' | 'yellow'; stages: readonly string[] }[] = [
-    { tone: 'green', stages: STAGES },
+    { tone: 'green', stages: journey },
     { tone: 'yellow', stages: INACTIVE_STAGES },
   ]
   return (
@@ -51,7 +53,7 @@ export function KanbanSkeleton() {
                 <div key={stage} className={styles.column} data-tone={band.tone}>
                   <div className={styles.colHead}><Bone w={NAME_W[stage] ?? 40} h={14} /><Bone w={10} h={12} /></div>
                   <div className={styles.colBody}>
-                    {(CARDS[stage] ?? []).map((w, i) => (
+                    {(CARDS[stage] ?? [112]).map((w, i) => (   /* (lead stages) a studio's own column: one card's bone */
                       <div key={i} className={styles.card}>
                         {/* (UX audit L3) the head's date reads "Updated 2d ago" now — its bone is that wide */}
                         <div className={styles.cardHead}><Bone w={w} h={16} /><Bone w={96} h={12} /></div>

@@ -1,4 +1,5 @@
 import { ALL_STAGES, type Stage } from './enums'
+import { liveStudioStages } from './journey'
 import { EMPTY_FILTERS, QUICK_FILTERS, type AttentionScope, type DatePreset, type LeadFilters, type QuickFilter } from './filters'
 
 /**
@@ -23,7 +24,9 @@ const ATTENTION: readonly AttentionScope[] = ['mine', 'overdue', 'unassigned', '
 const DATE_PRESETS: readonly DatePreset[] = ['today', '7d', '30d', 'month', 'custom']
 /** "Quote Sent" → "quote-sent": a stage as the address spells it. */
 export const stageSlug = (s: Stage) => s.toLowerCase().replace(/\s+/g, '-')
-const STAGE_BY_SLUG = new Map<string, Stage>(ALL_STAGES.map((s) => [stageSlug(s), s]))
+/* (lead stages 2026-11-04 — REG-4995) …a studio's own live stage too ("site-measured"): its name never takes a scope's word (lib/leads/journey.ts
+   `stageNameRefusal`), so the stages are matched first as before */
+const stageBySlug = (slug: string): Stage | null => [...ALL_STAGES, ...liveStudioStages().map((c) => c.name)].find((s) => stageSlug(s) === slug) ?? null
 
 /** Every key the listing writes — the writer clears these and nothing else. */
 export const LISTING_KEYS = ['scope', 'q', 'sort', 'quick', 'type', 'source', 'member', 'date', 'start', 'end', 'col', 'dir'] as const
@@ -33,7 +36,7 @@ const many = (p: Params, k: string) => [...new Set(p.getAll(k).map((v) => v.trim
 /** The listing's view from its address. `isSortKey` says which heads sort (the table's own rule); an unknown value reads as the default. */
 export function readListing<K extends string>(p: Params, isSortKey: (k: string) => k is K): ListingState<K> {
   const scope = (p.get('scope') ?? '').trim().toLowerCase()
-  const stage = STAGE_BY_SLUG.get(scope) ?? null
+  const stage = scope ? stageBySlug(scope) : null
   const attention = !stage && (ATTENTION as readonly string[]).includes(scope) ? (scope as AttentionScope) : null
   const quickKeys = QUICK_FILTERS.map((q) => q.key) as string[]
   const date = p.get('date')

@@ -96,8 +96,13 @@ export async function undoReturn(returnId: string): Promise<void> {
   if (!ret) return
   // (REG-286) The mirror of returnLead, and just as indivisible: half an undo is a lead back in Contacted that
   // Qanvast Ops still lists as returned, or a return row whose stage log and task are already gone.
+  /* (lead stages 2026-11-04 — REG-5003) a studio stage removed since: the lead goes back to the stage before it */
+  const { fetchLeadStages } = await import('@/lib/settings/queries')
+  const { resumeOn } = await import('@/lib/leads/journey')
+  await fetchLeadStages()
+  const back = ret.stageBefore ? (['On Hold', 'Lost'].includes(ret.stageBefore) ? ret.stageBefore : resumeOn(ret.stageBefore) ?? 'New') : null
   await db.transaction(async (tx) => {
-    if (ret.stageBefore) await tx.update(leads).set({ stage: ret.stageBefore, updatedAt: new Date() }).where(eq(leads.id, ret.leadId))
+    if (back) await tx.update(leads).set({ stage: back, updatedAt: new Date() }).where(eq(leads.id, ret.leadId))
     if (ret.stageLogId) await tx.delete(stageLogs).where(eq(stageLogs.id, ret.stageLogId))
     if (ret.taskId) await tx.delete(leadTasks).where(eq(leadTasks.id, ret.taskId))
     await tx.delete(leadReturns).where(eq(leadReturns.id, returnId))

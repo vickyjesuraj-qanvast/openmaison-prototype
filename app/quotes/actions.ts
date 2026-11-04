@@ -104,7 +104,7 @@ const leadName = async (leadId: string) => (await db.select({ name: leads.name }
 /** (UX audit Q1) The lead's next stage, offered where the quote now is: the Move stage window at Quote Sent with this quote picked — only
     while the lead is before Quote Sent and the quote is with the client (Sent to Client · Confirmed). `null` = nothing to offer. */
 async function moveOffer(leadId: string, quoteId: string, status: string): Promise<string | null> {
-  const [l] = await db.select({ stage: leads.stage }).from(leads).where(eq(leads.id, leadId))
+  const [[l]] = await Promise.all([db.select({ stage: leads.stage }).from(leads).where(eq(leads.id, leadId)), (await import('@/lib/settings/queries')).fetchLeadStages()])   // (lead stages 2026-11-04) the studio's own stages
   return offersQuoteSent(l?.stage, status) ? moveStageHref(leadId, 'quote-sent', { quote: quoteId }) : null
 }
 

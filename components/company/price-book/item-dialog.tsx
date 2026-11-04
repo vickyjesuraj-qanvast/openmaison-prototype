@@ -30,6 +30,7 @@ import { moneyTyped } from '@/lib/format'
 import { TRADES_RULE } from '@/lib/settings/trades'
 import { NewCategoryDialog } from './new-category-dialog'
 import { NewUnitDialog } from './new-unit-dialog'   // (S44I — M9)
+import { SubCategoryField } from './sub-category-field'   // (sub-categories 2026-11-04)
 import { Switch } from '@/components/ds'
 import { tradeKey } from '@/lib/settings/types'
 import { markupFromPct, markupPctText } from '@/lib/quotes/markup'   // (UAT round 2026-11-01 — item 6b)
@@ -81,7 +82,9 @@ const differs = (item: PriceBookItem, h: ItemChange) => Object.entries(h.changes
  * orders on top of the quoted quantity (lib/company/price-book-waste.ts) — offered for a Purchase, and on any item that already carries one.
  */
 const NO_CATEGORY = 'No trade'   // (the calm UI build 2026-10-27, the UI audit's 4-01) the item's grouping is its Trade on screen; the stored field stays `category`
-export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing = false, personal = false, readOnly = null, proposal = null, now, onBringBack, costs = true, canAddTrade = false, units: studioUnits = UNITS, canAddUnit = false, tradeMarkups = {} }: {
+export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing = false, personal = false, readOnly = null, proposal = null, now, onBringBack, costs = true, canAddTrade = false, units: studioUnits = UNITS, canAddUnit = false, tradeMarkups = {}, subNames }: {
+  /** (sub-categories 2026-11-04) a trade's names for More details › Sub-category: its list (Settings › Trades) and every name its items carry */
+  subNames?: (trade: string) => { options: string[]; list: string[] }
   /** (UAT round 2026-11-01 — item 6b) each trade's default markup (Settings › Trades) — the item may follow its trade's */
   tradeMarkups?: Record<string, number>
   /** (pending modules S41b-1 — 1.0's Cost & Margin Visibility) the member sees costs — else one Unit price box in place of Cost and Markup: the
@@ -256,7 +259,11 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
             <div id={moreId} className={styles.fields} data-testid="item-more-fields">
               <div className={styles.pair}>
                 <TextField label="SKU" value={d.sku} onChange={set('sku')} maxLength={40} helper="Your own code — searchable, never printed" />
-                <TextField label="Sub-category" value={d.sub} onChange={set('sub')} maxLength={60} helper="A line from this item lands under it in its trade’s section" />
+                {/* (sub-categories 2026-11-04 — 1.0's box with its category's names) its trade's names under it as you type; a new one joins the
+                    trade's list — on the save for the studio's item, at its approval for a proposal, never for a personal item */}
+                <SubCategoryField value={d.sub} onChange={set('sub')} trade={d.category.trim()} {...(subNames?.(d.category.trim()) ?? { options: [], list: [] })}
+                                  joins={item ? (item.status === 'personal' ? null : item.status === 'proposed' ? 'approval' : 'save') : personal ? null : proposing ? 'approval' : 'save'}
+                                  helper="A line from this item lands under it in its trade’s section" testId="item-sub-category" />
               </div>
               <TextField label="Internal note" value={d.note} onChange={set('note')} maxLength={500} helper="For the studio only — never on a quote or the client’s page" />
             </div>

@@ -84,7 +84,7 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
   twoGrades?: TwoGradesRule
   /** (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — Roles & access › What each role can do edits it for an Owner */
@@ -130,6 +130,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
   tradeNoteColors?: Record<string, string>
   /** (UAT round 2026-11-01 — item 6b) each trade's default markup, keyed as the notes are — absent for a member who doesn't see costs */
   tradeMarkups?: Record<string, number>
+  /** (sub-categories 2026-11-04) each trade's sub-categories, by its key */
+  tradeSubs?: Record<string, string[]>
   /** (REG-584 · 589 · 590) The studio's quote rules and the members the backup approver is picked from. */
   rules: QuoteRules; team: TeamMember[]
   /** (UX audit S4) What a new quote starts with — the default template's New quotes settings, shown here read-only. */
@@ -816,7 +818,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                   <span className={styles.settingHelp}>The trades a quote line is filed under and the templates group by. Press a trade to rename it, move it or give it a note; the note prints under that trade’s section when a quote writes none of its own.{tradeMarkups ? ' A default markup is where its new lines start.' : ''} {managed ? '' : 'Not set yet — these are the trades your quotes and the Price book already use.'}</span>   {/* (the calm UI build, T-01 Trade) · (the restore 2026-10-31, R-289) the defaults' line back — "the Price book" for My Items (C-122) */}
                 </div>
                 {/* (UAT round 2026-11-01 — item 6b, rows 349 · 613; the proposal's drawing) the trades as the card table, each with its default markup */}
-                <TradesTable list={list} notes={notes} markups={tradeMarkups} readOnly={readOnly} canManage={canManage} match={tradeMatch}
+                <TradesTable list={list} notes={notes} markups={tradeMarkups} subs={tradeSubs} readOnly={readOnly} canManage={canManage} match={tradeMatch}
                              onEdit={(t, i) => { setTradeError(null); setNoteFor({ trade: t, text: notes[tradeKey(t)] ?? '', name: t, position: i + 1 }) }} onRemove={removeTrade} />
                 {canManage ? (
                   <div className={styles.addTrade}>

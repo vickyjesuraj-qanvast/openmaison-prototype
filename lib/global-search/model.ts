@@ -1,6 +1,7 @@
 import { COMPANY_GROUPS, TEMPLATE_KINDS } from '@/lib/company/sections'
 import { SETTINGS_MODULES, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
+import { liveStudioStages, slugOfStage } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 /**
  * (REG-709, owner 2026-09-28: "this search is a global prototype search … a popover window like what we have for company tab with a search
@@ -420,8 +421,14 @@ export const accountingPage = (href: string) => href.startsWith('#') || (href.st
   : href.startsWith('/company/reports') ? /^\/company\/reports(\/finance)?(\?|#|$)/.test(href) : opensPath('Accounting', href))
 
 /** Pages that answer the query (matched in the browser — they are the app's own words). */
+/** (lead stages 2026-11-04 — REG-5032) Each of the studio's own live stages as a place, as "Lost leads" is: the listing scoped to it, found by
+    its name. None while the studio keeps none. *(invented copy)* */
+const studioStagePages = (): SearchPage[] => liveStudioStages().map((c) => ({
+  id: `stage-${slugOfStage(c.name)}`, title: `${c.name} leads`, sub: `Leads · every lead in ${c.name}, one of your own stages`, icon: 'people_alt',
+  href: `/leads?scope=${slugOfStage(c.name)}`, words: `${c.name} stage stages pipeline`,
+}))
 export function pageHits(query: string, o: { accounting?: boolean; /** (S44O — C6) a Marketing member */ marketing?: boolean; /** (pending modules S08) a Manager or a Designer */ member?: boolean; /** (pending modules S41b-5) the studio's Owner */ owner?: boolean } = {}): SearchHit[] {
-  return PAGES.filter((p) => (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner)).flatMap((p) => {
+  return [...PAGES, ...studioStagePages()].filter((p) => (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner)).flatMap((p) => {
     const found = rankOf(query, p.title, [p.sub, p.words])
     /* (calm-build regression fix F) a place's own word (`answers`) ranks it one above a row whose title is the query */
     const asked = termsOf(query).join(' ')

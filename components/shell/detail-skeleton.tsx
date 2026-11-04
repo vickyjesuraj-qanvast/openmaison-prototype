@@ -3,6 +3,7 @@
 import { Bone, GhostSheet } from './skeleton'
 import { GhostTable, GhostTabs, GhostToolbar, Line, Slot, Words, cycle } from './ghost-kit'
 import { leadTabs } from '@/lib/leads/stage-policy'
+import { useJourney } from '@/components/leads/journey-context'   // (lead stages 2026-11-04)
 import { tabGhost } from '@/components/leads/detail/tab-ghosts'
 import { TabGhostFor, useLeadShape, type LeadGhostShape } from '@/components/leads/detail/tab-ghost-for'
 import { AiBriefGhost } from '@/components/leads/detail/ai-brief'
@@ -208,7 +209,11 @@ const StageRow = ({ name, meta }: { name: number; meta: number }) => (
 /** The Overview: the brief, then the two stacks of cards — each on its own stylesheet, its title in its own words (P-07); a lead on its project
     keeps QUOTES · LEAD STAGES · RECENT ACTIVITY (P-04). ≤1024 one column; on a phone the stacks dissolve into the canvas' card order
     (overview.module.css, REG-377), as the page's do. */
+/* (lead stages 2026-11-04 — REG-5006) LEAD STAGES' rows as the card lists them: the seven's name widths, a studio stage's from its name */
+const STAGE_NAME_W: Record<string, number> = { New: 36, Contacted: 72, Met: 32, 'Quote Sent': 76, Won: 36 }
+const stageNameW = (s: string) => STAGE_NAME_W[s] ?? Math.min(200, Math.round(s.length * 7.5))
 function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (S44O — C6) the QUOTES card — never Marketing's */ quotes?: boolean }) {
+  const { stages } = useJourney()
   return (
     <>
       <AiBriefGhost />
@@ -266,7 +271,7 @@ function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (
             <section className={card.card}>
               <CardHead title="Lead stages" metaRight={112} />
               <div className={sc.body}>
-                <div className={sc.group}>{[36, 72, 32, 76, 36].map((w, i) => <StageRow key={i} name={w} meta={48} />)}</div>
+                <div className={sc.group}>{stages.map((s, i) => <StageRow key={i} name={stageNameW(s)} meta={48} />)}</div>
                 <div className={card.rule} />
                 <div className={sc.group}>{[84, 104, 100].map((w, i) => <StageRow key={i} name={w} meta={64} />)}</div>
               </div>

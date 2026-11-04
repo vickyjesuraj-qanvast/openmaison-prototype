@@ -49,6 +49,10 @@ export const STAGE_ASK_WORDS: Partial<Record<Stage, { label: string; help: strin
   'Contacted': { label: 'Ask for the next call or meeting’s date', help: 'Not when the client said they’re not interested. A task reminds the members of it.' },
   'Won': { label: 'Ask for the client’s signed contract', help: 'Off, a lead is won on its signed quote alone — for a studio whose quote is the agreement.' },
 }
+/** (lead stages 2026-11-04 — REG-4999) A studio's own stage — what its step keeps on the lead, and the line under the active rows.
+    *(invented copy)* */
+export const STUDIO_STAGE_RECORD = 'Your own stage: when it happened, with notes and files if you add them.'
+export const STUDIO_STAGES_LINE = 'Your own stages sit between these. The seven stay as they are.'
 export const HOW_LEADS_MOVE_NOTE = 'On Hold and Lost always ask for a reason, and nothing moves back to a stage the lead has passed.'
 /* (the calm UI build, W-097 · 5-32) the delay's words a studio owner says — the bell and the channels are Notifications' to say */
 export const UNTOUCHED_HELP = 'A new lead nobody has contacted is flagged after this time, to the members on it.'

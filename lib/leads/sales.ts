@@ -22,6 +22,7 @@ import { calendarDaysBetween, dayWords, durationWords } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
 import { countedMs, inPeriod, isSpan, median, periodBounds, periodLabel as reportPeriodLabel, periodWords, type LeadFacts, type Period } from './tat'
+import { currentJourney, milestoneIndex } from './journey'   // (lead stages 2026-11-04 — REG-5020)
 
 const DAY = 86_400_000
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -32,15 +33,20 @@ export type LeadReportKey = 'response' | 'sales'
 export const LEAD_REPORTS: { key: LeadReportKey; label: string }[] = [{ key: 'response', label: 'Response time' }, { key: 'sales', label: 'Sales' }]
 export const readLeadReport = (v: string | null | undefined): LeadReportKey => (v === 'sales' ? 'sales' : 'response')
 
-/** The journey a lead walks (lib/leads/enums.ts STAGES' order up to Won) — `reached` is an index into it. */
+/** The journey a lead walks (lib/leads/enums.ts STAGES' order up to Won) — `reached` is an index into it. (lead stages 2026-11-04 — REG-5020)
+    These are the built-in MILESTONES: a studio's own stage counts as the built-in stage before it (lib/leads/journey.ts `milestoneOf`), so
+    every figure below reads exactly as before with no studio stage. */
 export const JOURNEY = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
-export const WON = 4
+/** The milestones by name — `reached` compares against these, never a bare number. */
+export const REACH = { new: 0, contacted: 1, met: 2, quoted: 3, won: 4 } as const
+export const WON = REACH.won
 /** (the pending pass 2026-11-03, PL item 1) The furthest step of the journey a lead reached — its stage, its moves, a contact logged, a quote sent
     to the client, its Won log — so a later step always implies the earlier ones (1.0's monotonic funnel). One rule: Sales' funnel
-    (lib/leads/sales-queries.ts) and the New brief's figures (lib/leads/brief-figures-queries.ts) both read it. */
+    (lib/leads/sales-queries.ts) and the New brief's figures (lib/leads/brief-figures-queries.ts) both read it. (lead stages 2026-11-04) A
+    studio's own stage counts as its milestone (`milestoneIndex`). */
 export function reachedOf(f: { stage: string; outreachAt: number | null; wonAt: number | null }, movedTo: string[], sentToClient: boolean): number {
-  const stageAt = (s: string) => JOURNEY.indexOf(s as (typeof JOURNEY)[number])
-  return Math.max(stageAt(f.stage), ...movedTo.map(stageAt), f.outreachAt !== null ? 1 : 0, sentToClient ? 3 : 0, f.wonAt !== null ? WON : 0, 0)
+  const stageAt = (s: string) => milestoneIndex(s)
+  return Math.max(stageAt(f.stage), ...movedTo.map(stageAt), f.outreachAt !== null ? REACH.contacted : 0, sentToClient ? REACH.quoted : 0, f.wonAt !== null ? WON : 0, 0)
 }
 /** What a figure in money stands on: the signed quote, the agreed value, a live quote, or the client's stated budget. */
 export type ValueFrom = 'quote' | 'agreed' | 'budget'
@@ -110,8 +116,8 @@ export const isClosed = (f: Pick<SalesFacts, 'stage'>) => f.stage === 'Won' || f
 export const isWon = (f: Pick<SalesFacts, 'reached'>) => f.reached >= WON
 const isOpen = (f: Pick<SalesFacts, 'stage'>) => !isClosed(f)
 /** Given a member at some point — its members now, its first assignment, or a step only a lead with a member can take (REG-334) */
-const assigned = (f: SalesFacts) => f.reached >= 1 || f.assignedAt !== null || f.assigneeIds.length > 0
-const quoted = (f: SalesFacts) => f.reached >= 3
+const assigned = (f: SalesFacts) => f.reached >= REACH.contacted || f.assignedAt !== null || f.assigneeIds.length > 0
+const quoted = (f: SalesFacts) => f.reached >= REACH.quoted
 /** The leads ADDED in the range — Response time's window (`insightsReport`), so both reports read one population. (row 597) Or in a custom span. */
 export const inRangeOf = <T extends { createdAt: number }>(all: T[], now: number, days: Period): T[] => all.filter((f) => inPeriod(f.createdAt, days, now))
 
@@ -119,14 +125,18 @@ export const inRangeOf = <T extends { createdAt: number }>(all: T[], now: number
 export const FUNNEL = [
   { key: 'added', label: 'Added', test: () => true },
   { key: 'assigned', label: 'Assigned', test: assigned },
-  { key: 'contacted', label: 'Contacted', test: (f: SalesFacts) => f.reached >= 1 },
-  { key: 'met', label: 'Met', test: (f: SalesFacts) => f.reached >= 2 },
+  { key: 'contacted', label: 'Contacted', test: (f: SalesFacts) => f.reached >= REACH.contacted },
+  { key: 'met', label: 'Met', test: (f: SalesFacts) => f.reached >= REACH.met },
   { key: 'quoted', label: 'Quote sent', test: quoted },
   { key: 'won', label: 'Won', test: isWon },
 ] as const
 /** The pipeline's rows: the open stages in the journey's order, then On hold. */
 export const PIPELINE_STAGES = ['New', 'Contacted', 'Met', 'Quote Sent', 'On Hold'] as const
 export const PIPELINE_LABEL: Record<(typeof PIPELINE_STAGES)[number], string> = { New: 'New', Contacted: 'Contacted', Met: 'Met', 'Quote Sent': 'Quote sent', 'On Hold': 'On hold' }
+/** (lead stages 2026-11-04 — REG-5021) The pipeline's rows on the studio's journey: its own open stages each a row in place (named as the
+    studio names them), then On hold. With no studio stage: `PIPELINE_STAGES` exactly. */
+export const pipelineStages = (journey: readonly string[] = currentJourney()): string[] => [...journey.filter((s) => s !== 'Won'), 'On Hold']
+const pipelineLabel = (stage: string) => PIPELINE_LABEL[stage as (typeof PIPELINE_STAGES)[number]] ?? stage
 /** Going quiet's bands — days since the last contact (1.0's Aging bands, on the calendar). */
 export const QUIET_BANDS = [
   { id: '0-7', label: 'Up to 7 days', lo: 0, hi: 7 },
@@ -230,14 +240,15 @@ export function salesReport(data: SalesData, days: Period, granularity: Granular
   /* the open pipeline — by stage, valued before GST, weighted by how often the studio's own closed leads were won from that stage */
   const open = cur.filter(isOpen)
   const closed = cur.filter(isClosed)
-  const wasAt = (f: SalesFacts, stage: string) => (stage === 'On Hold' ? f.everOnHold : f.reached >= JOURNEY.indexOf(stage as (typeof JOURNEY)[number]))
-  const pipeline: PipelineRow[] = PIPELINE_STAGES.map((stage) => {
+  /* (lead stages 2026-11-04 — REG-5021) a studio stage's chance reads its milestone's: the closed leads that reached the built-in stage before it */
+  const wasAt = (f: SalesFacts, stage: string) => (stage === 'On Hold' ? f.everOnHold : f.reached >= milestoneIndex(stage))
+  const pipeline: PipelineRow[] = pipelineStages().map((stage) => {
     const here = open.filter((f) => f.stage === stage)
     const base = closed.filter((f) => wasAt(f, stage))
     const wonClosed = base.filter(isWon).length
     const rate = base.length >= MIN_CLOSED ? wonClosed / base.length : null   // too few closed leads tell nothing — never a 100% from two
     const value = here.reduce((s, f) => s + (f.open?.minor ?? 0), 0)
-    return { id: stage, stage: PIPELINE_LABEL[stage], leads: here.length, valueMinor: value, onQuote: here.filter((f) => f.open?.from === 'quote').length, onBudget: here.filter((f) => f.open?.from === 'budget').length,
+    return { id: stage, stage: pipelineLabel(stage), leads: here.length, valueMinor: value, onQuote: here.filter((f) => f.open?.from === 'quote').length, onBudget: here.filter((f) => f.open?.from === 'budget').length,
       noValue: here.filter((f) => !f.open).length, closed: base.length, wonClosed, rate, likelyMinor: rate === null ? null : Math.round(value * rate) }
   }).filter((r) => r.leads > 0)
   const pipelineTotal: PipelineRow | null = pipeline.length ? {

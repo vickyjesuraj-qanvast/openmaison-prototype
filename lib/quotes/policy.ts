@@ -1,6 +1,7 @@
 /**
  * (REG-625, quote editor parity Q-28 · Q-29) Who may delete a quote, and whether its validity has run out — pure, client-safe.
  */
+import { milestoneOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { allows } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 
 /** Owners, Admins and the member who created the quote delete it, restore it, and delete it forever. */
@@ -96,5 +97,6 @@ export const asksBeforeMarking = (s: string) => isClientStatus(s)
 /** The lead's stages before Quote Sent: a quote that reaches the client there offers the lead's next stage (Q1). */
 export const BEFORE_QUOTE_SENT = ['New', 'Contacted', 'Met'] as const
 /** Whether a quote at `status` on a lead at `stage` offers "Move to Quote Sent" — sent to the client or confirmed, the lead not there yet. */
+/* (lead stages 2026-11-04 — REG-5026) a studio's own stage before Quote Sent counts as the built-in stage before it (its milestone) */
 export const offersQuoteSent = (stage: string | null | undefined, status: string) =>
-  !!stage && (BEFORE_QUOTE_SENT as readonly string[]).includes(stage) && (status === 'Sent to Client' || status === 'Confirmed')
+  !!stage && (BEFORE_QUOTE_SENT as readonly string[]).includes(milestoneOf(stage) ?? stage) && (status === 'Sent to Client' || status === 'Confirmed')

@@ -1,5 +1,6 @@
 import type { PickedPdf } from '@/lib/contracts/pdf'
 import { STAGES, type Stage } from '@/lib/leads/enums'
+import { studioStageOf, studioStages, type StudioStage } from '@/lib/leads/journey'   // (lead stages 2026-11-04 — REG-4998)
 import { MSG } from '@/lib/forms'
 import { parseInputDateTime } from '@/lib/format'
 
@@ -35,7 +36,20 @@ export type MeetingLog = {
   meetingId?: string
 }
 
+/** (lead stages 2026-11-04 — REG-4998) A studio stage's step: one short entry — when it happened (required, never after now), notes and files
+    (optional). No Auto Fill, no suggested tasks. Kept in the stage log under the stage's id, so a rename never loses it. */
+export type StudioStep = {
+  when: string
+  notes: string
+  files: string[]
+  /** the lead's files the step attaches, by id (as a contact log's) */
+  fileIds?: string[]
+}
+export const emptyStudioStep = (when = ''): StudioStep => ({ when, notes: '', files: [] })
+
 export type WizardData = {
+  /** (lead stages 2026-11-04 — REG-4998) Each studio stage's step, by the stage's id. */
+  studio?: Record<string, StudioStep>
   assignees: string[]
   logs: ContactLog[]                       // Contacted
   meetings: MeetingLog[]                   // Met (780:90234 — a log list like Contacted)
@@ -193,7 +207,17 @@ export function validateStage(stage: Stage, d: WizardData, asks: StageAsks = {},
       if (!d.projectType) e.projectType = MSG.required
       break
     }
-    default: break
+    default: {
+      /* (lead stages 2026-11-04 — REG-4998) a studio stage's step: When is required, a real moment and never after now; notes and files optional */
+      const own = studioStageOf(stage)
+      if (!own) break
+      const step = d.studio?.[own.id]
+      const when = step?.when ?? ''
+      if (!when) e.stepWhen = MSG.required
+      else if (!parseInputDateTime(when)) e.stepWhen = MSG.dateTime
+      else if (now && aheadOfNow(when, now, graceMs)) e.stepWhen = MSG.notFuture
+      break
+    }
   }
   return e
 }
@@ -204,6 +228,7 @@ const FIELD_WORD: Record<string, string> = {
   channel: 'How', when: 'When', outcome: 'How it went', nextStepWhen: 'the call back', nextStepMode: 'Call back by', files: 'the proof of contact',
   where: 'Where', assignees: 'Members', quote: 'the quote', quoteAmount: 'Quote amount', wonQuote: 'the signed quote', wonQuoteAmount: 'Quote amount',
   wonContract: 'the signed contract', milestones: 'the payment split', projectType: 'Project type',
+  stepWhen: 'When',   // (lead stages 2026-11-04) a studio stage's step
 }
 /**
  * (S43B · F1-07 — his "fix all the pending things" 2026-10-15, as recommended; S05's note for the developers) The server's answer to a stage's
@@ -235,7 +260,8 @@ export function stageComplete(stage: Stage, d: WizardData): boolean {
   return Object.keys(validateStage(stage, d)).length === 0
 }
 
-/** Which WizardData fields belong to which stage — the journey reads a stage's details only from that stage's own log. */
+/** Which WizardData fields belong to which stage — the journey reads a stage's details only from that stage's own log. (lead stages 2026-11-04)
+    A studio stage owns its own entry of `studio` — `mergeStageData` takes that one alone. */
 export const STAGE_FIELDS: Record<(typeof STAGES)[number], (keyof WizardData)[]> = {
   'New': [],
   'Contacted': ['logs'],
@@ -253,10 +279,17 @@ export function isWizardPayload(p: unknown): p is WizardData {
  * Latest details per stage, folded into one WizardData-shaped patch. Logs are expected oldest → newest;
  * for each stage the newest wizard payload whose target is that stage wins.
  */
-export function mergeStageData(logs: { toStage: string; payload: unknown }[]): Partial<WizardData> {
+export function mergeStageData(logs: { toStage: string; payload: unknown }[], custom: readonly StudioStage[] = studioStages()): Partial<WizardData> {
   const out: Partial<WizardData> = {}
   for (const log of logs) {
     if (!isWizardPayload(log.payload)) continue
+    /* (lead stages 2026-11-04) a studio stage's log keeps its own step under the stage's id — a removed or renamed stage's too */
+    const own = studioStageOf(log.toStage, custom)
+    if (own) {
+      const step = log.payload.studio?.[own.id]
+      if (step && typeof step === 'object') out.studio = { ...out.studio, [own.id]: step }
+      continue
+    }
     const fields = STAGE_FIELDS[log.toStage as keyof typeof STAGE_FIELDS]
     if (!fields) continue
     for (const f of fields) {
@@ -268,11 +301,12 @@ export function mergeStageData(logs: { toStage: string; payload: unknown }[]): P
 }
 
 /** Stages recorded on the lead: every stage the wizard has captured details for. */
-export function recordedStages(d: Partial<WizardData>): Set<Stage> {
+export function recordedStages(d: Partial<WizardData>, custom: readonly StudioStage[] = studioStages()): Set<Stage> {
   const s = new Set<Stage>()
   for (const stage of STAGES) {
     const fields = STAGE_FIELDS[stage]
     if (fields.some((f) => d[f] !== undefined)) s.add(stage)
   }
+  for (const c of custom) if (d.studio?.[c.id]) s.add(c.name)   // (lead stages 2026-11-04)
   return s
 }

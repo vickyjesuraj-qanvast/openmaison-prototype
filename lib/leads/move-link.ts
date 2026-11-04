@@ -5,6 +5,7 @@
  *   /leads/<id>?move=quote-sent&quote=<quoteId>   ·   /leads/<id>?move=won&contract=<contractId>   ·   /leads/<id>?move=contacted&log=<noteId>
  * The Overview opens the window once on arrival, then drops the parameters (router.replace).
  */
+import { liveStudioStages, slugOfStage } from './journey'   // (lead stages 2026-11-04)
 export type MoveStep = 'contacted' | 'met' | 'quote-sent' | 'won' | /** (pending modules S05) Maison AI's "put … on hold" / "mark … as lost": the two dialogs */ 'on-hold' | 'lost'
 export const MOVE_STEPS: readonly MoveStep[] = ['contacted', 'met', 'quote-sent', 'won', 'on-hold', 'lost']
 
@@ -17,6 +18,21 @@ export function moveStageHref(leadId: string, step: MoveStep, pick: { quote?: st
   if (pick.meeting) q.set('meeting', pick.meeting)
   if (pick.reason) q.set('reason', pick.reason)
   return `/leads/${leadId}?${q.toString()}`
+}
+
+/**
+ * (lead stages 2026-11-04 — REG-5028) A move into one of the studio's own stages — Maison AI's "Move Farah to Site measured": the lead's page with
+ * `?move=stage&stage=<its slug>`; the Overview opens the Move stage window there through the stage rules (`stageIntent`), as the pill would.
+ * Kept apart from `MoveStep` (the seven's steps, which every hand-off names); `readStudioMove` reads it back.
+ */
+export function moveToStageHref(leadId: string, stage: string): string {
+  return `/leads/${leadId}?${new URLSearchParams({ move: 'stage', stage: slugOfStage(stage) }).toString()}`
+}
+/** The live studio stage a `moveToStageHref` names — null for any other address, or a stage no longer on the journey. */
+export function readStudioMove(params: URLSearchParams): string | null {
+  if (params.get('move') !== 'stage') return null
+  const slug = params.get('stage') ?? ''
+  return liveStudioStages().find((c) => slugOfStage(c.name) === slug)?.name ?? null
 }
 
 /** Read the parameters back (the Overview's side). */

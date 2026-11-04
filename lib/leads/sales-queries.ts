@@ -7,6 +7,7 @@ import { quoteNetsOf, signedNetBy } from '@/lib/projects/money-queries'
 import { fetchInsights, type InsightsData } from './insights'
 import { fetchLeadRows, type LeadRow } from './queries'
 import { fetchViewer, visibleLeadIds } from './visibility'
+import { fetchLeadStages } from '@/lib/settings/queries'
 import { WON, reachedOf, type SalesData, type SalesFacts, type SalesMoney } from './sales'
 
 /*
@@ -25,6 +26,7 @@ export const sentToClient = (q: Pick<Quote, 'clientSentAt' | 'status'>) => !!q.c
 export async function fetchSales(o: { rows?: LeadRow[]; insights?: InsightsData } = {}): Promise<SalesData | null> {
   const viewer = await fetchViewer()
   if (!runsStudio(viewer.role)) return null
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5020) a studio stage counts as its milestone in `reachedOf`
   const [ins, rows, seen] = await Promise.all([o.insights ?? fetchInsights(), o.rows ?? fetchLeadRows().then((r) => r.rows), visibleLeadIds(viewer)])
   const facts0 = ins.facts.filter((f) => !seen || seen.has(f.id))
   const ids = facts0.map((f) => f.id)

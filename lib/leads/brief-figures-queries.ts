@@ -4,7 +4,9 @@ import { db } from '@/lib/db'
 import { leadAssignees, leadNotes, leads, quotes, stageLogs } from '@/lib/db/schema'
 import { calendarDaysBetween, parseInputDate, parseInputDateTime } from '@/lib/format'
 import { factsFrom, heldMeetingsOf } from './insights'
-import { reachedOf } from './sales'
+import { REACH, reachedOf } from './sales'
+import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
+import { fetchLeadStages } from '@/lib/settings/queries'
 import { sentToClient } from './sales-queries'
 import { NO_FIGURES, briefFiguresFor, type BriefFigures, type DecidedLead } from './brief-figures'
 
@@ -27,7 +29,9 @@ const whensOf = (l: LogRow, key: 'logs' | 'meetings'): number[] => {
 const earliest = (xs: number[]): number | null => (xs.length ? Math.min(...xs) : null)
 
 export async function fetchBriefFigures(lead: { id: string; stage: string; propertyType: string | null; budgetMinor: number }): Promise<BriefFigures> {
-  if (!QUOTING.has(lead.stage)) return NO_FIGURES
+  await fetchLeadStages()   // (lead stages 2026-11-04 — REG-5025) a studio's own stage quotes its milestone's figures, and counts as it in `reachedOf`
+  const stage = milestoneOf(lead.stage) ?? lead.stage
+  if (!QUOTING.has(stage)) return NO_FIGURES
   const rows = (await db.select({ id: leads.id, name: leads.name, stage: leads.stage, createdAt: leads.createdAt, propertyType: leads.propertyType, budgetMinor: leads.budgetMinor })
     .from(leads).where(and(isNull(leads.deletedAt), eq(leads.direct, false), inArray(leads.stage, ['Won', 'Lost'])))).filter((r) => r.id !== lead.id)
   if (!rows.length) return NO_FIGURES
@@ -59,10 +63,10 @@ export async function fetchBriefFigures(lead: { id: string; stage: string; prope
       hold = { heard: contacts.some((t) => t > from && t <= to), resumed: !!next && next.toStage !== 'Lost' }
     }
     return {
-      id: r.id, won: r.stage === 'Won', met: reached >= 2,
+      id: r.id, won: r.stage === 'Won', met: reached >= REACH.met,   // (lead stages) a named milestone
       sameDay: f.outreachAt === null ? null : calendarDaysBetween(r.createdAt, f.outreachAt) <= 0,   // a backdated contact counts as the same day
       propertyType: r.propertyType, budgetMinor: r.budgetMinor,
-      contactedAt: f.outreachAt, metAt: reached >= 2 ? metAt : null, quotedAt, decidedAt, hold,
+      contactedAt: f.outreachAt, metAt: reached >= REACH.met ? metAt : null, quotedAt, decidedAt, hold,
     }
   })
   return briefFiguresFor(lead, decided)

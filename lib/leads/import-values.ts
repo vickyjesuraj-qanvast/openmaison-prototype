@@ -7,7 +7,8 @@
  * districts map by sensible synonyms onto the app's own vocabulary (lib/leads/enums.ts, the studio's source list), and every cell that
  * does not land exactly as typed is reported as a change — shown in Review, counted at the end, noted on the import's history.
  */
-import { ALL_STAGES, DISTRICTS, PROPERTY_TYPES } from '@/lib/leads/enums'
+import { ALL_STAGES, DISTRICTS, PROPERTY_TYPES, type Stage } from '@/lib/leads/enums'
+import { liveStudioStages } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { othersOf, placeOnList, type PropertyTypeEntry } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import type { ImportField } from '@/lib/leads/import-fields'
 
@@ -138,10 +139,12 @@ const STAGE_SYNONYMS: Record<string, (typeof ALL_STAGES)[number]> = {
   onhold: 'On Hold', hold: 'On Hold', paused: 'On Hold', parked: 'On Hold',
   lost: 'Lost', closedlost: 'Lost', dead: 'Lost', dropped: 'Lost',
 }
-export function readStage(raw: string): (typeof ALL_STAGES)[number] | null {
+/* (lead stages 2026-11-04 — REG-5029) …or one of the studio's own live stages, by its name in any case — before the synonyms, so a studio's
+   "Site visit" is its own stage, never Met. A removed one reads as a word the sheet typed (synonyms, else New). */
+export function readStage(raw: string): Stage | null {
   const s = raw.trim()
   if (!s) return null
-  return ALL_STAGES.find((x) => norm(x) === norm(s)) ?? STAGE_SYNONYMS[norm(s)] ?? null
+  return ALL_STAGES.find((x) => norm(x) === norm(s)) ?? liveStudioStages().find((c) => norm(c.name) === norm(s))?.name ?? STAGE_SYNONYMS[norm(s)] ?? null
 }
 
 /* The regions' short forms, and the towns a sheet names instead (URA's planning regions). */

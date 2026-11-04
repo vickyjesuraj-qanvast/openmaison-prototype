@@ -16,9 +16,21 @@
 @media (max-width: 767px), (hover: none) and (max-width: 1199px) { .countLink { padding-block: 12px; margin-block: -12px; } }
 .none { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .movement { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+/* (lead stages 2026-11-04 — REG-4999) With a studio stage of its own the table takes a fourth track: each own row's ⋮ (the card table's
+   actions column). With none, the three tracks above are all there is — the card reads exactly as before. */
+.table[data-own] .row { grid-template-columns: minmax(120px, 0.6fr) minmax(240px, 2fr) 104px 36px; }
+.menuHead, .menuCell { display: flex; justify-content: flex-end; }
+/* the Add a stage row, under the active ones: one cell across the row — the text button, then the line that the seven stay */
+.table .addRow { display: flex; align-items: center; }
+.addCell { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-3); row-gap: var(--om-spacing-1); min-width: 0; }
 
 @media (max-width: 767px) {
   /* the event table's phone stack (settings.module.css hides the head): one column, the count under what the stage keeps */
   .table .row { grid-template-columns: minmax(0, 1fr); }
   .count { justify-content: flex-start; }
+  /* (lead stages 2026-11-04) an own row's ⋮ at the row's top right, beside its name — never a line of its own */
+  .table[data-own] .row { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .table[data-own] .row[data-studio] .stage { padding-right: 44px; }
+  .menuCell { position: absolute; top: var(--om-spacing-1); right: var(--om-spacing-2); }
+  .menuHead { display: none; }
 }

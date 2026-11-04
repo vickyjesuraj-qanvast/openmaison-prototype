@@ -47,8 +47,9 @@ import { dayLabel, dayOf } from '../lib/projects/schedule-model'
 import { dataUrlBytes, isDataImage, liftPictures, parseAssets, renderAddress } from '../lib/visualizer/picture-store'
 import { statSync } from 'node:fs'
 import { CLIENT_STARTER_FOLDER, missingStarters } from '../lib/leads/file-model'   // (gaps build E, R82) · (UAT round 2026-11-02, row 639, R197)
-import { pastRecordChecks, repairPastRecord } from './repair-r198-past-record'   // (the pending calls build 2026-11-03 — card c21, R198)
+import { PAST_ASSIGN_AFTER, PAST_KEYS, pastLeadId, pastRecordChecks, repairPastRecord } from './repair-r198-past-record'   // (the pending calls build 2026-11-03 — card c21, R198)
 import { oneWoodcraftChecks, repairOneWoodcraft } from './repair-r199-one-woodcraft'   // (Cut 3 follow-ups 2026-11-03 — question qe5, R199)
+import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subCategoryTrades } from './repair-r200-subcategories'   // (sub-categories 2026-11-04, R200)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -345,13 +346,14 @@ async function main() {
   const assignees = rows<{ id: string; lead_id: string; member_id: string; assigned_at: number | null }>(
     await client.execute('SELECT id, lead_id, member_id, assigned_at FROM lead_assignees ORDER BY rowid'))
   const perLead = new Map<string, string[]>()
+  const pastLeads = new Set(PAST_KEYS.map((k) => pastLeadId(sid, k)))   // (2026-11-04, y3) R198's past record keeps its own, slower stamp
   for (const a of assignees) {
     const list = perLead.get(a.lead_id) ?? []
     list.push(a.member_id)
     perLead.set(a.lead_id, list)
     const lead = leads.find((x) => x.id === a.lead_id)
     if (!lead) continue
-    const first = lead.source === 'Qanvast' ? 2 * H : 30 * 60   // a Qanvast lead is triaged before anyone takes it
+    const first = pastLeads.has(lead.id) ? PAST_ASSIGN_AFTER : lead.source === 'Qanvast' ? 2 * H : 30 * 60   // a Qanvast lead is triaged before anyone takes it
     const at = lead.created_at + first + 2 * H * (list.length - 1)
     push('UPDATE lead_assignees SET assigned_at = ? WHERE id = ?', [at, a.id])
   }
@@ -7387,9 +7389,15 @@ async function main() {
   console.log('\nR199 one Woodcraft in the vendors')
   await repairOneWoodcraft({ client, note })
 
+  /* ── R200 · A trade's sub-categories (sub-categories 2026-11-04 — 1.0's per-category list and "Suggest subcategories") — scripts/repair-r200-subcategories.ts ── */
+  console.log('\nR200 a trade’s sub-categories')
+  await repairSubCategories({ client, note })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
+  /* (sub-categories 2026-11-04, R200) the setting and the trades, read for the checks */
+  const R200_SUBS = { value: rows<{ value: string }>(await client.execute({ sql: `SELECT value FROM settings WHERE key = ?`, args: [R200_SUBS_KEY] }))[0]?.value ?? null, trades: await subCategoryTrades(client) }
   /* (the close-out round 2026-10-31 — C-04, R180) a day as the app prints it on a contract (lib/contracts/model.ts `longDate`, "22 July 2026", the
      process's own zone as the app's), and the signed copies whose fingerprint is not their copy's — SQLite has no SHA-256, so it is worked out
      here and the check names them */
@@ -8110,6 +8118,8 @@ async function main() {
     ...pastRecordChecks(sid),
     /* (Cut 3 follow-ups 2026-11-03 — question qe5, R199) one Woodcraft, and nothing pointing at a vendor that isn't there */
     ...oneWoodcraftChecks(),
+    /* (sub-categories 2026-11-04, R200) the trades' lists read as themselves, the demo's are there, its filed items carry their History */
+    ...subCategoryChecks(R200_SUBS.value, R200_SUBS.trades),
   ]
   let failed = 0
   for (const [label, sql] of checks) {
