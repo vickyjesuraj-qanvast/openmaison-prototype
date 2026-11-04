@@ -406,7 +406,7 @@ function AnswersCard({ initial, canManage, off }: { initial: ObjectionAnswer[]; 
           const rows = answers.filter((a) => a.kind === k.key)
           return (
             <div key={k.key} role="rowgroup" aria-label={k.label} data-testid={`meetings-answers-${k.key}`}>
-              <div className={band.group} role="row"><span role="cell" aria-colspan={3}>{k.label}</span></div>
+              <div className={band.group} role="row" data-card-caption=""><span role="cell" aria-colspan={3}>{k.label}</span></div>{/* (REG-5080) the kind's caption, not a row */}
               {rows.map((a) => (
                 <div key={a.key} className={`${styles.eventRow} ${own.row}`} role="row" data-testid="meetings-answer" data-key={a.key} data-off={!a.active || undefined}>
                   <span role="cell" className={own.answer}>

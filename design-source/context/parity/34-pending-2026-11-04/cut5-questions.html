@@ -103,7 +103,7 @@ h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10p
   <main>
     <div class="intro">
       <h1>Questions from today’s build</h1>
-      <p class="lede">The <span id="total">26</span> questions left from 4 Nov. You answered the first fifteen at 16:05: nine from the lead stages build, five from the Livspace audit and one port rule. <b>New: eleven from the sub-categories build</b>, built this evening to answer A. Nothing changes unless you pick B. One more needs nothing from you: the empty log that blocked Save after a Flexible move into Contacted was real in 2.0 and is fixed (REG-5005).</p>
+      <p class="lede">The <span id="total">34</span> questions left from 4 Nov. You answered the first twenty-six: the lead stages, the Livspace audit, the port rule and the sub-categories. <b>New: eight from the sub-category in the Items list</b> (your s8), built this evening to answer A. Nothing changes unless you pick B.</p>
       <div class="box">
         <p>Pick <b>A</b>, <b>B</b> or <b>Something else</b> on each, and add a note if you like. Your answers save here and I read them from this page.</p>
         <div class="tools">
@@ -359,6 +359,101 @@ h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10p
       "ask": "Keep these words?",
       "a": "As written",
       "b": "Other words (say them in the note)"
+     }
+    ]
+   },
+   {
+    "id": "sublist",
+    "name": "The sub-category in the Items list",
+    "intro": "New: your s8 answer (B), built this evening (REG-5071…5079) and in your tree, uncommitted. Each question is built to answer A.",
+    "items": [
+     {
+      "id": "t1",
+      "kind": "decide",
+      "area": "Price book on a tablet",
+      "title": "The column on a touch tablet",
+      "from": "Sub-category in the Items list · question 1",
+      "now": "The Items list has no tablet column set, so on a tablet it shows every column, the new one too, and scrolls sideways.",
+      "ask": "Give the list a tablet set?",
+      "a": "No, every column shows as today",
+      "b": "Give the Items list its own tablet set, as Templates › Contracts has"
+     },
+     {
+      "id": "t2",
+      "kind": "decide",
+      "area": "Every table",
+      "title": "Where a new column lands in a saved layout",
+      "from": "Sub-category in the Items list · question 2",
+      "now": "A member who saved a column layout now finds a new column right after the one it follows, not at the table’s end. This is the shared rule, so it holds for every table.",
+      "ask": "Keep it for every table?",
+      "a": "Yes, after its neighbour, every table",
+      "b": "Only here; other tables keep adding at the end"
+     },
+     {
+      "id": "t3",
+      "kind": "decide",
+      "area": "Filters",
+      "title": "Narrowing the Sub-category filter by Trade",
+      "from": "Sub-category in the Items list · question 3",
+      "now": "Its choices are every sub-category on the studio’s items; picking a trade doesn’t narrow them (no house filter narrows another).",
+      "ask": "Narrow by the picked trade?",
+      "a": "No, as the other filters",
+      "b": "Yes, show the picked trade’s only"
+     },
+     {
+      "id": "t4",
+      "kind": "decide",
+      "area": "Filters",
+      "title": "A “No sub-category” choice",
+      "from": "Sub-category in the Items list · question 4",
+      "now": "There is none; Suggest sub-categories already reads only the unfiled items.",
+      "ask": "Add one?",
+      "a": "No",
+      "b": "Yes, to find the items still to file"
+     },
+     {
+      "id": "t5",
+      "kind": "decide",
+      "area": "Import and Paste lines",
+      "title": "A Sub-category column in an imported file",
+      "from": "Sub-category in the Items list · question 5",
+      "now": "It is skipped (it used to be read as the trade, which overwrote it — fixed, REG-5076).",
+      "ask": "Read it back?",
+      "a": "Skip it",
+      "b": "Read it into the item’s sub-category, joining its trade’s list"
+     },
+     {
+      "id": "t6",
+      "kind": "decide",
+      "area": "Price book cards",
+      "title": "The sub-category on the desk’s and a tablet’s cards",
+      "from": "Sub-category in the Items list · question 6",
+      "now": "Only the phone card shows it, on the trade’s line (“Tiling · Floor tiles”); the cards a member may pick at a desk don’t.",
+      "ask": "Show it on those cards too?",
+      "a": "Phone only",
+      "b": "On every card"
+     },
+     {
+      "id": "t7",
+      "kind": "decide",
+      "area": "⌘K",
+      "title": "Finding an item by its sub-category in ⌘K",
+      "from": "Sub-category in the Items list · question 7",
+      "now": "Only the list’s own search reads it.",
+      "ask": "Let ⌘K find it too?",
+      "a": "No, the list’s search only",
+      "b": "Yes, ⌘K too"
+     },
+     {
+      "id": "t8",
+      "kind": "decide",
+      "area": "Export",
+      "title": "The export’s header",
+      "from": "Sub-category in the Items list · question 8",
+      "now": "“Category” (the export’s word for the trade), then “Sub-category”.",
+      "ask": "Which words?",
+      "a": "“Category · Sub-category”",
+      "b": "“Trade · Sub-category”"
      }
     ]
    },

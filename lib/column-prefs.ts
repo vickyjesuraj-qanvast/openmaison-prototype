@@ -50,13 +50,22 @@ export function resetColumnPrefs(table: string) {
   try { localStorage.removeItem(KEY(table)) } catch {}
   emit(table)
 }
-/** The table's defaults in the stored order with the stored visibility / pins; unknown keys are dropped, new defaults appended. */
+/** The table's defaults in the stored order with the stored visibility / pins; unknown keys are dropped.
+    (the sub-category in the list 2026-11-04, REG-5072) A default the stored set doesn't know yet — a column added since the member saved —
+    joins where it belongs: right after the column it follows in the defaults (wherever the member moved that one), past the pinned block,
+    with its default visibility; one with no earlier neighbour stored comes first after the pins. It was appended at the table's end. */
 export function mergeColumnPrefs<T extends ColumnPrefRow>(defaults: readonly T[], stored: ColumnPrefRow[] | null): T[] {
   if (!stored) return [...defaults]
   const byKey = new Map(defaults.map((d) => [d.key, d]))
   const out: T[] = []
   for (const s of stored) { const d = byKey.get(s.key); if (d && !out.some((o) => o.key === s.key)) out.push({ ...d, visible: s.visible, pinned: s.pinned }) }
-  for (const d of defaults) if (!out.some((o) => o.key === d.key)) out.push(d)
+  defaults.forEach((d, i) => {
+    if (out.some((o) => o.key === d.key)) return
+    let at = 0
+    for (let j = i - 1; j >= 0; j--) { const k = out.findIndex((o) => o.key === defaults[j]!.key); if (k >= 0) { at = k + 1; break } }
+    if (!d.pinned) while (at < out.length && out[at]!.pinned) at++   // never inside the frozen block
+    out.splice(at, 0, d)
+  })
   return out
 }
 /** The table's columns as the user left them (defaults on the server and before anything was saved). */

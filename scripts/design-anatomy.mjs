@@ -102,7 +102,10 @@ async function checkTables(page, route) {
 async function checkCardTables(page, route) {
   const tables = await page.evaluate(() => [...document.querySelectorAll('[data-card-table]')].filter((t) => t.getBoundingClientRect().height > 0).map((t) => {
     const head = t.firstElementChild, hs = head && getComputedStyle(head)
-    const rows = [...t.children].slice(1).filter((r) => r.getBoundingClientRect().height > 0)
+    /* (REG-5080) an area's rows are measured inside its rowgroup, and an area's caption (`data-card-caption` — the fold heads of
+       Roles & access and Studio notifications, c02-pages) is a caption on the head band's measures, not a row */
+    const rows = [...t.children].slice(1).flatMap((r) => (r.getAttribute('role') === 'rowgroup' ? [...r.children] : [r]))
+      .filter((r) => !r.hasAttribute('data-card-caption') && r.getBoundingClientRect().height > 0)
     return { head: head ? { h: Math.round(head.getBoundingClientRect().height), size: hs.fontSize, weight: hs.fontWeight, tt: hs.textTransform, ls: hs.letterSpacing, color: hs.color } : null,
              minRow: rows.length ? Math.min(...rows.map((r) => Math.round(r.getBoundingClientRect().height))) : null,
              label: t.getAttribute('aria-label') || (head?.textContent || '').trim().slice(0, 24) }

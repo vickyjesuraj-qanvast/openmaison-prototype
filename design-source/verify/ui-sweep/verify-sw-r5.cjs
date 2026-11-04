@@ -41,7 +41,7 @@ const Q1 = sql(`select id from quotes where number='OM-10001'`)
     await page.getByRole('button', { name: /Clear|Deselect/ }).first().click().catch(() => {})
     // #15 · #5 a facet: the badge, All counts what is left
     await page.getByRole('button', { name: /^Filters/ }).click(); await page.waitForTimeout(300)
-    await page.getByTestId('library-facets').getByRole('combobox').nth(1).click(); await page.waitForTimeout(200)
+    await page.getByTestId('library-facets').getByRole('combobox', { name: 'Vendor' }).click(); await page.waitForTimeout(200)   // (the sub-category in the list 2026-11-04, a deliberate change) Sub-category's filter sits between Trade and Vendor, so the Vendor filter is named, not the second
     await page.getByRole('option', { name: 'Hafary', exact: true }).click(); await page.waitForTimeout(200)
     await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click(); await page.waitForTimeout(400)
     /* (REG-666) the segments became one pill: its menu's All counts what the filters leave */

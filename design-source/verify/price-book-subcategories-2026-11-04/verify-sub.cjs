@@ -11,7 +11,11 @@
 //    gets none, a proposal edited (a new name joins the list on Apply), a row unticked, Apply (one History row each, the snackbar), Undo (the
 //    items back, the joined name off the list);
 //  · the refusals on the server: Marketing, a Designer on the studio's items (her own proposal is hers), no trade, nothing picked;
-//  · a phone at 390 and a tablet at 768 (touch): the Trades card's line and the review inside the screen, nothing sideways.
+//  · a phone at 390 and a tablet at 768 (touch): the Trades card’s line and the review inside the screen, nothing sideways;
+//  · (the sub-category in the list, REG-5071…, Vicky's s8 "B") the Items list: the Sub-category column after Trade (shown, its cells, sorted,
+//    in Column settings, a saved layout from before keeps its choices and takes the column after Trade), search by its words, the
+//    Sub-category filter (its choices, one spelling, not narrowed by Trade — the house filters never are), the export's column after Category
+//    (CSV and Excel, read from the file) and the import that leaves it aside; a 390 card's trade line and a 768 touch list (sub2-pure.mts too).
 // Run against `next start` on a scratch copy of the demo DB (base + R200) — never local.db. What it changes it puts back in `finally`.
 // Usage: NODE_PATH=<repo>/node_modules node verify-sub.cjs <scratch.db> [shotDir] [base]
 const { chromium } = require('playwright')
@@ -95,6 +99,11 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
       try { out = execSync(`npx tsx --tsconfig tsconfig.json "${path.join(REPO, 'design-source/verify/price-book-subcategories-2026-11-04/sub-pure.mts')}"`, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { out = String(e.stdout ?? '') + String(e.stderr ?? '') }
       const m = /(\d+) passed, (\d+) failed/.exec(out)
       ok(!!m && m[2] === '0' && Number(m[1]) > 15, `sub-pure.mts — ${m ? `${m[1]} passed, ${m[2]} failed` : 'did not run'}`, m ? out.split('\n').filter((l) => l.startsWith('FAIL')).join(' | ') : out.slice(0, 300))
+      /* (REG-5072 · REG-5076) a saved column layout meets a new column; the import's header reads Sub-category apart from the trade */
+      let out2 = ''
+      try { out2 = execSync(`npx tsx --tsconfig tsconfig.json "${path.join(REPO, 'design-source/verify/price-book-subcategories-2026-11-04/sub2-pure.mts')}"`, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { out2 = String(e.stdout ?? '') + String(e.stderr ?? '') }
+      const m2 = /(\d+) passed, (\d+) failed/.exec(out2)
+      ok(!!m2 && m2[2] === '0' && Number(m2[1]) >= 18, `sub2-pure.mts — ${m2 ? `${m2[1]} passed, ${m2[2]} failed` : 'did not run'}`, m2 ? out2.split('\n').filter((l) => l.startsWith('FAIL')).join(' | ') : out2.slice(0, 300))
     })
 
     /* ── 1 · R200 ── */
@@ -348,6 +357,182 @@ const BOOK_RULE = 'Only an Owner or an Admin changes the price book', TRADES_RUL
         await ctx.close()
       })
     }
+
+    /* ── 7 · the Items list: the column, search, the filter, the export (the sub-category in the list, REG-5071…5078) ── */
+    const subCells = (p) => p.getByTestId('library-row').evaluateAll((rows) => rows.map((r) => r.querySelector('[data-col="subCategory"]')?.textContent?.trim() ?? null))
+    const headCols = (p) => p.locator('[role="columnheader"][data-col]').evaluateAll((els) => els.map((e) => e.dataset.col).filter((k) => k !== 'sel' && k !== 'actions'))
+    const rowIds = (p) => p.getByTestId('library-row').evaluateAll((rows) => rows.map((r) => r.dataset.kbId))
+    const rowOf = (p, id) => p.locator(`[data-testid="library-row"][data-kb-id="${id}"]`)
+    const listView = async (p) => { await p.getByRole('radio', { name: 'List view' }).click().catch(() => {}); await settle(p, 400) }
+    const optionNames = (p) => p.getByRole('option').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || e.textContent || '').replace(/\b(check|done)\b/g, '').trim()))
+    const parseCsv = (t) => { const rows = []; let row = [], cell = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++ } else q = false } else cell += ch } else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = '' } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = '' } else cell += ch } if (cell || row.length) { row.push(cell); rows.push(row) } return rows }
+    const KEY = 'om.columns.price-book-items'
+    await step('the Items list: a Sub-category column after Trade — shown, its cells, sorted, in Column settings, a layout saved before it', async () => {
+      sql(`update price_book_items set folder_id = null`)   // every item at the top level (put back in finally)
+      await go(page, '/company/price-book'); await page.evaluate((k) => { try { localStorage.removeItem(k) } catch {} }, KEY); await go(page, '/company/price-book'); await listView(page)
+      const cols = await headCols(page)
+      ok(cols.indexOf('category') > 0 && cols[cols.indexOf('category') + 1] === 'subCategory', 'shown by default at a desk, right after Trade', cols.join(' · '))
+      ok(await page.locator('[role="columnheader"][data-col="subCategory"] [class*="hLabel"]').textContent() === 'Sub-category', 'its head: “Sub-category”')
+      ok(await words(rowOf(page, HAFARY).locator('[data-col="subCategory"]')) === 'Floor tiles' && await words(rowOf(page, VINYL).locator('[data-col="subCategory"]')) === 'Vinyl', 'its cells: Hafary’s tiles under Floor tiles, the vinyl under Vinyl (R200)')
+      ok(await rowOf(page, PAINT).locator('[data-col="subCategory"]').count() === 1 && await words(rowOf(page, PAINT).locator('[data-col="subCategory"]')) === '', 'an unfiled item’s cell is quiet — the house blank, as Trade’s')
+      await page.locator('[role="columnheader"][data-col="subCategory"]').scrollIntoViewIfNeeded(); await shot(page, '09-column-1440')
+      const head = page.locator('[role="columnheader"][data-col="subCategory"]')
+      await head.getByRole('button').click(); await settle(page, 300)
+      let c = await subCells(page)
+      ok((await head.getAttribute('aria-sort')) === 'ascending' && JSON.stringify(c.slice(0, 2)) === '["Floor tiles","Vinyl"]' && c.slice(2).every((v) => !v) && c.length > 4, 'sorted ↑: A–Z, the unfiled after', JSON.stringify(c))
+      await head.getByRole('button').click(); await settle(page, 300)
+      c = await subCells(page)
+      ok((await head.getAttribute('aria-sort')) === 'descending' && JSON.stringify(c.slice(-2)) === '["Vinyl","Floor tiles"]' && c.slice(0, -2).every((v) => !v), 'sorted ↓: Z–A, the unfiled first', JSON.stringify(c))
+      await head.getByRole('button').click(); await settle(page, 300)
+      ok((await head.getAttribute('aria-sort')) === null, 'a third press leaves it unsorted, as its neighbours')
+      /* Column settings */
+      await page.getByRole('button', { name: 'Column settings' }).first().click(); await settle(page, 500)
+      const drawer = page.getByRole('dialog', { name: 'Column settings' }); await drawer.waitFor()
+      const labels = (await drawer.locator('li').evaluateAll((lis) => lis.map((li) => li.querySelector('[class*="label"]')?.textContent?.trim() ?? ''))).filter(Boolean)
+      ok(labels[labels.indexOf('Trade') + 1] === 'Sub-category', 'Column settings lists it after Trade', labels.join(' · '))
+      const sw = () => drawer.locator('label').filter({ has: drawer.locator('[aria-label="Show Sub-category column"]') }).first().click().catch(async () => { await drawer.locator('[aria-label="Show Sub-category column"]').first().click({ force: true }) })
+      await sw(); await settle(page, 500)
+      ok(!(await headCols(page)).includes('subCategory'), 'one switch takes it off the table, at once (REG-464)')
+      await sw(); await settle(page, 500)
+      ok((await headCols(page)).includes('subCategory'), '…and puts it back')
+      await drawer.getByRole('button', { name: 'Done' }).click(); await settle(page, 300)
+      /* a layout saved before the column existed — Vendor moved before Trade, Type off: the member's choices stay, the column joins after Trade */
+      const OLD = ['name', 'status', 'kind', 'unit', 'cost', 'markup', 'price', 'waste', 'vendor', 'category', 'used', 'updated', 'by']
+      const oldSet = JSON.stringify(OLD.map((k) => ({ key: k, visible: k !== 'waste' && k !== 'kind', pinned: k === 'name' })))
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, oldSet])
+      await go(page, '/company/price-book'); await listView(page)
+      const c2 = await headCols(page)
+      ok(JSON.stringify(c2) === JSON.stringify(['name', 'status', 'unit', 'cost', 'markup', 'price', 'vendor', 'category', 'subCategory', 'used', 'updated', 'by']), 'a layout saved before it keeps its choices and takes Sub-category right after Trade (not at the end)', c2.join(' · '))
+      ok(await page.evaluate((k) => localStorage.getItem(k), KEY) === oldSet, '…its stored value untouched')
+      await page.evaluate((k) => localStorage.removeItem(k), KEY)
+    })
+
+    await step('search finds an item by its sub-category’s words, as by its trade', async () => {
+      const search = async (q) => { await page.getByRole('button', { name: /^Search items/ }).click().catch(() => {}); await page.getByRole('searchbox').first().fill(q); await settle(page, 450); return rowIds(page) }
+      await go(page, '/company/price-book'); await listView(page)
+      ok((await search('zebrawood')).length === 0, 'before: “zebrawood” finds nothing')
+      sql(`update price_book_items set sub_category = 'Zebrawood fronts' where id = '${KITCHEN}'`)
+      await go(page, '/company/price-book'); await listView(page)
+      const r = await search('zebrawood')
+      ok(r.length === 1 && r[0] === KITCHEN, 'filed under “Zebrawood fronts”, the kitchen carpentry is found by “zebrawood”', JSON.stringify(r))
+      ok((await search('wood fron')).includes(KITCHEN), '…by any part of its words, as the rest of the search reads')
+      await shot(page, '10-search-1440')
+      ok((await search('flooring')).includes(VINYL), 'its trade still finds an item')
+    })
+
+    let csvText = ''
+    await step('the Filters: a Sub-category filter after Trade — its choices, one spelling, applied as picked, never narrowed by Trade', async () => {
+      sql(`update price_book_items set sub_category = 'floor TILES' where id = '${SBH}'`)   // a listed name in another case
+      await go(page, '/company/price-book'); await listView(page)
+      await page.getByRole('button', { name: 'Filters', exact: true }).click()
+      const f = page.getByTestId('library-facets'); await f.waitFor()
+      const y = async (n) => (await f.getByRole('combobox', { name: n }).boundingBox())?.y ?? -1
+      ok(await f.getByRole('combobox', { name: 'Sub-category' }).count() === 1 && await y('Trade') < await y('Sub-category') && await y('Sub-category') < await y('Vendor'), 'Filters: Trade · Sub-category · Vendor')
+      ok(/^Any sub-category/.test(await words(f.getByRole('combobox', { name: 'Sub-category' }))), 'at rest: “Any sub-category” (the house “Any …”)')
+      await f.getByRole('combobox', { name: 'Sub-category' }).click(); await settle(page, 250)
+      const opts = await optionNames(page)
+      ok(JSON.stringify(opts) === JSON.stringify(['Any sub-category', 'Floor tiles', 'Vinyl', 'Zebrawood fronts']), 'its choices: the names on the studio’s items, A–Z, one spelling each (the trade list’s)', JSON.stringify(opts))
+      await page.getByRole('option', { name: 'Floor tiles', exact: true }).click(); await settle(page, 400)
+      const ids = await rowIds(page)
+      ok(ids.length === 2 && ids.includes(HAFARY) && ids.includes(SBH), 'Floor tiles: Hafary’s and SBH’s (filed “floor TILES”) — applied as picked', JSON.stringify(ids))
+      ok(await page.getByRole('button', { name: 'Filters (1 active)' }).count() === 1 && /2 items shown/.test(await words(f)), 'the Filters button counts it; the dialog says “2 items shown”, as for every filter')
+      await shot(page, '11-filter-1440')
+      await f.getByRole('combobox', { name: 'Trade' }).click(); await page.getByRole('option', { name: 'Carpentry', exact: true }).click(); await settle(page, 350)
+      ok((await rowIds(page)).length === 0, 'with Trade: Carpentry the two apply together — nothing')
+      await f.getByRole('combobox', { name: 'Sub-category' }).click(); await settle(page, 250)
+      ok(JSON.stringify(await optionNames(page)) === JSON.stringify(opts), 'its choices stay all of them with a Trade picked — the house filters never narrow one another')
+      await page.getByRole('option', { name: 'Floor tiles', exact: true }).click(); await settle(page, 250)
+      await f.getByRole('combobox', { name: 'Trade' }).click(); await page.getByRole('option', { name: 'Tiling', exact: true }).click(); await settle(page, 350)
+      const both = await rowIds(page)
+      ok(both.length === 2 && both.includes(HAFARY) && both.includes(SBH) && await page.getByRole('button', { name: 'Filters (2 active)' }).count() === 1, 'Trade: Tiling with Floor tiles: the same two, two filters on')
+      await page.getByRole('dialog', { name: 'Filters' }).getByRole('button', { name: 'Done' }).click(); await settle(page, 300)
+      /* the export — what the list shows: CSV */
+      await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click()
+      const dlg = page.getByRole('dialog', { name: 'Export items' }); await dlg.waitFor()
+      await dlg.getByText('What the list shows (2)').click()
+      const [dl] = await Promise.all([page.waitForEvent('download'), dlg.getByRole('button', { name: 'Export' }).click()])
+      csvText = fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '')
+      const rows = parseCsv(csvText.trim()); const hd = rows[0] ?? []; const ci = hd.indexOf('Category')
+      ok(ci > 0 && hd[ci + 1] === 'Sub-category' && hd[ci + 2] === 'Vendor', 'the export (CSV): Category · Sub-category · Vendor', hd.join(','))
+      const byVendor = Object.fromEntries(rows.slice(1).map((r) => [r[ci + 2], r]))
+      ok(rows.length === 3 && byVendor.Hafary?.[ci] === 'Tiling' && byVendor.Hafary?.[ci + 1] === 'Floor tiles' && /floor TILES/.test(rows.slice(1).map((r) => r[ci + 1]).join('|')), 'its rows: Hafary’s “Tiling, Floor tiles”, SBH’s sub-category as filed', JSON.stringify(rows.slice(1).map((r) => [r[ci], r[ci + 1], r[ci + 2]])))
+      await settle(page, 400)
+      /* every item: Excel */
+      await page.getByRole('button', { name: 'More options', exact: true }).last().click(); await page.getByRole('menuitem', { name: 'Export items…' }).click()
+      const d2 = page.getByRole('dialog', { name: 'Export items' }); await d2.waitFor()
+      await d2.getByText(/^All items \(\d+\)/).click()
+      await d2.getByRole('combobox', { name: 'Choose file format' }).click(); await page.getByRole('option', { name: 'XLSX', exact: true }).click(); await settle(page, 200)
+      const [dx] = await Promise.all([page.waitForEvent('download'), d2.getByRole('button', { name: 'Export' }).click()])
+      const xml = fs.readFileSync(await dx.path()).toString('utf8')
+      const at = (t) => xml.indexOf(`>${t}</t>`)
+      ok(/\.xlsx$/.test(dx.suggestedFilename()) && at('Category') > 0 && at('Category') < at('Sub-category') && at('Sub-category') < at('Vendor'), 'the export (Excel): the header’s Category · Sub-category · Vendor', `${at('Category')} ${at('Sub-category')} ${at('Vendor')}`)
+      ok(at('Zebrawood fronts') > 0 && at('Vinyl') > 0 && at('Floor tiles') > 0, '…every item’s sub-category in its cell')
+      await settle(page, 400)
+    })
+
+    await step('the import leaves the export’s Sub-category column aside — the trade stays the trade', async () => {
+      const file = path.join(dir, 'sub2-export.csv'); fs.writeFileSync(file, csvText)
+      await page.getByTestId('new-template').click(); await page.getByRole('menuitem', { name: 'Import from a spreadsheet…' }).click(); await page.getByTestId('import-dialog').waitFor()
+      await page.getByTestId('import-dialog').locator('input[type=file]').setInputFiles(file)
+      const map = page.getByRole('dialog', { name: 'Import into the Price book' }); await map.waitFor(); await settle(page, 500)
+      const pick = (n) => words(map.getByRole('combobox', { name: n, exact: true }))
+      ok(/^Category/.test(await pick('Category')) && /^Skip this column/.test(await pick('Sub-category')), 'the mapping: Category → Category, Sub-category → Skip this column (it was read as a second Category)', `${await pick('Category')} / ${await pick('Sub-category')}`)
+      ok(/2 rows match items already in the Price book/.test(await words(page.getByTestId('import-notes'))), 'the two rows still match their items')
+      await shot(page, '12-import-map-1440')
+      await map.getByRole('button', { name: 'Cancel' }).click(); await settle(page, 300)
+    })
+
+    /* ── 7b · (REG-5081 — his t6 "B") the desk's cards say it too ── */
+    await step('1440: a grid card says the sub-category on the trade’s line', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 1024 } })
+      const p = await ctx.newPage(); p.setDefaultTimeout(12000)
+      await go(p, '/company/price-book')
+      await p.getByRole('radio', { name: 'Grid view' }).or(p.getByRole('button', { name: 'Grid view' })).first().click(); await settle(p, 600)
+      const card = (id) => p.locator(`[data-testid="library-card"][data-kb-id="${id}"]`)
+      await card(HAFARY).scrollIntoViewIfNeeded()
+      const meta = await words(card(HAFARY).locator('[class*="cardMeta"]'))
+      ok(/Tiling · Floor tiles$/.test(meta), '1440: Hafary’s grid card — “… Tiling · Floor tiles”', meta)
+      ok(/Painting$/.test(await words(card(PAINT).locator('[class*="cardMeta"]'))), '1440: an unfiled item’s line ends at its trade', await words(card(PAINT).locator('[class*="cardMeta"]')))
+      await shot(p, '12b-card-1440')
+      await p.getByRole('radio', { name: 'List view' }).or(p.getByRole('button', { name: 'List view' })).first().click(); await settle(p, 400)   // leave the browser's view as found
+      await ctx.close()
+    })
+
+    /* ── 8 · the Items list on a phone and a tablet ── */
+    await step('390 touch: the card says the sub-category on the trade’s line', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+      const p = await ctx.newPage(); p.setDefaultTimeout(12000)
+      await go(p, '/company/price-book')
+      const card = (id) => p.locator(`[data-testid="library-card"][data-kb-id="${id}"]`)
+      await card(HAFARY).scrollIntoViewIfNeeded()
+      const meta = await words(card(HAFARY).locator('[class*="cardMeta"]'))
+      ok(/Tiling · Floor tiles$/.test(meta), '390: Hafary’s card — “… Tiling · Floor tiles”', meta)
+      ok(/Painting$/.test(await words(card(PAINT).locator('[class*="cardMeta"]'))), '390: an unfiled item’s line ends at its trade', await words(card(PAINT).locator('[class*="cardMeta"]')))
+      await shot(p, '13-card-390')
+      ok(!(await sideways(p)), '390: nothing sideways')
+      const filters = p.getByRole('button', { name: 'Filters', exact: true })
+      if (await filters.count()) {
+        await filters.first().tap(); await settle(p, 500)
+        const f = p.getByTestId('library-facets')
+        ok(await f.getByRole('combobox', { name: 'Sub-category' }).count() === 1 && await inside(f.getByRole('combobox', { name: 'Sub-category' }), 390), '390: the Filters hold Sub-category, inside the screen')
+        await shot(p, '14-filters-390')
+      } else ok(false, '390: the Filters button is there')
+      await ctx.close()
+    })
+    await step('768 touch: the list carries the column after Trade (this table has no tablet set — the desk’s columns, scrolled sideways inside the list)', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true })
+      const p = await ctx.newPage(); p.setDefaultTimeout(12000)
+      await go(p, '/company/price-book'); await listView(p)
+      const cols = await headCols(p)
+      ok(cols[cols.indexOf('category') + 1] === 'subCategory', '768: Sub-category after Trade', cols.join(' · '))
+      const h = p.locator('[role="columnheader"][data-col="subCategory"]'); await h.scrollIntoViewIfNeeded(); await settle(p, 300)
+      ok(await inside(h, 768) && await words(rowOf(p, VINYL).locator('[data-col="subCategory"]')) === 'Vinyl', '768: scrolled to, its head inside the screen and its cells read')
+      const sortBox = await h.getByRole('button').evaluate((el) => { const r = el.getBoundingClientRect(); return Math.round(r.height) })
+      ok(sortBox > 0, `768: its head sorts under a finger (${sortBox} tall, the house head)`)
+      ok(!(await sideways(p)), '768: the page never scrolls sideways — the list does, inside itself')
+      await shot(p, '15-list-768')
+      await ctx.close()
+    })
 
     ok(errors.length === 0, 'no page errors at 1440', errors.slice(0, 3).join(' | '))
   } finally {

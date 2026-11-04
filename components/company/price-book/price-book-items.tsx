@@ -30,7 +30,7 @@ import { changedFieldsWord, type ItemChange } from '@/lib/company/price-book-cha
 import type { PriceBookItem } from '@/lib/db/schema'
 import { ITEMS_TODO_KEY, PriceBookItemsGhost } from './price-book-ghost'
 import { setCountPref } from '@/lib/prefs'
-import { oneSpelling } from '@/lib/settings/trades'
+import { oneSpelling, sameName } from '@/lib/settings/trades'
 
 type Row = PriceBookItemRow & LibraryItem
 const toRow = (i: PriceBookItemRow): Row => ({ ...i, title: i.name, updatedAt: i.updatedAt ?? i.createdAt })
@@ -91,10 +91,11 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
      (REG-653, price book parity Q-14) Every item or what the list shows; Kind and Link come back on an import (the columns map by name). */
   const downloadItems = (format: ExportFormat, scope: 'all' | 'shown' = 'all') => {
     /* (pending modules S12) + Waste % after the price — 1.0's CSV column; the import maps it back by name */
-    const head = ['Item', 'Kind', 'Description', 'Unit', ...(costs ? ['Cost', 'Markup'] : []), 'Unit price', 'Waste %', 'Category', 'Vendor', 'Website link', 'Used by', ...(withProposed ? ['Status'] : [])]   // (sweep S5 #29) the dialog's names; the import reads them back (Status it leaves aside)
+    /* (the sub-category in the list 2026-11-04, REG-5075) + Sub-category after the trade (Category) — the import leaves it aside, as it does Status */
+    const head = ['Item', 'Kind', 'Description', 'Unit', ...(costs ? ['Cost', 'Markup'] : []), 'Unit price', 'Waste %', 'Category', 'Sub-category', 'Vendor', 'Website link', 'Used by', ...(withProposed ? ['Status'] : [])]   // (sweep S5 #29) the dialog's names; the import reads them back (Status it leaves aside)
     const d2 = (m: number) => (m / 100).toFixed(2)
     const list = exportable(scope === 'shown' && exportShown ? exportShown : items)
-    const body = list.map((i) => [i.name, ITEM_KIND_LABEL[kindOf(i)], i.description ?? '', i.unit, ...(costs ? [d2(i.costMinor), d2(i.markupMinor)] : []), d2(unitPrice(i)), String(i.wastePct ?? 0), i.category ?? '', i.vendor ?? '', i.link ?? '', String(i.usedBy), ...(withProposed ? [i.status === 'proposed' ? 'Proposed' : isPersonal(i) ? 'Personal' : 'Approved'] : [])])   // (row 551) a personal item says so
+    const body = list.map((i) => [i.name, ITEM_KIND_LABEL[kindOf(i)], i.description ?? '', i.unit, ...(costs ? [d2(i.costMinor), d2(i.markupMinor)] : []), d2(unitPrice(i)), String(i.wastePct ?? 0), i.category ?? '', i.subCategory ?? '', i.vendor ?? '', i.link ?? '', String(i.usedBy), ...(withProposed ? [i.status === 'proposed' ? 'Proposed' : isPersonal(i) ? 'Personal' : 'Approved'] : [])])   // (row 551) a personal item says so
     return downloadBlob(buildTable('OpenMaison — Price book items', head, body, format), `price-book-items.${format.toLowerCase()}`)
   }
   /* (REG-653, price book parity Q-15) The list's bulk changes: Set category · Set vendor · Set markup · Delete — the Owners' and Admins'. */
@@ -124,6 +125,9 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
   const subNames = (trade: string) => ({ options: knownSubs(trade, data.subs, items), list: subsFor(data.subs, trade) })
   /* (S44P, M14 — row 341, triage §12.12) a category typed in two cases is one entry — the trades' own spelling first, else the first item's */
   const categories = useMemo(() => oneSpelling(data.trades, items.map((i) => i.category)), [data.trades, items])
+  /* (the sub-category in the list 2026-11-04, REG-5074) the Sub-category filter's choices: the names on the studio's items, one spelling each —
+     the trades' lists' first (Settings › Trades), else the first item's — A–Z, as the Trade filter's */
+  const subCategories = useMemo(() => oneSpelling(Object.values(data.subs).flat(), items.map((i) => i.subCategory)).filter((s) => items.some((i) => !!i.subCategory && sameName(i.subCategory, s))), [data.subs, items])
   const kindsPresent = useMemo(() => ITEM_KINDS.filter((k) => items.some((i) => kindOf(i) === k)), [items])
   const proposedCount = items.filter((i) => i.status === 'proposed').length
   const personalCount = items.filter(isPersonal).length   // (UAT round 2026-11-01, row 551) the viewer's own — no one else's ever reaches this page
@@ -197,6 +201,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       pageMenu={(shown) => [{ label: 'Export items…', onSelect: () => { setWithProposed(false); setExportShown(shown) } }]}   /* (REG-653, Q-14 · E-73) export sits in the page kebab, as on the Leads listing and the Tasks tab */
       facets={[
         { key: 'category', label: 'Trade', options: categories.filter((c) => items.some((i) => (i.category ?? '').toLowerCase() === c.toLowerCase())), test: (t, v) => (t.category ?? '').toLowerCase() === v.toLowerCase() },
+        { key: 'subCategory', label: 'Sub-category', options: subCategories, test: (t, v) => !!t.subCategory && sameName(t.subCategory, v) },   /* (REG-5074) after Trade, as the column */
         { key: 'vendor', label: 'Vendor', options: data.vendors, test: (t, v) => t.vendor === v },
       ]}
       bulk={runsBook ? (ids, clear) => [
@@ -214,7 +219,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       byColumn openLabel={(t) => (block(t) ? 'Open' : 'Edit')} mayChange={block} duplicateBlock={(t) => (isPersonal(t) ? block(t) : runsBook ? null : BOOK_RULE)}   /* (row 551) a personal item's maker copies it */
       restoreBlock={block} purgeBlock={runsBook ? null : BOOK_RULE}
       kebab={(t) => (runsBook && t.status === 'proposed' ? [{ label: 'Approve', onSelect: () => { void approve(t) } }, { label: 'Send back…', onSelect: () => askSendBack(t) }] : moveRows(t))}
-      searchText={(t) => [t.description, t.category, t.vendor, ITEM_KIND_LABEL[kindOf(t)], t.sku /* (the pending calls build 2026-11-03, card p1-c8) its own code finds it */].filter(Boolean).join(' ')}
+      searchText={(t) => [t.description, t.category, t.vendor, ITEM_KIND_LABEL[kindOf(t)], t.sku /* (the pending calls build 2026-11-03, card p1-c8) its own code finds it */, t.subCategory /* (REG-5073) its sub-category's words, as its trade's */].filter(Boolean).join(' ')}
       thumb={(t) => (
         <span className={styles.itemThumb} data-kind={kindOf(t)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -225,7 +230,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       )}
       // eslint-disable-next-line @next/next/no-img-element
       glyph={(t) => <span className={styles.glyph}>{t.thumb ? <img src={t.thumb} alt="" /> : <Icon name={ITEM_KIND_ICON[kindOf(t)]} size={20} weight={300} />}</span>}
-      meta={(t) => [t.vendor ? `by ${t.vendor}` : null, t.category].filter(Boolean).join(' · ')}   /* the vendor leads: the same tile from two suppliers must read apart at a glance — (Dane UAT 3.04) the price and the unit are the picture's, said once */
+      meta={(t) => [t.vendor ? `by ${t.vendor}` : null, t.category, t.subCategory].filter(Boolean).join(' · ')}   /* (REG-5077, REG-5081 — his t6 "B") every card's trade line carries the item's sub-category ("by Hafary · Tiling · Floor tiles"), at every width */   /* the vendor leads: the same tile from two suppliers must read apart at a glance — (Dane UAT 3.04) the price and the unit are the picture's, said once */
       usage={(t) => (t.usedBy === 0 ? 'Not on a quote yet' : `On ${t.usedBy} ${t.usedBy === 1 ? 'quote' : 'quotes'}`)}
       usageWord={(t) => (t.usedBy === 0 ? 'Not on a quote yet' : `${t.usedBy} quote${t.usedBy === 1 ? '' : 's'}`)}   /* (REG-653, Q-18) zero use, said one way */
       columns={[
@@ -246,6 +251,9 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
         { key: 'waste', label: 'Waste', track: '96px', hidden: true, sortable: (t) => t.wastePct ?? 0, cell: (t) => (t.wastePct ? <span className={styles.num}>{`${t.wastePct}%`}</span> : null) },
         /* (the calm UI build 2026-10-27, the UI audit's 4-01) the item's grouping is its Trade — Settings' Trades, the print's "by trade" */
         { key: 'category', label: 'Trade', track: '150px', sortable: (t) => (t.category ?? '\uffff').toLowerCase(), cell: (t) => (t.category ? <span className={styles.oneLine}>{t.category}</span> : null) },
+        /* (the sub-category in the list 2026-11-04, REG-5071 — Vicky's s8 "B") the item's sub-category inside its trade, right after it, shown by default;
+           sorted as its neighbours (the empty ones last); an empty cell is quiet, as Trade's */
+        { key: 'subCategory', label: 'Sub-category', track: '160px', sortable: (t) => (t.subCategory ?? '\uffff').toLowerCase(), cell: (t) => (t.subCategory ? <span className={styles.oneLine}>{t.subCategory}</span> : null) },
         { key: 'vendor', label: 'Vendor', track: '160px', sortable: (t) => (t.vendor ?? '\uffff').toLowerCase(), cell: (t) => (t.vendor ? <span className={styles.oneLine}>{t.vendor}</span> : null) },
         { key: 'used', label: 'Used by', track: '160px', sortable: true, cell: (t) => (t.usedBy > 0 ? <span className={styles.oneLine}>{t.usedBy} quote{t.usedBy === 1 ? '' : 's'}</span> : <span className={`${styles.oneLine} ${styles.muted}`}>Not on a quote yet</span>) },   /* (sweep S5 #9) one line, never cut */
       ]}

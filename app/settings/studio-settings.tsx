@@ -173,7 +173,7 @@ export function StudioSettings({ studioName, team, rules, backupName, setup = nu
               return (
                 /* (parity P-38) one group per area, opened by its caption — the card table's head band across the row; (c02-pages) the caption folds */
                 <div key={g.area} role="rowgroup" aria-label={AREA_LABEL[g.area]} data-testid={`may-group-${areaSlug(g.area)}`} data-open={isOpen || undefined}>
-                  <div className={own.group} role="row">
+                  <div className={own.group} role="row" data-card-caption="">{/* (REG-5080) an area's caption, not a row — the anatomy check reads it so */}
                     <span role="cell" aria-colspan={cols.length + 1}>
                       <button type="button" className={own.fold} aria-expanded={isOpen} onClick={() => flip(g.area)} data-testid={`may-fold-${areaSlug(g.area)}`}>
                         <Icon name={isOpen ? 'expand_less' : 'expand_more'} size={20} />

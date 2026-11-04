@@ -173,7 +173,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
           {EVENT_AREAS.map((a) => { const areaOpen = openEvents.has(a.key); return (
             <Fragment key={a.key}>
             {/* (REG-4874) the area's head: its name and count, the fold's one press — its events under it, hidden while it is closed */}
-            <div className={styles.areaRow} role="row" data-open={areaOpen || undefined}>
+            <div className={styles.areaRow} role="row" data-open={areaOpen || undefined} data-card-caption="">{/* (REG-5080) the area's head, not a row */}
               <span role="cell" className={styles.areaCell}>
                 <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenEvents, a.key)} data-testid={`events-area-${a.key}`}>
                   <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />

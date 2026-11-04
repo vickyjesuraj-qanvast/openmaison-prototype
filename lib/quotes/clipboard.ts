@@ -75,6 +75,9 @@ function fieldForHeader(cell: string): PasteField | null {
   const n = norm(cell)
   if (!n) return null
   if (n === 'client qty') return 'skip'   // (UAT round 2026-11-01 — item 6a) the sheet's own Client qty column is words, never the quantity
+  /* (the sub-category in the list 2026-11-04, REG-5076) a Sub-category column — the Price book's own export carries one after Category — is
+     the name inside a trade, never the trade: "sub category" ends in an alias of Category and was read as the line's trade */
+  if (/^sub ?cat(egory)?$/.test(n)) return 'skip'
   for (const [f, list] of Object.entries(ALIASES) as [Exclude<PasteField, 'skip'>, string[]][]) if (list.includes(n)) return f
   for (const [f, list] of Object.entries(ALIASES) as [Exclude<PasteField, 'skip'>, string[]][]) if (list.some((a) => n.startsWith(`${a} `) || n.endsWith(` ${a}`))) return f
   return null
