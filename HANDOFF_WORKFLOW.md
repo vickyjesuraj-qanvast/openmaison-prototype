@@ -98,9 +98,10 @@ Added 2026-11-04, when the workflow came in from Samarth. Where this section and
   **and** to `vickyjesuraj-qanvast/openmaison-prototype`, so `handoff`, its tags and every ported fix reach both. Don't
   set `HANDOFF_REMOTE`.
 - **GitHub's SSH sometimes refuses the key for one connection** (on 2026-11-04 about one try in two, the same key
-  accepted on the next). The script repeats its fetches and the tag push up to three times. A refused *branch* push still
-  stops it: before re-running, run `status` and `git ls-remote --heads qanvast handoff`. If one repo took the push and the
-  other didn't, say so to the user and finish that push only with their OK.
+  accepted on the next). So the script repeats a fetch up to five times, and pushes to each of `origin`'s two URLs on its
+  own, repeating each up to five times — a repo that took the push is never asked again. If it still gives up, run
+  `status` and `git ls-remote --heads qanvast handoff` before re-running: when one repo has the push and the other
+  doesn't, say so to the user, and re-run only with their OK (the push that landed reports "up to date").
 - **A Cut is a ship.** Commit and push the cut to `main` as before, then
   `scripts/handoff.sh ship --slug=cut-5 --note="Cut 5: <what it holds>"`. The tag it makes is the name to give Yash.
 - **The checks are CI's:** `npm run lint` (`eslint .`) and `npm run build`. `prebuild` runs `scripts/preflight.mjs`, which in

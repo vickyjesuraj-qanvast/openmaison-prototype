@@ -68,8 +68,16 @@ confirm() {
 }
 
 # openmaison-prototype: GitHub's SSH sometimes refuses a good key for one connection, and `origin` pushes to two
-# remotes. Repeat a step that is safe to repeat (a fetch, a tag push) a few times before giving up.
-retry() { local n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; n=$((n+1)); sleep 2; done; }
+# GitHub repos. Fetches are repeated a few times before giving up; pushes go to each push URL on its own and are repeated
+# until they land, so a repo that already took the push is never asked again. Repeating a push is safe: git reports a
+# ref that is already in place as "up to date" before it checks --force-with-lease.
+retry() { local n=1; until "$@"; do [ "$n" -ge 5 ] && return 1; n=$((n+1)); sleep 3; done; }
+push_all() { # git push arguments after the remote
+  local url
+  for url in $(git remote get-url --push --all "$REMOTE"); do
+    retry env HANDOFF_SCRIPT=1 git push "$url" "$@" || return 1
+  done
+}
 
 CLEANUP=()
 cleanup() { local d; for d in ${CLEANUP[@]+"${CLEANUP[@]}"}; do git worktree remove --force "$d" >/dev/null 2>&1 || rm -rf "$d"; done; }
@@ -181,7 +189,7 @@ make_tag() { # sha slug note → sets TAG_NAME
   base="handoff-$(date +%F)-${slug:-update}"; TAG_NAME="$base"
   while git rev-parse -q --verify "refs/tags/$TAG_NAME" >/dev/null; do TAG_NAME="$base-$n"; n=$((n+1)); done
   git tag -a "$TAG_NAME" "$sha" -m "${3:-Handoff $(date +%F)}"
-  retry git push --quiet "$REMOTE" "refs/tags/$TAG_NAME" \
+  push_all --quiet "refs/tags/$TAG_NAME" \
     || die "Tag $TAG_NAME was made here but its push failed. Push it: git push $REMOTE refs/tags/$TAG_NAME"
 }
 
@@ -203,7 +211,7 @@ cmd_setup() {
   is_ancestor "$sha" "$REMOTE/$MAIN" || die "$(short "$sha") isn't on $REMOTE/$MAIN. Pick a pushed commit of $MAIN."
   say "Handoff baseline will be: $(oneline "$sha")"
   confirm "Create '$HANDOFF' at $(short "$sha") and push it to $REMOTE?"
-  HANDOFF_SCRIPT=1 git push --quiet "$REMOTE" "$sha:refs/heads/$HANDOFF"
+  push_all --quiet "$sha:refs/heads/$HANDOFF" || die "Couldn't push $HANDOFF to $REMOTE. Check with: scripts/handoff.sh status"
   refetch
   has_local "$HANDOFF" || git branch --quiet --track "$HANDOFF" "$REMOTE/$HANDOFF"
   make_tag "$sha" initial "Initial handoff baseline"
@@ -254,8 +262,8 @@ cmd_ship() {
   fi
 
   confirm "Point $HANDOFF at $(short "$sha") (was $(short "$old")) and push to $REMOTE?"
-  HANDOFF_SCRIPT=1 git push --quiet --force-with-lease="refs/heads/$HANDOFF:$old" "$REMOTE" "$sha:refs/heads/$HANDOFF" \
-    || die "Push rejected — someone updated $HANDOFF meanwhile. Run ship again."
+  push_all --quiet --force-with-lease="refs/heads/$HANDOFF:$old" "$sha:refs/heads/$HANDOFF" \
+    || die "Push rejected — someone updated $HANDOFF meanwhile (or GitHub kept refusing the connection). Run status, then ship again."
   refetch
   make_tag "$sha" "${SLUG:-update}" "${NOTE:-Handoff $(date +%F)}"
   sync_local_handoff soft
@@ -305,7 +313,7 @@ cmd_fix_finish() {
     say "Fix commits to publish:"; git log --format='  %h %s' "$REMOTE/$HANDOFF..$HANDOFF"
     run_checks "$wt"
     confirm "Push $n fix commit(s) to $REMOTE/$HANDOFF?"
-    HANDOFF_SCRIPT=1 git -C "$wt" push --quiet "$REMOTE" "$HANDOFF:refs/heads/$HANDOFF"
+    push_all --quiet "$HANDOFF:refs/heads/$HANDOFF" || die "Couldn't push $HANDOFF to $REMOTE. Re-run: scripts/handoff.sh fix-finish"
     refetch
     ok "Fix is live on $REMOTE/$HANDOFF. Developers can: git pull (on $HANDOFF)."
   else
@@ -369,7 +377,7 @@ push_main_if_ahead() {
   [ "$n" = 0 ] && return 0
   git log --format='  %h %s' "$REMOTE/$MAIN..$MAIN"
   confirm "Push $n commit(s) on $MAIN to $REMOTE?"
-  git -C "$PRIMARY" push --quiet "$REMOTE" "$MAIN:refs/heads/$MAIN"
+  push_all --quiet "$MAIN:refs/heads/$MAIN" || die "Couldn't push $MAIN to $REMOTE. Re-run: scripts/handoff.sh fix-port"
   ok "Pushed $MAIN."
 }
 
