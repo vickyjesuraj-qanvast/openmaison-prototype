@@ -76,7 +76,7 @@ export function DefaultsPane({ defaults: d, textTemplates, paymentPresets, onCha
             {d.columns ? <Button appearance="text" onPress={() => onChange({ columns: null })}>Use the table’s default</Button> : <span className={styles.columnsNote}>The table’s default</span>}
           </div>
           <div className={styles.chips} role="group" aria-label="Columns a new quote opens with">
-            {RENDERABLE_COLUMNS.map((key) => (
+            {RENDERABLE_COLUMNS.filter((key) => key !== 'source').map((key) => (   /* (RBI2) where a line came from is the quote's own working view, never a template's start */
               <Chip key={key} variant="choice" isSelected={columns.includes(key)} onChange={() => toggleColumn(key)}>{COLUMN_LABEL[key]}</Chip>
             ))}
           </div>

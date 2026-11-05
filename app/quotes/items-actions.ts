@@ -31,6 +31,7 @@ import { cleanRichHtml, cleanSectionHtml } from '@/lib/rich-html'   // (S44Q, tr
 import { keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote keeps its lines
 import { cleanTotalStep, isTotalRoundMode } from '@/lib/quotes/math'   // (card p1-c13) the grand total rounded
 import { parseTradeVendors, tradeVendorsJson, bucketTradeOf } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
+import { cleanSource, cleanSourceRef, type LineSource } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119 · INV-112) where a line came from
 
 /* Items section (1260:31209, REG-415). Every write ends in `sync`: the quote's amount is DERIVED from its lines (REG-343 / REG-403)
    — the Quotes tab, the Overview card and the Move stage window read `quotes.amount_minor`, so it is recomputed here, never typed.
@@ -128,6 +129,7 @@ export type ItemPatch = Partial<Pick<QuoteItem, 'name' | 'description' | 'status
   | /** (UAT round 2026-11-01, wave B — item 2) the quantity's link to the home's areas */ 'qtyRef'
   | /** (UAT round 2026-11-01, wave C — item 1) the second grade's cost, markup and held % */ 'cost2Minor' | 'markup2Minor' | 'markup2Pct'
   | /** (the pending calls build 2026-11-03 — card p1-c1) a discount in S$ · (card v1x-part-cents) a part's rate past the cent */ 'discountMode' | 'discountMinor' | 'rateE4'>>
+  & /** (RBI2 — Yash's INV-112, REG-5181) the drawer's Unlink: only null is taken — a link is made by an add from the book, Match lines or a save to it */ { priceBookItemId?: string | null }
 
 /** Public endpoint: every field is bounded and every enum checked before it is written. */
 function cleanPatch(p: ItemPatch): Partial<typeof quoteItems.$inferInsert> {
@@ -181,6 +183,8 @@ function cleanPatch(p: ItemPatch): Partial<typeof quoteItems.$inferInsert> {
   if (p.discountMinor !== undefined) set.discountMinor = Math.round(num(p.discountMinor, 0, 1e11, 0))
   /* (card v1x-part-cents) a part's rate to four decimals (ten-thousandths of a dollar); null = its cents. Only a part keeps one (`updateQuoteItem`). */
   if (p.rateE4 !== undefined) set.rateE4 = p.rateE4 === null ? null : Math.round(num(p.rateE4, -1e13, 1e13, 0))
+  /* (RBI2 — Yash's INV-112, REG-5181) Unlink from the Price book: the link and the moment it took the book's price go; nothing else on the line moves */
+  if ('priceBookItemId' in (p ?? {}) && p.priceBookItemId === null) { set.priceBookItemId = null; set.bookPricedAt = null }
   return set
 }
 
@@ -227,6 +231,8 @@ export type CreateItemInput = {
   unit?: string | null
   /** (S44I, B6) `start`: first in `parentId` (a pick from the Price book at the top of a section) */
   at?: 'start' | 'end'
+  /** (RBI2 — Yash's INV-119) where the line came from, when the caller knows (an upload's section, a Maison AI draft); a Price book pick is `book` */
+  source?: LineSource | null
 }
 
 /** Add Item row · row "+" · Create ▾ · the My Items popover · New section (REG-415). Returns the new line. */
@@ -292,13 +298,15 @@ export async function createQuoteItem(quoteId: string, input: CreateItemInput = 
     category: label(input.category) ?? pb?.category ?? null, room: label(input.room), section: label(input.section),
     vendor: pb?.vendor ?? null, link: pb?.link ?? null,   // (REG-623, parity Q-08) the line knows who supplies it · (REG-653) and its product page
     visibility: 'visible', collapsed: false, priceBookItemId: pb?.id ?? null, createdAt: now, updatedAt: now,
+    /* (RBI2 — Yash's INV-119 · INV-112) where it came from, and — from the Price book — when it took the item's price */
+    source: cleanSource(input.source) ?? (pb ? 'book' : null), bookPricedAt: pb ? now : null,
     /* (UAT round 2026-11-01 — item 6b) a new line starts on the default (its section's, else its trade's markup); a Price book item keeps its own
        markup unless it follows its trade */
     markupFrom: kind === 'group' ? null : pb && !pb.markupFollowsTrade ? 'book' : 'default',
   })
   /* (items 3 · 4) a Price book item kept with its parts and its sub-lines brings them under its new line — never under a line under a line */
   const under = kind === 'item' && !underLine ? parseSavedUnder(pb?.linesJson) : null
-  const made = under ? await insertUnder(quoteId, id, under, status, now) : []
+  const made = under ? await insertUnder(quoteId, id, under, status, now, cleanSource(input.source) ?? 'book') : []
   if (kind !== 'group') await followTradeVendors(q, [id, ...made])   // (card v1-contractor-per-category) a line of a trade with its vendor takes it
   /* (REG-651, price book parity Q-17 · E-63) A pick is a use, not an edit: the item's "edited" stays its last change. */
   if (kind !== 'group') await settleMarkups(quoteId, [id, ...made])   // (item 6b) · (item 3) a part follows the markup rules as a line does
@@ -336,7 +344,8 @@ export type BulkLine = Pick<ItemPatch, 'name' | 'description' | 'qty' | 'unit' |
     (S44I, B1) `beforeId` puts them before a sibling, `at: 'start'` first in `parentId` (the row menu's Above · At the top of the section,
     Add several, Paste lines…, the Price book from a row). */
 export type ItemsPlace = { parentId?: string | null; afterId?: string | null; beforeId?: string | null; at?: 'start' | 'end' }
-export async function createQuoteItems(quoteId: string, lines: BulkLine[], place: ItemsPlace = {}): Promise<number | Refusal> {
+/** (RBI2 — Yash's INV-119) `o.source`: where the lines came from — `paste` (Paste lines), `upload`, `maison`; none = typed (Add several). */
+export async function createQuoteItems(quoteId: string, lines: BulkLine[], place: ItemsPlace = {}, o: { source?: LineSource | null } = {}): Promise<number | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
   { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // (card c06)
   const q = await quoteOf(quoteId)
@@ -364,6 +373,7 @@ export async function createQuoteItems(quoteId: string, lines: BulkLine[], place
     discountPct: set.discountPct ?? 0, gstPct: set.gstPct ?? studio.gstPct, room: set.room ?? null, category: set.category ?? null, section: set.section ?? null,
     vendor: set.vendor ?? null, link: set.link ?? null,   // (REG-623)
     visibility: 'visible' as const, collapsed: false, priceBookItemId: null, createdAt: now, updatedAt: now,
+    source: cleanSource(o?.source),   // (RBI2 — Yash's INV-119)
     /* (UAT round 2026-11-01 — item 6b) a pasted or added line with no markup of its own (a cost alone, or nothing yet) takes its trade's; a line that
        brings its markup — or its price (a pasted rate lands as its cost with no markup, never marked up again) — keeps it */
     qtyText: set.qtyText ?? null, markupPct: set.markupPct ?? null, markupFrom: set.markupMinor === undefined && set.markupPct == null ? 'default' as const : 'own' as const,
@@ -379,12 +389,12 @@ export async function createQuoteItems(quoteId: string, lines: BulkLine[], place
   return values.length
 }
 /** (S44I, B1 · row 335) The editor's several-at-once adds: `createQuoteItems` with the new lines' ids in order, its refusals in words. */
-export async function addQuoteItems(quoteId: string, lines: BulkLine[], place: ItemsPlace = {}): Promise<{ ids: string[] } | Refusal> {
+export async function addQuoteItems(quoteId: string, lines: BulkLine[], place: ItemsPlace = {}, o: { source?: LineSource | null } = {}): Promise<{ ids: string[] } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
   try {
     const before = new Set((await linesOf(quoteId)).map((i) => i.id))
     if (place.parentId) { const [p] = await db.select().from(quoteItems).where(eq(quoteItems.id, place.parentId)); if (!p || p.quoteId !== quoteId || p.kind !== 'group') throw new Error(GONE_SECTION) }
-    const made = await createQuoteItems(quoteId, lines, place); if (isRefusal(made)) return made   // (S44Z)
+    const made = await createQuoteItems(quoteId, lines, place, { source: cleanSource(o?.source) }); if (isRefusal(made)) return made   // (S44Z) · (RBI2) where they came from
     return { ids: flattenItems(await linesOf(quoteId)).filter((i) => !before.has(i.id)).map((i) => i.id) }
   } catch (e) { return asRefusal(e) }
 }
@@ -770,6 +780,7 @@ export async function saveItemToPriceBook(itemId: string, mode: 'new' | 'update'
     if ('error' in item) return item
     /* (items 3 · 4) the item keeps what hangs under the line now — its parts and sub-lines, or none */
     { const under = underOfLine(await linesOf(i.quoteId), i); await db.update(priceBookItems).set({ linesJson: under ? JSON.stringify(cleanUnder(under)) : null }).where(eq(priceBookItems.id, cur.id)); item.linesJson = under ? JSON.stringify(cleanUnder(under)) : null }
+    await db.update(quoteItems).set({ bookPricedAt: new Date() }).where(eq(quoteItems.id, i.id))   // (RBI2 — Yash's INV-112) the item now holds this line's figures
     touch(q.leadId, q.id)
     const s = sightOf(v)   // (pending modules S41b-1) the item, and what it was, as this member may see them
     return { mode, item: bookItemFor(item, s), prevLink: cur.id, previous: bookItemFor(cur, s) }
@@ -793,7 +804,7 @@ async function addLineToBook(i: QuoteItem, v: { id: string | null }, status: str
   const under = underOfLine(await linesOf(i.quoteId), i)   // (items 3 · 4) a product saved with its parts and sub-lines
   await db.insert(priceBookItems).values({ id, ...fromLine(i), linesJson: under ? JSON.stringify(cleanUnder(under)) : null, createdAt: now, updatedAt: now, status, createdBy: v.id, updatedBy: v.id })   // (REG-623) the vendor goes with it · (REG-653) the formatted description, the link
   { const { logBookChange } = await import('@/lib/company/price-book-history'); await logBookChange(id, 'created', v.id, null, `Saved from quote line “${i.name}”`, now) }
-  await db.update(quoteItems).set({ priceBookItemId: id }).where(eq(quoteItems.id, i.id))
+  await db.update(quoteItems).set({ priceBookItemId: id, bookPricedAt: now /* (RBI2) the item is the line's figures */ }).where(eq(quoteItems.id, i.id))
   return id
 }
 /** (REG-652) A Designer's new entries wait for an Owner or an Admin: one bell row for them, however many were proposed at once. */
@@ -894,6 +905,36 @@ export async function undoSaveToPriceBook(lineId: string, saved: { mode: 'new' |
   revalidatePath('/company/price-book')
 }
 
+/** (RBI2 — Yash's INV-112, REG-5182) Refusals of the drawer's Update this line (invented copy). */
+const NOT_FROM_BOOK = 'This line isn’t from the Price book'
+const PRICE_FROM_PARTS = 'A line built from parts takes its price from its parts'
+/**
+ * (RBI2 — Yash's INV-112, REG-5182) The line's drawer › Update this line: the line takes its Price book item's cost and markup as the item has them
+ * now — the studio's rounding step on the price (REG-584), the trade's markup for an item that follows it (item 6b) — and the moment it took them.
+ * Refused on a confirmed or signed quote (card c06), on a line built from parts (its price is its parts'), and when the item left the book or isn't
+ * one the member may pick (REG-652). The real figures are written whoever asks: a member who doesn't see costs takes the book's price whole.
+ */
+export async function takeBookPrice(lineId: string): Promise<{ updatedAt: number; amountMinor: number } | Refusal> {
+  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const lk = await lockedByItem(typeof lineId === 'string' ? lineId : ''); if (lk) return lk }   // (card c06)
+  try {
+    const i = await itemOf(typeof lineId === 'string' ? lineId : '')
+    if (i.kind === 'group' || !i.priceBookItemId) return refuse(NOT_FROM_BOOK)
+    if (i.kind === 'item' && builtUp(await linesOf(i.quoteId), i.id)) return refuse(PRICE_FROM_PARTS)
+    const [pb] = await db.select().from(priceBookItems).where(eq(priceBookItems.id, i.priceBookItemId))
+    const { itemPickable } = await import('@/lib/company/price-book-rules')
+    if (!pb || pb.deletedAt || !itemPickable(await fetchViewer(), pb)) return refuse(GONE_ITEM)
+    const rules = await fetchQuoteRules()
+    const now = new Date()
+    await db.update(quoteItems).set({
+      costMinor: pb.costMinor, markupMinor: roundToStep(pb.costMinor, Math.max(-pb.costMinor, pb.markupMinor), rules.roundStep, i.unit ?? pb.unit), markupPct: null,
+      markupFrom: pb.markupFollowsTrade ? 'default' : 'book', rateE4: null, bookPricedAt: now, updatedAt: now,
+    }).where(eq(quoteItems.id, i.id))
+    if (pb.markupFollowsTrade) await settleMarkups(i.quoteId, [i.id])   // (item 6b) the trade's markup, as a new pick of it lands
+    return sync(i.quoteId)
+  } catch (e) { return asRefusal(e) }
+}
+
 /* ── (REG-566) Saved sections: "Save section to My Items" and "My Sections" in the Add Item popover ── */
 /** (items 3 · 4) What hangs under a line, as the Price book keeps it: its parts and its sub-lines, each a saved line of its own. */
 function underOfLine(all: QuoteItem[], line: QuoteItem): SavedUnder | null {
@@ -903,12 +944,15 @@ function underOfLine(all: QuoteItem[], line: QuoteItem): SavedUnder | null {
   return partLines.length || subLines.length ? { ...(partLines.length ? { partLines } : {}), ...(subLines.length ? { subLines } : {}) } : null
 }
 /** A saved line's row as it lands under `parentId` — a saved section's lines, and (items 3 · 4) a line's parts and sub-lines. */
-function savedRow(l: SavedLine, o: { quoteId: string; parentId: string; position: number; kind?: 'item' | 'part'; status?: QuoteItem['status']; now: Date; roundStep: Awaited<ReturnType<typeof fetchQuoteRules>>['roundStep']; gstPct: number; live: Set<string> }) {
+function savedRow(l: SavedLine, o: { quoteId: string; parentId: string; position: number; kind?: 'item' | 'part'; status?: QuoteItem['status']; now: Date; roundStep: Awaited<ReturnType<typeof fetchQuoteRules>>['roundStep']; gstPct: number; live: Set<string>
+  /** (RBI2 — Yash's INV-119) where the row came from: the Price book (a saved section's id), or the line it lands under's own */ source?: LineSource | null; sourceRef?: string | null }) {
+  const linked = l.priceBookItemId && o.live.has(l.priceBookItemId) ? l.priceBookItemId : null
   return {
+    source: cleanSource(o.source) ?? 'book', sourceRef: cleanSourceRef(o.sourceRef), bookPricedAt: linked ? o.now : null,   // (RBI2)
     id: randomUUID(), quoteId: o.quoteId, parentId: o.parentId, kind: o.kind ?? 'item', position: o.position, name: l.name, description: l.description, descriptionHtml: l.descriptionHtml, icon: isItemKind(l.icon) ? l.icon : null, thumb: l.thumb ?? null, thumbCount: l.thumb ? Math.max(1, l.thumbCount ?? 1) : 0, status: o.status ?? ('Pending' as const),
     qty: l.qty, unit: l.unit, costMinor: l.costMinor, markupMinor: roundToStep(l.costMinor, Math.max(-l.costMinor, l.markupMinor), o.roundStep, l.unit), discountPct: l.discountPct, gstPct: o.gstPct, room: l.room, category: l.category, section: l.section,
     printAs: isPrintAs(l.printAs) ? l.printAs : null, printAsText: l.printAsText, highlight: isHighlight(l.highlight) ? l.highlight : null, visibility: l.visibility ?? 'visible', collapsed: false,
-    optional: l.optional === true, noNumber: l.noNumber === true, rebateMinor: Math.max(0, Math.round(l.rebateMinor ?? 0)), priceBookItemId: l.priceBookItemId && o.live.has(l.priceBookItemId) ? l.priceBookItemId : null, createdAt: o.now, updatedAt: o.now,
+    optional: l.optional === true, noNumber: l.noNumber === true, rebateMinor: Math.max(0, Math.round(l.rebateMinor ?? 0)), priceBookItemId: linked, createdAt: o.now, updatedAt: o.now,
     vendor: vendorName(l.vendor ?? null), link: l.link ? cleanLink(l.link) ?? null : null,   // (REG-623)
     nameHtml: narrowNameHtml(cleanRichHtml(l.nameHtml ?? null, 4000)),   // (S44I — call C2) through the allowlist, as every save
     /* (UAT round 2026-11-01 — item 6) a saved section brings its lines' client qty, markup rule and supplier's GST; one saved before keeps its amounts */
@@ -920,12 +964,12 @@ function savedRow(l: SavedLine, o: { quoteId: string; parentId: string; position
   }
 }
 /** (items 3 · 4) Lands what hangs under a saved line under `lineId` — its parts first, then its sub-lines. Returns the new rows' ids. */
-async function insertUnder(quoteId: string, lineId: string, under: SavedUnder, status: QuoteItem['status'], now: Date): Promise<string[]> {
+async function insertUnder(quoteId: string, lineId: string, under: SavedUnder, status: QuoteItem['status'], now: Date, source: LineSource | null = 'book'): Promise<string[]> {
   const [rules, studio] = await Promise.all([fetchQuoteRules(), fetchStudio()])
   const linked = [...(under.partLines ?? []), ...(under.subLines ?? [])].map((l) => l.priceBookItemId).filter((x): x is string => !!x)
   const live = new Set(linked.length ? (await db.select({ id: priceBookItems.id }).from(priceBookItems).where(and(inArray(priceBookItems.id, linked), isNull(priceBookItems.deletedAt), eq(priceBookItems.status, 'live')))).map((r) => r.id) : [])
   const rows = [...(under.partLines ?? []).map((l) => ({ l, kind: PART as 'part' })), ...(under.subLines ?? []).map((l) => ({ l, kind: 'item' as const }))]
-    .map(({ l, kind }, k) => savedRow(l, { quoteId, parentId: lineId, position: k, kind, status, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live }))
+    .map(({ l, kind }, k) => savedRow(l, { quoteId, parentId: lineId, position: k, kind, status, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live, source }))
   if (rows.length) await db.insert(quoteItems).values(rows)
   return rows.map((r) => r.id)
 }
@@ -992,23 +1036,23 @@ export async function insertPriceBookSection(quoteId: string, sectionId: string,
   /* (REG-653, Q-10) a line keeps its link to My Items only while that item is still live in the book */
   const linked = [...body.lines, ...body.subs.flatMap((s) => s.lines)].flatMap((l) => [l, ...(l.partLines ?? []), ...(l.subLines ?? [])]).map((l) => l.priceBookItemId).filter((x): x is string => !!x)
   const live = new Set(linked.length ? (await db.select({ id: priceBookItems.id }).from(priceBookItems).where(and(inArray(priceBookItems.id, linked), isNull(priceBookItems.deletedAt), eq(priceBookItems.status, 'live')))).map((r) => r.id) : [])
-  const line = (l: SavedLine, parentId: string, k: number) => savedRow(l, { quoteId, parentId, position: k, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live })
+  const line = (l: SavedLine, parentId: string, k: number) => savedRow(l, { quoteId, parentId, position: k, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live, sourceRef: sectionId })   // (RBI2) from the Price book's section
   /* (items 3 · 4) a line saved with its parts and sub-lines brings them back, under it */
   const withUnder = (l: SavedLine, parentId: string, k: number) => {
     const row = line(l, parentId, k)
     const under = [...(l.partLines ?? []).map((x) => ({ x, kind: PART as 'part' })), ...(l.subLines ?? []).map((x) => ({ x, kind: 'item' as const }))]
-    return [row, ...under.map(({ x, kind }, j) => savedRow(x, { quoteId, parentId: row.id, position: j, kind, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live }))]
+    return [row, ...under.map(({ x, kind }, j) => savedRow(x, { quoteId, parentId: row.id, position: j, kind, now, roundStep: rules.roundStep, gstPct: studio.gstPct, live, sourceRef: sectionId }))]
   }
   const marks = (g: { printOneLine?: boolean; printAsText?: string | null; highlight?: string | null; visibility?: string }) => ({ printOneLine: g.printOneLine === true, printAsText: g.printAsText ?? null, highlight: isHighlight(g.highlight) ? g.highlight : null, visibility: g.visibility && isVisibility(g.visibility) ? g.visibility : 'visible' })
   await db.transaction(async (tx) => {
     for (const s of top) if (s.position >= position) await tx.update(quoteItems).set({ position: s.position + 1 }).where(eq(quoteItems.id, s.id))
-    await tx.insert(quoteItems).values({ id, quoteId, parentId: null, kind: 'group', position, name: body.name, description: body.description, descriptionHtml: body.descriptionHtml, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: studio.gstPct, ...marks(body), collapsed: false, priceBookItemId: sectionId, createdAt: now, updatedAt: now })   // (REG-594) the section it came from — the Price book's "Used in n quotes"
+    await tx.insert(quoteItems).values({ id, quoteId, parentId: null, kind: 'group', position, name: body.name, description: body.description, descriptionHtml: body.descriptionHtml, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: studio.gstPct, ...marks(body), collapsed: false, priceBookItemId: sectionId, source: 'book', sourceRef: sectionId, createdAt: now, updatedAt: now })   // (RBI2) from the Price book · (REG-594) the section it came from — the Price book's "Used in n quotes"
     let k = 0
     for (const l of body.lines) await tx.insert(quoteItems).values(withUnder(l, id, k++))
     for (const s of body.subs) {
       if (!s.lines.length) continue   // (S44I — row 316) a sub-section saved empty before this rule never lands
       const sid = randomUUID()
-      await tx.insert(quoteItems).values({ id: sid, quoteId, parentId: id, kind: 'group', position: k++, name: s.name, description: s.description, descriptionHtml: s.descriptionHtml, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: studio.gstPct, ...marks(s), collapsed: false, createdAt: now, updatedAt: now })
+      await tx.insert(quoteItems).values({ id: sid, quoteId, parentId: id, kind: 'group', position: k++, name: s.name, description: s.description, descriptionHtml: s.descriptionHtml, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: studio.gstPct, ...marks(s), collapsed: false, source: 'book', sourceRef: sectionId, createdAt: now, updatedAt: now })   // (RBI2)
       let j = 0
       for (const l of s.lines) await tx.insert(quoteItems).values(withUnder(l, sid, j++))
     }
@@ -1020,6 +1064,8 @@ export async function insertPriceBookSection(quoteId: string, sectionId: string,
   return seen(await itemOf(id), await sightNow())   // (pending modules S41b-1)
 }
 
+/** A stamp sent back from the browser (a Date, or what JSON made of one), as a date — or none. */
+const dateOf = (v: unknown): Date | null => { if (v == null) return null; const d = v instanceof Date ? v : new Date(v as string | number); return Number.isFinite(d.getTime()) ? d : null }
 /** Undo / redo: the editor keeps snapshots of the lines and writes one back whole. */
 export async function replaceQuoteItems(quoteId: string, items: QuoteItem[]): Promise<{ updatedAt: number; amountMinor: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
@@ -1077,6 +1123,8 @@ export async function replaceQuoteItems(quoteId: string, items: QuoteItem[]): Pr
       discountMode: set.discountMode ?? 'pct', discountMinor: set.discountMinor ?? 0,
       rateE4: i.kind !== PART ? null : sight.costs ? (typeof set.rateE4 === 'number' && set.rateE4 % 100 !== 0 ? set.rateE4 : null) : before.find((b) => b.id === i.id)?.rateE4 ?? null,
       priceBookItemId: typeof i.priceBookItemId === 'string' ? i.priceBookItemId : null,
+      /* (RBI2 — Yash's INV-119 · INV-112) Undo writes a line back with where it came from and when it took its Price book price */
+      source: cleanSource(i.source), sourceRef: cleanSourceRef(i.sourceRef), bookPricedAt: typeof i.priceBookItemId === 'string' ? dateOf(i.bookPricedAt) : null,
       createdAt: Number.isFinite(c.getTime()) ? c : now, updatedAt: now,
     }
   })
@@ -1330,3 +1378,153 @@ export async function undoTradeVendor(quoteId: string, undo: TradeVendorUndo): P
     return sync(quoteId)
   } catch (e) { return asRefusal(e) }
 }
+
+/* ── (RBI1 — Yash's INV-110 · 116, built in 2.0 on Vicky's word 2026-11-05; REG-5140…) a trade on this quote, from its bucket's ⋮ ─────────── */
+
+/** (B4) The lump sum's undo is the table's own (`replaceQuoteItems` with the lines as they were) — the answer names what it wrote. */
+export type LumpSumDone = { updatedAt: number; amountMinor: number; id: string; created: boolean; packaged: string[] }
+/**
+ * (B4 — INV-110) A trade priced as one lump sum, on 2.0's own rules: one line printed as **A package** (its scope, then its amount in a box —
+ * counted), with no number, qty 1 · Lot, at the end of the trade; the trade's other counted lines print **Packaged** and leave the total. The
+ * amount is the line's unit price: a new line takes it as its cost with no markup (the paste rule for a lone price); a lump sum already there
+ * keeps its cost and its markup takes the change (Set value › Unit price's rule). One write, so the editor's one Undo step takes it back.
+ */
+export async function setTradeLumpSum(quoteId: string, o: { trade: string; amountMinor: number; name?: string }): Promise<LumpSumDone | Refusal> {
+  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // (card c06) a confirmed or signed quote keeps its lines
+  try {
+    const { cleanTradeName, LUMP_LABEL, lumpPlaceOf, lumpSumOf, lumpTargetsOf, NO_TRADE, sameTrade } = await import('@/lib/quotes/trade-bucket')
+    const q = await quoteOf(quoteId)
+    const trade = cleanTradeName(str(o?.trade, 60) ?? '')
+    if (!trade || sameTrade(trade, NO_TRADE)) return refuse('Pick a trade first')   // (invented copy, setTradeVendor's)
+    const amount = typeof o?.amountMinor === 'number' && Number.isFinite(o.amountMinor) ? Math.round(o.amountMinor) : NaN
+    if (!(amount >= 0 && amount <= 100_000_000_000)) return refuse('Enter an amount, or a sum like =12000/4')   // (invented copy)
+    const name = (str(o?.name, 200) ?? '').trim() || LUMP_LABEL
+    const all = await linesOf(quoteId)
+    const was = lumpSumOf(all, trade)
+    const now = new Date()
+    let id: string
+    if (was) {
+      id = was.id
+      /* the lump sum's cost stays (a member who sees costs may have put the real one in its row); its markup takes the change, never under −cost */
+      const markupMinor = Math.max(-was.costMinor, amount - was.costMinor)
+      await db.update(quoteItems).set({ name, nameHtml: null, markupMinor, markupPct: null, markupFrom: 'own', rateE4: null, printAs: 'package', printAsText: null, noNumber: true, updatedAt: now }).where(eq(quoteItems.id, was.id))
+    } else {
+      const anchor = lumpPlaceOf(all, trade)
+      const parentId = anchor?.parentId ?? null
+      const sibs = await renumber(quoteId, parentId)
+      let position = parentId ? sibs.length : mainEnd(sibs)
+      if (anchor) { const k = sibs.findIndex((s) => s.id === anchor.id); if (k >= 0) position = k + 1 }
+      for (const s of sibs) if (s.position >= position) await db.update(quoteItems).set({ position: s.position + 1 }).where(eq(quoteItems.id, s.id))
+      const parent = parentId ? all.find((x) => x.id === parentId) : null
+      id = randomUUID()
+      await db.insert(quoteItems).values({
+        id, quoteId, parentId, kind: 'item', position, name, description: null, descriptionHtml: null, icon: null, thumb: null, thumbCount: 0,
+        status: parent?.status ?? 'Pending', qty: 1, unit: 'Lot', costMinor: amount, markupMinor: 0, discountPct: 0, gstPct: (await fetchStudio()).gstPct,
+        category: trade, room: null, section: null, vendor: null, link: null, visibility: 'visible', collapsed: false, priceBookItemId: null,
+        createdAt: now, updatedAt: now, printAs: 'package', printAsText: null, noNumber: true, markupFrom: 'own', markupPct: null,
+      })
+      await followTradeVendors(q, [id])   // (card v1-contractor-per-category) a line of a trade with its vendor takes it
+      await renumber(quoteId, parentId)
+    }
+    /* the trade's other counted lines print "Packaged" — out of the total, so nothing counts twice */
+    const packaged = lumpTargetsOf(await linesOf(quoteId), trade, id).map((l) => l.id)
+    if (packaged.length) await db.update(quoteItems).set({ printAs: 'packaged', printAsText: null, updatedAt: now }).where(and(eq(quoteItems.quoteId, quoteId), inArray(quoteItems.id, packaged)))
+    const r = await sync(quoteId)
+    return { ...r, id, created: !was, packaged }
+  } catch (e) { return asRefusal(e) }
+}
+/** (B4) The dialog's Remove lump sum: the lump sum goes and the trade's "Packaged" lines print their price again. */
+export async function removeTradeLumpSum(quoteId: string, o: { lineId: string }): Promise<{ updatedAt: number; amountMinor: number; unpacked: string[] } | Refusal> {
+  const no = await deskRefusal(); if (no) return no
+  { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // (card c06)
+  try {
+    const { tradeLinesOf } = await import('@/lib/quotes/trade-bucket')
+    const all = await linesOf(quoteId)
+    const line = all.find((l) => l.id === (typeof o?.lineId === 'string' ? o.lineId : ''))
+    if (!line || line.printAs !== 'package' || line.kind !== 'item') return refuse(GONE_LINE)
+    const trade = bucketTradeOf(all, line)
+    const unpacked = trade ? tradeLinesOf(all, trade).filter((l) => l.id !== line.id && l.printAs === 'packaged').map((l) => l.id) : []
+    const gone = descendantIds(all, [line.id])
+    await keepCosts(all.filter((l) => gone.has(l.id)))   // (pending modules S41b-1) for an Undo by a member who doesn't see costs
+    await db.transaction(async (tx) => {
+      await tx.delete(quoteItems).where(and(eq(quoteItems.quoteId, quoteId), inArray(quoteItems.id, [...gone])))
+      if (unpacked.length) await tx.update(quoteItems).set({ printAs: null, printAsText: null, updatedAt: new Date() }).where(and(eq(quoteItems.quoteId, quoteId), inArray(quoteItems.id, unpacked)))
+    })
+    await renumberAll(quoteId)
+    const r = await sync(quoteId)
+    return { ...r, unpacked }
+  } catch (e) { return asRefusal(e) }
+}
+
+/** (B7) What the rename's Undo puts back: each row's own spelling, the quote's labels and its trades' vendors as they were. */
+export type TradeRenameUndo = { was: { id: string; category: string | null }[]; to: string; labelsJson: string | null; tradeVendorsJson: string | null }
+export type TradeRenamed = { updatedAt: number; amountMinor: number; to: string; merged: boolean; labels: ItemLabels; tradeVendors: Record<string, string>; undo: TradeRenameUndo }
+/**
+ * (B7 — INV-116) A trade renamed on this quote only — its rows' Trade (lines and sections that carry it), the quote's own trade list and its order,
+ * its vendor for the trade. Onto a trade the quote already has, the two become one (the editor asked first). Settings › Quotes & pricing ›
+ * Trades renames for every quote; Yash's lead-wide cascade is 1.0's lead metadata (D1). A trade priced in two grades here keeps its name.
+ */
+export async function renameQuoteTrade(quoteId: string, o: { from: string; to: string; into?: string | null }): Promise<TradeRenamed | Refusal> {
+  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // (card c06) a confirmed or signed quote keeps its lines — and the trades they print under
+  try {
+    const { cleanTradeName, gradedRenameRule, NO_TRADE, renameEmptyWhy, sameTrade, tradeKeyOf, tradeNameProblem } = await import('@/lib/quotes/trade-bucket')
+    const q = await quoteOf(quoteId)
+    const from = cleanTradeName(str(o?.from, 60) ?? '')
+    const typed = cleanTradeName(str(o?.to, 80) ?? '')
+    if (!from || sameTrade(from, NO_TRADE)) return refuse('Pick a trade first')
+    if (!typed) return refuse('A trade needs a name')   // (invented copy, Settings' "A category needs a name")
+    const bad = tradeNameProblem(typed); if (bad) return refuse(bad)
+    /* the spelling a merge lands on is the one the quote already has */
+    const to = typeof o?.into === 'string' && sameTrade(o.into, typed) ? cleanTradeName(o.into) : typed
+    const grades = gradesOf(q)
+    if (grades && grades.trades.some((t) => sameTrade(t, from))) return refuse(gradedRenameRule(from))
+    const all = await linesOf(quoteId)
+    const rows = all.filter((l) => sameTrade(l.category, from))
+    const labels = parseLabels(q.itemsLabels)
+    if (!rows.length && !labels.categories.some((c) => sameTrade(c, from))) return refuse(renameEmptyWhy(from))   // (invented copy) a studio trade this quote doesn't use — Settings renames it
+    const map = parseTradeVendors(q.tradeVendorsJson)
+    const fk = tradeKeyOf(from), tk = tradeKeyOf(to)
+    const merged = fk !== tk && (all.some((l) => sameTrade(l.category, to)) || labels.categories.some((c) => sameTrade(c, to)) || !!o?.into)
+    const swap = (list: string[] | undefined) => { const out: string[] = []; for (const c of list ?? []) { const n = sameTrade(c, from) ? to : c; if (!out.some((x) => sameTrade(x, n))) out.push(n) } return out }
+    const nextLabels: ItemLabels = { ...labels, categories: swap(labels.categories), categoryOrder: swap(labels.categoryOrder) }
+    const nextMap = { ...map }
+    if (fk !== tk && nextMap[fk]) { if (!nextMap[tk]) nextMap[tk] = nextMap[fk]!; delete nextMap[fk] }
+    const undo: TradeRenameUndo = { was: rows.map((l) => ({ id: l.id, category: l.category })), to, labelsJson: q.itemsLabels, tradeVendorsJson: q.tradeVendorsJson }
+    const now = new Date()
+    await db.transaction(async (tx) => {
+      if (rows.length) for (const part of chunked(rows.map((l) => l.id))) await tx.update(quoteItems).set({ category: to, updatedAt: now }).where(and(eq(quoteItems.quoteId, quoteId), inArray(quoteItems.id, part)))
+      await tx.update(quotes).set({ itemsLabels: JSON.stringify(parseLabels(JSON.stringify(nextLabels))), tradeVendorsJson: tradeVendorsJson(nextMap) }).where(eq(quotes.id, quoteId))
+    })
+    if (rows.length) await settleMarkups(quoteId, rows.filter((l) => l.kind !== 'group').map((l) => l.id))   // (item 6b) a line on the default follows its new trade's markup
+    const r = await sync(quoteId)
+    return { ...r, to, merged, labels: parseLabels(JSON.stringify(nextLabels)), tradeVendors: nextMap, undo }
+  } catch (e) { return asRefusal(e) }
+}
+/** (B7) The snackbar's Undo: each row the rename moved goes back to its own spelling — only those still carrying the new name — and the quote's
+    trade list and vendors as they were. */
+export async function undoRenameQuoteTrade(quoteId: string, undo: TradeRenameUndo): Promise<{ updatedAt: number; amountMinor: number; labels: ItemLabels; tradeVendors: Record<string, string> } | Refusal> {
+  const no = await deskRefusal(); if (no) return no
+  { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // (card c06)
+  try {
+    const { sameTrade } = await import('@/lib/quotes/trade-bucket')
+    await quoteOf(quoteId)
+    const was = (Array.isArray(undo?.was) ? undo.was : []).filter((w): w is { id: string; category: string | null } => !!w && typeof w.id === 'string').slice(0, 5000)
+    const to = typeof undo?.to === 'string' ? undo.to : ''
+    const all = await linesOf(quoteId)
+    const byId = new Map(all.map((l) => [l.id, l]))
+    const back = was.filter((w) => { const l = byId.get(w.id); return !!l && sameTrade(l.category, to) })
+    const labels = parseLabels(typeof undo?.labelsJson === 'string' ? undo.labelsJson : null)
+    const map = parseTradeVendors(typeof undo?.tradeVendorsJson === 'string' ? undo.tradeVendorsJson : null)
+    const now = new Date()
+    await db.transaction(async (tx) => {
+      for (const w of back) await tx.update(quoteItems).set({ category: label(w.category), updatedAt: now }).where(and(eq(quoteItems.quoteId, quoteId), eq(quoteItems.id, w.id)))
+      await tx.update(quotes).set({ itemsLabels: JSON.stringify(labels), tradeVendorsJson: tradeVendorsJson(map) }).where(eq(quotes.id, quoteId))
+    })
+    if (back.length) await settleMarkups(quoteId, back.map((w) => w.id).filter((id) => byId.get(id)?.kind !== 'group'))
+    const r = await sync(quoteId)
+    return { ...r, labels, tradeVendors: map }
+  } catch (e) { return asRefusal(e) }
+}
+const chunked = <T,>(xs: T[], n = 400): T[][] => { const out: T[][] = []; for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n)); return out }

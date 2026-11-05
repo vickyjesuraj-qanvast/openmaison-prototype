@@ -1,0 +1,19 @@
+/* (RBI2 — Yash's INV-112, REG-5181…) The line drawer's Price book block — the line's fields' group (item-cards.module.css `.group`) on the light
+   grey, as the internal group sits; its words at the drawer's 14, its facts read only. */
+.block { margin-bottom: var(--om-spacing-4); padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-surface-bg); }   /* the fields' own 16 before the name */
+.from { margin: 0; font: var(--om-type-body-l); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-2) var(--om-spacing-4); }
+.open { composes: link from '../../../om/text-link.module.css'; }
+/* a resting press: the house tooltip's wrapper, so a hover, a focus or a tap says the lock's words */
+.rest { display: inline-flex; border-radius: var(--om-radius-1); }
+.rest:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+.facts { margin: 0; display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.fact { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--om-spacing-3); align-items: baseline; }
+.fact dt { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.fact dd { margin: 0; display: flex; flex-direction: column; gap: 2px; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; white-space: pre-line; }
+.help { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: normal; }
+/* "The Price book's price changed on 12 Sep — Update this line": the note, its press beside it */
+.moved { margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--om-spacing-2); row-gap: 0; font: var(--om-type-body-m); color: var(--om-color-on-tertiary-yellow-variant); }
+@media (max-width: 767px), (hover: none) and (max-width: 1024px) {
+  .help { font: var(--om-type-body-m); }   /* 14 under a finger (the scale on ≤1024) */
+}

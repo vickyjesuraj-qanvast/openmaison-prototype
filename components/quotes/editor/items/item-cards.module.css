@@ -23,6 +23,7 @@
 /* a section reads on one line — name · count · amount — and its figures step under the name when the card is narrow (a pane beside the list) */
 .card[data-group] .text { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px var(--om-spacing-2); }
 .card[data-group] .nameRow { flex: 1 1 96px; }
+.card[data-group] .nameRow[data-marked] { flex-basis: calc(96px + 20px + var(--om-spacing-2)); }   /* (SN — REG-5084) the note's mark takes its own room, never the name's */
 .nameRow { display: flex; align-items: baseline; gap: var(--om-spacing-2); min-width: 0; }
 .num { flex-shrink: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }   /* 14 — never under 14 for a value (P-08) */
 .name { font: var(--om-type-subheading-l); color: var(--om-color-on-surface-default); min-width: 0; white-space: normal; overflow-wrap: break-word; }   /* 16, wraps between words, never clips (P-03) */
@@ -34,8 +35,11 @@
 .chev { display: inline-flex; flex-shrink: 0; color: var(--om-color-on-surface-secondary); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--om-spacing-1); }
 .tags:empty { display: none; }
+/* (RBI2 — Yash's INV-120, REG-5194) a line still to price says so in the warning tone — a caption, not a tag (the calm build's T-06 keeps tags for states) */
+.addPrice { font: var(--om-type-body-m); color: var(--om-color-on-tertiary-yellow-variant); }
 .kebab { display: inline-flex; margin-right: -8px; }
-.bucket { padding: var(--om-spacing-2) 0 0; }
+.bucket { display: flex; align-items: center; gap: var(--om-spacing-1); padding: var(--om-spacing-2) 0 0; }   /* (RBI1, REG-5140) a trade's heading holds its ⋮ after the fold — a room's holds the fold alone, as before */
+.bucket > .bucketBtn { flex: 1 1 auto; min-width: 0; }
 .bucketBtn { display: flex; align-items: center; gap: var(--om-spacing-2); width: 100%; min-height: 44px; padding: 0 var(--om-spacing-1); border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .bucketName { flex: 1; min-width: 0; font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* (REG-729) no letter-spacing */
 .bucketMeta { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
@@ -61,6 +65,9 @@
 .sheetBody { padding: var(--om-spacing-3) var(--om-spacing-4) var(--om-spacing-2); }   /* (REG-623) the sheets' one 16px gutter (REG-372); 12 on top so the first field's label is not cut by the scroller */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--om-spacing-3); }
 .descRow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--om-spacing-3); min-height: 48px; padding: var(--om-spacing-2) var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* (SN — Yash's INV-115, REG-5086) a confirmed or signed quote's Section note row: the house tooltip's wrapper, so a finger's tap on the resting row
+   says the lock's words — the row keeps its full width */
+.descRest { display: flex; flex-direction: column; min-width: 0; }
 .descLabel { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .descText { font: var(--om-type-body-l); color: var(--om-color-on-surface-default); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; }   /* 16 — words people read */
 .descText[data-empty] { color: var(--om-color-on-surface-secondary); }

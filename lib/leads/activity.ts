@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { approvedAlone } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { projectUpdateFiles, projectUpdates, projects as projectRows } from '@/lib/db/schema'   // (fix-C, C-32)
+import { isSentRow } from '@/lib/quotes/versions'   // (Yash's designs 2026-11-05, B16) a version kept as it went to the client is the send's, not a Revise
 import { questionAnswerHistory } from '@/lib/db/schema'   // (gaps build D, item 9)
 import { conversationMessages, conversations, projectMessages } from '@/lib/db/schema'   // (gaps build H, H-Q24) the days of messages · (pending modules S26) the lead's Team conversation
 import { projectTickets } from '@/lib/db/schema'   // (simplify round 2, S-22) the client asks' sources, for their lines
@@ -1160,7 +1161,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     if (pays.length) pushDoc({ id: `quote-p-${x.id}`, at: new Date(Math.max(...pays.map((p) => (p.updatedAt ?? p.createdAt).getTime()))), icon: 'docs', text: `You set ${x.number}’s payments: ${payWords(pays)}.`, link: editor, actor: 'You' })
     /* (UAT round 2026-11-01, rows 554 · 642 · 414) the schedule's asks and answers, a locked member's picks, the rules' moves — each with who */
     for (const l of paymentChangeLines(qPayChanges.filter((c) => c.quoteId === x.id), who, { quote: q(x.number) })) pushDoc({ id: `quote-pay-${l.id}`, at: l.at, icon: 'docs', text: `${l.text}.`, link: editor, actor: who(l.by) })
-    for (const v of qVersions.filter((v) => v.quoteId === x.id)) pushDoc({ id: `quote-v-${v.id}`, at: v.createdAt, icon: 'docs', text: `${who(v.createdBy)} revised the quote ${q(x.number)} — version ${v.version} kept, version ${v.version + 1} started.`, link: editor, actor: who(v.createdBy) })   // (REG-565)
+    for (const v of qVersions.filter((v) => v.quoteId === x.id && !isSentRow(v))) pushDoc({ id: `quote-v-${v.id}`, at: v.createdAt, icon: 'docs', text: `${who(v.createdBy)} revised the quote ${q(x.number)} — version ${v.version} kept, version ${v.version + 1} started.`, link: editor, actor: who(v.createdBy) })   // (REG-565)
     const attached = qFiles.filter((f) => f.quoteId === x.id)
     if (attached.length) pushDoc({ id: `quote-f-${x.id}`, at: new Date(Math.max(...attached.map((f) => f.createdAt.getTime()))), icon: 'docs', text: `You attached ${attached.length} ${attached.length === 1 ? 'file' : 'files'} to the quote ${q(x.number)}.`, link: editor, actor: 'You' })
   }

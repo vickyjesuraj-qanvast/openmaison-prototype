@@ -17,6 +17,8 @@ import { readVariationDays, setVariationDays } from '@/app/projects/schedule-act
 import { pickable } from '@/lib/leads/assign-policy'
 import { isNric } from '@/lib/format'
 import { MSG } from '@/lib/forms'
+import { Tooltip } from '@/components/om/tooltip'
+import { LockLine, lockRuleOf, useQuoteLock } from './items/lock-context'   // (Yash's designs 2026-11-05, B14) General info joins the c06 lock
 
 /** What General Info edits — the editor's local copy of the quote's fields (dates as the DateField's d/m/yyyy string). */
 export type GeneralState = {
@@ -53,6 +55,13 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
   /** (fix-D, D-24 · REG-1055) a variation order is named as one: its fields read Title and Valid until, never "Quote …" */
   variation?: boolean
 }) {
+  /* (Yash's designs 2026-11-05, B14 — his INV-054, built in 2.0 on Vicky's word; widens card c06 / REG-4736) A confirmed or signed quote's details
+     stay as the client agreed them, as its lines, Terms and Notes do: every field rests in the DS disabled state and says the rule in the house
+     tooltip (a tap says it too), the lock line offers Revise, and the server refuses the write (`saveQuoteGeneral`). The client's name stays the
+     way to the lead. With client still edits (c06, 3 Nov §2). */
+  const lock = useQuoteLock()
+  const rule = lock ? lockRuleOf(lock) : null
+  const rest = (field: ReactNode) => (rule ? <Tooltip label={rule}>{field}</Tooltip> : field)
   const names = pickable(members, value.preparedBy ? [value.preparedBy] : []).map((m) => m.name)   // (REG-646) active members, and the one already named
   const preparedName = members.find((m) => m.id === value.preparedBy)?.name ?? ''
   const [second, setSecond] = useState(!!(value.client2Name || value.client2Nric))   /* (REG-588) */
@@ -61,44 +70,45 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
   const [left, setLeft] = useState<{ nric?: boolean; client2Nric?: boolean }>({})
   const nricError = (k: 'nric' | 'client2Nric') => (left[k] && value[k].trim() && !isNric(value[k]) ? MSG.nric : undefined)
   return (
-    <div className={styles.grid}>
+    <div className={styles.grid} data-locked={lock ? '' : undefined}>
+      {lock ? <div className={styles.lock}><LockLine lock={lock} what="details" /></div> : null}
       {/* Row 1 */}
-      <TextField label="Title" value={value.title} onChange={(v) => onChange({ title: v })} />
+      {rest(<TextField label="Title" value={value.title} onChange={(v) => onChange({ title: v })} disabled={!!lock} />)}
       <div className={styles.pair}>
         {/* The client is the lead: the field shows the name and its trailing open_in_new opens the lead (1271:39696). */}
         {/* (the calm UI build 2026-10-27, 4-31) "Add a second client" sits under the Client field, not alone in an empty half-row */}
         <div className={styles.stack}>
           <TextField label="Client" value={lead.name} mode="trigger" trailingIcon="open_in_new"
                      onOpen={() => { window.open(`/leads/${lead.id}`, '_blank', 'noopener') }} />
-          {second ? null : <span className={styles.stackAction}><Button appearance="text" onPress={() => setSecond(true)}>Add a second client</Button></span>}
+          {second || lock ? null : <span className={styles.stackAction}><Button appearance="text" onPress={() => setSecond(true)}>Add a second client</Button></span>}   {/* (B14) nothing to add while the details stay as agreed */}
         </div>
-        <TextField label="Property type" value={value.propertyType} mode="select" options={livePropertyTypes(propertyTypes, value.propertyType)}
-                   onChange={(v) => onChange({ propertyType: v })} />
+        {rest(<TextField label="Property type" value={value.propertyType} mode="select" options={livePropertyTypes(propertyTypes, value.propertyType)}
+                   onChange={(v) => onChange({ propertyType: v })} disabled={!!lock} />)}
       </div>
       {/* Row 2 */}
-      <TextField label="Project ref" value={value.projectRef} onChange={(v) => onChange({ projectRef: v })} />
-      <TextField label="Site address" value={value.siteAddress} onChange={(v) => onChange({ siteAddress: v })} />
+      {rest(<TextField label="Project ref" value={value.projectRef} onChange={(v) => onChange({ projectRef: v })} disabled={!!lock} />)}
+      {rest(<TextField label="Site address" value={value.siteAddress} onChange={(v) => onChange({ siteAddress: v })} disabled={!!lock} />)}
       {/* Row 3 */}
       <div className={styles.pair}>
-        <TextField label="Prepared by" value={preparedName} mode="select" options={names}
-                   onChange={(name) => onChange({ preparedBy: members.find((m) => m.name === name)?.id ?? null })} />
-        <DateField label="Valid until" value={value.validUntil} today={today} icon="calendar_month" onChange={(v) => onChange({ validUntil: v })} />
+        {rest(<TextField label="Prepared by" value={preparedName} mode="select" options={names}
+                   onChange={(name) => onChange({ preparedBy: members.find((m) => m.name === name)?.id ?? null })} disabled={!!lock} />)}
+        {rest(<DateField label="Valid until" value={value.validUntil} today={today} icon="calendar_month" onChange={(v) => onChange({ validUntil: v })} disabled={!!lock} />)}
       </div>
       <div className={styles.pair}>
-        <TextField label="NRIC" value={value.nric} onChange={(v) => onChange({ nric: v })} maxLength={20}
-                   onBlur={() => setLeft((l) => ({ ...l, nric: true }))} error={nricError('nric')} />
-        <TextField label="Customer ID" value={value.customerId} onChange={(v) => onChange({ customerId: v })} maxLength={60} />
+        {rest(<TextField label="NRIC" value={value.nric} onChange={(v) => onChange({ nric: v })} maxLength={20}
+                   onBlur={() => setLeft((l) => ({ ...l, nric: true }))} error={nricError('nric')} disabled={!!lock} />)}
+        {rest(<TextField label="Customer ID" value={value.customerId} onChange={(v) => onChange({ customerId: v })} maxLength={60} disabled={!!lock} />)}
       </div>
       {/* (REG-588) A second client — co-owners sign together: {client_name} prints "A & B", the NRICs print side by side, both are named on the signing link. */}
       {second ? (
         <div className={styles.pair}>
-          <TextField label="Second client" value={value.client2Name} onChange={(v) => onChange({ client2Name: v })} maxLength={120} />
-          <TextField label="NRIC (second client)" value={value.client2Nric} onChange={(v) => onChange({ client2Nric: v })} maxLength={20}
-                     onBlur={() => setLeft((l) => ({ ...l, client2Nric: true }))} error={nricError('client2Nric')} />
+          {rest(<TextField label="Second client" value={value.client2Name} onChange={(v) => onChange({ client2Name: v })} maxLength={120} disabled={!!lock} />)}
+          {rest(<TextField label="NRIC (second client)" value={value.client2Nric} onChange={(v) => onChange({ client2Nric: v })} maxLength={20}
+                     onBlur={() => setLeft((l) => ({ ...l, client2Nric: true }))} error={nricError('client2Nric')} disabled={!!lock} />)}
         </div>
       ) : null}
       {/* (S44T — UAT row 321, his UAT ask 2026-10-15) the quote's own remarks — printed wherever its template places the Remarks field */}
-      <TextField label="Remarks" value={value.remarks} onChange={(v) => onChange({ remarks: v })} maxLength={500} helper={variation ? 'Shows on the printed variation order' : 'Shows on the printed quote'} />
+      {rest(<TextField label="Remarks" value={value.remarks} onChange={(v) => onChange({ remarks: v })} maxLength={500} helper={variation ? 'Shows on the printed variation order' : 'Shows on the printed quote'} disabled={!!lock} />)}
       {/* (parity map, SC-094 — 1.0's VO "timeline impact days") a variation order says how many days it adds to the schedule */}
       {variation ? <div className={styles.pair}><VariationDaysField /><span /></div> : null}
       {extra ? <div className={styles.full}>{extra}</div> : null}

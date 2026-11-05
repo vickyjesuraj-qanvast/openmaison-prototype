@@ -19,7 +19,7 @@ import { approverIds } from '@/lib/notifications/approvers'
 import { fetchQuotePreview, reviveSnapshot } from '@/lib/templates/queries'
 import { offeredOptionalLines } from '@/lib/quotes/confirm-data'   // (S44Q, triage §12.2)
 import { cleanTotalStep, isTotalRoundMode, money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
-import { offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
+import { keepsItsLines, linesLockRule, offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { isQuoteStatus } from '@/lib/leads/quote-filters'
 import { setQuoteStatus } from '@/app/leads/quotes-actions'
@@ -36,7 +36,9 @@ import { serverRouteOf, settleApprovalRows } from '@/lib/quotes/approval-route-s
 import { codeOpens } from '@/lib/quotes/link-code'   // (card p1-c5)
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
-import type { Refusal } from '@/lib/company/template-rules'
+import { refuse, type Refusal } from '@/lib/company/template-rules'
+import { keepSentVersion, dropSentVersion } from '@/lib/quotes/sent-version'   // (Yash's designs 2026-11-05, B16 — his INV-189)
+import { keptRowOf } from '@/lib/quotes/versions'
 import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515) one decided quote per lead
 import { LINK_CLOSED_RULE } from '@/lib/quotes/confirm'
 import { awaitsPick, choseWords, gradesOf, PICK_RULE as GRADE_PICK_RULE } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
@@ -130,6 +132,9 @@ export async function saveQuoteGeneral(quoteId: string, patch: GeneralPatch): Pr
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
+  /* (Yash's designs 2026-11-05, B14 — his INV-054; widens card c06 / REG-4736) a confirmed or signed quote's details stay as the client agreed them,
+     as its lines, Terms and Notes do: refused with the same rule, whatever page sent it (General info rests on screen; Revise opens the next version) */
+  if (keepsItsLines(q.status)) return refuse(linesLockRule(q.status, q.kind === 'variation'))
   const now = new Date()
   const set: Partial<typeof quotes.$inferInsert> = { updatedAt: now }
   const title = clean(patch.title)
@@ -210,6 +215,7 @@ export async function sendQuote(quoteId: string, ask?: { /** (UAT round 2026-11-
   if (next === 'Sent to Client') set.visibility = 'Shared'   /* (REG-625, parity §8.2 · E-124) the client has it: the lists read Shared, not Private */
   if (next === 'Sent for Approval' || alone) { set.submittedAt = now; set.submittedBy = me.id }   /* the approver's last note stays on the record; the editor shows it only while it is newer than the last send */
   await db.update(quotes).set(set).where(eq(quotes.id, quoteId))
+  if (next === 'Sent to Client') await keepSentVersion(quoteId, current, now)   // (Yash's designs 2026-11-05, B16) what the client got, kept as it went
   const named = approverId && !alone ? await memberName(approverId) : null
   if (next === 'Sent for Approval') {
     const l = await leadName(q.leadId)
@@ -294,7 +300,7 @@ export async function reviseQuote(quoteId: string, note?: string): Promise<{ ver
   }
   const now = new Date()
   const versionId = randomUUID()
-  await db.insert(quoteVersions).values({ id: versionId, quoteId, version: q.version, snapshotJson: JSON.stringify({ quote: q, items, payments }), note: clean(note, 200) ?? null, createdBy: me[0]?.id ?? null, createdAt: now })
+  await db.insert(quoteVersions).values({ id: versionId, quoteId, version: q.version, kind: 'revise', snapshotJson: JSON.stringify({ quote: q, items, payments }), note: clean(note, 200) ?? null, createdBy: me[0]?.id ?? null, createdAt: now })
   /* (UAT round 2026-11-01, row 522 — Style ID's "SQ/RES/2506016R6"; 1.0's revise route) the new version carries the studio's revision mark on its
      number (R1 = the second version); the kept version keeps the number it had. No mark set: the number stays, as it always has. */
   const number = revisionNumber(q.number, q.version + 1, (await fetchNumbering()).revision)
@@ -383,6 +389,7 @@ export async function sendQuoteForConfirmation(quoteId: string): Promise<{ statu
   const sentAt = q.sentAt ?? now
   await db.update(quotes).set({ status: 'Sent to Client', sentAt, clientSentAt: q.clientSentAt ?? now, linkSentAt: now, visibility: 'Shared', ...(selfApproves ? { approvedAt: q.approvedAt ?? now, approvedBy: me.id } : {}), changeAskedAt: null, changeAskedNote: null, declinedAt: null, declinedNote: null, declinedBy: null, updatedAt: now }).where(eq(quotes.id, quoteId))   // (fix-D, D-33) sent again answers an ask
   await syncPreparedSnapshot(quoteId)   // (pending modules S04) the paper keeps its preparer as it goes out
+  await keepSentVersion(quoteId, current, now)   // (Yash's designs 2026-11-05, B16 — his INV-189) the version as it first went to the client, once
   await tellToAnswer({ kind: 'quote', id: quoteId })   // (gaps build H, H-Q17) a quote or a variation order out for the client's answer
   touch(q.leadId, quoteId); revalidateConfirm(q)
   return { status: 'Sent to Client', sentAt: sentAt.getTime(), updatedAt: now.getTime(), moveTo: await moveOffer(q.leadId, quoteId, 'Sent to Client') }
@@ -448,7 +455,8 @@ export async function restoreQuoteVersion(quoteId: string, version: number): Pro
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
   if (q.status !== 'Draft') throw new Error('only a draft takes a version back — revise first')
-  const [row] = await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, Math.round(version))))
+  /* (Yash's designs 2026-11-05, B16) an earlier version as Revise kept it — a version's sent copy never stands in for it */
+  const row = keptRowOf(await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, Math.round(version)))), Math.round(version), q.version)
   const snap = row ? reviveSnapshot(row.snapshotJson) : null
   if (!snap) throw new Error('version not found')
   const now = new Date()
@@ -520,6 +528,8 @@ export type StatusUndo = {
   grade?: PickWas | null
   /** (wave C) when the mark recorded the grade — its Undo takes the bell row it raised back out */
   gradeAt?: number
+  /** (Yash's designs 2026-11-05, B16) the version a mark to With client kept as it went — its Undo takes that row back out */
+  sentVersionId?: string | null
 }
 const ms = (d: Date | null) => (d ? d.getTime() : null)
 
@@ -562,6 +572,7 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
   const before = Date.now()
   if (settlesFollowUp(status)) undo.followUps = await openQuoteFollowUps(quoteId)   // (P-14) what `setQuoteStatus` closes (the status moves: the same one returned above)
   await setQuoteStatus(quoteId, status)
+  if (status === 'Sent to Client') undo.sentVersionId = await keepSentVersion(quoteId, q.status)   // (Yash's designs 2026-11-05, B16) Sent it another way keeps it too
   if (q.status === 'Sent for Approval' && status !== q.status) await settleApprovalRows(quoteId, me.id)   // (card p1-c2) answered from the status menu
   if (status === 'Confirmed' || status === 'Signed') await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623)
   let told = 0
@@ -613,6 +624,7 @@ export async function undoQuoteStatus(quoteId: string, undo: StatusUndo): Promis
   }).where(eq(quotes.id, quoteId))
   if (typeof undo.raisedAt === 'number') await db.delete(notifications).where(and(eq(notifications.quoteId, quoteId), eq(notifications.kind, 'quote_approval'), gte(notifications.createdAt, new Date(undo.raisedAt - 1000))))
   await reopenQuoteFollowUps(quoteId, undo.followUps)   // (the Dashboard redesigned, P-14) the follow-ups the mark closed are open again — exactly those
+  if (undo.sentVersionId) await dropSentVersion(quoteId, undo.sentVersionId)   // (Yash's designs 2026-11-05, B16) it never went to the client after all
   if (undo.grade !== undefined) await restoreGradePick(quoteId, undo.grade ?? null, typeof undo.gradeAt === 'number' ? undo.gradeAt : undefined)   // (UAT round 2026-11-01, wave C — item 1) the client's grade as it was before the mark — and its bell row gone
   if (q.kind === 'variation' && isApprovedVariation(undo.status) !== isApprovedVariation(q.status)) { await onVariationReverted(quoteId); revalidatePath('/projects', 'layout') }   // (Projects round 5)
   await syncPreparedSnapshot(quoteId)   // (pending modules S04) back before the client: the preparer reads live again

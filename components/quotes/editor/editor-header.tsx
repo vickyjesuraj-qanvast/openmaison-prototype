@@ -23,6 +23,8 @@ import { variationLabel } from '@/lib/projects/money'
 import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
 export type HeaderMenuAction = 'rename' | 'duplicate' | 'revise' | 'template' | 'editTemplate' | 'xray' | 'contract' | 'pdf' | 'export' | 'print' | 'history' | 'delete' | 'preview' | 'comments' | 'confirmLink' | 'viewLink'
+  /* (Yash's designs 2026-11-05) B15 — the Preview in its own window · B2 — Archive */
+  | 'popout' | 'archive'
 export type { SendKind, SendMode }
 
 /**
@@ -40,7 +42,7 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 }
 
 export function EditorHeader({
-  lead, quoteId, title, number, version, status, siblings, savedLabel, canSend, sendHint, statusSlot,
+  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, renameBlock = null, canSend, sendHint, statusSlot,
   onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null,
 }: {
   /** (the calm UI build, 4-10) the quote prints through a template of its own that still exists — the ⋮ offers Edit template */
@@ -49,6 +51,10 @@ export function EditorHeader({
   viewLink?: { block: string | null } | null
   /** (the pending calls build 2026-11-03, card c26) Download as PDF, Export and Print held until the quote is approved — the rows grey with these words */
   downloadHold?: string | null
+  /** (Yash's designs 2026-11-05, B1) a write is out ('saving' — "Saving…") or an edit waits to go again ('failed' — "Not saved — retrying"); null = "Saved …" */
+  saveState?: 'saving' | 'failed' | null
+  /** (B14) why the title can't be renamed — a confirmed or signed quote's details stay as the client agreed — the ⋮'s Rename greys with the rule */
+  renameBlock?: string | null
   /** (fix-C, C-13) Where the editor was opened from — a variation order's crumb names that tab of its project (Choices, Money). */
   from?: string
   /** (Projects round 5, F-06) A variation order: the crumb is its project's Money tab, the header says what it is, and the kebab keeps what a
@@ -87,6 +93,7 @@ export function EditorHeader({
   const tplLocked = usePlanLock('template_editor').locked   // (pending modules S19) the template editor is Pro
   const [menu, setMenu] = useState<'switch' | 'more' | null>(null)
   const folded = useMediaQuery(TABLET_DOWN)   // ≤1024 Preview and Comments live in the kebab (editor-header.module.css)
+  const touch = useMediaQuery('(hover: none)')   // (Yash's designs 2026-11-05, B15) a second window is for a desk with a mouse — never under a finger
   const sheet = useSheetLayout()   // ≤767 the switch list is a bottom sheet with its own heading
   /* (Dane UAT 6.03, t-6.03) The ▾ lists the lead's OTHER quotes — beside the "Version 1" chip, a list with no heading read as versions (renaming
      changes only the title). It says whose quotes they are on every width: the sheet's heading on a phone, the house group title elsewhere. */
@@ -130,9 +137,12 @@ export function EditorHeader({
               </Tooltip>
             ) : null}
           </div>
-          <span className={styles.saved} role="status">
-            <span className={styles.savedIcon} aria-hidden><Icon name="check_circle" size={20} /></span>
-            {savedLabel}
+          {/* (Yash's designs 2026-11-05, B1 — his "Already built 1", on the template editor's words) a write out: the turning progress glyph and
+              "Saving…"; an edit that didn't land and is being sent again: the error glyph and "Not saved — retrying"; else the house "Saved …" */}
+          <span className={styles.saved} role="status" data-testid="quote-saved" data-state={saveState ?? 'saved'}>
+            {saveState === 'saving' ? <><span className={styles.savingIcon} aria-hidden><Icon name="progress_activity" size={20} className={styles.spin} /></span>Saving…</>
+              : saveState === 'failed' ? <><span className={styles.failedIcon} aria-hidden><Icon name="error" size={20} /></span>Not saved — retrying</>
+              : <><span className={styles.savedIcon} aria-hidden><Icon name="check_circle" size={20} /></span>{savedLabel}</>}
           </span>
         </div>
       </div>
@@ -178,7 +188,14 @@ export function EditorHeader({
                 <DropdownDivider />
               </>
             ) : null}
-            <DropdownItem onSelect={pick(() => onMenu('rename'))}>{variation ? 'Rename' : 'Rename quote'}</DropdownItem>
+            {/* (Yash's designs 2026-11-05, B15 — his INV-169) the Preview in its own window, for a second screen: the desk with a mouse only */}
+            {!folded && !touch ? (
+              <>
+                <DropdownItem onSelect={pick(() => onMenu('popout'))} testId="quote-menu-popout">Open preview in a new window</DropdownItem>
+                <DropdownDivider />
+              </>
+            ) : null}
+            <DropdownItem disabled={!!renameBlock} title={renameBlock ?? undefined} onSelect={pick(() => onMenu('rename'))} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>   {/* (B14) */}
             {variation ? null : <DropdownItem onSelect={pick(() => onMenu('duplicate'))}>Duplicate and edit</DropdownItem>}
             <DropdownItem onSelect={pick(() => onMenu('revise'))}>Revise — new version</DropdownItem>   {/* (REG-565) keeps this version, starts the next under the same number */}
             {variation ? null : (
@@ -199,6 +216,8 @@ export function EditorHeader({
             <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('print'))} testId="quote-menu-print">Print</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('history'))}>Version history</DropdownItem>
             <DropdownDivider />
+            {/* (Yash's designs 2026-11-05, B2 — his "Already built 2") the lists' Archive, here too — never on a variation order */}
+            {variation ? null : <DropdownItem onSelect={pick(() => onMenu('archive'))} testId="quote-menu-archive">Archive</DropdownItem>}
             <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>
           </Dropdown>
         </span>

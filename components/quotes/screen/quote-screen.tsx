@@ -71,7 +71,7 @@ export function QuoteScreen({
   onBack: () => void
   backLabel: string
   onMenu: (a: ScreenMenuAction) => void
-  menu: { canApprove: boolean; waitingApproval: boolean; deleteBlock: string | null; viewLink: { block: string | null } | null; tplLocked: boolean; xrayLocked: boolean; hasTemplate: boolean; templateDeleted: boolean
+  menu: { canApprove: boolean; waitingApproval: boolean; deleteBlock: string | null; /** (Yash's designs 2026-11-05, B14) why the title stays — a confirmed or signed quote's details */ renameBlock?: string | null; viewLink: { block: string | null } | null; tplLocked: boolean; xrayLocked: boolean; hasTemplate: boolean; templateDeleted: boolean
     /** (the close-out round 2026-10-31) a signed quote keeps its template — no Change template, as the desk's Template card */ keepsTemplate?: boolean
     /** (the pending calls build 2026-11-03, card c26) Download as PDF · Export · Print wait for approval — the words, as the desk's rows */ held?: string | null }
   reading: Reading | null
@@ -110,7 +110,7 @@ export function QuoteScreen({
                        <DropdownItem onSelect={pick('history')}>Version history</DropdownItem>
                        <DropdownDivider />
                        <DropdownLabel>Change</DropdownLabel>
-                       <DropdownItem onSelect={pick('rename')}>{variation ? 'Rename' : 'Rename quote'}</DropdownItem>
+                       <DropdownItem disabled={!!menu.renameBlock} title={menu.renameBlock ?? undefined} onSelect={pick('rename')} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>   {/* (B14) */}
                        <DropdownItem onSelect={pick('revise')}>Revise — new version</DropdownItem>
                        {menu.waitingApproval && menu.canApprove ? <DropdownItem onSelect={pick('requestChanges')}>Request changes</DropdownItem> : null}
                        {variation ? null : <DropdownItem onSelect={pick('duplicate')}>Duplicate and edit</DropdownItem>}
@@ -129,6 +129,8 @@ export function QuoteScreen({
                        <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('export')}>Export</DropdownItem>
                        <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('print')}>Print</DropdownItem>
                        <DropdownDivider />
+                       {/* (Yash's designs 2026-11-05, B2) the lists' Archive, at every width — never on a variation order */}
+                       {variation ? null : <DropdownItem onSelect={pick('archive')} testId="quote-menu-archive">Archive</DropdownItem>}
                        <DropdownItem tone="danger" disabled={!!menu.deleteBlock} title={menu.deleteBlock ?? undefined} onSelect={pick('delete')}>Delete</DropdownItem>
                      </Dropdown>
                    </span>

@@ -15,7 +15,11 @@ import { highlightLabel, highlightOptions, isHighlight, isPrintAs, ITEM_KINDS, I
 import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (pending calls 2026-11-03, v1-hex)
 import { ancestorIds, GROUP_DEPTH_RULE, groupLevel, lineOf } from '@/lib/quotes/math'
 import { useVariation } from './variation-context'   // (S44T — call C1) a variation order has no work priced after the contract
-import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line keeps three rows
+import { lockRuleOf, useQuoteLock } from './lock-context'
+import { TradeBucketContext } from './trade-bucket'   // (RBI1 — Yash's INV-110) a line's lump sum row
+import { useLineSource } from './line-book'   // (RBI2 — Yash's INV-119) the names a line's source points at
+import { sourceHead } from '@/lib/quotes/line-source'
+import { bucketTradeOf } from '@/lib/quotes/trade-vendors'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line keeps three rows
 import styles from './items-section.module.css'
 
 type Anchor = RefObject<HTMLElement | null>
@@ -172,7 +176,8 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
   const sectionsLocked = usePlanLock('package_creation').locked   // (pending modules S19) My Sections are Pro
   const home = addOnly ? 'add' : null
   const [sub, setSub] = useState<'add' | 'several' | 'move' | 'group' | 'printAs' | 'highlight' | 'all' | 'book' | null>(home)   // (card c02-r178) 'book': Price book ›
-  const locked = !!useQuoteLock()
+  const lock = useQuoteLock()
+  const locked = !!lock
   const [several, setSeveral] = useState(5)
   const level = useLevelFocus(sub)
   const close = () => { setSub(home); setSeveral(5); onClose() }
@@ -184,6 +189,12 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
   const isPartRow = item.kind === 'part'
   const hasParts = isItem && !under && all.some((x) => x.parentId === item.id && x.kind === 'part')
   const source = isItem ? bookRule.bookItem(item.priceBookItemId) : null
+  /* (RBI2 — Yash's INV-119, REG-5186) the ⋮'s head: where the line (or the section) came from — From the Price book · {item} · Read from your
+     uploaded quote · Drafted by Maison AI · From the “{name}” template · Pasted from a sheet; nothing for a typed line. On the menu's first level, the
+     locked one and the phone's; Price book › keeps its own head for its saves. */
+  const lineSource = useLineSource()
+  const head = open ? sourceHead(item, source?.name ?? null, lineSource.names) : null
+  const headRow = head ? <div className={styles.menuHead} data-testid="line-source">{head}</div> : null
   const hasSubs = !isItem && all.some((x) => x.parentId === item.id && x.kind === 'group')
   /* Where the row may move: a line into any section (a sub-section shown under its parent); a section without sub-sections into a top section.
      (S44T — call C1, S44I) a section priced after the contract stays at the top. */
@@ -203,6 +214,13 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
   const back = (label: string, to: typeof sub = null) => <DropdownItem onSelect={() => setSub(to)}><span className={styles.menuIcon}><Icon name="chevron_left" size={20} /></span>{label}</DropdownItem>
   const printAs = isPrintAs(item.printAs) ? item.printAs : null
   const highlight = isHighlight(item.highlight) ? item.highlight : null
+  /* (RBI1 — Yash's INV-110, REG-5144) outside View by: Trade, a line of a trade sets (or edits) the trade's lump sum from its own ⋮ — in View by:
+     Trade it is the bucket's ⋮ */
+  const buckets = useContext(TradeBucketContext)
+  const lineTrade = open && isItem && !under && !isPartRow && buckets && buckets.view !== 'category' ? bucketTradeOf(all, item) : null   // read when the menu opens — never on every row's render
+  const lumpLabel = lineTrade ? `${buckets!.info(lineTrade).lump ? 'Edit lump sum' : 'Set a lump sum'} for “${lineTrade}”…` : null
+  /* (RBI1 — Yash's INV-121, REG-5157) a variation order's line: Omit (a credit on the order) · Restore (an addition again) — the bulk bar's two */
+  const signRow = variation && isItem && !isPartRow ? (item.qty < 0 ? 'restore' as const : 'omit' as const) : null
   /* (REG-728) The scale's two widths: 240 for the row menu (key hints, a locked save's rule under it), 320 for Print as — its rows carry a
      description. A section or a highlight picked wears the Selected fill: those rows lead with a glyph, so `checked` alone drew nothing. */
   return (
@@ -324,13 +342,22 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
         ) : locked ? (
           <>
             {/* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote's line keeps three rows: nothing here changes it */}
+            {headRow}
             <DropdownItem onSelect={() => act('copyName')}>Copy name</DropdownItem>
             <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
+            {/* (RBI2 — Yash's INV-112, REG-5180) the desk's drawer rests with the lock's words — every field of it would rest */}
+            {isItem && !compact && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-edit-all">Edit all details</DropdownItem> : null}
             {isItem ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}
+            {/* (SN — Yash's INV-115, REG-5086) a section's note rests with the lock's words under it — Revise is the way to change it */}
+            {isItem || !lock ? null : <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-section-note">Section note…</DropdownItem>}
+            {/* (RBI1, REG-5144 · REG-5157) the new verbs rest the same way */}
+            {lumpLabel && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-lump">{lumpLabel}</DropdownItem> : null}
+            {signRow && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-sign">{signRow === 'omit' ? 'Omit' : 'Restore'}</DropdownItem> : null}
           </>
         ) : compact && sub === null ? (
           <>
             {/* (P-03) the phone's five, then everything else one level in */}
+            {headRow}
             <DropdownItem onSelect={() => act('edit')}>{isItem ? 'Edit…' : 'Edit section…'}</DropdownItem>
             <DropdownItem onSelect={() => act('duplicate')}>Duplicate</DropdownItem>
             {isItem && !isPartRow ? <DropdownItem onSelect={() => act('optional')}>{item.optional ? 'Clear optional mark' : 'Mark as optional'}</DropdownItem> : null}
@@ -341,7 +368,7 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
           </>
         ) : (
           <>
-            {sub === 'all' ? back('More') : null}
+            {sub === 'all' ? back('More') : headRow}
             {/* (the restore 2026-10-31, R-178 · R-179 · R-180 — the calm UI build's 4-07 had put these under More ›, Price book › and Print as ›) the
                 row's ⋮ as it was: every choice at its top level. (REG-653, price book parity Q-09 · Q-18) A line from the Price book says so, and its
                 save names what it does — update that item (an Owner's or an Admin's) or add a new one; a Designer proposes. */}
@@ -354,12 +381,16 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             <DropdownItem onSelect={() => act('copyName')}>Copy name</DropdownItem>
             <DropdownDivider />
             {/* (S44I — call C2 · the triage's §12.6) the line's words — its name and description — or the section's note, in their dialog */}
-            <DropdownItem onSelect={() => act('description')}>{isItem ? 'Words on this line…' : 'Section note…'}</DropdownItem>
+            <DropdownItem onSelect={() => act('description')} testId={isItem ? undefined : 'row-section-note'}>{isItem ? 'Words on this line…' : 'Section note…'}</DropdownItem>
             <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
+            {/* (RBI2 — Yash's INV-112, REG-5180) the desk: every field of the line in the house drawer, with its Price book — never Enter (REG-475) */}
+            {isItem && !compact ? <DropdownItem onSelect={() => act('editAll')} testId="row-edit-all">Edit all details</DropdownItem> : null}
             {isItem ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}   {/* (REG-627, parity Q-30) the line's thread */}
             {isItem && !isPartRow ? <DropdownItem onSelect={() => act('optional')}>{item.optional ? 'Clear optional mark' : 'Mark as optional'}</DropdownItem> : null}   {/* (REG-492) prints in its own section, out of the totals · (item 3) a part never prints */}
+            {signRow ? <DropdownItem tone={signRow === 'omit' ? 'danger' : undefined} onSelect={() => act(signRow)} testId="row-sign">{signRow === 'omit' ? 'Omit' : 'Restore'}</DropdownItem> : null}   {/* (RBI1 — Yash's INV-121) */}
             {/* (S44I — M17, UAT row 323) a section prints a word too, its lines no amounts */}
             {isPartRow ? null : <DropdownItem submenu onSelect={() => setSub('printAs')}>Print as{printAs ? `: ${printAs === 'package' ? PRINT_AS_LABEL.package : printAsWord(item)}` : ''}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
+            {lumpLabel ? <DropdownItem onSelect={() => act('lumpSum')} testId="row-lump">{lumpLabel}</DropdownItem> : null}   {/* (RBI1 — Yash's INV-110) */}
             {isPartRow ? null : <DropdownItem submenu onSelect={() => setSub('highlight')}>Highlight{highlight ? `: ${highlightLabel(highlight, brandColors)}` : ''}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>}
             {isItem && !under ? <DropdownItem onSelect={() => act('noNumber')}>{item.noNumber ? 'Number this line' : 'No number'}</DropdownItem> : null}   {/* (item 4) a sub-line never takes a number */}
             <DropdownDivider />

@@ -17,6 +17,7 @@ import { kitHtml } from '@/lib/templates/kit-html'
 import { sanitizeRichHtml } from '@/lib/rich-html'
 import type { ColorKey } from '@/lib/templates/model'
 import { DescriptionDialog } from './description-dialog'
+import { BucketMenu, BucketNoteMark } from './trade-bucket'   // (RBI1 — Yash's bucket kebab)
 import { RowMenu } from './table-menus'
 import type { LineChange, LineChanges } from './line-change'
 import { RevisionTags } from './revision-marks'   // (UAT round 2026-11-01, wave A — item 5) every revision's tags, in the quote's names
@@ -27,11 +28,14 @@ import { SheetAreasRow } from '../areas/sheet-qty'   // (UAT round 2026-11-01, w
 import { useItemsCost } from './cost-context'   // (UAT round 2026-11-01 — item 6)
 import { sectionGraded, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
 import { gradeName, hasSecond } from '@/lib/quotes/grades'
-import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { lockRuleOf, useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { SectionNoteMark, useNoteMarkId, useSectionNoteDialog } from './section-note'   // (SN — Yash's INV-115)
+import { hasOwnNote } from '@/lib/quotes/section-note'
 import { discountsAmount, unitPriceE4 } from '@/lib/quotes/math'
 import { backTo, defaultCaption, markupDraft, SectionMarkupDialog, typedMarkupPatch } from './markup-cell'
 import { LINE_MARKUP_RULE, MARKUP_HINT, MARKUP_HOLDS, markupDefaultOf, markupOffDefault, markupPctText, tradeDefaultOf } from '@/lib/quotes/markup'
 import { costGstLabel, costGstOf, COST_GST_MODES, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
+import { sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
 
 export type CardRow = { kind: 'row'; item: QuoteItem; number: string } | { kind: 'bucket'; key: string; name: string; number: string; lines: QuoteItem[] }
   /* (S44I, B3) an open section's adds after its last card · (S44T — C1) the caption over the sections priced after the contract */
@@ -49,7 +53,11 @@ export type OpenLine = { id: string; n: number; focusName?: boolean }
  * (`onOpenLine`); the ⋮ is the house 36 kebab with the phone's five-row menu (table-menus.tsx `compact`). Nothing the grid can do is lost:
  * it is one tap further, under More… or in the sheet's own More.
  */
-export function ItemCards({ rows, items, selected, groups, labels, brandColors, h, collapsedBuckets, onToggleBucket, showCost = true, showMarkup = true, commentCounts = {}, changes, openLine = null, openId = null, onOpenLine }: {
+export function ItemCards({ rows, items, selected, groups, labels, brandColors, h, collapsedBuckets, onToggleBucket, showCost = true, showMarkup = true, commentCounts = {}, changes, openLine = null, openId = null, onOpenLine, showSource = false, noPrice }: {
+  /** (RBI2 — Yash's INV-119) the Source column is on: each card's figures line says where it came from */
+  showSource?: boolean
+  /** (RBI2 — Yash's INV-120) the lines without a price (the send checks' rule): each card says "Add a price" */
+  noPrice?: ReadonlySet<string>
   commentCounts?: Record<string, number>
   /** (UX audit Q10) On a revision: the lines new or changed since the kept version. */
   changes?: LineChanges
@@ -86,13 +94,15 @@ export function ItemCards({ rows, items, selected, groups, labels, brandColors, 
         <div key={`b-${d.key}`} className={styles.bucket} role="listitem" data-bucket={d.key}>
           <button type="button" className={styles.bucketBtn} aria-expanded={!collapsedBuckets.has(d.key)} onClick={() => onToggleBucket(d.key)}>
             <span className={styles.bucketName}>{d.number ? `${d.number}  ` : ''}{d.name}</span>
+            <BucketNoteMark trade={d.key} inButton />   {/* (RBI1, REG-5149) the trade band's note, said — its tap is the bubble's, never the fold's */}
             <span className={styles.bucketMeta}>{d.lines.length} {d.lines.length === 1 ? 'item' : 'items'} · {money2(d.lines.reduce((s, l) => s + lineTotalMinor(l), 0))}</span>
             <Icon name={collapsedBuckets.has(d.key) ? 'keyboard_arrow_down' : 'keyboard_arrow_up'} size={20} />
           </button>
+          <BucketMenu trade={d.key} look="card" />   {/* (RBI1 — Yash's bucket kebab, REG-5140) View by: Trade's ⋮ — always there under a finger */}
         </div>
       ) : (
         <ItemCard key={d.item.id} item={d.item} number={d.number} all={items} selected={selected.has(d.item.id)} groups={groups} labels={labels} brandColors={brandColors} h={h} selectedCount={selected.size} showCost={showCost} showMarkup={showMarkup} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null}
-                  openLine={openLine && openLine.id === d.item.id ? openLine : null} open={openId === d.item.id} onOpenLine={onOpenLine} openUnder={openLine} openId={openId} />
+                  openLine={openLine && openLine.id === d.item.id ? openLine : null} open={openId === d.item.id} onOpenLine={onOpenLine} openUnder={openLine} openId={openId} showSource={showSource} noPrice={!!noPrice?.has(d.item.id)} />
       ))}
     </div>
   )
@@ -120,7 +130,9 @@ const toNum = (s: string, max?: number) => { const n = Number(s.replace(/,/g, ''
 const qtyWords = (i: { qty: number; unit: string | null }, blank: boolean) => [i.qty || !blank ? String(i.qty) : null, i.unit].filter(Boolean).join(' ')
 const toSigned = (s: string) => { const n = Number(s.replace(/[−–]/g, '-').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? Math.max(-1_000_000, Math.min(1_000_000, n)) : 0 }
 
-function ItemCard({ item, number, all, selected, groups, labels, brandColors, h, selectedCount, showCost, showMarkup, comments, change, openLine, open: held, onOpenLine, openUnder = null, openId = null }: {
+function ItemCard({ item, number, all, selected, groups, labels, brandColors, h, selectedCount, showCost, showMarkup, comments, change, openLine, open: held, onOpenLine, openUnder = null, openId = null, showSource = false, noPrice = false }: {
+  /** (RBI2 — Yash's INV-119 · INV-120) the Source column's word on the figures line; a line still to price */
+  showSource?: boolean; noPrice?: boolean
   item: QuoteItem; number: string; all: QuoteItem[]; selected: boolean; groups: QuoteItem[]; labels: CardLabels
   brandColors: Record<string, string>; h: Omit<RowHandlers, 'onDragPointerDown'>; selectedCount: number; showCost: boolean; showMarkup: boolean; comments: number; change: LineChange | null
   openLine: OpenLine | null; open: boolean; onOpenLine?: (item: QuoteItem) => void
@@ -147,21 +159,25 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
   const gradeWords = gradeCardWords(useItemsGrades(), item, all, total)   // (wave C — item 1)
   const nameRich = !isGroup && item.nameHtml ? kitHtml(sanitizeRichHtml(item.nameHtml), { colors: brandColors as Record<ColorKey, string> }) : ''   // (S44I — call C2)
   const patch = (p: ItemPatch) => h.onPatch(item.id, p)
+  const noteDialog = useSectionNoteDialog(item, patch)   // (SN — Yash's INV-115)
+  const markId = useNoteMarkId()
+  const marked = isGroup && hasOwnNote(item)
   const name = item.name || (isGroup ? (depth ? 'New sub-section' : 'New section') : 'Type item name')
   const openFields = (focusName = false) => { if (onOpenLine) onOpenLine(item); else setSheet({ open: true, focusName }) }
   /* "44 sqft × S$102 · Purchase" — the kind on the line (C-13 · P-03); an optional line leads with its word (the mock's dim line) */
   /* (items 3 · 4) what hangs under the line: its parts (a build-up — its price is their sum) and its sub-lines */
   const parts = isGroup ? [] : partsOf(all, item.id)
   const subs = isGroup ? [] : subLinesOf(all, item.id)
-  const figure = isGroup ? `${childCount} ${childCount === 1 ? 'item' : 'items'}`
-    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, discountsAmount(item) ? (item.discountMinor > 0 ? `−${money2(item.discountMinor)}` : null) : item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
+  const fromWord = showSource ? sourceWord(item) || null : null   // (RBI2 — Yash's INV-119) only while the Source column is on
+  const figure = isGroup ? [`${childCount} ${childCount === 1 ? 'item' : 'items'}`, fromWord].filter(Boolean).join(' · ')
+    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, discountsAmount(item) ? (item.discountMinor > 0 ? `−${money2(item.discountMinor)}` : null) : item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null, fromWord].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
   return (
     <div className={styles.card} role="listitem" data-testid="item-card" data-item-id={item.id} data-change={!isGroup && change ? change.kind : undefined} data-group={isGroup || undefined} data-depth={depth || undefined} data-selected={selected || undefined}
          data-open={held || undefined} data-optional={(!isGroup && item.optional) || undefined} data-status={item.status !== 'Pending' ? item.status : undefined}>
       <span className={styles.check}><Checkbox isSelected={selected} onChange={(on: boolean) => h.onSelect(item.id, on)} aria-label={`Select ${item.name || 'item'}`} /></span>
       {/* a section folds on the tap (C-04); a line opens its fields */}
       <button type="button" className={styles.open} aria-expanded={isGroup ? !item.collapsed : undefined}
-              aria-label={isGroup ? `${item.collapsed ? 'Expand' : 'Collapse'} ${name}` : `Edit ${name}`}
+              aria-label={isGroup ? `${item.collapsed ? 'Expand' : 'Collapse'} ${name}` : `Edit ${name}`} aria-describedby={marked ? markId : undefined}
               onClick={() => { if (isGroup) patch({ collapsed: !item.collapsed }); else openFields() }}>
         {!isGroup && item.thumb ? (
           <span className={styles.thumb}>
@@ -170,15 +186,17 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
           </span>
         ) : null}
         <span className={styles.text}>
-          <span className={styles.nameRow}>
+          <span className={styles.nameRow} data-marked={marked || undefined}>
             {number ? <span className={styles.num}>{number}</span> : null}
             {nameRich ? <span className={styles.name} data-rich="" dangerouslySetInnerHTML={{ __html: nameRich }} /> : <span className={styles.name} data-empty={item.name ? undefined : ''}>{name}</span>}
+            {marked ? <SectionNoteMark item={item} inButton describedBy={markId} /> : null}   {/* (SN — Yash's INV-115, REG-5084) its tap says whether it prints */}
           </span>
           <span className={styles.figures} data-below={(!isGroup && showCost && belowCost(item)) || undefined}>   {/* (Dane UAT 6.15) under its cost: the price and the total in the error red, as the grid's */}
             <span className={styles.sub}>{figure}</span>
             <span className={styles.total} data-grades={gradeWords && !fromSection && !(word && item.printAs !== 'behalf') ? '' : undefined} data-testid={gradeWords ? 'card-grades' : undefined}>{fromSection ? printAsWord(fromSection) : word && item.printAs !== 'behalf' ? word : gradeWords ?? money2(total)}</span>
           </span>
           <span className={styles.tags}>
+            {!isGroup && noPrice ? <span className={styles.addPrice} data-testid="card-add-price">Add a price</span> : null}   {/* (RBI2 — Yash's INV-120, REG-5194) the send checks' rule, while working */}
             {isGroup && item.pricedAfter ? <span data-testid="priced-after" aria-label="Priced after the contract — out of the quote’s total and its payment split; printed after the items as an estimate"><Tag appearance="outlined" color="yellow">Priced after</Tag></span> : null}   {/* (S44T — call C1) · (S44Z) said to a screen reader as the card's other tags are */}
             {!isGroup && change ? <RevisionTags change={change} unit={item.unit} /> : null}   {/* (UX audit Q10) · (item 5) R1 · R2, each with what it was */}
             {!isGroup && comments > 0 ? <span data-testid="line-comment-count"><Tag appearance="outlined">{comments} {comments === 1 ? 'comment' : 'comments'}</Tag></span> : null}   {/* (REG-627) the kebab's Comment opens them */}
@@ -214,7 +232,7 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
                    onPatch={patch} onAddLabel={h.onAddLabel} onNote={h.onNote} onUploadImage={() => h.onUploadImage(item)} total={total} showCost={showCost} showMarkup={showMarkup} brandColors={brandColors} all={all} />
       )}
       <DescriptionDialog open={words} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setWords(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} brandColors={brandColors}
-                         onSave={(p) => patch(p)} />
+                         tradeNoteHtml={noteDialog.tradeNoteHtml} onClear={noteDialog.onClear} onSave={noteDialog.onSave ?? ((p) => patch(p))} />
     </div>
   )
 }
@@ -272,8 +290,10 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
 }) {
   const isGroup = item.kind === 'group'
   /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line reads here, nothing types: its boxes rest */
-  const locked = !!useQuoteLock()
+  const lock = useQuoteLock()
+  const locked = !!lock
   const [descOpen, setDescOpen] = useState(false)
+  const noteDialog = useSectionNoteDialog(item, onPatch)   // (SN — Yash's INV-115)
   const [more, setMore] = useState(false)
   const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6)
   const [sectionMarkup, setSectionMarkup] = useState(false)
@@ -307,13 +327,16 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       <Icon name="chevron_right" size={20} />
     </button>
   ) : <Draft key="name" label={isGroup ? 'Section name' : 'Item name'} value={item.name} inputRef={nameRef} onCommit={(v) => onPatch({ name: v })} />
-  const descRow = (
-    <button key="desc" type="button" className={styles.descRow} onClick={() => setDescOpen(true)}>
+  const descButton = (
+    <button key="desc" type="button" className={styles.descRow} onClick={() => setDescOpen(true)} data-testid={isGroup ? 'sheet-section-note' : undefined}>
       <span className={styles.descLabel}>{isGroup ? 'Section note' : 'Description'}</span>
       <span className={styles.descText} data-empty={item.description || item.descriptionHtml ? undefined : ''}>{item.descriptionHtml ? htmlToPlain(item.descriptionHtml) : item.description || (isGroup ? 'Add a note' : 'Add a description')}</span>
       <Icon name="chevron_right" size={20} />
     </button>
   )
+  /* (SN — Yash's INV-115, REG-5086) a confirmed or signed quote's section note rests with the lock's words — a hover, or a finger's tap (the house
+     tooltip says a refused control's reason in the snackbar) */
+  const descRow = isGroup && lock ? <Tooltip key="desc" label={lockRuleOf(lock)}><span className={styles.descRest} data-testid="sheet-section-note-rest">{descButton}</span></Tooltip> : descButton
   const qtyUnit = (
     <div key="qty" className={styles.pair}>
       {/* (UAT round 2026-11-01, row 494) a studio that starts lines blank: a 0 is an empty box; cleared, it stays blank */}
@@ -425,7 +448,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       </button>
       {more ? <fieldset className={styles.lockSet} disabled={locked}>{rest.map((r) => r.node)}</fieldset> : null}
       <DescriptionDialog open={descOpen} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setDescOpen(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} nested={nested} brandColors={brandColors}
-                         onSave={(p) => onPatch(p)} />
+                         tradeNoteHtml={noteDialog.tradeNoteHtml} onClear={noteDialog.onClear} onSave={noteDialog.onSave ?? ((p) => onPatch(p))} />
       {isGroup ? <SectionMarkupDialog open={sectionMarkup} item={item} trade={trade} nested={nested} onClose={() => setSectionMarkup(false)} onSave={(typed) => { setSectionMarkup(false); cost.onSectionMarkup(item, typed) }} /> : null}
     </div>
   )

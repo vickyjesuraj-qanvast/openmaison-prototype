@@ -20,6 +20,7 @@ import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's r
 import { SectionCard } from '../section-card'
 import { RichEditor, type RichEditorHandle } from './rich-editor'
 import { TemplatesModal } from './templates-modal'
+import { RETRY_MS, useWriteTrack } from '@/components/om/write-track'   // (Yash's designs 2026-11-05, B1)
 import { LockLine, useQuoteLock } from '../items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import styles from './text-section.module.css'
 import type { FolderNode } from '@/lib/folders'
@@ -89,12 +90,27 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
   /* autosave */
   const pending = useRef<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /* (Yash's designs 2026-11-05, B1) the header's "Saving…" while the words go, "Not saved — retrying" while words that failed wait to go again —
+     they stay as typed and go again in a moment (or as the connection comes back); a refusal says its rule and is never retried */
+  const track = useWriteTrack()
+  const retrying = useRef(false)
   const flush = async () => {
     const v = pending.current
     pending.current = null
     if (timer.current) { clearTimeout(timer.current); timer.current = null }
     if (v === null) return
-    try { const r = await orThrow(saveQuoteText(quoteId, kind, { html: v })); onSaved(r.updatedAt) } catch (e) { fail(`save the ${label.toLowerCase()}`, refusalOf(e)) }   // (card c06) a refusal says its rule
+    const end = track?.begin()
+    try { const r = await orThrow(saveQuoteText(quoteId, kind, { html: v })); if (retrying.current) { retrying.current = false; track?.waiting(`text:${kind}`, null) } onSaved(r.updatedAt) } catch (e) {
+      const why = refusalOf(e)
+      if (why || !track) { if (retrying.current) { retrying.current = false; track?.waiting(`text:${kind}`, null) } fail(`save the ${label.toLowerCase()}`, why); return }   // (card c06) a refusal says its rule
+      if (!retrying.current) fail(`save the ${label.toLowerCase()}`)
+      retrying.current = true
+      if (pending.current === null) pending.current = v   // typed again meanwhile: the newer words go instead
+      const again = () => { void flushRef.current() }
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(again, RETRY_MS)
+      track.waiting(`text:${kind}`, again)
+    } finally { end?.() }
   }
   const flushRef = useRef(flush); useEffect(() => { flushRef.current = flush })
   useEffect(() => () => { void flushRef.current() }, [])

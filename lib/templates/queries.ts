@@ -31,6 +31,7 @@ import { readiness, type Readiness } from './readiness'
 import { pickerTemplates, type PickerData } from './picker'
 import { changeSummary, diffChain, diffPayments, diffQuoteItems, paymentChain, paymentsForDiff, summaryText, usesRNames, versionState, withRemoved, type DiffPayment, type SummaryState } from '@/lib/quotes/diff'
 import { fetchQuoteContract } from '@/lib/quotes/contract-link'
+import { isSentRow, keptRowOf, revisedRows } from '@/lib/quotes/versions'   // (Yash's designs 2026-11-05, B16) a version kept as it went to the client
 import { fetchFolders } from '@/lib/company/folders'
 import { fetchFontFaces } from '@/lib/company/studio-fonts'
 
@@ -192,11 +193,13 @@ export function reviveSnapshot(json: string): { quote: Quote; items: QuoteItem[]
     return { quote: revive(raw.quote) as unknown as Quote, items: raw.items.map((i) => revive(i) as unknown as QuoteItem), payments: raw.payments.map((p) => revive(p) as unknown as QuotePayment) }
   } catch { return null }
 }
-export type KeptVersion = { version: number; current: number; at: Date; by: { name: string; color: string } | null; note: string | null; status: string; amountMinor: number }
+export type KeptVersion = { version: number; current: number; at: Date; by: { name: string; color: string } | null; note: string | null; status: string; amountMinor: number
+  /** (Yash's designs 2026-11-05, B16) 'send' — the version as it first went to the client (the one still being worked on); 'revise' — as Revise kept it */
+  kind?: 'revise' | 'send' }
 /** (REG-565) A quote's kept versions, newest first — Version History. */
 export async function fetchQuoteVersions(quoteId: string): Promise<{ id: string; version: number; at: Date; by: { name: string; color: string } | null; note: string | null; status: string; amountMinor: number }[]> {
   const [rows, team] = await Promise.all([db.select().from(quoteVersions).where(eq(quoteVersions.quoteId, quoteId)).orderBy(desc(quoteVersions.version)), db.select().from(members).then(withYou)])
-  return rows.map((r) => { const snap = reviveSnapshot(r.snapshotJson); return { id: r.id, version: r.version, at: r.createdAt, by: who(r.createdBy, team), note: r.note, status: snap?.quote.status ?? '', amountMinor: snap?.quote.amountMinor ?? 0 } })
+  return revisedRows(rows).map((r) => { const snap = reviveSnapshot(r.snapshotJson); return { id: r.id, version: r.version, at: r.createdAt, by: who(r.createdBy, team), note: r.note, status: snap?.quote.status ?? '', amountMinor: snap?.quote.amountMinor ?? 0 } })   // (B16) the versions Revise kept
 }
 
 /** (pending modules S41b-1) The template editor's Preview with: one quote's document data for the signed-in member — only a quote whose lead
@@ -231,8 +234,9 @@ export async function fetchQuoteDocData(quoteId: string, version?: number): Prom
   const variationOf = quote.kind === 'variation' && quote.projectId ? (await db.select({ n: quotes.number }).from(projects).innerJoin(quotes, eq(quotes.id, projects.quoteId)).where(eq(projects.id, quote.projectId)).limit(1))[0]?.n ?? null : null
   /* (gaps build B, item 14) a variation order prints the studio's invoice paper — its entity's own, else the studio's */
   const variationPaper = quote.kind === 'variation' ? await (await import('@/lib/projects/invoices-paper-queries')).variationPaperFor(brand.details.entities, quote.issuingEntity ?? null) : null
-  if (version && version < quote.version) {
-    const [row] = await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, version)))
+  if (version && version <= quote.version) {
+    /* (Yash's designs 2026-11-05, B16) an earlier version as Revise kept it — or the version still being worked on as it first went to the client */
+    const row = keptRowOf(await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, version))), version, quote.version)
     const snap = row ? reviveSnapshot(row.snapshotJson) : null
     if (snap) return docDataFromRecords({ quote: snap.quote, lead, studio: brand.details, members: team, items: snap.items, payments: snap.payments, teamIds, variationOf, variationPaper })
   }
@@ -282,7 +286,9 @@ const summaryStateOf = (version: number, q: Quote, items: QuoteItem[], payments:
 export async function fetchQuotePreview(quoteId: string, version?: number, against?: number): Promise<QuotePreviewData | null> {
   const [quote] = await db.select().from(quotes).where(and(eq(quotes.id, quoteId), isNull(quotes.deletedAt)))
   if (!quote) return null
-  const keptRow = version && version < quote.version ? (await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, version))))[0] ?? null : null
+  /* (Yash's designs 2026-11-05, B16) `?version=n`: an earlier version as Revise kept it; the version still being worked on, as it first went to the
+     client (its send row) — else the live quote, as before */
+  const keptRow = version && version <= quote.version ? keptRowOf(await db.select().from(quoteVersions).where(and(eq(quoteVersions.quoteId, quoteId), eq(quoteVersions.version, version))), version, quote.version) : null
   const [data, brand, leadRows, all, team] = await Promise.all([
     fetchQuoteDocData(quoteId, keptRow ? version : undefined), fetchBrand(),
     db.select({ name: leads.name }).from(leads).where(eq(leads.id, quote.leadId)),
@@ -299,7 +305,7 @@ export async function fetchQuotePreview(quoteId: string, version?: number, again
   let changes: QuotePreviewData['changes'] = null, chainCounts: QuotePreviewData['chain'] = null, compare: QuotePreviewData['compare'] = null
   let summaryInputs: [SummaryState, SummaryState] | null = null
   const shownVersion = keptRow ? keptRow.version : quote.version
-  const vs = shownVersion > 1 ? await db.select().from(quoteVersions).where(eq(quoteVersions.quoteId, quoteId)).orderBy(asc(quoteVersions.version)) : []
+  const vs = shownVersion > 1 ? revisedRows(await db.select().from(quoteVersions).where(eq(quoteVersions.quoteId, quoteId)).orderBy(asc(quoteVersions.version))) : []   // (B16) one row per version: Revise's
   const snaps = vs.flatMap((r) => { const sn = r.version < shownVersion ? reviveSnapshot(r.snapshotJson) : null; return sn ? [{ version: r.version, snap: sn }] : [] })
   const shownPays = keptSnap ? keptSnap.payments : await db.select().from(quotePayments).where(eq(quotePayments.quoteId, quoteId)).orderBy(asc(quotePayments.position), asc(quotePayments.createdAt))
   const shownDiffPays: DiffPayment[] = paymentsForDiff(shownPays, 0).map((p, i) => ({ ...p, amountMinor: data.payments[i]?.amountMinor ?? 0 }))   // the rows as stored, the amounts the page prints
@@ -351,7 +357,7 @@ export async function fetchQuotePreview(quoteId: string, version?: number, again
       summaryInputs = [summaryStateOf(prev.quote.version, prev.quote, prev.items, prev.payments), summaryStateOf(quote.version, quote, liveItems, shownPays)]
     }
   }
-  const kept: KeptVersion | null = keptRow ? { version: keptRow.version, current: quote.version, at: keptRow.createdAt, by: who(keptRow.createdBy, team), note: keptRow.note, status: keptSnap?.quote.status ?? '', amountMinor: keptSnap?.quote.amountMinor ?? 0 } : null
+  const kept: KeptVersion | null = keptRow ? { version: keptRow.version, current: quote.version, at: keptRow.createdAt, by: who(keptRow.createdBy, team), note: keptRow.note, status: keptSnap?.quote.status ?? '', amountMinor: keptSnap?.quote.amountMinor ?? 0, kind: isSentRow(keptRow) ? 'send' : 'revise' } : null
   /* (S44T — UAT row 294) A kept version prints as it went out: through the template, the template version and the client view it was sent with,
      never the live quote's — a revision that changed its template or its view used to redraw the old version in the new look. */
   const printed = keptSnap ? { ...quote, ...keptSnap.quote } : quote   // a snapshot from before a column existed reads that column live

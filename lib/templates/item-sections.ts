@@ -14,6 +14,7 @@ import { afterContractIds, flattenItems, lineCostMinor, lineTotalMinor, printsWo
 import { printAsWord, UNLABELLED } from '@/lib/quotes/items-model'
 import { isNoteHtml } from '@/lib/settings/types'
 import { tradeNotePlain } from '@/lib/settings/trade-notes'   // (pending calls 2026-11-03, card c30)
+import type { NotePlace } from '@/lib/quotes/section-note'   // (SN — Yash's INV-115)
 
 /** (S44I — M17, UAT row 323) `underWord`: the line sits in a section that prints a word in place of its amount — it prints no amounts of its own
     (the section's band carries the word) and counts nowhere; `underWordText` is that word, for the client's phone cards. */
@@ -228,6 +229,44 @@ export function pricedLineIds(design: TemplateDesign, data: DocData, view: Clien
     const listed = [...main, ...after].flatMap((s) => s.lines)
     if (b.optionalSection && view.optionalWorks) listed.push(...optional)
     for (const l of listed) if (l.kind === 'item' && !l.noPrice && !printsWord(l)) out.add(l.id)
+  }
+  return out
+}
+
+/**
+ * (SN — Yash's INV-115, REG-5082…) Where each section's OWN note stands on the paper, worked out by the print's own `sections()` — so the Items
+ * table's mark and the Section note's snackbars never say a note prints when it doesn't. A section's note has a place when its section prints as
+ * a section (the quote's own sections), as a sub-section's row, or as a trade / room / print-group band named after it (the band takes the note
+ * of the first section of that name, `groupOf`). Read whether or not the section holds a note yet. An empty section in a template that prints
+ * the quote's own sections counts as printing: it prints its note once it holds a line.
+ */
+export function sectionNotePlaces(design: TemplateDesign, data: DocData, view: ClientView): Record<string, NotePlace> {
+  const groups = data.items.filter((i) => i.kind === 'group')
+  const out: Record<string, NotePlace> = {}
+  if (!groups.length) return out
+  const blocks = printedItemsBlocks(design).filter((b) => b.groupNotes)
+  if (!blocks.length) { for (const g of groups) out[g.id] = 'template'; return out }
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+  const slots = new Set<string>()
+  for (const b of blocks) {
+    const { main, after } = sections(b, data.items, view, data.studio.tradeNotes ?? {}, inPlaceOf(b, view), null, data.quote.version)
+    for (const s of [...main, ...after]) {
+      if (groups.some((g) => g.id === s.id)) slots.add(s.id)
+      else if (s.label) { const g = groups.find((x) => same(x.name, s.label)); if (g) slots.add(g.id) }
+      for (const a of s.areas) if (a.sub) { const g = groups.find((x) => x.parentId === s.id && x.kind === 'group' && same(x.name, a.label)); if (g) slots.add(g.id) }
+    }
+  }
+  const byId = new Map(data.items.map((i) => [i.id, i]))
+  const chain = (g: DocItem) => { const up: DocItem[] = []; const seen = new Set<string>(); let cur: DocItem | undefined = g; while (cur && !seen.has(cur.id)) { up.push(cur); seen.add(cur.id); cur = cur.parentId ? byId.get(cur.parentId) : undefined } return up }
+  const holdsLines = (g: DocItem) => data.items.some((i) => i.kind === 'item' && chain(i).some((x) => x.id === g.id))
+  const ownSections = blocks.some((b) => b.groupBy === 'none')
+  for (const g of groups) {
+    if (slots.has(g.id)) { out[g.id] = 'prints'; continue }
+    const up = chain(g)
+    if (up.some((x) => x.printOneLine)) out[g.id] = 'one-line'
+    else if (up.some((x) => x.status === 'Declined')) out[g.id] = 'declined'
+    else if (ownSections) out[g.id] = holdsLines(g) ? 'no-lines' : 'prints'   // the quote's own sections print — one with lines and no place prints none of them (hidden, optional, declined)
+    else out[g.id] = blocks[0]!.groupBy as 'category' | 'room' | 'section'
   }
   return out
 }

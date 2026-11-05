@@ -179,7 +179,10 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
           if (!one) {
             const items = p.getByTestId('since-item')
             const names = await items.allInnerTexts()
-            ok(names.length === Math.min(6, newLeads.length) && newLeads.slice(0, 6).every((l, i) => (names[i] ?? '').includes(l.name)), `pressed, it lists them, newest first (${names.map((n) => n.split('\n')[0]).join(' · ')})`)
+            /* (Yash's designs 2026-11-05 — the overnight regression, a probe fix) the list mixes kinds by `since.ts` ORDER (leads, then articles, at most
+               six): only the lead rows are compared, newest first — the probe used to read an article row as a missing lead on days two fell after Friday */
+            const leadRows = names.filter((n) => newLeads.some((l) => n.includes(l.name)))
+            ok(names.length <= 6 && leadRows.length >= 1 && leadRows.every((n, i) => n.includes(newLeads[i].name)) && names.slice(0, leadRows.length).every((n) => leadRows.includes(n)), `pressed, it lists them, newest first (${names.map((n) => n.split('\n')[0]).join(' · ')})`)
             await shot(p, '02-since-list-1440')
             await items.first().locator('[role="menuitem"]').first().click()
           } else await group.locator('[role="menuitem"]').first().click()

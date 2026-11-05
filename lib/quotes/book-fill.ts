@@ -37,7 +37,7 @@ export async function writeBookMatches(quoteId: string, picks: { lineId: string;
   for (const p of want) {
     const line = lines.find((l) => l.id === p.lineId), item = items.find((i) => i.id === p.itemId)
     if (!line || !item || line.kind !== 'item' || line.priceBookItemId || !itemPickable(v, item)) continue
-    await db.update(quoteItems).set({ ...bookFill(lineOf(line), entryOf(item)), updatedAt: now }).where(eq(quoteItems.id, line.id))
+    await db.update(quoteItems).set({ ...bookFill(lineOf(line), entryOf(item)), bookPricedAt: now /* (RBI2 — Yash's INV-112) when it took the item's cost */, updatedAt: now }).where(eq(quoteItems.id, line.id))
     done.push(line.id)
   }
   return done

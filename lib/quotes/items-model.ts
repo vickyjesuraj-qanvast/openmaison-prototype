@@ -47,7 +47,7 @@ export const isDensity = (s: string): s is ItemsDensity => (DENSITIES as readonl
 
 /** Column settings (1271:41169): the mocked catalogue in its order — plus Section, which the Section view needs (REG-415) — the mocked ON set is the table's default. */
 /* (UAT round 2026-11-01 — item 6a; REG-3870…) Client qty after Unit; the internal workspace's worked figures after Unit price — the drawing's order */
-export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'clientQty', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', 'rebate'] as const
+export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'clientQty', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', /* (RBI2 — Yash's INV-119) where the line came from, off to start */ 'source', 'rebate'] as const
 export type ColumnKey = (typeof COLUMN_KEYS)[number]
 export const COLUMN_LABEL: Record<ColumnKey, string> = {
   /* (the calm UI build 2026-10-27 — 4-01 · 4-25 · W-019 · W-356 · W-422 · T-13) Trade, Print group, Unit price, Vendor — the Price book's and
@@ -58,11 +58,12 @@ export const COLUMN_LABEL: Record<ColumnKey, string> = {
   rebate: 'Rebate',   // (REG-596) Owners only — a vendor rebate on the line, counted in the owner's margin, never printed
   /* (UAT round 2026-11-01 — item 6a, rows 498 · 509 · 568 · 593) the client's quantity in words, and Urban Home's internal figures (invented copy) */
   clientQty: 'Client qty', totalCost: 'Total cost', costGst: 'GST on cost', costAfterGst: 'Total cost after GST', profit: 'Profit', profitPct: 'Profit %',
+  source: 'Source',   // (RBI2 — Yash's INV-119, REG-5187) Price book · Uploaded · Maison AI · Template · Pasted
 }
 /** Columns the table can actually render today (the rest are in the catalogue, off, and answer coming soon when switched on). */
 /** (pending modules S41b-1) The columns drawn from a line's cost — left out for a member who doesn't see costs (Settings › Roles & access). */
 export const COST_COLUMNS: ColumnKey[] = ['cost', 'markup', 'margin', /* (UAT round 2026-11-01 — item 6a) worked from the cost too */ 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct']
-export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'clientQty', 'cost', 'markup', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website']   // (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn · (item 6a) Client qty and the five internal figures, off until wanted
+export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'clientQty', 'cost', 'markup', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website', 'source']   // (RBI2) Source · (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn · (item 6a) Client qty and the five internal figures, off until wanted
 /** (UAT round 2026-11-01 — item 6a, rows 502 · 574 · 609) A column's tint in the studio's workspace: the brand kit's Light or Band fill — never a
     free colour. Saved per quote with its columns, and as the template's New quotes default. `total` is the Total column. */
 export const COLUMN_TINTS = ['light', 'band'] as const
@@ -181,6 +182,9 @@ export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addF
   | /** (Quotes on the move — P-03) a phone card's ⋮ › Edit…: the card opens its own sheet; the section never sees it */ 'edit'
   | /** (UAT round 2026-11-01, row 551) the line saved as the member's own personal item */ 'libraryPersonal'
   | /** (items 3 · 4, REG-3910…) the row's + › Add a part · Add a line under this one; ⋮ › Break into parts */ 'addPart' | 'addSubLine' | 'breakParts'
+  | /** (RBI1 — Yash's INV-110 · 121) a line's ⋮ › Set a lump sum for “{trade}”… (View by: Room · None · Print group); a variation order's line ›
+       Omit · Restore */ 'lumpSum' | 'omit' | 'restore'
+  | /** (RBI2 — Yash's INV-112, REG-5180) the desk's ⋮ › Edit all details: the line's drawer, every field and its Price book */ 'editAll'
 
 /**
  * (REG-555) Print as — what a line prints in place of its amount, and whether it counts (1.0's FOC / Inclusive / KIV words,

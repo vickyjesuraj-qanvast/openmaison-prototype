@@ -42,7 +42,9 @@ export function oneSpelling(...lists: readonly (readonly (string | null | undefi
 }
 
 /** What a merge moves: price book items, quote lines and the lines inside My Sections — and whether each trade carries a note. */
-export type TradeUsage = { items: number; lines: number; sectionLines: number; fromNote: boolean; intoNote: boolean }
+export type TradeUsage = { items: number; lines: number; sectionLines: number; fromNote: boolean; intoNote: boolean
+  /** (Yash's designs 2026-11-05 — found on the way #1) lines on signed or confirmed quotes: they keep the trade they were agreed under */
+  kept?: number }
 
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`
 
@@ -53,11 +55,19 @@ export function movedWords(u: Pick<TradeUsage, 'items' | 'lines' | 'sectionLines
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
+/** (Yash's designs 2026-11-05 — found on the way #1, invented copy) "3 lines on signed or confirmed quotes keep “Tiling”" — said by a rename's and a
+    merge's answer (and the merge's question), because those lines never change after the client agreed; null when there are none. */
+export function keptWords(kept: number | undefined, from: string): string | null {
+  if (!kept) return null
+  return `${n(kept, 'line on a signed or confirmed quote keeps', 'lines on signed or confirmed quotes keep')} “${from}”`
+}
+
 /** (row 340) The merge's question — "Merge Electrical into Electrical Works?" — and what it does, before it does it. */
 export const mergeTitle = (from: string, into: string) => `Merge ${from} into ${into}?`
 export function mergeMessage(from: string, into: string, u: TradeUsage, note: string | null): string {
   const moved = movedWords(u)
-  const what = moved ? `${moved} move to ${into}, and ${from} leaves the trades.` : `Nothing is filed under ${from} yet — it leaves the trades.`
+  const keeps = keptWords(u.kept, from)   // (found on the way #1) what the client agreed stays
+  const what = moved ? `${moved} move to ${into}, and ${from} leaves the trades.${keeps ? ` ${keeps}.` : ''}` : keeps ? `${from} leaves the trades — ${keeps}.` : `Nothing is filed under ${from} yet — it leaves the trades.`
   /* the note — said only when something happens to one (Undo puts both back whatever happens): `note` is what the trade's dialog typed
      (null = untouched, '' = emptied) */
   const same = sameName(from, into)
@@ -65,9 +75,10 @@ export function mergeMessage(from: string, into: string, u: TradeUsage, note: st
   return `${what}${said}`
 }
 /** The snackbar once it is done. */
-export function mergedLine(from: string, into: string, u: Pick<TradeUsage, 'items' | 'lines' | 'sectionLines'>): string {
+export function mergedLine(from: string, into: string, u: Pick<TradeUsage, 'items' | 'lines' | 'sectionLines' | 'kept'>): string {
   const moved = movedWords(u)
-  return moved ? `${from} merged into ${into} — ${moved} moved` : `${from} merged into ${into}`
+  const keeps = keptWords(u.kept, from)   // (found on the way #1)
+  return `${moved ? `${from} merged into ${into} — ${moved} moved` : `${from} merged into ${into}`}${keeps ? `; ${keeps}` : ''}`
 }
 
 /**

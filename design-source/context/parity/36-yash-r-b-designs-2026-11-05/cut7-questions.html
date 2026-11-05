@@ -1,0 +1,1071 @@
+<title>Cut 7 Questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* One item per card in five groups: what it is, where it stands, and a mark. Your calls and holds take an answer (the recommended one marked);
+   the developers' and the studios' items take a status. Marks save to the page's store (collection `picks`) for the build session to read.
+   OpenMaison 2.0's tokens, as on the Cut 3 questions page: Inter, primary #5500FF, a violet-biased neutral ramp. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff; --amber: #8a5800; --amber-l: #fdf3e2; --green: #2f7a43; --green-l: #e9f4ec;
+  --blue: #1f5fa8; --blue-l: #e7f0fa;
+  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+code { font: 12.5px var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.chip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.chip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px;
+  padding-block: 0 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; padding-top: 40px; display: grid; gap: 2px; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--surface); color: var(--ink); } nav a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+.intro { padding: 40px 0 8px; max-width: 720px; }
+h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16px; margin: 0 0 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); } .box p:last-of-type { margin-bottom: 12px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+.tool.go { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .confirm.on { display: flex; }
+.notice { display: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; } .notice.on { display: block; }
+.group { margin-top: 36px; }
+.group h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; }
+.gintro { margin: 0 0 6px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; margin: 12px 0; }
+.q.done { box-shadow: inset 3px 0 0 var(--p); }
+.qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font: 700 12px var(--f); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.kind { font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 2px 7px; }
+.kind.decide { color: var(--p-ink); background: var(--p-l); }
+.kind.hold { color: var(--amber); background: var(--amber-l); }
+.kind.track { color: var(--blue); background: var(--blue-l); }
+.area { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; text-wrap: balance; }
+.from { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); }
+.now { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.ask { margin: 0; font-weight: 600; font-size: 15px; }
+.opts { display: grid; gap: 8px; margin: 14px 0 10px; }
+.opts.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.opt:hover { border-color: var(--ink-3); }
+.ol { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ot { flex: 1; min-width: 0; font-size: 14.5px; }
+.recb { flex: none; font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-l); border-radius: 4px; padding: 2px 7px; align-self: center; }
+.opt[aria-checked="true"] { border-color: var(--p); background: var(--p-l); }
+.opt[aria-checked="true"] .ol { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.opt.other .ot { color: var(--ink-2); }
+.note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; min-height: 36px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { display: block; min-height: 18px; font-size: 12.5px; color: var(--green); margin-top: 4px; }
+.empty { display: none; margin: 12px 0; padding: 14px 18px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); font-size: 14px; }
+.empty.on { display: block; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; } nav a { background: var(--surface); border: 1px solid var(--line); } .chips { margin-left: 0; } }
+@media (max-width: 640px) { h1 { font-size: 26px; } .meter { width: 80px; } .opts.row { grid-template-columns: minmax(0, 1fr); }
+  .wrap, .bar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar"><div class="in">
+  <span class="brand">Cut 7 questions</span>
+  <span class="prog"><span class="meter"><i id="meter"></i></span><span id="prog">0 answered</span></span>
+  <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-show="open" aria-pressed="false">Not answered</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <nav aria-label="Groups" id="nav"></nav>
+  <main>
+    <div class="intro">
+      <h1>Questions from tonight’s build of Yash’s designs</h1>
+      <p class="lede">Tonight I built Yash’s R-B designs in 2.0 — the section note, the header and the lock, the trade buckets, the line drawer. They sit in your tree, uncommitted until Cut 7. Here are <span id="total">74</span> questions: what those builds left open, Yash’s designs that clash with an earlier decision, and two reds today’s date caused. Every item is built to answer A unless its group says it isn’t, so <b>nothing changes unless you pick B</b>. In the last two groups nothing is built: A is what I recommend, and nothing is built until you answer.</p>
+      <div class="box">
+        <p>Pick <b>A</b>, <b>B</b> or <b>Something else</b> on each, and add a note if you like. Your answers save here and I read them from this page.</p>
+        <div class="tools">
+          <button type="button" class="tool" id="restBtn">Answer the rest as recommended</button>
+          <button type="button" class="tool" id="copyBtn">Copy my answers</button>
+          <span class="confirm" id="conf"><span id="confText"></span><button type="button" class="tool go" id="confGo">Mark them</button><button type="button" class="tool" id="confNo">Cancel</button></span>
+        </div>
+        <p class="notice" id="notice">Your answers can't be saved in this view. They stay in this browser; press <b>Copy my answers</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <div id="body"></div>
+    <p class="empty" id="empty">Nothing here with this filter.</p>
+  </main>
+</div>
+<script>
+(() => {
+  // decide = your call (A recommended) · hold = keep or lift · track = a status, no recommendation
+  const OPTS = {
+    decide: null, // per item: a, b
+    hold: [['keep', 'Keep on hold'], ['lift', 'Lift the hold: audit it next']],
+    track: [['handed', 'Asked or handed over'], ['done', 'Done'], ['drop', 'Drop it']],
+  }
+  const KIND = { decide: 'Your call', hold: 'On hold', track: 'To track' }
+  const GROUPS = [
+   {
+    "id": "sn",
+    "name": "Yash’s section note in 2.0",
+    "intro": "Built tonight (REG-5082…5089), in your tree: Use the trade’s note, Clear, a mark beside a section’s name that says whether its note prints, the save snackbar with Undo, and a locked quote’s resting row. Each question is built to answer A.",
+    "items": [
+     {
+      "id": "sn1",
+      "kind": "decide",
+      "area": "Section note dialog",
+      "title": "When “Use the trade’s note” shows",
+      "from": "Section note · question 1",
+      "now": "The button shows with the trade-note hint, so only while the box is empty. Type in the box and both go; empty it and they come back. Writing help still offers the trade’s note. Yash showed his button always.",
+      "ask": "When should the button show?",
+      "a": "With the hint, while the box is empty",
+      "b": "Always, as Yash drew it"
+     },
+     {
+      "id": "sn2",
+      "kind": "decide",
+      "area": "The note mark",
+      "title": "The mark says, section by section, whether the note prints",
+      "from": "Section note · question 2",
+      "now": "The mark follows the print one section at a time. Every demo template prints by trade, so a section such as Kitchen says “Has a note — this template prints by trade, so it doesn’t print”, unless it is named after a trade.",
+      "ask": "How should the mark decide?",
+      "a": "Per section, as the print does",
+      "b": "Per template only: the two template-wide sentences"
+     },
+     {
+      "id": "sn3",
+      "kind": "decide",
+      "area": "The note mark",
+      "title": "One look for the mark",
+      "from": "Section note · question 3",
+      "now": "The mark is the same grey glyph whether the note prints or not; its tooltip says which.",
+      "ask": "Should it look different when the note doesn’t print?",
+      "a": "No — one look, the tooltip says it",
+      "b": "Dim it when the note doesn’t print"
+     },
+     {
+      "id": "sn4",
+      "kind": "decide",
+      "area": "Section note dialog",
+      "title": "Undo after Save",
+      "from": "Section note · question 4",
+      "now": "Saving the note says “Section note saved — it prints under ‘Painting’” with Undo, as the house’s saves do.",
+      "ask": "Keep Undo on that snackbar?",
+      "a": "Yes, with Undo",
+      "b": "No Undo (Words on this line has none)"
+     },
+     {
+      "id": "sn5",
+      "kind": "decide",
+      "area": "Data port",
+      "title": "A section note belongs to the quote",
+      "from": "Section note · question 5 (Yash’s open question)",
+      "now": "2.0 keeps a section’s note on the quote’s own section, so each quote has its own. 1.0 keeps it on the lead; moving it is the developers’ port.",
+      "ask": "Per quote or per lead?",
+      "a": "Per quote, as 2.0 does",
+      "b": "Per lead, as 1.0 does"
+     },
+     {
+      "id": "sn6",
+      "kind": "decide",
+      "area": "Items table",
+      "title": "The desk’s one-line note box",
+      "from": "Section note · question 6",
+      "now": "A plain note typed into the section row’s one-line box saves as before, with no snackbar. Only the dialog’s Save and Clear speak.",
+      "ask": "Should the box speak too?",
+      "a": "No — it saves quietly",
+      "b": "Yes — the same snackbar and Undo"
+     },
+     {
+      "id": "sn7",
+      "kind": "decide",
+      "area": "Phone",
+      "title": "The mark on a phone’s section card",
+      "from": "Section note · question 7",
+      "now": "The mark takes its own room beside the name, so a short name never breaks mid-word. A card whose name and figures only just fitted one line now puts its figures under the name, as a long name already does.",
+      "ask": "Where should the mark sit on the card?",
+      "a": "Beside the name; the figures wrap under it",
+      "b": "At the end of the figures line, beside the count"
+     }
+    ]
+   },
+   {
+    "id": "rbh",
+    "name": "The header, the lock and the document’s life",
+    "intro": "Built tonight (REG-5100…5110), in your tree: “Saving…” and “Not saved — retrying” in the quote editor’s header, Archive in its ⋮, Open P-… beside the locked entity, General info in the Confirmed / Signed lock, the Preview in its own window, a version kept when a quote first goes to the client, and a trade rename that leaves signed quotes alone. One additive migration. Each question is built to answer A.",
+    "items": [
+     {
+      "id": "rbh1",
+      "kind": "decide",
+      "area": "Quote editor header",
+      "title": "A quick save flashes “Saving…”",
+      "from": "Header, lock and life · question 1",
+      "now": "A local save shows “Saving…” for a few hundredths of a second. There is no minimum hold, as in the template editor’s top bar.",
+      "ask": "Hold it longer?",
+      "a": "No minimum, as the template editor",
+      "b": "Hold “Saving…” for about 0.4 s once shown"
+     },
+     {
+      "id": "rbh2",
+      "kind": "decide",
+      "area": "Quote editor header",
+      "title": "How long a failed save keeps trying",
+      "from": "Header, lock and life · question 2",
+      "now": "General info, an Items cell and Terms / Notes keep what was typed and try again every 5 seconds, and at once when the browser is back online. The snackbar says it once. It never gives up while the page is open.",
+      "ask": "Should it give up?",
+      "a": "No — keep trying while the page is open",
+      "b": "Give up after a few tries and say “Not saved — your change is kept on this screen”"
+     },
+     {
+      "id": "rbh3",
+      "kind": "decide",
+      "area": "Phone and tablet",
+      "title": "The same words on the move",
+      "from": "Header, lock and life · question 3",
+      "now": "On a phone and a tablet the section list’s subtitle says “OM-10001 · Saving…” or “· Not saved — retrying”, the header’s twin.",
+      "ask": "Keep it there?",
+      "a": "Yes, as the header",
+      "b": "No — the subtitle keeps “Saved …” only"
+     },
+     {
+      "id": "rbh4",
+      "kind": "decide",
+      "area": "Archive",
+      "title": "Undo after Archive, once the editor has closed",
+      "from": "Header, lock and life · question 4",
+      "now": "Archive closes the editor. “Quote archived · Undo” is carried to the page it closes to, and Undo reopens the quote unarchived (“Quote restored”) — the quote and you back where you were.",
+      "ask": "What should Undo do?",
+      "a": "Reopen the quote, unarchived",
+      "b": "Stay on the list and only unarchive it"
+     },
+     {
+      "id": "rbh5",
+      "kind": "decide",
+      "area": "Archive",
+      "title": "Archive at every width",
+      "from": "Header, lock and life · question 5",
+      "now": "Archive is also in the Quote screen’s ⋮ on a phone and a tablet, before Delete.",
+      "ask": "Keep it there?",
+      "a": "Yes, at every width",
+      "b": "The desk only"
+     },
+     {
+      "id": "rbh6",
+      "kind": "decide",
+      "area": "Archive",
+      "title": "Archive on a Confirmed or Signed quote",
+      "from": "Header, lock and life · question 6",
+      "now": "The editor’s ⋮ offers Archive on every quote, as the lists do, beside Delete — never on a variation order. Whether Archive should replace Delete on those quotes is C9 below, not built.",
+      "ask": "Keep Archive on every quote for now?",
+      "a": "Yes, as the lists offer it",
+      "b": "Hide it on Confirmed and Signed quotes until C9 is answered"
+     },
+     {
+      "id": "rbh7",
+      "kind": "decide",
+      "area": "General info",
+      "title": "A lock line in General info",
+      "from": "Header, lock and life · question 7",
+      "now": "A locked quote’s General info carries the line the Items, Terms and Notes cards have: “Signed — the details stay as Ryan signed them. To change them, revise.” with Revise — new version. On a phone it is what says why. It wasn’t in the audit’s list; invented copy.",
+      "ask": "Keep the line?",
+      "a": "Yes, with Revise",
+      "b": "No — the banner and the resting fields only"
+     },
+     {
+      "id": "rbh8",
+      "kind": "decide",
+      "area": "General info",
+      "title": "“Add a second client” on a locked quote",
+      "from": "Header, lock and life · question 8",
+      "now": "It isn’t offered once the quote is Confirmed or Signed.",
+      "ask": "Hide it or rest it?",
+      "a": "Hide it",
+      "b": "Show it resting, with the lock’s words"
+     },
+     {
+      "id": "rbh9",
+      "kind": "decide",
+      "area": "Quote editor ⋮",
+      "title": "Rename quote on a locked quote",
+      "from": "Header, lock and life · question 9",
+      "now": "The title is one of the details, so ⋮ › Rename quote rests with the lock’s words, and a press says them.",
+      "ask": "Lock the title too?",
+      "a": "Yes, it rests with the rule",
+      "b": "No, the title stays editable"
+     },
+     {
+      "id": "rbh10",
+      "kind": "decide",
+      "area": "Template card",
+      "title": "Change template on a Confirmed quote",
+      "from": "Header, lock and life · question 10",
+      "now": "The Template card keeps its own rule: a Signed quote keeps its template (31 Oct), but on a Confirmed quote Change template still works.",
+      "ask": "Lock it on Confirmed too?",
+      "a": "No — the Template card keeps its own rule",
+      "b": "Yes — the Confirmed / Signed lock takes the template too"
+     },
+     {
+      "id": "rbh11",
+      "kind": "decide",
+      "area": "General info",
+      "title": "Where a resting field says why",
+      "from": "Header, lock and life · question 11",
+      "now": "Each resting field shows the rule in the house tooltip under it, which can sit over the label of the field below.",
+      "ask": "Keep the tooltip as it is?",
+      "a": "Yes, the house tooltip as it is",
+      "b": "Open it above the field instead"
+     },
+     {
+      "id": "rbh12",
+      "kind": "decide",
+      "area": "Preview window",
+      "title": "The preview window’s size",
+      "from": "Header, lock and life · question 12",
+      "now": "It opens 900 × 1200, Yash’s size, which draws the Preview’s tablet layout (a one-line bar, What your client sees in its ⋮). Made wider, it becomes the desk’s.",
+      "ask": "Which width should it open at?",
+      "a": "900, as Yash drew it",
+      "b": "Desk width, for the desk’s bar"
+     },
+     {
+      "id": "rbh13",
+      "kind": "decide",
+      "area": "Preview window",
+      "title": "Send in the preview window",
+      "from": "Header, lock and life · question 13",
+      "now": "Send stays, as the Preview has it. A send from that window leaves the editor’s status pill out of date until the editor reloads.",
+      "ask": "Keep Send there?",
+      "a": "Keep it (nothing of Yash’s removed)",
+      "b": "Hide Send in that window"
+     },
+     {
+      "id": "rbh14",
+      "kind": "decide",
+      "area": "Preview window",
+      "title": "The window’s crumbs",
+      "from": "Header, lock and life · question 14",
+      "now": "The crumbs are words, not links — a press would turn the window into another page.",
+      "ask": "Words or links?",
+      "a": "Words",
+      "b": "Links"
+     },
+     {
+      "id": "rbh15",
+      "kind": "decide",
+      "area": "Quote editor ⋮",
+      "title": "Where “Open preview in a new window” sits",
+      "from": "Header, lock and life · question 15",
+      "now": "At the desk Preview is a button, not a ⋮ row, so “beside Preview” became the ⋮’s first row, with a divider. It isn’t offered under a finger.",
+      "ask": "Keep it there?",
+      "a": "The ⋮’s first row",
+      "b": "A small button beside Preview in the header"
+     },
+     {
+      "id": "rbh16",
+      "kind": "decide",
+      "area": "Version history",
+      "title": "What the “sent” version offers",
+      "from": "Header, lock and life · question 16",
+      "now": "The copy kept when the quote first went to the client offers Open only — no Bring back, no Compare, no “what changed since it went”.",
+      "ask": "Offer more?",
+      "a": "Open only",
+      "b": "Also Compare with the quote as it is now"
+     },
+     {
+      "id": "rbh17",
+      "kind": "decide",
+      "area": "Version history",
+      "title": "Quotes sent before today",
+      "from": "Header, lock and life · question 17",
+      "now": "No backfill: a quote sent before today has no sent copy. Its next first send, after a Revise, keeps one.",
+      "ask": "Backfill?",
+      "a": "No backfill",
+      "b": "Keep a copy now of every quote with the client, as it stands today (it may differ from what went)"
+     },
+     {
+      "id": "rbh18",
+      "kind": "decide",
+      "area": "Move stage window",
+      "title": "Undoing a Quote Sent move",
+      "from": "Header, lock and life · question 18",
+      "now": "Moving a lead to Quote Sent keeps a sent copy too. Undoing that stage move leaves the copy (the quote did go out); a status mark’s Undo takes its copy out.",
+      "ask": "Keep the copy after the stage’s Undo?",
+      "a": "Keep it",
+      "b": "Take it out, as a status mark’s Undo does"
+     },
+     {
+      "id": "rbh19",
+      "kind": "decide",
+      "area": "Settings › Trades",
+      "title": "A rename that also changes the trade’s note",
+      "from": "Header, lock and life · question 19",
+      "now": "A trade rename or merge in Settings now leaves the lines of signed and confirmed quotes alone and says how many kept the old name (a bug fix found on the way). When the same Save also changes the trade’s note, it says only “Note saved for …”, as before, so the kept count isn’t said.",
+      "ask": "Say both?",
+      "a": "No — “Note saved for …”, as before",
+      "b": "Yes — the note and the kept lines"
+     },
+     {
+      "id": "rbh20",
+      "kind": "decide",
+      "area": "Settings › Trades",
+      "title": "The words for lines that keep the old trade",
+      "from": "Header, lock and life · question 20",
+      "now": "The rename and merge snackbars and the merge’s question say “3 lines on signed or confirmed quotes keep ‘Painting’”. The Name helper adds “(a signed or confirmed quote keeps its own)”. Invented copy.",
+      "ask": "Keep these words?",
+      "a": "As written",
+      "b": "Other words (say them in the note)"
+     }
+    ]
+   },
+   {
+    "id": "rbi1",
+    "name": "The trade buckets",
+    "intro": "Built tonight (REG-5140…5162), in your tree: a ⋮ on each trade in View by: Trade, a lump sum for a trade, Add trade also for the studio, Rename a trade on this quote with a merge, a trade’s note, Move to a trade or a room, and Omit / Restore on one variation-order line. Each question is built to answer A.",
+    "items": [
+     {
+      "id": "rbi1-1",
+      "kind": "decide",
+      "area": "Items › View by: Trade",
+      "title": "The trade’s ⋮ at rest",
+      "from": "Trade buckets · question 1",
+      "now": "Like every line’s ⋮: faint at rest, the pill on hover or focus, always shown under a finger. Yash and the audit said shown on hover.",
+      "ask": "How should it rest at a desk?",
+      "a": "Faint, as every row’s ⋮",
+      "b": "Hidden until hover"
+     },
+     {
+      "id": "rbi1-2",
+      "kind": "decide",
+      "area": "Locked quote",
+      "title": "The trade’s ⋮ on a locked quote",
+      "from": "Trade buckets · question 2",
+      "now": "The ⋮ stays. Rename trade…, Section note… and Set a lump sum… rest with the lock’s words. Add to the studio’s trades stays live — it changes Settings, not the quote. The audit said hide it.",
+      "ask": "Keep the ⋮ on a locked quote?",
+      "a": "Keep it, its rows resting",
+      "b": "Hide the whole ⋮"
+     },
+     {
+      "id": "rbi1-3",
+      "kind": "decide",
+      "area": "Section note",
+      "title": "A note for a trade",
+      "from": "Trade buckets · question 3",
+      "now": "2.0 has no trade note of its own on a quote: the print takes a trade’s note from the quote’s first section named after it, else the trade’s own note. So Section note… opens that section’s note; with none it rests: “Name a section ‘Painting’ to give the trade a note on this quote”.",
+      "ask": "Which way?",
+      "a": "Use the section named after the trade",
+      "b": "A note per trade on each quote, read by the print first (changes the print)"
+     },
+     {
+      "id": "rbi1-4",
+      "kind": "decide",
+      "area": "Items › View by: Trade",
+      "title": "Where the trade’s note mark sits",
+      "from": "Trade buckets · question 4",
+      "now": "At the end of the trade’s name cell, before the fold — the name fills its cell.",
+      "ask": "Where?",
+      "a": "At the cell’s end, before the fold",
+      "b": "Right after the words"
+     },
+     {
+      "id": "rbi1-5",
+      "kind": "decide",
+      "area": "Lump sum",
+      "title": "A lump sum’s price",
+      "from": "Trade buckets · question 5",
+      "now": "A new lump sum is its cost with no markup. Editing it keeps its cost — someone who sees costs may have put the real cost in — and the markup takes the change.",
+      "ask": "Which rule?",
+      "a": "Keep the cost on an edit; the markup moves",
+      "b": "Every save sets cost = amount, no markup"
+     },
+     {
+      "id": "rbi1-6",
+      "kind": "decide",
+      "area": "Lump sum",
+      "title": "Which lines a lump sum packages",
+      "from": "Trade buckets · question 6",
+      "now": "Only the trade’s counted lines: priced ones, On behalf, another package. A FOC, Inclusive, By client or own-word line, an optional one and a declined one keep their own mark. Remove lump sum puts back the price of every “Packaged” line of the trade, one packaged by hand too (Undo is there).",
+      "ask": "Keep it to the counted lines?",
+      "a": "The counted lines only",
+      "b": "Every line of the trade, whatever it prints as"
+     },
+     {
+      "id": "rbi1-7",
+      "kind": "decide",
+      "area": "Lump sum",
+      "title": "Where the lump sum line lands",
+      "from": "Trade buckets · question 7",
+      "now": "Right after the trade’s last line — inside that line’s section when it sits in one.",
+      "ask": "Where?",
+      "a": "After the trade’s last line",
+      "b": "Always at the top level"
+     },
+     {
+      "id": "rbi1-8",
+      "kind": "decide",
+      "area": "Lump sum",
+      "title": "A package line marked by hand",
+      "from": "Trade buckets · question 8",
+      "now": "A line set to Print as › A package on a trade reads as that trade’s lump sum; its ⋮ says Edit lump sum….",
+      "ask": "Treat it as the lump sum?",
+      "a": "Yes",
+      "b": "No — only one set through the dialog"
+     },
+     {
+      "id": "rbi1-9",
+      "kind": "decide",
+      "area": "Rename trade",
+      "title": "A section named after the renamed trade",
+      "from": "Trade buckets · question 9",
+      "now": "Rename is refused for a trade priced in two grades (“change the grades first”) and rests for a studio trade with no items on the quote. A section named after the trade keeps its name, so a note it holds no longer rides the renamed trade.",
+      "ask": "Rename that section too?",
+      "a": "No — the section keeps its name",
+      "b": "Yes — rename the section with the trade"
+     },
+     {
+      "id": "rbi1-10",
+      "kind": "decide",
+      "area": "Rename trade",
+      "title": "The snackbars’ words",
+      "from": "Trade buckets · question 10",
+      "now": "A merge says “Merged into ‘Masonry’”; a plain rename says Yash’s “Renamed to ‘Wall painting’”.",
+      "ask": "Keep these words?",
+      "a": "As written",
+      "b": "Other words (say them in the note)"
+     },
+     {
+      "id": "rbi1-11",
+      "kind": "decide",
+      "area": "Add trade",
+      "title": "Suggestion chips in Add trade",
+      "from": "Trade buckets · question 11",
+      "now": "Not built. Every trade the studio lists already stands on the quote and in every Trade picker, so the chips would offer nothing new.",
+      "ask": "Build them?",
+      "a": "No",
+      "b": "Yes, as Yash drew them"
+     },
+     {
+      "id": "rbi1-12",
+      "kind": "decide",
+      "area": "Add trade · Rename trade",
+      "title": "How long a trade’s name may be",
+      "from": "Trade buckets · question 12",
+      "now": "40 characters in both dialogs, Settings’ rule. The old Add trade took any length and the quote kept 60.",
+      "ask": "Which limit?",
+      "a": "40, as Settings",
+      "b": "60, as the quote kept"
+     },
+     {
+      "id": "rbi1-13",
+      "kind": "decide",
+      "area": "Add trade",
+      "title": "A Designer’s Add trade",
+      "from": "Trade buckets · question 13",
+      "now": "It now ends with “Trade ‘X’ added” (it closed silently before). The “Also add to the studio’s trades” switch is an Owner’s or Admin’s only, and hides while the name is already one of the studio’s trades.",
+      "ask": "Keep the snackbar?",
+      "a": "Yes, as built",
+      "b": "Close silently, as before"
+     },
+     {
+      "id": "rbi1-14",
+      "kind": "decide",
+      "area": "Move to trade",
+      "title": "Moving a line that sits inside a section",
+      "from": "Trade buckets · question 14",
+      "now": "The line takes the trade and the print files it there, but View by: Trade groups the table by its top-level rows, so on screen it stays under its section. The snackbar says “1 item moved to ‘Masonry’”.",
+      "ask": "Which words for that case?",
+      "a": "“1 item moved to ‘Masonry’”",
+      "b": "“Now filed under ‘Masonry’”"
+     },
+     {
+      "id": "rbi1-15",
+      "kind": "decide",
+      "area": "Variation order",
+      "title": "Omit on a line’s ⋮",
+      "from": "Trade buckets · question 15",
+      "now": "Omit wears the danger tone, as the bulk bar’s Omit does; Restore is plain.",
+      "ask": "Keep the tone?",
+      "a": "Danger, as the bulk bar",
+      "b": "Plain, like Restore"
+     }
+    ]
+   },
+   {
+    "id": "rbi2",
+    "name": "The line drawer, sources, prices, ranges",
+    "intro": "Built tonight (REG-5180…5203), in your tree: Edit all details at the desk with a Price book block, where each line came from, items without a price, a range across columns copied, and Remove all items. One additive migration. Each question is built to answer A.",
+    "items": [
+     {
+      "id": "rbi2-1",
+      "kind": "decide",
+      "area": "Items",
+      "title": "Where “2 without a price” sits",
+      "from": "Line drawer, sources, prices, ranges · question 1",
+      "now": "In the body’s first note row (“2 without a price” · Previous · Next). The toolbar is full at 1440 — a chip after Find pushed Expand onto a second line — and the revision chips and the two grades went to that row for the same reason.",
+      "ask": "Where?",
+      "a": "The note row",
+      "b": "The toolbar, as a narrower chip (the count and arrows)"
+     },
+     {
+      "id": "rbi2-2",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "Where the Price book block sits",
+      "from": "Line drawer, sources, prices, ranges · question 2",
+      "now": "First, above the line’s fields: where the line came from, then what it holds.",
+      "ask": "First or last?",
+      "a": "First",
+      "b": "Last, after More"
+     },
+     {
+      "id": "rbi2-3",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "Where the Price book block shows",
+      "from": "Line drawer, sources, prices, ranges · question 3",
+      "now": "In the drawer, at the desk and on a tablet held sideways. Not on an upright tablet’s pane or the phone’s sheet.",
+      "ask": "Every layout?",
+      "a": "The drawer only",
+      "b": "Every layout"
+     },
+     {
+      "id": "rbi2-4",
+      "kind": "decide",
+      "area": "Locked quote",
+      "title": "Edit all details on a signed quote",
+      "from": "Line drawer, sources, prices, ranges · question 4",
+      "now": "The row rests with the lock’s words, as every new verb does.",
+      "ask": "Rest it, or open read only?",
+      "a": "Rest it",
+      "b": "Open the drawer read only as “See all details” (the SKU and note readable)"
+     },
+     {
+      "id": "rbi2-5",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "A line whose item left the Price book",
+      "from": "Line drawer, sources, prices, ranges · question 5",
+      "now": "No block, as its ⋮ shows no Price book line today.",
+      "ask": "Say it?",
+      "a": "No block",
+      "b": "“From the Price book — no longer listed”, with Unlink"
+     },
+     {
+      "id": "rbi2-6",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "What Update this line takes",
+      "from": "Line drawer, sources, prices, ranges · question 6",
+      "now": "“The Price book’s price changed on 12 Sep — Update this line” shows when the item’s cost or markup moved after the line took it and the figures differ. Update writes the book’s cost and markup, so the client’s price moves to the book’s — also for a line Match lines kept at the client’s price.",
+      "ask": "Cost and markup, or cost only?",
+      "a": "Both — the line takes the book’s price",
+      "b": "Cost only, keeping the price, as Match lines does"
+     },
+     {
+      "id": "rbi2-7",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "Update for someone who doesn’t see costs",
+      "from": "Line drawer, sources, prices, ranges · question 7",
+      "now": "The server writes the book’s real cost and markup. They asked for the book’s price; no cost reaches them.",
+      "ask": "Let them update?",
+      "a": "Yes, as built",
+      "b": "No — Update rests for them"
+     },
+     {
+      "id": "rbi2-8",
+      "kind": "decide",
+      "area": "Locked quote",
+      "title": "Save to Price book on a signed quote",
+      "from": "Line drawer, sources, prices, ranges · question 8",
+      "now": "It rests in the drawer’s foot with the lock’s words (the locked ⋮ doesn’t offer it either), though the server allows the save.",
+      "ask": "Rest it?",
+      "a": "Rest it",
+      "b": "Let it save — it changes the book, not the quote"
+     },
+     {
+      "id": "rbi2-9",
+      "kind": "decide",
+      "area": "Source",
+      "title": "Lines typed into Paste lines…",
+      "from": "Line drawer, sources, prices, ranges · question 9",
+      "now": "They read “Pasted from a sheet” too — that box is the paste path.",
+      "ask": "Which lines read as pasted?",
+      "a": "Every line through Paste lines…",
+      "b": "Only a block from the clipboard"
+     },
+     {
+      "id": "rbi2-10",
+      "kind": "decide",
+      "area": "Source",
+      "title": "A Price book item that Maison AI drafted in",
+      "from": "Line drawer, sources, prices, ranges · question 10",
+      "now": "Draft with Maison AI marks every line it wrote “Drafted by Maison AI”, a Price book item’s too; its link stays, and the drawer shows the item.",
+      "ask": "Which source for those lines?",
+      "a": "Maison AI",
+      "b": "The Price book"
+     },
+     {
+      "id": "rbi2-11",
+      "kind": "decide",
+      "area": "Demo data",
+      "title": "No source on the demo’s lines",
+      "from": "Line drawer, sources, prices, ranges · question 11",
+      "now": "No repair rule: the demo’s lines carry no source. A linked one reads “From the Price book” as before; a typed one shows nothing.",
+      "ask": "Leave the demo as it is?",
+      "a": "Yes, no repair",
+      "b": "Give the demo’s lines their sources"
+     },
+     {
+      "id": "rbi2-12",
+      "kind": "decide",
+      "area": "Templates",
+      "title": "Source in a template’s New quotes columns",
+      "from": "Line drawer, sources, prices, ranges · question 12",
+      "now": "Left out — it is a working view, not a template’s start.",
+      "ask": "Offer it?",
+      "a": "Leave it out",
+      "b": "Offer it"
+     },
+     {
+      "id": "rbi2-13",
+      "kind": "decide",
+      "area": "Line ⋮",
+      "title": "The source line at the top of a line’s ⋮",
+      "from": "Line drawer, sources, prices, ranges · question 13",
+      "now": "It shows for every line that has a source, a Price book one too (Price book › repeats it for its saves).",
+      "ask": "Which lines?",
+      "a": "Every source",
+      "b": "Only the sources other than the Price book"
+     },
+     {
+      "id": "rbi2-14",
+      "kind": "decide",
+      "area": "Items keyboard",
+      "title": "Shift+→ / Shift+← at a box’s edge",
+      "from": "Line drawer, sources, prices, ranges · question 14",
+      "now": "They now grow the range, as Excel does. Before, Shift+→ at an edge moved to the next cell, like →.",
+      "ask": "Keep Excel’s way?",
+      "a": "Grow the range",
+      "b": "Move to the next cell, as before"
+     },
+     {
+      "id": "rbi2-15",
+      "kind": "decide",
+      "area": "Items keyboard",
+      "title": "The corner square on a range",
+      "from": "Line drawer, sources, prices, ranges · question 15",
+      "now": "Dragging it continues each column’s own series (a column with one cell copies it), in one Undo step.",
+      "ask": "Which columns?",
+      "a": "Each column",
+      "b": "The last column only"
+     },
+     {
+      "id": "rbi2-16",
+      "kind": "decide",
+      "area": "Items keyboard",
+      "title": "What ⌘C does to the range",
+      "from": "Line drawer, sources, prices, ranges · question 16",
+      "now": "⌘C keeps the range, a sheet’s habit. It copies the figures (money in dollars), never a placeholder like “Add trade”.",
+      "ask": "Keep the range after copying?",
+      "a": "Keep it",
+      "b": "Let it go"
+     },
+     {
+      "id": "rbi2-17",
+      "kind": "decide",
+      "area": "Remove all items",
+      "title": "Remove all at the desk",
+      "from": "Line drawer, sources, prices, ranges · question 17",
+      "now": "At the desk it is only through the bulk bar: Select all, then Delete reads Remove all. The desk’s Items card has no ⋮ (the restore kept the mock’s row). Undo on the snackbar and ⌘Z.",
+      "ask": "Is that enough?",
+      "a": "Through Select all only",
+      "b": "Also a Remove all items row of its own at the desk"
+     },
+     {
+      "id": "rbi2-18",
+      "kind": "decide",
+      "area": "Items without a price",
+      "title": "When “Every item has a price” says itself",
+      "from": "Line drawer, sources, prices, ranges · question 18",
+      "now": "When the last unpriced line is priced — and also when it is deleted or printed as a word (still true).",
+      "ask": "Keep it for all three?",
+      "a": "Yes, whenever it becomes true",
+      "b": "Only when the last one is priced"
+     },
+     {
+      "id": "rbi2-19",
+      "kind": "decide",
+      "area": "Locked quote",
+      "title": "The without-a-price row on a locked quote",
+      "from": "Line drawer, sources, prices, ranges · question 19",
+      "now": "Hidden — its lines take no price.",
+      "ask": "Hide it?",
+      "a": "Hide it",
+      "b": "Show the count, read only"
+     }
+    ]
+   },
+   {
+    "id": "clash",
+    "name": "Yash’s designs that clash with an earlier decision (not built)",
+    "intro": "Nothing here is built. Each would change a decision you made before; A is the audit’s recommendation (its For Vicky table and Found on the way). Three you dropped for Yash on 3 Nov — price tiers, sorting by a head, the lock from Sent — and your 5 Nov rule (“I don’t want to lose anything from what Yash has created”) reopens them. B keeps the earlier decision.",
+    "items": [
+     {
+      "id": "c1",
+      "kind": "decide",
+      "area": "Items · costs",
+      "title": "Costs that look like line totals (INV-105)",
+      "from": "Yash’s R-B audit · C1",
+      "now": "Not built. On 15 Oct the sweep of 1.0’s branches marked it “Decided — not built”: 2.0 trusts the paste dialog’s column mapping. But typed lines, Upload a quote and older quotes never pass that dialog. Building it changes the 15 Oct call.",
+      "ask": "Build Yash’s check?",
+      "a": "Build it: a Maison AI hint, and for whoever sees costs a banner “3 costs look like line totals, not unit costs” with Review → Divide by quantity, and Undo",
+      "b": "Keep it out, as on 15 Oct"
+     },
+     {
+      "id": "c2",
+      "kind": "decide",
+      "area": "Price book",
+      "title": "Volume tiers that reprice a line (INV-111)",
+      "from": "Yash’s R-B audit · C2",
+      "now": "Not built. Declined three times: REG-650 Q-06, REG-1807, and dropped for Yash on 3 Nov (“tiers stay out”). Yash’s version answers Q-06’s reasons: the change shows with a snackbar and Undo, a price typed by hand is never overwritten, and a “Use the tier price” row brings it back.",
+      "ask": "Build tiers, now that nothing of Yash’s should be lost?",
+      "a": "Build them as Yash made them visible: tiers on the Price book item, applied when a linked line’s quantity changes",
+      "b": "Keep tiers out, as on 3 Nov"
+     },
+     {
+      "id": "c3",
+      "kind": "decide",
+      "area": "Items table",
+      "title": "Sorting the Items (INV-118)",
+      "from": "Yash’s R-B audit · C3",
+      "now": "Not built. REG-483 removed sorting by a head on your word (“rows rearranging confuse”), REG-1712 kept it out, and you dropped it for Yash on 3 Nov. The heads are plain labels.",
+      "ask": "Sort as a chosen view?",
+      "a": "Build it as a view, not a head press: View by › Sort by…, a chip “Sorted by Total ✕”, the saved order untouched, and a drag says “Clear the sort to reorder”",
+      "b": "No sort, as REG-483"
+     },
+     {
+      "id": "c4",
+      "kind": "decide",
+      "area": "Items table",
+      "title": "Pasting a block into a range (INV-122)",
+      "from": "Yash’s R-B audit · C4",
+      "now": "Not built. REG-476: every pasted block goes through the mapping dialog and comes in as new lines. It would build on tonight’s ranges across columns.",
+      "ask": "Paste in place?",
+      "a": "Build it: a block pasted onto a selected range of exactly its shape writes in place (“12 cells pasted”, with Undo); any other block opens the dialog as today",
+      "b": "Always through the dialog, as REG-476"
+     },
+     {
+      "id": "c5",
+      "kind": "decide",
+      "area": "General info · Issued by",
+      "title": "Switching the lead’s other quotes too (INV-050)",
+      "from": "Yash’s R-B audit · C5",
+      "now": "Not built. REG-2297 settled that each quote is issued from its own entity, and 2.0 never asks. Yash asks “This quote only · Switch all 3 quotes”.",
+      "ask": "Ask when the entity changes?",
+      "a": "Ask only when the lead has other open quotes under another entity: This quote only (the default) · Switch all 3. Confirmed and Signed quotes keep theirs, and so does the quote a project bills from",
+      "b": "Never ask, as REG-2297"
+     },
+     {
+      "id": "c6",
+      "kind": "decide",
+      "area": "Quote lock",
+      "title": "General info read only from Waiting for approval (INV-054)",
+      "from": "Yash’s R-B audit · C6",
+      "now": "Not built. 2.0 locks at Confirmed and Signed only (REG-624 Q-04, the c06 lock REG-4736…4738), and on 3 Nov you made that one rule for both products, for Yash. Tonight General info joined that lock. Yash locks it from Waiting for approval on.",
+      "ask": "When does General info lock?",
+      "a": "Keep 2.0’s: at Confirmed and Signed",
+      "b": "Yash’s: from Waiting for approval on"
+     },
+     {
+      "id": "c6p",
+      "kind": "decide",
+      "area": "Payment schedule",
+      "title": "The payment schedule on a signed quote",
+      "from": "Yash’s R-B audit · C6 and Found on the way",
+      "now": "Not built. On a Confirmed or Signed quote the lines, Terms, Notes and now General info are locked, but the payment schedule still edits. The c06 card (3 Nov) listed locking it as an alternative outside your call; the audit leans to it without pressing it. It would widen the c06 lock (REG-4736…4738). A project bills its stages from this schedule, so a change to them would then go through Revise.",
+      "ask": "Lock it too?",
+      "a": "Lock it: read only once Confirmed or Signed, changed through Revise — the client signed its split too",
+      "b": "Leave it editable, as today"
+     },
+     {
+      "id": "c7",
+      "kind": "decide",
+      "area": "Payment schedule",
+      "title": "A fixed amount on any payment (INV-133)",
+      "from": "Yash’s R-B audit · C7",
+      "now": "Not built. REG-1563: only the first payment may be a fixed amount (“the fixed fee stays first”), behind the studio’s “May open with a fixed fee” switch. Yash lets any row be fixed, with a guard when they pass the total. A large change: the money layer reads one fee, first.",
+      "ask": "Any row?",
+      "a": "Build it as an extension: the % · S$ chips on every row while the switch is on, and “Fixed amounts are more than the quote’s total”",
+      "b": "The first row only, as REG-1563"
+     },
+     {
+      "id": "c8",
+      "kind": "decide",
+      "area": "Approval",
+      "title": "“Approve this quote?” before every Approve (INV-172)",
+      "from": "Yash’s R-B audit · C8",
+      "now": "Not built. 2.0 approves in one press (REG-624 Q-22) and asks only before the client’s statuses (REG-769). Yash’s message says an approved quote is read only, which isn’t so in 2.0.",
+      "ask": "Ask before approving?",
+      "a": "Keep one press, and add Undo to “Quote approved” (back to Waiting for approval)",
+      "b": "Ask first, in true words: “Approve this quote?” · “Dane can send it to the client once it’s approved.”"
+     },
+     {
+      "id": "c9",
+      "kind": "decide",
+      "area": "Delete",
+      "title": "Archive in place of Delete on a Confirmed or Signed quote",
+      "from": "Yash’s R-B audit · C9 and Found on the way",
+      "now": "Not built. REG-625 Q-28: any quote may be deleted softly, with Restore, by its maker, an Owner or an Admin — so a signed quote, even the one a project bills from, can go to Deleted Quotes. PLG archives instead. Tonight Archive joined the editor’s ⋮, beside Delete.",
+      "ask": "Replace Delete there?",
+      "a": "On Confirmed and Signed quotes only, Archive takes Delete’s place — they hold the client’s agreement (partly reverses Q-28)",
+      "b": "Keep Delete on every quote, as Q-28"
+     },
+     {
+      "id": "c10",
+      "kind": "decide",
+      "area": "Line drawer",
+      "title": "Yash’s rarer drawer fields (INV-112)",
+      "from": "Yash’s R-B audit · C10",
+      "now": "Not built. Yash’s drawer has a per-line Waste, Tax inclusive, Tags, Cost type, and Enter opens it. 2.0 keeps waste on the Price book item, added on orders (REG-1804); GST-inclusive printing is on hold; tags have no home (the 3 Nov list gave SKU and a note one, not tags); Enter walks the column (REG-475). Tonight’s drawer shows the item’s Waste read only and opens from the ⋮.",
+      "ask": "Add them?",
+      "a": "Keep 2.0’s: Waste read only, Tax inclusive held, no tags or cost type until a studio asks, open from the ⋮",
+      "b": "Add Yash’s fields, and Enter opens the drawer"
+     }
+    ]
+   },
+   {
+    "id": "reds",
+    "name": "Two date-dependent reds, older than tonight",
+    "intro": "Two probes red in tonight’s regression because of today’s dates, not tonight’s work (both green on 4 Nov). Nothing is changed yet; A is what I recommend.",
+    "items": [
+     {
+      "id": "rwd-c1",
+      "kind": "decide",
+      "area": "Leads listing · tablet",
+      "title": "The hold line on a 1024 tablet held sideways",
+      "from": "Regression · rwd-c1 (red on 5 Nov)",
+      "now": "Not fixed yet. On a touch tablet the Name cell’s hold line reads “Till Sun, 22 Nov ’26”. When the day has two digits it doesn’t fit the Name column and ends in “…”; on single-digit days it fits. The listing’s rule is that what reads whole at 1024 stays whole.",
+      "ask": "How should it fit?",
+      "a": "Drop the weekday on a touch tablet: “Till 22 Nov ’26”, the short date Last contact already uses (the desk keeps the weekday)",
+      "b": "Widen the Name column at 1024, the room taken from Next follow-up, which already loses its last letters"
+     },
+     {
+      "id": "dash-d1",
+      "kind": "decide",
+      "area": "Dashboard",
+      "title": "The order of “Since you were last here”",
+      "from": "Regression · dash-d1 (red on 5 Nov)",
+      "now": "Not changed yet. The list is ordered by kind on purpose (26 Oct): what clients did first (payments, confirmations, signatures, issues, messages, quote opens), then new leads, then site updates, and Market Insights articles last — newest first inside each kind, the articles as their own group under a rule. The red is the probe’s: its “newest first” check reads every row of the open list as a lead, so on a day when two or more articles fall after its Friday mark, their titles count as leads. The demo’s dates move with the day of a restore, so it comes and goes with the day.",
+      "ask": "Keep the order by kind?",
+      "a": "Keep it, and fix the probe to read the leads’ group only (nothing on screen changes)",
+      "b": "One list, newest first across every kind (client news no longer leads it)"
+     }
+    ]
+   }
+  ]
+
+  const body = document.getElementById('body'), nav = document.getElementById('nav')
+  const all = []
+  let num = 0
+  for (const g of GROUPS) {
+    const sec = document.createElement('section'); sec.className = 'group'; sec.id = g.id
+    sec.innerHTML = `<h2>${g.name}</h2><p class="gintro">${g.intro}</p>`
+    for (const it of g.items) {
+      num++
+      const opts = it.kind === 'decide' ? [['A', it.a], ['B', it.b]] : OPTS[it.kind]
+      const rec = it.kind === 'decide' ? 'A' : it.kind === 'hold' ? 'keep' : ''
+      const el = document.createElement('article'); el.className = 'q'; el.dataset.id = it.id; el.dataset.kind = it.kind; el.dataset.rec = rec
+      const optHtml = opts.map(([v, t], i) => `<button type="button" class="opt" role="radio" aria-checked="false" data-v="${v}"><span class="ol">${it.kind === 'decide' ? v : i + 1}</span><span class="ot">${t}</span>${v === rec ? '<span class="recb">Recommended</span>' : ''}</button>`).join('')
+        + (it.kind === 'track' ? '' : `<button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say it in the note)</span></button>`)
+      el.innerHTML = `<div class="qhead"><span class="n">${num}</span><span class="kind ${it.kind}">${KIND[it.kind]}</span><span class="area">${it.area}</span></div>
+        <h3>${it.title}</h3><p class="from">${it.from}</p><p class="now">${it.now}</p>${it.ask ? `<p class="ask">${it.ask}</p>` : ''}
+        <div class="opts${it.kind === 'track' ? ' row' : ''}" role="radiogroup" aria-label="${it.kind === 'track' ? 'Status' : 'Answer'}">${optHtml}</div>
+        <label class="note" for="note-${it.id}">Note <textarea id="note-${it.id}" rows="1" placeholder="Optional"></textarea></label><span class="saved" aria-live="polite"></span>`
+      sec.appendChild(el); all.push(el)
+    }
+    body.appendChild(sec)
+    const a = document.createElement('a'); a.href = `#${g.id}`; a.innerHTML = `${g.name}<span>${g.items.length}</span>`; nav.appendChild(a)
+  }
+  document.getElementById('total').textContent = String(all.length)
+
+  const ans = {}; let db = null; const LS = 'cut7-answers'
+  try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(ans)) } catch {} }
+  let show = 'all'
+  function paint() {
+    let n = 0, shown = 0
+    for (const el of all) {
+      const a = ans[el.dataset.id]; const done = !!(a && a.choice); if (done) n++
+      el.classList.toggle('done', done)
+      for (const b of el.querySelectorAll('.opt')) b.setAttribute('aria-checked', String(!!a && a.choice === b.dataset.v))
+      const ta = el.querySelector('textarea'); if (ta && document.activeElement !== ta) ta.value = (a && a.note) || ''
+      const k = el.dataset.kind
+      const vis = show === 'all' || (show === 'open' && !done) || (show === 'mine' && k !== 'track') || (show === 'track' && k === 'track')
+      el.hidden = !vis; if (vis) shown++
+    }
+    for (const sec of document.querySelectorAll('section.group')) sec.hidden = ![...sec.querySelectorAll('article.q')].some((el) => !el.hidden)
+    document.getElementById('empty').classList.toggle('on', shown === 0)
+    document.getElementById('prog').textContent = `${n} of ${all.length} answered`
+    document.getElementById('meter').style.width = `${(n / all.length) * 100}%`
+  }
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(ans[id] || {}), ...patch, at: new Date().toISOString() }
+    ans[id] = now; keep(); paint()
+    const tag = el && el.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept in this browser'; return }
+    try { await db.doc(`answers/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1500) } } catch { if (tag) tag.textContent = 'Not saved. Try again, or use Copy my answers.' }
+  }
+  for (const el of all) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.opt')) b.addEventListener('click', () => save(id, { choice: ans[id] && ans[id].choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea'); let t = 0
+    ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta.addEventListener('blur', () => { clearTimeout(t); if (((ans[id] && ans[id].note) || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+  for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => { show = b.dataset.show; for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b)); paint() })
+  const conf = document.getElementById('conf')
+  const openRec = () => all.filter((el) => el.dataset.rec && !(ans[el.dataset.id] && ans[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => { const n = openRec().length; document.getElementById('confText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'question' : 'questions'} as recommended?` : 'Every question is answered.'; document.getElementById('confGo').hidden = !n; conf.classList.add('on') })
+  document.getElementById('confNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('confGo').addEventListener('click', async () => { conf.classList.remove('on'); for (const el of openRec()) await save(el.dataset.id, { choice: el.dataset.rec }, el) })
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const lines = all.map((el, i) => {
+      const a = ans[el.dataset.id] || {}; const t = el.querySelector('h3').textContent
+      const label = a.choice ? (a.choice === 'other' ? 'something else' : (el.querySelector(`.opt[data-v="${a.choice}"] .ot`) || {}).textContent + (a.choice === el.dataset.rec ? ' (recommended)' : '')) : 'not answered'
+      return `${i + 1}. [${el.dataset.id}] ${t}: ${label}${a.note ? ` — ${a.note}` : ''}`
+    })
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my answers' }, 1800)
+  })
+  paint()
+  const warn = () => document.getElementById('notice').classList.add('on')
+  const timer = setTimeout(() => { if (!db) warn() }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => { clearTimeout(timer); if (!d) { warn(); return } db = d
+      db.collection('answers').onSnapshot((snap) => { for (const doc of snap.docs) ans[doc.id] = doc.data(); keep(); paint() }, warn) }).catch(() => { clearTimeout(timer); warn() })
+  } else { clearTimeout(timer); warn() }
+})()
+</script>

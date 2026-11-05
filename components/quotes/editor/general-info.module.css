@@ -20,3 +20,7 @@
   .grid { grid-template-columns: minmax(0, 1fr); padding: var(--om-spacing-4); row-gap: var(--om-spacing-4); }
   .pair { grid-template-columns: minmax(0, 1fr); gap: var(--om-spacing-4); }
 }
+/* (Yash's designs 2026-11-05, B14) A confirmed or signed quote: the lock line across both columns, in the Terms card's bordered box (text-section .lockWrap) —
+   the grid's own 24 around it, so no margin of its own */
+.lock { grid-column: 1 / -1; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); overflow: hidden; }
+.lock > p { border-bottom: 0; }

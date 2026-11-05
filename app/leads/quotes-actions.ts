@@ -137,6 +137,7 @@ export async function createQuote(leadId: string, templateId: string | null = nu
       id: randomUUID(), quoteId: id, parentId: null, kind: 'group', position, name, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: 9,
       category: template?.view === 'category' ? name : null, room: template?.view === 'room' ? name : null, section: template?.view === 'section' ? name : null,
       visibility: 'visible', collapsed: false, createdAt: now, updatedAt: now,
+      source: 'template', sourceRef: templateId ?? pin?.id ?? null,   // (RBI2 — Yash's INV-119) a template's starter section says so in its ⋮
     })))
   }
   if (templateId) await db.update(quoteTemplates).set({ lastUsedAt: now }).where(eq(quoteTemplates.id, templateId))
@@ -217,6 +218,7 @@ export async function applyTemplateDefaults(quoteId: string, templateId: string)
       id: randomUUID(), quoteId, parentId: null, kind: 'group', position, name, status: 'Pending', qty: 1, costMinor: 0, markupMinor: 0, discountPct: 0, gstPct: 9,
       category: view === 'category' ? name : null, room: view === 'room' ? name : null, section: view === 'section' ? name : null,
       visibility: 'visible', collapsed: false, createdAt: now, updatedAt: now,
+      source: 'template', sourceRef: templateId,   // (RBI2 — Yash's INV-119)
     })))
   }
   /* (S43D, F2-04 — 1.0's quotes/port Phase 9 §B.7) a template's GST default never turns GST on under an issuing entity that is not
@@ -312,9 +314,10 @@ export async function createQuoteFromUpload(leadId: string, templateId: string |
     const lines = g.lines.slice(0, 500)
     if (!lines.length) continue
     const name = (g.name ?? '').trim().slice(0, 200)
-    if (!name) { await orThrow(createQuoteItems(id, lines)); continue }
-    const host = tops.find((t) => t.name.trim().toLowerCase() === name.toLowerCase()) ?? await orThrow(createQuoteItem(id, { kind: 'group', name }))
-    await orThrow(createQuoteItems(id, lines, { parentId: host.id }))
+    /* (RBI2 — Yash's INV-119) every line — and a section the read made — says it was read from the studio's uploaded quote */
+    if (!name) { await orThrow(createQuoteItems(id, lines, {}, { source: 'upload' })); continue }
+    const host = tops.find((t) => t.name.trim().toLowerCase() === name.toLowerCase()) ?? await orThrow(createQuoteItem(id, { kind: 'group', name, source: 'upload' }))
+    await orThrow(createQuoteItems(id, lines, { parentId: host.id }, { source: 'upload' }))
   }
   const { fillUploadFromBook } = await import('@/lib/quotes/book-fill')
   const { fetchViewer } = await import('@/lib/leads/visibility')

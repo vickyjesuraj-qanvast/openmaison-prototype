@@ -1,9 +1,9 @@
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import type { CountersignView } from '@/lib/contracts/countersign-server'   // (UAT round 2026-11-01, rows 621 · 623)
 import type { PaperCountersign } from '@/lib/contracts/countersign'
 import { db } from '@/lib/db'
-import { leadAssignees, leadFiles, leads, members, priceBookItems, priceBookSections, quoteFiles, quoteItemComments, quoteItems, quotePayments, quoteTextTemplates, quoteVersions, quotes, type LeadFile, type Member, type PriceBookItem, type PriceBookSection, type Quote, type QuoteItem, type QuoteItemComment, type QuotePayment, type QuoteTextTemplate, type QuoteVersion } from '@/lib/db/schema'
+import { leadAssignees, leadFiles, leads, members, priceBookChanges, priceBookItems, priceBookSections, quoteFiles, quoteTemplates, quoteItemComments, quoteItems, quotePayments, quoteTextTemplates, quoteVersions, quotes, type LeadFile, type Member, type PriceBookItem, type PriceBookSection, type Quote, type QuoteItem, type QuoteItemComment, type QuotePayment, type QuoteTextTemplate, type QuoteVersion } from '@/lib/db/schema'
 import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = this request's member
 import { fetchNumbering, fetchQuoteApproval, fetchQuoteRules, fetchStudio, fetchTrades, fetchUnits, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
 import { isCommercialType } from '@/lib/leads/enums'   // (UAT round 2026-11-02, row 655)
@@ -33,6 +33,7 @@ import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01,
 import type { HomeAreas } from '@/lib/areas/model'
 import type { LinkClosure } from './confirm'
 import type { TwoGradesRule } from './grades'
+import { revisedRows, sentRowOf } from './versions'   // (Yash's designs 2026-11-05, B16)
 
 /* Quote editor (1271:40301) — one loader for the page: the quote, its lead, the lead's other quotes (the title chevron
    switches between them), the studio's members (Prepared by) and the lifecycle setting that decides what Send does. */
@@ -92,6 +93,10 @@ export type QuoteEditorData = {
   priceBook: PriceBookItem[]
   /** (REG-566) The studio's saved sections — the Add Item popover's My Sections. */
   priceBookSections: PriceBookSection[]
+  /** (RBI2 — Yash's INV-119) The names a line's source points at — the templates and the Price book sections its lines came from — by id. */
+  sourceNames?: Record<string, string>
+  /** (RBI2 — Yash's INV-112) When each Price book item a line is linked to last moved its cost or markup (its History), else when it was made. */
+  bookPriceAt?: Record<string, number>
   /** (REG-561) The studio's trades (Settings › Quotes) — the Category menu's base list. */
   trades: string[]
   /** (S44I — M9) the studio's own units (Settings › Quotes & pricing › Units) */
@@ -100,11 +105,15 @@ export type QuoteEditorData = {
       default % beside a price would give the cost away). */
   tradeMarkups: Record<string, number>
   /** (S44I — NB-06) the project this quote is the base of — its issuing entity stays */
-  billsProject: { number: string; from: string } | null
+  billsProject: { /** (Yash's designs 2026-11-05, B13) the helper's Open P-… link */ id: string; number: string; from: string } | null
   /** (REG-618, parity Q-25) The lead's members — "Prepared by: every member on the lead" in the live client view. */
   teamIds: string[]
-  /** (REG-565) The quote's earlier versions, newest first — the header's Version History. */
+  /** (REG-565) The quote's earlier versions, newest first — the header's Version History. (Yash's designs 2026-11-05, B16) Revise's rows only: one
+      per version the quote moved past — what every reader that counts versions reads. */
   versions: QuoteVersion[]
+  /** (B16 — his INV-189) The version still being worked on, as it first went to the client — Version History's "Version 1 · sent" row, until
+      Revise keeps that version itself; null when it hasn't gone out (or went out before such a row was kept). */
+  sentVersion?: QuoteVersion | null
   studio: Studio
   /** The lead's files (not trashed) — the Add Image modal's "Your files" (1271:41016). */
   files: LeadFile[]
@@ -142,7 +151,7 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   if (!quote) return null
   const viewer = await fetchViewer()
   if (!(await canOpenLead(viewer, quote.leadId))) return null   /* (REG-625, parity §8.2 · E-135) Who sees leads reaches the quote's own URL: not your lead, not your quote */
-  const [leadRows, siblings, team, quoteApproval, items, priceBook, studio, files, payments, attachedRows, textTemplates, templateState, brandSetting, paymentSplits, sections, trades, versions, rules] = await Promise.all([
+  const [leadRows, siblings, team, quoteApproval, items, priceBook, studio, files, payments, attachedRows, textTemplates, templateState, brandSetting, paymentSplits, sections, trades, keptRows, rules] = await Promise.all([
     db.select({ id: leads.id, name: leads.name, phone: leads.phone, email: leads.email, propertyType: leads.propertyType, propertyAddress: leads.propertyAddress, estimatedStartDate: leads.estimatedStartDate, stage: leads.stage, companyName: leads.companyName, companyUen: leads.companyUen }).from(leads).where(eq(leads.id, quote.leadId)),
     db.select({ id: quotes.id, number: quotes.number, title: quotes.title, status: quotes.status }).from(quotes)
       .where(and(eq(quotes.leadId, quote.leadId), isNull(quotes.archivedAt), isNull(quotes.deletedAt), eq(quotes.kind, quote.kind === 'variation' ? 'variation' : 'quote'))).orderBy(asc(quotes.createdAt)),   // (Projects round 5) a variation order switches among its project's
@@ -163,6 +172,9 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
     db.select().from(quoteVersions).where(eq(quoteVersions.quoteId, quoteId)).orderBy(asc(quoteVersions.version)),
     fetchQuoteRules(),
   ])
+  /* (Yash's designs 2026-11-05, B16) Revise's rows are the versions; the version still being worked on may also have its sent copy */
+  const versions = revisedRows(keptRows)
+  const sentRow = sentRowOf(keptRows, quote.version)
   const assignees = await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, quote.leadId))
   const units = (await fetchUnits()).units   // (S44I — M9) the studio's own units, every unit picker's list
   const tradeMarkups = sightOf(viewer).costs ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : {}   // (UAT round 2026-11-01 — item 6b)
@@ -207,7 +219,34 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const csQuote = (await db.select().from(quotes).where(eq(quotes.id, quote.id)).limit(1))[0] ?? quote
   const countersignPaper = cs.quotePaperCountersign(csQuote, await cs.fetchCountersignRule(), brandSetting.details, (id) => (id ? team.find((m) => m.id === id)?.name ?? null : null))
   const home = await fetchHomeAreas(quote.leadId)   // (UAT round 2026-11-01, wave B — item 2)
+  const { sourceNames, bookPriceAt } = await lineSourceFacts(items, priceBook)   // (RBI2 — Yash's INV-119 · INV-112)
   const twoGrades = await (await import('./grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
-  return { countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { number: bills.number, from: bills.from } : null, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
+  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
 }
 
+
+/**
+ * (RBI2 — Yash's INV-119 · INV-112, REG-5180…) What the Items table says about where its lines came from: the names of the templates and the
+ * Price book sections a line's `source_ref` points at (a deleted one keeps its name — the line still came from it), and for each Price book item a
+ * line is linked to, when its cost or markup last moved — its History's newest entry that changed either (an edit, an import, an approval), else
+ * when it was made. Nothing here is a figure; it reaches every member.
+ */
+async function lineSourceFacts(items: QuoteItem[], book: PriceBookItem[]): Promise<{ sourceNames: Record<string, string>; bookPriceAt: Record<string, number> }> {
+  const refs = [...new Set(items.map((i) => i.sourceRef).filter((x): x is string => !!x))]
+  const linked = [...new Set(items.map((i) => (i.kind !== 'group' ? i.priceBookItemId : null)).filter((x): x is string => !!x))]
+  const [tpl, secs, changes] = await Promise.all([
+    refs.length ? db.select({ id: quoteTemplates.id, name: quoteTemplates.name }).from(quoteTemplates).where(inArray(quoteTemplates.id, refs)) : Promise.resolve([]),
+    refs.length ? db.select({ id: priceBookSections.id, name: priceBookSections.name }).from(priceBookSections).where(inArray(priceBookSections.id, refs)) : Promise.resolve([]),
+    linked.length ? db.select({ itemId: priceBookChanges.itemId, changes: priceBookChanges.changes, at: priceBookChanges.at }).from(priceBookChanges).where(inArray(priceBookChanges.itemId, linked)) : Promise.resolve([]),
+  ])
+  const sourceNames: Record<string, string> = {}
+  for (const r of [...tpl, ...secs]) sourceNames[r.id] = r.name
+  const bookPriceAt: Record<string, number> = {}
+  for (const id of linked) { const b = book.find((x) => x.id === id); if (b) bookPriceAt[id] = b.createdAt.getTime() }
+  for (const c of changes) {
+    let moved = false
+    try { const ch = c.changes ? JSON.parse(c.changes) as Record<string, unknown> : {}; moved = 'costMinor' in ch || 'markupMinor' in ch } catch { moved = false }
+    if (moved && c.at.getTime() > (bookPriceAt[c.itemId] ?? 0)) bookPriceAt[c.itemId] = c.at.getTime()
+  }
+  return { sourceNames, bookPriceAt }
+}

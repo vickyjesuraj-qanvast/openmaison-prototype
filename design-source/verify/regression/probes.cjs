@@ -226,4 +226,20 @@ add('stg', 'lead-stages-2026-11-04/verify-stg.cjs', { args: ['$DB', '$L/shots', 
 // (sub-categories 2026-11-04 — REG-5060…) a trade's sub-categories (Settings › Trades), the item's Sub-category reading them, Suggest sub-categories
 // from the Price book's bulk bar with its review, the refusals, R200's records, 390 / 768 touch
 add('sub', 'price-book-subcategories-2026-11-04/verify-sub.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (SN — Yash's section-note design INV-115, built in 2.0 on Vicky's word, 2026-11-05 — REG-5082…) the Section note's Use the trade’s note and Clear,
+// the mark beside a section's name with its tooltip, the save / clear snackbars with Undo, the words by template, a signed quote's rest, 390 / 768 / 1024 touch
+add('sn', 'section-note-2026-11-05/verify-sn.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Yash's designs 2026-11-05 — REG-5100…) the audit's B1 · B2 · B13 · B14 · B15 · B16 and found on the way #1: the header's Saving… / Not saved — retrying,
+// Archive in the ⋮, Open P-… beside the locked entity, General info in the Confirmed / Signed lock (and the server's refusal), the Preview in its own
+// window, a version kept at the first send (0124), a trade rename / merge leaving a signed quote's lines; 390 / 768 touch
+add('rbh', 'yash-rb-2026-11-05/verify-rbh.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (RBI1 — Yash's trade-bucket designs INV-110 · 114 · 116 · 121, built in 2.0 on Vicky's word, 2026-11-05 — REG-5140…) the trade bucket's ⋮, a lump sum
+// for a trade, Rename trade with its merge, Add trade also for the studio, Move to a trade or a room, Omit / Restore on a VO line, a locked quote's rests
+// and the server's refusals, a Designer, 390 / 768 / 1024 touch
+add('rbi1', 'yash-rb-2026-11-05/verify-rbi1.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (RBI2 — Yash's Items-table designs INV-112 · 119 · 120 · 122 · 123, built in 2.0 on Vicky's word, 2026-11-05 — REG-5180…) where a line came from (0125)
+// and the Source column, the line's drawer at the desk with its Price book block (Unlink · Update this line · Save), items without a price with Previous /
+// Next and the Subtotal's note, a range across columns (⌘C · ⌘D · its corner · Esc), Remove all items with Undo, a signed quote's rests and the server's
+// refusals, 390 / 768 / 1024 touch — needs migration 0125
+add('rbi2', 'yash-rb-2026-11-05/verify-rbi2.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

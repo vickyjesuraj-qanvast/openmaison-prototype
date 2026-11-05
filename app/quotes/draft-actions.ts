@@ -1,9 +1,9 @@
 'use server'
 
 import { planAllowsNow } from '@/lib/credits/plan-gate'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leads, priceBookItems, priceBookSections, quotes } from '@/lib/db/schema'
+import { leads, priceBookItems, priceBookSections, quoteItems, quotes } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { revalidateLead } from '@/lib/leads/queries'
 import { isAccounting } from '@/lib/settings/roles'
@@ -71,6 +71,7 @@ export async function createQuoteFromDraft(o: { leadId: string; brief: string })
   const plan = await planFor(brief, got.propertyType, got.viewer)
   if (!plan.groups.length) return { error: 'Name the rooms or the works — like “kitchen cabinets” or “paint the whole flat”' }
   const id = await orThrow(createQuote(got.leadId, null))
+  const started = new Set((await db.select({ id: quoteItems.id }).from(quoteItems).where(eq(quoteItems.quoteId, id))).map((r) => r.id))   // (RBI2) what the quote opened with
   for (const g of plan.groups) {
     if (g.kind === 'section') { await orThrow(insertPriceBookSection(id, g.sectionId)); continue }   // (S44Z) the editors' answers, refusals thrown on
     const host = await orThrow(createQuoteItem(id, { kind: 'group', name: g.name }))
@@ -78,6 +79,10 @@ export async function createQuoteFromDraft(o: { leadId: string; brief: string })
     const unpriced = g.lines.filter((x) => !x.priceBookItemId)
     if (unpriced.length) await orThrow(createQuoteItems(id, unpriced.map((l) => ({ name: l.name, unit: l.unit, qty: l.qty, costMinor: 0, markupMinor: 0, category: g.name })), { parentId: host.id }))
   }
+  /* (RBI2 — Yash's INV-119) every row the draft wrote says Maison AI drafted it — a saved section's and a Price book item's included (the line keeps
+     its link to the book, and the drawer still shows it) */
+  const drafted = (await db.select({ id: quoteItems.id }).from(quoteItems).where(eq(quoteItems.quoteId, id))).map((r) => r.id).filter((x) => !started.has(x))
+  for (let at = 0; at < drafted.length; at += 200) await db.update(quoteItems).set({ source: 'maison', sourceRef: null }).where(inArray(quoteItems.id, drafted.slice(at, at + 200)))
   await db.update(quotes).set({ draftBrief: brief }).where(eq(quotes.id, id))
   await (await import('@/lib/quotes/payment-rule-server')).fitScheduleToRule(id, got.viewer.id)   // (UAT round 2026-11-01, row 414) its lines came at once: a payment rule for its total takes over
   revalidateLead(got.leadId)

@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { OFFLINE_REASON, isOffline, useSnackbar } from '@/components/om/snackbar'
 import { offlineWords } from '@/lib/offline-words'
+import { useWriteTrack } from '@/components/om/write-track'   // (Yash's designs 2026-11-05, B1) a page that says "Saving…" hears each write
 
 type Snack = Parameters<ReturnType<typeof useSnackbar>>[0]
 
@@ -57,6 +58,7 @@ export function useRun() {
   const router = useRouter()
   const snackbar = useSnackbar()
   const inflight = useRef<Set<string>>(new Set())
+  const track = useWriteTrack()   // null outside a page that tracks its writes (the quote editor's sections) — then nothing changes
   const fail = (what: string, reason?: string | null) => snackbar({ message: couldnt(what, reason) })
   const refresh = () => router.refresh()
   const run = async (what: string, fn: () => Promise<unknown>, done?: string | Snack, opts?: RunOptions): Promise<boolean> => {
@@ -65,6 +67,7 @@ export function useRun() {
       if (inflight.current.has(key)) return false
       inflight.current.add(key)
     }
+    const end = track?.begin()
     try {
       const r: unknown = await fn()
       /* (F129) An action that answers `{ error: '…' }` refused: say so, with its reason, instead of the success line. */
@@ -83,6 +86,7 @@ export function useRun() {
       return false
     } finally {
       if (key) inflight.current.delete(key)
+      end?.()
     }
   }
   return { run, fail, refresh }

@@ -194,6 +194,9 @@ const TABLES = ['price_book_items', 'price_book_changes', 'price_book_sections',
     if (want(4)) {
       console.log('4 · row 340 — a rename onto another trade merges them; Undo puts it all back')
       const lines0 = sql(`select count(*) from quote_items where category = 'Electrical'`), items0 = sql(`select count(*) from price_book_items where category = 'Electrical'`)
+      /* (Yash's designs 2026-11-05, a deliberate change) found on the way #1: a signed or confirmed quote's lines keep "Electrical" — only the others move */
+      const agreed = `quote_id in (select id from quotes where status in ('Signed', 'Confirmed'))`
+      const linesMove = sql(`select count(*) from quote_items where category = 'Electrical' and not ${agreed}`), linesKept = sql(`select count(*) from quote_items where category = 'Electrical' and ${agreed}`)
       await go(p, '/settings?section=quotes')
       const card = p.getByTestId('trades'); await card.waitFor()
       // the studio has both: add Electrical Works through the card, give Electrical a note
@@ -212,7 +215,7 @@ const TABLES = ['price_book_items', 'price_book_changes', 'price_book_sections',
       const q = p.getByRole('dialog', { name: 'Merge Electrical into Electrical Works?' })
       ok(await q.isVisible(), 'renaming Electrical to "electrical works" asks "Merge Electrical into Electrical Works?"')
       const qt = await q.innerText()
-      ok(new RegExp(`${items0} price book items? and ${lines0} quote lines? move to Electrical Works, and Electrical leaves the trades`).test(qt) && /Electrical Works takes its note\./.test(qt), `it says what moves, from the records: ${qt.split('\n').slice(1).join(' ').slice(0, 160)}`)
+      ok(new RegExp(`${items0} price book items? and ${linesMove} quote lines? move to Electrical Works, and Electrical leaves the trades`).test(qt) && /Electrical Works takes its note\./.test(qt), `it says what moves, from the records: ${qt.split('\n').slice(1).join(' ').slice(0, 160)}`)
       await shot(p, '06-merge-question-1440')
       await q.getByRole('button', { name: 'Cancel' }).click(); await settle(p, 300)
       ok(await tdlg.isVisible() && await tdlg.getByRole('textbox').first().inputValue() === 'electrical works', 'Cancel goes back to the trade with what was typed')
@@ -225,9 +228,9 @@ const TABLES = ['price_book_items', 'price_book_changes', 'price_book_sections',
       await p.getByRole('dialog', { name: 'Trade' }).getByRole('button', { name: 'Save' }).click(); await settle(p, 900)   // (the calm UI build 2026-10-27, a deliberate change) the field is Trade
       await p.getByRole('dialog', { name: 'Merge Electrical into Electrical Works?' }).getByRole('button', { name: 'Merge' }).click()
       const said = await waitSnack(p, /merged into/)
-      ok(new RegExp(`Electrical merged into Electrical Works — ${items0} price book items? and ${lines0} quote lines? moved`).test(said), `the snackbar: "${said.slice(0, 120)}"`)
+      ok(new RegExp(`Electrical merged into Electrical Works — ${items0} price book items? and ${linesMove} quote lines? moved`).test(said), `the snackbar: "${said.slice(0, 120)}"`)
       ok(/Undo/.test(said), 'with Undo')
-      ok(sql(`select count(*) from quote_items where lower(category) = 'electrical'`) === '0' && sql(`select count(*) from quote_items where category = 'Electrical Works'`) === lines0, 'every Electrical quote line is on Electrical Works')
+      ok(sql(`select count(*) from quote_items where lower(category) = 'electrical'`) === linesKept && sql(`select count(*) from quote_items where category = 'Electrical Works'`) === linesMove, 'every Electrical quote line is on Electrical Works — but a signed or confirmed quote’s (Yash’s designs 2026-11-05, a deliberate change)')
       ok(sql(`select count(*) from price_book_items where lower(category) = 'electrical'`) === '0' && sql(`select count(*) from price_book_items where category = 'Electrical Works'`) === items0, 'the price book item moved too')
       const after = trades()
       ok(!after.includes('Electrical') && after.includes('Electrical Works'), 'Electrical left the trades')

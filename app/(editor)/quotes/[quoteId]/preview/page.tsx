@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ quoteId: 
 /** Preview (REG-490): the quote through its template, as the client sees it; `?print=1` prints the same pages (Download as PDF · Print); `?version=n` opens a kept earlier version (REG-565);
     (S44F — NB-02 (c)) `?against=m` compares the version shown with an earlier kept one; (S44I, row 352) `?panel=client` opens with What your client sees;
     (Quotes on the move, K3 — P-05) `?paper=1` opens a phone on the paper viewer — the Quote screen's "As printed" lands here. */
-export default async function QuotePreviewPage({ params, searchParams }: { params: Promise<{ quoteId: string }>; searchParams: Promise<{ from?: string; print?: string; version?: string; against?: string; panel?: string; paper?: string }> }) {
+export default async function QuotePreviewPage({ params, searchParams }: { params: Promise<{ quoteId: string }>; searchParams: Promise<{ from?: string; print?: string; version?: string; against?: string; panel?: string; paper?: string; popout?: string }> }) {
   const { quoteId } = await params
   if (await refusesPath(`/quotes/${quoteId}/preview`)) return <AccessGate section="Quotes" />   // (S44O — call C6) the role's own list (Marketing never reads a quote's money, a project or Finance) — before a record is read
   const sp = await searchParams
@@ -44,5 +44,5 @@ export default async function QuotePreviewPage({ params, searchParams }: { param
   /* (the pending calls build 2026-11-03 — card c26) Download PDF and print wait for the quote's approval while the studio holds them — the current
      version only (a kept one went to the client approved); `?print=1` then reads on, unprinted */
   const downloadHold = version === undefined && against === undefined ? await downloadHoldFor(quoteId, viewer) : null
-  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1' && !downloadHold} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} downloadHold={downloadHold} />
+  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1' && !downloadHold} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} downloadHold={downloadHold} popout={sp.popout === '1' && sp.print !== '1'} />   // (Yash's designs 2026-11-05, B15) `?popout=1` — the Preview in its own window
 }

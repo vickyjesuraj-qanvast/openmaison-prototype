@@ -1,0 +1,6 @@
+/* (RBI1 — Yash's INV-110 · 114, REG-5140…) The trade dialogs' own rows: a second field under the lump sum's helper, and the Add trade dialog's
+   "Also add to the studio's trades" switch with its help line — the Save as template dialog's switch row (template-bar.module.css `.saveRow`). */
+.field { margin-top: var(--om-spacing-4); }
+.switchRow { composes: saveRow from '../template-bar.module.css'; }
+.switchText { display: flex; flex-direction: column; gap: var(--om-spacing-1); min-width: 0; }
+.switchHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

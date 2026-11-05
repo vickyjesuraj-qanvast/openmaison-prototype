@@ -135,7 +135,7 @@ const openQuote = async (page, id) => { await page.goto(`${BASE}/quotes/${id}`);
     const [dl] = await Promise.all([page.waitForEvent('download'), dlg.getByRole('button', { name: 'Export' }).click()])
     const file = await dl.path(); const text = fs.readFileSync(file, 'utf8')
     const first = text.split(/\r?\n/)[0]
-    ok('a CSV with the list’s columns', /Item,Kind,Description,Unit,Cost,Markup,Unit price,Waste %,Category,Vendor,Website link,Used by/.test(first.replace(/"/g, '')), first)   // (REG-653) + Link · (pending modules S12, a deliberate change of this rule) + Waste %, 1.0's column
+    ok('a CSV with the list’s columns', /Item,Kind,Description,Unit,Cost,Markup,Unit price,Waste %,Category,Sub-category,Vendor,Website link,Used by/.test(first.replace(/"/g, '')), first)   // (REG-653) + Link · (pending modules S12, a deliberate change of this rule) + Waste %, 1.0's column · (the sub-category in the list 2026-11-04, REG-5075, a deliberate change) + Sub-category after Category
     /* (REG-835, Dane UAT 3.11) the export leaves proposed items out unless "Include proposed items" is ticked: a row per live approved item */
     const rows = text.trim().split(/\r?\n/).length - 1, approved = Number(sql(`select count(*) from price_book_items where deleted_at is null and status != 'proposed'`))
     const proposed = sql(`select name from price_book_items where deleted_at is null and status = 'proposed'`).split('\n').filter(Boolean)

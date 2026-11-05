@@ -4,6 +4,10 @@
 .below { display: grid; grid-template-columns: minmax(0, 1fr) 434px; align-items: start; column-gap: var(--om-spacing-6); row-gap: var(--om-spacing-6); padding: 22px var(--om-spacing-6); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }   /* (REG-532) a grid: Issuing Entity over By category on the left, the totals card spanning both rows on the right */
 .entity { grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--om-spacing-1); }
 .entityHelper { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (Yash's designs 2026-11-05, B13) "Open P-2026-001" after the helper's rule — the house text link at the note row's size (`.printNoteLink`); 44
+   under a finger */
+.entityLink { composes: link from '../../../om/text-link.module.css'; font: var(--om-type-subheading-s); white-space: nowrap; }
+@media (hover: none) and (max-width: 1024px) { .entityLink { display: inline-flex; align-items: center; min-height: 44px; } }
 /* Totals card 434: 1px surface-variant, r8, p16, rows 12 apart = 200 label + 200 value. */
 .totals { grid-column: 2; grid-row: 1 / 3; width: 434px; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); padding: var(--om-spacing-4); display: flex; flex-direction: column; gap: var(--om-spacing-3); }
 .trow { display: flex; align-items: center; }
@@ -16,6 +20,8 @@
 .miniSelect { padding: 0 var(--om-spacing-1) 0 var(--om-spacing-2); display: inline-flex; align-items: center; gap: var(--om-spacing-2); cursor: pointer; color: var(--om-color-on-surface-secondary); flex-shrink: 0; }
 .miniInput { flex: 1; min-width: 0; padding: 0 var(--om-spacing-2); text-align: right; outline: none; }
 .tlabelTight { gap: var(--om-spacing-1); }   /* "Subtotal · n items": the dot 4 from its neighbours (1271:36761) */
+/* (RBI2 — Yash's INV-120, REG-5193) the Subtotal's note: the house InfoTip at 24 beside the count, its 44 target centred on the row */
+.wordedTip { display: inline-flex; align-items: center; margin-left: var(--om-spacing-1); }
 .miniInput:focus { border-color: var(--om-color-primary-default); }
 .rule { height: 1px; background: var(--om-color-surface-variant); }
 .total { font: var(--om-type-subheading-xl); }
@@ -141,6 +147,10 @@
 .descDialogLabel { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 .descDialogArea textarea { min-height: 192px; }   /* eight lines of 24 — the DS field's own rows are for a remark, not a scope line */
 .find { display: inline-flex; width: 240px; }   /* Find (REG-477): the box the search glyph opens */
+/* (RBI2 — Yash's INV-120, REG-5190) "3 without a price": the body's note row (`.printNote`), Previous · Next as the bare 24 glyphs at its end
+   (their 44 targets centred on the row) */
+.noPriceRow { padding-top: var(--om-spacing-2); padding-bottom: var(--om-spacing-2); }
+.noPriceJump { display: inline-flex; align-items: center; gap: var(--om-spacing-2); }
 /* (sweep S1) On a phone the open box takes the toolbar's row by itself (the house ToolbarSearch's way) — it ran the head 60px
    past the card beside AI, Create and More. */
 @media (max-width: 767px) { .find { flex: 1 1 auto; width: auto; min-width: 0; } .tools:has(.find) > :not(.find) { display: none; } }
@@ -155,6 +165,11 @@
 .swatch[data-none] { background: linear-gradient(135deg, transparent 45%, var(--om-color-on-surface-border) 45%, var(--om-color-on-surface-border) 55%, transparent 55%); }
 /* (REG-557) The description dialog's editor sits in the form dialog's body; a hint line under it. */
 .descHint { margin: var(--om-spacing-2) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (SN — Yash's INV-115, REG-5082) the trade-note hint with *Use the trade’s note* beside it — under the words on a phone */
+.tradeNoteRow { display: flex; align-items: center; gap: var(--om-spacing-3); margin-top: var(--om-spacing-2); }
+.tradeNoteRow > .descHint { flex: 1 1 auto; min-width: 0; margin: 0; }
+.tradeNoteUse { display: inline-flex; flex-shrink: 0; }
+@media (max-width: 767px) { .tradeNoteRow { flex-direction: column; align-items: flex-start; gap: var(--om-spacing-1); } .tradeNoteUse { margin-left: calc(-1 * var(--om-spacing-2)); } }   /* the text button's own inset lines its words up with the hint's */
 /* (REG-559) Named discounts in the totals card: label box · % | S$ · value · remove, one 24px row each, then "Add a discount". */
 .discRow { display: flex; align-items: center; gap: var(--om-spacing-1); }
 .discLabel { flex: 1 1 120px; min-width: 0; padding: 0 var(--om-spacing-2); text-align: left; }

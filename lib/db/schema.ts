@@ -597,6 +597,10 @@ export const quoteVersions = sqliteTable(
     note: text('note'),
     createdBy: text('created_by'),                   // members.id — who pressed Revise
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    /* (Yash's designs 2026-11-05, B16 — his INV-189) Why the version was kept: 'revise' (Revise — new version kept it as it stood, REG-565) or
+       'send' (the version as it first went to the client — once per version, lib/quotes/sent-version.ts). Every reader that counts versions
+       reads the revise rows; Version History and `?version=n` also read a send row of the version still being worked on. */
+    kind: text('kind').notNull().default('revise'),
   },
   (t) => [index('quote_versions_quote_idx').on(t.quoteId)],
 )
@@ -899,6 +903,14 @@ export const quoteItems = sqliteTable(
        ten-thousandths of a dollar (S$3.325 = 33250), when its markup lands between cents; its amount is worked from it and the line adds its parts'
        exact amounts and rounds once. `markup_minor` keeps the nearest cent. Never printed — parts never reach a client. Null = the cents. */
     rateE4: integer('rate_e4'),
+    /* (RBI2 — Yash's INV-119, REG-5185) Where the line came from: 'upload' (read from an uploaded quote) · 'maison' (Draft with Maison AI) · 'template'
+       (a template's starter section) · 'book' (the Price book — an item or a section) · 'paste' (a block pasted from a sheet); null = typed here
+       (lib/quotes/line-source.ts). A duplicate keeps it, a hand edit never clears it. `source_ref` = the template's or the Price book section's id. */
+    source: text('source'),
+    sourceRef: text('source_ref'),
+    /* (RBI2 — Yash's INV-112, REG-5183) When the line last took its Price book item's figures (an add from the book, Match lines, a save to the book,
+       the drawer's Update this line) — the drawer says "the Price book's price changed" only for a change after it. Null = before this column. */
+    bookPricedAt: integer('book_priced_at', { mode: 'timestamp' }),
   },
   (t) => [index('quote_items_quote_idx').on(t.quoteId)],
 )

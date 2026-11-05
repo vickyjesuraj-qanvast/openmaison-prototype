@@ -71,7 +71,9 @@ const useMounted = () => useSyncExternalStore(noop, () => true, () => false)
  * was 8.5–10px at zoom 0.85). Copy link ("for the team"), Share PDF, Internal copy, What your client sees and Change template live under ⋮ at
  * those widths. The desk (≥1025) is as it was.
  */
-export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false, downloadHold = null }: { data: QuotePreviewData; from?: string; print: boolean;
+export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false, downloadHold = null, popout = false }: { data: QuotePreviewData; from?: string; print: boolean;
+  /** (Yash's designs 2026-11-05, B15 — his INV-169) `?popout=1`: the Preview in its own window — no Back (the editor is in the other window), a Live
+      chip, and it reads the quote again 600 ms after each save the editor reports on the quote's channel */ popout?: boolean;
   /** (the pending calls build 2026-11-03, card c26) Download PDF waits for the quote's approval — its words, else null; the page reads on */ downloadHold?: string | null;
   /** (S44I — row 352) `?panel=client`: arrive with What your client sees open (the Items' Column settings link here) */ openPanel?: boolean;
   /** (K3 — P-05) `?paper=1`: a phone arrives on the paper viewer (the Quote screen's "As printed") */ paper?: boolean;
@@ -130,6 +132,16 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   const shownView = useMemo<ClientView>(() => (compare ? { ...view, changes: true, changesSince: 'last' } : view), [compare, view])
   const compareHref = (against: number | null) => { const q = [kept ? `version=${kept.version}` : '', against ? `against=${against}` : ''].filter(Boolean).join('&'); return withFrom(`/quotes/${quote.id}/preview${q ? `?${q}` : ''}`, from) }
   const { copied, copy } = useCopy(link, { done: 'Preview link copied' })
+  /* (B15) the pop-out window listens on the quote's channel: each "saved" from the editor brings a fresh read 600 ms after the last one. Only the
+     word "saved" crosses it — the page reads the quote from the server, as any refresh would. A kept or compared version never changes. */
+  useEffect(() => {
+    if (!popout || fixed || typeof BroadcastChannel === 'undefined') return
+    const ch = new BroadcastChannel(`quote-preview-${quote.id}`)
+    let t: ReturnType<typeof setTimeout> | null = null
+    ch.onmessage = (e: MessageEvent) => { if ((e.data as { type?: unknown } | null)?.type !== 'saved') return; if (t) clearTimeout(t); t = setTimeout(() => router.refresh(), 600) }
+    return () => { if (t) clearTimeout(t); ch.close() }
+  }, [popout, fixed, quote.id, router])
+  const liveChip = popout && !fixed ? <Tooltip label="Updates as you edit"><span data-testid="preview-live"><MetaChip>Live</MetaChip></span></Tooltip> : null
   /* (K3 — P-05) the phone's reading cards: the print's own sections (as the confirmation page reads them); null = the template prints no Items block */
   const reading = useMemo(() => (phone ? readingSections(design, data.data, shownView, brand) : null), [phone, design, data.data, shownView, brand])   // (UAT round 2026-11-01, wave A — item 5)
   const lineCount = reading ? reading.sections.reduce((n, s) => n + s.lines.length, 0) : 0
@@ -298,12 +310,12 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         {costs ? <DropdownItem role="menuitemcheckbox" checked={internal} onSelect={() => { setMenuOpen(false); setInternal((v) => !v) }} help="Cost and margin on the page — never printed for the client">Internal copy</DropdownItem> : null}
         {!fixed && !readOnly ? <DropdownItem onSelect={() => { setMenuOpen(false); setPanel(true) }} help={viewKept ? SIGNED_VIEW_RULE : changed ? `${changed} setting${changed === 1 ? '' : 's'} differ from the template` : 'Columns, descriptions, the schedule, the terms'}>What your client sees</DropdownItem> : null}
         {picks ? <DropdownItem onSelect={() => { setMenuOpen(false); openPicker() }} help={template ? `${template.name} · v${template.version}` : 'Studio default'}>Change template</DropdownItem> : null}
-        {fixed && !readOnly && !(compare && !kept) ? <DropdownItem onSelect={() => { setMenuOpen(false); router.push(withFrom(`/quotes/${quote.id}/preview`, from)) }} help={kept ? `This is ${vP(kept.version)} of ${kept.current}` : undefined}>Open the current version</DropdownItem> : null}
+        {fixed && !readOnly && !(compare && !kept) ? <DropdownItem onSelect={() => { setMenuOpen(false); router.push(withFrom(`/quotes/${quote.id}/preview`, from)) }} help={kept ? (kept.kind === 'send' ? `This is ${vP(kept.version)} as it went to the client` : `This is ${vP(kept.version)} of ${kept.current}`) : undefined}>Open the current version</DropdownItem> : null}
       </Dropdown>
     </span>
   )
   const backLabel = readOnly ? 'Back' : 'Back to the quote'
-  const barTitle = kept ? vT(kept.version) : compare ? vT(compare.version) : 'Preview'
+  const barTitle = kept ? (kept.kind === 'send' ? `${vT(kept.version)} as sent` : vT(kept.version)) : compare ? vT(compare.version) : 'Preview'   // (B16)
   const barSub = kept ? `Read-only · ${quote.number}` : compare ? `Compared with ${vP(compare.against)}` : [quote.number, status, pages ? `${pages} page${pages === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')
   /* the quote's Send ▾ — in the bar on a tablet, in the foot on a phone (the thumb's reach, as the Quote screen's) */
   const sendSlot = readOnly || (compare && !kept) ? null /* (S44F) comparing the current version: the card's Stop comparing is the way back */ : fixed ? <Button onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Current version</Button>
@@ -311,9 +323,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     : <SendButton kind={quoteSend.kind} canSend={quoteSend.canSend && !busy} hint={quoteSend.hint} status={status} onSend={quoteSend.send} variation={quote.kind === 'variation'} />
   const touchBar = (
     <header className={styles.touchBar} data-testid="preview-bar">
-      <Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} data-kb="back" /></Tooltip>
+      {popout ? null : <Tooltip label={backLabel}><IconButton icon="arrow_back" label={backLabel} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} data-kb="back" /></Tooltip>}   {/* (B15) the editor is the other window */}
       <div className={styles.touchTitle}>
-        <h1 className={styles.touchH}>{barTitle}</h1>
+        {liveChip ? <span className={styles.touchLine}><h1 className={styles.touchH}>{barTitle}</h1>{liveChip}</span> : <h1 className={styles.touchH}>{barTitle}</h1>}
         <span className={styles.touchSub} data-testid="preview-sub">{barSub}</span>
       </div>
       {!phone ? (downloadHold
@@ -330,12 +342,15 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
         <section className={styles.readiness} aria-label="Kept version" data-testid="kept-version">
           <div className={styles.readyHead}>
             <Icon name="history" size={20} weight={300} />
-            <span className={styles.readyTitle}>{vT(kept.version)} of {kept.current} — read-only</span>
+            <span className={styles.readyTitle}>{kept.kind === 'send' ? `${vT(kept.version)} as it went to the client — read-only` : `${vT(kept.version)} of ${kept.current} — read-only`}</span>   {/* (Yash's designs 2026-11-05, B16) */}
           </div>
           <ul className={styles.issues}>
             <li className={styles.issue}>
-              <span className={styles.issueText}><b>Kept on {displayDate(kept.at)}{kept.by ? ` by ${kept.by.name}` : ''}</b> <span className={styles.issueDetail}>It was “{quoteStatusLabel(kept.status)}” at {money2(kept.amountMinor)}{kept.note ? ` · the client’s request: ${kept.note}` : ''}. {vT(kept.current)} is the one being worked on.</span></span>
-              <Button appearance="text" onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>Open {vP(kept.current)}</Button>
+              {kept.kind === 'send' ? (
+                /* (B16 — his INV-189) the version as it first went: the client's copy, while the quote itself may have moved on */
+                <span className={styles.issueText} data-testid="kept-sent"><b>Kept on {displayDate(kept.at)}{kept.by ? ` by ${kept.by.name}` : ''} when it went to the client</b> <span className={styles.issueDetail}>It went at {money2(kept.amountMinor)}. Edits made since are on the quote being worked on.</span></span>
+              ) : <span className={styles.issueText}><b>Kept on {displayDate(kept.at)}{kept.by ? ` by ${kept.by.name}` : ''}</b> <span className={styles.issueDetail}>It was “{quoteStatusLabel(kept.status)}” at {money2(kept.amountMinor)}{kept.note ? ` · the client’s request: ${kept.note}` : ''}. {vT(kept.current)} is the one being worked on.</span></span>}
+              <Button appearance="text" onPress={() => router.push(withFrom(`/quotes/${quote.id}/preview`, from))}>{kept.kind === 'send' ? 'Open the quote as it is now' : `Open ${vP(kept.current)}`}</Button>
             </li>
           </ul>
         </section>
@@ -447,18 +462,19 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     <div className={styles.page} data-print={print || undefined} data-testid="quote-preview">
       <style>{`@page { size: ${design.page.paper}; margin: 0 }`}</style>
       <header className={styles.bar}>
-        <Tooltip label={readOnly ? 'Back' : 'Back to the editor'}><IconButton icon="arrow_back" label={readOnly ? 'Back' : 'Back to the editor'} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} /></Tooltip>
+        {popout ? null : <Tooltip label={readOnly ? 'Back' : 'Back to the editor'}><IconButton icon="arrow_back" label={readOnly ? 'Back' : 'Back to the editor'} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} /></Tooltip>}   {/* (Yash's designs 2026-11-05, B15) the editor is the other window */}
         <div className={styles.titleBlock}>
-          <Crumbs className={styles.crumb} items={readOnly ? (quote.project ? [{ label: quote.project.name, href: moneyHref ?? undefined }, { label: 'Money', href: moneyHref ?? undefined }, { label: quote.number }] : [{ label: quote.number }])   /* (pending modules S06) only where they open */
-            : quote.project ? [{ label: 'Projects', href: '/projects' }, { label: quote.project.name, href: `/projects/${quote.project.id}` }, { label: 'Money', href: `/projects/${quote.project.id}/money` }, { label: quote.number, href: back }] : [{ label: quote.leadName, href: `/leads/${quote.leadId}/quotes` }, { label: quote.number, href: back }]} />   {/* (REG-536); (fix-D, D-44) a variation order's trail is its project's, as in the editor */}
+          <Crumbs className={styles.crumb} items={((items: { label: string; href?: string }[]) => (popout ? items.map((c) => ({ label: c.label })) : items))(readOnly ? (quote.project ? [{ label: quote.project.name, href: moneyHref ?? undefined }, { label: 'Money', href: moneyHref ?? undefined }, { label: quote.number }] : [{ label: quote.number }])   /* (pending modules S06) only where they open */
+            : quote.project ? [{ label: 'Projects', href: '/projects' }, { label: quote.project.name, href: `/projects/${quote.project.id}` }, { label: 'Money', href: `/projects/${quote.project.id}/money` }, { label: quote.number, href: back }] : [{ label: quote.leadName, href: `/leads/${quote.leadId}/quotes` }, { label: quote.number, href: back }])} />   {/* (REG-536); (fix-D, D-44) a variation order's trail is its project's, as in the editor; (Yash's designs 2026-11-05, B15) the pop-out window says where it is and stays the preview — its crumbs are words */}
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{kept ? vT(kept.version) : compare ? vT(compare.version) : 'Preview'}</h1>
+            <h1 className={styles.title}>{kept ? (kept.kind === 'send' ? `${vT(kept.version)} as sent` : vT(kept.version)) : compare ? vT(compare.version) : 'Preview'}</h1>   {/* (B16) */}
             {/* (the calm UI build 2026-10-27, the UI audit's 4-08 · 4-11) One Preview bar for every paper: ← · {client} / {number} · Preview · ONE status
                 chip · Copy link · Download PDF · Send. The template and the page count are quiet words after the chip (the template still a press
                 that opens the picker); capitals are for the status. */}
             <span className={styles.chips}>
               <MetaChip>{quoteStatusLabel(status)}</MetaChip>
               {fixed ? <MetaChip>Read-only</MetaChip> : null}
+              {liveChip}{/* (B15) the pop-out window: "Live — Updates as you edit" */}
               {!picks ? <span className={styles.templateWords}><Icon name="style" size={16} weight={300} />{template ? `${template.name} · v${template.version}` : 'Studio default'}</span> : <Tooltip label="Change template">
                 <button type="button" className={`${styles.chipBtn} ${styles.templateWords}`} onClick={openPicker} aria-haspopup="dialog" aria-label={tplLock.locked ? 'Change template, Pro feature' : 'Change template'}><Icon name="style" size={16} weight={300} />{template ? `${template.name} · v${template.version}` : 'Studio default'}</button>
               </Tooltip>}

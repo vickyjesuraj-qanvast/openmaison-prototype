@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { priceBookItems, priceBookSections, quoteItems, settings } from '@/lib/db/schema'
+import { priceBookItems, priceBookSections, quoteItems, quotes, settings } from '@/lib/db/schema'
+import { LINES_KEPT_STATUSES } from '@/lib/quotes/policy'   // (Yash's designs 2026-11-05 — found on the way #1)
 import { fetchTrades, TRADE_NOTES_KEY } from '@/lib/settings/queries'
 import { parseTradeNotes, tradeKey } from '@/lib/settings/types'
 import { cleanTradeNote } from '@/lib/settings/trade-notes'
@@ -42,6 +43,9 @@ function touch() {
   revalidatePath('/quotes', 'layout'); revalidatePath('/leads', 'layout'); revalidatePath('/templates', 'layout'); revalidatePath('/company', 'layout')
 }
 const chunks = <T,>(xs: T[], n = 400): T[][] => { const out: T[][] = []; for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n)); return out }
+/* (Yash's designs 2026-11-05 — found on the way #1, a bug fix against REG-4736; Yash's INV-116 safety rule) a signed or confirmed quote's lines
+   keep their trade through a merge, as through a rename: the trade prints as their section band, and what the client agreed never changes after */
+const onAgreedQuote = sql`${quoteItems.quoteId} IN (SELECT ${quotes.id} FROM ${quotes} WHERE ${quotes.status} IN (${sql.join(LINES_KEPT_STATUSES.map((x) => sql`${x}`), sql`, `)}))`
 
 /** (row 319) "New category…" in the Price book: the name joins the studio's trades — said back with the list, or the rule that refused it. */
 export async function addTrade(typed: string): Promise<{ trades: string[]; name: string } | Refusal> {
@@ -71,13 +75,14 @@ const filedUnder = (c: unknown, from: string, into: string): c is string => type
 export async function tradeUsage(from: string, into: string): Promise<TradeUsage | Refusal> {
   const block = await refusal(); if (block) return { error: block }
   const [items] = await db.select({ n: sql<number>`count(*)` }).from(priceBookItems).where(and(sql`lower(${priceBookItems.category}) = lower(${from})`, sql`${priceBookItems.category} <> ${into}`))
-  const [lines] = await db.select({ n: sql<number>`count(*)` }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`))
+  const [lines] = await db.select({ n: sql<number>`count(*)` }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`, sql`NOT ${onAgreedQuote}`))
+  const [agreed] = await db.select({ n: sql<number>`count(*)` }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`, onAgreedQuote))   // (found on the way #1) they stay
   let sectionLines = 0
   for (const sec of await db.select({ linesJson: priceBookSections.linesJson }).from(priceBookSections)) {
     try { sectionLines += linesOf(JSON.parse(sec.linesJson) as Section).filter(([, , l]) => filedUnder(l.category, from, into)).length } catch { /* an unreadable section is left as it is */ }
   }
   const notes = await readNotes()
-  return { items: Number(items?.n ?? 0), lines: Number(lines?.n ?? 0), sectionLines, fromNote: !!notes[tradeKey(from)], intoNote: !!notes[tradeKey(into)] }
+  return { items: Number(items?.n ?? 0), lines: Number(lines?.n ?? 0), sectionLines, fromNote: !!notes[tradeKey(from)], intoNote: !!notes[tradeKey(into)], kept: Number(agreed?.n ?? 0) }
 }
 
 /**
@@ -85,7 +90,7 @@ export async function tradeUsage(from: string, into: string): Promise<TradeUsage
  * `into`, `from` leaves the list, and the notes settle — `note` (typed in the trade's dialog) becomes `into`'s; else `into` keeps its own,
  * or takes `from`'s when it has none. Answers the list, the notes, what moved and the record its Undo puts back.
  */
-export async function mergeTrade(input: { from: string; into: string; note?: string | null }): Promise<{ trades: string[]; notes: Record<string, string>; undo: TradeMergeUndo; moved: { items: number; lines: number; sectionLines: number } } | Refusal> {
+export async function mergeTrade(input: { from: string; into: string; note?: string | null }): Promise<{ trades: string[]; notes: Record<string, string>; undo: TradeMergeUndo; moved: { items: number; lines: number; sectionLines: number; /** (found on the way #1) lines on signed or confirmed quotes that keep `from` */ kept: number } } | Refusal> {
   const block = await refusal(); if (block) return { error: block }
   const from = typeof input?.from === 'string' ? input.from : '', into = typeof input?.into === 'string' ? input.into : ''
   const cur = (await fetchTrades()).trades
@@ -97,9 +102,11 @@ export async function mergeTrade(input: { from: string; into: string; note?: str
     return [...by.entries()].map(([was, ids]) => ({ was, ids }))
   }
   const undo: TradeMergeUndo = { from, into, at, fromNote: null, intoNote: null, items: [], lines: [], sections: [] }
+  let kept = 0
   await db.transaction(async (tx) => {
     const itemRows = await tx.select({ id: priceBookItems.id, category: priceBookItems.category }).from(priceBookItems).where(and(sql`lower(${priceBookItems.category}) = lower(${from})`, sql`${priceBookItems.category} <> ${into}`))
-    const lineRows = await tx.select({ id: quoteItems.id, category: quoteItems.category }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`))
+    const lineRows = await tx.select({ id: quoteItems.id, category: quoteItems.category }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`, sql`NOT ${onAgreedQuote}`))   // (found on the way #1)
+    kept = Number((await tx.select({ n: sql<number>`count(*)` }).from(quoteItems).where(and(sql`lower(${quoteItems.category}) = lower(${from})`, sql`${quoteItems.category} <> ${into}`, onAgreedQuote)))[0]?.n ?? 0)
     for (const ids of chunks(itemRows.map((r) => r.id))) await tx.update(priceBookItems).set({ category: into }).where(inArray(priceBookItems.id, ids))
     for (const ids of chunks(lineRows.map((r) => r.id))) await tx.update(quoteItems).set({ category: into }).where(inArray(quoteItems.id, ids))
     undo.items = group(itemRows); undo.lines = group(lineRows)
@@ -129,7 +136,7 @@ export async function mergeTrade(input: { from: string; into: string; note?: str
   const trades = await setTrades(cur.filter((t) => t !== from))
   await writeNotes(notes)
   touch()
-  const moved = { items: undo.items.reduce((s, g) => s + g.ids.length, 0), lines: undo.lines.reduce((s, g) => s + g.ids.length, 0), sectionLines: undo.sections.reduce((s, g) => s + g.at.length, 0) }
+  const moved = { items: undo.items.reduce((s, g) => s + g.ids.length, 0), lines: undo.lines.reduce((s, g) => s + g.ids.length, 0), sectionLines: undo.sections.reduce((s, g) => s + g.at.length, 0), kept }
   return { trades, notes: parseTradeNotes(await readNotes()), undo, moved }
 }
 

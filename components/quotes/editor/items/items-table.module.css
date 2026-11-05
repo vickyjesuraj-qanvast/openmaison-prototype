@@ -156,6 +156,12 @@
    the band and the tree's guides say it's a section. */
 .groupTag { display: inline-flex; flex-shrink: 0; }   /* the DS Tag "Group" after the name (REG-445) */
 .groupCount { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; flex-shrink: 0; }   /* "3 items" after the Group tag (REG-463) */
+/* (SN — Yash's INV-115, REG-5084) the mark beside a section's name while it holds a note of its own: the 16 `notes` glyph in a 20 box, the
+   secondary ink; its tooltip says whether the note prints. On the phone's card it sits inside the card's press — its hold keeps the tap. */
+.noteMark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; align-self: center; width: 20px; height: 20px; color: var(--om-color-on-surface-secondary); border-radius: var(--om-radius-1); cursor: default; }
+.noteMark:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* above the card press's 44 overlay (REG-344's `button[class*='open']::after`), so a finger's tap on the mark reaches it */
+.noteMarkHold { position: relative; z-index: 1; display: inline-flex; flex-shrink: 0; align-self: center; cursor: default; }
 /* (REG-2526, the team's sections prototype) The fold leads a section's row: a 28 box (the guide's level sits under its middle), 8 to the
    name, the glyph turned −90° while folded. */
 .fold { border: 0; background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; margin-right: calc(-1 * var(--om-spacing-1)); color: var(--om-color-on-surface-default); border-radius: var(--om-radius-1); }
@@ -257,6 +263,11 @@
 .row:hover .kebab, .kebab[data-open], .kebab:focus-within { opacity: 1; }
 .row:hover .float, .kebab[data-open] .float, .kebab:focus-within .float { background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
 .row:hover .kebab .float button, .kebab[data-open] .float button, .kebab:focus-within .float button { border-color: var(--om-color-primary-default); }
+/* (RBI1 — Yash's bucket kebab, REG-5140) A trade's bucket in View by: Trade wears the same ⋮ on its frozen Total: faint at rest, the pill while the
+   bucket is hovered (the line rows' own rule above — `.kebab[data-open]` and `:focus-within` already cover a bucket's) */
+.bucket:hover .kebab { opacity: 1; }
+.bucket:hover .float { background: var(--om-color-surface-default); box-shadow: var(--om-elevation-level-1); }
+.bucket:hover .kebab .float button { border-color: var(--om-color-primary-default); }
 .colTotal .total { padding-right: 0; }
 
 /* View header rows (reference "Design Time · Uncategorized"): surface-bg, name 14/600, sums, fold chevron. */
@@ -491,6 +502,9 @@
   /* (responsive audit 2026-10-23, W5-15) …and the SECTION tag: in the touch grid's 160–208 cell (a phone held sideways, a tablet's split) the
      tag's 60 left the name 13–15 wide — "B." · "Bathro…". The band, the fold and the bold name say it is a section, as the phone's cards do. */
   .groupTag { display: none; }
+  /* (Yash's designs 2026-11-05, REG-5220 — the regression's rwd-w5) …and the section note's mark steps aside with them: its 20 left the name 55 wide
+     ("Bathro…"); the note stays one press away in ⋮ › Section note…, and the mark shows wherever the cell has room */
+  .row[data-group] .noteMarkHold, .row[data-group] .noteMark { display: none; }
 }
 /* (wave E, tablet-12) Up to 1024 the Expand button rides INSIDE the description box as its end button instead of hanging under it: the
    hanging one sat on the next row's name (a 44px finger box made it worse). The box keeps 26px clear at its end for it. */
@@ -597,6 +611,11 @@
 .suggestHelp { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 .ownRate { flex-basis: 100%; font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; outline: none; }
 .ownRate:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (RBI2 — Yash's INV-119, REG-5187) the Source column: the short word as plain secondary text (never a chip — the calm build's T-06), its tooltip
+   the ⋮'s head; a Maison AI line still to price reads in the warning tone */
+.sourceWord { color: var(--om-color-on-surface-secondary); white-space: nowrap; outline: none; border-radius: var(--om-radius-1); }
+.sourceWord[data-warn] { color: var(--om-color-on-tertiary-yellow-variant); }
+.sourceWord:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .row[data-active] .ownRate { display: none; }   /* the box stands alone while the row is active, as the markup's "(x%)" does */
 
 /* ── (UAT round 2026-11-01, wave A — item 5: revision marks, Urban Home's row 570) On a revision the frozen block takes one Revision column after

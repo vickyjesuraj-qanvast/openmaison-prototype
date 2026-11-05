@@ -49,6 +49,10 @@ export const SIGNED_VIEW_HOW = 'To show your client something else, revise it �
    is the same idea and stays. ── */
 /** Whether the quote's lines, Terms and Notes stay as the client agreed them. */
 export const keepsItsLines = (status: string) => status === 'Signed' || status === 'Confirmed'
+/** (Yash's designs 2026-11-05 — found on the way #1, a bug fix against REG-4736) The same two statuses as a list, for a write that reaches many
+    quotes' lines at once (Settings › Trades' rename and merge skip them, so a signed or confirmed quote's paper never changes after the client
+    agreed — Yash's INV-116 safety rule). */
+export const LINES_KEPT_STATUSES = ['Signed', 'Confirmed'] as const
 /** The server's words for a refused write (invented copy, the card's): a signed quote keeps what the client signed — REG-3597's words. */
 export function linesLockRule(status: string, variation = false): string {
   if (status === 'Signed') return SIGNED_VIEW_RULE
@@ -61,8 +65,9 @@ export const lockWho = (name: string | null | undefined) => (name ?? '').trim().
 /** The Items card's lock line (card c06): "Signed — these lines stay as Ryan signed them. To change a line, revise." */
 export const linesLockLine = (status: string, client: string | null | undefined, variation = false) =>
   `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — these lines stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change a line, revise.`
-/** Terms and Notes' lock line: "Signed — the terms stay as Ryan signed them. To change them, revise." */
-export const textLockLine = (status: string, client: string | null | undefined, what: 'terms' | 'notes', variation = false) =>
+/** Terms and Notes' lock line: "Signed — the terms stay as Ryan signed them. To change them, revise." (Yash's designs 2026-11-05, B14) General info's
+    too: "Signed — the details stay as Ryan signed them. To change them, revise." (invented copy, on the card's pattern) */
+export const textLockLine = (status: string, client: string | null | undefined, what: 'terms' | 'notes' | 'details', variation = false) =>
   `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — the ${what} stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change them, revise.`
 
 /* (the pending calls build 2026-11-03 — card c02-r197) A quote's follow-up closes itself when it is confirmed or signed (lib/quotes/follow-up.ts):

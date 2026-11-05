@@ -1,0 +1,1 @@
+ALTER TABLE `quote_versions` ADD `kind` text DEFAULT 'revise' NOT NULL;

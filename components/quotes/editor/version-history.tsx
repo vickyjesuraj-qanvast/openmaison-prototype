@@ -25,7 +25,7 @@ import styles from './version-history.module.css'
  * words — each line's move, the schedule, the total before → after, the lines untouched — with Copy; and Compare, the version against an
  * earlier one in Preview.
  */
-export function VersionHistoryDrawer({ open, onClose, current, versions, members, canRevise, reviseHint, onRevise, onOpen, changes, canBringBack = false, onBringBack, live = null, onCompare, r = false, keyed = false }: {
+export function VersionHistoryDrawer({ open, onClose, current, versions, sent = null, members, canRevise, reviseHint, onRevise, onOpen, changes, canBringBack = false, onBringBack, live = null, onCompare, r = false, keyed = false }: {
   /** (UAT round 2026-11-01, wave A — item 5, his answer c) the quote names its versions R1, R2 … (its number carries the studio's mark) */
   r?: boolean
   /** (item 5) the template prints a revision's words in its key ("Revision numbers") — a kept version's note is the next one's reason there */
@@ -39,6 +39,8 @@ export function VersionHistoryDrawer({ open, onClose, current, versions, members
         while the client chooses, and its "what changed" names each grade */
     gradesJson?: string | null; gradePick?: number | null; amount2Minor?: number | null; kind?: string | null }
   versions: QuoteVersion[]
+  /** (Yash's designs 2026-11-05, B16 — his INV-189) the current version as it first went to the client — "Version 1 · sent", until Revise keeps it */
+  sent?: QuoteVersion | null
   members: Member[]
   canRevise: boolean
   reviseHint: string
@@ -118,6 +120,24 @@ export function VersionHistoryDrawer({ open, onClose, current, versions, members
             </span>
             {changed(current.version, true)}
           </li>
+          {/* (B16) what the client got: the current version as it first went to them — Open reads it as it went (`?version=n`); Revise keeps the
+              version itself later, and the list shows that one row for it */}
+          {sent ? (() => {
+            const snap = snapshot(sent)
+            return (
+              <li key={sent.id} className={styles.row} data-testid="version-sent">
+                <span className={styles.dot} aria-hidden />
+                <span className={styles.text}>
+                  <span className={styles.title} data-testid="version-title">{vT(sent.version)} <span className={styles.tag}>sent</span></span>
+                  <span className={styles.meta}>{quoteStatusLabel(snap.status)} · {snap.figure}</span>
+                  <span className={styles.meta} data-testid="version-sent-help">Kept on {displayDate(sent.createdAt)} by {who(sent.createdBy)} when it went to the client</span>
+                </span>
+                <span className={styles.actions}>
+                  <Button appearance="text" onPress={() => onOpen(sent.version)} data-testid="version-sent-open">Open</Button>
+                </span>
+              </li>
+            )
+          })() : null}
           {versions.map((v) => {
             const snap = snapshot(v)
             return (

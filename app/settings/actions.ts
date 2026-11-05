@@ -306,15 +306,22 @@ export async function editLeadReason(kind: 'lost' | 'hold', from: string, patch:
   return setLeadReasons({ ...cur, [kind]: list })
 }
 /** A trade renamed: the quote lines filed under it, the price book's items and its note follow. */
-export async function renameTrade(from: string, to: string): Promise<{ trades: string[]; notes: Record<string, string> }> {
+export async function renameTrade(from: string, to: string): Promise<{ trades: string[]; notes: Record<string, string>; /** (Yash's designs 2026-11-05 — found on the way #1) lines on signed or confirmed quotes that keep the old name */ kept: number }> {
   await assertRunsStudio()
   const { fetchTrades } = await import('@/lib/settings/queries')
   const named = await renameIn((await fetchTrades()).trades.map((t) => ({ name: t })), from, to)
   const name = to.trim().replace(/\s+/g, ' ')
   const { quoteItems, priceBookItems, priceBookSections } = await import('@/lib/db/schema')
   const { sql } = await import('drizzle-orm')
-  /* (REG-651, price book parity Q-07) Whatever the case it was typed in — and My Sections' lines, which carry the trade into every insert. */
-  await db.update(quoteItems).set({ category: name }).where(sql`lower(${quoteItems.category}) = lower(${from})`)
+  /* (REG-651, price book parity Q-07) Whatever the case it was typed in — and My Sections' lines, which carry the trade into every insert.
+     (Yash's designs 2026-11-05 — found on the way #1, a bug fix against REG-4736; Yash's INV-116 safety rule) …except the lines of a signed or
+     confirmed quote: the trade prints as their section band, and what the client agreed never changes after — they keep the old name, and the
+     answer counts them so the snackbar can say so. */
+  const { quotes } = await import('@/lib/db/schema')
+  const { LINES_KEPT_STATUSES } = await import('@/lib/quotes/policy')
+  const agreed = sql`${quoteItems.quoteId} IN (SELECT ${quotes.id} FROM ${quotes} WHERE ${quotes.status} IN (${sql.join(LINES_KEPT_STATUSES.map((x) => sql`${x}`), sql`, `)}))`
+  const [keptRow] = await db.select({ n: sql<number>`count(*)` }).from(quoteItems).where(sql`lower(${quoteItems.category}) = lower(${from}) AND ${agreed}`)
+  await db.update(quoteItems).set({ category: name }).where(sql`lower(${quoteItems.category}) = lower(${from}) AND NOT ${agreed}`)
   await db.update(priceBookItems).set({ category: name }).where(sql`lower(${priceBookItems.category}) = lower(${from})`)
   const same = (c: unknown) => typeof c === 'string' && c.trim().toLowerCase() === from.trim().toLowerCase()
   for (const sec of await db.select({ id: priceBookSections.id, linesJson: priceBookSections.linesJson }).from(priceBookSections)) {
@@ -345,7 +352,7 @@ export async function renameTrade(from: string, to: string): Promise<{ trades: s
   { const { readTradeSubs, writeTradeSubs } = await import('@/lib/settings/trade-subcategories'); const s = await readTradeSubs(); const list = s[tradeKey(from)]; if (tradeKey(from) !== tradeKey(name) && list) { s[tradeKey(name)] = [...(s[tradeKey(name)] ?? []), ...list]; delete s[tradeKey(from)]; await writeTradeSubs(s) } }
   const trades = await setTrades(named.map((x) => x.name))
   revalidatePath('/company/price-book'); revalidatePath('/leads', 'layout')
-  return { trades, notes: parseTradeNotes(await readTradeNotes()) }
+  return { trades, notes: parseTradeNotes(await readTradeNotes()), kept: Number(keptRow?.n ?? 0) }
 }
 
 /** (REG-651, price book parity Q-07) Categories an import brings that the studio doesn't list join its trades — said on the import's

@@ -9,9 +9,9 @@ import { fetchStudio } from '@/lib/settings/queries'
  * issuing entity — and the rule that keeps the entity: "It bills P-2026-001’s invoices — they are issued from Demo Studio Pte Ltd"
  * (invented copy). Null for a quote no project bills from.
  */
-export async function billsProjectOf(q: { id: string; issuingEntity: string | null }): Promise<{ number: string; from: string; rule: string } | null> {
-  const [p] = await db.select({ number: projects.number }).from(projects).where(and(eq(projects.quoteId, q.id), isNull(projects.deletedAt))).limit(1)
+export async function billsProjectOf(q: { id: string; issuingEntity: string | null }): Promise<{ id: string; number: string; from: string; rule: string } | null> {
+  const [p] = await db.select({ id: projects.id, number: projects.number }).from(projects).where(and(eq(projects.quoteId, q.id), isNull(projects.deletedAt))).limit(1)
   if (!p) return null
   const from = q.issuingEntity ?? (await fetchStudio()).name
-  return { number: p.number, from, rule: `It bills ${p.number}’s invoices — they are issued from ${from}` }
+  return { id: p.id, number: p.number, from, rule: `It bills ${p.number}’s invoices — they are issued from ${from}` }
 }

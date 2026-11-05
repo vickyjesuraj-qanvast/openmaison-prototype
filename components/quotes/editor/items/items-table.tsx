@@ -12,10 +12,15 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { useComingSoon } from '@/components/om/snackbar'
-import { isBlock, sumLines } from '@/lib/quotes/clipboard'
+import { isBlock, sumLines, toTsv, type SheetCell } from '@/lib/quotes/clipboard'
+import { copyText } from '@/lib/clipboard'
+import { sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
+import { BookBlock, BookFootStart } from './line-book'   // (RBI2 — Yash's INV-112)
+import { FootStart } from '@/components/om/surface-parts'
 import type { PriceBookItem, QuoteItem } from '@/lib/db/schema'
 import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, UNLABELLED, type ColumnKey, type ColumnSettings, type ColumnTints, type ItemsDensity, type ItemsView } from '@/lib/quotes/items-model'
 import { costGstLabel, costGstOf, groupInternal, lineInternal, profitPctText, sumInternal, type VendorGst } from '@/lib/quotes/internal-figures'   // (UAT round 2026-11-01 — item 6a)
+import { BucketMenu, BucketNoteMark } from './trade-bucket'   // (RBI1 — Yash's bucket kebab)
 import { useItemsCost } from './cost-context'
 import { gradeHead, SameCell, splitsByGrade, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
 import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, money4, numberItems, pct, pricedPastCents, rollUp, unitPriceE4, unitPriceMinor, discountsAmount } from '@/lib/quotes/math'
@@ -103,6 +108,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
       case 'category': out.push([i.category ?? 'Add trade', 24]); break
       case 'section': out.push([i.section ?? 'Add label', 24]); break
       case 'type': if (!isGroup) out.push([isItemKind(i.icon) ? ITEM_KIND_LABEL[i.icon] : '–', 0]); break
+      case 'source': out.push([sourceWord(i), 0]); break   // (RBI2 — Yash's INV-119)
       case 'rebate': if (!isGroup) out.push([money2(i.rebateMinor), 0]); break   // (REG-596)
       case 'vendor': if (!isGroup) out.push([i.vendor ?? 'Add vendor', 24]); break   // (REG-623) + the select's chevron
       case 'website': if (!isGroup) out.push([i.link ? shortLink(i.link) : 'Add link', i.link ? 24 : 0]); break   // + the Open glyph
@@ -113,6 +119,56 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
   return out
 }
 import sec from './items-section.module.css'
+
+/** A drag-fill in progress: its column, the cell it copies, the row the pointer is over; (S45C) a run's cells; (RBI2) a range's — each column's. */
+type FillState = { col: ColumnKey; from: string; to: string | null; run?: string[]; rect?: Map<ColumnKey, string[]> }
+/** (RBI2 — Yash's INV-122) Where a range's fill reaches in each column: that column's rows past the range — below it top-down, above it nearest
+    first — up to the row under the pointer. `rows` = every row as shown; `fillRows` = a column's rows that take a fill. */
+function reachOfRange(f: FillState | null, rows: string[], fillRows: (col: string) => string[]): Map<ColumnKey, { below: string[]; above: string[] }> {
+  const out = new Map<ColumnKey, { below: string[]; above: string[] }>()
+  if (!f?.rect || !f.to) return out
+  const at = rows.indexOf(f.to)
+  if (at < 0) return out
+  for (const [c, list] of f.rect) {
+    if (!list.length) continue
+    const top = rows.indexOf(list[0]!), bottom = rows.indexOf(list[list.length - 1]!)
+    const ids = fillRows(c).filter((id) => !list.includes(id))
+    out.set(c, { below: at > bottom ? ids.filter((id) => { const k = rows.indexOf(id); return k > bottom && k <= at }) : [], above: at < top ? ids.filter((id) => { const k = rows.indexOf(id); return k >= at && k < top }).reverse() : [] })
+  }
+  return out
+}
+
+/** (RBI2 — Yash's INV-122, REG-5196) A cell's value as a copied range carries it into a sheet: numbers as numbers (money in dollars, four decimals
+    where a part prices past the cent), words as the cell shows them; nothing for a cell the line doesn't have. */
+function rangeValue(key: ColumnKey, i: QuoteItem, all: QuoteItem[], rate: number, vendorGst?: VendorGst): SheetCell {
+  const g = i.kind === 'group'
+  const dollars = (minor: number) => Math.round(minor) / 100
+  if (key === 'room' || key === 'category' || key === 'section') return i[key] ?? ''
+  if (key === 'source') return sourceWord(i)
+  if (g) { const s = groupTotals(all, i.id); return key === 'cost' ? dollars(s.costMinor) : key === 'markup' ? dollars(s.markupMinor) : key === 'unitPrice' ? dollars(s.unitPriceMinor) : '' }
+  const fine = pricedPastCents(i)
+  switch (key) {
+    case 'qty': return i.qty
+    case 'unit': return i.unit ?? ''
+    case 'clientQty': return i.qtyText ?? i.qty
+    case 'cost': return dollars(i.costMinor)
+    case 'markup': return fine ? (unitPriceE4(i) - i.costMinor * 100) / 10000 : dollars(i.markupMinor)
+    case 'unitPrice': return fine ? unitPriceE4(i) / 10000 : dollars(unitPriceMinor(i))
+    case 'discount': return discountsAmount(i) ? dollars(i.discountMinor) : i.discountPct
+    case 'gst': return i.gstPct
+    case 'vendor': return i.vendor ?? ''
+    case 'website': return i.link ?? ''
+    case 'rebate': return dollars(i.rebateMinor)
+    case 'type': return isItemKind(i.icon) ? ITEM_KIND_LABEL[i.icon] : ''
+    case 'margin': { const p = unitPriceMinor(i); return p > 0 ? Number((((p - i.costMinor) / p) * 100).toFixed(1)) : '' }
+    case 'costGst': { const c = costGstOf(i, vendorGst); return `${costGstLabel(c.mode, rate)}${c.fromVendor ? ' · vendor' : ''}` }
+    case 'totalCost': case 'costAfterGst': case 'profit': case 'profitPct': {
+      const f = lineInternal(i, rate, vendorGst)
+      return key === 'totalCost' ? dollars(f.totalCostMinor) : key === 'costAfterGst' ? dollars(f.costAfterGstMinor) : key === 'profit' ? dollars(f.profitMinor) : f.profitPct ?? ''
+    }
+    default: return ''
+  }
+}
 
 /** (S44I, B11 — the team's sections prototype, Branches) The tree a child row draws in its ITEM cell: per level above its own, whether that
     ancestor's branch runs on below the row; its own branch (a tee, or the last child's elbow); a section's stem under its open row. */
@@ -217,7 +273,7 @@ export function ItemsTable({
   onSelectAll, onToggleBucket, onToggleAllBuckets, onCreate, onPickPriceBook, onPickSection, onViewPriceBook, onExport, addInputRef, addOpenTick, matchCount = 0, onMatch,
   query, only = null, onPasteBlock, clientColumns, onAddColumn, propertyType = null, commentCounts = {}, changes, onAddToBucket, onMoveBucket, onDropMany, sectionsFold = null, chainId = null,
   openLine = null, showCost, showMarkup, revision = null, tints,
-  locked = false, costs = true, tradeVendors = {}, onTradeVendor,
+  locked = false, costs = true, tradeVendors = {}, onTradeVendor, noPrice = null,
 }: {
   /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines read only: no feet, no Add Item box, no handles or adders */
   locked?: boolean
@@ -300,6 +356,8 @@ export function ItemsTable({
   sectionsFold?: { anyOpen: boolean; onToggle: () => void } | null
   /** (S44I, B10) The line an add press just made, its name holding the caret (Enter adds another there). */
   chainId?: string | null
+  /** (RBI2 — Yash's INV-120) the lines without a price — the cards say "Add a price" */
+  noPrice?: ReadonlySet<string> | null
 }) {
   const comingSoon = useComingSoon()
   /* (UAT round 2026-11-01 — item 3, REG-3911) the rows as the table shows them: each built-up line with its parts' sums (its cost, markup and unit
@@ -310,7 +368,7 @@ export function ItemsTable({
   /* (REG-597 · Quotes on the move — P-03 · P-07 · Q-03) ≤767 the lines are cards with a sheet each; a tablet held upright the cards with a pane
      beside them; a tablet held sideways the working grid with the rest of a line in a drawer; the desktop keeps the mocked grid. */
   const layout = useItemsLayout()
-  const phone = layout === 'phone', cards = layout === 'cards', touchGrid = layout === 'grid'
+  const phone = layout === 'phone', cards = layout === 'cards', touchGrid = layout === 'grid', desk = layout === 'desktop'
   const autonumber = details.autonumber && !touchGrid   // the touch grid has no # column: the number rides in the Item cell
   /* (UAT round 2026-11-01 — item 6a, rows 498 · 574 · 609; the proposal's drawing) Two blocks: what the quote's template prints first, under "Your
      client sees", the Total ending it; then "Internal · never printed" on the light grey after a rule. What prints is the template's, so the split is
@@ -321,7 +379,7 @@ export function ItemsTable({
     if (!split && !tints) return undefined
     return { split, deco: (k) => ({ internal: !!split && (k === 'add' ? split.internal.length > 0 : k !== 'total' && !split.client.includes(k)), split: !!split && k !== 'add' && k !== 'total' && split.internal[0] === k, tint: k === 'add' ? undefined : tintOf(k) }) }
   }, [split, tints, brandColors])
-  const ordered = split ? [...split.client, ...split.internal] : columns
+  const ordered = useMemo(() => (split ? [...split.client, ...split.internal] : columns), [split, columns])   // (RBI2) held, so a range's columns read it in a memo
   const costOn = showCost ?? columns.includes('cost'), markupOn = showMarkup ?? columns.includes('markup')
   /* the line the pane holds (a tablet) — it closes with its line, and follows the next tap */
   const [paneId, setPaneId] = useState<string | null>(null)
@@ -533,6 +591,10 @@ export function ItemsTable({
     onDragPointerDown: (id, e) => R.start(id, e, view === 'none' && !found && selected.has(id) && selected.size > 1 ? [...selected].filter((x) => x !== id) : []),
     /* (P-07) the touch grid: a tap on a line's Total (or ⋮ › Edit…) opens the rest of it in the drawer */
     onOpenLine: touchGrid ? openInPane : undefined,
+    /* (RBI2 — Yash's INV-112, REG-5180) the desk: ⋮ › Edit all details opens the same drawer — never Enter, which walks the column (REG-475) */
+    onEditAll: desk ? openInPane : undefined,
+    /* (RBI2 — Yash's INV-122) a range's fill: several columns' fills, one Undo step */
+    onFillMany: h.onFillMany,
   }
   const bucketNames = display.flatMap((d) => (d.kind === 'bucket' ? [d.key] : []))
   const foldedAll = view !== 'none' ? bucketNames.length > 0 && bucketNames.every((k) => collapsedBuckets.has(k)) : !!sectionsFold && !sectionsFold.anyOpen
@@ -548,20 +610,50 @@ export function ItemsTable({
      the focus is in, or Shift+↓ / Shift+↑ from it (Excel's own two ways). The run wears the selected tint; its corner square sits on its last
      cell, and dragging it continues the run's series (numbers by their step, anything else in turn — lib/quotes/fill-series.ts); one cell
      still copies. ⌘D fills the run's first cell into the rest, as Excel's Ctrl+D does. Any other press, key or a move out of the table lets
-     the run go. The phone's cards keep their own way (no run there). */
-  const [run, setRun] = useState<{ col: ColumnKey; anchor: string; end: string } | null>(null)
-  const runIds = useMemo(() => {
-    if (!run) return [] as string[]
-    const ids = fillRows(run.col)
-    const a = ids.indexOf(run.anchor), b = ids.indexOf(run.end)
-    if (a < 0 || b < 0 || a === b) return [] as string[]
-    return ids.slice(Math.min(a, b), Math.max(a, b) + 1)
-  }, [run, fillRows])
-  const runSet = useMemo(() => new Set(runIds), [runIds])
+     the run go. The phone's cards keep their own way (no run there).
+     (RBI2 — Yash's INV-122, REG-5195…5199) A RANGE across columns: Shift+click a cell in another column, or Shift+← / Shift+→ from a box at its
+     edge, grows the run sideways into a rectangle — every cell in it wears the run's tint and hairline, its corner square sits on its last cell
+     (the bottom row's, in the last column). ⌘C copies it as a sheet's rows (toTsv: "6 cells copied — paste them into a sheet"); ⌘D fills each
+     column's first cell down; the corner square continues each column's series below or above it. Esc lets the range go first — a second Esc is
+     the cell's own (REG-2599). Mouse and keyboard only; touch keeps hold to select. A one-column run works as it did. */
+  const [run, setRun] = useState<{ col: ColumnKey; anchor: string; end: string; /** (RBI2) the range's other column; none = the run's own */ endCol?: ColumnKey } | null>(null)
+  const allRowIds = useMemo(() => shown.flatMap((d) => (d.kind === 'row' ? [d.item.id] : [])), [shown])
+  /* the range's columns, as the table shows them (a column between two picked ones is in it) */
+  const runColList = useMemo(() => {
+    if (!run) return [] as ColumnKey[]
+    const a = ordered.indexOf(run.col), b = ordered.indexOf(run.endCol ?? run.col)
+    return a < 0 || b < 0 ? [run.col] : ordered.slice(Math.min(a, b), Math.max(a, b) + 1)
+  }, [run, ordered])
+  /* each column's cells in the range — the rows between its two ends that have the cell (a section only its labels: fillRows' rule) */
+  const runByCol = useMemo(() => {
+    const m = new Map<ColumnKey, string[]>()
+    if (!run) return m
+    const a = allRowIds.indexOf(run.anchor), b = allRowIds.indexOf(run.end)
+    if (a < 0 || b < 0) return m
+    const rows = new Set(allRowIds.slice(Math.min(a, b), Math.max(a, b) + 1))
+    for (const c of runColList) m.set(c, fillRows(c).filter((id) => rows.has(id)))
+    return m
+  }, [run, allRowIds, runColList, fillRows])
+  const runCells = useMemo(() => [...runByCol.values()].reduce((n, l) => n + l.length, 0), [runByCol])
+  const wideRun = runColList.length > 1 && runCells >= 2
+  /** a one-column run's cells, top to bottom (today's); none while the range spans columns or holds one cell */
+  const runIds = useMemo(() => (!run || runColList.length > 1 || runCells < 2 ? [] as string[] : runByCol.get(run.col) ?? []), [run, runColList, runCells, runByCol])
   const runLast = runIds[runIds.length - 1] ?? null
-  const [fill, setFill] = useState<{ col: ColumnKey; from: string; to: string | null; run?: string[] } | null>(null)
+  /* (RBI2) the range's last cell — its corner square — and the columns of it each row holds */
+  const cornerCol = runCells >= 2 ? [...runColList].reverse().find((c) => (runByCol.get(c) ?? []).length > 0) ?? null : null
+  const cornerIds = cornerCol ? runByCol.get(cornerCol) ?? [] : []
+  const runCorner = cornerCol && cornerIds.length ? { col: cornerCol, id: cornerIds[cornerIds.length - 1]! } : null
+  const runOfRow = useMemo(() => {
+    const m = new Map<string, Set<ColumnKey>>()
+    if (runCells < 2) return m
+    for (const [c, ids] of runByCol) for (const id of ids) { const x = m.get(id) ?? new Set<ColumnKey>(); x.add(c); m.set(id, x) }
+    return m
+  }, [runCells, runByCol])
+  const [fill, setFill] = useState<FillState | null>(null)
+  const rectReach = (f: FillState | null) => reachOfRange(f, allRowIds, fillRows)
   const fillIds = useMemo(() => {
     if (!fill || !fill.to || fill.to === fill.from) return new Set<string>()
+    if (fill.rect) { const r = reachOfRange(fill, allRowIds, fillRows); return new Set([...r.values()].flatMap((x) => [...x.below, ...x.above])) }
     const ids = fillRows(fill.col)
     const b = ids.indexOf(fill.to)
     if (b < 0) return new Set<string>()
@@ -573,9 +665,16 @@ export function ItemsTable({
     const a = ids.indexOf(fill.from)
     if (a < 0) return new Set<string>()
     return new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1).filter((id) => id !== fill.from))
-  }, [fill, fillRows])
-  const fillRef = useRef({ fill, fillIds, h, fillRows })
-  useEffect(() => { fillRef.current = { fill, fillIds, h, fillRows } })
+  }, [fill, fillRows, allRowIds])
+  /* (RBI2) the columns a range's fill marks on each row it reaches */
+  const fillColsOf = useMemo(() => {
+    const m = new Map<string, Set<ColumnKey>>()
+    if (!fill?.rect) return m
+    for (const [c, r] of reachOfRange(fill, allRowIds, fillRows)) for (const id of [...r.below, ...r.above]) { const x = m.get(id) ?? new Set<ColumnKey>(); x.add(c); m.set(id, x) }
+    return m
+  }, [fill, allRowIds, fillRows])
+  const fillRef = useRef({ fill, fillIds, h, fillRows, rectReach })
+  useEffect(() => { fillRef.current = { fill, fillIds, h, fillRows, rectReach } })
   const filling = fill !== null
   useEffect(() => {
     if (!filling) return
@@ -587,8 +686,17 @@ export function ItemsTable({
       if (id) setFill((f) => (f && f.to !== id ? { ...f, to: id } : f))
     }
     const up = () => {
-      const { fill: f, fillIds: ids, h: handlers, fillRows: rowsOf } = fillRef.current
-      if (f && ids.size && f.run && f.run.length >= 2) {
+      const { fill: f, fillIds: ids, h: handlers, fillRows: rowsOf, rectReach: reachOf } = fillRef.current
+      if (f?.rect && ids.size && handlers.onFillMany) {
+        /* (RBI2) a range's fill: each column continues its own cells' series (one cell copies), one Undo step */
+        const fills = [...reachOf(f)].flatMap(([c, r]) => {
+          const list = f.rect!.get(c) ?? [], reached = [...r.below, ...r.above]
+          if (!list.length || !reached.length) return []
+          return [list.length >= 2 ? { col: c, sourceId: list[0]!, targetIds: reached, series: { run: list, below: r.below, above: r.above } } : { col: c, sourceId: list[0]!, targetIds: reached }]
+        })
+        if (fills.length) handlers.onFillMany(fills)
+        setRun(null)
+      } else if (f && ids.size && f.run && f.run.length >= 2) {
         /* (S45C) a run's series: the rows reached below it top-down, above it nearest first — in the order the table shows them */
         const order = rowsOf(f.col), top = order.indexOf(f.run[0]!)
         const reached = order.filter((id) => ids.has(id))
@@ -600,28 +708,37 @@ export function ItemsTable({
     document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up)
     return () => { document.body.style.userSelect = prev; document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up) }
   }, [filling])
-  /* (S45C) the corner square of a run's last cell drags the run's series; any other square copies its own cell, as before */
-  const startFill = (col: ColumnKey, id: string) => setFill({ col, from: id, to: null, ...(run && run.col === col && runLast === id && runIds.length >= 2 ? { run: runIds } : {}) })
-  /* (S45C) Shift+click: a cell of the column the focus is in (or the run is in) becomes the run's other end; the focus stays where it was */
+  /* (S45C) the corner square of a run's last cell drags the run's series; any other square copies its own cell, as before · (RBI2) a range's
+     corner square drags every column's */
+  const startFill = (col: ColumnKey, id: string) => {
+    if (wideRun && runCorner && runCorner.col === col && runCorner.id === id) { setFill({ col, from: id, to: null, rect: new Map(runByCol) }); return }
+    setFill({ col, from: id, to: null, ...(run && run.col === col && runLast === id && runIds.length >= 2 ? { run: runIds } : {}) })
+  }
+  /** The fillable cell (a cell with its corner square) a box or a press sits in: its row and column — none outside the table's rows. */
+  const cellAt = (el: Element | null): { id: string; col: ColumnKey } | null => {
+    const cell = el?.closest<HTMLElement>('[role="row"][data-item-id] [data-col]')
+    const col = cell?.dataset.col as ColumnKey | undefined
+    const id = cell ? rowOf(cell)?.dataset.itemId : undefined
+    return cell && col && id && cell.querySelector('[data-fill-handle]') && wrap.current?.contains(cell) ? { id, col } : null
+  }
+  /* (S45C) Shift+click: a cell of the column the focus is in (or the run is in) becomes the run's other end; the focus stays where it was.
+     (RBI2) A cell in another column makes the run a range across the columns between. */
   const swallowClick = useRef(false)
   const onRunPress = (e: MouseEvent<HTMLDivElement>) => {
     const t = e.target instanceof Element ? e.target : null
     if (e.button !== 0 || !e.shiftKey || !t || t.closest('[data-fill-handle]')) return
-    const cell = t.closest<HTMLElement>('[role="row"][data-item-id] [data-col]')
-    const col = cell?.dataset.col as ColumnKey | undefined
-    const id = cell ? rowOf(cell)?.dataset.itemId : undefined
-    if (!cell || !col || !id || !cell.querySelector('[data-fill-handle]')) return
+    const hit = cellAt(t)
+    if (!hit) return
     const focus = document.activeElement
-    const fromFocus = focus instanceof HTMLElement && focus.hasAttribute('data-edit') && wrap.current?.contains(focus) && focus.closest<HTMLElement>('[data-col]')?.dataset.col === col ? rowOf(focus)?.dataset.itemId ?? null : null
-    const anchor = run && run.col === col ? run.anchor : fromFocus
-    if (!anchor) return
+    const from = run ? { id: run.anchor, col: run.col } : focus instanceof HTMLElement && focus.hasAttribute('data-edit') ? cellAt(focus) : null
+    if (!from) return
     e.preventDefault()
     swallowClick.current = true
-    setRun(anchor === id ? null : { col, anchor, end: id })
+    setRun(from.id === hit.id && from.col === hit.col ? null : { col: from.col, anchor: from.id, end: hit.id, ...(hit.col !== from.col ? { endCol: hit.col } : {}) })
   }
   const onRunClick = (e: MouseEvent<HTMLDivElement>) => { if (!swallowClick.current) return; swallowClick.current = false; e.preventDefault(); e.stopPropagation() }
   /* (S45C) the run lets go on a press anywhere else (Shift held keeps it; its corner square uses it) and when the focus leaves the table */
-  const hasRun = runIds.length > 0
+  const hasRun = runCells >= 2
   useEffect(() => {
     if (!hasRun) return
     const w = wrap.current
@@ -631,20 +748,57 @@ export function ItemsTable({
     w?.addEventListener('focusout', out)
     return () => { document.removeEventListener('pointerdown', down, true); w?.removeEventListener('focusout', out) }
   }, [hasRun])
-  /** (S45C) Shift+↓ / Shift+↑ from a box: the run grows (or shrinks) by one cell that way, and the cell it reaches scrolls into view. */
+  const reveal = (id: string, col: ColumnKey) => requestAnimationFrame(() => wrap.current?.querySelector<HTMLElement>(`[role="row"][data-item-id="${CSS.escape(id)}"] [data-col="${col}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  /** (S45C) Shift+↓ / Shift+↑ from a box: the run grows (or shrinks) by one cell that way, and the cell it reaches scrolls into view. (RBI2) A range
+      steps over the rows that hold a cell in any of its columns. */
   const stepRun = (t: HTMLElement, dir: 1 | -1): boolean => {
-    const cell = t.closest<HTMLElement>('[data-col]')
-    const col = cell?.dataset.col as ColumnKey | undefined
-    const id = rowOf(t)?.dataset.itemId
-    if (!cell || !col || !id || !cell.querySelector('[data-fill-handle]')) return false
-    const ids = fillRows(col)
-    const same = run && run.col === col && runIds.length > 0
-    const anchor = same ? run.anchor : id, end = same ? run.end : id
+    const here = cellAt(t)
+    if (!here) return false
+    const same = !!run && runCells > 0 && runColList.includes(here.col)
+    const cols = same ? runColList : [here.col]
+    const lists = cols.map((c) => new Set(fillRows(c)))
+    const ids = allRowIds.filter((id) => lists.some((l) => l.has(id)))
+    const anchor = same ? run.anchor : here.id, end = same ? run.end : here.id
     const next = ids[ids.indexOf(end) + dir]
     if (!next) return true
-    setRun(next === anchor ? null : { col, anchor, end: next })
-    requestAnimationFrame(() => wrap.current?.querySelector<HTMLElement>(`[role="row"][data-item-id="${next}"] [data-col="${col}"]`)?.scrollIntoView({ block: 'nearest' }))
+    const col = same ? run.col : here.col, endCol = same ? run.endCol : undefined
+    setRun(next === anchor && !endCol ? null : { col, anchor, end: next, ...(endCol ? { endCol } : {}) })
+    reveal(next, endCol ?? col)
     return true
+  }
+  /** (RBI2 — Yash's INV-122) Shift+← / Shift+→ from a box at its edge (or a picker): the range takes the next column that way — the next with a
+      cell to fill in the range's last row. False when there is none (the key is the box's own). */
+  const stepRunSide = (t: HTMLElement, dir: 1 | -1): boolean => {
+    const here = cellAt(t)
+    if (!here) return false
+    const same = !!run && runCells > 0 && runColList.includes(here.col)
+    const anchor = same ? run.anchor : here.id, end = same ? run.end : here.id
+    const col = same ? run.col : here.col
+    const from = same ? run.endCol ?? run.col : here.col
+    const row = wrap.current?.querySelector<HTMLElement>(`[role="row"][data-item-id="${CSS.escape(end)}"]`)
+    for (let k = ordered.indexOf(from) + dir; k >= 0 && k < ordered.length; k += dir) {
+      const c = ordered[k]!
+      if (!row?.querySelector(`[data-col="${c}"] [data-fill-handle]`)) continue
+      setRun(c === col && anchor === end ? null : { col, anchor, end, ...(c !== col ? { endCol: c } : {}) })
+      reveal(end, c)
+      return true
+    }
+    return false
+  }
+  /** (RBI2) A range's cells as a sheet's rows: each row it holds, each of its columns — a value as the cell shows it, empty where the row has none. */
+  const rangeRows = (): SheetCell[][] => {
+    const byId = new Map(items.map((i) => [i.id, i]))
+    const sets = runColList.map((c) => new Set(runByCol.get(c) ?? []))
+    return allRowIds.filter((id) => sets.some((x) => x.has(id))).map((id) => runColList.map((c, k) => { const i = byId.get(id); return i && sets[k]!.has(id) ? rangeValue(c, i, items, cost.gstRate, cost.vendorGst) : '' }))
+  }
+  const copyRange = () => {
+    const n = runCells
+    void copyText(toTsv(rangeRows())).then(() => h.onNote(`${n} ${n === 1 ? 'cell' : 'cells'} copied — paste them into a sheet`), () => h.onNote('Couldn’t copy the cells — please try again'))
+  }
+  /** (RBI2) ⌘D on a range across columns: each column's first cell into the rest of it, one Undo step. */
+  const fillRangeDown = () => {
+    const fills = runColList.flatMap((c) => { const l = runByCol.get(c) ?? []; return l.length >= 2 ? [{ col: c, sourceId: l[0]!, targetIds: l.slice(1) }] : [] })
+    if (fills.length && h.onFillMany) h.onFillMany(fills)
   }
 
   /* Paste (REG-476): a block from a spreadsheet — tabs between cells, a line per row — goes to the mapping dialog instead of one box;
@@ -660,16 +814,28 @@ export function ItemsTable({
   /* The keyboard grid (REG-475, grid-keys.ts): Tab / Shift+Tab step across the cells, Enter / Shift+Enter and ↑ ↓ walk the column,
      ← → leave a box from its edge, F2 drops the caret at the end of a selected value; past the last row is the Add Item field.
      An open select menu keeps its own keys, and so does anything that is not a cell control. */
+  /* (RBI2 — Yash's INV-122) Esc lets a range go first, before the cell sees it — the box keeps its words and the caret; a second Esc is the cell's */
+  const onGridKeyCapture = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Escape' || !hasRun || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+    e.preventDefault(); e.stopPropagation(); setRun(null)
+  }
   const onGridKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const t = e.target
     /* (S45C) a run's keys: ⌘D fills its first cell into the rest (Excel's Ctrl+D over a selection), Shift+↓ / Shift+↑ grow it; any other
        key lets it go (typing edits the box the focus is in, as before) */
     if (hasRun && run && t instanceof HTMLElement && t.hasAttribute('data-edit')) {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); h.onFill(run.col, runIds[0]!, runIds.slice(1)); setRun(null); return }
-      if (!(e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) && !['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) setRun(null)
+      const mod = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey
+      if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); if (runColList.length > 1) fillRangeDown(); else h.onFill(run.col, runIds[0]!, runIds.slice(1)); setRun(null); return }
+      if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); copyRange(); return }   // (RBI2 — Yash's INV-122) the range stays, as a sheet's does
+      if (!(e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) && !['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) setRun(null)
     }
     if (t instanceof HTMLElement && t.hasAttribute('data-edit') && t.getAttribute('aria-expanded') !== 'true' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       if (stepRun(t, e.key === 'ArrowDown' ? 1 : -1)) { e.preventDefault(); return }
+    }
+    /* (RBI2 — Yash's INV-122) Shift+← / Shift+→ from a box's edge (a picker always) grows the range sideways; inside the words it selects them */
+    if (t instanceof HTMLElement && t.hasAttribute('data-edit') && t.getAttribute('aria-expanded') !== 'true' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const dir = e.key === 'ArrowRight' ? 1 : -1
+      if ((!(t instanceof HTMLInputElement) || atEdge(t, dir)) && stepRunSide(t, dir)) { e.preventDefault(); return }
     }
     if (!(t instanceof HTMLElement) || !t.hasAttribute('data-edit') || t.getAttribute('aria-expanded') === 'true' || e.metaKey || e.ctrlKey || e.altKey) return
     const table = e.currentTarget
@@ -696,11 +862,15 @@ export function ItemsTable({
     onPatch: (p: Parameters<typeof h.onPatch>[1]) => h.onPatch(paneItem.id, p), onAddLabel: h.onAddLabel, onNote: h.onNote, onUploadImage: () => h.onUploadImage(paneItem),
     total: paneItem.kind === 'group' ? groupTotals(items, paneItem.id).totalMinor : lineTotalMinor(paneItem),
   } : null
-  /* (P-07) the rest of a line in the house 400 drawer — non-modal at a tablet, so the grid or the cards stay live beside it */
-  const paneDrawer = touchGrid || (cards && !inlinePane) ? (
+  /* (P-07) the rest of a line in the house 400 drawer — non-modal at a tablet, so the grid or the cards stay live beside it. (RBI2 — Yash's INV-112,
+     REG-5180 · 5181) The desk opens the same drawer from ⋮ › Edit all details — every field (`all`), the grid live beside it — with the line's Price book
+     block above its fields, and for a line not from the book, Save to Price book (or Propose) at the foot's start; a tablet held sideways takes the
+     block and the foot too (the same drawer). */
+  const bookDrawer = touchGrid || desk
+  const paneDrawer = touchGrid || (cards && !inlinePane) || desk ? (
     <Drawer open={!!paneItem} title={paneItem?.name || (paneItem?.kind === 'group' ? 'Section' : 'Item')} width="standard" onClose={() => setPaneId(null)} label={paneItem ? `Edit ${paneItem.name || 'item'}` : 'Edit item'}
-            footer={paneItem ? <>{locked ? null : <Button variant="secondary" appearance="outlined" onPress={() => h.onMenu(paneItem, 'remove')} data-testid="line-delete">{paneItem.kind === 'group' ? 'Remove' : 'Delete'}</Button>}<Button onPress={() => setPaneId(null)}>Done</Button></> : null}>
-      {paneItem && paneFields ? <div className={styles.drawerFields} data-testid="line-pane"><LineFields key={paneItem.id} item={paneItem} {...paneFields} mode={touchGrid ? 'rest' : 'all'} nested focusName={paneFocus} /></div> : null}
+            footer={paneItem ? <>{bookDrawer ? <FootStart><BookFootStart item={paneItem} /></FootStart> : null}{locked ? null : <Button variant="secondary" appearance="outlined" onPress={() => h.onMenu(paneItem, 'remove')} data-testid="line-delete">{paneItem.kind === 'group' ? 'Remove' : 'Delete'}</Button>}<Button onPress={() => setPaneId(null)}>Done</Button></> : null}>
+      {paneItem && paneFields ? <div className={styles.drawerFields} data-testid="line-pane" data-desk={desk || undefined}>{bookDrawer ? <BookBlock item={paneItem} all={items} /> : null}<LineFields key={paneItem.id} item={paneItem} {...paneFields} mode={touchGrid ? 'rest' : 'all'} nested focusName={paneFocus} /></div> : null}
     </Drawer>
   ) : null
   if (phone || cards) {
@@ -711,7 +881,7 @@ export function ItemsTable({
         <ItemCards rows={shown.map((d) => (d.kind === 'row' ? { kind: 'row' as const, item: d.item, number: details.autonumber ? d.number : '' } : d.kind === 'bucket' ? { kind: 'bucket' as const, key: d.key, name: d.name, number: d.number, lines: d.lines }
           : d.kind === 'foot' ? { kind: 'foot' as const, section: d.section, empty: d.empty, top: d.top, ...(d.parts ? { parts: true } : {}) } : { kind: 'divider' as const, count: d.count }))}
                    items={items} selected={selected} groups={groups} labels={labels} brandColors={brandColors} h={h} collapsedBuckets={collapsedBuckets} onToggleBucket={onToggleBucket} showCost={costOn} showMarkup={markupOn} commentCounts={commentCounts} changes={changes}
-                   openLine={openLine} openId={cards ? paneId : null} onOpenLine={cards ? openInPane : undefined} />
+                   openLine={openLine} openId={cards ? paneId : null} onOpenLine={cards ? openInPane : undefined} showSource={columns.includes('source')} noPrice={noPrice ?? undefined} />
         {inlinePane && paneItem && paneFields ? (
           <LinePane key={paneItem.id} item={paneItem} {...paneFields} focusName={paneFocus} onClose={() => setPaneId(null)} onDelete={() => h.onMenu(paneItem, 'remove')} />
         ) : null}
@@ -742,7 +912,7 @@ export function ItemsTable({
   return (
     <RevisionGridContext.Provider value={revGrid}>
     <div ref={wrap} className={styles.wrap} role="table" aria-label="Quote items" data-kb-own data-rev={revGrid.column || undefined} data-nonum={autonumber ? undefined : ''} data-cols={ITEMS_TABLE} data-drag-root="" data-touch-grid={touchGrid || undefined}
-         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} onKeyDown={onGridKey} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick}>
+         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} data-range={wideRun || undefined} onKeyDown={onGridKey} onKeyDownCapture={onGridKeyCapture} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick}>
       <div ref={sentinel} className={styles.sentinel} aria-hidden />
       {/* (REG-570) The column heads: a sticky bar above the body's scroller, scrolled sideways in step with it. */}
       <div ref={headBar} className={styles.headBar} role="rowgroup" data-head-bar="" data-stuck={headStuck || undefined}>
@@ -801,6 +971,7 @@ export function ItemsTable({
                        fresh={fresh.has(`bucket:${d.key}`)} drag={byCategory ? R.rowProps(`bucket:${d.key}`) : undefined}
                        onAdd={byCategory && onAddToBucket && !locked ? () => onAddToBucket(d.key) : undefined}
                        onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found && !locked ? (e) => R.start(`bucket:${d.key}`, e) : undefined}
+                       menu={byCategory && d.key !== UNLABELLED.category}
                        trade={byCategory && d.key !== UNLABELLED.category && costs ? { vendor: tradeVendorOf(tradeVendors, d.key), onPick: locked || !onTradeVendor ? undefined : (v) => onTradeVendor(d.key, v), onAdd: (name) => h.onAddLabel('vendor', undefined, name) } : undefined} />
           ) : d.kind === 'foot' ? (
             <SectionFoot key={`f-${d.section.id}`} d={d} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} onFoot={h.onFoot} drag={R.rowProps(`foot:${d.section.id}`)} />
@@ -810,8 +981,8 @@ export function ItemsTable({
             <ItemRow key={d.item.id} item={d.item} all={items} number={d.number} columns={columns} layout={blocks} colW={colW} colStyle={D.style} details={details} density={density}
                      selected={selected.has(d.item.id)} groups={groups} selectedCount={selected.size} labels={labels} tree={d.tree} chained={chainId === d.item.id}
                      {...R.rowProps(d.item.id)} fresh={fresh.has(d.item.id)} touchGrid={touchGrid}
-                     showFull={showFull.has(d.item.id)} fillCol={fill?.col ?? null} inFill={fillIds.has(d.item.id)} onFillStart={startFill} h={rowH}
-                     runCol={run && runSet.has(d.item.id) ? run.col : null} runEnd={runLast === d.item.id} brandColors={brandColors} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null} />
+                     showFull={showFull.has(d.item.id)} fillCol={fill?.col ?? null} inFill={fillIds.has(d.item.id)} fillCols={fill?.rect ? fillColsOf.get(d.item.id) ?? null : null} onFillStart={startFill} h={rowH}
+                     runCols={runOfRow.get(d.item.id) ?? null} runEnd={runCorner?.id === d.item.id ? runCorner.col : null} brandColors={brandColors} comments={commentCounts[d.item.id] ?? 0} change={changes?.get(d.item.id) ?? null} />
           ))}
           {q && found && !shown.some((d) => d.kind === 'row') ? <div className={styles.findEmpty} role="row" data-testid="find-empty"><span role="cell">No items match “{query.trim()}”</span></div> : null}   {/* (sweep S1) */}
           <SumRow sums={sums} sums2={sums2} inner2={inner2} inner={innerSums} priced={priced} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} itemStyle={itemStyle} units={unitTally} />
@@ -830,8 +1001,9 @@ export function ItemsTable({
 const noSplit = <T extends { split?: boolean } | undefined>(d: T): T => (d ? { ...d, split: false } : d)
 /** (UAT round 2026-11-01 — item 6a) A row's cells after its Item cell, laid out as every row is: the columns (split: the client's block, its Total,
     then the internal block on the grey), the add column's slot and the frozen end (the Total, or — split — the row's actions). */
-function RestCells({ columns, layout, colW, colStyle, body, total, totalClass, body2, total2 }: { columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined
+function RestCells({ columns, layout, colW, colStyle, body, total, totalClass, body2, total2, actions }: { columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined
   body: (c: ColumnKey) => ReactNode; total: ReactNode; /** the frozen Total's own class (the sum row's) */ totalClass?: string
+  /** (RBI1 — Yash's bucket kebab) the row's ⋮ on the frozen Total, where a line's sits */ actions?: ReactNode
   /** (UAT round 2026-11-01, wave C — item 1) the second grade's cell for a column that splits per grade, and its Total — empty when not given */
   body2?: (c: ColumnKey) => ReactNode; total2?: ReactNode }) {
   const g = useItemsGrades()
@@ -848,7 +1020,7 @@ function RestCells({ columns, layout, colW, colStyle, body, total, totalClass, b
       {split && g.offer ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} data-col="total2" style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))}>{total2 ?? null}</div> : null}
       {split ? split.internal.map(one) : null}
       <div role="cell" className={`${styles.cell} ${styles.colAdd}`} {...decoProps(layout?.deco('add'))} />
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}${totalClass ? ` ${totalClass}` : ''}`} data-actions={split ? '' : undefined} data-grades={!split && g.offer ? '' : undefined}>{split ? null : g.offer ? <span className={styles.gradeTotals}><span>{total}</span><span>{total2 ?? null}</span></span> : total}</div>
+      <div role="cell" className={`${styles.cell} ${styles.colTotal}${totalClass ? ` ${totalClass}` : ''}`} data-actions={split ? '' : undefined} data-grades={!split && g.offer ? '' : undefined}>{split ? null : g.offer ? <span className={styles.gradeTotals}><span>{total}</span><span>{total2 ?? null}</span></span> : total}{actions}</div>
     </>
   )
 }
@@ -944,10 +1116,12 @@ function DividerRow({ count, columns, layout, colW, colStyle, autonumber, itemSt
 
 /** A view bucket's header row (reference "1 · Design Time"): name, fold chevron and the sums of its lines. (Dane UAT, Figma 1549:34) In
  *  View by › Category its selection cell holds the drag handle (Uncategorized stays last, so it has none) and the "+" that adds a line in it. */
-function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false, trade }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
+function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded, onToggle, onAdd, onDragPointerDown, drag, fresh = false, trade, menu = false }: { d: Extract<Display, { kind: 'bucket' }>; all: QuoteItem[]; columns: ColumnKey[]; layout?: Layout; colW: ColWidths; colStyle: (key: ColumnKey) => CSSProperties | undefined; autonumber: boolean; folded: boolean; onToggle: () => void
   onAdd?: () => void; onDragPointerDown?: (e: React.PointerEvent<HTMLButtonElement>) => void; drag?: { dragging: boolean; dragStyle?: CSSProperties }; fresh?: boolean
   /** (the pending calls build 2026-11-03 — card v1-contractor-per-category) View by: Trade — the trade's own vendor on this quote, and its pick (none = read only) */
-  trade?: { vendor: string | null; onPick?: (vendor: string | null) => void; /** a name typed that the directory doesn't hold: into Finance › Vendors */ onAdd?: (name: string) => void } }) {
+  trade?: { vendor: string | null; onPick?: (vendor: string | null) => void; /** a name typed that the directory doesn't hold: into Finance › Vendors */ onAdd?: (name: string) => void }
+  /** (RBI1 — Yash's bucket kebab, REG-5140) View by: Trade — the trade's ⋮ (not on No trade) */
+  menu?: boolean }) {
   const here = new Set(d.lines.map((l) => l.id))
   const lines = countedLines(all).filter((l) => here.has(l.id))   // (wave B landing) the counted lines as rolled up — a built-up line's figures its parts' exactly
   const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0)
@@ -999,6 +1173,7 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
       <RevisionCell />
       <div role="cell" className={`${styles.cell} ${styles.colItem}`} style={colW.item ? { width: colW.item } : undefined}>
         <span className={styles.bucketName}>{d.name}</span>
+        {menu ? <BucketNoteMark trade={d.key} /> : null}   {/* (RBI1, REG-5149) the trade band's note, said */}
         <Tooltip label={folded ? 'Expand' : 'Collapse'}>
           <button type="button" className={styles.fold} aria-label={folded ? `Expand ${d.name}` : `Collapse ${d.name}`} aria-expanded={!folded} onClick={onToggle}>
             <Icon name={folded ? 'keyboard_arrow_down' : 'keyboard_arrow_up'} size={20} />
@@ -1006,7 +1181,8 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
         </Tooltip>
       </div>
       <RestCells columns={columns} layout={layout} colW={colW} colStyle={colStyle} body={(c) => tradeCell(c) ?? <span className={styles.sum}>{sum(c)}</span>} total={<span className={styles.sum}>{money2(total)}</span>}
-                 body2={g.offer ? sum2 : undefined} total2={g.offer ? (g2 ? <span className={styles.sum} data-grade-total="2">{money2(g2.total)}</span> : <SameCell />) : undefined} />
+                 body2={g.offer ? sum2 : undefined} total2={g.offer ? (g2 ? <span className={styles.sum} data-grade-total="2">{money2(g2.total)}</span> : <SameCell />) : undefined}
+                 actions={menu ? <BucketMenu trade={d.key} /> : undefined} />
     </div>
   )
 }

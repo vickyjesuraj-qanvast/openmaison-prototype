@@ -18,6 +18,11 @@ import { signedMoney } from '@/lib/projects/money'
 import { gradeName, type GradeNo, type QuoteGrades } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
 import { roundingFigure, roundingLabel } from '@/lib/quotes/math'   // (the pending calls build 2026-11-03 — card p1-c13)
 import { useQuoteLock } from './lock-context'   // (card c06)
+import { InfoTip } from '@/components/om/info-tip'   // (RBI2 — Yash's INV-120)
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useHere } from '@/components/om/use-here'
+import { withFrom } from '@/lib/nav'
 
 export type Pricing = { additionalDiscountMode: 'pct' | 'amount'; additionalDiscountValue: number; gstEnabled: boolean; issuingEntity: string | null; /** (REG-559) the named discounts after the additional one */ discounts: NamedDiscount[]
   /** (S44O — call C3) the GST rounding stamped on the quote at its first send ('line' · 'rate'); null = today's rule for a quote not yet sent */ gstRule?: string | null
@@ -29,7 +34,7 @@ export const maxAdditional = (mode: Pricing['additionalDiscountMode'], subtotalM
 
 export type SummaryProps = {
   /** (S44I — NB-06) the project this quote is the base of: the entity stays, and the line under the select says why */
-  billsProject?: { number: string; from: string } | null
+  billsProject?: { /** (Yash's designs 2026-11-05, B13) the project's own id — the helper's Open P-… */ id: string; number: string; from: string } | null
   totals: QuoteTotals
   /** (REG-562 · REG-593) The studio's issuing entities (Company › Profile) with their GST registration; the first is the studio itself. */
   entities: { name: string; gstRegistered: boolean; retired?: boolean }[]
@@ -44,6 +49,8 @@ export type SummaryProps = {
   totals2?: QuoteTotals | null
   grades?: QuoteGrades | null
   picked?: GradeNo | null
+  /** (RBI2 — Yash's INV-120) the note beside Subtotal: "4 of 24 items have no amount. They print a word (FOC, Inclusive) and stay out of the subtotal." */
+  wordedNote?: string | null
 }
 
 /**
@@ -69,6 +76,7 @@ export function ItemsSummary({ shares, onPickCategory, ...rest }: SummaryProps &
 /** The Issuing Entity select with its GST line (REG-562 · REG-593 · NB-06). */
 export function EntityField({ pricing, studio, entities, billsProject = null, onPricing }: Pick<SummaryProps, 'pricing' | 'studio' | 'entities' | 'billsProject' | 'onPricing'>) {
   const locked = !!useQuoteLock()   // (the pending calls build 2026-11-03 — card c06) who issued it and its GST stay as the client agreed
+  const here = useHere(usePathname())   // (B13) the editor's own address, its `?from=` kept — the project's Back returns to the quote
   const entity = pricing.issuingEntity ?? studio.name
   const entityOptions = [...new Set([studio.name, ...entities.filter((e) => !e.retired).map((e) => e.name), ...(pricing.issuingEntity ? [pricing.issuingEntity] : [])])]   // (REG-647) retired entities stay where named
   /* (REG-593) The picked entity's GST registration — the studio's own from Settings, the others' from Company › Profile. */
@@ -77,7 +85,9 @@ export function EntityField({ pricing, studio, entities, billsProject = null, on
     <div className={styles.entity}>
       <TextField label="Issued by" value={entity} mode="select" size="s" options={entityOptions} disabled={!!billsProject || locked}
                  onChange={(v) => { const e = entities.find((x) => x.name === v); const reg = v === studio.name ? studio.gstRegistered : (e?.gstRegistered ?? true); onPricing({ issuingEntity: v === studio.name ? null : v, gstEnabled: reg }) }} />   {/* (REG-593) the entity brings its GST with it */}
-      <span className={styles.entityHelper} data-testid="entity-helper">{billsProject ? `It bills ${billsProject.number}’s invoices — they are issued from ${billsProject.from}` : registered ? 'GST registered' : 'Not GST registered — no GST on this quote'}</span>
+      <span className={styles.entityHelper} data-testid="entity-helper">{billsProject ? `It bills ${billsProject.number}’s invoices — they are issued from ${billsProject.from}` : registered ? 'GST registered' : 'Not GST registered — no GST on this quote'}
+        {/* (Yash's designs 2026-11-05, B13 — his INV-051's "Open project") the project the entity stays for, one press away; Back returns here */}
+        {billsProject ? <> <Link href={withFrom(`/projects/${billsProject.id}`, here)} className={styles.entityLink} data-testid="entity-project">Open {billsProject.number}</Link></> : null}</span>
     </div>
   )
 }
@@ -86,7 +96,7 @@ export function EntityField({ pricing, studio, entities, billsProject = null, on
  * The totals card (1271:36761). `touch` (C-09, Quotes on the move): the 24px mini boxes grown to 44 kept their 12px type, so under a finger
  * the additional discount and each named discount type in the DS `s` field (14, and 16 on iOS) — the unit select stays the 44 button.
  */
-export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false, totals2 = null, grades = null, picked = null }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound' | 'totals2' | 'grades' | 'picked'> & { touch?: boolean }) {
+export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPricing, onRound, touch = false, totals2 = null, grades = null, picked = null, wordedNote = null }: Pick<SummaryProps, 'totals' | 'pricing' | 'owner' | 'gstLabel' | 'onPricing' | 'onRound' | 'totals2' | 'grades' | 'picked' | 'wordedNote'> & { touch?: boolean }) {
   /* (UAT round 2026-11-01, wave C — item 1, the drawing) two grades: each figure in two columns, "With E1 · With E0"; the chosen one marked once
      the client picks */
   const two = !!(totals2 && grades)
@@ -128,7 +138,9 @@ export function TotalsCard({ totals, pricing, owner, gstLabel = 'GST 9%', onPric
         </div>
       ) : null}
       <div className={styles.trow}>
-        <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</span></span>
+        <span className={`${styles.tlabel} ${styles.tlabelTight}`}>Subtotal <span className={styles.dot}>·</span> <span className={styles.count}>{totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</span>
+          {/* (RBI2 — Yash's INV-120, REG-5193) the lines that print a word in place of their amount, said beside the count they stay out of */}
+          {wordedNote ? <span className={styles.wordedTip}><InfoTip text={wordedNote} label="Items with no amount" size={24} testId="subtotal-worded" /></span> : null}</span>
         {V(totals.subtotalMinor, totals2?.subtotalMinor ?? null)}
       </div>
       {/* (the restore 2026-10-31, R-173 · R-174 — the calm UI build's 4-29 had shown these two only once they held a value) the mock's rows

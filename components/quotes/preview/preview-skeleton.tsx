@@ -18,17 +18,19 @@ import styles from './preview-skeleton.module.css'
  */
 export function PreviewSkeleton() {
   const costs = useSeedFlag('role.costs', true)   // (pending modules S41b-1) no Internal copy for a member who doesn't see costs
-  const paper = useSearchParams().get('paper') === '1'
+  const sp = useSearchParams()
+  const paper = sp.get('paper') === '1'
+  const popout = sp.get('popout') === '1'   // (Yash's designs 2026-11-05, B15) the Preview in its own window: no Back, a Live chip — the ghost draws the same
   return (
     <GhostSheet label="Loading preview">
       <div className={styles.page} data-paper={paper || undefined}>
         <header className={`${qp.bar} ${styles.desk}`}>
-          <Slot kind="icon" />
+          {popout ? null : <Slot kind="icon" />}
           <div className={qp.titleBlock}>
             <span className={qp.crumb}><Line w={150} lh={16} h={10} /></span>
             <div className={qp.titleRow}>
               <Line w={78} lh={24} h={20} />
-              <span className={qp.chips}><Slot kind="chip" w={150} /><Slot kind="chip" w={52} /><Slot kind="chip" w={52} /></span>
+              <span className={qp.chips}><Slot kind="chip" w={150} /><Slot kind="chip" w={52} /><Slot kind="chip" w={52} />{popout ? <Slot kind="chip" w={44} /> : null}</span>
             </div>
           </div>
           <div className={qp.actions}>
@@ -40,8 +42,8 @@ export function PreviewSkeleton() {
           </div>
         </header>
         <header className={`${qp.touchBar} ${styles.touch}`}>
-          <Slot kind="icon" />
-          <div className={qp.touchTitle}><Line w={78} lh={24} h={16} /><Line w={150} lh={20} h={12} /></div>
+          {popout ? null : <Slot kind="icon" />}
+          <div className={qp.touchTitle}>{popout ? <span className={qp.touchLine}><Line w={78} lh={24} h={16} /><Slot kind="chip" w={44} /></span> : <Line w={78} lh={24} h={16} />}<Line w={150} lh={20} h={12} /></div>
           <span className={styles.tabletOnly}><Slot kind="icon" /></span>   {/* Download: a tablet's bar; a phone downloads from the viewer's own */}
           <Slot kind="icon" />
           <span className={styles.tabletOnly}><Slot kind="btn" w={91} /></span>

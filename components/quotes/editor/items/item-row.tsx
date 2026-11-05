@@ -14,6 +14,8 @@ import type { QuoteItem } from '@/lib/db/schema'
 import { HIGHLIGHT_KIND, htmlToPlain, ITEM_KIND_ICON, ITEM_KIND_LABEL, isHighlight, isItemKind, isVisibility, printAsWord, type ColumnKey, type ColumnSettings, type Highlight, type ItemKind, type ItemsDensity, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
 import { belowCost, depthOf, descendantIds, discountsAmount, groupTotals, lineCostMinor, lineGrossMinor, lineOf, lineTotalMinor, markupPct, money2, money4, partsOf, pct, pricedPastCents, sectionWordOf, unitPriceE4, unitPriceMinor, whyNoNumber } from '@/lib/quotes/math'
 import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { lineSourceOf, sourceHead, sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
+import { useLineSource } from './line-book'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { costGstLabel, costGstOf } from '@/lib/quotes/internal-figures'
@@ -25,6 +27,7 @@ import { QtyCell } from '../areas/qty-cell'   // (UAT round 2026-11-01, wave B �
 import { useVariation } from './variation-context'
 import { useBlankQty } from './blank-qty-context'   // (UAT round 2026-11-01, row 494)
 import { DescriptionDialog } from './description-dialog'
+import { SectionNoteMark, useSectionNoteDialog } from './section-note'   // (SN — Yash's INV-115)
 import { LabelMenu, RowMenu, ThumbMenu, UnitMenu, VisibilityMenu } from './table-menus'
 import { VendorMenu } from './vendor-menu'   // (one-home N-16)
 import type { LineChange } from './line-change'
@@ -44,6 +47,7 @@ export const COL_CLASS: Record<ColumnKey, string | undefined> = {
   rebate: styles.colCost,   // (REG-596)
   /* (UAT round 2026-11-01 — item 6a) Client qty and the internal workspace's worked figures */
   clientQty: styles.colClientQty, totalCost: styles.colCost, costGst: styles.colCostGst, costAfterGst: styles.colCost, profit: styles.colCost, profitPct: styles.colMargin,
+  source: styles.colType,   // (RBI2 — Yash's INV-119)
 }
 
 /** Per-column widths (px) — the user's drag, else the content fit (items-table.tsx); a column not in it keeps COL_CLASS's mocked width. */
@@ -85,6 +89,9 @@ export type RowHandlers = {
   /** Drag-fill released / Cmd+D (REG-477): the source cell's column value into every target line — (S45C) or, with `series`, the selected
       run's series continued into them. */
   onFill: (col: string, sourceId: string, targetIds: string[], series?: FillSeries) => void
+  /** (RBI2 — Yash's INV-122, REG-5197) A range across columns filled at once — its corner square dragged, or ⌘D — each column its own fill or series,
+      one Undo step and one snackbar. */
+  onFillMany?: (fills: { col: string; sourceId: string; targetIds: string[]; series?: FillSeries }[]) => void
   onInsertBelow: (item: QuoteItem) => void
   onMenu: (item: QuoteItem, action: RowMenuAction) => void
   onChooseGroup: (item: QuoteItem, groupId: string | null) => void
@@ -102,6 +109,8 @@ export type RowHandlers = {
   onDragPointerDown: (id: string, e: ReactPointerEvent<HTMLButtonElement>) => void
   /** (Quotes on the move — P-07) A touch tablet: the rest of a line's fields open in the pane — a tap on its Total, or ⋮ › Edit… */
   onOpenLine?: (item: QuoteItem) => void
+  /** (RBI2 — Yash's INV-112, REG-5180) The desk: ⋮ › Edit all details opens the line's drawer (never Enter — it walks the column, REG-475). */
+  onEditAll?: (item: QuoteItem) => void
 }
 
 /**
@@ -112,7 +121,7 @@ export type RowHandlers = {
  * `details` (column settings › ITEM DETAILS) switches the description line, the thumbnail and the number off (REG-417).
  */
 export function ItemRow({ item, all, number, columns, colW, details, density, selected, groups, selectedCount, labels, dragging, shift, dropDepth, dragStyle, fresh, colStyle, showFull, fillCol, inFill, onFillStart, h, brandColors, comments = 0, change = null,
-  tree, carried = false, count, dropInto = false, chained = false, runCol = null, runEnd = false, touchGrid = false, layout,
+  tree, carried = false, count, dropInto = false, chained = false, runCols = null, runEnd = null, fillCols = null, touchGrid = false, layout,
 }: {
   /** (UAT round 2026-11-01 — item 6a) the client / internal blocks and the tints; none = today's one run of columns with Total frozen right */
   layout?: Layout
@@ -159,13 +168,17 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   inFill: boolean
   onFillStart: (col: ColumnKey, id: string) => void
   /** (S45C — NB-07 (c)) The run of cells selected down a column that takes this row's cell, and whether this row ends it — the run's
-      corner square (its fill handle) sits on its last cell, wherever the focus is. */
-  runCol?: ColumnKey | null
-  runEnd?: boolean
+      corner square (its fill handle) sits on its last cell, wherever the focus is. (RBI2 — Yash's INV-122, REG-5195) The run may span columns
+      now: `runCols` = the range's columns this row has a cell in, `runEnd` = the column of the range's last cell when this row holds it. */
+  runCols?: ReadonlySet<ColumnKey> | null
+  runEnd?: ColumnKey | null
+  /** (RBI2) A drag-fill from a range across columns: every column it fills (one column's fill reads `fillCol`). */
+  fillCols?: ReadonlySet<ColumnKey> | null
   h: RowHandlers
 }) {
   const variation = useVariation()   // (Projects round 5) a variation order's omissions: a minus quantity
   const blankQty = useBlankQty()   // (UAT round 2026-11-01, row 494)
+  const lineSource = useLineSource()   // (RBI2 — Yash's INV-119) the names a line's source points at
   const cost = useItemsCost()   // (UAT round 2026-11-01 — item 6) the internal block's rates
   const grades = useItemsGrades()   // (UAT round 2026-11-01, wave C — item 1) two grades: the price columns split per grade
   /* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote: every cell reads, none types; no handle, no adder, no
@@ -219,6 +232,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   const vis: Visibility = isVisibility(item.visibility) ? item.visibility : 'visible'
   const kind: ItemKind | null = isItemKind(item.icon) ? item.icon : null
   const patch = (p: ItemPatch) => h.onPatch(item.id, p)
+  const noteDialog = useSectionNoteDialog(item, patch)   // (SN — Yash's INV-115) a section's note: Use the trade’s note, Clear, the snackbars
   const toggle = (m: typeof menu) => setMenu((cur) => (cur === m ? null : m))
   /* Backspace / Delete on a focused select clears it, as a spreadsheet clears the cell (REG-475); the rest of the keys are the grid's. */
   const clearKey = (has: boolean, clear: () => void) => (e: KeyboardEvent<HTMLButtonElement>) => { if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); if (has) clear() } }
@@ -350,6 +364,13 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
                                             onInvalid={() => h.onNote('Not a web address — a link starts with https://')} />
         case 'type':
           return isGroup ? null : <span className={kind ? undefined : styles.muted}>{kind ? ITEM_KIND_LABEL[kind] : '–'}</span>
+        case 'source': {   // (RBI2 — Yash's INV-119, REG-5187) where the line came from: a plain word, never a chip; the menu's head on hover
+          const word = sourceWord(item)
+          if (!word) return null
+          const warn = !isGroup && !built && lineSourceOf(item) === 'maison' && unitPriceMinor(item) === 0   // a Maison AI line still to price
+          const head = sourceHead(item, item.priceBookItemId ? lineSource.bookName(item.priceBookItemId) : null, lineSource.names)
+          return <Tooltip label={warn ? `${head} — it has no price yet` : head ?? word}><span className={styles.sourceWord} data-warn={warn || undefined} data-testid="line-source-word" tabIndex={0}>{word}</span></Tooltip>
+        }
         case 'rebate':   // (REG-596) Owners only — the table hides the column for everyone else
           return isGroup ? null : <MoneyCell minor={item.rebateMinor} onCommit={(v) => patch({ rebateMinor: v })} ariaLabel={`Rebate on ${item.name}`} />
         case 'margin': {
@@ -363,8 +384,8 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       }
     })()
     const one = (
-      <div key={key} role="cell" className={cls} style={st} data-col={key} data-fill={(inFill && fillCol === key) || undefined} data-below={(under && key === 'unitPrice') || undefined}
-           data-run={runCol === key || undefined} data-run-end={(runCol === key && runEnd) || undefined} data-grade={splitsByGrade(grades, key) ? '1' : undefined} {...decoProps(d)}>
+      <div key={key} role="cell" className={cls} style={st} data-col={key} data-fill={(inFill && (fillCols ? fillCols.has(key) : fillCol === key)) || undefined} data-below={(under && key === 'unitPrice') || undefined}
+           data-run={runCols?.has(key) || undefined} data-run-end={runEnd === key || undefined} data-grade={splitsByGrade(grades, key) ? '1' : undefined} {...decoProps(d)}>
         {body}
         {fillable(key) ? <span className={styles.fillHandle} data-fill-handle aria-hidden onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); onFillStart(key, item.id) }} /> : null}
       </div>
@@ -520,6 +541,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
                         onEscape={chained ? (v) => h.onChainKey(item, 'escape', v) : undefined}
                         suggest={isGroup && labels.trades.length ? { title: 'Your trades', help: 'Its lines file under this trade', options: (typed) => tradesFor(labels.trades, typed, item.name), onPick: (t) => h.onTradePick(item, t) } : undefined} />
             )}
+            {isGroup ? <SectionNoteMark item={item} /> : null}   {/* (SN — Yash's INV-115, REG-5084) beside the name while it holds a note of its own */}
             {isGroup ? <span className={styles.groupTag}><Tag appearance="outlined" color="blue">{depth ? 'Sub-section' : 'Section'}</Tag></span> : null}   {/* (REG-567) the mock's "Group" reads "Section", as the templates say · (the restore 2026-10-31, R-177) back on every section row */}
             {isGroup && grades.offer && sectionGraded(all, item.id) ? <span className={styles.groupTag} data-testid="section-graded"><Tooltip label={`Its graded lines carry a ${grades.offer.names[0]} and a ${grades.offer.names[1]} price`}><span tabIndex={0}><Tag appearance="outlined">Two grades</Tag></span></Tooltip></span> : null}   {/* (UAT round 2026-11-01, wave C — item 1) the drawing's tag on the graded band */}
             {isGroup && item.pricedAfter ? <span className={styles.groupTag} data-testid="priced-after"><Tooltip label="Priced after the contract — out of the quote’s total and its payment split; printed after the items as an estimate"><span tabIndex={0}><Tag appearance="outlined" color="yellow">Priced after</Tag></span></Tooltip></span> : null}   {/* (S44T — call C1) */}
@@ -582,7 +604,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
         {/* Expand = the S 400 modal with a bigger box (REG-444) — the in-house rich editor since REG-557 (bullets · numbers · bold · underline);
             Save writes through the row's patch, so it autosaves and undoes like a cell. A section's dialog edits its note under the band. */}
         <DescriptionDialog open={descOpen} name={item.name} nameHtml={item.nameHtml} kind={isGroup ? 'section' : 'item'} value={item.description ?? ''} html={item.descriptionHtml} onClose={() => setDescOpen(false)} tradeNote={isGroup ? labels.tradeNotes?.[item.name.trim().toLowerCase()] : undefined} line={{ priceBookItemId: item.priceBookItemId, category: item.category }} brandColors={brandColors}
-                           onSave={(p) => patch(p)} />
+                           tradeNoteHtml={noteDialog.tradeNoteHtml} onClear={noteDialog.onClear} onSave={noteDialog.onSave ?? ((p) => patch(p))} />
       </div>
       {(layout?.split ? layout.split.client : columns).map(cell)}
       {/* (UAT round 2026-11-01 — item 6a, the proposal's drawing) split: the Total ends the client's block, the internal block follows, the row's ⋮
@@ -603,7 +625,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           </Tooltip>
         </span>
         <RowMenu open={menu === 'row'} anchor={kebabRef} item={item} groups={groups} all={all} selectedCount={selected ? selectedCount : 1} brandColors={brandColors} compact={touchGrid}
-                 onClose={() => setMenu(null)} onAction={(a) => { if (a === 'description') setDescOpen(true); else if (a === 'edit') h.onOpenLine?.(item); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
+                 onClose={() => setMenu(null)} onAction={(a) => { if (a === 'description') setDescOpen(true); else if (a === 'edit') h.onOpenLine?.(item); else if (a === 'editAll') h.onEditAll?.(item); else h.onMenu(item, a) }} onChooseGroup={(g) => h.onChooseGroup(item, g)}
                  onPrintAs={(v) => h.onPrintAs(item, v)} onHighlight={(v) => h.onHighlight(item, v)} onAddSeveral={(n, where) => h.onAddSeveral(item, n, where)} />
       </div>
     </div>

@@ -97,7 +97,14 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
       await row.hover(); await row.getByRole('button', { name: /^More options for/ }).click(); await desk.waitForTimeout(400)
       const menu = desk.locator('[data-om-menu]').last()
       const top = (await menu.locator('[role^="menuitem"]').allInnerTexts()).map((t) => t.split('\n')[0].trim())
-      ok(top.length === 13, `a line's ⋮ shows 13 rows (${top.length}: ${top.join(' | ')})`)
+      /* (Yash's designs 2026-11-05, a deliberate change) RBI1 — REG-5144: a line of a trade carries "Set a lump sum for “{trade}”…" after Print as
+         outside View by: Trade — the thirteen stay as they were around it */
+      const lump = top.findIndex((t) => /^(Set a|Edit) lump sum for “/.test(t))
+      /* (Yash's designs 2026-11-05, a deliberate change) RBI2 — REG-5180: the desk's ⋮ carries "Edit all details" right after Show full content (the
+         line's drawer) — the thirteen stay as they were around it */
+      const editAll = top.indexOf('Edit all details')
+      const top13 = top.filter((_t, k) => k !== lump && k !== editAll)
+      ok(top13.length === 13 && (lump < 0 || top[lump - 1] === 'Print as') && (editAll < 0 || top[editAll - 1] === 'Show full content'), `a line's ⋮ shows 13 rows, the lump sum row after Print as and Edit all details after Show full content (${top.length}: ${top.join(' | ')})`)
       ok(top[0] === 'Price book' && top.includes('Add item') && top.includes('Move') && top.at(-1) === 'Remove', 'Price book › leads, Add item › and Move › carry the folded rows, Remove last')
       ok(!top.some((t) => /^(Update the item|Save as|Save to Price book|Break into parts|Add section|Move item|Move to section)/.test(t)), 'no saved row, Break into parts, Add section, Move item or Move to section at the top')
       const rem = await menu.getByRole('menuitem', { name: 'Remove' }).boundingBox()
@@ -188,7 +195,7 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
     await step('c06 · a signed quote\'s lines, Terms and Notes read only', async () => {
       sql(`update quotes set sections = null where id = '${SIGNED}'`)
       await editor(SIGNED)
-      ok(new RegExp(`Its lines, Terms and Notes stay as ${SIGNED_FIRST} signed them; to change them, revise`).test(await desk.getByTestId('sent-banner').innerText()), `the banner names what stays ("as ${SIGNED_FIRST} signed them")`)
+      ok(new RegExp(`Its details, lines, Terms and Notes stay as ${SIGNED_FIRST} signed them; to change them, revise`).test(await desk.getByTestId('sent-banner').innerText()), `the banner names what stays ("as ${SIGNED_FIRST} signed them")`)   // (Yash's designs 2026-11-05, a deliberate change) B14: General info joins the lock — "Its details, lines, …"
       const lock = desk.getByTestId('lock-line')
       ok(new RegExp(`Signed — these lines stay as ${SIGNED_FIRST} signed them. To change a line, revise.`).test(await lock.innerText()), 'the Items card\'s note line is the lock line')
       ok(await lock.getByTestId('lock-revise').innerText() === 'Revise — new version', 'with Revise — new version')
@@ -201,7 +208,9 @@ const PARTS_LINE = 'probe-qe-floor', PART_IDS = ['probe-qe-tile', 'probe-qe-raw'
       await shot(desk, 'c06-1440')
       const line = rowOf(one(`select id from quote_items where quote_id = '${SIGNED}' and kind = 'item' and parent_id is not null order by position limit 1`))
       await line.hover(); await line.getByRole('button', { name: /^More options for/ }).click(); await desk.waitForTimeout(400)
-      const rows = (await desk.locator('[data-om-menu]').last().locator('[role^="menuitem"]').allInnerTexts()).map((t) => t.trim())
+      /* (Yash's designs 2026-11-05, a deliberate change) RBI1 — REG-5154: the new verbs (a lump sum, a VO's Omit) stand there resting, with the lock's
+         words — the rows that act are the three */
+      const rows = (await desk.locator('[data-om-menu]').last().locator('[role^="menuitem"]:not([aria-disabled="true"])').allInnerTexts()).map((t) => t.trim())
       ok(rows.join('|') === 'Copy name|Show full content|Comment', `a line's ⋮ keeps Copy name, Show full content and Comment (${rows.join(' | ')})`)
       await desk.keyboard.press('Escape')
       ok(await line.locator('input[readonly][data-name]').count() === 1, 'the line\'s name reads, never types')

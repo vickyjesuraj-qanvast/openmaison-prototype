@@ -74,7 +74,21 @@ import { inGradedTrade, inGrade, settleSecond, type GradeNo, type QuoteGrades, t
 import { setQuoteGrades, type GradesUndo } from '@/app/quotes/items-actions'
 import { setTradeVendor, undoTradeVendor } from '@/app/quotes/items-actions'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category)
 import { LockLine, lockRuleOf, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
+import { SectionNotesContext } from './section-note'   // (SN — Yash's INV-115)
+import { NOTE_UNDO_STALE, noteClearedWords, noteSavedWords, type NotePlace } from '@/lib/quotes/section-note'
 import { roundTotalMinor } from '@/lib/quotes/math'   // (card p1-c13)
+import { RETRY_MS, useWriteTrack } from '@/components/om/write-track'   // (Yash's designs 2026-11-05, B1) "Saving…" · "Not saved — retrying"
+import { TradeBucketContext, type TradeBucket, type TradeBucketInfo } from './trade-bucket'   // (RBI1 — Yash's bucket kebab, REG-5140…)
+import { AddTradeDialog, LumpSumDialog, RenameTradeDialog } from './trade-dialogs'
+import { removeTradeLumpSum, renameQuoteTrade, setTradeLumpSum, undoRenameQuoteTrade } from '@/app/quotes/items-actions'
+import { addTrade } from '@/app/settings/trades-actions'
+import { runsStudio } from '@/lib/settings/roles'
+import { ADDED_QUOTE_ONLY, ADDED_STUDIO_FAILED, LUMP_REMOVED, lumpSavedWords, lumpSumOf, mergedWords, movedToBucket, noteSectionOf, nowStudioTrade, pricedOwnOf, renamedWords, renameEmptyWhy, sameTrade, tradeAddedWords, tradeIn as tradeNamed } from '@/lib/quotes/trade-bucket'
+import { bucketTradeOf } from '@/lib/quotes/trade-vendors'
+import { takeBookPrice } from '@/app/quotes/items-actions'   // (RBI2 — Yash's INV-112) the drawer's Update this line
+import { LineSourceContext, type LineSource } from './line-book'
+import { noPriceCheck, stepNoPrice, wordedNote } from '@/lib/quotes/no-price'   // (RBI2 — Yash's INV-120)
+import { gradeName } from '@/lib/quotes/grades'
 
 const AUTOSAVE_MS = 600
 
@@ -131,6 +145,8 @@ export type ItemsSeed = {
   units?: string[]
   /** (REG-617, parity Q-08) The trades' notes, by the trade's name in lower case — the Section note dialog says which one a section prints. */
   tradeNotes?: Record<string, string>
+  /** (SN — Yash's INV-115) …and as written (plain words or the rich editor's HTML): the dialog's *Use the trade’s note* keeps their formatting */
+  tradeNotesRaw?: Record<string, string>
   /** (REG-556) The brand kit's colours by key — the Highlight bar and swatches. */
   brandColors: Record<string, string>
   /** (UAT round 2026-11-01 — item 6b) Each trade's default markup (Settings › Trades); empty for a member who doesn't see costs. */
@@ -140,7 +156,7 @@ export type ItemsSeed = {
   /** (REG-562 · REG-593) The issuing entities from Company › Profile, each with its GST registration. */
   entities: { name: string; gstRegistered: boolean }[]
   /** (S44I — NB-06) The project this quote is the base of: its issuing entity stays (the project's invoices are issued from it). */
-  billsProject?: { number: string; from: string } | null
+  billsProject?: { id: string; number: string; from: string } | null
   /** (REG-584) The studio's rounding step for selling prices (0 = none). */
   roundStep: RoundStep
   studio: Studio
@@ -161,6 +177,10 @@ export type ItemsSeed = {
   picked?: GradeNo | null
   pickedBy?: string | null
   twoGrades?: TwoGradesRule | null
+  /** (RBI2 — Yash's INV-119) the templates' and the Price book sections' names a line's source points at, by id */
+  sourceNames?: Record<string, string>
+  /** (RBI2 — Yash's INV-112) when each linked Price book item's cost or markup last moved (ms) */
+  bookPriceAt?: Record<string, number>
 }
 
 /**
@@ -173,7 +193,7 @@ export type ItemsSeed = {
  * Ordering (REG-417): a structural write settles every queued cell write first, so the reload never shows a stored row
  * that the edit has yet to reach; undo / redo drop the queue instead — the snapshot already carries the intended state.
  */
-export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, onChangeTemplate, onPreview, command = null, onGrades, exportHold = null }: {
+export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, onTotal, onLines, onPricing, clientColumns, forceView, addTick = 0, bookTick = 0, exportTick = 0, propertyType = null, commentCounts = {}, onOpenComments, changes, printsBy = null, notePlaces, onChangeTemplate, onPreview, command = null, onGrades, exportHold = null }: {
   /** (the pending calls build 2026-11-03, card c26) the card's own Export waits for approval as the ⋮'s does — its words */
   exportHold?: string | null
   /** (UAT round 2026-11-01, wave C — item 1) the quote's offer of two grades changed (on · off · renamed) */
@@ -181,6 +201,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /** (Dane UAT 6.11, g-sections-trade) The quote's template groups its lines by a label (REG-488 / REG-497): its name and how — the quote's
    *  own sections then never print, and the card says so in one line. Null = it prints the quote's own sections. */
   printsBy?: { template: string; view: Exclude<ItemsView, 'none'> } | null
+  /** (SN — Yash's INV-115) Where each section's own note stands on the paper the quote prints through (`sectionNotePlaces`) — the mark's tooltip
+   *  and the Section note's snackbars say it */
+  notePlaces?: Readonly<Record<string, NotePlace>>
   /** The note's Change template: the editor's template picker. */
   onChangeTemplate?: () => void
   /** (Dane UAT 6.15) Preview from the expanded card (and P there); Expand comes back with the way back. */
@@ -396,24 +419,42 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
 
   /* ── cell edits: optimistic, one pending patch per line, written 600 ms after the last change ── */
   const pending = useRef<Map<string, { patch: ItemPatch; timer: ReturnType<typeof setTimeout> }>>(new Map())
+  /* (Yash's designs 2026-11-05, B1) the header says "Saving…" while a cell's write is out, and "Not saved — retrying" while one that failed waits
+     to go again: the value stays as typed and is sent again in a moment (or as the connection comes back); the snackbar's "Couldn't save the item"
+     says it the first time only. A refusal is never retried — its rule is said and the lines read again, as before. */
+  const track = useWriteTrack()
+  const retrying = useRef<Set<string>>(new Set())
+  const giveUp = (id: string) => { if (retrying.current.delete(id)) track?.waiting(`item:${id}`, null) }
   const flush = async (id: string) => {
     const p = pending.current.get(id)
     if (!p) return
+    clearTimeout(p.timer)
     pending.current.delete(id)
+    const end = track?.begin()
     /* (the pending calls build 2026-11-03 — card c06) a refusal says its rule ("a signed quote keeps what the client signed", from a page left open)
        and the lines are read again, so the value refused is put back — the house rule for an optimistic write */
-    try { const r = await orThrow(updateQuoteItem(id, p.patch)); onSaved(r.updatedAt, r.amountMinor) } catch (e) { const why = refusalOf(e); fail('save the item', why); if (why) setReloadTick((t) => t + 1) }
+    try { const r = await orThrow(updateQuoteItem(id, p.patch)); giveUp(id); onSaved(r.updatedAt, r.amountMinor) } catch (e) {
+      const why = refusalOf(e)
+      if (why || !track) { giveUp(id); fail('save the item', why); if (why) setReloadTick((t) => t + 1); return }
+      if (!retrying.current.has(id)) fail('save the item')
+      retrying.current.add(id)
+      const later = pending.current.get(id)   // typed again meanwhile: the newer value goes with it
+      if (later) clearTimeout(later.timer)
+      const again = () => { void flushRef.current(id) }
+      pending.current.set(id, { patch: { ...p.patch, ...(later?.patch ?? {}) }, timer: setTimeout(again, RETRY_MS) })
+      track.waiting(`item:${id}`, again)
+    } finally { end?.() }
   }
   const flushRef = useRef(flush); useEffect(() => { flushRef.current = flush })
   useEffect(() => () => { for (const [id, p] of pending.current) { clearTimeout(p.timer); void flushRef.current(id) } }, [])
   /** Every queued write lands now (those for lines in `drop` are forgotten — the lines are going). */
   const settle = async (drop: Set<string> = new Set()) => {
     const queued = [...pending.current.keys()]
-    for (const id of queued) { const p = pending.current.get(id); if (p) clearTimeout(p.timer); if (drop.has(id)) pending.current.delete(id) }
+    for (const id of queued) { const p = pending.current.get(id); if (p) clearTimeout(p.timer); if (drop.has(id)) { pending.current.delete(id); giveUp(id) } }
     await Promise.all(queued.filter((id) => !drop.has(id)).map((id) => flushRef.current(id)))
   }
   /** The queue is forgotten whole — an undo / redo snapshot already says what the lines should be. */
-  const discard = () => { for (const p of pending.current.values()) clearTimeout(p.timer); pending.current.clear() }
+  const discard = () => { for (const p of pending.current.values()) clearTimeout(p.timer); pending.current.clear(); for (const id of [...retrying.current]) giveUp(id) }   // (B1) nothing waits once the queue is forgotten
 
   /* ── history ── */
   const reloadRef = useRef<() => Promise<void>>(async () => {})   // `reload` is declared with the structural edits below; undo / redo reach it here
@@ -460,6 +501,27 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     if (cur) clearTimeout(cur.timer)
     pending.current.set(id, { patch: { ...(cur?.patch ?? {}), ...patch }, timer: setTimeout(() => { void flushRef.current(id) }, AUTOSAVE_MS) })
   }
+
+  /* (SN — Yash's INV-115, REG-5085 · REG-5083) A section's note saved or cleared from its dialog: through the row's own patch (autosave, ⌘Z), then
+     the snackbar says where it stands — "Section note saved — it prints under “Painting”", or why it doesn't print on this template; Clear says what
+     prints now ("— the trade’s note prints"). Each offers Undo (2.0's rule: Undo on every remove), which puts the note back while it still reads
+     as this save left it — the house NB-05 rule: an Undo takes back its own action only. */
+  const notePlacesRef = useRef(notePlaces); useEffect(() => { notePlacesRef.current = notePlaces })
+  const saveSectionNote = (item: QuoteItem, patch: ItemPatch, how: 'save' | 'clear') => {
+    if (refusedByLock()) return
+    const cur = itemsRef.current.find((i) => i.id === item.id) ?? item
+    const was = { description: cur.description, descriptionHtml: cur.descriptionHtml }
+    const left = { description: patch.description !== undefined ? patch.description : cur.description, descriptionHtml: patch.descriptionHtml !== undefined ? patch.descriptionHtml : cur.descriptionHtml }
+    patchItem(item.id, patch)
+    const place = notePlacesRef.current?.[item.id] ?? 'prints'
+    snackbar({ key: 'section-note', message: how === 'clear' ? noteClearedWords(place, seed.tradeNotes?.[cur.name.trim().toLowerCase()]) : noteSavedWords(place, cur.name), actionLabel: 'Undo', onAction: () => {
+      const now = itemsRef.current.find((i) => i.id === item.id)
+      if (!now || (now.description ?? '') !== (left.description ?? '') || (now.descriptionHtml ?? null) !== (left.descriptionHtml ?? null)) { snackbar({ key: 'section-note', message: NOTE_UNDO_STALE }); return }
+      patchItem(item.id, was)
+    } })
+  }
+  const saveRef = useRef(saveSectionNote); useEffect(() => { saveRef.current = saveSectionNote })
+  const notesCtx = useMemo(() => ({ places: notePlaces ?? {}, tradeNotesRaw: seed.tradeNotesRaw ?? {}, save: (item: QuoteItem, patch: ItemPatch, how: 'save' | 'clear') => saveRef.current(item, patch, how) }), [notePlaces, seed.tradeNotesRaw])
 
   /* ── structural edits: settle the queue, write, then reload the lines as stored ── */
   /* A reload lands a beat after its write: the cell writes queued in that beat are merged over the stored rows so a value just typed
@@ -543,14 +605,17 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     if (r.ok) { setOmit(null); attention(r.value) } else setOmit((o) => (o ? { ...o, busy: false } : o))
   }
   /* (gaps build B, item 7 — 1.0 G-152) the bulk bar's Omit / Restore: a ticked line becomes a credit (a minus quantity) or an addition again */
-  const signLines = (ids: string[], omitIt: boolean) => {
+  /* (RBI1 — Yash's INV-121, REG-5157) a line's own ⋮ › Omit · Restore through the same write: `keep` leaves the ticked rows ticked */
+  const signLines = (ids: string[], omitIt: boolean, keep = false) => {
+    if (refusedByLock()) return   // (card c06) said before anything moves
     const lines = itemsRef.current.filter((i) => ids.includes(i.id) && i.kind === 'item' && (omitIt ? i.qty > 0 : i.qty < 0))
     if (!lines.length) { snackbar({ message: omitIt ? 'The ticked lines are omissions already' : 'None of the ticked lines is an omission' }); return }
     const before = lines.map((i) => [i.id, i.qty] as const)
     snapshot()
     for (const i of lines) patchItem(i.id, { qty: omitIt ? -Math.abs(i.qty) : Math.abs(i.qty) }, { snapshot: false })
-    setSelected(new Set())
-    snackbar({ message: omitIt ? `${lines.length} ${lines.length === 1 ? 'line is' : 'lines are'} omitted — credits on the order` : `${lines.length} ${lines.length === 1 ? 'line is' : 'lines are'} additions again`, actionLabel: 'Undo', onAction: () => { for (const [id, qty] of before) patchItem(id, { qty }, { snapshot: false }) } })
+    if (!keep) setSelected(new Set())
+    /* (RBI1 — REG-5158, the singular said right) "1 line is an addition again" — it read "1 line is additions again" */
+    snackbar({ message: omitIt ? `${lines.length} ${lines.length === 1 ? 'line is' : 'lines are'} omitted — credits on the order` : lines.length === 1 ? '1 line is an addition again' : `${lines.length} lines are additions again`, actionLabel: 'Undo', onAction: () => { for (const [id, qty] of before) patchItem(id, { qty }, { snapshot: false }) } })
   }
   /* (S44I, B10 — the team's sections prototype; call C4 as recommended) The line an add press just made, while its name holds the caret: Enter
      there keeps the name and opens the next line below it (the line's Category, Unit and Room carried), Enter or Esc on an untouched one
@@ -714,7 +779,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     setPasting(null)
     const before = new Set(itemsRef.current.map((i) => i.id))
     const where: ItemsPlace = at ? placeInput(at) : a ? (a.kind === 'group' ? { parentId: a.id } : { parentId: a.parentId ?? null, afterId: a.id }) : {}
-    void structural('add the items', () => addQuoteItems(quoteId, lines, where), `${lines.length} ${lines.length === 1 ? 'item' : 'items'} added${at ? ` ${placeWords(at)}` : ''}`).then((r) => { if (r.ok) attention(r.value.ids.length ? r.value.ids : before) })
+    void structural('add the items', () => addQuoteItems(quoteId, lines, where, { source: 'paste' }), `${lines.length} ${lines.length === 1 ? 'item' : 'items'} added${at ? ` ${placeWords(at)}` : ''}`).then((r) => { if (r.ok) attention(r.value.ids.length ? r.value.ids : before) })   // (RBI2 — Yash's INV-119) Pasted from a sheet
   }
   /** Bulk Copy · Cmd+C: the ticked rows as a sheet's rows (a header, tab-separated), so they paste straight into Excel. */
   const copyRows = (ids: string[]) => {
@@ -804,23 +869,35 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /** Drag-fill released / Cmd+D: one snapshot, then every target patched (and autosaved) like a cell edit. With `series` — the cells selected
       down the column (`run`, top to bottom, as the table shows them) and the rows the drag reached below and above it, nearest first — the
       targets continue the run's series (S45C). */
-  const fillDown = (col: string, sourceId: string, targetIds: string[], series?: FillSeries) => {
+  /** The patches a fill writes — the source cell's value copied, or (S45C) a run's series continued — and the series' step. */
+  const fillPatchesOf = (col: string, sourceId: string, targetIds: string[], series?: FillSeries): { patches: (readonly [string, ItemPatch])[]; step: number | null } => {
     const cur = itemsRef.current
     const byId = new Map(cur.map((i) => [i.id, i]))
-    let patches: (readonly [string, ItemPatch])[]
-    let step: number | null = null
     const seeds = (series?.run ?? []).map((id) => byId.get(id)).filter((i): i is QuoteItem => !!i)
     if (series && seeds.length >= 2) {
       const { below, above } = series
       const fill = seriesFill(seeds.map((i) => runValue(col, i)), below.length, above.length)
-      step = fill.step
-      patches = [...below.map((id, k) => [id, fill.below[k] ?? null] as const), ...above.map((id, k) => [id, fill.above[k] ?? null] as const)]
-        .flatMap(([id, v]) => { const t = byId.get(id); const p = t ? seriesPatch(col, v, t) : null; return p ? [[id, p] as const] : [] })
-    } else {
-      const src = byId.get(sourceId)
-      if (!src) return
-      patches = targetIds.flatMap((id) => { const t = byId.get(id); const p = t ? fillPatch(col, src, t) : null; return p ? [[id, p] as const] : [] })
+      return { step: fill.step, patches: [...below.map((id, k) => [id, fill.below[k] ?? null] as const), ...above.map((id, k) => [id, fill.above[k] ?? null] as const)]
+        .flatMap(([id, v]) => { const t = byId.get(id); const p = t ? seriesPatch(col, v, t) : null; return p ? [[id, p] as const] : [] }) }
     }
+    const src = byId.get(sourceId)
+    if (!src) return { patches: [], step: null }
+    return { step: null, patches: targetIds.flatMap((id) => { const t = byId.get(id); const p = t ? fillPatch(col, src, t) : null; return p ? [[id, p] as const] : [] }) }
+  }
+  /** (RBI2 — Yash's INV-122, REG-5197) A range across columns filled at once (its corner square, ⌘D): each column's fill or series, a line's
+      patches merged into one write — one Undo step, one snackbar. */
+  const fillMany = (fills: { col: string; sourceId: string; targetIds: string[]; series?: FillSeries }[]) => {
+    if (refusedByLock()) return
+    const merged = new Map<string, ItemPatch>()
+    let n = 0
+    for (const f of fills) for (const [id, p] of fillPatchesOf(f.col, f.sourceId, f.targetIds, f.series).patches) { merged.set(id, { ...(merged.get(id) ?? {}), ...p }); n++ }
+    if (!merged.size) return
+    snapshot()
+    for (const [id, p] of merged) patchItem(id, p, { snapshot: false })
+    snackbar({ message: `${n} ${n === 1 ? 'cell' : 'cells'} filled` })
+  }
+  const fillDown = (col: string, sourceId: string, targetIds: string[], series?: FillSeries) => {
+    const { patches, step } = fillPatchesOf(col, sourceId, targetIds, series)
     if (!patches.length) return
     snapshot()
     for (const [id, p] of patches) patchItem(id, p, { snapshot: false })
@@ -870,7 +947,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
         if (t?.hasAttribute('data-edit')) t.blur()
         if (k === 'y' || e.shiftKey) keys.current.redo(); else keys.current.undo()
       } else if (k === 'c') {
-        if (typing || e.shiftKey || !keys.current.selected.size) return
+        if (e.defaultPrevented || typing || e.shiftKey || !keys.current.selected.size) return   // (RBI2) a range's ⌘C was the table's (items-table.tsx)
         e.preventDefault()
         keys.current.copyRows([...keys.current.selected])
       } else if (k === 'd') {
@@ -933,7 +1010,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }
   /* (REG-653, price book parity Q-09) Save to My Items: a new entry (a Designer's is proposed) or, on a line from an item, that item updated from
      the line — named in the menu, never a silent copy — each with Undo on its snackbar. The line points at what it was saved as. */
-  const linkLine = (id: string, bookId: string | null) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, priceBookItemId: bookId } : i)))
+  const linkLine = (id: string, bookId: string | null) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, priceBookItemId: bookId, bookPricedAt: bookId ? new Date() : null } : i)))   // (RBI2) a save makes the item the line's figures
   const saveToBook = async (item: QuoteItem, mode: 'new' | 'update', /** (UAT round 2026-11-01, row 551) kept as the member's personal item */ personal = false) => {
     const box: { r: SavedToBook | null } = { r: null }
     /* (wave E, E7) a refusal answered as `{ error }` — the rule ("only an Owner or an Admin changes the price book") reaches the snackbar */
@@ -988,6 +1065,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'moveUp': void structural('move the item', () => moveQuoteItem(item.id, 'up')).then((r) => { if (r.ok) attention([item.id]) }); break
       case 'moveDown': void structural('move the item', () => moveQuoteItem(item.id, 'down')).then((r) => { if (r.ok) attention([item.id]) }); break
       case 'remove': setRemoving([item.id]); break
+      /* (RBI1 — Yash's INV-110 · 121) a line's ⋮ › Set a lump sum for “{trade}”… (outside View by: Trade); a variation order's line › Omit · Restore */
+      case 'lumpSum': { const t = bucketTradeOf(itemsRef.current, item); if (t) openLump(t); break }
+      case 'omit': signLines([item.id], true, true); break
+      case 'restore': signLines([item.id], false, true); break
     }
   }
 
@@ -1282,7 +1363,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const bucketKeys = useMemo(() => {
     if (view === 'none') return []
     const list = view === 'room' ? usedLabels.rooms : view === 'category' ? usedLabels.categories : usedLabels.sections
-    return [...new Set([...list, view === 'category' ? 'Uncategorized' : 'Unassigned'])]
+    /* (RBI1 — bug fix, REG-5160) the view's own "no label" bucket — "No trade" since the calm build (W-416): the old "Uncategorized" left the
+       toolbar's Collapse all folding a bucket that no longer exists and leaving No trade open */
+    return [...new Set([...list, UNLABELLED[view]])]
   }, [view, usedLabels])
   /* (Dane UAT, Figma 1549:34 pt 4) A bucket dragged by its handle: the quote keeps the new order (its Items labels, as the sections keep
      theirs); Uncategorized stays last. */
@@ -1306,6 +1389,108 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     if (!priced) return
     setCollapsedBuckets(new Set([...usedLabels.categories, UNLABELLED.category].filter((k) => k !== name)))
     window.setTimeout(() => bodyRef.current?.querySelector(`[data-bucket="${CSS.escape(name)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60)
+  }
+
+  /* ── (RBI1 — Yash's designs, built in 2.0 on Vicky's word 2026-11-05; REG-5140…) a trade on this quote, from its bucket's ⋮ in View by: Trade ── */
+  const runs = runsStudio(seed.me?.role)
+  /* the studio's trades as this page knows them — one added from here joins at once (Add to the studio's trades, Add trade's switch) */
+  const [studioTrades, setStudioTrades] = useState<string[]>(seed.trades)
+  /** (B4 — INV-110) Lump sum for “{trade}”: the dialog's trade; its lump sum is read from the lines as they are */
+  const [lumpFor, setLumpFor] = useState<string | null>(null)
+  const [lumpBusy, setLumpBusy] = useState(false)
+  const lumpLine = lumpFor ? lumpSumOf(items, lumpFor) : null
+  const openBucket = (trade: string) => setCollapsedBuckets((cb) => { if (!cb.has(trade)) return cb; const n = new Set(cb); n.delete(trade); return n })
+  const openLump = (trade: string) => { if (refusedByLock()) return; setLumpFor(trade) }
+  const saveLump = async (amountMinor: number, name: string) => {
+    const trade = lumpFor
+    if (!trade || lumpBusy) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    setLumpBusy(true)
+    const r = await structural('price the trade as a lump sum', () => setTradeLumpSum(quoteId, { trade, amountMinor, name }))
+    setLumpBusy(false)
+    if (!r.ok) return
+    onSaved(r.value.updatedAt, r.value.amountMinor)
+    setLumpFor(null); openBucket(trade); attention([r.value.id])
+    snackbar({ message: lumpSavedWords(trade, amountMinor), actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
+  const removeLump = async () => {
+    const line = lumpLine
+    if (!line || lumpBusy) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    setLumpBusy(true)
+    const r = await structural('remove the lump sum', () => removeTradeLumpSum(quoteId, { lineId: line.id }), undefined, new Set([line.id]))
+    setLumpBusy(false)
+    if (!r.ok) return
+    onSaved(r.value.updatedAt, r.value.amountMinor)
+    setLumpFor(null)
+    snackbar({ message: LUMP_REMOVED, actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
+  /** (B7 — INV-116) Rename trade on this quote: the dialog's trade; a merge asked inside the dialog first */
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [renameBusy, setRenameBusy] = useState(false)
+  const openRename = (trade: string) => { if (refusedByLock()) return; setRenaming(trade) }
+  const saveRename = async (to: string, into: string | null) => {
+    const from = renaming
+    if (!from || renameBusy) return
+    setRenameBusy(true)
+    const r = await structural('rename the trade', () => renameQuoteTrade(quoteId, { from, to, into }))
+    setRenameBusy(false)
+    if (!r.ok) return
+    const v = r.value
+    onSaved(v.updatedAt, v.amountMinor)
+    setLabels(v.labels); setTradeVendors(v.tradeVendors)
+    setCollapsedBuckets((cb) => { if (!cb.has(from)) return cb; const n = new Set(cb); n.delete(from); n.add(v.to); return n })
+    setRenaming(null); attention([`bucket:${v.to}`])
+    const undo = v.undo
+    snackbar({ message: v.merged ? mergedWords(v.to) : renamedWords(v.to), actionLabel: 'Undo', onAction: () => { void run('undo the rename', async () => {
+      const u = await undoRenameQuoteTrade(quoteId, undo); if (isRefusal(u)) return u
+      setLabels(u.labels); setTradeVendors(u.tradeVendors); onSaved(u.updatedAt, u.amountMinor); await reload()
+    }) } })
+  }
+  /** How many items two trades hold between them — the merge's question says it */
+  const countTrades = (a: string, b: string) => items.filter((l) => l.kind === 'item' && (sameTrade(bucketTradeOf(items, l), a) || sameTrade(bucketTradeOf(items, l), b))).length
+  /* (B6 — INV-114) Add trade: the quote's labels take it (the house one-name rule, `addLabel`); an Owner or an Admin also adds it to the studio's
+     trades (Settings' own action, which says the rule when it refuses) */
+  const addTradeNamed = async (name: string, alsoStudio: boolean, itemId?: string) => {
+    setNaming(null)
+    const known = tradeNamed(usedLabels.categories, name)
+    const took = addLabel('category', name)
+    if (itemId) patchItem(itemId, { category: took })
+    if (!alsoStudio) { if (!known) snackbar({ message: runs ? ADDED_QUOTE_ONLY : tradeAddedWords(took) }); return }
+    try {
+      const r = await addTrade(took)
+      if ('error' in r) { snackbar({ message: known ? couldnt('add the trade to the studio’s trades', refusalOf(r.error)) : ADDED_STUDIO_FAILED }); return }
+      setStudioTrades(r.trades)
+      snackbar({ message: known ? nowStudioTrade(r.name) : tradeAddedWords(r.name) })
+    } catch { snackbar({ message: known ? couldnt('add the trade to the studio’s trades') : ADDED_STUDIO_FAILED }) }
+  }
+  /** The bucket's ⋮ › Add to the studio’s trades — changes no quote, so a locked quote offers it too */
+  const addToStudio = (trade: string) => {
+    void run('add the trade to the studio’s trades', async () => { const r = await addTrade(trade); if ('error' in r) return r; setStudioTrades(r.trades) }, nowStudioTrade(trade))
+  }
+  const bucketInfo = (trade: string): TradeBucketInfo => ({
+    renameWhy: items.some((l) => sameTrade(l.category, trade)) || labels.categories.some((c) => sameTrade(c, trade)) ? null : renameEmptyWhy(trade),
+    noteSection: noteSectionOf(items, trade),
+    lump: lumpSumOf(items, trade),
+    listed: !!tradeNamed(studioTrades, trade),
+  })
+  const bucketCtx: TradeBucket = { view, info: bucketInfo, noteSection: (trade) => noteSectionOf(items, trade), runsStudio: runs, onRename: openRename, onLumpSum: openLump, onAddToStudio: addToStudio, onPatch: patchItem, tradeNotes: seed.tradeNotes, brandColors: seed.brandColors }
+  /* (B10 — INV-121) The bulk bar's Move to section › Move to trade / Move to room: every ticked row takes the bucket's label, as Set value's Trade
+     (or Room) does — one ⌘Z step, the snackbar's Undo gives each its own back */
+  const bulkField: 'category' | 'room' | null = view === 'category' ? 'category' : view === 'room' ? 'room' : null
+  const bulkBuckets = bulkField ? [...(bulkField === 'category' ? usedLabels.categories : usedLabels.rooms), UNLABELLED[bulkField]] : []
+  const tickedIn = (key: string) => bulkField !== null && selected.size > 0 && items.filter((i) => selected.has(i.id)).every((i) => (i[bulkField] ?? UNLABELLED[bulkField]) === key)
+  const moveToBucket = (key: string) => {
+    if (!bulkField || refusedByLock()) return
+    const field = bulkField
+    const value = key === UNLABELLED[field] ? null : key
+    const targets = itemsRef.current.filter((i) => selected.has(i.id))
+    if (!targets.length) return
+    const before = targets.map((t) => [t.id, t[field]] as const)
+    snapshot()
+    for (const t of targets) patchItem(t.id, field === 'category' ? { category: value } : { room: value }, { snapshot: false })
+    setSelected(new Set()); openBucket(key); attention(targets.map((t) => t.id))
+    snackbar({ message: movedToBucket(targets.length, key), actionLabel: 'Undo', onAction: () => { for (const [id, v] of before) patchItem(id, field === 'category' ? { category: v } : { room: v }, { snapshot: false }) } })
   }
 
   /* (REG-583) The GST (%) column rests while the quote's GST is off — a "9" down the table beside an off switch read as a contradiction;
@@ -1381,6 +1566,82 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const foldShown = view !== 'none' || topSections.length > 0
   const foldExpand = view !== 'none' ? allBucketsFolded : !anySectionOpen
   const toggleFold = () => { closeMenus(); if (view !== 'none') toggleAllBuckets(); else toggleAllSections() }
+
+  /* ── (RBI2 — Yash's INV-120, REG-5190…5194) Items without a price, while working: the send checks' own rule (lib/quotes/no-price.ts) — at the desk
+     the body's first note row, "3 without a price", with Previous · Next (the toolbar after Find was the audit's place; the mock's row is full at
+     1440 — it wrapped Expand onto a second line — so it takes the note row, as the revision chips and the two grades did, R5's call); ≤1024 the
+     Items ⋮'s "Next without a price (3)". A press steps round the
+     lines in the order the table shows them, opens a folded section or bucket over the next one, centres it and pulses it (attention, REG-573);
+     "Every item has a price" once the last one gets its price. A confirmed or signed quote's lines take no price, so none of it shows there. ── */
+  const noPrice = useMemo(() => (locked ? null : noPriceCheck(items, { grades: offer ? [gradeName(offer, 1), gradeName(offer, 2)] : null, pick: picked })), [locked, items, offer, picked])
+  const noPriceOrder = useMemo(() => {
+    if (!noPrice) return [] as string[]
+    const want = new Set(noPrice.ids)
+    const tree = flattenItems(items).filter((i) => want.has(i.id))
+    if (view === 'none') return tree.map((i) => i.id)
+    const byId = new Map(items.map((i) => [i.id, i]))
+    const topOf = (i: QuoteItem) => { let x = i; const seen = new Set<string>(); while (x.parentId && !seen.has(x.id)) { seen.add(x.id); const p = byId.get(x.parentId); if (!p) break; x = p } return x }
+    const bucketAt = (i: QuoteItem) => { const k = bucketKeys.indexOf(topOf(i)[view] ?? UNLABELLED[view]); return k < 0 ? bucketKeys.length : k }
+    return tree.map((i, k) => ({ id: i.id, k, b: bucketAt(i) })).sort((a, c) => a.b - c.b || a.k - c.k).map((x) => x.id)
+  }, [noPrice, items, view, bucketKeys])
+  const noPriceSet = useMemo(() => (noPrice ? new Set(noPrice.ids) : null), [noPrice])
+  const [noPriceAt, setNoPriceAt] = useState<string | null>(null)
+  const jumpNoPrice = (dir: 1 | -1) => { closeMenus(); const id = stepNoPrice(noPriceOrder, noPriceAt, dir); if (!id) return; setNoPriceAt(id); goToLines([id]) }
+  const hadNoPrice = useRef(noPrice !== null)
+  useEffect(() => { const now = noPrice !== null; if (hadNoPrice.current && !now && !locked) snackbar({ message: 'Every item has a price', key: 'no-price' }); hadNoPrice.current = now }, [noPrice, locked, snackbar])
+  const noPriceRow = noPrice && !compact ? (
+    <p className={`${styles.printNote} ${styles.noPriceRow}`} role="note" data-testid="no-price">
+      <Icon name="sell" size={20} weight={300} />
+      <span data-testid="no-price-count">{noPrice.short}</span>
+      <span className={styles.noPriceJump}>
+        <Tooltip label="Previous item without a price"><IconButton icon="keyboard_arrow_up" variant="bare" size={24} iconSize={20} label="Previous item without a price" onClick={() => jumpNoPrice(-1)} data-testid="no-price-prev" /></Tooltip>
+        <Tooltip label="Next item without a price"><IconButton icon="keyboard_arrow_down" variant="bare" size={24} iconSize={20} label="Next item without a price" onClick={() => jumpNoPrice(1)} data-testid="no-price-next" /></Tooltip>
+      </span>
+    </p>
+  ) : null
+  /* (RBI2 — Yash's INV-120) the totals card's note beside Subtotal: the lines that print a word and stay out of it */
+  const wordedWords = useMemo(() => wordedNote(items, totals.itemCount), [items, totals.itemCount])
+
+  /* ── (RBI2 — Yash's INV-112 · INV-119, REG-5180…5189) The line's drawer's Price book block and the rows' source words: the names a source points at,
+     the book as the editor shows it, when each item's price moved; Unlink · Update this line · Save to Price book — each with the table's Undo. ── */
+  const unlinkLine = (item: QuoteItem) => {
+    if (refusedByLock()) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    patchItem(item.id, { priceBookItemId: null })
+    snackbar({ message: 'Unlinked from the Price book', actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
+  const updateFromBook = (item: QuoteItem) => {
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    void structural('update the line from the Price book', async () => { const r = await takeBookPrice(item.id); if (isRefusal(r)) return r; onSaved(r.updatedAt, r.amountMinor) })
+      .then((r) => { if (!r.ok) return; attention([item.id], { still: true }); snackbar({ message: `${item.name.trim() || 'The line'} takes the Price book’s price now`, actionLabel: 'Undo', onAction: ownUndo(before) }) })   // (NB-05) armed once it landed · (invented copy)
+  }
+  const bookMoves = seed.bookPriceAt
+  const lineSourceRef = useRef({ unlinkLine, updateFromBook, saveToBook }); useEffect(() => { lineSourceRef.current = { unlinkLine, updateFromBook, saveToBook } })
+  const lineSourceCtx: LineSource = useMemo(() => {
+    const book = (id: string | null) => (id ? shownBook.find((p) => p.id === id && (p.status === 'live' || p.status === 'personal')) ?? null : null)
+    return {
+      names: seed.sourceNames ?? {}, book, bookName: (id) => book(id)?.name ?? null, bookPriceAt: bookMoves ?? {}, runsBook: seed.runsBook !== false,
+      bookHref: (id) => withFrom(`/company/price-book?open=${encodeURIComponent(id)}`, `/quotes/${quoteId}`),
+      onUnlink: (i) => lineSourceRef.current.unlinkLine(i), onTakePrice: (i) => lineSourceRef.current.updateFromBook(i), onSave: (i) => { void lineSourceRef.current.saveToBook(i, 'new') },
+    }
+  }, [shownBook, seed.sourceNames, bookMoves, seed.runsBook, quoteId])
+
+  /* ── (RBI2 — Yash's INV-123, REG-5200…5203) Remove all items: one confirm that says what stays, one write, the snackbar's Undo — on touch the
+     Items ⋮'s last row, at the desk the bulk bar's Delete once every item is ticked. Never on a quote with no items, never under the c06 lock (and
+     the server refuses it there: deleteQuoteItems). ── */
+  const [removingAll, setRemovingAll] = useState(false)
+  const removeAll = () => {
+    setRemovingAll(false)
+    if (lockRef.current) { refusedByLock(); return }
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    const tops = itemsRef.current.filter((i) => !i.parentId).map((i) => i.id)
+    if (!tops.length) return
+    const n = lineCount
+    setSelected(new Set())
+    void structural('remove every item', async () => { const r = await orThrow(deleteQuoteItems(tops)); if (r) onSaved(r.updatedAt, r.amountMinor) }, undefined, new Set(itemsRef.current.map((i) => i.id)))
+      .then((r) => { if (r.ok) snackbar({ message: `All ${n} ${n === 1 ? 'item' : 'items'} removed`, actionLabel: 'Undo', onAction: ownUndo(before) }) })
+  }
+  const everyTicked = items.length > 0 && items.every((i) => selected.has(i.id))
 
   /* Find (REG-477): a search glyph that opens the DS SearchBar and folds back when left empty (Escape clears it). The tab toolbars' box
      (components/om/toolbar-search.tsx) stands open on desktop; the mock's Items toolbar has no room for a standing box. */
@@ -1493,6 +1754,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                     {variation ? <DropdownItem onSelect={openOmit} help="Lines of the signed quote, each a credit on this order">Omit from the contract</DropdownItem> : null}
                   </>
                 ) : null}
+                {noPrice ? <DropdownItem onSelect={() => jumpNoPrice(1)} testId="items-next-no-price"><span className={styles.menuIcon}><Icon name="sell" size={20} /></span>{`Next without a price (${noPrice.ids.length})`}</DropdownItem> : null}   {/* (RBI2 — Yash's INV-120) each press steps on */}
                 {bookPlan.matches.length > 0 && !locked ? <DropdownItem onSelect={() => { closeMenus(); setMatchOpen(true) }} help="Items that read like items in the Price book take their cost">{`Match ${bookPlan.matches.length} ${bookPlan.matches.length === 1 ? 'item' : 'items'} to the Price book`}</DropdownItem> : null}   {/* (pending modules S12) the link under the grid is gone with the Add Item row */}
                 {locked ? null : <>   {/* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines take no edit to undo */}
                 {compact || bookPlan.matches.length > 0 ? <DropdownDivider /> : null}
@@ -1504,6 +1766,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                 {grid || !compact ? <DropdownItem submenu onSelect={() => setMoreSub('density')}><span className={styles.menuIcon}><Icon name="format_line_spacing" size={20} /></span>Row density: {DENSITY_LABEL[density]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem> : null}
                 <DropdownItem submenu onSelect={() => setMoreSub('view')}><span className={styles.menuIcon}><Icon name="view_list" size={20} /></span>View by: {ITEM_VIEW_LABEL[view]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
                 {foldShown ? <DropdownItem onSelect={toggleFold}><span className={styles.menuIcon}><Icon name={foldExpand ? 'expand_all' : 'collapse_all'} size={20} /></span><span data-testid="toolbar-fold">{foldExpand ? 'Expand all' : 'Collapse all'}</span></DropdownItem> : null}   {/* the handle rides the row's words (the house row takes no testid) */}
+                {/* (RBI2 — Yash's INV-123) the menu's last row, after a rule: every item off the quote, one confirm and Undo — none with no items or under the lock */}
+                {items.length && !locked ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => { closeMenus(); setRemovingAll(true) }} testId="items-remove-all">Remove all items</DropdownItem></> : null}
               </>
             )}
           </div>
@@ -1600,6 +1864,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
               {gradesAction && !locked ? <button type="button" className={styles.printNoteLink} disabled={gradesBusy} onClick={() => { if (gradesAction === 'change') setGradesOpen(true); else void offerGrades() }} data-testid={gradesAction === 'change' ? 'grades-change' : 'grades-offer'}>{gradesAction === 'change' ? 'Change grades' : 'Offer two grades'}</button> : null}
             </p>
           ) : null}
+          {noPriceRow}   {/* (RBI2 — Yash's INV-120) "3 without a price" · Previous · Next */}
           <RevisionFilter changes={changes} value={revFilter} onChange={setRevFilter} />   {/* (UAT round 2026-11-01, wave A — item 5, row 570) */}
           {only ? (
             /* (item 7) what the table is narrowed to, and the way back — the print note's own row */
@@ -1617,10 +1882,11 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             selected={selected} collapsedBuckets={collapsedBuckets} showFull={showFull} nextNumber={nextNumber}
             openLine={openLine} showCost={costOn} showMarkup={markupOn} tints={colSet.tints}
             query={query} onPasteBlock={(text, anchorId) => { if (!refusedByLock()) setPasting({ text, anchorId }) }} commentCounts={commentCounts} changes={changes}
-            locked={locked} costs={costs} tradeVendors={tradeVendors} onTradeVendor={pickTradeVendor}   /* (the pending calls build 2026-11-03 — cards c06 · v1x-book-cost · v1-contractor-per-category) */
+            locked={locked} costs={costs} tradeVendors={tradeVendors} onTradeVendor={pickTradeVendor} noPrice={noPriceSet}   /* (RBI2 — Yash's INV-120) the cards' Add a price */   /* (the pending calls build 2026-11-03 — cards c06 · v1x-book-cost · v1-contractor-per-category) */
             h={{
               onPatch: patchItem,
               onFill: fillDown,
+              onFillMany: fillMany,   // (RBI2 — Yash's INV-122) a range across columns
               onSelect: (id, on) => setSelected((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n }),
               onSelectRun: (ids) => setSelected((s) => new Set([...s, ...ids])),
               onInsertBelow: insertBelow,
@@ -1666,7 +1932,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             <ItemsTouchFoot totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)}
                             onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} onRevise={lock?.onRevise} />
           ) : (
-            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} />
+            <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} wordedNote={wordedWords} />
           )}
         </div>
   )
@@ -1677,6 +1943,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     <BookRuleContext.Provider value={{ runsBook: seed.runsBook !== false, bookItem: (id) => (id ? priceBook.find((p) => p.id === id && (p.status === 'live' || p.status === 'personal')) ?? null : null) }}>   {/* (REG-652) the row menu's saves read it · (REG-653) and a line's source */}
     <SelectedContext.Provider value={selected}>   {/* (S44I, B8) the row menu's Section with n items reads the ticked rows */}
     <WritingBookContext.Provider value={priceBook}>   {/* (pending modules S29) the Description dialog's writing help reads My Items' words */}
+    <SectionNotesContext.Provider value={notesCtx}>   {/* (SN — Yash's INV-115) where each section's note prints, the trades' notes, the note's save */}
+    <TradeBucketContext.Provider value={bucketCtx}>   {/* (RBI1 — Yash's bucket kebab) a trade's ⋮ and a line's lump sum row */}
+    <LineSourceContext.Provider value={lineSourceCtx}>   {/* (RBI2 — Yash's INV-112 · INV-119) the drawer's Price book block, the rows' source words */}
       {expanded ? (
         <>
           <SectionCard id="section-items" title={title} open={false} onToggle={() => setExpanded(false)} />
@@ -1714,7 +1983,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           /* (gaps build B, item 7 — 1.0 G-152) a variation order's Omit and Restore */
           ...(variation ? [{ label: 'Omit', tone: 'danger' as const, onClick: () => signLines(selectedList, true) }, { label: 'Restore', onClick: () => signLines(selectedList, false) }] : []),
           { label: 'Hide from client', onClick: hideFromClient },
-          { label: 'Delete', tone: 'danger', onClick: () => setRemoving(selectedList) },
+          /* (RBI2 — Yash's INV-123) every item ticked: Delete reads Remove all, and asks what Remove all items asks */
+          everyTicked ? { label: 'Remove all', tone: 'danger', onClick: () => setRemovingAll(true) } : { label: 'Delete', tone: 'danger', onClick: () => setRemoving(selectedList) },
         ]}
         onClear={() => setSelected(new Set())}
       />
@@ -1731,6 +2001,15 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       </PortalMenu>
       <PortalMenu open={bulkMenu === 'move' && selected.size > 0} anchor={bulkAnchor} onClose={() => setBulkMenu(null)} role="menu" width={MENU_WIDTH.wide} sheetTitle="Move to section">
         <div data-testid="bulk-move-menu">
+          {/* (RBI1 — Yash's INV-121, REG-5156) in View by: Trade or Room the view's buckets come first — the ticked rows take that trade or room */}
+          {bulkField ? (
+            <>
+              <div className={styles.menuHead} data-testid="bulk-move-buckets">{bulkField === 'category' ? 'Move to trade' : 'Move to room'}</div>
+              {bulkBuckets.map((k) => <DropdownItem key={`b:${k}`} role="menuitemradio" checked={tickedIn(k)} onSelect={() => { setBulkMenu(null); moveToBucket(k) }}>{k}</DropdownItem>)}
+              <DropdownDivider />
+              <div className={styles.menuHead}>Into a section</div>
+            </>
+          ) : null}
           {bulkTargets.map((g) => <DropdownItem key={g.id} help={g.parentId ? `in ${items.find((p) => p.id === g.parentId)?.name ?? ''}` : undefined} onSelect={() => { setBulkMenu(null); moveTicked({ sectionId: g.id }) }}><span className={styles.menuIcon} data-sub={g.parentId ? '' : undefined}><Icon name="folder" size={20} weight={g.parentId ? 300 : 400} /></span>{g.name || 'New section'}</DropdownItem>)}
           {bulkTargets.length === 0 ? <div className={styles.menuHead}>No other sections yet</div> : null}
           {bulkAllInside ? <><DropdownDivider /><DropdownItem onSelect={() => { setBulkMenu(null); moveTicked('out') }} help="Each lands just after its own section">Out of the section</DropdownItem></> : null}
@@ -1745,7 +2024,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       <ConfirmDialog open={!!removing} title={removing && removing.length > 1 ? `Remove ${removing.length} items?` : removingSection ? 'Remove this section?' : 'Remove this item?'}
                      message={removing && removing.length > 1 ? `The ${removing.length} lines leave the quote and its totals.` : removingSection ? `The section and its ${removingSection} ${removingSection === 1 ? 'line leave' : 'lines leave'} the quote and its totals. To keep the lines, use Ungroup instead.` : removingUnder && (removingUnder.parts || removingUnder.subs) ? `The line and ${[removingUnder.parts ? `its ${removingUnder.parts} ${removingUnder.parts === 1 ? 'part' : 'parts'}` : '', removingUnder.subs ? `the ${removingUnder.subs} ${removingUnder.subs === 1 ? 'line' : 'lines'} under it` : ''].filter(Boolean).join(' and ')} leave the quote and its totals.` : 'The line leaves the quote and its totals.'} confirmLabel="Remove"
                      onConfirm={() => { const list = removing ?? []; setRemoving(null); setSelected(new Set()); void removeItems(list) }} onCancel={() => setRemoving(null)} />
-      <NameDialog open={!!naming} title={naming?.kind === 'room' ? 'Add room' : naming?.kind === 'section' ? 'Add print group' : naming?.kind === 'vendor' ? 'Add vendor' : 'Add trade'} initial=""
+      <ConfirmDialog open={removingAll} tone="danger" title="Remove all items?" confirmLabel="Remove all"
+                     message={`All ${lineCount} ${lineCount === 1 ? 'item leaves' : 'items leave'} the quote and its totals. The quote’s details, payments and files stay. You can undo this straight after.`}
+                     onConfirm={removeAll} onCancel={() => setRemovingAll(false)} />   {/* (RBI2 — Yash's INV-123) */}
+      <NameDialog open={!!naming && naming.kind !== 'category'} title={naming?.kind === 'room' ? 'Add room' : naming?.kind === 'section' ? 'Add print group' : naming?.kind === 'vendor' ? 'Add vendor' : 'Add trade'} initial=""
                   onSave={(name) => { if (naming?.kind === 'vendor') void addVendor(name, naming.itemId); else if (naming) { const took = addLabel(naming.kind, name.trim()); if (naming.itemId) patchItem(naming.itemId, { [naming.kind]: took } as ItemPatch) } setNaming(null) }} onClose={() => setNaming(null)} />   {/* (sweep S1 · U-04) the new label lands on the line that asked · (one-home N-16) a vendor goes to the directory */}
       {/* (REG-555, T-3) A word beside the section's sub-total — "Approximate", "Estimate" — through the house name dialog. */}
       <OmitDialog open={!!omit} contract={omit?.contract ?? null} lines={omit?.lines ?? []} loading={!!omit?.loading} busy={!!omit?.busy} onClose={() => setOmit(null)} onOmit={(ids) => { void addOmissions(ids) }} />
@@ -1776,6 +2058,17 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       <SetValueDialog open={setValueOpen} count={selected.size} labels={usedLabels} units={usedLabels.units} onClose={() => setSetValueOpen(false)} onApply={applySet} initialField={costs && command?.kind === 'setMarkup' && command.n === seenCommand ? 'markupPct' : undefined} costs={costs} />
       {/* (P-07) on the touch grid the drawer edits the tablet's own set, remembered per browser */}
       <ColumnSettingsDrawer open={settingsOpen} value={colSet} previewHref={`/quotes/${quoteId}/preview?panel=client`} onClose={() => setSettingsOpen(false)} onSave={grid ? saveTabletColumns : saveColumns} onReset={() => clearColumnWidths(ITEMS_TABLE)} clientColumns={clientColumns ?? null} hidden={[...(owner ? [] : ['rebate' as const]), ...(costs ? [] : COST_COLUMNS)]} brandColors={seed.brandColors} />
+      {/* (RBI1 — Yash's INV-110 · 114 · 116) the trade's dialogs */}
+      <LumpSumDialog open={!!lumpFor} trade={lumpFor ?? ''} current={lumpLine ? { amountMinor: lumpLine.costMinor + lumpLine.markupMinor, name: lumpLine.name } : null}
+                     pricedOwn={lumpFor ? pricedOwnOf(items, lumpFor, lumpLine?.id ?? null).length : 0} busy={lumpBusy}
+                     onClose={() => { if (!lumpBusy) setLumpFor(null) }} onSave={(m, n) => { void saveLump(m, n) }} onRemove={lumpLine ? () => { void removeLump() } : undefined} />
+      <AddTradeDialog open={naming?.kind === 'category'} forLine={!!naming?.itemId} onQuote={usedLabels.categories} studioTrades={studioTrades} runsStudio={runs}
+                      onClose={() => setNaming(null)} onSave={(name, also) => { void addTradeNamed(name, also, naming?.itemId) }} />
+      <RenameTradeDialog open={!!renaming} trade={renaming ?? ''} onQuote={usedLabels.categories} listed={!!renaming && !!tradeNamed(studioTrades, renaming)} runsStudio={runs} countOf={countTrades} busy={renameBusy}
+                         onClose={() => { if (!renameBusy) setRenaming(null) }} onSave={(to, into) => { void saveRename(to, into) }} />
+    </LineSourceContext.Provider>
+    </TradeBucketContext.Provider>
+    </SectionNotesContext.Provider>
     </WritingBookContext.Provider>
     </SelectedContext.Provider>
     </BookRuleContext.Provider>

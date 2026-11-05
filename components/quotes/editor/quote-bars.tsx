@@ -82,7 +82,7 @@ export function SentBanner({ status, version, r = false, at, confirmedBy, now, o
   markedBy?: string | null
   /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it went out */
   closed?: { number: string; word: string; at: number } | null
-  /** (card c06) the client's name — "Its lines, Terms and Notes stay as Ryan signed them" */
+  /** (card c06) the client's name — "Its details, lines, Terms and Notes stay as Ryan signed them" (B14) */
   client?: string | null }) {
   /* (fix-G, G-13) a date reads "on 9 Sep ’26" — never "version 1 9 Sep" */
   const said = at ? ago(at, now) : ''
@@ -93,7 +93,8 @@ export function SentBanner({ status, version, r = false, at, confirmedBy, now, o
   /* (card c06, invented copy — the card's) what stays as the client agreed it, by the client's first name */
   const who = lockWho(client ?? confirmedBy)
   const verb = status === 'Signed' ? 'signed' : variation ? 'approved' : 'confirmed'
-  const kept = <span data-testid="lock-words">Its lines, Terms and Notes stay as {who} {verb} them; to change them, revise</span>
+  /* (Yash's designs 2026-11-05, B14) General info joins the lock — its details are named first */
+  const kept = <span data-testid="lock-words">Its details, lines, Terms and Notes stay as {who} {verb} them; to change them, revise</span>
   const text = status === 'Sent to Client'
     ? <>Sent to the client{when}{seen} — they have {versionPhrase(version, r)}. Edits here change what they see on their link; to change the {noun} and keep what they saw, revise it.</>
     : status === 'Confirmed' && markedBy

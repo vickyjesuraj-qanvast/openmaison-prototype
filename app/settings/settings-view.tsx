@@ -55,7 +55,7 @@ import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'   // (pe
 import { ModuleHead } from './module-head'
 import { UnitsCard } from './units-card'   // (S44I — M9)
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
-import { TRADES_FULL, TRADES_MAX, listedAs, listedMatch, mergeMessage, mergeTitle, mergedLine, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'   // (S44P, M14)
+import { TRADES_FULL, TRADES_MAX, keptWords, listedAs, listedMatch, mergeMessage, mergeTitle, mergedLine, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'   // (S44P, M14)
 import { mergeTrade, tradeUsage, undoMergeTrade } from './trades-actions'   // (S44P, row 340)
 import { TradesTable } from './trades-table'   // (UAT round 2026-11-01 — item 6b)
 import { TwoGradesCard } from './two-grades-card'   // (UAT round 2026-11-01, wave C — item 1)
@@ -468,13 +468,14 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
     setTradeBusy(true)
     try {
       let cur = list, curNotes = notesRef.current
-      if (name !== n.trade) { const r = await renameTrade(n.trade, name); cur = r.trades; curNotes = r.notes }
+      let renamedKept: string | null = null
+      if (name !== n.trade) { const r = await renameTrade(n.trade, name); cur = r.trades; curNotes = r.notes; renamedKept = keptWords(r.kept, n.trade) }
       const idx = cur.indexOf(name)
       if (idx >= 0 && idx !== n.position - 1) cur = await setTrades(moveTo(cur, idx, n.position - 1))
       setList(cur); setManaged(true); putNotes(curNotes)
       setNoteFor(null); setTradeError(null)
       if ((curNotes[tradeKey(name)] ?? '') !== n.text.trim()) await saveNote(name, n.text)
-      else snackbar({ message: name !== n.trade ? `${n.trade} is now ${name} — its quote lines and price book items follow` : 'Trades saved' })
+      else snackbar({ message: name !== n.trade ? `${n.trade} is now ${name} — its quote lines and price book items follow${renamedKept ? `; ${renamedKept}` : ''}` : 'Trades saved' })   // (Yash's designs 2026-11-05 — found on the way #1) what the client agreed stays
     } catch { snackbar({ message: `Couldn’t save ${n.trade} — please try again` }) }   // the dialog stays open with what was typed
     finally { setTradeBusy(false) }
   }
@@ -829,7 +830,7 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 <Dialog open={!!noteFor} onClose={() => { setNoteFor(null); setTradeError(null) }} title="Trade" subtitle={noteFor?.trade} size="modal" width={600}
                         footer={readOnly ? <Button variant="secondary" appearance="outlined" onPress={() => setNoteFor(null)}>Close</Button> : <><Button variant="secondary" appearance="outlined" onPress={() => setNoteFor(null)}>Cancel</Button><Button isDisabled={tradeBusy} onPress={() => { if (!canManage) { snackbar({ message: LOCKED_Q }); return } const n = noteFor; if (n) void saveTrade(n) }}>{tradeBusy ? 'Saving…' : 'Save'}</Button></>}>
                   <div className={styles.entryForm} data-testid="trade-dialog">
-                    <TextField label="Name" required value={noteFor?.name ?? ''} maxLength={40} onChange={(v) => { setTradeError(null); setNoteFor((n) => (n ? { ...n, name: v } : n)) }} error={tradeError ?? undefined} helper="A new name carries the quote lines and the price book items filed under it — a name already in the list merges the two" />
+                    <TextField label="Name" required value={noteFor?.name ?? ''} maxLength={40} onChange={(v) => { setTradeError(null); setNoteFor((n) => (n ? { ...n, name: v } : n)) }} error={tradeError ?? undefined} helper="A new name carries the quote lines and the price book items filed under it (a signed or confirmed quote keeps its own) — a name already in the list merges the two" />
                     <TextField label="Place in the list" mode="select" options={list.map((_, i) => String(i + 1))} value={String(noteFor?.position ?? 1)} onChange={(v) => setNoteFor((n) => (n ? { ...n, position: Number(v) } : n))} />
                     {/* (pending calls 2026-11-03 — card c30, his "As recommended") the note takes the rich editor a quote's Section note uses — bold, italic,
                         underline, strike, lists, alignment and the kit's text colours, no picture; a note with no shape is kept as plain words */}

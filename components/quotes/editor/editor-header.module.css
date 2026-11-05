@@ -29,6 +29,13 @@
 /* check_circle 20 tertiary-green + "Saved 2 mins ago" 12/400 secondary, g4 (1201:33809). */
 .saved { display: inline-flex; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); white-space: nowrap; }
 .savedIcon { display: inline-flex; color: var(--om-color-tertiary-green-default); }
+/* (Yash's designs 2026-11-05, B1) "Saving…" — the progress glyph turning (the template editor's top bar, editor-topbar.module.css); "Not saved —
+   retrying" — the error glyph in the house red */
+.savingIcon { display: inline-flex; color: var(--om-color-on-surface-secondary); }
+.failedIcon { display: inline-flex; color: var(--om-color-tertiary-red-default); }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .actions { display: flex; align-items: center; gap: var(--om-spacing-3); flex-shrink: 0; }
 .anchor { position: relative; display: inline-flex; min-width: 0; }
 .send { display: inline-flex; align-items: center; gap: var(--om-spacing-3); flex-shrink: 0; }

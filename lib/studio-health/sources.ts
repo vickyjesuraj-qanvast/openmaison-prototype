@@ -34,7 +34,7 @@ export const ACT_SOURCES: readonly ActSource[] = [
   { table: 'quotes', member: 'submitted_by', at: 'submitted_at' },                // sent one for approval
   { table: 'quotes', member: 'approved_by', at: 'approved_at' },                  // approved one
   { table: 'quotes', member: 'reviewed_by', at: 'reviewed_at' },                  // answered an approval
-  { table: 'quote_versions', member: 'created_by', at: 'created_at' },            // revised one
+  { table: 'quote_versions', member: 'created_by', at: 'created_at' },            // revised one — or (Yash's designs 2026-11-05, B16) sent one to the client
   { table: 'lead_files', member: 'owner_id', at: 'created_at' },                  // uploaded a file or made a folder
   { table: 'project_updates', member: 'author_id', at: 'created_at' },            // wrote a site update
   { table: 'project_updates', member: 'published_by', at: 'published_at' },       // published one

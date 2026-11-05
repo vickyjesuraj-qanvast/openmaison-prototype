@@ -283,6 +283,7 @@ async function stampQuoteSent(leadId: string, payload: unknown): Promise<string 
   if (!(q.status === 'Approved' || (q.status === 'Draft' && approval !== 'required') || selfApproves)) return null
   await db.update(quotes).set({ status: 'Sent to Client', sentAt: q.sentAt ?? now, clientSentAt: q.clientSentAt ?? now, visibility: 'Shared', ...(selfApproves ? { approvedAt: q.approvedAt ?? now, approvedBy: viewer.id } : {}), updatedAt: now }).where(eq(quotes.id, q.id))
   await syncPreparedSnapshot(q.id)   // (pending modules S04) the paper keeps its preparer as it goes out
+  await (await import('@/lib/quotes/sent-version')).keepSentVersion(q.id, q.status, now)   // (Yash's designs 2026-11-05, B16) the version as it went to the client
   revalidatePath(`/quotes/${q.id}`); revalidatePath('/quotes')
   return q.number
 }

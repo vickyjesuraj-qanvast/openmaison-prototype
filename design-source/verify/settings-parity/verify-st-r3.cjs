@@ -61,13 +61,15 @@ const chip = (page, testid, name) => page.getByTestId(testid).filter({ has: page
   })
 
   await step('trades: a rename carries the quote lines and the price book; Undo brings a note back', async () => {
-    const lines = sql(`select count(*) from quote_items where category='Carpentry'`)
+    /* (Yash's designs 2026-11-05, a deliberate change) found on the way #1: a signed or confirmed quote's lines keep the trade they were agreed under */
+    const agreed = `quote_id in (select id from quotes where status in ('Signed', 'Confirmed'))`
+    const lines = sql(`select count(*) from quote_items where category='Carpentry' and not ${agreed}`), kept = sql(`select count(*) from quote_items where category='Carpentry' and ${agreed}`)
     await page.goto(`${BASE}/settings?section=quotes`); await page.getByTestId('trades').waitFor(); await ready(page)
     await chip(page, 'trade', 'Carpentry').getByRole('button').first().click()
     const dlg = page.getByRole('dialog', { name: 'Trade' })
     await dlg.getByLabel('Name').fill('Joinery'); await shot('04-trade-dialog')
     await dlg.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Carpentry is now Joinery')
-    ok('the quote lines follow', sql(`select count(*) from quote_items where category='Joinery'`) === lines && sql(`select count(*) from quote_items where category='Carpentry'`) === '0', lines)
+    ok('the quote lines follow — a signed or confirmed quote’s keep “Carpentry” (Yash’s designs 2026-11-05, a deliberate change)', sql(`select count(*) from quote_items where category='Joinery'`) === lines && sql(`select count(*) from quote_items where category='Carpentry'`) === kept, `${lines} · ${kept}`)
     await chip(page, 'trade', 'Painting').getByRole('button').first().click()
     const d2 = page.getByRole('dialog', { name: 'Trade' })
     await d2.getByRole('textbox', { name: 'Note', exact: true }).fill('All paints low-VOC.');   /* (the pending calls build 2026-11-03, a deliberate change) the Note is the rich editor (card c30): its box, not its toolbar */ await d2.getByRole('button', { name: 'Save' }).click(); await snack(page, 'Note saved for Painting')
