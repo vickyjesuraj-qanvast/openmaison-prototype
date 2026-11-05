@@ -260,9 +260,9 @@ export async function saveCustomFields(list: { id?: string | null; label: string
 /* ── (REG-647, settings parity Q-09) Renaming a list's entry carries every record that holds the old name — 1.0 made a new row and left
    the leads, the logs and the price book on the old word (B-23, C-07). The order is the list's own, written whole by the setters above. */
 const LIST_NAME = /^[^\x00-\x1f]{1,40}$/
-async function renameIn<T extends { name: string }>(list: T[], from: string, to: string): Promise<T[]> {
+async function renameIn<T extends { name: string }>(list: T[], from: string, to: string, /** (Cut 8 — rbi1-12) a trade already longer than 40 keeps its own length */ max = 40): Promise<T[]> {
   const name = to.trim().replace(/\s+/g, ' ')
-  if (!LIST_NAME.test(name)) throw new Error('name')
+  if (!LIST_NAME.test(name) && !(max > 40 && name.length <= max && /^[^\x00-\x1f]+$/.test(name))) throw new Error('name')
   if (list.some((x) => x.name !== from && x.name.toLowerCase() === name.toLowerCase())) throw new Error('taken')
   if (!list.some((x) => x.name === from)) throw new Error('not found')
   return list.map((x) => (x.name === from ? { ...x, name } : x))
@@ -309,7 +309,9 @@ export async function editLeadReason(kind: 'lost' | 'hold', from: string, patch:
 export async function renameTrade(from: string, to: string): Promise<{ trades: string[]; notes: Record<string, string>; /** (Yash's designs 2026-11-05 — found on the way #1) lines on signed or confirmed quotes that keep the old name */ kept: number }> {
   await assertRunsStudio()
   const { fetchTrades } = await import('@/lib/settings/queries')
-  const named = await renameIn((await fetchTrades()).trades.map((t) => ({ name: t })), from, to)
+  /* (Cut 8 2026-11-05 — Yash's condition on rbi1-12) a trade already named longer than 40 (1.0's names come across as they were) renames within its
+     own length — unchanged or shorter saves, longer is refused, it is never cut short; a new name stays at 40 */
+  const named = await renameIn((await fetchTrades()).trades.map((t) => ({ name: t })), from, to, Math.max(40, typeof from === 'string' ? from.trim().length : 0))
   const name = to.trim().replace(/\s+/g, ' ')
   const { quoteItems, priceBookItems, priceBookSections } = await import('@/lib/db/schema')
   const { sql } = await import('drizzle-orm')

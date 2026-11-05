@@ -50,6 +50,7 @@ import { decimalTyped } from '@/lib/format'
 import { withFrom } from '@/lib/nav'
 import { SETTINGS_MODULES, moduleLinks, settingsHref, type SettingsModule } from '@/lib/settings/modules'
 import { LEAD_SOURCES_HELP, UNTOUCHED_HELP, UNTOUCHED_LABEL, WHO_SEES_LEADS_MORE, leadsModuleHelp, quotesModuleHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { TRADE_NAME_MAX, tradeNameCount, tradeNameLimit } from '@/lib/quotes/trade-bucket'   // (Cut 8 2026-11-05 — Yash's condition on rbi1-12)
 import type { ExpenseCategoriesData } from '@/components/finance/expense-categories-settings'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'   // (pending modules S06) Accounting's Settings is Finance alone
 import { ModuleHead } from './module-head'
@@ -830,7 +831,10 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                 <Dialog open={!!noteFor} onClose={() => { setNoteFor(null); setTradeError(null) }} title="Trade" subtitle={noteFor?.trade} size="modal" width={600}
                         footer={readOnly ? <Button variant="secondary" appearance="outlined" onPress={() => setNoteFor(null)}>Close</Button> : <><Button variant="secondary" appearance="outlined" onPress={() => setNoteFor(null)}>Cancel</Button><Button isDisabled={tradeBusy} onPress={() => { if (!canManage) { snackbar({ message: LOCKED_Q }); return } const n = noteFor; if (n) void saveTrade(n) }}>{tradeBusy ? 'Saving…' : 'Save'}</Button></>}>
                   <div className={styles.entryForm} data-testid="trade-dialog">
-                    <TextField label="Name" required value={noteFor?.name ?? ''} maxLength={40} onChange={(v) => { setTradeError(null); setNoteFor((n) => (n ? { ...n, name: v } : n)) }} error={tradeError ?? undefined} helper="A new name carries the quote lines and the price book items filed under it (a signed or confirmed quote keeps its own) — a name already in the list merges the two" />
+                    {/* (Cut 8 2026-11-05 — Yash's condition on rbi1-12) a trade already longer than 40 opens whole and keeps its own length: the box
+                        takes no more than it has, and its count leads the helper — never cut short */}
+                    <TextField label="Name" required value={noteFor?.name ?? ''} maxLength={tradeNameLimit(noteFor?.trade)} onChange={(v) => { setTradeError(null); setNoteFor((n) => (n ? { ...n, name: v } : n)) }} error={tradeError ?? undefined}
+                               helper={`${tradeNameLimit(noteFor?.trade) > TRADE_NAME_MAX ? `${tradeNameCount(noteFor?.name ?? '', tradeNameLimit(noteFor?.trade))}. ` : ''}A new name carries the quote lines and the price book items filed under it (a signed or confirmed quote keeps its own) — a name already in the list merges the two`} />
                     <TextField label="Place in the list" mode="select" options={list.map((_, i) => String(i + 1))} value={String(noteFor?.position ?? 1)} onChange={(v) => setNoteFor((n) => (n ? { ...n, position: Number(v) } : n))} />
                     {/* (pending calls 2026-11-03 — card c30, his "As recommended") the note takes the rich editor a quote's Section note uses — bold, italic,
                         underline, strike, lists, alignment and the kit's text colours, no picture; a note with no shape is kept as plain words */}

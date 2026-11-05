@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { members, priceBookChanges, priceBookItems, type PriceBookItem } from '@/lib/db/schema'
 import { FULL_SIGHT, type CostSight } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { BOOK_FIELDS, type BookChangeKind, type ItemChange } from './price-book-changes'
+import { tiersSeen } from '@/lib/quotes/tiers'   // (Cut 8 — Yash's INV-111) a tier's cost is cost
 
 /* (REG-652, price book parity Q-05) Every change to an item is kept — who, when, before → after — from its creation. */
 
@@ -40,6 +41,13 @@ export async function fetchItemHistory(itemId: string, sight: CostSight = FULL_S
     return { id: r.id, kind: r.kind as BookChangeKind, changes, note: r.note, by: r.by ? name.get(r.by) ?? null : null, at: r.at.getTime() }
   })
   if (sight.costs) return out
+  /* (Cut 8 — Yash's INV-111) the tiers' costs taken out; an entry that only moved a tier's cost says nothing of it */
+  for (const h of out) {
+    const t = h.changes.tiersJson
+    if (!t) continue
+    const b = tiersSeen(typeof t[0] === 'string' ? t[0] : null, false), a = tiersSeen(typeof t[1] === 'string' ? t[1] : null, false)
+    if (b === a) delete h.changes.tiersJson; else h.changes.tiersJson = [b, a]
+  }
   /* newest first: the state after each entry is the state before the newer ones */
   const now = cur[0]
   let cost = now?.costMinor ?? 0, markup = now?.markupMinor ?? 0

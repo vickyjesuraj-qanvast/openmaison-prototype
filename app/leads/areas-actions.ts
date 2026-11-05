@@ -221,6 +221,8 @@ export async function undoAreas(undo: AreasUndo, quoteId?: string): Promise<{ ho
       await tx.update(quoteItems).set(set).where(eq(quoteItems.id, String(l.id)))
     }
   })
+  /* (Cut 8 — Yash's INV-111, REG-5300…) a line back at its old quantity takes its old tier's price again (one that follows its tiers) */
+  { const { settleTiers } = await import('@/lib/quotes/tiers-server'); for (const q of new Set(quoteOfLine.values())) await settleTiers(q, [...quoteOfLine.entries()].filter(([, x]) => x === q).map(([id]) => id), 'qty') }
   for (const q of new Set(quoteOfLine.values())) await retotal(q)
   if (undo.event && typeof undo.event.id === 'string') await unlogAreas(undo.event.id, undo.event.before ?? null)
   const home = await fetchHomeAreas(undo.leadId)

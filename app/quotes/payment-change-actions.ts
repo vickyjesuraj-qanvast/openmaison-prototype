@@ -21,6 +21,7 @@ import {
 } from '@/lib/quotes/payment-changes'
 import { askOf } from '@/lib/quotes/payment-changes-server'
 import type { Refusal } from '@/lib/company/template-rules'
+import { keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (Cut 8 2026-11-05 — c6p) the client signed its split too
 
 /*
  * (UAT round 2026-11-01, rows 554 · 642 — Style ID: "a formal change request workflow requiring admin or management approval before any payment
@@ -45,6 +46,9 @@ async function quoteFor(quoteId: string) {
   return q
 }
 const QUOTE_GONE = 'This quote is not there any more'
+/** (Cut 8 2026-11-05 — c6p, Yash's answer on the Cut 7 page, built on Vicky's word) A confirmed or signed quote keeps the schedule the client
+    agreed: no pick, no rule's move, no ask and no answer changes it — Revise opens the next version (the editor's own refusal, lib/quotes/edit-guard.ts). */
+const agreedRefusal = (q: { status: string; kind: string }): Refusal | null => (keepsItsLines(q.status) ? { error: linesLockRule(q.status, q.kind === 'variation') } : null)
 const list = (quoteId: string) => db.select().from(quotePayments).where(eq(quotePayments.quoteId, quoteId)).orderBy(asc(quotePayments.position), asc(quotePayments.createdAt))
 async function touch(q: { id: string; leadId: string }): Promise<number> {
   const now = new Date()
@@ -81,6 +85,7 @@ export type ScheduleMove = { updatedAt: number; rows: QuotePayment[]; changeId: 
 export async function applyPaymentSplit(quoteId: string, splitId: string, why: 'pick' | 'rule'): Promise<ScheduleMove | Refusal> {
   { const no = await deskRefusal(); if (no) return no }
   const q = await quoteFor(quoteId); if (!q) return { error: QUOTE_GONE }
+  { const lk = agreedRefusal(q); if (lk) return lk }   // (Cut 8 — c6p)
   const [who, rules, splits] = await Promise.all([me(), fetchQuoteRules(), fetchPaymentSplits()])
   const split = findSplit(typeof splitId === 'string' ? splitId : '', splits)
   if (!split) return { error: 'That payment schedule is not there any more' }
@@ -99,6 +104,7 @@ export async function undoPaymentChange(changeId: string): Promise<{ updatedAt: 
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof changeId === 'string' ? changeId : '')).limit(1)
   if (!c || c.kind === 'ask' || c.status !== 'done') return { error: 'Nothing to undo' }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
+  { const lk = agreedRefusal(q); if (lk) return lk }   // (Cut 8 — c6p)
   const who = await me()
   if (c.byId !== who.id && !answersPaymentAsks(who)) return { error: 'Only whoever made the change, an Owner or an Admin undoes it' }
   if (!sameSchedule(changeRowsOf(await list(q.id)), parseChangeRows(c.rowsJson))) return { error: CHANGED_SINCE }
@@ -120,6 +126,7 @@ const askHref = (quoteId: string) => `/quotes/${quoteId}?section=payment`
 export async function askPaymentChange(quoteId: string, input: { rows: ChangeRow[]; note: string }): Promise<{ ask: PaymentAsk } | Refusal> {
   { const no = await deskRefusal(); if (no) return no }
   const q = await quoteFor(quoteId); if (!q) return { error: QUOTE_GONE }
+  { const lk = agreedRefusal(q); if (lk) return lk }   // (Cut 8 — c6p)
   const [who, rules] = await Promise.all([me(), fetchQuoteRules()])
   if (!rules.paymentLock || answersPaymentAsks(who)) return { error: 'You can change the payment schedule yourself — no ask is needed' }
   const rows = cleanChangeRows(input?.rows)
@@ -182,6 +189,7 @@ export async function approvePaymentAsk(askId: string): Promise<AskApproval | Re
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!c || c.kind !== 'ask' || c.status !== 'pending') return { error: ASK_GONE }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
+  { const lk = agreedRefusal(q); if (lk) return lk }   // (Cut 8 — c6p)
   const before = await list(q.id)
   const asked = paymentRowsOf(parseChangeRows(c.rowsJson))
   const rows = await writeSchedule(q.id, withEstimates(asked, await anchorsOf(q)))
@@ -198,6 +206,7 @@ export async function undoPaymentAskApproval(askId: string): Promise<{ updatedAt
   const [c] = await db.select().from(quotePaymentChanges).where(eq(quotePaymentChanges.id, typeof askId === 'string' ? askId : '')).limit(1)
   if (!c || c.kind !== 'ask' || c.status !== 'approved') return { error: 'Nothing to undo' }
   const q = await quoteFor(c.quoteId); if (!q) return { error: QUOTE_GONE }
+  { const lk = agreedRefusal(q); if (lk) return lk }   // (Cut 8 — c6p)
   if (!sameSchedule(changeRowsOf(await list(q.id)), parseChangeRows(c.rowsJson))) return { error: CHANGED_SINCE }
   const rows = await writeSchedule(q.id, paymentRowsOf(parseChangeRows(c.prevJson)))
   await db.update(quotePaymentChanges).set({ status: 'pending', answeredBy: null, answeredAt: null }).where(eq(quotePaymentChanges.id, c.id))

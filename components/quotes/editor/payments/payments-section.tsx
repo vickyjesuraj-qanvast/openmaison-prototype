@@ -38,6 +38,7 @@ import { useLevelFocus } from '../items/table-menus'
 import styles from './payments-section.module.css'
 import { MetaChip } from '@/components/om/meta-chip'
 import { placeOf, type FolderNode } from '@/lib/folders'
+import { LockLine, lockRuleOf, useQuoteLock } from '../items/lock-context'   // (Cut 8 2026-11-05 — c6p) the c06 lock reaches the payment schedule
 
 export type PaymentsSeed = {
   quoteId: string
@@ -77,7 +78,7 @@ const dollars = (minor: number) => (minor / 100).toFixed(2)
  * On Approval" — and the whole card opens the payment's own sheet (name · description · share and amount side by side · due · Remove ·
  * Done); the handle keeps the drag. The desktop's cells and inline boxes are untouched above 1024.
  */
-export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDown, totalMinor, netMinor, today, onSaved, onRows, locked = false, grades = null }: {
+export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDown, totalMinor, netMinor, today, onSaved, onRows, locked: studioLock = false, grades = null }: {
   /** (UAT round 2026-11-01, wave C — item 1) two grades offered: the names and the second grade's grand total — each stage reads its amount in both
       (the shares are shared; each grade's total × its share) */
   grades?: { names: [string, string]; total2Minor: number } | null
@@ -100,6 +101,13 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   const snackbar = useSnackbar()
   const { run } = useRun()
   const { quoteId } = seed
+  /* (Cut 8 2026-11-05 — c6p, Yash's answer on the Cut 7 page, built on Vicky's word; widens card c06 · B14) A confirmed or signed quote's payment
+     schedule is what the client agreed — "the client signed its split too": every row reads only, the presets, the fee switch, Add a payment and
+     the ask rest with the lock's words (the house tooltip, a tap too), the lock line offers Revise, and the server refuses every schedule write.
+     One rule over the studio's own lock (REG-589 · rows 554 · 642): `locked` is either; the studio lock's picks and ask apply only without this one. */
+  const agreed = useQuoteLock()
+  const locked = studioLock || !!agreed
+  const agreedRule = agreed ? lockRuleOf(agreed) : null
   const router = useRouter(); const pathname = usePathname()
   const [splits, setSplits] = useState<PaymentSplit[]>(seed.splits)   // (REG-538) grows when this quote's split is saved as a template
   const [saveSplit, setSaveSplit] = useState<string | null>(null)   // the Save-as dialog's name (null = closed)
@@ -234,7 +242,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   useEffect(() => {
     const was = wantRef.current
     wantRef.current = want?.id ?? null
-    if (!hasRules || !was || !want || was === want.id) return
+    if (!hasRules || !was || !want || was === want.id || agreedRule) return   // (Cut 8 — c6p) a schedule the client agreed never moves with a rule
     const from = findSplit(was, splits)
     if (!from || !followsSplit(rowsRef.current, from)) return
     let changeId = ''
@@ -248,7 +256,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   const useWant = () => { const w = want; if (!w) return; let changeId = ''
     void run('apply the schedule', async () => { const r = await applyPaymentSplit(quoteId, w.id, 'rule'); if ('error' in r) return r; changeId = r.changeId; setRows(r.rows); onSaved(r.updatedAt); return r },
       { message: `Schedule set to ${w.name.replace('Default: ', '')}`, actionLabel: 'Undo', onAction: () => { void run('undo it', async () => { const u = await undoPaymentChange(changeId); if ('error' in u) return u; setRows(u.rows); onSaved(u.updatedAt); return u }) } }) }
-  const ruleLine = !hasRules || !want ? null
+  const ruleLine = !hasRules || !want || agreedRule ? null
     : ruleNow && ruleNow.id === want.id ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`${ruleNow.name.replace('Default: ', '')} is the studio’s schedule for quotes ${ruleWords(ruleNow.rule!)}.`}</span></p>
     : !followsWant && want.rule ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`The studio uses ${want.name.replace('Default: ', '')} for quotes ${ruleWords(want.rule)}.`}</span>{mayUse(want) ? <Button variant="secondary" appearance="text" onPress={useWant} data-testid="payment-rule-use">{`Use ${want.name.replace('Default: ', '')}`}</Button> : null}</p>
     : !followsWant && ruleNow?.rule ? <p className={styles.ruleLine} data-testid="payment-rule-line"><span><Icon name="info" size={20} weight={300} /></span><span>{`${ruleNow.name.replace('Default: ', '')} is the studio’s schedule for quotes ${ruleWords(ruleNow.rule)} — this quote is ${ruleAboveWords(ruleNow.rule)}.`}</span>{mayUse(want) ? <Button variant="secondary" appearance="text" onPress={useWant} data-testid="payment-rule-use">{`Use ${want.name.replace('Default: ', '')}`}</Button> : null}</p>
@@ -431,9 +439,16 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
               </>
             ) : (
               <>
+                {agreedRule ? (
+                  /* (Cut 8 — c6p) the schedule the client agreed: the preset rests with the lock's words; nothing to add or ask */
+                  <DropdownItem disabled help={agreedRule} testId="payment-preset-agreed" onSelect={() => {}}>Preset: {presetLabel(preset, splits).replace('Default: ', '')}</DropdownItem>
+                ) : (
+                <>
                 <DropdownItem submenu onSelect={() => setMoreSub('preset')}>Preset: {presetLabel(preset, splits).replace('Default: ', '')}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
                 <DropdownDivider />
                 {locked ? askRow : <DropdownItem onSelect={() => { setMenu(null); addRow() }}><span className={styles.menuIcon}><Icon name="add" size={20} /></span>Add a payment</DropdownItem>}
+                </>
+                )}
               </>
             )}
           </div>
@@ -443,6 +458,14 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   ) : (
     <div className={styles.tools}>
       {askChip}
+      {agreedRule ? (
+        /* (Cut 8 — c6p) the schedule the client agreed: the preset rests, its reason the house tooltip (a tap says it too) */
+        <Tooltip label={agreedRule}>
+          <span className={styles.anchor} tabIndex={0} data-testid="payment-preset-agreed">
+            <Button variant="secondary" appearance="outlined" isDisabled iconStart={<Icon name="lock" size={20} />} data-testid="payment-preset" onPress={() => {}}>{presetLabel(preset, splits)}</Button>
+          </span>
+        </Tooltip>
+      ) : (
       <span ref={presetRef} className={styles.anchor}>
         <Button variant="secondary" appearance="outlined" aria-haspopup="menu" aria-expanded={menu === 'preset'} iconStart={locked ? <Icon name="lock" size={20} /> : undefined} data-testid="payment-preset"
                 iconEnd={<span className={styles.chev} data-open={menu === 'preset' || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
@@ -454,6 +477,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
           {presetRowsUi}
         </PortalMenu>
       </span>
+      )}
     </div>
   )
 
@@ -478,6 +502,7 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
       <NoteDialog open={backOpen} title="Send back" label="Why — they read it on the quote" help={`${pendingAsk?.by ?? 'Whoever asked'} hears it; the schedule stays as it is.`} action="Send back"
                   busy={askBusy} required maxLength={300} onClose={() => setBackOpen(false)} onSubmit={sendBackAsk} />
       <div className={styles.body}>
+          {agreed ? <LockLine lock={agreed} what="payments" /> : null}   {/* (Cut 8 — c6p) what stays, and Revise — new version */}
           {pendingAsk ? <AskPanel ask={pendingAsk} canAnswer={askState.canAnswer} mine={mineAsk} totalMinor={totalMinor} now={today.getTime()} busy={askBusy}
                                   onApprove={approveAsk} onSendBack={() => setBackOpen(true)} onWithdraw={withdrawAsk} onChange={() => setAskOpen(true)} /> : null}
           {ruleLine}

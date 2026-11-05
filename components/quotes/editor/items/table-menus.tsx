@@ -1,5 +1,7 @@
 'use client'
 
+import { useTiers } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…)
+import { takeTierHelp, takeTierLabel } from '@/lib/quotes/tiers'
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
@@ -21,6 +23,7 @@ import { useLineSource } from './line-book'   // (RBI2 — Yash's INV-119) the n
 import { sourceHead } from '@/lib/quotes/line-source'
 import { bucketTradeOf } from '@/lib/quotes/trade-vendors'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line keeps three rows
 import styles from './items-section.module.css'
+import { useSortRule } from './items-sort'   // (Cut 8 — c3, Yash's INV-118)
 
 type Anchor = RefObject<HTMLElement | null>
 
@@ -172,6 +175,7 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
   addOnly?: boolean
 }) {
   const bookRule = useContext(BookRuleContext)
+  const sortRule = useSortRule()   // (Cut 8 — c3, Yash's INV-118) while sorted: "Clear the sort to reorder"
   const variation = !!useVariation()
   const sectionsLocked = usePlanLock('package_creation').locked   // (pending modules S19) My Sections are Pro
   const home = addOnly ? 'add' : null
@@ -194,6 +198,11 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
      locked one and the phone's; Price book › keeps its own head for its saves. */
   const lineSource = useLineSource()
   const head = open ? sourceHead(item, source?.name ?? null, lineSource.names) : null
+  /* (Cut 8 — Yash's INV-111, REG-5300…) a line off its Price book item's volume tier (a price typed by hand, the book moved): Price book › brings the
+     book's price for its quantity back — its help line says which */
+  const tierState = useTiers()
+  const tier = open && isItem ? tierState.stateOf(item) : null
+  const tierRow = tier && tier.kind !== 'tier' && tier.target.costMinor + tier.target.markupMinor !== item.costMinor + item.markupMinor ? tier : tier?.kind === 'hand' ? tier : null
   const headRow = head ? <div className={styles.menuHead} data-testid="line-source">{head}</div> : null
   const hasSubs = !isItem && all.some((x) => x.parentId === item.id && x.kind === 'group')
   /* Where the row may move: a line into any section (a sub-section shown under its parent); a section without sub-sections into a top section.
@@ -261,8 +270,9 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
           <>
             {/* (the pending calls build 2026-11-03 — card c02-r178, the drawing) Move › is Up, Down, then the sections it may go into ("Into a section") */}
             {back('Move')}
-            <DropdownItem onSelect={() => act('moveUp')}><span className={styles.menuIcon}><Icon name="arrow_upward" size={20} /></span>Up</DropdownItem>
-            <DropdownItem onSelect={() => act('moveDown')}><span className={styles.menuIcon}><Icon name="arrow_downward" size={20} /></span>Down</DropdownItem>
+            {/* (Cut 8 — c3, Yash's INV-118) Up and Down move the saved order — while the Items are sorted they rest and say so in the row */}
+            <DropdownItem onSelect={() => act('moveUp')} disabled={!!sortRule} title={sortRule ?? undefined}><span className={styles.menuIcon}><Icon name="arrow_upward" size={20} /></span>Up</DropdownItem>
+            <DropdownItem onSelect={() => act('moveDown')} disabled={!!sortRule} title={sortRule ?? undefined}><span className={styles.menuIcon}><Icon name="arrow_downward" size={20} /></span>Down</DropdownItem>
             {canMove ? (
               <>
                 <DropdownDivider />
@@ -282,6 +292,7 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {/* (card c02-r178) Price book ›: the line's source, and its three saves */}
             {back('Price book')}
             {source ? <div className={styles.menuHead} data-testid="line-source">From the Price book · {source.name}</div> : null}
+            {tierRow ? <DropdownItem onSelect={() => act('useTier')} help={takeTierHelp(tierRow.target)} testId="row-use-tier">{takeTierLabel(tierRow.target)}</DropdownItem> : null}   {/* (Cut 8 — Yash's "Use the tier price") */}
             {source ? <DropdownItem onSelect={() => act('libraryUpdate')} disabled={!bookRule.runsBook && source.status !== 'personal'} title={bookRule.runsBook || source.status === 'personal' ? undefined : BOOK_RULE}>Update the item from this line</DropdownItem> : null}
             <DropdownItem onSelect={() => act('library')}>{source ? (bookRule.runsBook ? 'Save as a new item' : 'Propose as a new item') : bookRule.runsBook ? 'Save to Price book' : 'Propose to Price book'}</DropdownItem>
             {/* (UAT round 2026-11-01, row 551 — Style ID) a line kept for the member alone: on their quotes, never in the studio's book */}
@@ -353,6 +364,8 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             {/* (RBI1, REG-5144 · REG-5157) the new verbs rest the same way */}
             {lumpLabel && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-lump">{lumpLabel}</DropdownItem> : null}
             {signRow && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-sign">{signRow === 'omit' ? 'Omit' : 'Restore'}</DropdownItem> : null}
+            {/* (Cut 8 — Yash's INV-111) a signed quote never reprices: Use the tier price rests with the lock's words */}
+            {tierRow && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-use-tier">{takeTierLabel(tierRow.target)}</DropdownItem> : null}
           </>
         ) : compact && sub === null ? (
           <>

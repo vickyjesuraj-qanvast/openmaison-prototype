@@ -16,7 +16,7 @@ import { isBlankHtml, resolveTokens, textPreview, TEXT_LABEL, TEXT_PLACEHOLDER, 
 import { useWritingHelp, type WritingCommand } from '@/components/writing/writing-help'
 import { quoteTextSources } from '@/lib/writing/sources'
 import { saveQuoteText, setQuoteTextVisible } from '@/app/quotes/text-actions'
-import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
+import { isRefusal, orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
 import { SectionCard } from '../section-card'
 import { RichEditor, type RichEditorHandle } from './rich-editor'
 import { TemplatesModal } from './templates-modal'
@@ -94,15 +94,32 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
      they stay as typed and go again in a moment (or as the connection comes back); a refusal says its rule and is never retried */
   const track = useWriteTrack()
   const retrying = useRef(false)
+  /* (Cut 8 2026-11-05 — Yash's condition on rbh2) words the server refused stay on the screen as typed; the header says "Not saved — <the rule>"
+     until the next words land (every save sends the whole text, so that saves these too). Never retried. */
+  const refused = useRef(false)
   const flush = async () => {
     const v = pending.current
     pending.current = null
     if (timer.current) { clearTimeout(timer.current); timer.current = null }
     if (v === null) return
     const end = track?.begin()
-    try { const r = await orThrow(saveQuoteText(quoteId, kind, { html: v })); if (retrying.current) { retrying.current = false; track?.waiting(`text:${kind}`, null) } onSaved(r.updatedAt) } catch (e) {
-      const why = refusalOf(e)
-      if (why || !track) { if (retrying.current) { retrying.current = false; track?.waiting(`text:${kind}`, null) } fail(`save the ${label.toLowerCase()}`, why); return }   // (card c06) a refusal says its rule
+    const stopRetry = () => { if (retrying.current) { retrying.current = false; track?.waiting(`text:${kind}`, null) } }
+    try {
+      /* (Cut 8 — rbh2) the answer read as it is: `{ error }` is a refusal (said once, never retried); a throw is a network failure or a server error */
+      const r = await saveQuoteText(quoteId, kind, { html: v })
+      stopRetry()
+      if (isRefusal(r)) {
+        const why = refusalOf(r.error) ?? r.error
+        const again = refused.current
+        refused.current = true
+        track?.refused(`text:${kind}`, why)
+        if (!again) fail(`save the ${label.toLowerCase()}`, why)   // (card c06) a refusal says its rule
+        return
+      }
+      if (refused.current) { refused.current = false; track?.refused(`text:${kind}`, null) }
+      onSaved(r.updatedAt)
+    } catch {
+      if (!track) { stopRetry(); fail(`save the ${label.toLowerCase()}`); return }
       if (!retrying.current) fail(`save the ${label.toLowerCase()}`)
       retrying.current = true
       if (pending.current === null) pending.current = v   // typed again meanwhile: the newer words go instead

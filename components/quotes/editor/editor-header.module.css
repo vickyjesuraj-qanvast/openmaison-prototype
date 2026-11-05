@@ -33,6 +33,12 @@
    retrying" — the error glyph in the house red */
 .savingIcon { display: inline-flex; color: var(--om-color-on-surface-secondary); }
 .failedIcon { display: inline-flex; color: var(--om-color-tertiary-red-default); }
+/* (Cut 8 2026-11-05 — Yash's condition on rbh2) "Not saved — <the rule>": the line may be long, so it takes what the row leaves and ends in an
+   ellipsis — the whole sentence in the house tooltip */
+/* it takes only the room the title and the chips leave (a zero basis, growing to its own width) — they never give way to it */
+.refused { flex: 1 1 0; min-width: 0; max-width: fit-content; }
+.refused > .failedIcon { flex-shrink: 0; }
+.refusedWords { min-width: 0; max-width: 396px; overflow: hidden; text-overflow: ellipsis; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

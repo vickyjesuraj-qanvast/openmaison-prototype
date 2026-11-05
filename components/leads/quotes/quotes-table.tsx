@@ -23,7 +23,7 @@ import type { Member, Quote } from '@/lib/db/schema'
 import { Avatar } from '@/components/om/avatar'
 import { displayDate, displayDateLong, money } from '@/lib/format'
 import { clientValidityPassed, headOrderWords, isQuoteOverdue, isQuoteSortKey, quoteStatuses, sentToClientOf, viewedSince, type QuoteHeadSort, type QuoteListRow, type QuoteSortKey, type QuoteStatus } from '@/lib/leads/quote-filters'
-import { reminderWarning, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
+import { archivesInstead, reminderWarning, STATUS_BLOCK_META, statusBlock } from '@/lib/quotes/policy'
 import { mayApprove } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01 · 4-04) the status set on screen
 import type { QuoteApproval } from '@/lib/settings/types'
@@ -423,7 +423,8 @@ function QuoteRowView({
                 <DropdownItem onSelect={pick('excel')}>Download as Excel</DropdownItem>
                 <DropdownItem submenu onSelect={() => { onMenuClose(); onStatusToggle() }} meta={quoteStatusLabel(quote.status)}>Change status</DropdownItem>
                 <DropdownItem onSelect={pick('archive')}>Archive</DropdownItem>
-                <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>
+                {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
+                {archivesInstead(quote) ? null : <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>}
               </>
             ) : (
               <>
@@ -442,7 +443,7 @@ function QuoteRowView({
                 <DropdownItem onSelect={pick('archive')}>Archive</DropdownItem>
                 {/* (sweep S1) the rule's own people — Admins may too. (REG-728) The row's own tone — a locked Delete reads disabled, not red — and
                     its reason in the row's reason line, under its words (the full rule was a native title, which never shows on touch). */}
-                <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>
+                {archivesInstead(quote) ? null : <DropdownItem tone="danger" disabled={!deletable} title={deletable ? undefined : 'creator, Owner or Admin'} onSelect={pick('delete')}>Delete</DropdownItem>}   {/* (Cut 8 — c9) */}
               </>
             )}
           </PortalMenu>

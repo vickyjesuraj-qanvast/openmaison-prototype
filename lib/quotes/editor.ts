@@ -26,7 +26,7 @@ import { isApprovedVariation } from '@/lib/projects/money'
 import { marksVariationApproved } from '@/lib/projects/invoices-model'
 import { completedBlock } from '@/lib/projects/handover-model'
 import type { FolderNode } from '@/lib/folders'
-import { bookItemsFor, linesFor, pricedFor, sectionFor, sightOf, snapshotFor } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
+import { bookItemsFor, docDataFor, linesFor, pricedFor, sectionFor, sightOf, snapshotFor } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
 import { parseSavedSection } from '@/lib/quotes/items-model'
 import { confirmClosure } from './confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
 import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
@@ -104,6 +104,8 @@ export type QuoteEditorData = {
   /** (UAT round 2026-11-01 — item 6b) Each trade's default markup (Settings › Trades) — only for a member who sees costs; empty otherwise (a
       default % beside a price would give the cost away). */
   tradeMarkups: Record<string, number>
+  /** (Cut 8 2026-11-05 — c5) the lead's other open quotes and who issues each — Issued by asks before switching them too (lib/quotes/entity-switch.ts) */
+  entityPeers: import('@/lib/quotes/entity-switch').EntityPeer[]
   /** (S44I — NB-06) the project this quote is the base of — its issuing entity stays */
   billsProject: { /** (Yash's designs 2026-11-05, B13) the helper's Open P-… link */ id: string; number: string; from: string } | null
   /** (REG-618, parity Q-25) The lead's members — "Prepared by: every member on the lead" in the live client view. */
@@ -179,6 +181,11 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const units = (await fetchUnits()).units   // (S44I — M9) the studio's own units, every unit picker's list
   const tradeMarkups = sightOf(viewer).costs ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades.trades) : {}   // (UAT round 2026-11-01 — item 6b)
   const bills = quote.kind === 'variation' ? null : await (await import('@/lib/quotes/bills-project')).billsProjectOf(quote)   // (S44I — NB-06)
+  /* (Cut 8 2026-11-05 — c5) the lead's other quotes (not archived, not deleted, never a variation order) with the entity each is issued from and
+     the project that bills from it, if any — Issued by's question reads them; the server checks them again on Switch all */
+  const entityPeers = quote.kind === 'variation' ? [] : (await db.select({ id: quotes.id, number: quotes.number, status: quotes.status, entity: quotes.issuingEntity, billsProject: projects.number }).from(quotes)
+    .leftJoin(projects, and(eq(projects.quoteId, quotes.id), isNull(projects.deletedAt)))
+    .where(and(eq(quotes.leadId, quote.leadId), eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt)))).filter((p) => p.id !== quote.id)
   const lead0 = leadRows[0]
   if (!lead0) return null
   const lead = { ...lead0, commercial: isCommercialType(lead0.propertyType, (await fetchPropertyTypes()).types) }   // (UAT round 2026-11-02, row 655)
@@ -221,7 +228,7 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const home = await fetchHomeAreas(quote.leadId)   // (UAT round 2026-11-01, wave B — item 2)
   const { sourceNames, bookPriceAt } = await lineSourceFacts(items, priceBook)   // (RBI2 — Yash's INV-119 · INV-112)
   const twoGrades = await (await import('./grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
-  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
+  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, entityPeers, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState: sight.costs ? templateState : { ...templateState, picker: { ...templateState.picker, sample: docDataFor(templateState.picker.sample, sight) } } /* (Cut 8 2026-11-05 — rbi2-7, Yash's condition: proved, and this found on the way) the template picker's sample quote is the house's, but its lines carry cost and markup — folded like every line for a member who doesn't see costs */, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
 }
 
 
@@ -245,7 +252,7 @@ async function lineSourceFacts(items: QuoteItem[], book: PriceBookItem[]): Promi
   for (const id of linked) { const b = book.find((x) => x.id === id); if (b) bookPriceAt[id] = b.createdAt.getTime() }
   for (const c of changes) {
     let moved = false
-    try { const ch = c.changes ? JSON.parse(c.changes) as Record<string, unknown> : {}; moved = 'costMinor' in ch || 'markupMinor' in ch } catch { moved = false }
+    try { const ch = c.changes ? JSON.parse(c.changes) as Record<string, unknown> : {}; moved = 'costMinor' in ch || 'markupMinor' in ch || 'tiersJson' in ch } catch { moved = false }   // (Cut 8 — Yash's INV-111) a tier's price is the book's price too
     if (moved && c.at.getTime() > (bookPriceAt[c.itemId] ?? 0)) bookPriceAt[c.itemId] = c.at.getTime()
   }
   return { sourceNames, bookPriceAt }

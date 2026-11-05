@@ -15,7 +15,7 @@ import { cleanRichHtml } from '@/lib/rich-html'
 import { stampQuote } from '@/lib/quotes/stamp'
 import { textTemplateUsage } from '@/lib/company/text-templates'
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server — the quote's texts and their library
-import { keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (the pending calls build 2026-11-03 — card c06)
+import { quoteEditRefusal } from '@/lib/quotes/edit-guard'   // (the pending calls build 2026-11-03 — card c06) · (Cut 8 — rbh2) the lock and every reason a quote can't take a write
 
 /* Terms and Conditions · Additional Notes (1238:33502 · 1238:33503, REG-420): the quote's two rich-text bodies, their
    client-view switches and the studio-wide template library behind "My Templates" — which is also Company › Templates ›
@@ -31,9 +31,10 @@ const touch = (id?: string) => { revalidatePath('/company/templates/terms'); rev
 
 /* (the pending calls build 2026-11-03 — card c06, his call 6) A confirmed or signed quote's Terms and Notes stay as the client agreed them — the
    words and whether they show — refused with the rule from any page left open; Revise opens the next version. */
+/* (Cut 8 2026-11-05 — Yash's condition on rbh2) …and a quote deleted, archived, or out of the member's reach since the page opened answers its rule
+   too, never a throw — the autosave read a throw as a failure to retry for ever (lib/quotes/edit-guard.ts). */
 async function lockedText(quoteId: string): Promise<Refusal | null> {
-  const [q] = await db.select({ status: quotes.status, kind: quotes.kind }).from(quotes).where(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''))
-  return q && keepsItsLines(q.status) ? refuse(linesLockRule(q.status, q.kind === 'variation')) : null
+  return quoteEditRefusal(quoteId, { lock: true })
 }
 
 /* (audit 2026-09-26, F205) a long string travels inside an object: React's action decoder counts a bare string argument against a

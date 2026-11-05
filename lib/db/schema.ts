@@ -793,6 +793,11 @@ export const priceBookItems = sqliteTable('price_book_items', {
   sku: text('sku'),
   subCategory: text('sub_category'),
   internalNote: text('internal_note'),
+  /* (Cut 8 — Yash's INV-111, the c2 answer: a studio asked; REG-5300…) Volume tiers: from a quantity up, a line from this item takes a lower
+     unit price — JSON `[{ from, priceMinor, costMinor }]`, rising, up to 10 (lib/quotes/tiers.ts); `costMinor` null = the item's own cost. Below
+     the first tier the item's own price applies. One column, not a table: a tier is always read and written with its item (the dialog saves it,
+     History diffs it as one field, the editor's payload carries it), never queried across items — `lines_json`'s precedent. Null = none. */
+  tiersJson: text('tiers_json'),
 })
 export type PriceBookItem = typeof priceBookItems.$inferSelect
 
@@ -911,6 +916,10 @@ export const quoteItems = sqliteTable(
     /* (RBI2 — Yash's INV-112, REG-5183) When the line last took its Price book item's figures (an add from the book, Match lines, a save to the book,
        the drawer's Update this line) — the drawer says "the Price book's price changed" only for a change after it. Null = before this column. */
     bookPricedAt: integer('book_priced_at', { mode: 'timestamp' }),
+    /* (Cut 8 — Yash's INV-111, REG-5300…) When a price was typed by hand on a line linked to a Price book item with volume tiers: from then on its
+       quantity no longer moves its price to a tier (Yash's guard). Cleared when the line takes the Price book's price again (Use the tier price,
+       Update this line, a price typed that IS the book's). Null = the line follows its item's tiers while its price is one the book gives. */
+    priceTypedAt: integer('price_typed_at', { mode: 'timestamp' }),
   },
   (t) => [index('quote_items_quote_idx').on(t.quoteId)],
 )

@@ -9,7 +9,7 @@ import { HelpLink } from '@/components/company/help-link'
 import { filterNumeric, readNumber } from '@/lib/quotes/arith'
 import {
   ALSO_STUDIO, ALSO_STUDIO_HELP, alreadyOnQuote, amountText, LUMP_AMOUNT_RULE, LUMP_LABEL, lineTakesIt, lumpHelp, lumpPricedHelp, lumpTitle, mergeTradeMessage,
-  mergeTradeTitle, RENAME_TITLE, sameTrade, TRADE_NAME_LABEL, tradeIn, tradeNameProblem, cleanTradeName,
+  mergeTradeTitle, RENAME_TITLE, sameTrade, TRADE_NAME_LABEL, tradeIn, tradeNameProblem, cleanTradeName, tradeNameLimit, tradeNameCount, TRADE_NAME_MAX,
 } from '@/lib/quotes/trade-bucket'
 import itemStyles from './items-section.module.css'
 import styles from './trade-dialogs.module.css'
@@ -133,7 +133,8 @@ export function RenameTradeDialog({ open, trade, onQuote, listed, runsStudio, co
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) { setWasOpen(open); if (open) { setName(trade); setMerge(null) } }
   const typed = cleanTradeName(name)
-  const problem = tradeNameProblem(name)
+  const problem = tradeNameProblem(name, trade)   // (Cut 8 — rbi1-12) a trade already longer than 40 keeps its own length
+  const limit = tradeNameLimit(trade)
   const same = typed === trade
   const waits = !typed || !!problem || same || busy
   const save = () => {
@@ -150,7 +151,9 @@ export function RenameTradeDialog({ open, trade, onQuote, listed, runsStudio, co
                 <Button onPress={save} isDisabled={waits} data-testid="rename-trade-save">Save</Button>
               </>}>
         <div data-testid="rename-trade-dialog">
+          {/* (Cut 8 — rbi1-12) a name longer than 40 shows its count against its own length; never cut short */}
           <TextField label={TRADE_NAME_LABEL} required value={name} onChange={setName} autoFocus error={problem ?? undefined}
+                     helper={!problem && limit > TRADE_NAME_MAX ? tradeNameCount(name, limit) : undefined}
                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />
           {listed ? (
             <p className={itemStyles.descHint} data-testid="rename-trade-help">

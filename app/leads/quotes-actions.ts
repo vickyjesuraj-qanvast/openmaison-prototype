@@ -6,7 +6,7 @@ import { and, eq, inArray, sql, isNull, isNotNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { contracts, leadTasks, leads, members, notifications, quoteComparisons, quoteFiles, quoteItemComments, quoteTemplates, quoteTextTemplates, quoteVersions, quotes, quotePayments, taskAssignees, type QuoteItem, type QuotePayment } from '@/lib/db/schema'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
-import { asksBeforeMarking as isClientStatus, canDeleteQuote, statusBlock } from '@/lib/quotes/policy'
+import { agreedDeleteRule, archivesInstead, asksBeforeMarking as isClientStatus, canDeleteQuote, statusBlock } from '@/lib/quotes/policy'
 import { VO_DELETE_RULE, variationDeleteBlock } from '@/lib/projects/money'   // (parity map, MI-104)
 import { sessionMemberId } from '@/lib/db/session'
 import { displayDate } from '@/lib/format'
@@ -482,20 +482,36 @@ export async function fetchStageDocuments(leadId: string): Promise<StageDocument
  * Row kebab › Delete / bulk Delete — soft, so Deleted Quotes (the toolbar's kebab) lists them. (REG-625, parity Q-28) Only an Owner, an
  * Admin or the member who created a quote deletes it: the others in the list are left and counted back.
  */
-export async function deleteQuotes(quoteIds: string[]): Promise<{ deleted: number; refused: number; /** (parity map, MI-104) the rule that kept one */ error?: string } | Refusal> {
+export async function deleteQuotes(quoteIds: string[]): Promise<{ deleted: number; refused: number; /** (Cut 8 — c9) confirmed or signed quotes kept — they are archived instead */ agreed: number; /** (parity map, MI-104) the rule that kept one */ error?: string } | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
-  if (!quoteIds.length) return { deleted: 0, refused: 0 }
+  if (!quoteIds.length) return { deleted: 0, refused: 0, agreed: 0 }
   const viewer = await fetchViewer()
   const rows = await db.select({ id: quotes.id, leadId: quotes.leadId, createdBy: quotes.createdBy, kind: quotes.kind, status: quotes.status, projectId: quotes.projectId }).from(quotes).where(and(inArray(quotes.id, quoteIds), isNull(quotes.deletedAt)))
   /* (parity map, MI-104 — 1.0's rule) an approved variation order is part of the contract: it is never deleted (it dropped out of the contract
      with no re-size) — the rule answers for it; a Draft, one with the client or one they declined still deletes */
   const held = rows.filter((q) => q.kind === 'variation' && !!variationDeleteBlock(q.status))
-  const mine = rows.filter((q) => !held.includes(q) && canDeleteQuote(viewer, q))
+  /* (Cut 8 2026-11-05 — c9; partly reverses REG-625 Q-28) a confirmed or signed quote holds the client's agreement: it is archived, never deleted */
+  const agreed = rows.filter((q) => archivesInstead(q))
+  const mine = rows.filter((q) => !held.includes(q) && !agreed.includes(q) && canDeleteQuote(viewer, q))
   if (mine.length) await db.update(quotes).set({ deletedAt: new Date() }).where(inArray(quotes.id, mine.map((q) => q.id)))
   for (const leadId of new Set(mine.map((q) => q.leadId))) touch(leadId)
   for (const projectId of new Set(mine.map((q) => q.projectId).filter((x): x is string => !!x))) revalidatePath(`/projects/${projectId}/money`)   // (parity map, MI-104) a VO deleted from Money
   revalidatePath('/quotes')
-  return { deleted: mine.length, refused: rows.length - mine.length, ...(held.length ? { error: VO_DELETE_RULE } : {}) }
+  return { deleted: mine.length, refused: rows.length - mine.length, agreed: agreed.length, ...(held.length ? { error: VO_DELETE_RULE } : !mine.length && agreed.length === rows.length && agreed[0] ? { error: agreedDeleteRule(agreed[0].status) } : {}) }
+}
+
+/** (Cut 8 2026-11-05 — c9) The bulk bar's Archive — Delete's place for confirmed and signed quotes: every ticked quote the member may open is
+    archived (or, with `restore`, put back — its Undo). Archive asks no role (as the row's own Archive); Who sees leads decides which go. */
+export async function archiveQuotes(quoteIds: string[], restore = false): Promise<{ archived: number } | Refusal> {
+  { const no = await deskRefusal(); if (no) return no }
+  const ids = (Array.isArray(quoteIds) ? quoteIds : []).filter((x): x is string => typeof x === 'string').slice(0, 500)
+  if (!ids.length) return { archived: 0 }
+  const seen = await visibleLeadIds(await fetchViewer())
+  const rows = (await db.select({ id: quotes.id, leadId: quotes.leadId }).from(quotes).where(and(inArray(quotes.id, ids), isNull(quotes.deletedAt), eq(quotes.kind, 'quote')))).filter((q) => !seen || seen.has(q.leadId))
+  if (rows.length) await db.update(quotes).set({ archivedAt: restore ? null : new Date() }).where(inArray(quotes.id, rows.map((q) => q.id)))
+  for (const leadId of new Set(rows.map((q) => q.leadId))) touch(leadId)
+  revalidatePath('/quotes')
+  return { archived: rows.length }
 }
 
 /* ── (REG-625, parity Q-27) Deleted Quotes: the list, Restore, Delete forever, Empty Trash ── */

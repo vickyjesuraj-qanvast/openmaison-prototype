@@ -6,6 +6,7 @@ import type { PriceBookItem, QuoteItem } from '@/lib/db/schema'
 import { planBookMatches } from './items/match-book-dialog'
 import { money2 } from '@/lib/quotes/math'
 import { THIN_MARGIN_PCT, quoteHints, type LineHint } from '@/lib/quotes/hints'
+import { lineTotalNote } from '@/lib/quotes/line-total-cost'   // (Cut 8 — c1)
 
 /**
  * (pending modules S04 — 1.0's quote insights and its drafter's "set a global margin"; card held:quotes: "AI help in the editor … the editor's
@@ -21,6 +22,8 @@ import { THIN_MARGIN_PCT, quoteHints, type LineHint } from '@/lib/quotes/hints'
  * when none match but some lines aren't in My Items, the same review offers to add them.
  */
 export function useQuoteMaison(o: { lines: QuoteItem[]; onGoTo: (ids: string[]) => void; onSetMarkup: (ids: string[]) => void; book?: PriceBookItem[]; onMatch?: () => void
+  /** (Cut 8 — c1, Yash's INV-105) the Items table's review of the costs that look like line totals */
+  onCostTotals?: () => void
   /** (pending modules S41b-1) the member sees costs — else no cost or margin hint (below cost, thin margin, a markup across the lines): the
       lines came with their cost folded into their price; "no price yet" and Match lines (as "link them") stay */
   costs?: boolean
@@ -40,6 +43,10 @@ export function useQuoteMaison(o: { lines: QuoteItem[]; onGoTo: (ids: string[]) 
     else if (plan.fresh.length) book.push({ label: `${plural(plan.fresh.length, 'line isn’t', 'lines aren’t')} in the Price book yet — add them`, run: () => match() })
   }
   const out: MaisonSuggestion[] = []
+  /* (Cut 8 — c1, Yash's INV-105) costs typed as the line's total, not per unit: their review (Divide by quantity, with Undo) — for a member who
+     sees costs, on lines that can still change; those lines leave "below cost" (quoteHints), where raising the price would be the wrong advice */
+  const totals = hints.lineTotals.fixable.length
+  if (costs && !o.locked && totals && o.onCostTotals) { const open = o.onCostTotals; out.push({ label: lineTotalNote(totals).replace(/\.$/, ''), run: () => open() }) }
   if (costs && hints.below.length) out.push({ label: `${plural(hints.below.length, 'line sells', 'lines sell')} below cost`, answer: {
     title: `${plural(hints.below.length, 'line sells', 'lines sell')} below cost`,
     text: 'Each earns less than it costs. Raise its price or its markup — or print it FOC if giving it away is the deal.',

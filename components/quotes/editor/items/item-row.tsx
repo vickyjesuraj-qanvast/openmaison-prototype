@@ -16,6 +16,7 @@ import { belowCost, depthOf, descendantIds, discountsAmount, groupTotals, lineCo
 import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import { lineSourceOf, sourceHead, sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
 import { useLineSource } from './line-book'
+import { TierMark } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…)
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { costGstLabel, costGstOf } from '@/lib/quotes/internal-figures'
@@ -39,6 +40,7 @@ import { SameCell, SecondCell, sectionGraded, splitsByGrade, useItemsGrades } fr
 import { hasSecond } from '@/lib/quotes/grades'
 import { groupInternal, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
 import styles from './items-table.module.css'
+import { useSortRule } from './items-sort'   // (Cut 8 — c3, Yash's INV-118)
 
 export const COL_CLASS: Record<ColumnKey, string | undefined> = {
   qty: styles.colQty, unit: styles.colUnit, cost: styles.colCost, markup: styles.colMarkup, unitPrice: styles.colUnitPrice,
@@ -222,6 +224,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   /* (UAT round 2026-11-01 — items 3 · 4, REG-3910…) a line that holds lines: its parts (a build-up — its cost, markup and price are their sums, said
      "from parts") and its sub-lines (priced lines under it). A part or a sub-line hangs under its line, one level. */
   const lineAbove = isGroup ? null : lineOf(all, item)
+  const sortRule = useSortRule()   // (Cut 8 — c3, Yash's INV-118) "Clear the sort to reorder" while the Items are sorted
   const isPartRow = item.kind === 'part'
   const partRows = isGroup || lineAbove ? [] : partsOf(all, item.id)
   const built = partRows.length > 0
@@ -456,9 +459,9 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       <div role="cell" className={`${styles.cell} ${styles.colSel}`}>
         {/* (card c06, the drawing) no handle, no + on a confirmed or signed quote — the checkbox stays (Copy) */}
         {locked ? <span className={styles.lockGap} aria-hidden /> : <>
-        <Tooltip label="Drag to reorder">
-          {/* (REG-571) The pointer drag starts here — a finger lifts a row too. */}
-          <button type="button" className={styles.handle} aria-label={`Drag to reorder ${item.name}`} onPointerDown={(e) => h.onDragPointerDown(item.id, e)}>
+        <Tooltip label={sortRule ?? 'Drag to reorder'}>
+          {/* (REG-571) The pointer drag starts here — a finger lifts a row too. (Cut 8 — c3) While the Items are sorted it says why nothing moves. */}
+          <button type="button" className={styles.handle} aria-label={sortRule ? `${sortRule} — ${item.name}` : `Drag to reorder ${item.name}`} data-sorted={sortRule ? '' : undefined} onPointerDown={(e) => h.onDragPointerDown(item.id, e)}>
             <Icon name="drag_indicator" size={20} weight={300} />
           </button>
         </Tooltip>
@@ -551,6 +554,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
             {!isGroup && item.printAs === 'package' ? <span className={styles.groupTag} data-testid="package-tag"><Tooltip label="Prints as a package — its description as the scope, then its total in a box; counted"><span><Tag appearance="outlined">Package</Tag></span></Tooltip></span> : null}   {/* (UAT row 521, wave A) */}
             {!isGroup && item.optional ? <span className={styles.groupTag}><Tag appearance="outlined">Optional</Tag></span> : null}   {/* (REG-492) */}
             {!isGroup && item.optional && item.clientChoice ? <span className={styles.groupTag} data-testid="client-choice"><Tooltip label={item.clientChoice === 'want' ? 'Ticked on the confirmation link — clear its Optional mark to add it to the totals' : 'Left unticked on the confirmation link'}><span><Tag appearance="outlined" color={item.clientChoice === 'want' ? 'green' : undefined}>{item.clientChoice === 'want' ? 'Client wants it' : 'Client said no'}</Tag></span></Tooltip></span> : null}   {/* (REG-626, parity Q-32) */}
+            {isGroup ? null : <TierMark item={item} className={styles.groupTag} />}   {/* (Cut 8 — Yash's INV-111) Tier price · Own price */}
             {under ? <span className={styles.groupTag} data-testid="below-cost"><Tooltip label={`Sells for ${money2(lineTotalMinor(item))}, costs ${money2(lineCostMinor(item))} — ${money2(lineCostMinor(item) - lineTotalMinor(item))} under its cost`}><span><Tag appearance="outlined" color="red">Below cost</Tag></span></Tooltip></span> : null}   {/* (REG-623) */}
             {!isGroup && change && touchGrid ? <span className={styles.groupTag}><RevisionTags change={change} unit={item.unit} /></span> : null}   {/* (UX audit Q10) · (UAT round 2026-11-01, wave A — item 5) the desk's tags stand in the Revision column; the touch grid keeps them here */}
             {!isGroup && comments > 0 ? <Tooltip label={`${comments} ${comments === 1 ? 'comment' : 'comments'} — open the thread`}><button type="button" className={styles.commentCount} data-testid="line-comment-count" aria-label={`${comments} ${comments === 1 ? 'comment' : 'comments'} on ${item.name}`} onClick={() => h.onComments(item)}><Icon name="comment" size={16} weight={300} />{comments}</button></Tooltip> : null}   {/* (REG-627) */}

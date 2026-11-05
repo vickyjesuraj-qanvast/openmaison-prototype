@@ -145,7 +145,8 @@ export async function undoMergeTrade(u: TradeMergeUndo): Promise<{ trades: strin
   const block = await refusal(); if (block) return { error: block }
   /* the browser hands the record back: every part is checked before it is written — names the list takes, every name carried one of
      `from`'s spellings, ids as ids, places as numbers */
-  const name = (v: unknown): v is string => typeof v === 'string' && LIST_NAME.test(v)
+  /* (Cut 8 — rbi1-12) a name on record may be longer than a new one may (a trade kept from 1.0, or a quote's 60): its Undo takes it back as it was */
+  const name = (v: unknown): v is string => typeof v === 'string' && (LIST_NAME.test(v) || /^[^\x00-\x1f]{41,120}$/.test(v))
   const id = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64
   if (!u || !name(u.from) || !name(u.into) || u.from === u.into) return { error: GONE }
   const from = u.from, into = u.into

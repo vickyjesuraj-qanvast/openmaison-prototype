@@ -28,10 +28,13 @@ import { fetchViewer } from '@/lib/leads/visibility'
 import { quoteAmounts, settleGrades, fetchTwoGrades } from '@/lib/quotes/grades-server'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { GRADES_NONE_RULE, GRADES_OFF_RULE, GRADES_PICKED_RULE, GRADES_VO_RULE, gradesJson, gradesOf, inGradedTrade, pickOf, quoteGradesOf, settleSecond, twoGradesProblem, type QuoteGrades } from '@/lib/quotes/grades'
 import { cleanRichHtml, cleanSectionHtml } from '@/lib/rich-html'   // (S44Q, triage §12.1) every description through the house allowlist
-import { keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote keeps its lines
+// (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote keeps its lines — the rule is asked through lib/quotes/edit-guard.ts since Cut 8
 import { cleanTotalStep, isTotalRoundMode } from '@/lib/quotes/math'   // (card p1-c13) the grand total rounded
 import { parseTradeVendors, tradeVendorsJson, bucketTradeOf } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
 import { cleanSource, cleanSourceRef, type LineSource } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119 · INV-112) where a line came from
+import { bookPriceAt, movesPrice, parseTiers, unitsMatch } from '@/lib/quotes/tiers'   // (Cut 8 — Yash's INV-111, REG-5300…) volume tiers
+import { settleTiers, targetOf, tierContext, tookBook } from '@/lib/quotes/tiers-server'
+import { lineEditRefusal, quoteEditRefusal } from '@/lib/quotes/edit-guard'   // (Cut 8 2026-11-05 — Yash's condition on rbh2) a write the quote can't take answers its rule
 
 /* Items section (1260:31209, REG-415). Every write ends in `sync`: the quote's amount is DERIVED from its lines (REG-343 / REG-403)
    — the Quotes tab, the Overview card and the Move stage window read `quotes.amount_minor`, so it is recomputed here, never typed.
@@ -75,13 +78,14 @@ const asRefusal = (e: unknown): Refusal => { const m = e instanceof Error ? e.me
    the quote's lines stay as agreed: every write here that changes them — an add, an edit, a move, a remove, a paste, a fill, a Price book insert,
    the discounts, the grades — is refused with the rule (`linesLockRule`), whatever page sent it. Revise opens the next version. A fold, the
    table's view and the Price book's own saves change nothing the client agreed. */
+/* (Cut 8 2026-11-05 — Yash's condition on rbh2) …and a quote that can't take a write at all — deleted, archived, its lead gone or out of the
+   member's reach — answers its rule too, never a throw (lib/quotes/edit-guard.ts): a throw reads as a failure to retry, so an autosave said
+   "retrying" for ever. The lock's own rule stays last, as before. */
 async function lockedRefusal(quoteId: string): Promise<Refusal | null> {
-  const [q] = await db.select({ status: quotes.status, kind: quotes.kind }).from(quotes).where(eq(quotes.id, typeof quoteId === 'string' ? quoteId : ''))
-  return q && keepsItsLines(q.status) ? refuse(linesLockRule(q.status, q.kind === 'variation')) : null
+  return quoteEditRefusal(quoteId, { lock: true })
 }
 async function lockedByItem(itemId: string): Promise<Refusal | null> {
-  const [i] = await db.select({ quoteId: quoteItems.quoteId }).from(quoteItems).where(eq(quoteItems.id, typeof itemId === 'string' ? itemId : ''))
-  return i ? lockedRefusal(i.quoteId) : null
+  return lineEditRefusal(itemId, { lock: true })
 }
 async function linesOf(quoteId: string) {
   return db.select().from(quoteItems).where(eq(quoteItems.quoteId, quoteId)).orderBy(asc(quoteItems.position), asc(quoteItems.createdAt))
@@ -130,6 +134,8 @@ export type ItemPatch = Partial<Pick<QuoteItem, 'name' | 'description' | 'status
   | /** (UAT round 2026-11-01, wave C — item 1) the second grade's cost, markup and held % */ 'cost2Minor' | 'markup2Minor' | 'markup2Pct'
   | /** (the pending calls build 2026-11-03 — card p1-c1) a discount in S$ · (card v1x-part-cents) a part's rate past the cent */ 'discountMode' | 'discountMinor' | 'rateE4'>>
   & /** (RBI2 — Yash's INV-112, REG-5181) the drawer's Unlink: only null is taken — a link is made by an add from the book, Match lines or a save to it */ { priceBookItemId?: string | null }
+  & /** (Cut 8 — Yash's INV-111, REG-5300…) the price fields beside this quantity are the editor's guess at the volume tier's — the server works the
+       tier itself (never stored, never read as a price typed by hand) */ { tier?: boolean }
 
 /** Public endpoint: every field is bounded and every enum checked before it is written. */
 function cleanPatch(p: ItemPatch): Partial<typeof quoteItems.$inferInsert> {
@@ -285,16 +291,21 @@ export async function createQuoteItem(quoteId: string, input: CreateItemInput = 
   const lineRules = await fetchQuoteRules()   // (REG-584) the rounding · (UAT round 2026-11-01, row 494) what a new line's quantity starts at
   /* (S44I, B1) a group made inside a section is a sub-section, and says so until it is named (invented copy: "New sub-section") */
   const name = (str(input.name, 200) ?? '').trim() || (pb ? pb.name : kind === 'group' ? (parentId ? 'New sub-section' : 'New section') : 'Item')
+  const qty0 = typeof input.qty === 'number' && Number.isFinite(input.qty) && input.qty > 0 ? Math.min(99999, Math.round(input.qty * 100) / 100) : kind === 'group' ? 1 : newLineQtyOf(lineRules)   // (UAT row 494) the studio's: 1, or blank (0)
+  const unit0 = input.unit !== undefined ? (input.unit === null ? null : str(input.unit, 40)?.trim() || null) : pb?.unit ?? null
+  /* (Cut 8 — Yash's INV-111) a pick at a quantity on one of the item's volume tiers lands at that tier's price (Maison AI's "60 sqft of tiles") */
+  const tier0 = pb && kind === 'item' && parseTiers(pb.tiersJson).length && unitsMatch(unit0, pb.unit) ? bookPriceAt(pb, qty0, (c, m, u) => roundToStep(c, m, lineRules.roundStep, u), { unit: unit0 }) : null
+  const onTier = tier0?.tier ? tier0 : null
   await db.insert(quoteItems).values({
     id, quoteId, parentId, kind, position, name,
     description: pb?.description ?? null, descriptionHtml: cleanRichHtml(pb?.descriptionHtml ?? null),   // (REG-653, price book parity Q-08) the formatted description travels · (S44Q) through the allowlist
     icon: pb ? (isItemKind(pb.kind) ? pb.kind : null) : null,
     thumb: pb?.thumb ?? null, thumbCount: pb?.thumb ? 1 : 0,
-    status, qty: typeof input.qty === 'number' && Number.isFinite(input.qty) && input.qty > 0 ? Math.min(99999, Math.round(input.qty * 100) / 100) : kind === 'group' ? 1 : newLineQtyOf(lineRules),   // (UAT row 494) the studio's: 1, or blank (0)
+    status, qty: qty0,   // (UAT row 494) the studio's: 1, or blank (0)
     /* (UAT round 2026-11-01, wave B — bug fix found on the way, REG-3934) the unit sat inside the comment above since row 494's edit: a Price book
        pick and Enter's carried unit landed with none */
-    unit: input.unit !== undefined ? (input.unit === null ? null : str(input.unit, 40)?.trim() || null) : pb?.unit ?? null,   // (S42 B-15) · (S44I, B1) a carried unit, bounded as a cell's
-    costMinor: pb?.costMinor ?? 0, markupMinor: roundToStep(pb?.costMinor ?? 0, pb?.markupMinor ?? 0, lineRules.roundStep, pb?.unit), discountPct: 0, gstPct: (await fetchStudio()).gstPct,   // (REG-584) the studio's rounding rule · (REG-645) its GST rate
+    unit: unit0,   // (S42 B-15) · (S44I, B1) a carried unit, bounded as a cell's
+    costMinor: onTier ? onTier.costMinor : pb?.costMinor ?? 0, markupMinor: onTier ? onTier.markupMinor : roundToStep(pb?.costMinor ?? 0, pb?.markupMinor ?? 0, lineRules.roundStep, pb?.unit), discountPct: 0, gstPct: (await fetchStudio()).gstPct,   // (REG-584) the studio's rounding rule · (REG-645) its GST rate · (Cut 8) a tier's price
     category: label(input.category) ?? pb?.category ?? null, room: label(input.room), section: label(input.section),
     vendor: pb?.vendor ?? null, link: pb?.link ?? null,   // (REG-623, parity Q-08) the line knows who supplies it · (REG-653) and its product page
     visibility: 'visible', collapsed: false, priceBookItemId: pb?.id ?? null, createdAt: now, updatedAt: now,
@@ -302,7 +313,7 @@ export async function createQuoteItem(quoteId: string, input: CreateItemInput = 
     source: cleanSource(input.source) ?? (pb ? 'book' : null), bookPricedAt: pb ? now : null,
     /* (UAT round 2026-11-01 — item 6b) a new line starts on the default (its section's, else its trade's markup); a Price book item keeps its own
        markup unless it follows its trade */
-    markupFrom: kind === 'group' ? null : pb && !pb.markupFollowsTrade ? 'book' : 'default',
+    markupFrom: kind === 'group' ? null : onTier ? 'book' : pb && !pb.markupFollowsTrade ? 'book' : 'default',   // (Cut 8) a tier's price is the book's amount
   })
   /* (items 3 · 4) a Price book item kept with its parts and its sub-lines brings them under its new line — never under a line under a line */
   const under = kind === 'item' && !underLine ? parseSavedUnder(pb?.linesJson) : null
@@ -399,12 +410,18 @@ export async function addQuoteItems(quoteId: string, lines: BulkLine[], place: I
   } catch (e) { return asRefusal(e) }
 }
 
+/** (Cut 8 — Yash's INV-111, REG-5300…) A line on an item with volume tiers, as the write left it and as the member may see it (cost folded into the
+    price for a member who doesn't see costs, lib/quotes/cost-sight.ts) — the editor puts its own guess right with it. */
+export type TieredLine = { id: string; qty: number; costMinor: number; markupMinor: number; markupPct: number | null; markupFrom: string | null; priceTypedAt: number | null }
 /** Inline cell edits, the status chip, the visibility menu, Use Icon, a group's fold (autosaved by the editor). */
-export async function updateQuoteItem(itemId: string, patch: ItemPatch): Promise<{ updatedAt: number; amountMinor: number } | Refusal> {
+export async function updateQuoteItem(itemId: string, patch: ItemPatch): Promise<{ updatedAt: number; amountMinor: number; /** (Cut 8) a line on an item with volume tiers */ line?: TieredLine } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
   /* (card c06) a fold changes nothing the client agreed — anything else on a confirmed or signed quote is refused */
   if (Object.keys(patch ?? {}).some((k) => k !== 'collapsed')) { const lk = await lockedByItem(itemId); if (lk) return lk }
+  else { const no2 = await lineEditRefusal(itemId); if (no2) return no2 }   // (Cut 8 — rbh2) a fold on a quote gone, archived or out of reach: the rule, never a throw
   const i = await itemOf(itemId)
+  /* (Cut 8 — Yash's INV-111) a quantity the editor moved onto a volume tier: its guessed figures are not written — the tier's are, below */
+  if (patch?.tier) { const { costMinor: _c, markupMinor: _m, markupPct: _p, markupFrom: _f, rateE4: _r, tier: _t, ...rest } = patch; patch = { ...rest, tier: true } }
   const set = cleanPatch(patch)
   /* (card v1x-part-cents) only a part prices past the cent; an amount sent alone (a typed markup or price in cents) is an amount, its rate goes */
   if (i.kind !== PART) delete set.rateE4
@@ -464,7 +481,21 @@ export async function updateQuoteItem(itemId: string, patch: ItemPatch): Promise
     const under = [...descendantIds(await linesOf(i.quoteId), [itemId])].filter((x) => x !== itemId)
     if (under.length) await db.update(quoteItems).set({ status: set.status, updatedAt: set.updatedAt }).where(inArray(quoteItems.id, under))
   }
-  return sync(i.quoteId)
+  /* (Cut 8 — Yash's INV-111) volume tiers: a quantity that moved takes its tier's price (the server works it — the editor's figures are a guess it
+     puts right with `line`); a price typed by hand stops the line following them, one typed AT the book's price for its quantity follows again */
+  const line = i.kind === 'item' && i.priceBookItemId ? await settleLineTiers(i, patch ?? {}, sight) : undefined
+  return { ...(await sync(i.quoteId)), ...(line ? { line } : {}) }
+}
+async function settleLineTiers(i: QuoteItem, patch: ItemPatch, sight: CostSight): Promise<TieredLine | undefined> {
+  const how = !patch.tier && movesPrice(patch) ? 'typed' : 'qty' in patch || 'qtyRef' in patch ? 'qty' : null
+  if (!how) return undefined
+  const [pb] = await db.select({ tiersJson: priceBookItems.tiersJson }).from(priceBookItems).where(eq(priceBookItems.id, i.priceBookItemId!))
+  if (!pb || !parseTiers(pb.tiersJson).length) return undefined
+  await settleTiers(i.quoteId, [i.id], how, { costs: sight.costs })
+  const [after] = await db.select().from(quoteItems).where(eq(quoteItems.id, i.id))
+  if (!after) return undefined
+  const seenLine = pricedFor(after, sight)
+  return { id: after.id, qty: after.qty, costMinor: seenLine.costMinor, markupMinor: seenLine.markupMinor, markupPct: seenLine.markupPct ?? null, markupFrom: after.markupFrom, priceTypedAt: after.priceTypedAt ? after.priceTypedAt.getTime() : null }
 }
 
 /** Remove · bulk Delete: a section takes its lines and sub-sections with it. */
@@ -780,7 +811,7 @@ export async function saveItemToPriceBook(itemId: string, mode: 'new' | 'update'
     if ('error' in item) return item
     /* (items 3 · 4) the item keeps what hangs under the line now — its parts and sub-lines, or none */
     { const under = underOfLine(await linesOf(i.quoteId), i); await db.update(priceBookItems).set({ linesJson: under ? JSON.stringify(cleanUnder(under)) : null }).where(eq(priceBookItems.id, cur.id)); item.linesJson = under ? JSON.stringify(cleanUnder(under)) : null }
-    await db.update(quoteItems).set({ bookPricedAt: new Date() }).where(eq(quoteItems.id, i.id))   // (RBI2 — Yash's INV-112) the item now holds this line's figures
+    await db.update(quoteItems).set({ bookPricedAt: new Date(), priceTypedAt: null }).where(eq(quoteItems.id, i.id))   // (RBI2 — Yash's INV-112) the item now holds this line's figures · (Cut 8) so its price is the book's, not one typed against it
     touch(q.leadId, q.id)
     const s = sightOf(v)   // (pending modules S41b-1) the item, and what it was, as this member may see them
     return { mode, item: bookItemFor(item, s), prevLink: cur.id, previous: bookItemFor(cur, s) }
@@ -926,11 +957,15 @@ export async function takeBookPrice(lineId: string): Promise<{ updatedAt: number
     if (!pb || pb.deletedAt || !itemPickable(await fetchViewer(), pb)) return refuse(GONE_ITEM)
     const rules = await fetchQuoteRules()
     const now = new Date()
-    await db.update(quoteItems).set({
+    /* (Cut 8 — Yash's INV-111) an item with volume tiers gives the price of the tier the line's quantity sits on (⋮ › Price book › Use the tier price
+       is this write too) — and the line follows its tiers again: a price typed by hand before is let go */
+    const tier = parseTiers(pb.tiersJson).length ? targetOf(await linesOf(i.quoteId), i, pb, await tierContext()) : null
+    if (tier?.tier) await db.update(quoteItems).set({ ...tookBook(tier, now), priceTypedAt: null }).where(eq(quoteItems.id, i.id))
+    else await db.update(quoteItems).set({
       costMinor: pb.costMinor, markupMinor: roundToStep(pb.costMinor, Math.max(-pb.costMinor, pb.markupMinor), rules.roundStep, i.unit ?? pb.unit), markupPct: null,
-      markupFrom: pb.markupFollowsTrade ? 'default' : 'book', rateE4: null, bookPricedAt: now, updatedAt: now,
+      markupFrom: pb.markupFollowsTrade ? 'default' : 'book', rateE4: null, bookPricedAt: now, updatedAt: now, priceTypedAt: null,
     }).where(eq(quoteItems.id, i.id))
-    if (pb.markupFollowsTrade) await settleMarkups(i.quoteId, [i.id])   // (item 6b) the trade's markup, as a new pick of it lands
+    if (pb.markupFollowsTrade && !tier?.tier) await settleMarkups(i.quoteId, [i.id])   // (item 6b) the trade's markup, as a new pick of it lands
     return sync(i.quoteId)
   } catch (e) { return asRefusal(e) }
 }
@@ -1125,6 +1160,7 @@ export async function replaceQuoteItems(quoteId: string, items: QuoteItem[]): Pr
       priceBookItemId: typeof i.priceBookItemId === 'string' ? i.priceBookItemId : null,
       /* (RBI2 — Yash's INV-119 · INV-112) Undo writes a line back with where it came from and when it took its Price book price */
       source: cleanSource(i.source), sourceRef: cleanSourceRef(i.sourceRef), bookPricedAt: typeof i.priceBookItemId === 'string' ? dateOf(i.bookPricedAt) : null,
+      priceTypedAt: typeof i.priceBookItemId === 'string' ? dateOf(i.priceTypedAt) : null,   // (Cut 8 — Yash's INV-111) a price typed by hand stays typed after an Undo
       createdAt: Number.isFinite(c.getTime()) ? c : now, updatedAt: now,
     }
   })
@@ -1148,6 +1184,9 @@ export async function replaceQuoteItems(quoteId: string, items: QuoteItem[]): Pr
     await tx.delete(quoteItems).where(eq(quoteItems.quoteId, quoteId))
     for (let at = 0; at < values.length; at += 50) await tx.insert(quoteItems).values(values.slice(at, at + 50))
   })
+  /* (Cut 8 — Yash's INV-111) a member who doesn't see costs sent each line's price alone: a line back on a volume tier's price takes that tier's
+     own cost again (the stored cost the snapshot was written with may be another tier's) */
+  if (!sight.costs) await settleTiers(quoteId, values.filter((v) => v.priceBookItemId).map((v) => v.id), 'align', { costs: false })
   return sync(q.id)
 }
 
@@ -1191,6 +1230,7 @@ export type ItemsPrefsPatch = { itemsView?: string; itemsDensity?: string; items
 /** View by · density · column settings · the labels the studio adds (Add Category / Add Section label). */
 export async function updateItemsPrefs(quoteId: string, patch: ItemsPrefsPatch): Promise<void | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const no2 = await quoteEditRefusal(quoteId); if (no2) return no2 }   // (Cut 8 — rbh2) a quote gone, archived or out of reach answers its rule
   const q = await quoteOf(quoteId)
   const set: Partial<typeof quotes.$inferInsert> = {}
   if (patch.itemsView !== undefined) { if (!isItemsView(patch.itemsView)) throw new Error('bad view'); set.itemsView = patch.itemsView }
@@ -1475,7 +1515,7 @@ export async function renameQuoteTrade(quoteId: string, o: { from: string; to: s
     const typed = cleanTradeName(str(o?.to, 80) ?? '')
     if (!from || sameTrade(from, NO_TRADE)) return refuse('Pick a trade first')
     if (!typed) return refuse('A trade needs a name')   // (invented copy, Settings' "A category needs a name")
-    const bad = tradeNameProblem(typed); if (bad) return refuse(bad)
+    const bad = tradeNameProblem(typed, from); if (bad) return refuse(bad)   // (Cut 8 — rbi1-12) a trade already longer than 40 renames within its own length
     /* the spelling a merge lands on is the one the quote already has */
     const to = typeof o?.into === 'string' && sameTrade(o.into, typed) ? cleanTradeName(o.into) : typed
     const grades = gradesOf(q)
@@ -1528,3 +1568,55 @@ export async function undoRenameQuoteTrade(quoteId: string, undo: TradeRenameUnd
   } catch (e) { return asRefusal(e) }
 }
 const chunked = <T,>(xs: T[], n = 400): T[][] => { const out: T[][] = []; for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n)); return out }
+
+/* ── (Cut 8 2026-11-05 — c5, Yash's INV-050 answered A on the Cut 7 page, built on Vicky's word) Issued by › Switch all ───────────────────────── */
+/** What Switch all's Undo needs: each quote it moved and the entity and GST switch it had. */
+export type EntitySwitchUndo = { was: { id: string; entity: string | null; gstEnabled: boolean }[]; to: string | null }
+/**
+ * Issued by's *Switch all {n}*: the lead's other open quotes take this quote's new entity (and the GST its registration brings, REG-593) — this quote
+ * itself is saved by its own totals write. Only quotes that may move do (lib/quotes/entity-switch.ts `peerMoves`): the same lead, a quote (not a
+ * variation order), not archived or deleted, not confirmed or signed (they keep what the client agreed), and not the quote a project bills from
+ * (REG-2387). Each one's amount is worked again. Refused with the rule when this quote can't take a write at all (lib/quotes/edit-guard.ts).
+ */
+export async function switchQuotesEntity(quoteId: string, o: { to: string | null; gstEnabled: boolean; ids: string[] }): Promise<{ switched: number; kept: number; undo: EntitySwitchUndo } | Refusal> {
+  const no = await deskRefusal(); if (no) return no
+  { const lk = await lockedRefusal(quoteId); if (lk) return lk }   // this quote's own Issued by is what the client agreed once it is confirmed or signed
+  try {
+    const { peerMoves } = await import('@/lib/quotes/entity-switch')
+    const { billsProjectOf } = await import('@/lib/quotes/bills-project')
+    const q = await quoteOf(quoteId)
+    const to = o?.to === null ? null : (str(o?.to, 120)?.trim() || null)
+    const asked = new Set((Array.isArray(o?.ids) ? o.ids : []).filter((x): x is string => typeof x === 'string').slice(0, 100))
+    const rows = (await db.select().from(quotes).where(and(eq(quotes.leadId, q.leadId), eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt)))).filter((r) => r.id !== q.id && asked.has(r.id))
+    const was: EntitySwitchUndo['was'] = []
+    let kept = 0
+    for (const r of rows) {
+      const bills = await billsProjectOf(r)
+      if (!peerMoves({ status: r.status, billsProject: bills?.number ?? null })) { kept++; continue }
+      was.push({ id: r.id, entity: r.issuingEntity ?? null, gstEnabled: r.gstEnabled })
+      await db.update(quotes).set({ issuingEntity: to, gstEnabled: !!o?.gstEnabled }).where(eq(quotes.id, r.id))
+      await sync(r.id)
+    }
+    return { switched: was.length, kept, undo: { was, to } }
+  } catch (e) { return asRefusal(e) }
+}
+/** Switch all's Undo: each quote it moved takes back its own entity and GST — only those still issued by the switched-to entity and still open. */
+export async function undoQuotesEntity(quoteId: string, undo: EntitySwitchUndo): Promise<{ restored: number } | Refusal> {
+  const no = await deskRefusal(); if (no) return no
+  { const why = await quoteEditRefusal(quoteId); if (why) return why }
+  try {
+    const { peerMoves } = await import('@/lib/quotes/entity-switch')
+    const { billsProjectOf } = await import('@/lib/quotes/bills-project')
+    const q = await quoteOf(quoteId)
+    const back = (Array.isArray(undo?.was) ? undo.was : []).slice(0, 100).filter((w) => w && typeof w.id === 'string')
+    let restored = 0
+    for (const w of back) {
+      const [r] = await db.select().from(quotes).where(and(eq(quotes.id, w.id), eq(quotes.leadId, q.leadId), isNull(quotes.deletedAt))).limit(1)
+      if (!r || (r.issuingEntity ?? null) !== (undo.to ?? null) || !peerMoves({ status: r.status, billsProject: (await billsProjectOf(r))?.number ?? null })) continue
+      await db.update(quotes).set({ issuingEntity: typeof w.entity === 'string' ? w.entity.slice(0, 120) : null, gstEnabled: !!w.gstEnabled }).where(eq(quotes.id, r.id))
+      await sync(r.id)
+      restored++
+    }
+    return { restored }
+  } catch (e) { return asRefusal(e) }
+}

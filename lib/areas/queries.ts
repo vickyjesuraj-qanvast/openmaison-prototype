@@ -54,6 +54,9 @@ export async function followDrafts(leadId: string, home?: HomeAreas, /** the are
     moved.push({ id: l.id, quoteId: l.quoteId, was: l.qty, now: v, line: l.kind === 'part' && l.parentId ? l.parentId : l.id })
   }
   const retotalled = [...new Set(moved.map((m) => m.quoteId))]
+  /* (Cut 8 — Yash's INV-111, REG-5300…) a line that follows its Price book item's volume tiers takes the tier its new quantity sits on */
+  const { settleTiers } = await import('@/lib/quotes/tiers-server')
+  for (const id of retotalled) await settleTiers(id, moved.filter((m) => m.quoteId === id).map((m) => m.id), 'qty')
   for (const id of retotalled) await retotal(id)
   return { moved, quotes: qs.filter((q) => retotalled.includes(q.id)).map((q) => ({ id: q.id, number: q.number })), kept: [...keptBy.entries()].map(([number, n]) => ({ number, lines: n })) }
 }

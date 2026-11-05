@@ -13,7 +13,7 @@ import { approveProjectUpdate } from '@/app/projects/updates-actions'
 import { answerMoreTime, approveMilestoneDone, undoMarkDone, undoMoreTimeAnswer } from '@/app/projects/schedule-actions'
 import { answerExpense, approveBill, undoBillApproval, undoExpenseAnswer } from '@/app/finance/cost-actions'
 import { confirmPayment, remindInvoice, undoConfirmPayment } from '@/app/projects/payment-actions'
-import { approveQuote } from '@/app/quotes/actions'
+import { approveQuote, undoApproveQuote } from '@/app/quotes/actions'
 import { approvePriceBookItem } from '@/app/company/price-book-actions'
 import { renewSigningLink } from '@/app/contracts/actions'
 import { retryXero } from '@/app/finance/xero-actions'
@@ -94,7 +94,8 @@ export function useInboxActions(remember: (c: AfterCall) => void) {
       case 'approve-bill':
         return settle('approve the bill', () => approveBill(r.ref), (x) => 'undo' in x ? ({ message: `${r.title} approved — it can be paid`, actionLabel: 'Undo', onAction: undo(row, 'undo the approval', () => undoBillApproval(x.undo), `Bill ${x.reference} waits for approval again`) }) : null)
       case 'approve-quote':
-        return settle('approve the quote', () => approveQuote(r.ref), () => ({ message: r.done }))   // the editor's own: no Undo — the sender hears of it
+        /* (Cut 8 2026-11-05 — c8) one press, and "Quote approved" takes Undo here as in the editor: back to Waiting for approval as it was */
+        return settle('approve the quote', () => approveQuote(r.ref), (x) => ('undo' in x ? { message: r.done, actionLabel: 'Undo', onAction: undo(row, 'undo the approval', () => undoApproveQuote(r.ref, x.undo), 'It waits for approval again') } : { message: r.done }))
       case 'approve-price-book':
         return settle('approve the item', async () => (await approvePriceBookItem(r.ref)) ?? { ok: true }, () => ({ message: r.done }))
       case 'confirm-payment':

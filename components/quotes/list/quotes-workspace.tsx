@@ -24,10 +24,10 @@ import { QuotesFiltersModal } from '@/components/leads/quotes/quotes-filters-mod
 import { DeleteQuotesDialog } from '@/components/leads/quotes/delete-dialog'
 import { CreateQuoteModal } from '@/components/quotes/create-quote-modal'
 import { createQuoteFromDraft } from '@/app/quotes/draft-actions'
-import { archiveQuote, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
+import { archiveQuote, archiveQuotes, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
 import { useQuoteStatus } from '@/components/leads/quotes/use-quote-status'
 import { useContractFromQuote } from '@/components/quotes/send/contract-from-quote'
-import { canDeleteQuote, deletedLine } from '@/lib/quotes/policy'
+import { archivedLine, archivesInstead, canDeleteQuote, deletedLine } from '@/lib/quotes/policy'
 import { templateDefaultBlock } from '@/lib/company/template-rules'
 import { DeletedQuotesSheet } from '@/components/leads/quotes/deleted-quotes-sheet'
 import { ArchivedQuotesSheet } from '@/components/leads/quotes/archived-quotes-sheet'
@@ -173,6 +173,18 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
     }
   }
   const selectedIds = [...selected]
+  /* (Cut 8 2026-11-05 — c9, Yash's answer on the Cut 7 page, built on Vicky's word; partly reverses REG-625 Q-28) a confirmed or signed quote holds
+     the client's agreement: the bulk bar's Archive takes Delete's place for them — a selection of them alone offers Archive alone; a mix offers
+     both, Delete taking only the others (the server refuses the rest with the rule). Archive carries Undo, as the row's own. */
+  const agreedIds = selectedIds.filter((id) => { const q = data.quotes.find((x) => x.id === id); return !!q && archivesInstead(q) })
+  const archiveSelected = (ids: string[]) => {
+    setSelected(new Set())
+    void run(ids.length > 1 ? 'archive the quotes' : 'archive the quote', () => archiveQuotes(ids), { message: archivedLine(ids.length), actionLabel: 'Undo', onAction: () => { void run(ids.length > 1 ? 'restore the quotes' : 'restore the quote', () => archiveQuotes(ids, true), ids.length > 1 ? 'Quotes restored' : 'Quote restored') } })
+  }
+  const bulkActions: { label: string; onClick: () => void; tone?: 'danger' }[] = [
+    ...(agreedIds.length ? [{ label: 'Archive', onClick: () => archiveSelected(selectedIds) }] : []),
+    ...(agreedIds.length < selectedIds.length ? [{ label: 'Delete', tone: 'danger' as const, onClick: () => setDeleting(selectedIds.filter((id) => !agreedIds.includes(id))) }] : []),
+  ]
 
   return (
     <PageReveal skeleton={<QuotesListGhost />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
@@ -203,7 +215,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
                          clientOf={(q) => ({ name: nameOf.get(q.id) ?? '', href: withFrom(`/leads/${q.leadId}/quotes`, '/quotes') })} />
           )}
         </div>
-        <DetailBulkBar count={selected.size} actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting(selectedIds) }]} onClear={() => setSelected(new Set())} />
+        <DetailBulkBar count={selected.size} actions={bulkActions} onClear={() => setSelected(new Set())} />
         <ArchivedQuotesSheet open={archivedOpen} onClose={() => setArchivedOpen(false)} load={loadArchived} crumb="Tools / Quotes" showLead
                              onUnarchive={async (ids) => { const r = await orThrow(unarchiveQuotes(ids)); snackbar({ message: r.restored > 1 ? `${r.restored} quotes unarchived` : 'Quote unarchived' }); refresh() }} />
         <DeletedQuotesSheet open={deletedOpen} onClose={() => setDeletedOpen(false)} load={loadDeleted} crumb="Tools / Quotes" showLead

@@ -1,0 +1,17 @@
+/* (Cut 8 — c1, Yash's INV-105) Fix line-total costs — Match lines' pieces (match-book-dialog.module.css), composed: the body, the bordered list,
+   the caption group heads that hold while it scrolls, the tick rows with two grey lines; the lines no reading saves under their own head, with a
+   note and Show lines, and no tick. */
+.body { composes: body from './match-book-dialog.module.css'; }
+.list { composes: list from './match-book-dialog.module.css'; }
+.groupHead { composes: groupHead from './match-book-dialog.module.css'; }
+.row { composes: row from './match-book-dialog.module.css'; }
+.row[data-odd] { cursor: default; }
+@media (hover: hover) { .row[data-odd]:hover { background: none; } }
+.text { composes: text from './match-book-dialog.module.css'; }
+.name { composes: name from './match-book-dialog.module.css'; }
+.meta { composes: meta from './match-book-dialog.module.css'; }
+.price { composes: price from './match-book-dialog.module.css'; }
+.price[data-tone="below"] { color: var(--om-color-tertiary-red-default); }   /* the Items grid's below-cost red (REG-623) */
+/* the tick's place, kept empty on a row that takes none — the names line up with the rows above */
+.gap { flex-shrink: 0; width: 24px; height: 24px; }
+.note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--om-spacing-1) var(--om-spacing-3); margin: 0; padding: var(--om-spacing-3) var(--om-spacing-4); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

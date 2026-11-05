@@ -20,7 +20,8 @@ import { DescriptionDialog } from './description-dialog'
 import { BucketMenu, BucketNoteMark } from './trade-bucket'   // (RBI1 — Yash's bucket kebab)
 import { RowMenu } from './table-menus'
 import type { LineChange, LineChanges } from './line-change'
-import { RevisionTags } from './revision-marks'   // (UAT round 2026-11-01, wave A — item 5) every revision's tags, in the quote's names
+import { RevisionTags } from './revision-marks'
+import { TierCardMark, useTierHelp } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…)   // (UAT round 2026-11-01, wave A — item 5) every revision's tags, in the quote's names
 import styles from './item-cards.module.css'
 import { useVariation } from './variation-context'
 import { useBlankQty } from './blank-qty-context'   // (UAT round 2026-11-01, row 494)
@@ -203,6 +204,7 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
             {!isGroup && item.optional && item.clientChoice ? <span data-testid="client-choice"><Tag appearance="outlined" color={item.clientChoice === 'want' ? 'green' : undefined}>{item.clientChoice === 'want' ? 'Client wants it' : 'Client said no'}</Tag></span> : null}   {/* (REG-626) */}
             {word ? <Tag appearance="outlined">{word}</Tag> : null}
             {!isGroup && item.printAs === 'package' ? <span data-testid="package-tag"><Tag appearance="outlined">Package</Tag></span> : null}   {/* (UAT row 521, wave A) a package prints its amount, so no word says it */}
+            {isGroup ? null : <TierCardMark item={item} />}   {/* (Cut 8 — Yash's INV-111) Tier price · Own price; their words in the line sheet's Unit price */}
             {!isGroup && showCost && belowCost(item) ? <span data-testid="below-cost" aria-label={`Below cost — sells for ${money2(lineTotalMinor(item))}, costs ${money2(lineCostMinor(item))}`}><Tag appearance="outlined" color="red">Below cost</Tag></span> : null}   {/* (REG-623) */}
           </span>
         </span>
@@ -289,6 +291,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   focusName?: boolean
 }) {
   const isGroup = item.kind === 'group'
+  const tierHelp = useTierHelp(item)   // (Cut 8 — Yash's INV-111) "10+ · S$110.00 — from the Price book" under Unit price
   /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's line reads here, nothing types: its boxes rest */
   const lock = useQuoteLock()
   const locked = !!lock
@@ -349,7 +352,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       {item.kind === 'part'
         /* (card v1x-part-cents) a part's unit price to four decimals ("3.325") — its amount worked from it */
         ? field('Unit price (S$)', String(Number((unitPriceE4(item) / 10000).toFixed(4))), (v) => { const e4 = Math.max(0, Math.round(Number(v.replace(/,/g, '')) * 10000)); if (Number.isFinite(e4)) onPatch({ markupMinor: Math.max(-item.costMinor, Math.round(e4 / 100) - item.costMinor), rateE4: e4 % 100 === 0 ? null : e4, markupPct: null, markupFrom: 'own' }) }, { numeric: 'decimal', helper: showCost && showMarkup ? 'Cost + markup' : undefined })
-        : field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : showCost && showMarkup ? 'Cost + markup' : undefined, disabled: built })}
+        : field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : tierHelp ?? (showCost && showMarkup ? 'Cost + markup' : undefined), disabled: built })}   {/* (Cut 8 — Yash's INV-111) the tier's words, under the box */}
       <div className={styles.totalBox} data-testid="line-total" aria-live="polite"><span className={styles.totalLabel}>Total</span><span className={styles.totalValue}>{money2(total)}</span></div>
     </div>
   )

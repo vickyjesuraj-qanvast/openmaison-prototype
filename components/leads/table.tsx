@@ -369,7 +369,9 @@ export function LeadsTable({
                 line's "· On hold till: Sat, 24 Oct ’26" never fitted the column's 240 floor and read "On hold till…") Its own line under the
                 phone — the Stage cell beside it says On Hold — so the day reads whole and the column keeps its floor. */}
             {row.stage === 'On Hold' && row.onHoldFollowUp ? (
-              <span className={styles.holdLine} data-testid="hold-line"><span className="visually-hidden">On hold </span>Till {hit(displayDateLong(new Date(row.onHoldFollowUp)))}</span>
+              /* (Cut 8 2026-11-05 — rwd-c1, his answer A on the Cut 7 page) on a touch tablet the weekday goes — "Till 22 Nov ’26", the short date Last
+                 contact already uses — so a two-digit day stays whole in the Name column; the desk keeps "Till Sun, 22 Nov ’26" */
+              <span className={styles.holdLine} data-testid="hold-line"><span className="visually-hidden">On hold </span>Till {hit(touchTablet ? displayDate(new Date(row.onHoldFollowUp)) : displayDateLong(new Date(row.onHoldFollowUp)))}</span>
             ) : null}
           </div>
         )

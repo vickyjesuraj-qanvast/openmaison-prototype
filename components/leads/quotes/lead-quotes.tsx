@@ -23,8 +23,8 @@ import { useQuoteDownloads } from '@/components/quotes/list/use-quote-downloads'
 import type { QuoteApproval } from '@/lib/settings/types'
 import type { LeadQuotesData } from '@/lib/leads/quotes'
 import { createQuoteFromDraft } from '@/app/quotes/draft-actions'
-import { archiveQuote, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
-import { canDeleteQuote, deletedLine } from '@/lib/quotes/policy'
+import { archiveQuote, archiveQuotes, listArchivedQuotes, unarchiveQuotes, createQuote, createQuoteFromUpload, deleteQuotes, deleteQuotesForever, emptyQuoteTrash, listDeletedQuotes, restoreQuotes, setDefaultTemplate, setQuoteDue } from '@/app/leads/quotes-actions'
+import { archivedLine, archivesInstead, canDeleteQuote, deletedLine } from '@/lib/quotes/policy'
 import { templateDefaultBlock } from '@/lib/company/template-rules'
 import { ArchivedQuotesSheet } from './archived-quotes-sheet'
 import { DeletedQuotesSheet } from './deleted-quotes-sheet'
@@ -164,6 +164,18 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
     }
   }
   const selectedIds = [...selected]
+  /* (Cut 8 2026-11-05 — c9, Yash's answer on the Cut 7 page, built on Vicky's word; partly reverses REG-625 Q-28) a confirmed or signed quote holds
+     the client's agreement: the bulk bar's Archive takes Delete's place for them — a selection of them alone offers Archive alone; a mix offers
+     both, Delete taking only the others (the server refuses the rest with the rule). Archive carries Undo, as the row's own. */
+  const agreedIds = selectedIds.filter((id) => { const q = data.quotes.find((x) => x.id === id); return !!q && archivesInstead(q) })
+  const archiveSelected = (ids: string[]) => {
+    setSelected(new Set())
+    void run(ids.length > 1 ? 'archive the quotes' : 'archive the quote', () => archiveQuotes(ids), { message: archivedLine(ids.length), actionLabel: 'Undo', onAction: () => { void run(ids.length > 1 ? 'restore the quotes' : 'restore the quote', () => archiveQuotes(ids, true), ids.length > 1 ? 'Quotes restored' : 'Quote restored') } })
+  }
+  const bulkActions: { label: string; onClick: () => void; tone?: 'danger' }[] = [
+    ...(agreedIds.length ? [{ label: 'Archive', onClick: () => archiveSelected(selectedIds) }] : []),
+    ...(agreedIds.length < selectedIds.length ? [{ label: 'Delete', tone: 'danger' as const, onClick: () => setDeleting(selectedIds.filter((id) => !agreedIds.includes(id))) }] : []),
+  ]
 
   return (
     <div className={styles.tab}>
@@ -192,7 +204,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
       )}
       <DetailBulkBar
         count={selected.size}
-        actions={[{ label: 'Delete', tone: 'danger', onClick: () => setDeleting(selectedIds) }]}
+        actions={bulkActions}
         onClear={() => setSelected(new Set())}
       />
       <DatePicker

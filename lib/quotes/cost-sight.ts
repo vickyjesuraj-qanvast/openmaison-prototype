@@ -17,6 +17,7 @@ import type { PriceBookItem, PriceBookSection } from '@/lib/db/schema'
 import type { DocData } from '@/lib/templates/data'
 import { seesCost, seesRebate, type CostSighted } from '@/lib/settings/cost-visibility'
 import type { SavedLine, SavedSection } from './items-model'
+import { tiersSeen } from './tiers'   // (Cut 8 — Yash's INV-111, REG-5300…) a volume tier's cost is cost
 
 export type CostSight = { /** cost, mark-up and margin */ costs: boolean; /** the Owner's rebate */ rebate: boolean }
 export const FULL_SIGHT: CostSight = { costs: true, rebate: true }
@@ -39,7 +40,7 @@ export const linesFor = <T extends Priced & { rebateMinor?: number }>(ls: T[], s
 
 /** A price-book item as `s` may see it — its waste share stays (an ordering rule, not a figure of money). (UAT round 2026-11-01 — items 3 · 4)
     …and the parts and sub-lines kept with it, each as a line is. */
-export const bookItemFor = <T extends PriceBookItem>(i: T, s: CostSight): T => (s.costs ? i : { ...pricedFor(i, s), ...(i.linesJson ? { linesJson: underFor(i.linesJson, s) } : {}) })
+export const bookItemFor = <T extends PriceBookItem>(i: T, s: CostSight): T => (s.costs ? i : { ...pricedFor(i, s), ...(i.linesJson ? { linesJson: underFor(i.linesJson, s) } : {}), ...(i.tiersJson ? { tiersJson: tiersSeen(i.tiersJson, false) } : {}) })   // (Cut 8 — Yash's INV-111) …and its volume tiers' prices, never their costs
 export const bookItemsFor = <T extends PriceBookItem>(is: T[], s: CostSight): T[] => (s.costs ? is : is.map((i) => bookItemFor(i, s)))
 
 /** A saved section's body (My Sections) as `s` may see it. */
