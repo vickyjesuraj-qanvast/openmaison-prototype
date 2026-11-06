@@ -36,6 +36,7 @@ const shot = (page, name, o = {}) => page.screenshot({ path: path.join(dir, `${n
 const until = async (q, test, ms = 8000) => { const t = Date.now(); let v = one(q); while (!test(v) && Date.now() - t < ms) { await new Promise((r) => setTimeout(r, 250)); v = one(q) } return v }
 const FT2 = 10.764
 const near = (a, b, e = 0.006) => Math.abs(Number(a) - Number(b)) < e
+const DANE = "(Dane's Measurements round 2026-11-06, a deliberate change)"
 
 /* the demo's records, read by name: Vivien Lee's home (repair R192) and her quote OM-10008 */
 const Q = one(`select id from quotes where number = 'OM-10008' and deleted_at is null`)
@@ -91,9 +92,22 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
   const undo = async (p) => { const b = p.getByRole('button', { name: 'Undo' }).last(); await b.waitFor({ timeout: 5000 }); await b.click(); await settle(p, 900) }
   /* (the simplify pass 2026-11-02, a deliberate change) a quote with lines and no saved layout opens with Home & areas folded to its line (REG-4560): the steps that type into
      the rooms' table open it first, as a member does */
+  const toggleAreas = async (p) => { await p.locator('#section-areas button[aria-controls="section-areas-body"]').first().click(); await settle(p, 600) }
   const openAreas = async (p) => { const t = p.locator('#section-areas button[aria-controls="section-areas-body"]').first(); if ((await t.getAttribute('aria-expanded').catch(() => 'true')) === 'false') { await t.click(); await settle(p, 600) } }
   const cellBox = (p, label) => p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`)
-  const typeCell = async (p, label, v) => { await openAreas(p); const c = cellBox(p, label); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(300) }   // the box selects its figure a frame after the press (useSelectOnPress)
+  /* (Dane's Measurements round 2026-11-06, a deliberate change — items 7 · 42 · 46 · 47) one column per measure, in the unit picked in Table settings'
+     Area unit preference (per browser, `om.areas.unit`; m² until picked); Floor area / Wall area show or hide there too, per member. A box named
+     "… in ft²" is reached by picking ft² there first, as a member does. */
+  const tableSettings = async (p, fn) => {
+    await openAreas(p); await p.getByTestId('areas-columns').click(); await p.waitForTimeout(400)
+    const d = p.getByRole('dialog', { name: 'Table settings' }); await d.waitFor({ timeout: 5000 })
+    await fn(d); await p.waitForTimeout(300)
+    await d.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(500)
+  }
+  const setUnit = (p, u) => tableSettings(p, async (d) => { await d.getByTestId('areas-unit').getByText(u, { exact: true }).click() })
+  const showColumn = (p, label, on) => tableSettings(p, async (d) => { const sw = d.getByRole('switch', { name: `Show ${label} column` }); if ((await sw.isChecked()) !== on) await sw.locator('xpath=ancestor::label[1]').click().catch(async () => { await sw.click({ force: true }) }) })   // the DS Switch's input is hidden — its label takes the press
+  const unitFor = async (p, label) => { const u = label.match(/ in (m²|ft²|mm²)$/)?.[1]; if (!u) return; await openAreas(p); if (await cellBox(p, label).count()) return; await setUnit(p, u) }
+  const typeCell = async (p, label, v) => { await openAreas(p); await unitFor(p, label); const c = cellBox(p, label); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(300) }   // the box selects its figure a frame after the press (useSelectOnPress)
   let D = ''
   try {
     await step('572 · Home & areas is its own section, right after General info', async () => {
@@ -102,22 +116,35 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       const [g, a, i] = [await y('section-general'), await y('section-areas'), await y('section-items')]
       ok(g >= 0 && a > g && i > a, 'the editor reads General info → Home & areas → Items', `${g} ${a} ${i}`)
       const tabs = (await desk.locator('[role="tab"]').allInnerTexts()).map((t) => t.trim())
-      ok(tabs[0] === 'General info' && tabs[1] === 'Home & areas' && /^Items/.test(tabs[2] ?? ''), 'the tab strip names it after General info', tabs.slice(0, 3).join(' | '))
-      await openAreas(desk)   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560) — opened, it is the table
+      ok(tabs[0] === 'General info' && tabs[1] === 'Measurements' && /^Items/.test(tabs[2] ?? ''), `the tab strip names it after General info — "Measurements" ${DANE}`, tabs.slice(0, 3).join(' | '))
+      /* (Dane's Measurements round 2026-11-06, a deliberate change — items 11 · 41 · 55) the head's line is "6 rooms · floor area 113.99 m²", in the
+         member's unit, and only while the section is folded (as General info's) — "kept with Vivien Lee's home" went with item 11 */
+      const floorM2 = Number(one(`select sum(floor_m2) from lead_rooms where lead_id = '${LEAD}'`))
+      const two = (n) => (Math.round((n + Number.EPSILON) * 100) / 100).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      const folded = (await desk.locator('[data-testid="section-areas-note"]').innerText().catch(() => '')).trim()
+      ok(folded === `6 rooms · floor area ${two(floorM2)} m²`, `folded, its head says the rooms and the floor total, in m² until another unit is picked ${DANE}`, folded)
+      await openAreas(desk)
+      ok(await desk.locator('[data-testid="section-areas-note"]').count() === 0, `open, the line steps aside — the table says it ${DANE}`)   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560) — opened, it is the table
       ok(await desk.locator('#section-areas [data-testid="areas-table"]').count() === 1, 'the section is a table typed into, in the page — not the left panel')
-      const note = await desk.locator('#section-areas').innerText()
-      ok(/6 rooms · floor [\d.,]+ m² · 1,227\.00 ft² · kept with Vivien Lee’s home/.test(note), 'its head says the rooms, the floor total in m² and ft², and that it is kept with the home', note.split('\n')[1])
       await desk.locator('#section-areas').scrollIntoViewIfNeeded(); await shot(desk, '572-section-1440')
     })
 
     await step('500 · one key per home, in every unit, the lead’s Area size their floor total', async () => {
+      /* (Dane's Measurements round 2026-11-06, a deliberate change — items 7 · 46 · 47 · 57) the five unit columns are one column per measure —
+         Floor area · Wall area — under the band's "AREA (m²)", the unit switched in Table settings */
       const heads = (await desk.locator('[data-testid="areas-table"] [role="columnheader"] [class*="hLabel"]').allInnerTexts()).map((t) => t.trim().toUpperCase())
-      ok(['FLOOR MM²', 'FLOOR M²', 'FLOOR FT²', 'WALL M²', 'WALL FT²', 'USED BY'].every((h) => heads.includes(h)), 'Floor in mm² · m² · ft², Wall in m² · ft², Used by', heads.join(' | '))
-      ok(await cellBox(desk, 'Floor of Kitchen in ft²').inputValue() === '100.00' && await cellBox(desk, 'Floor of Kitchen in mm²').inputValue() === Math.round(100 / FT2 * 1e6).toLocaleString('en-SG'), 'a figure kept in m² reads in each unit (ft² 100.00 ↔ mm² 9,290,227)')
+      const band = (await desk.getByTestId('areas-band').innerText()).replace(/\s+/g, ' ').toUpperCase()
+      ok(['FLOOR AREA', 'WALL AREA', 'USED BY'].every((h) => heads.includes(h)) && heads.filter((h) => /FLOOR|WALL/.test(h)).length === 2 && /AREA \(M²\)/.test(band), `one column per measure — Floor area, Wall area — in the band's unit (m²), Used by ${DANE}`, `${heads.join(' | ')} · ${band}`)
+      const read = async (u) => { await setUnit(desk, u); return cellBox(desk, `Floor of Kitchen in ${u}`).inputValue() }
+      const inM2 = await cellBox(desk, 'Floor of Kitchen in m²').inputValue()
+      const [inFt2, inMm2] = [await read('ft²'), await read('mm²')]
+      ok(inM2 === (100 / FT2).toFixed(2) && inFt2 === '100.00' && inMm2 === Math.round(100 / FT2 * 1e6).toLocaleString('en-SG'), `a figure kept in m² reads in each unit, switched in Table settings (m² 9.29 · ft² 100.00 ↔ mm² 9,290,227) ${DANE}`, `${inM2} · ${inFt2} · ${inMm2}`)
+      ok(await desk.locator('[data-testid="areas-table"] input[aria-label^="Floor of Kitchen in "]').count() === 1, `…one Floor box a room, whatever the unit ${DANE}`)
       await typeCell(desk, 'Floor of Kitchen in m²', '9.8')
       const m2 = await until(`select floor_m2 from lead_rooms where id = '${KITCHEN}'`, (v) => near(v, 9.8))
       ok(near(m2, 9.8), 'typed in m² — kept as typed', m2)
-      ok(await cellBox(desk, 'Floor of Kitchen in ft²').inputValue() === (9.8 * FT2).toFixed(2) && await cellBox(desk, 'Floor of Kitchen in mm²').inputValue() === '9,800,000', 'the others follow: ft² = m² × 10.764, mm² = m² × 1,000,000')
+      const [ft2After, mm2After] = [await read('ft²'), await read('mm²')]
+      ok(ft2After === (9.8 * FT2).toFixed(2) && mm2After === '9,800,000', `the others follow: ft² = m² × 10.764, mm² = m² × 1,000,000 ${DANE}`, `${ft2After} · ${mm2After}`)
       await typeCell(desk, 'Floor of Kitchen in mm²', '10500000')
       ok(near(await until(`select floor_m2 from lead_rooms where id = '${KITCHEN}'`, (v) => near(v, 10.5)), 10.5), 'typed in mm² — m² = mm² ÷ 1,000,000')
       const total = Number(one(`select sum(floor_m2) from lead_rooms where lead_id = '${LEAD}'`))
@@ -125,36 +152,49 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       ok(Number(one(`select area_rooms from leads where id = '${LEAD}'`)) === 6, 'the lead knows its key holds 6 rooms')
       await typeCell(desk, 'Floor of Kitchen in ft²', '100')
       await until(`select floor_m2 from lead_rooms where id = '${KITCHEN}'`, (v) => near(v, 100 / FT2))
-      /* a named measure */
-      await desk.getByTestId('areas-add-measure').click(); await settle(desk, 400)
-      await desk.getByRole('dialog').getByLabel('Measure').fill('Ceiling'); await desk.getByTestId('areas-measure-save').click(); await settle(desk, 1200)
+      /* (Dane's Measurements round 2026-11-06, a deliberate change — items 11 · 41 · 55) folded, the head's line reads the floor total in the unit picked */
+      await toggleAreas(desk)
+      const ftLine = (await desk.locator('[data-testid="section-areas-note"]').innerText().catch(() => '')).trim()
+      ok(ftLine === '6 rooms · floor area 1,227.00 ft²', `folded, the head's line follows the unit picked (ft²) ${DANE}`, ftLine)
+      await openAreas(desk)
+      /* a named measure — (Dane's Measurements round 2026-11-06, a deliberate change — items 30 · 56) an added column is an exclusion: Add ▾ ›
+         Add exclusion, "What to exclude", taken off the wall area unless said; its head is its name under the band's "EXCLUDE (m²)" */
+      await setUnit(desk, 'm²')
+      await desk.getByTestId('areas-create').click(); await desk.waitForTimeout(300); await desk.getByTestId('areas-add-measure').click(); await settle(desk, 400)
+      await desk.getByRole('dialog').getByLabel('What to exclude').fill('Windows'); await desk.getByTestId('areas-measure-save').click(); await settle(desk, 1200)
       const shape = JSON.parse(one(`select area_measures from leads where id = '${LEAD}'`) || '{}')
-      const ceiling = shape.named?.find((m) => m.name === 'Ceiling')?.id
-      ok(!!ceiling && await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: 'Ceiling m²' }).count() === 1, '"Add a measure" adds Ceiling to every room, in m² and ft²')
-      await typeCell(desk, 'Ceiling of Kitchen in m²', '9.3')
-      ok(near(JSON.parse(await until(`select coalesce(extra_json, '{}') from lead_rooms where id = '${KITCHEN}'`, (v) => v.includes(ceiling ?? 'x')) || '{}')[ceiling], 9.3), 'a named measure keeps its figure in m²')
+      const windows = shape.named?.find((m) => m.name === 'Windows')?.id
+      ok(!!windows && await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: 'Windows' }).count() === 1 && /EXCLUDE \(M²\)/.test((await desk.getByTestId('areas-band').innerText()).replace(/\s+/g, ' ').toUpperCase()), `"Add exclusion" adds Windows to every room, in the unit picked ${DANE}`)
+      await typeCell(desk, 'Windows of Kitchen in m²', '9.3')
+      ok(near(JSON.parse(await until(`select coalesce(extra_json, '{}') from lead_rooms where id = '${KITCHEN}'`, (v) => v.includes(windows ?? 'x')) || '{}')[windows], 9.3), `a named measure keeps its figure in m² ${DANE}`)
       await desk.locator('#section-areas').scrollIntoViewIfNeeded(); await shot(desk, '500-measure-1440')
     })
 
     await step('577 · a measure’s ⋮ hides Floor or Wall, deletes one added — with Undo', async () => {
       const shape = JSON.parse(one(`select area_measures from leads where id = '${LEAD}'`) || '{}')
-      const ceiling = shape.named?.find((m) => m.name === 'Ceiling')?.id
-      await desk.getByTestId(`areas-measure-${ceiling}`).click(); await desk.getByRole('menuitem', { name: 'Delete Ceiling' }).click(); await settle(desk, 1200)
-      ok(!one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Ceiling') && !one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(ceiling), 'Delete Ceiling takes the column and its figures away')
+      const windows = shape.named?.find((m) => m.name === 'Windows')?.id   // (Dane's Measurements round 2026-11-06, a deliberate change) the added column is an exclusion
+      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Delete Windows' }).click(); await settle(desk, 1200)
+      ok(!one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Windows') && !one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(windows), `Delete Windows takes the column and its figures away ${DANE}`)
       ok(await desk.getByRole('button', { name: 'Undo' }).count() > 0, 'a snackbar offers the Undo')
       await undo(desk)
-      ok(one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Ceiling') && one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(ceiling), 'Undo brings the measure back with its figures')
-      await desk.getByTestId(`areas-measure-${ceiling}`).click(); await desk.getByRole('menuitem', { name: 'Delete Ceiling' }).click(); await settle(desk, 1000)
-      await desk.getByTestId('areas-measure-wall').click(); await desk.getByRole('menuitem', { name: 'Hide Wall' }).click(); await settle(desk, 1200)
-      ok(await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: /Wall/ }).count() === 0, 'Hide Wall: its columns leave the table')
+      ok(one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Windows') && one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(windows), `Undo brings the measure back with its figures ${DANE}`)
+      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Delete Windows' }).click(); await settle(desk, 1000)
+      /* (Dane's Measurements round 2026-11-06, a deliberate change — item 42, his pick) Floor area and Wall area hide in Table settings, per member —
+         no longer from a measure's ⋮ or Add a measure's "Show Wall again" (those are the phone's) */
+      ok(await desk.getByTestId('areas-measure-wall').count() === 0, `Wall area's head carries no ⋮ — it hides in Table settings ${DANE}`)
+      await showColumn(desk, 'Wall area', false); await settle(desk, 600)
+      ok(await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: /Wall/ }).count() === 0, `Table settings › Wall area off: its column leaves the table ${DANE}`)
       ok(near(one(`select wall_m2 from lead_rooms where id = '${KITCHEN}'`), 259 / FT2), '…and its figures stay (a line reading one keeps following)')
-      await desk.getByTestId('areas-add-measure').click(); await settle(desk, 400)
-      ok(await desk.getByTestId('areas-show-wall').count() === 1, 'Add a measure offers "Show Wall again"')
-      await desk.getByTestId('areas-show-wall').click(); await settle(desk, 1200)
-      ok(await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: 'Wall m²' }).count() === 1, 'Wall comes back')
+      await openAreas(desk); await desk.getByTestId('areas-columns').click(); await desk.waitForTimeout(400)
+      const wallSwitch = desk.getByRole('dialog', { name: 'Table settings' }).getByRole('switch', { name: 'Show Wall area column' })
+      ok(await wallSwitch.count() === 1 && !(await wallSwitch.isChecked()), `Table settings offers Wall area again ${DANE}`)
+      await desk.getByRole('dialog', { name: 'Table settings' }).getByRole('button', { name: 'Done' }).click(); await desk.waitForTimeout(400)
+      await showColumn(desk, 'Wall area', true); await settle(desk, 600)
+      ok(await desk.locator('[data-testid="areas-table"] [role="columnheader"]', { hasText: 'Wall area' }).count() === 1, `Wall area comes back ${DANE}`)
     })
 
     await step('Enter past the last room adds one, typed into like the Items table; Remove room with Undo', async () => {
+      await unitFor(desk, 'Floor of Master bathroom in ft²')   // (Dane's Measurements round 2026-11-06, a deliberate change) the unit picked in Table settings
       const last = cellBox(desk, 'Floor of Master bathroom in ft²')
       await last.scrollIntoViewIfNeeded(); await last.click(); await last.press('Enter')
       const made = await until(`select count(*) from lead_rooms where lead_id = '${LEAD}'`, (v) => v === '7')
@@ -162,7 +202,8 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       await desk.waitForTimeout(800)
       ok(await desk.evaluate(() => document.activeElement?.getAttribute('data-col') === 'name'), 'the new room’s name takes the caret')
       await desk.keyboard.type('Study'); await desk.keyboard.press('Tab'); await desk.waitForTimeout(300)
-      ok(await desk.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Floor of Study in mm²', 'Tab walks the row: the name, then Floor mm²')
+      /* (Dane's Measurements round 2026-11-06, a deliberate change — item 5) a room's row reads name · Length · Width · Height · Floor area · Wall area */
+      ok(await desk.evaluate(() => document.activeElement?.getAttribute('aria-label')) === 'Length of Study in mm', `Tab walks the row: the name, then Length ${DANE}`, await desk.evaluate(() => document.activeElement?.getAttribute('aria-label')))
       await typeCell(desk, 'Floor of Study in ft²', '80')
       const study = await until(`select name || '|' || floor_m2 from lead_rooms where lead_id = '${LEAD}' and position = 6`, (v) => v.startsWith('Study|'))
       ok(/^Study\|/.test(study) && near(study.split('|')[1], 80 / FT2, 0.001), 'typed in: its name, then its floor in ft²', study)
@@ -286,7 +327,7 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       ok(await area.count() === 1 && await area.isDisabled() && /floor total of the home’s 6 rooms/.test(await desk.getByRole('dialog').innerText()), 'Edit lead: Area size is read-only, and says it is the rooms’ floor total')
       await desk.keyboard.press('Escape'); await settle(desk, 400)
       const act = await (async () => { await desk.goto(`${BASE}/leads/${LEAD}/activity`); await settle(desk, 1200); return desk.locator('main').innerText() })()
-      ok(/changed Home & areas — Kitchen floor/.test(act) || /Home & areas/.test(act), 'Activity tells the change to the key', (act.match(/[^\n]*Home & areas[^\n]*/) ?? [''])[0])
+      ok(/changed Measurements — Kitchen floor/.test(act) || /Measurements/.test(act), `Activity tells the change to the key — "changed Measurements — …" ${DANE}`, (act.match(/[^\n]*Measurements[^\n]*/) ?? [''])[0])
     })
 
     await step('A project’s Project info shows the same key', async () => {
@@ -314,10 +355,10 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
     await step('The phone: room cards, the room’s sheet, the line sheet’s areas', async () => {
       const p = await touch(390, 844)
       await p.goto(`${BASE}/quotes/${Q}?edit=1`); await settle(p, 1200)
-      ok(/Home & areas\s*6 rooms · floor/.test(await p.locator('body').innerText()), 'the section list names Home & areas with its rooms')
+      ok(/Measurements\s*6 rooms · floor/.test(await p.locator('body').innerText()), `the section list names Measurements with its rooms ${DANE}`)
       await p.goto(`${BASE}/quotes/${Q}?edit=areas`); await settle(p, 1200)
       ok(await p.getByTestId('areas-card').count() === 6, 'the section screen: a card per room')
-      ok(/Home & areas\s*6 rooms · floor 1,227\.00 ft²/.test(await p.locator('[data-testid="section-screen"]').innerText()), 'its bar: "6 rooms · floor 1,227.00 ft²"')
+      ok(/Measurements\s*6 rooms · floor 1,227\.00 ft²/.test(await p.locator('[data-testid="section-screen"]').innerText()), `its bar: "Measurements" over "6 rooms · floor 1,227.00 ft²" ${DANE}`)
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll at 390')
       await shot(p, 'phone-cards-390')
       await p.getByRole('button', { name: 'Edit Kitchen' }).tap(); await settle(p, 600)

@@ -87,7 +87,16 @@ const partsTotal = (id) => parts(id).reduce((s, p) => s + Math.round(p.qty * (p.
     if (via) { await p.getByRole('menuitem', { name: via }).first().click(); await p.waitForTimeout(250) }
     await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
   const plus = async (p, id, words) => { const r = row(p, id); await r.scrollIntoViewIfNeeded(); await r.hover(); await r.locator('button[aria-label^="Add items near"]').click(); await p.waitForTimeout(250); await p.locator('[role="menuitem"]', { hasText: words }).first().click() }
-  const typeCell = async (p, label, v) => { const c = p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(400) }
+  /* (Dane's Measurements round 2026-11-06, a deliberate change — items 7 · 46) one column per measure, in the unit picked in Table settings' Area unit
+     preference (per browser; m² until picked): a box named "… in ft²" is reached by picking ft² there first, as a member does */
+  const unitFor = async (p, label) => {
+    const u = label.match(/ in (m²|ft²|mm²)$/)?.[1]
+    if (!u || await p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`).count()) return
+    await p.getByTestId('areas-columns').click(); const d = p.getByRole('dialog', { name: 'Table settings' }); await d.waitFor({ timeout: 5000 })
+    await d.getByTestId('areas-unit').getByText(u, { exact: true }).click(); await p.waitForTimeout(300)
+    await d.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(500)
+  }
+  const typeCell = async (p, label, v) => { await unitFor(p, label); const c = p.locator(`[data-testid="areas-table"] input[aria-label="${label}"]`); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150); await c.fill(v); await c.press('Tab'); await p.waitForTimeout(400) }
   const link = async (p, id, words) => {
     const c = row(p, id).locator('[data-testid="qty-cell"]'); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(150)
     await c.fill('='); await p.waitForTimeout(300); await p.keyboard.type(words); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(600)

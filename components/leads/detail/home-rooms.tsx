@@ -22,7 +22,7 @@ export function HomeRooms({ home }: { home: HomeAreas }) {
           )
         })}
       </ul>
-      <span className={styles.where}>Changed in a quote’s Home &amp; areas</span>
+      <span className={styles.where}>Changed in a quote’s Measurements section</span>
     </span>
   )
 }

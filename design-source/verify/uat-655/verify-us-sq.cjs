@@ -202,10 +202,13 @@ const folded = (list, k) => list?.find?.((s) => s.key === k)?.collapsed
         await open(desk, Q8)
         ok(!(await expanded(desk, 'areas')), 'Home & areas arrives folded')
         const rooms0 = Number(one(`select count(*) from lead_rooms where lead_id = '${LEAD8}'`))
+        /* (Dane's Measurements round 2026-11-06, a deliberate change — items 28 · 30: the head's Add room and Add a measure are rows of one Add ▾,
+           `areas-create`; its press on a folded section opens the section first, then New room adds the room) */
+        await desk.getByTestId('areas-create').click(); await desk.waitForTimeout(500)
+        ok(await expanded(desk, 'areas'), 'Add ▾ opened the section first (Dane\'s Measurements round 2026-11-06, a deliberate change)')
         await desk.getByTestId('areas-add-room').click()
         await until(`select count(*) from lead_rooms where lead_id = '${LEAD8}'`, (v) => Number(v) === rooms0 + 1); await desk.waitForTimeout(900)
-        ok(await expanded(desk, 'areas'), 'Add room opened the section first')
-        ok(Number(one(`select count(*) from lead_rooms where lead_id = '${LEAD8}'`)) === rooms0 + 1, '…then added the room')
+        ok(Number(one(`select count(*) from lead_rooms where lead_id = '${LEAD8}'`)) === rooms0 + 1, '…then its New room added the room (Dane\'s Measurements round 2026-11-06, a deliberate change)')
         const caret = await desk.evaluate(() => { const a = document.activeElement; if (!(a instanceof HTMLInputElement) || a.dataset.col !== 'name' || !a.closest('[data-areas]')) return null; const r = a.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: innerHeight } })
         ok(!!caret && caret.top >= 0 && caret.bottom <= caret.h, 'the new room’s name holds the caret, in sight', JSON.stringify(caret))
         ok(folded(JSON.parse(await until(`select coalesce(sections, '') from quotes where id = '${Q8}'`, (v) => v.includes('"areas","collapsed":false')) || '[]'), 'areas') === false, 'the open is saved for this quote, as a press on its line')
@@ -214,8 +217,10 @@ const folded = (list, k) => list?.find?.((s) => s.key === k)?.collapsed
         sql(`delete from lead_rooms where lead_id = '${LEAD8}' and id not in (select id from us_sq_rooms); update lead_rooms set position = (select position from us_sq_rooms b where b.id = lead_rooms.id) where lead_id = '${LEAD8}'`)
         restoreLayout(Q8, '~')
         await open(desk, Q8)
+        /* (Dane's Measurements round 2026-11-06, a deliberate change — items 30 · 56: the measure is Add ▾'s "Add exclusion", its dialog "Add exclusion") */
+        await desk.getByTestId('areas-create').click(); await desk.waitForTimeout(500)
         await desk.getByTestId('areas-add-measure').click(); await desk.waitForTimeout(700)
-        ok(await expanded(desk, 'areas') && await desk.getByRole('dialog', { name: 'Add a measure' }).isVisible(), 'Add a measure opened the section, then its dialog (before, it opened nothing on a folded section)')
+        ok(await expanded(desk, 'areas') && await desk.getByRole('dialog', { name: 'Add exclusion' }).isVisible(), 'Add ▾ › Add exclusion opened the section, then its dialog (before, it opened nothing on a folded section) (Dane\'s Measurements round 2026-11-06, a deliberate change)')
         await desk.keyboard.press('Escape'); await desk.waitForTimeout(400)
       } finally {
         sql(`delete from lead_rooms where lead_id = '${LEAD8}' and id not in (select id from us_sq_rooms); update lead_rooms set position = (select position from us_sq_rooms b where b.id = lead_rooms.id) where lead_id = '${LEAD8}'; drop table us_sq_rooms`)
