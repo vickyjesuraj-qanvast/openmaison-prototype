@@ -1,0 +1,1 @@
+ALTER TABLE `leads` ADD `ceiling_levels` text;

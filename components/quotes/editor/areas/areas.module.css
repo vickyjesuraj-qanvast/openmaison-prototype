@@ -22,8 +22,6 @@
 .cKebab { position: relative; justify-content: flex-end; }
 .kebab { display: inline-flex; opacity: .45; transition: opacity var(--motion-hover); }
 .row:hover .kebab, .kebab[data-open], .kebab:focus-within { opacity: 1; }
-.word.word { font: inherit; }
-.fig.fig { text-align: right; font-variant-numeric: tabular-nums; }
 .used { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: var(--om-type-body-m); cursor: pointer; white-space: nowrap; }
 .muted { color: var(--om-color-on-surface-secondary); }
 .foot { margin: calc(-1 * var(--om-spacing-2)) 0 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
@@ -56,3 +54,221 @@
   .body { padding: var(--om-spacing-4); }
   .addRow > * { width: 100%; }
 }
+
+/* ── (Dane's Home & areas round, 2026-11-05) every cell is drawn as a box, at rest too — an empty row reads as one to type in (B-01) ── */
+.box {
+  width: 100%; min-width: 0; height: 32px; padding: 0 var(--om-spacing-2); margin: 0;
+  border: var(--om-border-1) solid var(--om-color-on-surface-border); border-radius: var(--om-radius-1);
+  background: var(--om-color-surface-default); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); outline: none;
+  transition: border-color var(--motion-hover);
+}
+.box::placeholder { color: var(--om-color-on-surface-secondary); opacity: 1; }
+.box:hover:not(:focus) { border-color: var(--om-color-on-surface-secondary); }
+.box:focus { border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); }
+.word.word { font: inherit; }
+.fig.fig { text-align: right; font-variant-numeric: tabular-nums; }
+/* a figure worked out from the size: grey words, no box until pointed at or typed in */
+.box.box[data-worked]:not(:focus):not(:hover) { border-color: transparent; background: transparent; color: var(--om-color-on-surface-secondary); }
+/* a usual size, still to check: a dashed amber edge */
+.box.box[data-est]:not(:focus) { border-style: dashed; border-color: var(--om-color-tertiary-yellow-default); }
+.times { justify-content: center; padding-left: 0; padding-right: 0; color: var(--om-color-on-surface-secondary); }
+.totals { min-height: 44px; background: var(--om-color-surface-variant); font: var(--om-type-subheading-m); }
+.totals .cell { border-bottom: 0; }
+.totalFig { font-variant-numeric: tabular-nums; padding-right: calc(var(--om-spacing-4) + var(--om-spacing-2) + 1px); }
+.foot { display: flex; flex-wrap: wrap; column-gap: var(--om-spacing-4); row-gap: var(--om-spacing-1); }
+.linkBtn { composes: link from '../../../om/text-link.module.css'; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+/* where a room's figures came from: the house tag, held in its cell */
+/* ── the first run's ways in ── */
+.doors { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.doorsHead { display: flex; flex-direction: column; gap: var(--om-spacing-1); }
+.doorsTitle { font: var(--om-type-heading-h4); color: var(--om-color-on-surface-default); }
+.doorsLine { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.doorRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--om-spacing-3); }
+.door { display: flex; flex-direction: column; gap: var(--om-spacing-2); min-width: 0; padding: var(--om-spacing-4); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); background: var(--om-color-surface-default); }
+.door[data-main] { grid-column: span 2; border: var(--om-border-1) dashed var(--om-color-primary-default); background: var(--om-color-primary-variant); }
+.door[data-over] { border-style: solid; box-shadow: inset 0 0 0 1px var(--om-color-primary-default); }
+.doorTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.doorLine { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.doorAct { display: flex; margin-top: auto; padding-top: var(--om-spacing-2); }
+.doorFoot { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); margin-top: auto; }
+.planFile { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-3); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-1); background: var(--om-color-surface-default); color: var(--om-color-on-surface-secondary); }
+.planName { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-default); overflow-wrap: anywhere; }
+.planName small { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* ── the review ── */
+.review { display: flex; flex-direction: column; gap: var(--om-spacing-3); }
+.reviewList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2); }
+.reviewRow { display: grid; grid-template-columns: 24px minmax(0, 200px) 168px minmax(0, 1fr) 104px; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-4); border-bottom: var(--om-border-1) solid var(--om-color-surface-variant); }
+.reviewRow:last-child { border-bottom: 0; }
+.reviewRow[data-off] .reviewName input, .reviewRow[data-off] .reviewFig { color: var(--om-color-on-surface-secondary); }
+.reviewName { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reviewName input { max-width: 200px; }
+.reviewName small { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.reviewFig { text-align: right; font-variant-numeric: tabular-nums; }
+.reviewSize { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reviewWhy { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+.reviewInline { display: none; }
+.reviewNote { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.reviewFoot { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.levelCell { display: flex; width: 100%; min-width: 0; }
+.levelPills { padding: var(--om-spacing-2); }
+.pillRow { flex-wrap: wrap; }
+.levelField { display: flex; flex-direction: column; gap: var(--om-spacing-2); }
+.sizeRow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--om-spacing-3); }
+@media (max-width: 767px) {
+  .door[data-main] { grid-column: auto; }
+  .reviewRow { grid-template-columns: 24px minmax(0, 1fr) auto; }
+  .reviewWhy, .reviewSize { display: none; }
+  .reviewInline { display: inline; }
+  .box { font: var(--om-type-body-l); }
+}
+
+/* ── (Dane, 2026-11-06) a room still on a typical size: the ⚠ by its name, and the notice above the rooms — the yellow tag's tokens (meta-chip) ── */
+.typical { display: inline-flex; flex: none; margin-left: var(--om-spacing-2); color: var(--om-color-on-tertiary-yellow-variant); vertical-align: middle; }
+.reminder { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-2) var(--om-spacing-4); border-radius: var(--om-radius-2); background: var(--om-color-tertiary-yellow-variant2); color: var(--om-color-on-tertiary-yellow-variant); font: var(--om-type-body-m); }   /* (Dane, 2026-11-06) the house's soft yellow note — the credits card's warn note, the listing's review banner */
+.reminder > :first-child { flex: none; }
+.reminderText { flex: 1; min-width: 0; }
+.reminderIcon { color: var(--om-color-on-tertiary-yellow-variant); }   /* the ⚠ by each typical room's name, the same glyph and colour */
+
+/* (Dane, 2026-11-06) the room's ⋮ column frozen at the right edge (the Tasks table's touch-tablet rule): a 1px rule at rest, the mirrored
+   frozen shadow only while columns run past the frame and it isn't scrolled to its end */
+.pinEnd.pinEnd { position: sticky; right: 0; z-index: 2; background: var(--om-color-surface-default); box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant); }
+.head .pinEnd.pinEnd { z-index: 3; }
+.totals .pinEnd.pinEnd { background: var(--om-color-surface-variant); }
+.frame[data-overflow]:not([data-at-end]) .pinEnd.pinEnd { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column-mirrored); }
+.cKebab.pinEnd.pinEnd { justify-content: center; padding-left: 0; padding-right: 0; }   /* the 36 button's hover plate sits inside the 56 column, clear of its rule */
+.chev { display: inline-flex; transition: transform var(--motion-toggle); }   /* Create ▾'s chevron, the Items card's */
+.chev[data-open] { transform: rotate(180deg); }
+.addLine { min-height: 48px; }
+.addCell { grid-column: 1 / -1; display: flex; align-items: center; padding: 0 var(--om-spacing-4); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+.addCell > * { position: sticky; left: var(--om-spacing-4); }   /* stays in sight while the table scrolls sideways */
+/* (Dane, 2026-11-06) the note's Okay in the note's own yellow-brown words, at rest and on hover — above the DS text button's
+   [data-variant][data-appearance][data-hovered] rule (four), whatever the load order */
+.reminder .reminderOk.reminderOk[data-variant][data-appearance] { color: var(--om-color-on-tertiary-yellow-variant); }
+
+/* ── (Dane, 2026-11-06 — the Measurements table follows the Items table) the leading cell (drag handle + tick), Room / Area frozen at the left,
+   ticked rows, the corner square's fill, a row lifted by its handle ── */
+.handle { composes: handle from '../items/items-table.module.css'; }
+.check { composes: check from '../items/items-table.module.css'; }
+.pinSel.pinSel { position: sticky; left: 0; z-index: 2; gap: var(--om-spacing-1); padding-left: var(--om-spacing-3); padding-right: 0; background: var(--om-color-surface-default); }
+.pinName.pinName { position: sticky; left: 64px; z-index: 2; background: var(--om-color-surface-default); box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant); clip-path: inset(0 -6px 0 0); }
+.head .pinSel.pinSel, .head .pinName.pinName { z-index: 3; }
+.head .pinSel.pinSel { justify-content: flex-end; padding-right: var(--om-spacing-1); }   /* the head's box over the rows' boxes, after the handle */
+.frame[data-scrolled] .pinName.pinName { box-shadow: inset calc(-1 * var(--om-border-1)) 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
+.totals .pinSel.pinSel, .totals .pinName.pinName { background: var(--om-color-surface-variant); }
+.row[data-selected] { background: var(--om-color-primary-variant); }
+.row[data-selected] .pinSel.pinSel, .row[data-selected] .pinName.pinName, .row[data-selected] .pinEnd.pinEnd { background: var(--om-color-primary-variant); }
+.row[data-dragging] { transform: translateY(var(--row-dy, 0px)); z-index: 9; box-shadow: var(--om-elevation-level-3); background: var(--om-color-surface-default); transition: none; }
+.grid[data-row-drag] .row:not([data-dragging]) { transition: transform 160ms ease; }
+.grid[data-row-settle] .row[data-dragging] { transition: transform 160ms ease; }
+.row[data-carried] { opacity: .5; }
+.fillable { position: relative; --fill-right: var(--om-spacing-6); }
+.cNum.fillable { --fill-right: var(--om-spacing-4); }
+.fillHandle { composes: fillHandle from '../items/items-table.module.css'; }   /* the Items table's corner square */
+.fillHandle.fillHandle { right: calc(var(--fill-right) - 4px); bottom: calc(var(--om-spacing-2) - 4px); }
+.fillable:focus-within .fillHandle.fillHandle { display: block; }
+.fillable[data-fill] .box.box { box-shadow: inset 0 0 0 2px var(--om-color-primary-default); border-color: var(--om-color-primary-default); }
+/* (Dane, 2026-11-06) the head's + after the last column — the Items table's Add column (its glyph button and its 52 column) */
+.addColumn { composes: foldAll from '../items/items-table.module.css'; }
+.colAdd.colAdd { justify-content: center; padding-left: 0; padding-right: 0; color: var(--om-color-primary-default); }
+/* (Dane, 2026-11-06) a head's unit in its own case, in brackets — "LENGTH (mm)", "FLOOR (m²)" — as the Items table's "GST (%)" */
+.hUnit { text-transform: none; }
+
+/* ── (Dane, 2026-11-06 — his picks: "like Items" · "edge to edge") the Measurements table wears the Items table's look (items-table.module.css):
+   the table runs edge to edge inside the card (the note and the help line keep the body's padding), head 52 with the caption type, 1px
+   column rules, cells p16 at the side, values as plain text at rest — the DS 36 box shows while a box is pointed at and on every box of
+   the row being typed in — the 10 % primary wash on the hovered row, and the totals as the Items table's sum row. A typical size reads in
+   the note's yellow-brown (no dashed box at rest any more). ── */
+.frame.frame { width: auto; margin: 0 calc(-1 * var(--om-spacing-6)); border-width: var(--om-border-1) 0; border-radius: 0; }
+.frame.frame::after { content: none; }
+.frame.frame:first-child { margin-top: calc(-1 * var(--om-spacing-6)); border-top-width: 0; }
+.hCell.hCell, .hNum.hNum { padding: var(--om-spacing-4); border-right: var(--om-border-1) solid var(--om-color-surface-variant); }
+.head.head { height: 52px; }
+.cell.cell { padding: var(--om-spacing-2) var(--om-spacing-4); border-right: var(--om-border-1) solid var(--om-color-surface-variant); }
+.row.row { min-height: 56px; }
+/* the × keeps Length and Width one pair: no rules round it */
+.hCell.hCell[aria-hidden], .times.times { border-right: 0; }
+.head [data-key-head='length'], .row [data-key='length'] { border-right: 0; }
+.hNum.hNum[data-measure-start], .cNum.cNum[data-measure-start] { box-shadow: none; }
+.pinSel.pinSel { padding-left: var(--om-spacing-3); padding-right: 0; border-right: 0; }
+.pinName.pinName { border-right: 0; box-shadow: inset -4px 0 0 var(--om-color-surface-variant); }   /* the Items table's ITEM: its 4px divider */
+.frame[data-scrolled] .pinName.pinName { box-shadow: inset -4px 0 0 var(--om-color-surface-variant), var(--om-shadow-frozen-column); }
+.pinEnd.pinEnd { border-right: 0; }
+.colAdd.colAdd { border-right: 0; }
+/* the boxes: text at rest, the DS 36 box on hover and while the row is typed in (text never moves: the box steps 8 into the cell's 16) */
+.box.box { height: 36px; padding: 0 var(--om-spacing-2); margin: 0 calc(-1 * var(--om-spacing-2)); width: calc(100% + 2 * var(--om-spacing-2)); border-color: transparent; background: transparent; }
+.box.box:hover:not(:focus) { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
+.row:focus-within .box.box:not(:focus) { border-color: var(--om-color-on-surface-border); background: var(--om-color-surface-default); }
+.box.box:focus { border-color: var(--om-color-primary-default); box-shadow: inset 0 0 0 1px var(--om-color-primary-default); background: var(--om-color-surface-default); }
+.box.box[data-worked]:not(:focus):not(:hover) { border-color: transparent; background: transparent; }
+.row:focus-within .box.box[data-worked]:not(:focus):not(:hover) { border-color: transparent; background: transparent; }
+.box.box[data-est]:not(:focus) { border-style: solid; color: var(--om-color-on-tertiary-yellow-variant); }
+.box.box[data-est]:not(:focus):not(:hover) { border-color: transparent; }
+.row:focus-within .box.box[data-est]:not(:focus) { border-color: var(--om-color-on-surface-border); }
+.fillable.fillable { --fill-right: var(--om-spacing-2); }
+.cNum.fillable.fillable { --fill-right: var(--om-spacing-2); }
+/* the hovered row's wash, over every cell's own fill (the frozen ones too); a finger has no hover */
+@media (hover: hover) {
+  .row:not(.totals):not(.addLine):hover .cell.cell { background-image: linear-gradient(color-mix(in srgb, var(--om-color-primary-default) 10%, transparent), color-mix(in srgb, var(--om-color-primary-default) 10%, transparent)); }
+  .grid[data-row-drag] .row:hover .cell.cell { background-image: none; }
+}
+/* the totals: the Items table's sum row */
+.totals.totals { min-height: 56px; border-top: 2px solid var(--om-color-surface-variant); background: var(--om-color-surface-bg); }
+.totals .cell.cell, .totals .pinSel.pinSel, .totals .pinName.pinName, .totals .pinEnd.pinEnd { background: var(--om-color-surface-bg); }
+.addLine .addCell { border-right: 0; }
+.foot.foot { margin-top: 0; }
+.colAdd.colAdd, .filler.filler { border-right: 0; }
+.times.times.times, .hCell.hCell[aria-hidden] { padding-left: 0; padding-right: 0; }   /* the × fits its 20 track (padding grew it over Width's cell) */
+/* (Dane, 2026-11-06) a head cell fits the 52 head: its 16 top and bottom grew it to 56 and the frozen heads' fill hid the first row's rule */
+.hCell.hCell, .hNum.hNum { padding-top: 0; padding-bottom: 0; }
+.unitRow { display: flex; padding: var(--om-spacing-2) 0 var(--om-spacing-3); }   /* (Dane, 2026-11-06) Column settings › Area units */
+.drawerField { padding: var(--om-spacing-3) 0; }   /* (Dane, 2026-11-06) Column settings › Usual height */
+.drawerNote.drawerNote { padding-bottom: var(--om-spacing-2); }
+/* (Dane, 2026-11-06) the table ends the card, as the Items table does: no padding and no rule under its last row */
+.body:has(> .frame) { padding-bottom: 0; }
+.frame.frame { border-bottom-width: 0; }
+/* (Dane, 2026-11-06) the Total row on white: the page's grey read as the background below the card */
+.totals.totals, .totals .cell.cell, .totals .pinSel.pinSel, .totals .pinName.pinName, .totals .pinEnd.pinEnd { background: var(--om-color-surface-default); }
+/* (Dane, 2026-11-06) the table ends the card: its bottom corners follow the card’s (the radius scale’s 8), so the Total row's square
+   cells never sit over the curve; the frame scrolls sideways, so it clips its own content to them */
+.body:has(> .frame) > .frame.frame { border-bottom-left-radius: var(--om-radius-2); border-bottom-right-radius: var(--om-radius-2); }
+/* (Dane, 2026-11-06) Table settings: the sections spaced apart — 24 above and below each rule */
+.drawerRule.drawerRule { margin: var(--om-spacing-5) 0; }
+.drawerSections .unitRow { padding-top: var(--om-spacing-3); }
+/* (Dane, 2026-11-06) the how-to band under the card's top bar: the Items card's note line (its glyph · words), edge to edge */
+.tipBand { composes: printNote from '../items/items-section.module.css'; margin: calc(-1 * var(--om-spacing-6)) calc(-1 * var(--om-spacing-6)) 0; }
+.tipBand.tipBand { grid-template-columns: auto minmax(0, 1fr); }
+.tipBand + .frame.frame { margin-top: calc(-1 * var(--om-spacing-4)); border-top-width: 0; }   /* no note between: the table's head sits on the band's rule */
+
+/* ── (Dane, 2026-11-06) the added columns are exclusions: the groups named over the heads (the Items table's band), Floor / Wall after the
+   room's exclusions with what they took off in grey under ── */
+.band { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; height: 32px; }
+.bandCell { display: flex; align-items: center; min-width: 0; padding: 0 var(--om-spacing-4); font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); background: var(--om-color-surface-default); }
+.bandCell[data-group] { box-shadow: inset var(--om-border-1) 0 0 var(--om-color-surface-variant), inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); }
+.bandName { white-space: nowrap; }
+.band .pinSel.pinSel, .band .pinName.pinName, .band .pinEnd.pinEnd { z-index: 3; }
+.figStack { display: flex; flex-direction: column; align-items: flex-end; width: 100%; min-width: 0; }
+.less { font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; margin-top: -6px; }
+.fieldCaption { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (Dane, 2026-11-06) the band's rules on the same x as the heads': each group ends with the cells' own 1px right rule (an inset on the
+   next group's left sat a pixel off); its name may run on past a narrow group; the rule under the names runs to the ⋮ */
+.bandCell.bandCell[data-group] { box-shadow: inset 0 calc(-1 * var(--om-border-1)) 0 var(--om-color-surface-variant); border-right: var(--om-border-1) solid var(--om-color-surface-variant); overflow: visible; }
+.bandCell.bandCell[data-group='excl'] { border-right: 0; }
+
+/* ── (Dane, 2026-11-06) the working behind Floor area / Wall area: an ⓘ at the cell's start (shown on the row under the pointer, the row
+   being typed in, or while open), its panel's lines, and the same lines under the phone's Floor / Wall fields ── */
+.workTip { position: absolute; left: var(--om-spacing-2); top: 50%; transform: translateY(-50%); display: inline-flex; opacity: 0; transition: opacity var(--motion-hover); }
+.row:hover .workTip, .row:focus-within .workTip, .workTip[data-open] { opacity: 1; }
+@media (hover: none) { .workTip { opacity: 1; } }
+.working { display: flex; flex-direction: column; gap: var(--om-spacing-1); padding: var(--om-spacing-3) var(--om-spacing-4); font: var(--om-type-body-s); color: var(--om-color-on-surface-default); }
+.workTitle { font: var(--om-type-subheading-s); padding-bottom: var(--om-spacing-1); }
+.workRow { display: flex; justify-content: space-between; gap: var(--om-spacing-4); font-variant-numeric: tabular-nums; }
+.workRow > :first-child { color: var(--om-color-on-surface-secondary); }
+.workRow > :last-child { white-space: nowrap; }
+.workTotal { border-top: var(--om-border-1) solid var(--om-color-surface-variant); padding-top: var(--om-spacing-1); margin-top: var(--om-spacing-1); font: var(--om-type-subheading-s); }
+.measureRow { flex-wrap: wrap; }
+.measureRow .working { flex-basis: 100%; padding: 0 var(--om-spacing-1); }
+/* (Dane, 2026-11-06) Table settings › Doors and windows: the drawer's row (words · the DS sm switch) */
+.switchRow { display: flex; align-items: flex-start; gap: var(--om-spacing-4); padding: var(--om-spacing-3) 0; }
+.switchText { display: flex; flex-direction: column; gap: var(--om-spacing-1); flex: 1; min-width: 0; }
+.switchLabel { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.switchHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }

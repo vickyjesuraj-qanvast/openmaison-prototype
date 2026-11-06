@@ -13,7 +13,7 @@ export function HomeRooms({ home }: { home: HomeAreas }) {
       <span className={styles.total}>{homeShort(home.rooms)}</span>
       <ul className={styles.rooms}>
         {home.rooms.map((r) => {
-          const parts = ms.map((m) => { const v = valueOf(r, m.key); return v === null ? null : `${m.name} ${Math.round(toUnit(v, 'ft2')).toLocaleString('en-SG')}\u00a0ft²` }).filter(Boolean)   // whole ft², the lead's own unit ("776 ft²")
+          const parts = ms.map((m) => { const v = valueOf(r, m.key, home.shape); return v === null ? null : `${m.name} ${m.named ? '−\u00a0' : ''}${Math.round(toUnit(v, 'ft2')).toLocaleString('en-SG')}\u00a0ft²` }).filter(Boolean)   // (Dane, 2026-11-06) Floor / Wall after exclusions; an exclusion with its minus   // whole ft², the lead's own unit ("776 ft²")
           return (
             <li key={r.id} className={styles.room}>
               <span className={styles.name}>{r.name}{r.level ? ` · ${r.level}` : ''}</span>

@@ -279,7 +279,7 @@ export function InfoColumn({
     { k: 'Style', value: has(lead.style) ? lead.style! : null, field: 'style' },
     { k: 'Area size (sq ft)', value: lead.areaSqft != null ? groupDigits(String(lead.areaSqft)) : null, field: 'areaSize' },
     /* (UAT round 2026-11-01, wave B — item 2) the home's rooms — the Area size above is their floor total while there are any (his answer b) */
-    { k: 'Home & areas', value: home?.rooms.length ? <HomeRooms home={home} /> : null, optional: true },
+    { k: 'Measurements', value: home?.rooms.length ? <HomeRooms home={home} /> : null, optional: true },
     { k: 'Key collection', value: has(lead.keyCollection) ? lead.keyCollection! : null, field: 'keyCollection' },
     { k: 'Property address', value: has(lead.propertyAddress) ? lead.propertyAddress! : null, field: 'propertyAddress' },
   ]

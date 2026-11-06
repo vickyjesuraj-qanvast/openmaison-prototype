@@ -11,6 +11,14 @@ export type AreaChange =
   | { kind: 'renamed'; room: string; to: string }
   | { kind: 'level'; room: string; to: string }
   | { kind: 'measure_added' | 'measure_hidden' | 'measure_shown' | 'measure_deleted'; measure: string }
+  /* (Dane's Home & areas round) a room's size typed, the home's ceiling height, a room's usual size marked as checked */
+  | { kind: 'size'; room: string; to: string }
+  | { kind: 'ceiling'; to: string }
+  | { kind: 'height'; room: string; to: string }
+  | { kind: 'checked'; room: string }
+  /* (Dane, 2026-11-06) an exclusion moved to the other area */
+  | { kind: 'measure_moved'; measure: string; to: string }
+  | { kind: 'openings'; on: boolean }
 /** What the lead's Activity keeps for a sitting: its changes and how many quote lines moved with them. */
 export type AreasEvent = { changes: AreaChange[]; moved: number }
 
@@ -27,6 +35,12 @@ export function changeWords(c: AreaChange): string {
     case 'measure_hidden': return `hid ${c.measure}`
     case 'measure_shown': return `showed ${c.measure} again`
     case 'measure_deleted': return `deleted the measure ${c.measure}`
+    case 'size': return c.to ? `${c.room} ${c.to} mm` : `${c.room}’s size cleared`
+    case 'ceiling': return `usual height ${c.to}`
+    case 'height': return c.to ? `${c.room} height ${c.to} mm` : `${c.room} back to the usual height`
+    case 'checked': return `${c.room} measured`
+    case 'measure_moved': return `${c.measure} taken off the ${c.to}`
+    case 'openings': return c.on ? 'took the doors and windows estimate off the walls again' : 'stopped taking a doors and windows estimate off the walls'
   }
 }
 export const movedWords = (n: number) => (n ? `${n} ${n === 1 ? 'line' : 'lines'} moved` : '')
@@ -35,11 +49,11 @@ export const movedWords = (n: number) => (n ? `${n} ${n === 1 ? 'line' : 'lines'
     n more"; a sitting that only added rooms reads "added 6 rooms to Home & areas". */
 export function areasEventWords(e: AreasEvent): string {
   const cs = e.changes
-  if (!cs.length) return `changed Home & areas${e.moved ? ` — ${movedWords(e.moved)}` : ''}.`
+  if (!cs.length) return `changed Measurements${e.moved ? ` — ${movedWords(e.moved)}` : ''}.`
   const adds = cs.filter((c) => c.kind === 'added')
   const figuresOfAdded = cs.every((c) => c.kind === 'added' || (c.kind === 'set' && !c.from && adds.some((a) => a.kind === 'added' && a.room === c.room)))
-  if (adds.length && figuresOfAdded) return `added ${adds.length === 1 ? (adds[0] as { room: string }).room : `${adds.length} rooms`} to Home & areas${e.moved ? ` — ${movedWords(e.moved)}` : ''}.`
+  if (adds.length && figuresOfAdded) return `added ${adds.length === 1 ? (adds[0] as { room: string }).room : `${adds.length} rooms`} to Measurements${e.moved ? ` — ${movedWords(e.moved)}` : ''}.`
   const shown = cs.slice(0, 4).map(changeWords)
   const more = cs.length - shown.length
-  return `changed Home & areas — ${shown.join('; ')}${more ? `; and ${more} more` : ''}${e.moved ? ` · ${movedWords(e.moved)}` : ''}.`
+  return `changed Measurements — ${shown.join('; ')}${more ? `; and ${more} more` : ''}${e.moved ? ` · ${movedWords(e.moved)}` : ''}.`
 }

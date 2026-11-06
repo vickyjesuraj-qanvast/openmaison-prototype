@@ -125,7 +125,7 @@ const AUTOSAVE_MS = 600
 /** (Quotes on the move, P-02) A touch tablet held sideways: the section list is the left pane, the open section the right. */
 const SPLIT = '(min-width: 768px) and (max-width: 1024px) and (orientation: landscape)'
 /** (P-02) The section list's words and the section screens' bars — the plain words the drawn screen 3 uses. */
-const SCREEN_LABELS: Record<SectionKey, string> = { general: 'General info', areas: 'Home & areas', items: 'Items', payment: 'Payment schedule', files: 'Files', terms: 'Terms and conditions', notes: 'Additional notes', signature: 'Signature', activity: 'Activity' }
+const SCREEN_LABELS: Record<SectionKey, string> = { general: 'General info', areas: 'Measurements', items: 'Items', payment: 'Payment schedule', files: 'Files', terms: 'Terms and conditions', notes: 'Additional notes', signature: 'Signature', activity: 'Activity' }
 /** The first line of a text, for a row's summary. */
 const firstLine = (plain: string, max = 56): string => { const l = plain.split('\n').map((x) => x.trim()).find(Boolean) ?? ''; return l.length > max ? `${l.slice(0, max - 1).trimEnd()}…` : l }
 
@@ -1120,7 +1120,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             </SectionHost>
             {/* (UAT round 2026-11-01, wave B — item 2) Home & areas — the home's rooms, kept on the lead, right after General info */}
             <SectionHost screen={screenOf('areas')}>
-              <AreasCard quoteId={quote.id} leadId={lead.id} leadName={lead.name} home={home} setHome={setHome} follows={status === 'Draft'} open={openOf('areas')} onToggle={() => toggle('areas')} lines={lines}
+              <AreasCard quoteId={quote.id} leadId={lead.id} leadName={lead.name} propertyType={general.propertyType || lead.propertyType} files={files} home={home} setHome={setHome} follows={status === 'Draft'} open={openOf('areas')} onToggle={() => toggle('areas')} lines={lines}
                          onReload={() => setItemsCommand((c) => ({ kind: 'reload', ids: [], n: (c?.n ?? 0) + 1 }))}
                          onShowLines={(ids, label) => { void flushRef.current(); selectTab('items'); setItemsCommand((x) => ({ kind: 'focus', ids, n: (x?.n ?? 0) + 1, only: label })) }} />
             </SectionHost>

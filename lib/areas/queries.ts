@@ -1,9 +1,9 @@
 import 'server-only'
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { leadEvents, leadRooms, leads, quoteItems, quotes, type LeadRoom } from '@/lib/db/schema'
+import { leadEvents, leadRooms, leads, quoteItems, quotes, spaceLayouts, type LeadRoom } from '@/lib/db/schema'
 import { settledLinesOf } from '@/lib/quotes/settle-parts'   // (wave B landing, REG-4038) a part that follows an area settles its built-up line
-import { areaSqftOf, parseExtra, parseRef, parseShape, resolveRef, round2, type HomeAreas, type Room } from './model'
+import { areaSqftOf, isRoomSource, parseExtra, parseRef, parseShape, resolveRef, round2, type HomeAreas, type Room } from './model'
 import type { AreaChange, AreasEvent } from './words'
 
 /*
@@ -17,14 +17,17 @@ import type { AreaChange, AreasEvent } from './words'
  *     `area_rooms` says the key holds rooms (the lead form shows the figure read-only).
  */
 
-export const roomOf = (r: LeadRoom): Room => ({ id: r.id, name: r.name, level: r.level, position: r.position, floor: r.floorM2, wall: r.wallM2, extra: parseExtra(r.extraJson) })
+export const roomOf = (r: LeadRoom): Room => ({ id: r.id, name: r.name, level: r.level, position: r.position, floor: r.floorM2, wall: r.wallM2, extra: parseExtra(r.extraJson),
+  length: r.lengthMm, width: r.widthMm, height: r.heightMm, openings: r.openingsM2, floorOwn: r.floorOwn, wallOwn: r.wallOwn, source: isRoomSource(r.source) ? r.source : null })   // (Dane's Home & areas round)
 
 export async function fetchHomeAreas(leadId: string): Promise<HomeAreas> {
-  const [rows, [lead]] = await Promise.all([
+  const [rows, [lead], [layout]] = await Promise.all([
     db.select().from(leadRooms).where(eq(leadRooms.leadId, leadId)).orderBy(asc(leadRooms.position), asc(leadRooms.createdAt)),
-    db.select({ shape: leads.areaMeasures }).from(leads).where(eq(leads.id, leadId)).limit(1),
+    db.select({ shape: leads.areaMeasures, ceilingMm: leads.ceilingMm }).from(leads).where(eq(leads.id, leadId)).limit(1),
+    /* (Dane's Home & areas round) the lead's latest 3D layout — its rooms can fill the key */
+    db.select({ id: spaceLayouts.id, name: spaceLayouts.name }).from(spaceLayouts).where(and(eq(spaceLayouts.leadId, leadId), isNull(spaceLayouts.deletedAt), eq(spaceLayouts.isTemplate, false))).orderBy(desc(spaceLayouts.updatedAt)).limit(1),
   ])
-  return { leadId, rooms: rows.map(roomOf), shape: parseShape(lead?.shape) }
+  return { leadId, rooms: rows.map(roomOf), shape: parseShape(lead?.shape), ceilingMm: lead?.ceilingMm ?? null, layout: layout ?? null }
 }
 
 /** A quote that follows its areas: a Draft, live (not deleted, not archived). */

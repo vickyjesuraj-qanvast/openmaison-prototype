@@ -28,16 +28,25 @@ export const isAreaUnit = (u: unknown): u is AreaUnit => u === 'm2' || u === 'ft
 export type BuiltIn = 'floor' | 'wall'
 export const BUILT_INS: readonly BuiltIn[] = ['floor', 'wall']
 /** A measure the studio named for this home ("Add a measure": Ceiling, Skirting) — deleted outright, with an Undo. */
-export type NamedMeasure = { id: string; name: string }
+export type NamedMeasure = { id: string; name: string; /** (Dane, 2026-11-06) an added column is an exclusion: the area it is taken off — Wall when unsaid */ from?: AreaOf }
+/** (Dane, 2026-11-06) The area an exclusion is taken off. */
+export type AreaOf = 'floor' | 'wall'
 /** The key's own shape: the named measures in order and the built-ins hidden. */
-export type AreaShape = { named: NamedMeasure[]; hidden: BuiltIn[] }
+export type AreaShape = { named: NamedMeasure[]; hidden: BuiltIn[]; /** (Dane, 2026-11-06) Table settings › Doors and windows off: no estimate comes off any room's wall area */ noOpenings?: boolean }
 /** A measure's key: 'floor' · 'wall' · a named measure's id. */
 export type MeasureKey = string
 
 /** One room, its measures in m² (null = not typed yet). */
-export type Room = { id: string; name: string; level: string | null; position: number; floor: number | null; wall: number | null; extra: Record<string, number> }
-/** The home's key as the editor and the lead read it. */
-export type HomeAreas = { leadId: string; rooms: Room[]; shape: AreaShape }
+export type Room = { id: string; name: string; level: string | null; position: number; floor: number | null; wall: number | null; extra: Record<string, number>
+  /* (Dane's Home & areas round, 2026-11-05 — lib/areas/sizes.ts) the room's length and width in mm, what its openings take off its walls,
+     whether Floor / Wall were typed over, and where its figures came from (null = typed or checked) */
+  length?: number | null; width?: number | null; /** its own height, mm (null = the home's usual) */ height?: number | null; openings?: number | null; floorOwn?: boolean; wallOwn?: boolean; source?: RoomSource | null }
+/** Where a room's figures came from: printed on the floor plan · the lead's 3D layout · the planner's usual flat (to be checked). */
+export type RoomSource = 'plan' | 'layout' | 'usual'
+export const isRoomSource = (s: unknown): s is RoomSource => s === 'plan' || s === 'layout' || s === 'usual'
+/** The home's key as the editor and the lead read it. `ceilingMm` = the home's ceiling height (null = the usual); `layout` = the lead's latest
+    3D layout, when it has one (its rooms can fill the key). */
+export type HomeAreas = { leadId: string; rooms: Room[]; shape: AreaShape; ceilingMm?: number | null; layout?: { id: string; name: string } | null }
 
 /** A line's link to the home's areas: the rooms' measures added, times the factor, in the unit. */
 export type QtyPart = { room: string; m: MeasureKey }
@@ -89,13 +98,13 @@ export const EMPTY_SHAPE: AreaShape = { named: [], hidden: [] }
 export function parseShape(json: string | null | undefined): AreaShape {
   if (!json) return EMPTY_SHAPE
   try {
-    const raw = JSON.parse(json) as { named?: unknown; hidden?: unknown }
-    const named = Array.isArray(raw.named) ? raw.named.filter((m): m is NamedMeasure => !!m && typeof (m as NamedMeasure).id === 'string' && typeof (m as NamedMeasure).name === 'string').map((m) => ({ id: m.id.slice(0, 40), name: cleanName(m.name, 30) || 'Measure' })) : []
+    const raw = JSON.parse(json) as { named?: unknown; hidden?: unknown; noOpenings?: unknown }
+    const named = Array.isArray(raw.named) ? raw.named.filter((m): m is NamedMeasure => !!m && typeof (m as NamedMeasure).id === 'string' && typeof (m as NamedMeasure).name === 'string').map((m) => ({ id: m.id.slice(0, 40), name: cleanName(m.name, 30) || 'Measure', ...(m.from === 'floor' ? { from: 'floor' as const } : {}) })) : []
     const hidden = Array.isArray(raw.hidden) ? BUILT_INS.filter((b) => (raw.hidden as unknown[]).includes(b)) : []
-    return { named: named.slice(0, 12), hidden }
+    return { named: named.slice(0, 12), hidden, ...(raw.noOpenings === true ? { noOpenings: true } : {}) }
   } catch { return EMPTY_SHAPE }
 }
-export const shapeJson = (s: AreaShape): string | null => (s.named.length || s.hidden.length ? JSON.stringify({ named: s.named, hidden: s.hidden }) : null)
+export const shapeJson = (s: AreaShape): string | null => (s.named.length || s.hidden.length || s.noOpenings ? JSON.stringify({ named: s.named, hidden: s.hidden, ...(s.noOpenings ? { noOpenings: true } : {}) }) : null)
 export function parseExtra(json: string | null | undefined): Record<string, number> {
   if (!json) return {}
   try {
@@ -109,12 +118,12 @@ export function parseExtra(json: string | null | undefined): Record<string, numb
 export const cleanName = (s: string, max = 60) => s.replace(/[=+×*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 
 /** A measure the home shows: its key, its name, and the units its columns show (row 500: Floor in mm² too). */
-export type Measure = { key: MeasureKey; name: string; units: AreaUnit[]; named: boolean }
+export type Measure = { key: MeasureKey; name: string; units: AreaUnit[]; named: boolean; /** an exclusion's area (named ones only) */ from?: AreaOf }
 export function measuresOf(shape: AreaShape): Measure[] {
   return [
     ...(shape.hidden.includes('floor') ? [] : [{ key: 'floor', name: 'Floor', units: ['mm2', 'm2', 'ft2'] as AreaUnit[], named: false }]),
     ...(shape.hidden.includes('wall') ? [] : [{ key: 'wall', name: 'Wall', units: ['m2', 'ft2'] as AreaUnit[], named: false }]),
-    ...shape.named.map((m) => ({ key: m.id, name: m.name, units: ['m2', 'ft2'] as AreaUnit[], named: true })),
+    ...shape.named.map((m) => ({ key: m.id, name: m.name, units: ['m2', 'ft2'] as AreaUnit[], named: true, from: m.from ?? 'wall' })),
   ]
 }
 /** A measure's name — null when the home no longer has it (a named one deleted). A hidden built-in still has its name. */
@@ -123,10 +132,22 @@ export function measureName(shape: AreaShape, m: MeasureKey): string | null {
   if (m === 'wall') return 'Wall'
   return shape.named.find((x) => x.id === m)?.name ?? null
 }
-/** A room's figure for a measure, in m². */
-export function valueOf(room: Room, m: MeasureKey): number | null {
-  if (m === 'floor') return room.floor
-  if (m === 'wall') return room.wall
+/** (Dane, 2026-11-06) The area an added column (an exclusion) is taken off — Wall when it was added before exclusions had one. */
+export const exclusionArea = (shape: AreaShape, m: MeasureKey): AreaOf => (shape.named.find((x) => x.id === m)?.from ?? 'wall')
+/** What a room's exclusions take off one area, m². */
+export function excludedOf(room: Room, shape: AreaShape, area: AreaOf): number {
+  return shape.named.reduce((n, x) => n + ((x.from ?? 'wall') === area ? Math.max(0, room.extra[x.id] ?? 0) : 0), 0)
+}
+/** Whether a room has a wall exclusion of its own — then the standard door-and-window allowance no longer applies to it (his Q2). */
+export const hasWallExclusion = (room: Pick<Room, 'extra'>, shape: AreaShape) => shape.named.some((x) => (x.from ?? 'wall') === 'wall' && (room.extra[x.id] ?? 0) > 0)
+/** A room's figure for a measure, in m². With the home's shape, Floor and Wall are AFTER the room's exclusions (what a line's Qty follows);
+    without it, the figure as stored (the typed or worked-out area). */
+export function valueOf(room: Room, m: MeasureKey, shape?: AreaShape): number | null {
+  if (m === 'floor' || m === 'wall') {
+    const v = m === 'floor' ? room.floor : room.wall
+    if (v === null || !shape) return v
+    return Math.max(0, v - excludedOf(room, shape, m))
+  }
   return room.extra[m] ?? null
 }
 
@@ -178,7 +199,7 @@ export function resolveRef(home: Pick<HomeAreas, 'rooms' | 'shape'>, ref: QtyRef
   for (const p of ref.parts) {
     const room = home.rooms.find((r) => r.id === p.room)
     if (!room || measureName(home.shape, p.m) === null) return null
-    m2 += valueOf(room, p.m) ?? 0
+    m2 += valueOf(room, p.m, home.shape) ?? 0   // (Dane, 2026-11-06) a line follows the area after its exclusions
   }
   return round2(toUnit(m2, ref.unit) * ref.factor)
 }
@@ -198,7 +219,7 @@ export function areaOptions(home: Pick<HomeAreas, 'rooms' | 'shape'>): AreaOptio
   const out: AreaOption[] = []
   const ms = measuresOf(home.shape)
   for (const r of home.rooms) for (const m of ms) {
-    const v = valueOf(r, m.key)
+    const v = valueOf(r, m.key, home.shape)   // (Dane, 2026-11-06) Floor / Wall after their exclusions
     if (v === null) continue
     out.push({ room: r.id, m: m.key, label: `${r.name} · ${m.name}`, words: `${r.name} ${m.name.toLowerCase()}`, m2: v })
   }

@@ -271,6 +271,11 @@ export const leads = sqliteTable(
     /* (item 2, his answer b) How many rooms the home's key holds — while it holds any, `area_sqft` IS their floor total (kept by every write of
        the key), and the lead form shows it read-only. 0 = the Area size is typed as before. */
     areaRooms: integer('area_rooms').notNull().default(0),
+    /* (Dane's Home & areas round, 2026-11-05) The home's ceiling height in mm, for every worked-out wall area — null = the planner's usual 2,600. */
+    ceilingMm: integer('ceiling_mm'),
+    /* (Dane's Home & areas round) UNUSED since the same day: per-level ceiling heights, replaced by each room's own height
+       (`lead_rooms.height_mm`). Kept because migrations only add (0127). */
+    ceilingLevels: text('ceiling_levels'),
     // Deleted Leads folder: soft delete with reason, purged after 30 days.
     deletedAt: integer('deleted_at', { mode: 'timestamp' }),
     /** Null until someone opens / clicks the lead — drives the 'new, unseen' band on every new lead (user 2026-08-29). */
@@ -1590,6 +1595,21 @@ export const leadRooms = sqliteTable(
     floorM2: real('floor_m2'),
     wallM2: real('wall_m2'),
     extraJson: text('extra_json'),
+    /* (Dane's Home & areas round, 2026-11-05) A room measured the way a designer measures: its length and width in mm. While both are set,
+       Floor is length × width and Wall is the perimeter × the home's ceiling height less the room's openings — unless the figure was typed
+       over (`floor_own` · `wall_own`). `floor_m2` / `wall_m2` always hold the figure in force, so every reader and every linked line is
+       unchanged. `openings_m2` = what the doors and windows take off the walls (null = one door, 0.9 × 2.1 m). `source` = where the room's
+       figures came from: null (typed or checked) · 'plan' (printed on the floor plan) · 'layout' (the lead's 3D layout) · 'usual' (the
+       planner's flat for the property type — to be checked). */
+    lengthMm: real('length_mm'),
+    widthMm: real('width_mm'),
+    /* (Dane's Home & areas round) the room's own height in mm (a false ceiling, a double-height living room) — null = the home's usual
+       height (`leads.ceiling_mm`); the room's worked-out Wall uses it. */
+    heightMm: real('height_mm'),
+    openingsM2: real('openings_m2'),
+    floorOwn: integer('floor_own', { mode: 'boolean' }).notNull().default(false),
+    wallOwn: integer('wall_own', { mode: 'boolean' }).notNull().default(false),
+    source: text('source'),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
   },

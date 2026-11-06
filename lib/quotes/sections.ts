@@ -11,7 +11,7 @@ export type QuoteSectionState = { key: SectionKey; collapsed: boolean }
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
   general: 'General info',   // (the calm UI build 2026-10-27, W-200 · T-13) sentence case, as the phone's section list
-  areas: 'Home & areas',   // (UAT round 2026-11-01, wave B — item 2, his answer on row 572) the home's rooms and measures, kept on the lead
+  areas: 'Measurements',   // (UAT round 2026-11-01, wave B — item 2, his answer on row 572) the home's rooms and measures, kept on the lead
   items: 'Items',
   payment: 'Payment schedule',
   files: 'Files',

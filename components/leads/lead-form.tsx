@@ -148,7 +148,7 @@ function AreaField({
 }: { value: string; unit: string; onChange: (v: string) => void; onUnitChange: (u: string) => void; /** (UAT round 2026-11-01, wave B — item 2, his answer b) the home's rooms: the figure is their floor total, read-only here */ rooms?: number }) {
   const [unitOpen, setUnitOpen] = useState(false)
   const box = useRef<HTMLDivElement | null>(null)
-  if (rooms > 0) return <TextField label="Area size (sq ft)" value={value} disabled helper={`The floor total of the home’s ${rooms} ${rooms === 1 ? 'room' : 'rooms'} — changed in a quote’s Home & areas`} />   // (invented copy)
+  if (rooms > 0) return <TextField label="Area size (sq ft)" value={value} disabled helper={`The floor total of the home’s ${rooms} ${rooms === 1 ? 'room' : 'rooms'} — changed in a quote’s Measurements section`} />   // (invented copy)
   return (
     <>
       <TextField

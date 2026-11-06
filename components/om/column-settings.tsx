@@ -27,7 +27,7 @@ const normalise = (cols: ColumnItem[], pinning: boolean): ColumnItem[] => {
   return [...locked, ...pinned, ...rest]
 }
 
-export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, pinning, guardToggle, extras, anchorNote, addColumn }: {
+export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, pinning, guardToggle, extras, anchorNote, addColumn, reorder = true, title = 'Column settings', help = true, after }: {
   open: boolean
   onClose: () => void
   /** The table's columns as shown now, in order. */
@@ -44,6 +44,13 @@ export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, 
   anchorNote?: string
   /** "Add New Column" at the end of Manage columns, only where a table can grow columns. */
   addColumn?: () => void
+  /** (Dane, 2026-11-06 — additive, every other table unchanged) false: show / hide only — no handles, no order (the quote's Measurements) */
+  reorder?: boolean
+  /** (Dane, 2026-11-06 — additive) the drawer's title (Measurements: "Table settings") and whether its help line shows */
+  title?: string
+  help?: boolean
+  /** (Dane, 2026-11-06 — additive) a table's own sections AFTER Manage columns (Measurements' height and units) */
+  after?: ReactNode
 }) {
   const pins = !!pinning
   const [draft, setDraft] = useState<ColumnItem[]>(() => normalise(columns, pins))
@@ -73,15 +80,15 @@ export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, 
     <ColumnRow key={c.key} col={c} pinning={pins}
                pinState={!pins ? 'none' : c.locked ? 'locked' : c.pinned ? 'pinned' : pinnedRows.length < max ? 'free' : 'hidden'}
                onPin={() => setCol(c.key, c.pinned ? { pinned: false } : { pinned: true, visible: true })}
-               onToggle={(on) => toggle(c.key, on)} onMove={(dir) => move(c.key, dir)} />
+               onToggle={(on) => toggle(c.key, on)} onMove={(dir) => move(c.key, dir)} reorder={reorder} />
   )
   return (
-    <Drawer open={open} title="Column settings" onClose={onClose} label="Column settings"
+    <Drawer open={open} title={title} onClose={onClose} label={title}
             footer={<><Button variant="secondary" appearance="outlined" onPress={() => setDraft(normalise(onReset(), pins))}>Reset to default</Button><Button onPress={onClose}>Done</Button></>}>
       <div className={styles.settings}>
         {/* (the restore 2026-10-31 — R-20) the drawer's help is a paragraph over the list again (the calm UI build had made it an ⓘ tooltip on the
             title, 2-43 — gone with it, the same words twice) */}
-        <p className={styles.help}>Toggle columns you want to see. Drag columns up or down to reorder them.</p>
+        {help ? <p className={styles.help}>{reorder ? 'Toggle columns you want to see. Drag columns up or down to reorder them.' : 'Toggle columns you want to see.'}</p> : null}
         {extras}
         {pins ? (
           <div className={styles.group}>
@@ -100,14 +107,15 @@ export function ColumnSettingsDrawer({ open, onClose, columns, onSave, onReset, 
           {addColumn ? <button type="button" className={styles.link} onClick={addColumn}>Add New Column</button> : null}
         </div>
         {anchorNote ? <p className={styles.note}>{anchorNote}</p> : null}
+        {after}
       </div>
     </Drawer>
   )
 }
 
-function ColumnRow({ col, pinning, pinState, onPin, onToggle, onMove }: {
+function ColumnRow({ col, pinning, pinState, onPin, onToggle, onMove, reorder }: {
   col: ColumnItem; pinning: boolean; pinState: 'none' | 'locked' | 'pinned' | 'free' | 'hidden'
-  onPin: () => void; onToggle: (on: boolean) => void; onMove: (dir: -1 | 1) => void
+  onPin: () => void; onToggle: (on: boolean) => void; onMove: (dir: -1 | 1) => void; reorder: boolean
 }) {
   const controls = useDragControls()
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -117,17 +125,17 @@ function ColumnRow({ col, pinning, pinState, onPin, onToggle, onMove }: {
   const pinLabel = pinState === 'locked' ? `${col.label} is always pinned` : pinState === 'pinned' ? `Unpin ${col.label}` : `Pin ${col.label}`
   return (
     <Reorder.Item as="li" value={col.key} dragListener={false} dragControls={controls} className={styles.row} data-locked={col.locked || undefined}>
-      <Tooltip label={col.locked ? `${col.label} stays first` : 'Drag to reorder'}>
+      {reorder ? <Tooltip label={col.locked ? `${col.label} stays first` : 'Drag to reorder'}>
         <button type="button" className={styles.handle} data-locked={col.locked || undefined} disabled={col.locked}
                 aria-label={col.locked ? `${col.label} stays first` : `Drag to reorder ${col.label} (arrow keys move it)`}
                 onPointerDown={(e) => { if (!col.locked) controls.start(e) }} onKeyDown={onKey}>
           <Icon name="drag_indicator" size={20} weight={300} />
         </button>
-      </Tooltip>
+      </Tooltip> : null}
       <span className={styles.label}>{col.label}</span>
       {/* (owner 2026-09-16) A pinned column is visible by definition, so its row carries no switch — unpin it to hide it.
           The pin is the row's LAST item, so with or without a switch every pin sits on the same right edge. */}
-      {col.pinned ? null : <Switch size="sm" isSelected={col.visible} onChange={onToggle} aria-label={`Show ${col.label} column`} />}
+      {col.pinned ? null : <Switch size="sm" isSelected={col.visible} isDisabled={col.locked} onChange={onToggle} aria-label={`Show ${col.label} column`} />}   {/* a locked column without pins (Measurements' Room / Area) always shows */}
       {pinning ? (pinState === 'hidden' ? <span className={styles.pinSlot} aria-hidden /> : (
         <Tooltip label={pinLabel}>
           <button type="button" className={styles.pin} data-pinned={col.pinned || undefined} disabled={pinState === 'locked'} aria-label={pinLabel} aria-pressed={col.pinned} onClick={onPin}>

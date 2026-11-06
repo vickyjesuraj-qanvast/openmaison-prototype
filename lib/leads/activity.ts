@@ -438,7 +438,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     if (e.kind === 'home_areas_changed') {
       if (!d.areas) continue
       const latest = [...qs].filter((x) => !x.deletedAt && x.kind !== 'variation').sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0]
-      push({ id: `ev-${e.id}`, at: e.at, icon: 'home', text: `${actor} ${areasEventWords(d.areas)}`, link: latest ? { label: 'See Home & areas', href: `/quotes/${latest.id}?section=areas&from=${encodeURIComponent(`${base}/activity`)}` } : overview, actor, group: 'quotes' })
+      push({ id: `ev-${e.id}`, at: e.at, icon: 'home', text: `${actor} ${areasEventWords(d.areas)}`, link: latest ? { label: 'See Measurements', href: `/quotes/${latest.id}?section=areas&from=${encodeURIComponent(`${base}/activity`)}` } : overview, actor, group: 'quotes' })
       continue
     }
     /* (REG-953, Projects round 3) An update's every step, with its actor — the line opens the update on the project's Updates tab. */

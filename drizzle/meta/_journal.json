@@ -883,6 +883,27 @@
       "when": 1793827611070,
       "tag": "0125_yash_rb_line_source",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "6",
+      "when": 1793866494811,
+      "tag": "0126_dane_home_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "6",
+      "when": 1793868945276,
+      "tag": "0127_dane_level_ceilings",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "6",
+      "when": 1793870636738,
+      "tag": "0128_dane_room_height",
+      "breakpoints": true
     }
   ]
 }
