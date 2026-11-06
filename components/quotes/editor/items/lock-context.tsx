@@ -28,7 +28,7 @@ export const useQuoteLock = () => useContext(QuoteLockContext)
 export const lockRuleOf = (lock: QuoteLock) => linesLockRule(lock.status, lock.variation)
 
 /** The lock line — the Items card's (and Terms' and Notes') note row: the lock glyph, what stays, and Revise — new version. */
-export function LockLine({ lock, what = 'lines' }: { lock: QuoteLock; /** (Yash's designs 2026-11-05, B14) 'details' — General info's */ what?: 'lines' | 'terms' | 'notes' | 'details' }) {
+export function LockLine({ lock, what = 'lines' }: { lock: QuoteLock; /** (Yash's designs 2026-11-05, B14) 'details' — General info's · (Cut 8 — c6p) 'payments' — the schedule's */ what?: 'lines' | 'terms' | 'notes' | 'details' | 'payments' }) {
   return (
     <p className={styles.printNote} role="note" data-testid={what === 'lines' ? 'lock-line' : `lock-line-${what}`}>
       <Icon name="lock" size={20} weight={300} />

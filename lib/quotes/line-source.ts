@@ -50,8 +50,8 @@ export const sourceWord = (i: Sourced): string => { const s = lineSourceOf(i); r
 
 /* ── the Price book's price, moved since the line took it (INV-112's "Price changed in the book on 12 Sep — Update this line") ── */
 
-type BookFigures = { costMinor: number; markupMinor: number; markupFollowsTrade?: boolean | null }
-type LineFigures = { costMinor: number; markupMinor: number; createdAt: Date | number; bookPricedAt?: Date | number | null }
+type BookFigures = { costMinor: number; markupMinor: number; markupFollowsTrade?: boolean | null; /** (Cut 8 — Yash's INV-111) its volume tiers */ tiersJson?: string | null }
+type LineFigures = { costMinor: number; markupMinor: number; createdAt: Date | number; bookPricedAt?: Date | number | null; /** (Cut 8) the tier its quantity sits on */ qty?: number }
 const ms = (d: Date | number | null | undefined) => (d == null ? null : typeof d === 'number' ? d : d.getTime())
 /**
  * Whether the drawer offers Update this line: the item's price moved AFTER the line took it (`bookPricedAt`, else when the line was made — every add
@@ -60,9 +60,13 @@ const ms = (d: Date | number | null | undefined) => (d == null ? null : typeof d
  * ones a member who doesn't see costs is sent (no cost, the price as the markup — lib/quotes/cost-sight.ts) — line and item are folded alike, so
  * the comparison holds on the price.
  */
-export function bookPriceMoved(line: LineFigures, book: BookFigures, changedAt: number | null | undefined): boolean {
+export function bookPriceMoved(line: LineFigures, book: BookFigures, changedAt: number | null | undefined, round?: Round): boolean {
   const took = ms(line.bookPricedAt) ?? ms(line.createdAt)
   if (changedAt == null || took == null || changedAt <= took) return false
+  /* (Cut 8 — Yash's INV-111) a quantity on one of the item's volume tiers reads that tier's figures — its price, and its own cost when it has one */
+  const tier = typeof line.qty === 'number' ? tierAt(parseTiers(book.tiersJson), line.qty) : null
+  if (tier) { const t = bookPriceAt(book, line.qty!, round ?? ((_c, m) => m)); return line.costMinor !== t.costMinor || line.costMinor + line.markupMinor !== t.costMinor + t.markupMinor }
   if (book.markupFollowsTrade) return line.costMinor !== book.costMinor
   return line.costMinor !== book.costMinor || line.markupMinor !== book.markupMinor
-}
+}import { bookPriceAt, parseTiers, tierAt, type Round } from './tiers'   // (Cut 8 — Yash's INV-111) the tier a line's quantity sits on
+

@@ -19,6 +19,7 @@ import { SendButton, type SendKind, type SendMode } from '@/components/quotes/se
 import styles from './editor-header.module.css'
 import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'
+import { archivesInstead } from '@/lib/quotes/policy'   // (Cut 8 2026-11-05 — c9)
 import { variationLabel } from '@/lib/projects/money'
 import { usesRNames } from '@/lib/quotes/diff'   // (UAT round 2026-11-01, wave A — item 5)
 
@@ -42,7 +43,7 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 }
 
 export function EditorHeader({
-  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, renameBlock = null, canSend, sendHint, statusSlot,
+  lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, statusSlot,
   onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null,
 }: {
   /** (the calm UI build, 4-10) the quote prints through a template of its own that still exists — the ⋮ offers Edit template */
@@ -52,7 +53,9 @@ export function EditorHeader({
   /** (the pending calls build 2026-11-03, card c26) Download as PDF, Export and Print held until the quote is approved — the rows grey with these words */
   downloadHold?: string | null
   /** (Yash's designs 2026-11-05, B1) a write is out ('saving' — "Saving…") or an edit waits to go again ('failed' — "Not saved — retrying"); null = "Saved …" */
-  saveState?: 'saving' | 'failed' | null
+  saveState?: 'saving' | 'failed' | 'refused' | null
+  /** (Cut 8 2026-11-05 — Yash's condition on rbh2) 'refused' — the server refused an edit kept on screen: "Not saved — <the rule>", never retried */
+  saveWords?: string | null
   /** (B14) why the title can't be renamed — a confirmed or signed quote's details stay as the client agreed — the ⋮'s Rename greys with the rule */
   renameBlock?: string | null
   /** (fix-C, C-13) Where the editor was opened from — a variation order's crumb names that tab of its project (Choices, Money). */
@@ -139,11 +142,20 @@ export function EditorHeader({
           </div>
           {/* (Yash's designs 2026-11-05, B1 — his "Already built 1", on the template editor's words) a write out: the turning progress glyph and
               "Saving…"; an edit that didn't land and is being sent again: the error glyph and "Not saved — retrying"; else the house "Saved …" */}
+          {/* (Cut 8 2026-11-05 — Yash's condition on rbh2) an edit the server refused — the quote locked, deleted, archived or out of reach since the
+              page opened: the error glyph and "Not saved — <the rule>", never retried; the words held to the row's room, the whole line in the house
+              tooltip (a tap says it too) */}
+          {saveState === 'refused' ? (
+            <Tooltip label={saveWords ?? 'Not saved'}>
+              <span className={`${styles.saved} ${styles.refused}`} role="status" data-testid="quote-saved" data-state="refused"><span className={styles.failedIcon} aria-hidden><Icon name="error" size={20} /></span><span className={styles.refusedWords}>{saveWords ?? 'Not saved'}</span></span>
+            </Tooltip>
+          ) : (
           <span className={styles.saved} role="status" data-testid="quote-saved" data-state={saveState ?? 'saved'}>
             {saveState === 'saving' ? <><span className={styles.savingIcon} aria-hidden><Icon name="progress_activity" size={20} className={styles.spin} /></span>Saving…</>
               : saveState === 'failed' ? <><span className={styles.failedIcon} aria-hidden><Icon name="error" size={20} /></span>Not saved — retrying</>
               : <><span className={styles.savedIcon} aria-hidden><Icon name="check_circle" size={20} /></span>{savedLabel}</>}
           </span>
+          )}
         </div>
       </div>
       {/* The status pill and Send lead the action row (1271:41470 · 1201:33817); their own slot so ≤767 they take the header's second line. */}
@@ -218,7 +230,8 @@ export function EditorHeader({
             <DropdownDivider />
             {/* (Yash's designs 2026-11-05, B2 — his "Already built 2") the lists' Archive, here too — never on a variation order */}
             {variation ? null : <DropdownItem onSelect={pick(() => onMenu('archive'))} testId="quote-menu-archive">Archive</DropdownItem>}
-            <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>
+            {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
+            {archivesInstead({ status, kind: variation ? 'variation' : 'quote' }) ? null : <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>}
           </Dropdown>
         </span>
         <span className={`${styles.rule} ${styles.foldable}`} aria-hidden />

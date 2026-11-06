@@ -26,6 +26,7 @@ import { COST_HIDDEN, seesCost } from '@/lib/settings/cost-visibility'
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 import { cleanSubName, knownSubs, spellingIn, subsFor, suggestSubCategories, type SuggestItem } from '@/lib/company/subcategory-suggest'   // (sub-categories 2026-11-04)
 import { joinTradeSubs, leaveTradeSubs, readTradeSubs } from '@/lib/settings/trade-subcategories'
+import { cleanTiers, parseTiers, tiersJson, tiersProblem } from '@/lib/quotes/tiers'   // (Cut 8 — Yash's INV-111, REG-5300…) volume tiers
 
 /* Company › Price book (REG-594): the studio's items and sections, edited outside any quote. Every write revalidates the page
    the quote editor reads from on its next load. Deletes are soft (REG-502's rule): a deleted entry leaves the Add Item popover
@@ -63,7 +64,10 @@ export type PriceBookItemInput = { name: string; description?: string | null; ki
   personal?: boolean
   /** (the pending calls build 2026-11-03 — card p1-c8) More details: the studio's own code (searchable, never printed), the sub-category a line
       from it lands under in its trade's section, a note for the studio alone (never on a quote or a client's page) */
-  sku?: string | null; subCategory?: string | null; internalNote?: string | null }
+  sku?: string | null; subCategory?: string | null; internalNote?: string | null
+  /** (Cut 8 — Yash's INV-111, REG-5300…) volume tiers: from a quantity up, a lower unit price (and, for whoever sees costs, its own cost — null =
+      the item's); rising, each above 1, up to ten (lib/quotes/tiers.ts). Absent = unchanged; [] or null = none. */
+  tiers?: { from: number; priceMinor: number; costMinor: number | null }[] | null }
 
 /* (REG-653, Q-08) A formatted description goes through the house allowlist (the contracts' one); plain paragraphs need no HTML.
    A photo is the picture itself, downscaled in the browser (the brand kit's rule) — a data URL of an image, or a path the app serves. */
@@ -80,6 +84,7 @@ const row = (id: string, i: PriceBookItemInput, now: Date, createdAt = now) => {
     costMinor: Math.max(0, minor(i.costMinor)), markupMinor: Math.max(-Math.max(0, minor(i.costMinor)), minor(i.markupMinor)), category: clean(i.category, 60), thumb: cleanThumb(i.thumb), vendor: clean(i.vendor, 80),
     link: cleanLink(i.link) ?? null, wastePct: cleanWaste(i.wastePct), markupFollowsTrade: i.markupFollowsTrade === true,
     sku: clean(i.sku, 40), subCategory: clean(i.subCategory, 60), internalNote: clean(i.internalNote, 500),   // (card p1-c8) bounded as every field is
+    tiersJson: tiersJson(cleanTiers(i.tiers ?? [])),   // (Cut 8 — Yash's INV-111) sorted, bounded, the one stored form
     createdAt, updatedAt: now, deletedAt: null as Date | null,
   }
 }
@@ -95,6 +100,8 @@ async function inUse(ids: string[]): Promise<Set<string>> {
 export async function createPriceBookItem(input: PriceBookItemInput & { folderId?: string | null }): Promise<PriceBookItem & { refused: string | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const v = await who()
+  { const tp = tiersProblem(input.tiers); if (tp) return refuse(tp) }   // (Cut 8 — Yash's INV-111) rising, above 1, a price above S$0
+  if (!v.costs && input.tiers) input = { ...input, tiers: input.tiers.map((t) => ({ ...t, costMinor: null })) }   // a member who doesn't see costs gives a tier its price only
   const now = new Date(), id = randomUUID()
   const status = newItemStatus(v, input.personal === true)   // (UAT round 2026-11-01, row 551) kept for themselves, when asked
   /* (pending modules S41b-1) a member who doesn't see costs gives a price only: it sits in the cost, with no mark-up — a price-only row's
@@ -118,6 +125,7 @@ export async function updatePriceBookItem(id: string, patch: Partial<PriceBookIt
   const v = await who()
   const block = itemChangeBlock(v, cur)
   if (block) return refuse(block)
+  { const tp = tiersProblem(patch.tiers); if (tp) return refuse(tp) }   // (Cut 8 — Yash's INV-111)
   await movePersonal(cur, patch.personal, v)   // (UAT round 2026-11-01, row 551)
   patch = await spelledSub(patch, patch.category !== undefined ? patch.category : cur.category)   // (sub-categories 2026-11-04)
   const written = await writeItem(cur, patch, note ?? null, v)
@@ -162,11 +170,16 @@ async function writeItem(cur: PriceBookItem, patch: Partial<PriceBookItemInput>,
     patch = { ...rest, ...(values === 'stored' ? keptCostOfTrue(cur, { costMinor: c, markupMinor: m }) : keptCostPatch(cur, { costMinor: c, markupMinor: m })) }
   }
   const keep = <K extends keyof PriceBookItemInput>(k: K, fallback: PriceBookItemInput[K]) => (patch[k] === undefined ? fallback : patch[k])
+  /* (Cut 8 — Yash's INV-111) the tiers: as sent; a History entry's (Bring back) as stored; unchanged when absent. A member who doesn't see costs was
+     sent each tier's price only: a tier they keep (the same quantity) keeps its stored cost, a new one takes the item's */
+  const storedTiers = parseTiers(cur.tiersJson)
+  const sentTiers = 'tiersJson' in patch ? parseTiers((patch as { tiersJson?: string | null }).tiersJson ?? null) : patch.tiers === undefined ? storedTiers : cleanTiers(patch.tiers ?? [])
+  const tiers = v.costs === false && values === 'sent' && patch.tiers !== undefined ? sentTiers.map((t) => ({ ...t, costMinor: storedTiers.find((x) => x.from === t.from)?.costMinor ?? null })) : sentTiers
   /* a new plain description without its formatted copy drops the old formatting — the plain words are what was typed */
   const html = patch.descriptionHtml !== undefined ? patch.descriptionHtml : patch.description !== undefined ? null : cur.descriptionHtml
   const next = row(id, { name: patch.name ?? cur.name, description: keep('description', cur.description), descriptionHtml: html, kind: patch.kind ?? cur.kind, unit: patch.unit ?? cur.unit, costMinor: patch.costMinor ?? cur.costMinor, markupMinor: patch.markupMinor ?? cur.markupMinor, category: keep('category', cur.category), vendor: keep('vendor', cur.vendor), link: keep('link', cur.link), thumb: keep('thumb', cur.thumb), wastePct: patch.wastePct ?? cur.wastePct, markupFollowsTrade: v.costs === false ? cur.markupFollowsTrade : patch.markupFollowsTrade ?? cur.markupFollowsTrade,
-    sku: keep('sku', cur.sku), subCategory: keep('subCategory', cur.subCategory), internalNote: keep('internalNote', cur.internalNote) }, new Date(), cur.createdAt)   // (item 6b) the rule is the cost's business · (card p1-c8)
-  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, markupFollowsTrade: next.markupFollowsTrade, sku: next.sku, subCategory: next.subCategory, internalNote: next.internalNote, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
+    sku: keep('sku', cur.sku), subCategory: keep('subCategory', cur.subCategory), internalNote: keep('internalNote', cur.internalNote), tiers }, new Date(), cur.createdAt)   // (item 6b) the rule is the cost's business · (card p1-c8) · (Cut 8)
+  await db.update(priceBookItems).set({ name: next.name, description: next.description, descriptionHtml: next.descriptionHtml, kind: next.kind, unit: next.unit, costMinor: next.costMinor, markupMinor: next.markupMinor, category: next.category, vendor: next.vendor, link: next.link, thumb: next.thumb, wastePct: next.wastePct, markupFollowsTrade: next.markupFollowsTrade, sku: next.sku, subCategory: next.subCategory, internalNote: next.internalNote, tiersJson: next.tiersJson, updatedAt: next.updatedAt, updatedBy: v.id }).where(eq(priceBookItems.id, id))
   const changeId = await logBookChange(id, 'edited', v.id, diffItem(cur, next), note, next.updatedAt)
   if (changeId && logged) logged.push(changeId)
   touch()
@@ -209,7 +222,7 @@ export async function duplicatePriceBookItem(id: string): Promise<string | Refus
   const block = isPersonal(cur) ? itemChangeBlock(v, cur) : runsBook(v) ? null : BOOK_RULE
   if (block) return refuse(block)
   const now = new Date(), nid = randomUUID()
-  await db.insert(priceBookItems).values({ ...row(nid, { ...cur, name: `${cur.name} (copy)` }, now), status: isPersonal(cur) ? PERSONAL : 'live', createdBy: v.id, updatedBy: v.id })
+  await db.insert(priceBookItems).values({ ...row(nid, { ...cur, name: `${cur.name} (copy)`, tiers: parseTiers(cur.tiersJson) }, now), status: isPersonal(cur) ? PERSONAL : 'live', createdBy: v.id, updatedBy: v.id })   // (Cut 8) the copy keeps its tiers
   await logBookChange(nid, 'created', v.id, null, `Copied from ${cur.name}`, now)
   touch()
   return nid

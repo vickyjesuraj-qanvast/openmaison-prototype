@@ -185,6 +185,7 @@ export type RowMenuAction = 'library' | /** (REG-653) */ 'libraryUpdate' | 'addF
   | /** (RBI1 — Yash's INV-110 · 121) a line's ⋮ › Set a lump sum for “{trade}”… (View by: Room · None · Print group); a variation order's line ›
        Omit · Restore */ 'lumpSum' | 'omit' | 'restore'
   | /** (RBI2 — Yash's INV-112, REG-5180) the desk's ⋮ › Edit all details: the line's drawer, every field and its Price book */ 'editAll'
+  | /** (Cut 8 — Yash's INV-111, REG-5300…) ⋮ › Price book › Use the tier price: the line takes its Price book item's price for its quantity again */ 'useTier'
 
 /**
  * (REG-555) Print as — what a line prints in place of its amount, and whether it counts (1.0's FOC / Inclusive / KIV words,

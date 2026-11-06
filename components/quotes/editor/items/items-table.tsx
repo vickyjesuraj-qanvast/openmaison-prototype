@@ -12,7 +12,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { TextField } from '@/components/om/text-field'
 import { Tooltip } from '@/components/om/tooltip'
 import { useComingSoon } from '@/components/om/snackbar'
-import { isBlock, sumLines, toTsv, type SheetCell } from '@/lib/quotes/clipboard'
+import { isBlock, parseBlock, sumLines, toTsv, type SheetCell } from '@/lib/quotes/clipboard'
 import { copyText } from '@/lib/clipboard'
 import { sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
 import { BookBlock, BookFootStart } from './line-book'   // (RBI2 — Yash's INV-112)
@@ -38,6 +38,8 @@ import { SideScrollbar } from '@/components/om/side-scrollbar'   // (REG-570) mo
 import styles from './items-table.module.css'
 import { VendorMenu } from './vendor-menu'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category) the trade's own Vendor cell
 import { tradeVendorOf } from '@/lib/quotes/trade-vendors'
+import { inSortedOrder, sortValueOf, type ItemsSort, type SortValue } from '@/lib/quotes/items-sort'   // (Cut 8 — c3, Yash's INV-118) the sort as a view
+import { useSortRule } from './items-sort'
 
 /** The table's key in the user's stored column widths (lib/table-widths.ts). */
 export const ITEMS_TABLE = 'quote-items'
@@ -218,8 +220,25 @@ export function withTree(display: Display[], items: QuoteItem[]): Display[] {
   })
 }
 
-/** Group the quote's lines the way "View by" asks: every top-level line (and a group's children with it) under its label. */
-export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string[], collapsedBuckets: Set<string>): Display[] {
+/** Group the quote's lines the way "View by" asks: every top-level line (and a group's children with it) under its label. (Cut 8 — c3, Yash's
+    INV-118) With a sort, the same rows in the view's order (lib/quotes/items-sort.ts): sections stay where they are, the lines between them
+    sort among themselves, the buckets keep their order and every line keeps the number it prints with. */
+export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string[], collapsedBuckets: Set<string>, sorted: { sort: ItemsSort; valueOf: (i: QuoteItem) => SortValue } | null = null): Display[] {
+  const saved = displayIn(items, view, labels, collapsedBuckets)
+  if (!sorted) return saved
+  const viewItems = inSortedOrder(items, sorted.sort, sorted.valueOf)
+  if (viewItems === items) return saved
+  const number = new Map<string, string>()
+  for (const d of saved) if (d.kind === 'row') number.set(d.item.id, d.number)
+  const buckets = saved.flatMap((d) => (d.kind === 'bucket' ? [d.key] : []))
+  const byId = new Map(items.map((i) => [i.id, i]))
+  const real = (i: QuoteItem) => byId.get(i.id) ?? i   // the rows as they are — only their order is the view's
+  return displayIn(viewItems, view, [...buckets, ...labels], collapsedBuckets).map((d): Display => (
+    d.kind === 'row' ? { ...d, item: real(d.item), number: number.get(d.item.id) ?? d.number }
+      : d.kind === 'foot' ? { ...d, section: real(d.section) }
+      : d.kind === 'bucket' ? { ...d, lines: d.lines.map(real) } : d))
+}
+function displayIn(items: QuoteItem[], view: ItemsView, labels: string[], collapsedBuckets: Set<string>): Display[] {
   const flat = flattenItems(items)
   /* (items 3 · 4) a line folds its parts and sub-lines as a section folds its lines */
   const folded = new Set(items.filter((i) => i.collapsed && (i.kind === 'group' || items.some((c) => c.parentId === i.id))).map((i) => i.id))
@@ -273,8 +292,15 @@ export function ItemsTable({
   onSelectAll, onToggleBucket, onToggleAllBuckets, onCreate, onPickPriceBook, onPickSection, onViewPriceBook, onExport, addInputRef, addOpenTick, matchCount = 0, onMatch,
   query, only = null, onPasteBlock, clientColumns, onAddColumn, propertyType = null, commentCounts = {}, changes, onAddToBucket, onMoveBucket, onDropMany, sectionsFold = null, chainId = null,
   openLine = null, showCost, showMarkup, revision = null, tints,
-  locked = false, costs = true, tradeVendors = {}, onTradeVendor, noPrice = null,
+  locked = false, costs = true, tradeVendors = {}, onTradeVendor, noPrice = null, sort = null, onSortedMove, onPasteRange,
 }: {
+  /** (Cut 8 — c3, Yash's INV-118) the Items sorted as a view (View by › Sort by ›) — the saved order untouched; null = the saved order */
+  sort?: ItemsSort | null
+  /** (c3) a drag pressed while sorted: nothing moves, the section says why */
+  onSortedMove?: () => void
+  /** (Cut 8 — c4, Yash's INV-122) a block pasted onto a selected range of its exact shape: each cell it writes (row, column, the pasted words)
+      and the range's cells that row has none of (a section's figure, a built-up line's price) */
+  onPasteRange?: (cells: { id: string; col: ColumnKey; text: string }[], gaps: { id: string; col: ColumnKey }[]) => void
   /** (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's lines read only: no feet, no Add Item box, no handles or adders */
   locked?: boolean
   /** (card v1x-book-cost) the viewer sees costs (Viewer.costs) — the Add Item list says each item's cost */
@@ -446,7 +472,28 @@ export function ItemsTable({
   }, [])
 
   const viewLabels = useMemo(() => (view === 'room' ? labels.rooms : view === 'category' ? labels.categories : view === 'section' ? labels.sections : []), [view, labels])
-  const display = useMemo(() => buildDisplay(items, view, viewLabels, collapsedBuckets), [items, view, viewLabels, collapsedBuckets])
+  /* (Cut 8 — c3, Yash's INV-118) The sort as a view. While the focus is in the table the values it sorted by are HELD — a line being typed
+     into never moves under the caret, Enter walks down the column it shows, a pasted or filled block stays where it was written; a line that
+     arrives meanwhile (an add press) takes its place by the value it arrived with. Once the focus leaves the table the order catches up. */
+  const sortSig = sort ? `${sort.key}:${sort.dir}` : ''
+  const [held, setHeld] = useState<{ sig: string; values: Map<string, SortValue> } | null>(null)
+  if (held && held.sig !== sortSig) setHeld(null)   // render-phase adjust: a hold made for another sort
+  else if (held && sort && items.some((i) => !held.values.has(i.id))) {   // …a line it doesn't know yet joins at the value it has now
+    const values = new Map(held.values)
+    for (const i of items) if (!values.has(i.id)) values.set(i.id, sortValueOf(sort.key, i, items))
+    setHeld({ sig: held.sig, values })
+  }
+  const sorted = useMemo(() => {
+    if (!sort) return null
+    const hold = held && held.sig === sortSig ? held.values : null
+    return { sort, valueOf: (i: QuoteItem) => (hold?.has(i.id) ? hold.get(i.id)! : sortValueOf(sort.key, i, items)) }
+  }, [sort, sortSig, held, items])
+  /* (Cut 8 — c4) a pasted range's own box is written too: it lets go of the words it held and takes the pasted value — a blur and a focus a
+     frame later, through which the range (and a sort's held order) stay */
+  const reseat = useRef(false)
+  const holdSort = () => { if (sort && !held) setHeld({ sig: sortSig, values: new Map(items.map((i) => [i.id, sortValueOf(sort.key, i, items)])) }) }
+  const releaseSort = (e: FocusEvent<HTMLDivElement>) => { const to = e.relatedTarget; if (held && !reseat.current && !(to instanceof Node && e.currentTarget.contains(to))) setHeld(null) }
+  const display = useMemo(() => buildDisplay(items, view, viewLabels, collapsedBuckets, sorted), [items, view, viewLabels, collapsedBuckets, sorted])
   /* The fit is measured over EVERY line — groups unfolded, no bucket collapsed — so folding anything never changes a column's
      width (owner 2026-09-16: "expanded and collapsed width looks different because of this there is jerk", REG-447). */
   const fullDisplay = useMemo(() => buildDisplay(items.map((i) => (i.kind === 'group' && i.collapsed ? { ...i, collapsed: false } : i)), view, viewLabels, new Set()), [items, view, viewLabels])
@@ -588,7 +635,10 @@ export function ItemsTable({
       lastTouched.current = id
     },
     /* (S44I, B4 — the team's sections prototype) a ticked row drags every ticked row with it (View by: None; one write, one ⌘Z) */
-    onDragPointerDown: (id, e) => R.start(id, e, view === 'none' && !found && selected.has(id) && selected.size > 1 ? [...selected].filter((x) => x !== id) : []),
+    onDragPointerDown: (id, e) => {
+      if (sort) { e.preventDefault(); onSortedMove?.(); return }   // (Cut 8 — c3) the saved order is what a drag moves: "Clear the sort to reorder"
+      R.start(id, e, view === 'none' && !found && selected.has(id) && selected.size > 1 ? [...selected].filter((x) => x !== id) : [])
+    },
     /* (P-07) the touch grid: a tap on a line's Total (or ⋮ › Edit…) opens the rest of it in the drawer */
     onOpenLine: touchGrid ? openInPane : undefined,
     /* (RBI2 — Yash's INV-112, REG-5180) the desk: ⋮ › Edit all details opens the same drawer — never Enter, which walks the column (REG-475) */
@@ -743,7 +793,7 @@ export function ItemsTable({
     if (!hasRun) return
     const w = wrap.current
     const down = (e: PointerEvent) => { const t = e.target instanceof Element ? e.target : null; if (e.shiftKey || t?.closest('[data-fill-handle]')) return; setRun(null) }
-    const out = (e: globalThis.FocusEvent) => { const to = e.relatedTarget; if (!(to instanceof Node) || !w?.contains(to)) setRun(null) }
+    const out = (e: globalThis.FocusEvent) => { if (reseat.current) return; const to = e.relatedTarget; if (!(to instanceof Node) || !w?.contains(to)) setRun(null) }   // (Cut 8 — c4) a paste re-seating its box keeps the range
     document.addEventListener('pointerdown', down, true)
     w?.addEventListener('focusout', out)
     return () => { document.removeEventListener('pointerdown', down, true); w?.removeEventListener('focusout', out) }
@@ -806,6 +856,22 @@ export function ItemsTable({
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     const text = e.clipboardData.getData('text/plain')
     const t = e.target instanceof HTMLElement ? e.target : null
+    /* (Cut 8 — c4, Yash's INV-122; the audit's C4 — REG-476 kept for every other block) A block pasted onto a selected range of EXACTLY its
+       shape — as many rows as the range holds rows, as many columns as it spans — writes in place, cell for cell; the section skips what a row
+       can't take and says so, one Undo step. Any other block opens Paste lines as before; one value pastes into its box. The range stays. */
+    if (hasRun && onPasteRange && text) {
+      const block = parseBlock(text)
+      const sets = runColList.map((c) => new Set(runByCol.get(c) ?? []))
+      const rows = allRowIds.filter((id) => sets.some((x) => x.has(id)))
+      if (block.length === rows.length && (block[0]?.length ?? 0) === runColList.length) {
+        e.preventDefault()
+        const cells: { id: string; col: ColumnKey; text: string }[] = [], gaps: { id: string; col: ColumnKey }[] = []
+        rows.forEach((id, r) => runColList.forEach((c, k) => { if (sets[k]!.has(id)) cells.push({ id, col: c, text: block[r]![k] ?? '' }); else gaps.push({ id, col: c }) }))
+        onPasteRange(cells, gaps)
+        if (t?.hasAttribute('data-edit')) { reseat.current = true; t.blur(); requestAnimationFrame(() => requestAnimationFrame(() => { t.focus({ preventScroll: true }); if (t instanceof HTMLInputElement) t.select(); reseat.current = false })) }
+        return
+      }
+    }
     if (!isBlock(text, t?.closest('[data-add-item]') ? 'add' : 'cell')) return
     e.preventDefault()
     onPasteBlock(text, t ? rowOf(t)?.dataset.itemId ?? null : null)
@@ -827,6 +893,7 @@ export function ItemsTable({
       const mod = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey
       if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); if (runColList.length > 1) fillRangeDown(); else h.onFill(run.col, runIds[0]!, runIds.slice(1)); setRun(null); return }
       if (mod && e.key.toLowerCase() === 'c') { e.preventDefault(); copyRange(); return }   // (RBI2 — Yash's INV-122) the range stays, as a sheet's does
+      if (mod && e.key.toLowerCase() === 'v') return   // (Cut 8 — c4) ⌘V keeps the range for the paste that follows (onPaste writes into it)
       if (!(e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) && !['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) setRun(null)
     }
     if (t instanceof HTMLElement && t.hasAttribute('data-edit') && t.getAttribute('aria-expanded') !== 'true' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -877,7 +944,7 @@ export function ItemsTable({
     /* (P-03 · P-07) the cards; the adds live in the section's pinned foot (items-touch-foot.tsx), so the Add Item box and its links are gone here */
     return (
       <RevisionGridContext.Provider value={revGrid}>
-      <div ref={wrap} className={styles.cardsWrap} data-testid="items-cards" data-pane={paneItem && inlinePane ? '' : undefined} onPaste={onPaste}>
+      <div ref={wrap} className={styles.cardsWrap} data-testid="items-cards" data-pane={paneItem && inlinePane ? '' : undefined} onPaste={onPaste} onFocusCapture={holdSort} onBlurCapture={releaseSort}>
         <ItemCards rows={shown.map((d) => (d.kind === 'row' ? { kind: 'row' as const, item: d.item, number: details.autonumber ? d.number : '' } : d.kind === 'bucket' ? { kind: 'bucket' as const, key: d.key, name: d.name, number: d.number, lines: d.lines }
           : d.kind === 'foot' ? { kind: 'foot' as const, section: d.section, empty: d.empty, top: d.top, ...(d.parts ? { parts: true } : {}) } : { kind: 'divider' as const, count: d.count }))}
                    items={items} selected={selected} groups={groups} labels={labels} brandColors={brandColors} h={h} collapsedBuckets={collapsedBuckets} onToggleBucket={onToggleBucket} showCost={costOn} showMarkup={markupOn} commentCounts={commentCounts} changes={changes}
@@ -912,7 +979,7 @@ export function ItemsTable({
   return (
     <RevisionGridContext.Provider value={revGrid}>
     <div ref={wrap} className={styles.wrap} role="table" aria-label="Quote items" data-kb-own data-rev={revGrid.column || undefined} data-nonum={autonumber ? undefined : ''} data-cols={ITEMS_TABLE} data-drag-root="" data-touch-grid={touchGrid || undefined}
-         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} data-range={wideRun || undefined} onKeyDown={onGridKey} onKeyDownCapture={onGridKeyCapture} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick}>
+         data-more={more || undefined} data-scrolled={scrolled || undefined} data-internal-block={split && split.internal.length ? '' : undefined} data-range={wideRun || undefined} onKeyDown={onGridKey} onKeyDownCapture={onGridKeyCapture} onPaste={onPaste} onMouseDownCapture={onRunPress} onClickCapture={onRunClick} onFocusCapture={holdSort} onBlurCapture={releaseSort}>
       <div ref={sentinel} className={styles.sentinel} aria-hidden />
       {/* (REG-570) The column heads: a sticky bar above the body's scroller, scrolled sideways in step with it. */}
       <div ref={headBar} className={styles.headBar} role="rowgroup" data-head-bar="" data-stuck={headStuck || undefined}>
@@ -970,7 +1037,7 @@ export function ItemsTable({
             <BucketRow key={`b-${d.key}`} d={d} all={items} columns={columns} layout={blocks} colW={colW} colStyle={D.style} autonumber={autonumber} folded={collapsedBuckets.has(d.key)} onToggle={() => onToggleBucket(d.key)}
                        fresh={fresh.has(`bucket:${d.key}`)} drag={byCategory ? R.rowProps(`bucket:${d.key}`) : undefined}
                        onAdd={byCategory && onAddToBucket && !locked ? () => onAddToBucket(d.key) : undefined}
-                       onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found && !locked ? (e) => R.start(`bucket:${d.key}`, e) : undefined}
+                       onDragPointerDown={byCategory && onMoveBucket && d.key !== UNLABELLED.category && !found && !locked ? (e) => { if (sort) { e.preventDefault(); onSortedMove?.(); return } R.start(`bucket:${d.key}`, e) } : undefined}
                        menu={byCategory && d.key !== UNLABELLED.category}
                        trade={byCategory && d.key !== UNLABELLED.category && costs ? { vendor: tradeVendorOf(tradeVendors, d.key), onPick: locked || !onTradeVendor ? undefined : (v) => onTradeVendor(d.key, v), onAdd: (name) => h.onAddLabel('vendor', undefined, name) } : undefined} />
           ) : d.kind === 'foot' ? (
@@ -1122,6 +1189,7 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
   trade?: { vendor: string | null; onPick?: (vendor: string | null) => void; /** a name typed that the directory doesn't hold: into Finance › Vendors */ onAdd?: (name: string) => void }
   /** (RBI1 — Yash's bucket kebab, REG-5140) View by: Trade — the trade's ⋮ (not on No trade) */
   menu?: boolean }) {
+  const sortRule = useSortRule()   // (Cut 8 — c3, Yash's INV-118)
   const here = new Set(d.lines.map((l) => l.id))
   const lines = countedLines(all).filter((l) => here.has(l.id))   // (wave B landing) the counted lines as rolled up — a built-up line's figures its parts' exactly
   const cost = lines.reduce((s, l) => s + lineCostMinor(l), 0)
@@ -1159,8 +1227,8 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
     <div className={styles.bucket} role="row" data-bucket={d.key} data-drag-id={`bucket:${d.key}`} data-dragging={drag?.dragging || undefined} data-fresh={fresh || undefined} style={drag?.dragStyle}>
       <div role="cell" className={`${styles.cell} ${styles.colSel}`}>
         {onDragPointerDown ? (
-          <Tooltip label="Drag to reorder">
-            <button type="button" className={styles.handle} aria-label={`Drag to reorder ${d.name}`} onPointerDown={onDragPointerDown}><Icon name="drag_indicator" size={20} weight={300} /></button>
+          <Tooltip label={sortRule ?? 'Drag to reorder'}>   {/* (Cut 8 — c3) while sorted it says why nothing moves */}
+            <button type="button" className={styles.handle} aria-label={sortRule ? `${sortRule} — ${d.name}` : `Drag to reorder ${d.name}`} data-sorted={sortRule ? '' : undefined} onPointerDown={onDragPointerDown}><Icon name="drag_indicator" size={20} weight={300} /></button>
           </Tooltip>
         ) : onAdd ? <span className={styles.handleGap} aria-hidden /> : null}
         {onAdd ? (

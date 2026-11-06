@@ -242,4 +242,19 @@ add('rbi1', 'yash-rb-2026-11-05/verify-rbi1.cjs', { args: ['$DB', '$L/shots', '$
 // Next and the Subtotal's note, a range across columns (⌘C · ⌘D · its corner · Esc), Remove all items with Undo, a signed quote's rests and the server's
 // refusals, 390 / 768 / 1024 touch — needs migration 0125
 add('rbi2', 'yash-rb-2026-11-05/verify-rbi2.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 8 · K3 — Yash's INV-111 volume tiers, the c2 answer A, built on Vicky's word, 2026-11-05 — REG-5300…) the Price book item's Volume tiers (the
+// dialog, its checks, History, the server's rules, Duplicate, Bring back), a linked line's quantity onto a tier (Tier price, the snackbar's Undo, Own
+// price, Use the tier price, Update this line), the home's areas, a signed quote's rest, a member who doesn't see costs, 390 / 768 touch, R201 — needs 0126
+add('k3', 'cut8-2026-11-05/verify-k3.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 8 · K1 — Yash's three conditions and the answers around them, built on Vicky's word, 2026-11-05 — REG-5230…) a refused save says "Not saved —
+// <the rule>", keeps what was typed and is never retried (General info, an Items cell, Terms; every editor save answers { error } for a quote gone,
+// archived or out of reach), a long trade name renames within its own length (the quote and Settings), Update this line for a member who doesn't see
+// costs carries no cost or markup anywhere, a signed quote's payment schedule locked, Quote approved with Undo, Archive in Delete's place on signed /
+// confirmed quotes, Issued by's This quote only · Switch all, the hold line on a touch tablet; 390 / 1024 touch
+add('k1', 'cut8-2026-11-05/verify-k1.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 8 · K2 — Yash's INV-118 · INV-122 · INV-105 on the Cut 7 page, built on Vicky's word, 2026-11-05 — REG-5270…) the Items sorted as a view (View by ›
+// Sort by ›, the chip, nothing reorders while sorted, the held order while typing, the paper never sorts), a block pasted onto a range of its shape
+// written in place (+ Undo, the skips said), costs that look like line totals (the note, Maison AI, Fix line-total costs, Divide by quantity, Undo, a
+// member who doesn't see costs), 390 / 768 touch; + k2-pure.mts through tsx
+add('k2', 'cut8-2026-11-05/verify-k2.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

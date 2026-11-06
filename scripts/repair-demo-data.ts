@@ -50,6 +50,7 @@ import { CLIENT_STARTER_FOLDER, missingStarters } from '../lib/leads/file-model'
 import { PAST_ASSIGN_AFTER, PAST_KEYS, pastLeadId, pastRecordChecks, repairPastRecord } from './repair-r198-past-record'   // (the pending calls build 2026-11-03 — card c21, R198)
 import { oneWoodcraftChecks, repairOneWoodcraft } from './repair-r199-one-woodcraft'   // (Cut 3 follow-ups 2026-11-03 — question qe5, R199)
 import { SUBS_KEY as R200_SUBS_KEY, repairSubCategories, subCategoryChecks, subCategoryTrades } from './repair-r200-subcategories'   // (sub-categories 2026-11-04, R200)
+import { repairVolumeTiers, volumeTierChecks } from './repair-r201-volume-tiers'   // (Cut 8 — Yash's INV-111, R201)
 import { livePrepared, withClient } from '../lib/quotes/prepared'   // (pending modules S04, R106)
 import { DEFAULT_TEMPLATES, eventDef, parseTemplates, templateFor } from '../lib/notifications/model'
 import { compose, waNumber } from '../lib/notifications/outbox'
@@ -7393,6 +7394,10 @@ async function main() {
   console.log('\nR200 a trade’s sub-categories')
   await repairSubCategories({ client, note })
 
+  /* ── R201 · Volume tiers (Cut 8 — Yash's INV-111, the c2 answer: "tiers on the Price book item") — scripts/repair-r201-volume-tiers.ts ── */
+  console.log('\nR201 volume tiers on a Price book item')
+  await repairVolumeTiers({ client, note })
+
   /* (pending modules S43C, R162) the labels each sample room has now — a version on it lists only those */
   const SAMPLE_LABEL_CHECK = SAMPLE_ROOMS.map((r) => `SELECT j.id FROM render_jobs j JOIN project_rooms pr ON pr.id = j.room_id, json_each(j.variants_json) v, json_each(json_extract(v.value, '$.applied.surfaces')) s WHERE pr.sample_key = '${r.key}' AND json_extract(s.value, '$.id') LIKE '${r.key}-s%' AND json_extract(s.value, '$.label') NOT IN (${r.surfaces.map((x) => `'${x.label.replace(/'/g, "''")}'`).join(', ')})`).join(' UNION ALL ')
 
@@ -8121,6 +8126,8 @@ async function main() {
     ...oneWoodcraftChecks(),
     /* (sub-categories 2026-11-04, R200) the trades' lists read as themselves, the demo's are there, its filed items carry their History */
     ...subCategoryChecks(R200_SUBS.value, R200_SUBS.trades),
+    /* (Cut 8 — Yash's INV-111, R201) the tiers read as one list, the demo tiles carry theirs with History, no hand mark without a link */
+    ...volumeTierChecks(),
   ]
   let failed = 0
   for (const [label, sql] of checks) {

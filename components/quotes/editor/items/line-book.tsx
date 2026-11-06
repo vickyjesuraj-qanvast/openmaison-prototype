@@ -6,6 +6,8 @@ import { Button } from '@/components/ds'
 import { Tooltip } from '@/components/om/tooltip'
 import type { PriceBookItem, QuoteItem } from '@/lib/db/schema'
 import { bookPriceMoved } from '@/lib/quotes/line-source'
+import { parseTiers, tierListWords } from '@/lib/quotes/tiers'   // (Cut 8 — Yash's INV-111, REG-5300…)
+import { useTiers } from './tier-context'
 import { partsOf } from '@/lib/quotes/math'
 import { displayDate, displayDayShortMonth } from '@/lib/format'
 import { lockRuleOf, useQuoteLock } from './lock-context'
@@ -49,12 +51,16 @@ const dayWords = (at: number) => { const d = new Date(at); return d.getFullYear(
 
 export function BookBlock({ item, all }: { item: QuoteItem; all: QuoteItem[] }) {
   const ctx = useLineSource()
+  const tiers = useTiers()
   const lock = useQuoteLock()
   const pb = item.kind === 'group' ? null : ctx.book(item.priceBookItemId)
   if (!pb) return null
   const built = item.kind === 'item' && partsOf(all, item.id).length > 0   // its price is its parts' — the book's never lands on it whole
   const at = ctx.bookPriceAt[pb.id]
-  const moved = !built && bookPriceMoved(item, pb, at)
+  /* (Cut 8 — Yash's INV-111) an item with volume tiers: the price the book gives at this line's quantity (its tier's, on the studio's rounding step) */
+  const tierSt = tiers.stateOf(item)
+  const moved = !built && (tierSt ? bookPriceMoved(item, { costMinor: tierSt.target.costMinor, markupMinor: tierSt.target.markupMinor }, at) : bookPriceMoved(item, pb, at))
+  const tierList = parseTiers(pb.tiersJson)
   const rule = lock ? lockRuleOf(lock) : null
   /* a refused press rests with the rule in the house tooltip — a hover, a focus or a finger's tap says it (REG-656's rule: refused in the row) */
   const rest = (label: string, testId: string, run: () => void) => rule
@@ -64,6 +70,8 @@ export function BookBlock({ item, all }: { item: QuoteItem; all: QuoteItem[] }) 
     pb.sku?.trim() ? { label: 'SKU', value: pb.sku.trim() } : null,
     pb.internalNote?.trim() ? { label: 'Internal note', value: pb.internalNote.trim() } : null,
     pb.kind === 'purchase' && pb.wastePct > 0 ? { label: 'Waste (%)', value: String(pb.wastePct), help: 'Added when the order is made — the quote keeps its quantity' } : null,
+    /* (Cut 8 — Yash's INV-112 (b), "the tiers read-only"; INV-111 (b) "Proposed yes, read-only") the item's tiers, under its own price */
+    tierList.length ? { label: 'Volume tiers', value: tierListWords(tierList, { priceMinor: pb.costMinor + pb.markupMinor }), help: 'A line from it takes the tier its quantity reaches' } : null,
   ].filter((f): f is { label: string; value: string; help?: string } => !!f)
   return (
     <div className={`${cards.group} ${styles.block}`} data-testid="line-book">

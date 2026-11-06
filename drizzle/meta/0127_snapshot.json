@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "10a22b11-8821-4d86-b51d-caf198018a1b",
-  "prevId": "7e3b95ec-6920-4568-bc5c-422069585381",
+  "id": "91aa4fcb-ec02-44d9-92c1-704861227fe6",
+  "prevId": "47eb02ae-3c93-430a-9851-c14a988ca9ce",
   "tables": {
     "beta_signups": {
       "name": "beta_signups",
@@ -6228,6 +6228,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "height_mm": {
+          "name": "height_mm",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "openings_m2": {
           "name": "openings_m2",
           "type": "real",
@@ -10304,6 +10311,13 @@
         },
         "internal_note": {
           "name": "internal_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tiers_json": {
+          "name": "tiers_json",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -15357,6 +15371,13 @@
         },
         "book_priced_at": {
           "name": "book_priced_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "price_typed_at": {
+          "name": "price_typed_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

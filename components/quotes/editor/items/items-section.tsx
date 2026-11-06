@@ -17,6 +17,9 @@ import { IconButton } from '@/components/om/icon-button'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { Tooltip } from '@/components/om/tooltip'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
+import { Dialog, DialogMessage } from '@/components/om/dialog'   // (Cut 8 — c5) Issued by's question
+import { SWITCH_TITLE, THIS_ONLY, entitySwitchPlan, switchAllLabel, switchMessage, switchedWords, type EntityPeer } from '@/lib/quotes/entity-switch'   // (Cut 8 2026-11-05 — c5)
+import { lockWho } from '@/lib/quotes/policy'
 import { useSnackbar } from '@/components/om/snackbar'
 import { DropdownDivider, DropdownItem, DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { DetailBulkBar } from '@/components/leads/tasks/detail-bulk-bar'
@@ -39,7 +42,7 @@ import { COST_COLUMNS } from '@/lib/quotes/items-model'   // (pending modules S4
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { type ExportFormat } from '@/lib/leads/export'
 import { downloadQuoteItems } from '@/lib/quotes/items-export'   // (UAT round 2026-11-01, row 612) one sheet for the editor and the lists
-import { addQuoteItem, addQuoteItems, moveQuoteItems, type MoveTarget, type ItemsPlace, createQuoteItem, deleteQuoteItems, duplicateQuoteItem, groupQuoteItems, insertPriceBookSection, listQuoteItems, moveQuoteItem, replaceQuoteItems, reorderQuoteItems, saveItemToPriceBook, saveSectionToPriceBook, setQuoteItemParent, setSectionPricedAfter, undoSaveToPriceBook, ungroupQuoteItem, updateItemsPrefs, updateQuoteItem, updateQuotePricing, matchQuoteLinesToBook, undoBookAdds, type ItemPatch, type SavedToBook } from '@/app/quotes/items-actions'
+import { addQuoteItem, addQuoteItems, moveQuoteItems, type MoveTarget, type ItemsPlace, createQuoteItem, deleteQuoteItems, duplicateQuoteItem, groupQuoteItems, insertPriceBookSection, listQuoteItems, moveQuoteItem, replaceQuoteItems, reorderQuoteItems, saveItemToPriceBook, saveSectionToPriceBook, setQuoteItemParent, setSectionPricedAfter, undoSaveToPriceBook, ungroupQuoteItem, updateItemsPrefs, updateQuoteItem, updateQuotePricing, matchQuoteLinesToBook, undoBookAdds, switchQuotesEntity, undoQuotesEntity, type ItemPatch, type SavedToBook } from '@/app/quotes/items-actions'
 import { PrintAsDialog } from './print-as-dialog'
 import { SectionCard } from '../section-card'
 import { ItemsTable, ITEMS_TABLE } from './items-table'
@@ -87,7 +90,16 @@ import { ADDED_QUOTE_ONLY, ADDED_STUDIO_FAILED, LUMP_REMOVED, lumpSavedWords, lu
 import { bucketTradeOf } from '@/lib/quotes/trade-vendors'
 import { takeBookPrice } from '@/app/quotes/items-actions'   // (RBI2 — Yash's INV-112) the drawer's Update this line
 import { LineSourceContext, type LineSource } from './line-book'
+import { TierContext, type TierFacts } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…) volume tiers
+import { bookPriceAt, followedMarkup, followsTiers, movesPrice, parseTiers, tierable, tierAt, tierMovedWords, tierStateOf, tierTakenWords, type BookPrice, type PriceTier, type TierState } from '@/lib/quotes/tiers'
+import type { TieredLine } from '@/app/quotes/items-actions'
+type TierAnswerLine = Omit<TieredLine, 'id'>
 import { noPriceCheck, stepNoPrice, wordedNote } from '@/lib/quotes/no-price'   // (RBI2 — Yash's INV-120)
+import { dirsOf, dirWords, inSortedOrder, naturalDir, sortByWords, sortHere, sortKeysFor, sortValueOf, SORT_LABEL, SORT_MOVE_RULE, type ItemsSort, type SortKey } from '@/lib/quotes/items-sort'   // (Cut 8 — c3, Yash's INV-118)
+import { ItemsSortContext, SortedRow, useItemsSort } from './items-sort'
+import { divideByQtyPatch, dividedWords, lineTotalCosts, lineTotalNote } from '@/lib/quotes/line-total-cost'   // (Cut 8 — c1, Yash's INV-105)
+import { CostTotalsDialog } from './cost-totals-dialog'
+import { pastedWords, readPasted, type PasteRead, type PasteSkip } from '@/lib/quotes/paste-range'   // (Cut 8 — c4, Yash's INV-122)
 import { gradeName } from '@/lib/quotes/grades'
 
 const AUTOSAVE_MS = 600
@@ -157,6 +169,10 @@ export type ItemsSeed = {
   entities: { name: string; gstRegistered: boolean }[]
   /** (S44I — NB-06) The project this quote is the base of: its issuing entity stays (the project's invoices are issued from it). */
   billsProject?: { id: string; number: string; from: string } | null
+  /** (Cut 8 2026-11-05 — c5) the lead's other quotes and who issues each — Issued by asks before switching them too */
+  entityPeers?: EntityPeer[]
+  /** (Cut 8 — c5) the lead's name, as the question says it ("Ryan’s lead has 2 other quotes …") */
+  leadName?: string
   /** (REG-584) The studio's rounding step for selling prices (0 = none). */
   roundStep: RoundStep
   studio: Studio
@@ -237,7 +253,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /** (REG-538) The header kebab's Export: a new tick opens the Items export dialog. */
   exportTick?: number
   /** (pending modules S04) Maison AI's hints: a new `n` takes the grid to its lines (`focus`) or ticks them and opens Set a value on Markup (%). */
-  command?: { kind: 'focus' | 'setMarkup' | 'match' | /** (UAT round 2026-11-01, wave B — item 2) the home's areas moved lines: read them again */ 'reload'; ids: string[]; n: number; /** (UAT round 2026-11-01, item 7) Show lines: the table shows only these lines, under these words */ only?: string } | null
+  command?: { kind: 'focus' | 'setMarkup' | 'match' | /** (UAT round 2026-11-01, wave B — item 2) the home's areas moved lines: read them again */ 'reload' | /** (Cut 8 — c1, Yash's INV-105) Maison AI's line-total costs: their review */ 'costTotals'; ids: string[]; n: number; /** (UAT round 2026-11-01, item 7) Show lines: the table shows only these lines, under these words */ only?: string } | null
 }) {
   const snackbar = useSnackbar()
   /* (pending modules S19 — 1.0's plan gating: Packages are Pro — "Save as package", "Add package", "Pick a package") My Sections are Pro: on
@@ -293,6 +309,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const [labelling, setLabelling] = useState<QuoteItem | null>(null)   /* (REG-555) a section's sub-total label */
   const [pricing, setPricing] = useState<Pricing>(seed.pricing)
   const [view, setView] = useState<ItemsView>(ITEM_VIEWS.includes(seed.view as ItemsView) ? (seed.view as ItemsView) : 'none')
+  /* (Cut 8 — c3, Yash's INV-118 — a studio asked; REG-483 stands as a view, never a head press) the Items sorted for this tab's session (items-sort.tsx):
+     the saved order, the print and the client's pages never read it; a sort that doesn't apply here (Trade under View by: Trade) reads as none */
+  const [storedSort, setSort] = useItemsSort(quoteId)
+  const sort = sortHere(storedSort, { costs, view })
   const [density, setDensity] = useState<ItemsDensity>(DENSITIES.includes(seed.density as ItemsDensity) ? (seed.density as ItemsDensity) : DEFAULT_DENSITY)
   const [columns, setColumns] = useState<ColumnSettings>(() => parseColumns(seed.columnsJson))
   const [labels, setLabels] = useState<ItemLabels>(() => parseLabels(seed.labelsJson))
@@ -339,7 +359,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     document.addEventListener('keydown', onKey)
     return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', onKey) }
   }, [expanded])
-  const [moreSub, setMoreSub] = useState<'view' | 'density' | null>(null)
+  const [moreSub, setMoreSub] = useState<'view' | 'density' | /** (Cut 8 — c3) */ 'sort' | null>(null)
+  const [viewSub, setViewSub] = useState<'sort' | null>(null)   // (Cut 8 — c3, Yash's INV-118) the desk's View by menu › Sort by ›
+  const viewLevel = useLevelFocus(viewSub)
   const moreLevel = useLevelFocus(moreSub)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [removing, setRemoving] = useState<string[] | null>(null)
@@ -367,10 +389,12 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   /* (UAT round 2026-11-01, item 7 — the checks at Send) a check's Show lines: the table shows only its lines, under their sections, until Show all */
   const [only, setOnly] = useState<{ ids: string[]; label: string } | null>(null)
   const onlySet = useMemo(() => (only ? new Set(only.ids) : null), [only])
+  const [costReview, setCostReview] = useState(false)   // (Cut 8 — c1, Yash's INV-105) the review of the costs that look like line totals
   if (command && command.n !== seenCommand) {
     setSeenCommand(command.n)
     const known = command.ids.filter((id) => items.some((i) => i.id === id))
-    if (locked && (command.kind === 'setMarkup' || command.kind === 'match')) { /* (card c06) nothing to change on a confirmed or signed quote's lines */ }
+    if (locked && (command.kind === 'setMarkup' || command.kind === 'match' || command.kind === 'costTotals')) { /* (card c06) nothing to change on a confirmed or signed quote's lines */ }
+    else if (command.kind === 'costTotals') { if (costs) setCostReview(true) }   // (Cut 8 — c1) a member who sees costs only
     else if (command.kind === 'setMarkup') { if (known.length) { setSelected(new Set(known)); setSetValueOpen(true) } }
     else if (command.kind === 'match') setMatchOpen(true)   // (pending modules S12) Maison AI's "lines match items in My Items"
     else if (command.kind === 'reload') setReloadTick((t) => t + 1)   // (wave B — item 2) read in the effect below — a fetch is no render's work
@@ -419,23 +443,48 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
 
   /* ── cell edits: optimistic, one pending patch per line, written 600 ms after the last change ── */
   const pending = useRef<Map<string, { patch: ItemPatch; timer: ReturnType<typeof setTimeout> }>>(new Map())
+  /* (Cut 8 — Yash's INV-111, REG-5300…) a line on an item with volume tiers comes back as the server priced it */
+  /** The server's figures for a line on a tiered item, after a write — put in unless a newer price waits to be sent. */
+  const tierAnswer = (id: string, line: TierAnswerLine | undefined) => {
+    if (!line || movesPrice(pending.current.get(id)?.patch ?? {})) return
+    setItems((cur) => cur.map((i) => (i.id !== id || (i.costMinor === line.costMinor && i.markupMinor === line.markupMinor && (i.priceTypedAt ? i.priceTypedAt.valueOf() : null) === line.priceTypedAt && i.markupFrom === line.markupFrom) ? i
+      : { ...i, costMinor: line.costMinor, markupMinor: line.markupMinor, markupPct: line.markupPct, markupFrom: line.markupFrom, priceTypedAt: line.priceTypedAt === null ? null : new Date(line.priceTypedAt) })))
+  }
   /* (Yash's designs 2026-11-05, B1) the header says "Saving…" while a cell's write is out, and "Not saved — retrying" while one that failed waits
      to go again: the value stays as typed and is sent again in a moment (or as the connection comes back); the snackbar's "Couldn't save the item"
      says it the first time only. A refusal is never retried — its rule is said and the lines read again, as before. */
   const track = useWriteTrack()
   const retrying = useRef<Set<string>>(new Set())
   const giveUp = (id: string) => { if (retrying.current.delete(id)) track?.waiting(`item:${id}`, null) }
+  /* (Cut 8 2026-11-05 — Yash's condition on rbh2; reverses card c06's reload for a typed cell) A cell the server refused keeps what was typed on
+     the screen — never a reload that drops it — and the header says "Not saved — <the rule>". The refused patch rides with the line's next edit
+     (once that lands, all of it is saved and the line's refusal clears); an Undo / redo, the line going, or a reload that no longer has the line
+     lets it go. Never retried. */
+  const refusedPatch = useRef<Map<string, ItemPatch>>(new Map())
+  const letGo = (id: string) => { if (refusedPatch.current.delete(id)) track?.refused(`item:${id}`, null) }
   const flush = async (id: string) => {
     const p = pending.current.get(id)
     if (!p) return
     clearTimeout(p.timer)
     pending.current.delete(id)
     const end = track?.begin()
-    /* (the pending calls build 2026-11-03 — card c06) a refusal says its rule ("a signed quote keeps what the client signed", from a page left open)
-       and the lines are read again, so the value refused is put back — the house rule for an optimistic write */
-    try { const r = await orThrow(updateQuoteItem(id, p.patch)); giveUp(id); onSaved(r.updatedAt, r.amountMinor) } catch (e) {
-      const why = refusalOf(e)
-      if (why || !track) { giveUp(id); fail('save the item', why); if (why) setReloadTick((t) => t + 1); return }
+    try {
+      /* (Cut 8 — rbh2) the answer read as it is: `{ error }` is a refusal — said, kept on screen, never retried; a throw is a network failure or a
+         server error — retried */
+      const r = await updateQuoteItem(id, p.patch)
+      if (isRefusal(r)) {
+        giveUp(id)
+        const why = refusalOf(r.error) ?? r.error
+        if (!track) { fail('save the item', why); setReloadTick((t) => t + 1); return }   // outside a page that tracks its writes: put back, as before
+        const again = refusedPatch.current.has(id)
+        refusedPatch.current.set(id, { ...(refusedPatch.current.get(id) ?? {}), ...p.patch })
+        track.refused(`item:${id}`, why)
+        if (!again) fail('save the item', why)
+        return
+      }
+      giveUp(id); letGo(id); onSaved(r.updatedAt, r.amountMinor); tierAnswer(id, r.line)   // (Cut 8) a line on a tiered item, as the server priced it
+    } catch {
+      if (!track) { giveUp(id); fail('save the item'); return }
       if (!retrying.current.has(id)) fail('save the item')
       retrying.current.add(id)
       const later = pending.current.get(id)   // typed again meanwhile: the newer value goes with it
@@ -451,10 +500,11 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const settle = async (drop: Set<string> = new Set()) => {
     const queued = [...pending.current.keys()]
     for (const id of queued) { const p = pending.current.get(id); if (p) clearTimeout(p.timer); if (drop.has(id)) { pending.current.delete(id); giveUp(id) } }
+    for (const id of drop) letGo(id)   // (Cut 8 — rbh2) a line going takes its refused edit with it
     await Promise.all(queued.filter((id) => !drop.has(id)).map((id) => flushRef.current(id)))
   }
   /** The queue is forgotten whole — an undo / redo snapshot already says what the lines should be. */
-  const discard = () => { for (const p of pending.current.values()) clearTimeout(p.timer); pending.current.clear(); for (const id of [...retrying.current]) giveUp(id) }   // (B1) nothing waits once the queue is forgotten
+  const discard = () => { for (const p of pending.current.values()) clearTimeout(p.timer); pending.current.clear(); for (const id of [...retrying.current]) giveUp(id); for (const id of [...refusedPatch.current.keys()]) letGo(id) }   // (B1) nothing waits once the queue is forgotten · (Cut 8) nor is anything refused
 
   /* ── history ── */
   const reloadRef = useRef<() => Promise<void>>(async () => {})   // `reload` is declared with the structural edits below; undo / redo reach it here
@@ -470,7 +520,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const cur = itemsRef.current
     setItems(next)
     setHistory((h) => (undo ? { past: h.past.slice(0, -1), future: [cur, ...h.future] } : { past: [...h.past, cur], future: h.future.slice(1) }))
-    try { const r = await orThrow(replaceQuoteItems(quoteId, next)); onSaved(r.updatedAt, r.amountMinor); await reloadRef.current() } catch { fail(undo ? 'undo' : 'redo') }
+    try { const r = await orThrow(replaceQuoteItems(quoteId, next)); onSaved(r.updatedAt, r.amountMinor); await reloadRef.current() } catch (e) { fail(undo ? 'undo' : 'redo', refusalOf(e)); await reloadRef.current().catch(() => {}) }   // (Cut 8 — rbh2) a refusal says its rule, and the table reads what is stored
   }
   const undo = () => { if (refusedByLock()) return; const prev = history.past.at(-1); if (prev) void restore(prev, true) }
   const redo = () => { if (refusedByLock()) return; const next = history.future[0]; if (next) void restore(next, false) }
@@ -493,13 +543,56 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       } }
     /* (REG-584) The studio's rounding rule: a selling price typed or filled lands on the step — the markup absorbs it, Round Prices' own rule. */
     if (seed.roundStep && (patch.costMinor !== undefined || patch.markupMinor !== undefined)) { const cur = itemsRef.current.find((i) => i.id === id); if (cur && (cur.kind === 'item' || cur.kind === 'part')) { const cost = patch.costMinor ?? cur.costMinor; patch = { ...patch, markupMinor: roundToStep(cost, patch.markupMinor ?? cur.markupMinor, seed.roundStep, patch.unit ?? cur.unit) } } }   // (REG-651) a rate stays as typed
+    /* (Cut 8 — Yash's INV-111) volume tiers at once, as the server keeps them (lib/quotes/tiers.ts): a quantity that crosses a tier moves the price
+       (the server works the tier itself — `tier` — and its answer puts a wrong guess right); a price typed by hand on a line with tiers wears Own price */
+    const shift = tierShift(id, patch)
+    if (shift) patch = shift.patch
+    const local = shift?.local ?? {}
+    const before = shift?.moved && opts.snapshot !== false ? itemsRef.current.map((i) => ({ ...i })) : null
     if (opts.snapshot !== false && !pending.current.size) snapshot()
     if (Object.keys(patch).some((k) => k !== 'collapsed')) editSeq.current++   // (NB-05) a fold is not an edit
     // A group's answer is its children's (spec 03: a child's STATUS cell is empty) — the server cascades it, the screen at once.
-    setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...patch } as QuoteItem : patch.status !== undefined && i.parentId === id ? { ...i, status: patch.status } : i)))
+    setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...patch, ...local } as QuoteItem : patch.status !== undefined && i.parentId === id ? { ...i, status: patch.status } : i)))
     const cur = pending.current.get(id)
     if (cur) clearTimeout(cur.timer)
-    pending.current.set(id, { patch: { ...(cur?.patch ?? {}), ...patch }, timer: setTimeout(() => { void flushRef.current(id) }, AUTOSAVE_MS) })
+    /* (Cut 8) a price typed after a tier's move is the member's own: the merged write is no longer the tier's guess */
+    const held = refusedPatch.current.get(id)   // (Cut 8 — rbh2) what was refused goes with the line's next edit
+    const merged: ItemPatch = { ...(held ?? {}), ...(cur?.patch ?? {}), ...patch }
+    if (merged.tier && !patch.tier && movesPrice(patch)) delete merged.tier
+    pending.current.set(id, { patch: merged, timer: setTimeout(() => { void flushRef.current(id) }, AUTOSAVE_MS) })
+    /* (Cut 8 — Yash's design) a quantity typed that moved the price says so, with the Undo that puts the quantity and the price back together (one
+       step) — a fill, Set a value or a paste moves its lines' prices inside its own step and says nothing more */
+    if (shift?.moved && before) snackbar({ key: 'tier-price', message: tierMovedWords(shift.moved, shift.tiers), actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
+
+  /* ── (Cut 8 — Yash's INV-111 "Tiered price re-resolved when quantity changes", REG-5300…) A line from the Price book whose item has volume tiers ── */
+  const priceBookRef = useRef(priceBook); useEffect(() => { priceBookRef.current = priceBook })
+  const tierRound = (c: number, m: number, u?: string | null) => roundToStep(c, m, seed.roundStep, u)
+  /** The markup an item that follows its trade lands at on a line — only for a member who sees costs (the trades' markups are cost's business). */
+  const baseOf = (all: QuoteItem[], line: QuoteItem, pb: PriceBookItem) => (pb.markupFollowsTrade && costs ? followedMarkup(all, line, pb.costMinor, seed.tradeMarkups ?? {}, seed.trades, tierRound) : null)
+  function tierShift(id: string, patch: ItemPatch): { patch: ItemPatch; local: Partial<QuoteItem>; moved: BookPrice | null; tiers: PriceTier[] } | null {
+    if (patch.tier) return null
+    const all = itemsRef.current
+    const cur = all.find((i) => i.id === id)
+    if (!cur || cur.kind !== 'item' || !cur.priceBookItemId) return null
+    const pb = priceBookRef.current.find((p) => p.id === cur.priceBookItemId)
+    const tiers = parseTiers(pb?.tiersJson)
+    if (!pb || !tiers.length) return null
+    const built = all.some((c) => c.parentId === cur.id && c.kind === 'part')
+    const next = { ...cur, ...patch } as QuoteItem
+    if (movesPrice(patch)) {
+      /* a price typed: the line keeps it and wears Own price — unless it IS the book's price for its quantity (then it follows again) */
+      if (!tierable(next, built, pb.unit)) return null
+      const t = bookPriceAt(pb, next.qty, tierRound, { unit: next.unit, baseMarkup: baseOf(all, next, pb) })
+      const at = next.costMinor + next.markupMinor === t.costMinor + t.markupMinor
+      return { patch, local: { priceTypedAt: at ? null : cur.priceTypedAt ?? new Date() }, moved: null, tiers }
+    }
+    if (patch.qty === undefined || movesPrice(pending.current.get(id)?.patch ?? {})) return null   // a price typed a moment ago stays typed
+    if (!followsTiers(cur, pb, built, tierRound)) return null
+    if (pb.markupFollowsTrade && !costs && !tierAt(tiers, next.qty)) return { patch: { ...patch, tier: true }, local: {}, moved: null, tiers }   // the trade's markup is the server's to work
+    const t = bookPriceAt(pb, next.qty, tierRound, { unit: next.unit, baseMarkup: baseOf(all, next, pb) })
+    if (t.costMinor === cur.costMinor && t.markupMinor === cur.markupMinor) return null
+    return { patch: { ...patch, tier: true }, local: { costMinor: t.costMinor, markupMinor: t.markupMinor, markupPct: null, markupFrom: t.markupFrom, rateE4: null }, moved: t, tiers }
   }
 
   /* (SN — Yash's INV-115, REG-5085 · REG-5083) A section's note saved or cleared from its dialog: through the row's own patch (autosave, ⌘Z), then
@@ -531,7 +624,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const seq = ++reloadSeq.current
     const fresh = await listQuoteItems(quoteId)
     if (seq !== reloadSeq.current) return
-    setItems(fresh.map((i) => { const p = pending.current.get(i.id); return p ? { ...i, ...p.patch } as QuoteItem : i }))
+    /* (Cut 8 — rbh2) a refused cell keeps what was typed through a reload too; a line the reload no longer has lets its refusal go */
+    for (const id of [...refusedPatch.current.keys()]) if (!fresh.some((i) => i.id === id)) letGo(id)
+    setItems(fresh.map((i) => { const p = pending.current.get(i.id), h = refusedPatch.current.get(i.id); return p || h ? { ...i, ...(h ?? {}), ...(p?.patch ?? {}) } as QuoteItem : i }))
   }
   useEffect(() => { reloadRef.current = reload })
   useEffect(() => { if (reloadTick) void reloadRef.current() }, [reloadTick])   // (UAT round 2026-11-01, wave B — item 2)
@@ -904,6 +999,64 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     const cells = `${patches.length} ${patches.length === 1 ? 'cell' : 'cells'} filled`
     snackbar({ message: step ? `${cells} — counting ${step > 0 ? 'up' : 'down'} by ${stepWords(col, step)}` : cells })   // (S45C) the step said (invented copy)
   }
+  /* ── (Cut 8 — c4, Yash's INV-122 on the Cut 7 page; the audit's C4) A block pasted onto a selected range of its exact shape, written in place:
+     each cell through its column's own rule (lib/quotes/paste-range.ts reads it; the bounds are typing's and the fill's), a row's cells left to
+     right so a Unit price pasted beside a Cost works from the new cost. What a row can't take — a section's row has no figures, a line built
+     from parts takes its price from them, words in a figure's place, a cost for a member who doesn't see costs — is skipped and said. One
+     snapshot: one ⌘Z (and the snackbar's Undo) takes the whole paste back. A confirmed or signed quote refuses it before anything is written. ── */
+  const pastePatch = (col: string, r: PasteRead, t: QuoteItem): ItemPatch | null => {
+    const line = t.kind === 'item' || t.kind === 'part'
+    const n = r.kind === 'number' ? r.value : null
+    const minor = n === null ? null : Math.round(n * 100)
+    const s = r.kind === 'text' ? r.value : null
+    const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+    switch (col) {
+      case 'qty': return line && n !== null ? { qty: variation ? clamp(n, -1_000_000, 1_000_000) : clamp(n, 0, 1_000_000), ...(t.qtyRef ? { qtyRef: null } : {}) } : null   // a plain number unlinks the home's areas, as typing it does
+      case 'cost': return line && minor !== null ? { costMinor: Math.max(0, minor) } : null   // the markup keeps its own rule (patchItem)
+      case 'markup': return line && n !== null ? (r.kind === 'number' && r.pct ? { markupPct: Math.max(-100, n), markupFrom: 'own' } : { markupMinor: Math.max(-t.costMinor, minor!) }) : null
+      case 'unitPrice': return line && minor !== null ? { markupMinor: Math.max(-t.costMinor, Math.max(0, minor) - t.costMinor) } : null
+      case 'rebate': return line && minor !== null ? { rebateMinor: Math.max(0, minor) } : null
+      case 'discount': return line && n !== null ? (r.kind === 'number' && (r.pct || t.discountMode !== 'amount') ? { discountPct: clamp(n, 0, 100), discountMode: 'pct', discountMinor: 0 } : { discountMinor: Math.max(0, minor!) }) : null
+      case 'gst': return line && n !== null ? { gstPct: clamp(n, 0, 100) } : null
+      case 'unit': return line && r.kind === 'text' ? { unit: s } : null
+      case 'vendor': return line && r.kind === 'text' ? { vendor: s } : null
+      case 'website': return line && r.kind === 'text' ? { link: s } : null
+      case 'clientQty': return line && r.kind === 'text' ? { qtyText: s } : null
+      case 'costGst': return line && r.kind === 'costGst' ? { costGst: r.value } : null
+      case 'room': return r.kind === 'text' ? { room: s } : null
+      case 'category': return r.kind === 'text' ? { category: s } : null
+      case 'section': return r.kind === 'text' ? { section: s } : null
+      default: return null
+    }
+  }
+  const pasteRange = (cells: { id: string; col: string; text: string }[], gaps: { id: string; col: string }[]) => {
+    if (refusedByLock()) return
+    const cur = itemsRef.current
+    const byId = new Map(cur.map((i) => [i.id, i]))
+    const builtUp = (i: QuoteItem) => i.kind === 'item' && cur.some((c) => c.parentId === i.id && c.kind === 'part')
+    const skipped: Partial<Record<PasteSkip, number>> = {}
+    const skip = (k: PasteSkip) => { skipped[k] = (skipped[k] ?? 0) + 1 }
+    for (const g of gaps) { const i = byId.get(g.id); skip(!i ? 'other' : i.kind === 'group' ? 'section' : builtUp(i) ? 'parts' : 'other') }
+    const merged = new Map<string, ItemPatch>()
+    let n = 0
+    for (const c of cells) {
+      const t0 = byId.get(c.id)
+      if (!t0) { skip('other'); continue }
+      if (!costs && COST_COLUMNS.includes(c.col as ColumnKey)) { skip('costs'); continue }   // (S41b-1) never in a range for them — and never written
+      const r = readPasted(c.col, c.text, seed.studio.gstPct)
+      if (!r) { skip('unread'); continue }
+      const t = { ...t0, ...(merged.get(c.id) ?? {}) } as QuoteItem   // the row as this paste has left it so far (a Unit price after a Cost)
+      const p = pastePatch(c.col, r, t)
+      if (!p) { skip(t0.kind === 'group' ? 'section' : 'other'); continue }
+      merged.set(c.id, { ...(merged.get(c.id) ?? {}), ...p }); n++
+    }
+    const words = pastedWords(n, skipped)
+    if (!merged.size) { snackbar({ message: words }); return }
+    const before = cur.map((i) => ({ ...i }))
+    snapshot()
+    for (const [id, p] of merged) patchItem(id, p, { snapshot: false })
+    snackbar({ message: words, actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
   /** Set value (the bulk bar): one field, one value, every ticked line — a markup as a share of each line's cost. */
   const applySet = (field: SetField, value: string | number) => {
     const cur = itemsRef.current
@@ -1033,6 +1186,32 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }
   /* (S44I, B7) ⋮ › Add Item › Paste lines…: the box to type or paste into, landing below this line (Above beside it) / at the top of a section */
   const askPaste = (item: QuoteItem) => setPasting({ text: '', anchorId: null, typed: true, at: { anchorId: item.id, value: item.kind === 'group' ? 'start' : 'after' } })
+  /* (Cut 8 — Yash's INV-111) a line's tier for the rows, the cards and the ⋮ */
+  /** ⋮ › Price book › Use the tier price (or the Price book's price, under the first tier): the server's Update this line, with the table's Undo. */
+  const takeTier = (item: QuoteItem, state: TierState) => {
+    if (!state) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    void structural('use the Price book’s price', async () => { const r = await takeBookPrice(item.id); if (isRefusal(r)) return r; onSaved(r.updatedAt, r.amountMinor) })
+      .then((r) => { if (!r.ok) return; attention([item.id], { still: true }); snackbar({ message: tierTakenWords(state.target), actionLabel: 'Undo', onAction: ownUndo(before) }) })   // (NB-05) armed once it landed · (invented copy)
+  }
+  const tierRef = useRef({ takeTier }); useEffect(() => { tierRef.current = { takeTier } })
+  const tierFacts: TierFacts = useMemo(() => {
+    const book = new Map(priceBook.filter((p) => p.tiersJson).map((p) => [p.id, p]))
+    const memo = new Map<string, TierState>()
+    const stateOf = (it: QuoteItem): TierState => {
+      const pb = it.kind === 'item' && it.priceBookItemId ? book.get(it.priceBookItemId) : undefined
+      if (!pb) return null
+      const hit = memo.get(it.id)
+      if (hit !== undefined && items.includes(it)) return hit
+      const built = items.some((c) => c.parentId === it.id && c.kind === 'part')
+      let st = tierStateOf(it, pb, built, (c, m, u) => roundToStep(c, m, seed.roundStep, u), { baseMarkup: pb.markupFollowsTrade && costs ? followedMarkup(items, it, pb.costMinor, seed.tradeMarkups ?? {}, seed.trades, (c, m, u) => roundToStep(c, m, seed.roundStep, u)) : null })
+      /* an item that follows its trade, read by a member who doesn't see costs: under the first tier its price is the trade's markup, which only the server works */
+      if (st && st.kind === 'off' && !st.target.tier && pb.markupFollowsTrade && !costs) st = null
+      if (items.includes(it)) memo.set(it.id, st)
+      return st
+    }
+    return { stateOf, onUseTier: (it) => tierRef.current.takeTier(it, stateOf(it)) }
+  }, [priceBook, items, costs, seed.roundStep, seed.tradeMarkups, seed.trades])
   const onMenu = (item: QuoteItem, action: RowMenuAction) => {
     switch (action) {
       /* (REG-652, price book parity Q-04) A Designer's save is a proposal: on their quotes at once, approved by an Owner or an Admin. */
@@ -1069,6 +1248,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'lumpSum': { const t = bucketTradeOf(itemsRef.current, item); if (t) openLump(t); break }
       case 'omit': signLines([item.id], true, true); break
       case 'restore': signLines([item.id], false, true); break
+      case 'useTier': tierFacts.onUseTier(item); break   // (Cut 8 — Yash's INV-111) ⋮ › Price book › Use the tier price
     }
   }
 
@@ -1204,8 +1384,35 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     changePricing({ totalRoundStep: step, totalRoundMode: mode })
     snackbar({ message: `Total rounded to ${money2(after)}`, actionLabel: 'Undo', onAction: () => changePricing(was) })   // (invented copy)
   }
+  /* (Cut 8 2026-11-05 — c5, Yash's INV-050 answered A on the Cut 7 page, built on Vicky's word; an offer on top of REG-2297) Issued by changed while
+     the lead has other open quotes under another entity: ask — This quote only (the default) · Switch all {n}. Confirmed and signed quotes keep
+     theirs, and so does the quote a project bills from; the ✕ leaves everything as it was. Switch all is one write for the others, with Undo. */
+  const [entityAsk, setEntityAsk] = useState<{ patch: Partial<Pricing>; moves: EntityPeer[]; keeps: EntityPeer[] } | null>(null)
+  const [peers, setPeers] = useState<EntityPeer[]>(() => seed.entityPeers ?? [])
+  const switchThisOnly = () => { const a = entityAsk; setEntityAsk(null); if (a) changePricing(a.patch) }
+  const switchAll = () => {
+    const a = entityAsk; setEntityAsk(null); if (!a) return
+    const was = { issuingEntity: pricing.issuingEntity ?? null, gstEnabled: pricing.gstEnabled }   // this quote's own, for the Undo
+    changePricing(a.patch)
+    const to = a.patch.issuingEntity ?? null
+    void run('switch the other quotes', async () => {
+      const r = await switchQuotesEntity(quoteId, { to, gstEnabled: !!a.patch.gstEnabled, ids: a.moves.map((p) => p.id) })
+      if (isRefusal(r)) return r
+      const moved = new Set(r.undo.was.map((w) => w.id))
+      setPeers((cur) => cur.map((p) => (moved.has(p.id) ? { ...p, entity: to } : p)))
+      snackbar({ message: switchedWords({ switched: r.switched, kept: r.kept + a.keeps.length, to, studio: seed.studio.name }), actionLabel: 'Undo', onAction: () => {
+        changePricing(was)   // this quote back too — one Undo for the one choice
+        void run('undo the switch', async () => { const u = await undoQuotesEntity(quoteId, r.undo); if (isRefusal(u)) return u; const back = new Map(r.undo.was.map((w) => [w.id, w.entity])); setPeers((cur) => cur.map((p) => (back.has(p.id) ? { ...p, entity: back.get(p.id) ?? null } : p))) }, 'The quotes are issued as they were')   // (invented copy)
+      } })
+      return r
+    })
+  }
   /** The totals card's changes — (card p1-c13) the Rounding line's ✕ says so, with Undo */
   const summaryPricing = (patch: Partial<Pricing>) => {
+    if (patch.issuingEntity !== undefined && (patch.issuingEntity ?? null) !== (pricing.issuingEntity ?? null) && !lockRef.current) {   // (Cut 8 — c5)
+      const plan = entitySwitchPlan(peers, patch.issuingEntity ?? null, seed.studio.name)
+      if (plan.moves.length) { setEntityAsk({ patch, ...plan }); return }
+    }
     if ('totalRoundStep' in patch && !patch.totalRoundStep && pricing.totalRoundStep && !lockRef.current) {
       const was = { totalRoundStep: pricing.totalRoundStep, totalRoundMode: pricing.totalRoundMode ?? null }
       changePricing(patch)
@@ -1252,8 +1459,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     })() } })
   }
   const savePrefs = (patch: Parameters<typeof updateItemsPrefs>[1]) => { void run('save the view', () => updateItemsPrefs(quoteId, patch)) }
-  const closeMenus = () => { setMenu(null); setMoreSub(null) }
-  const chooseView = (v: ItemsView) => { closeMenus(); setView(v); setCollapsedBuckets(new Set()); savePrefs({ itemsView: v }) }
+  const closeMenus = () => { setMenu(null); setMoreSub(null); setViewSub(null) }
+  const chooseView = (v: ItemsView) => { closeMenus(); setView(v); setCollapsedBuckets(new Set()); savePrefs({ itemsView: v }); if (storedSort && !sortHere(storedSort, { costs, view: v })) setSort(null) }   // (Cut 8 — c3) View by: Trade lets a sort by Trade go
   const chooseDensity = (d: ItemsDensity) => { closeMenus(); setDensity(d); savePrefs({ itemsDensity: d }) }
   /* (REG-464) The drawer applies live — a drag inside it streams reorders — so the table follows at once and the quote is written
      once the stream settles. */
@@ -1577,13 +1784,15 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const noPriceOrder = useMemo(() => {
     if (!noPrice) return [] as string[]
     const want = new Set(noPrice.ids)
-    const tree = flattenItems(items).filter((i) => want.has(i.id))
+    /* (Cut 8 — c3) while sorted, Previous · Next walk the order the table shows */
+    const rolled = sort ? rollUp(items) : items
+    const tree = flattenItems(sort ? inSortedOrder(rolled, sort, (i) => sortValueOf(sort.key, i, rolled)) : items).filter((i) => want.has(i.id))
     if (view === 'none') return tree.map((i) => i.id)
     const byId = new Map(items.map((i) => [i.id, i]))
     const topOf = (i: QuoteItem) => { let x = i; const seen = new Set<string>(); while (x.parentId && !seen.has(x.id)) { seen.add(x.id); const p = byId.get(x.parentId); if (!p) break; x = p } return x }
     const bucketAt = (i: QuoteItem) => { const k = bucketKeys.indexOf(topOf(i)[view] ?? UNLABELLED[view]); return k < 0 ? bucketKeys.length : k }
     return tree.map((i, k) => ({ id: i.id, k, b: bucketAt(i) })).sort((a, c) => a.b - c.b || a.k - c.k).map((x) => x.id)
-  }, [noPrice, items, view, bucketKeys])
+  }, [noPrice, items, view, bucketKeys, sort])
   const noPriceSet = useMemo(() => (noPrice ? new Set(noPrice.ids) : null), [noPrice])
   const [noPriceAt, setNoPriceAt] = useState<string | null>(null)
   const jumpNoPrice = (dir: 1 | -1) => { closeMenus(); const id = stepNoPrice(noPriceOrder, noPriceAt, dir); if (!id) return; setNoPriceAt(id); goToLines([id]) }
@@ -1599,6 +1808,55 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       </span>
     </p>
   ) : null
+  /* ── (Cut 8 — c1, Yash's INV-105 on the Cut 7 page; the audit's C1) Costs that look like line totals, not unit costs (lib/quotes/line-total-cost.ts,
+     1.0's narrow rule) — a typed line, an uploaded quote or an older one never passed the Paste lines dialog's mapping. For a member who sees costs
+     only (`Viewer.costs`): a note row over the table at every width, "3 costs look like line totals, not unit costs." with **Review** → Fix
+     line-total costs; Maison AI says it too. On a confirmed or signed quote the note stays, without Review (Yash's design: the caption only) —
+     its lines change through Revise. ── */
+  const costTotals = useMemo(() => (costs ? lineTotalCosts(flattenItems(items)) : null), [costs, items])
+  const costTotalsN = costTotals?.fixable.length ?? 0
+  const divideCosts = (ids: string[]) => {
+    setCostReview(false)
+    if (refusedByLock()) return
+    const plan = lineTotalCosts(flattenItems(itemsRef.current)).fixable.filter((f) => ids.includes(f.id))   // read again: the lines as they are now
+    if (!plan.length) return
+    const before = itemsRef.current.map((i) => ({ ...i }))
+    snapshot()
+    for (const f of plan) patchItem(f.id, divideByQtyPatch(f), { snapshot: false })
+    snackbar({ message: dividedWords(plan.length), actionLabel: 'Undo', onAction: ownUndo(before) })
+  }
+  const costTotalsRow = costTotalsN ? (
+    <p className={styles.printNote} role="note" data-testid="cost-totals" data-compact={phone || undefined}>
+      <Icon name="warning" size={20} weight={300} />
+      <span data-testid="cost-totals-words">{lineTotalNote(costTotalsN)}</span>
+      {locked ? null : <button type="button" className={styles.printNoteLink} onClick={() => setCostReview(true)} data-testid="cost-totals-review">Review</button>}
+    </p>
+  ) : null
+
+  /* ── (Cut 8 — c3, Yash's INV-118 — a studio asked; REG-483 stands as a view, not a head press) View by › Sort by ›: the fields that mean
+     something in an order (lib/quotes/items-sort.ts), each its natural way first, the other way under a rule; None is the saved order. The
+     chip over the table says it and clears it; a drag, Up or Down while sorted says "Clear the sort to reorder" and moves nothing. ── */
+  const sortKeys = sortKeysFor({ costs, view })
+  const chooseSort = (k: SortKey | null) => { closeMenus(); setSort(k ? { key: k, dir: sort?.key === k ? sort.dir : naturalDir(k) } : null) }
+  const chooseDir = (d: ItemsSort['dir']) => { closeMenus(); if (sort) setSort({ ...sort, dir: d }) }
+  const radio = (on: boolean) => <span className={styles.menuIcon} data-on={on || undefined}><Icon name={on ? 'radio_button_checked' : 'radio_button_unchecked'} size={20} /></span>
+  const sortRows = (back: () => void) => (
+    <>
+      <DropdownItem onSelect={back}><span className={styles.menuIcon}><Icon name="chevron_left" size={20} /></span>Sort by</DropdownItem>
+      <DropdownItem role="menuitemradio" checked={!sort} onSelect={() => chooseSort(null)} help="The saved order — as it prints" testId="sort-none">{radio(!sort)}None</DropdownItem>
+      {sortKeys.map((k) => <DropdownItem key={k} role="menuitemradio" checked={sort?.key === k} onSelect={() => chooseSort(k)} testId={`sort-${k}`}>{radio(sort?.key === k)}{SORT_LABEL[k]}</DropdownItem>)}
+      {sort ? (
+        <>
+          <DropdownDivider />
+          {dirsOf(sort.key).map((d) => <DropdownItem key={d} role="menuitemradio" checked={sort.dir === d} onSelect={() => chooseDir(d)} testId={`sort-dir-${d}`}>{radio(sort.dir === d)}{dirWords(sort.key, d)}</DropdownItem>)}
+        </>
+      ) : null}
+    </>
+  )
+  const sortRow = (testId?: string, onSelect?: () => void) => <DropdownItem submenu onSelect={onSelect ?? (() => {})} testId={testId}><span className={styles.menuIcon}><Icon name="sort" size={20} /></span>{sortByWords(sort)}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
+  const openSortMenu = () => { if (compact) { setMenu('more'); setMoreSub('sort') } else { setMenu('view'); setViewSub('sort') } }
+  const refuseSortedMove = () => snackbar({ key: 'sort-move', message: SORT_MOVE_RULE, actionLabel: 'Clear the sort', onAction: () => setSort(null) })
+
   /* (RBI2 — Yash's INV-120) the totals card's note beside Subtotal: the lines that print a word and stay out of it */
   const wordedWords = useMemo(() => wordedNote(items, totals.itemCount), [items, totals.itemCount])
 
@@ -1738,7 +1996,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                 <DropdownItem onSelect={() => setMoreSub(null)}><span className={styles.menuIcon}><Icon name="chevron_left" size={20} /></span>View by</DropdownItem>
                 {viewRows}
               </>
-            ) : (
+            ) : moreSub === 'sort' ? sortRows(() => setMoreSub(null)) : (
               <>
                 {compact && !locked ? (
                   <>
@@ -1765,6 +2023,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                 {grid || !compact ? <DropdownItem onSelect={() => { closeMenus(); setSettingsOpen(true) }}><span className={styles.menuIcon}><Icon name="tune" size={20} /></span>Column settings</DropdownItem> : null}
                 {grid || !compact ? <DropdownItem submenu onSelect={() => setMoreSub('density')}><span className={styles.menuIcon}><Icon name="format_line_spacing" size={20} /></span>Row density: {DENSITY_LABEL[density]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem> : null}
                 <DropdownItem submenu onSelect={() => setMoreSub('view')}><span className={styles.menuIcon}><Icon name="view_list" size={20} /></span>View by: {ITEM_VIEW_LABEL[view]}<span className={styles.menuTrail}><Icon name="chevron_right" size={20} /></span></DropdownItem>
+                {sortRow('items-sort-by', () => setMoreSub('sort'))}   {/* (Cut 8 — c3, Yash's INV-118) the ⋮'s own row on touch, beside View by */}
                 {foldShown ? <DropdownItem onSelect={toggleFold}><span className={styles.menuIcon}><Icon name={foldExpand ? 'expand_all' : 'collapse_all'} size={20} /></span><span data-testid="toolbar-fold">{foldExpand ? 'Expand all' : 'Collapse all'}</span></DropdownItem> : null}   {/* the handle rides the row's words (the house row takes no testid) */}
                 {/* (RBI2 — Yash's INV-123) the menu's last row, after a rule: every item off the quote, one confirm and Undo — none with no items or under the lock */}
                 {items.length && !locked ? <><DropdownDivider /><DropdownItem tone="danger" onSelect={() => { closeMenus(); setRemovingAll(true) }} testId="items-remove-all">Remove all items</DropdownItem></> : null}
@@ -1818,7 +2077,10 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           View by: {ITEM_VIEW_LABEL[view]}
         </Button>
         <PortalMenu open={menu === 'view'} anchor={viewRef} onClose={closeMenus} role="menu" width={MENU_WIDTH.standard} align="right">
-          {viewRows}
+          {/* (Cut 8 — c3) a further level: Sort by › */}
+          <div ref={viewLevel}>
+            {viewSub === 'sort' ? sortRows(() => setViewSub(null)) : <>{viewRows}<DropdownDivider />{sortRow('items-sort-by', () => setViewSub('sort'))}</>}
+          </div>
         </PortalMenu>
       </span>
       {locked ? null : <Button variant="primary" appearance="outlined" iconStart={<AiMark />} onPress={onOpenAi}>Maison AI</Button>}
@@ -1865,6 +2127,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
             </p>
           ) : null}
           {noPriceRow}   {/* (RBI2 — Yash's INV-120) "3 without a price" · Previous · Next */}
+          {costTotalsRow}   {/* (Cut 8 — c1, Yash's INV-105) "3 costs look like line totals, not unit costs." · Review */}
           <RevisionFilter changes={changes} value={revFilter} onChange={setRevFilter} />   {/* (UAT round 2026-11-01, wave A — item 5, row 570) */}
           {only ? (
             /* (item 7) what the table is narrowed to, and the way back — the print note's own row */
@@ -1874,7 +2137,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
               <button type="button" className={styles.printNoteLink} onClick={() => setOnly(null)} data-testid="items-only-clear">Show all</button>
             </p>
           ) : null}
+          {sort ? <SortedRow sort={sort} onClear={() => setSort(null)} onOpen={openSortMenu} compact={phone} /> : null}   {/* (Cut 8 — c3) "Sorted by Total ✕" */}
           <ItemsTable
+            sort={sort} onSortedMove={refuseSortedMove} onPasteRange={pasteRange}   /* (Cut 8 — c3 · c4, Yash's INV-118 · INV-122) */
             only={onlySet}
             onAddColumn={() => setSettingsOpen(true)} revision={revFilter}
             onReorder={(keys) => (grid ? saveTabletColumns : saveColumns)({ ...colSet, columns: [...keys.map((k) => colSet.columns.find((c) => c.key === k)!), ...colSet.columns.filter((c) => !c.on)] })}
@@ -1946,6 +2211,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     <SectionNotesContext.Provider value={notesCtx}>   {/* (SN — Yash's INV-115) where each section's note prints, the trades' notes, the note's save */}
     <TradeBucketContext.Provider value={bucketCtx}>   {/* (RBI1 — Yash's bucket kebab) a trade's ⋮ and a line's lump sum row */}
     <LineSourceContext.Provider value={lineSourceCtx}>   {/* (RBI2 — Yash's INV-112 · INV-119) the drawer's Price book block, the rows' source words */}
+    <TierContext.Provider value={tierFacts}>   {/* (Cut 8 — Yash's INV-111) a line's volume tier: its mark, its sheet's words, Use the tier price */}
+    <ItemsSortContext.Provider value={sort ? SORT_MOVE_RULE : null}>   {/* (Cut 8 — c3) every reorder rests while the Items are sorted */}
       {expanded ? (
         <>
           <SectionCard id="section-items" title={title} open={false} onToggle={() => setExpanded(false)} />
@@ -2055,6 +2322,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       <MatchBookDialog open={matchOpen} items={items} book={priceBook} runsBook={seed.runsBook !== false} costs={costs} busy={matchBusy} onClose={() => { if (!matchBusy) setMatchOpen(false) }} onApply={(o) => { void applyMatch(o) }} />
       <ExportDialog open={exportOpen} title="Export Items" download={downloadItems} onClose={() => setExportOpen(false)}
                     onDone={(name, format) => snackbar({ message: `Exported ${lineCount} ${lineCount === 1 ? 'item' : 'items'} as ${format} · ${name}` })} />
+      {/* (Cut 8 — c1, Yash's INV-105) the review: Divide by quantity on the ticked lines, one Undo step; Show lines narrows the table to the rest */}
+      {costs ? <CostTotalsDialog open={costReview} items={flattenItems(items)} onClose={() => setCostReview(false)} onApply={divideCosts} onShow={(ids, label) => { setCostReview(false); setOnly({ ids, label }); setGoTo({ ids, n: Date.now(), still: true }) }} /> : null}
       <SetValueDialog open={setValueOpen} count={selected.size} labels={usedLabels} units={usedLabels.units} onClose={() => setSetValueOpen(false)} onApply={applySet} initialField={costs && command?.kind === 'setMarkup' && command.n === seenCommand ? 'markupPct' : undefined} costs={costs} />
       {/* (P-07) on the touch grid the drawer edits the tablet's own set, remembered per browser */}
       <ColumnSettingsDrawer open={settingsOpen} value={colSet} previewHref={`/quotes/${quoteId}/preview?panel=client`} onClose={() => setSettingsOpen(false)} onSave={grid ? saveTabletColumns : saveColumns} onReset={() => clearColumnWidths(ITEMS_TABLE)} clientColumns={clientColumns ?? null} hidden={[...(owner ? [] : ['rebate' as const]), ...(costs ? [] : COST_COLUMNS)]} brandColors={seed.brandColors} />
@@ -2066,6 +2335,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
                       onClose={() => setNaming(null)} onSave={(name, also) => { void addTradeNamed(name, also, naming?.itemId) }} />
       <RenameTradeDialog open={!!renaming} trade={renaming ?? ''} onQuote={usedLabels.categories} listed={!!renaming && !!tradeNamed(studioTrades, renaming)} runsStudio={runs} countOf={countTrades} busy={renameBusy}
                          onClose={() => { if (!renameBusy) setRenaming(null) }} onSave={(to, into) => { void saveRename(to, into) }} />
+    </ItemsSortContext.Provider>
+    </TierContext.Provider>
     </LineSourceContext.Provider>
     </TradeBucketContext.Provider>
     </SectionNotesContext.Provider>
@@ -2073,6 +2344,11 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     </SelectedContext.Provider>
     </BookRuleContext.Provider>
     {offer ? <ChangeGradesDialog open={gradesOpen} grades={offer} trades={seed.trades} busy={gradesBusy} onClose={() => setGradesOpen(false)} onSave={(g) => { void changeGrades(g) }} onStop={() => setGradesStop(true)} /> : null}
+    {/* (Cut 8 — c5) Issued by's question: the house dialog, This quote only the filled default */}
+    <Dialog open={!!entityAsk} onClose={() => setEntityAsk(null)} title={SWITCH_TITLE} size="modal" width={400} portal nested={compact}   /* ≤1024 it opens over the Totals sheet */
+            footer={<><Button variant="secondary" appearance="outlined" onPress={switchAll} data-testid="entity-switch-all">{entityAsk ? switchAllLabel(entityAsk.moves.length) : ''}</Button><Button onPress={switchThisOnly} data-testid="entity-switch-this">{THIS_ONLY}</Button></>}>
+      <div data-testid="entity-switch-ask"><DialogMessage>{entityAsk ? switchMessage({ first: lockWho(seed.leadName), moves: entityAsk.moves, keeps: entityAsk.keeps, to: entityAsk.patch.issuingEntity ?? null, studio: seed.studio.name }) : ''}</DialogMessage></div>
+    </Dialog>
     <ConfirmDialog open={gradesStop} nested tone="danger" title="Stop offering two grades?" confirmLabel="Stop offering"
                    message={offer ? `The ${offer.names[1]} prices on ${gradedCount(items)} ${gradedCount(items) === 1 ? 'line go' : 'lines go'} — the quote keeps its ${offer.names[0]} prices as its one price. You can undo it.` : undefined}
                    onConfirm={() => { void stopGrades() }} onCancel={() => setGradesStop(false)} />

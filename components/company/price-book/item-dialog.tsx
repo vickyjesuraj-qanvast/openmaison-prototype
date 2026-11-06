@@ -38,11 +38,15 @@ import { HowItWorks } from './how-it-works'
 import { BuiltFromParts } from './built-from-parts'   // (the pending pass 2026-11-03, B-Q2)
 import { UNITS_RULE } from '@/lib/settings/units'
 import { PERSONAL_LINE } from '@/lib/company/price-book-rules'   // (UAT round 2026-11-01, row 551)
+import { TiersField } from './tiers-field'   // (Cut 8 — Yash's INV-111, REG-5300…)
+import { draftsOf, parseTiers, tierDraftErrors, tiersFromDrafts, type TierDraft } from '@/lib/quotes/tiers'
+import { parseSavedUnder } from '@/lib/quotes/items-model'
 
 type Draft = { name: string; description: string; html: string; kind: string; unit: string; cost: string; markup: string; /** (S44P, M8) the unit price as typed — cost + markup */ price: string; category: string; vendor: string; link: string; thumb: string | null; waste: string
   /** (UAT round 2026-11-01 — item 6b) on a quote it takes its trade's default markup */ follows: boolean
-  /** (the pending calls build 2026-11-03, card p1-c8) More details */ sku: string; sub: string; note: string }
-const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '', follows: !!i?.markupFollowsTrade, sku: i?.sku ?? '', sub: i?.subCategory ?? '', note: i?.internalNote ?? '' })
+  /** (the pending calls build 2026-11-03, card p1-c8) More details */ sku: string; sub: string; note: string
+  /** (Cut 8 — Yash's INV-111) the volume tiers, as typed */ tiers: TierDraft[] }
+const toDraft = (i: PriceBookItem | null): Draft => ({ name: i?.name ?? '', description: i?.description ?? '', html: i?.descriptionHtml || plainToHtml(i?.description ?? ''), kind: ITEM_KIND_LABEL[isItemKind(i?.kind) ? i.kind : 'purchase'], unit: i?.unit ?? 'Pieces', cost: i ? (i.costMinor / 100).toFixed(2) : '', markup: i ? (i.markupMinor / 100).toFixed(2) : '', price: i ? ((i.costMinor + i.markupMinor) / 100).toFixed(2) : '', category: i?.category ?? '', vendor: i?.vendor ?? '', link: i?.link ?? '', thumb: i?.thumb ?? null, waste: i?.wastePct ? String(i.wastePct) : '', follows: !!i?.markupFollowsTrade, sku: i?.sku ?? '', sub: i?.subCategory ?? '', note: i?.internalNote ?? '', tiers: draftsOf(parseTiers(i?.tiersJson)) })
 const toMinor = (s: string) => { const n = Number(s.replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }   // (REG-651) dollars and cents, as typed
 const fmt = (minor: number) => (minor / 100).toFixed(2)
 /** (S44P, M8 — rows 346 · 347) A markup as typed may carry a minus — an item sold under its cost; dollars and cents after it (REG-651). */
@@ -61,7 +65,7 @@ const HOW_ITEMS = [
     they typed in keeps what they typed. */
 const follow = (cur: Draft, was: Draft, next: Draft): Draft => {
   const out = { ...cur }
-  for (const k of Object.keys(next) as (keyof Draft)[]) if (cur[k] === was[k]) (out as Record<keyof Draft, unknown>)[k] = next[k]
+  for (const k of Object.keys(next) as (keyof Draft)[]) if (cur[k] === was[k] || (k === 'tiers' && JSON.stringify(cur.tiers) === JSON.stringify(was.tiers))) (out as Record<keyof Draft, unknown>)[k] = next[k]   // (Cut 8) the tiers, as a list
   /* (S44P, M8) the three prices stay in step: a cost or markup that followed moves the unit price with it */
   if ((out.cost !== cur.cost || out.markup !== cur.markup) && !(out.cost.trim() === '' && out.markup.trim() === '')) out.price = fmt(Math.max(0, toMinor(out.cost) + toMinor(out.markup)))
   return out
@@ -169,6 +173,11 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   /* the grid's floor, said once the box is left: a markup below minus the cost reads as the cost's minus (a price of S$0) */
   const settleMarkup = () => setD((x) => (x.markup.trim() !== '' && toMinor(x.markup) < -toMinor(x.cost) ? { ...x, markup: fmt(-toMinor(x.cost)), price: fmt(0) } : x))
   const markupHelp = costM > 0 && d.markup.trim() !== '' ? (markupM < 0 ? `Below cost by ${money2(Math.min(-markupM, costM))}` : `${pct(Number(((markupM / costM) * 100).toFixed(2)))} of the cost`) : undefined
+  /* (Cut 8 — Yash's INV-111) the tiers' checks — a start above 1 and above the tier before, a price above S$0 — said under their boxes once Save
+     was pressed; an item built from parts takes its price from its parts, so it offers none (one that has some keeps them, to be removed) */
+  const tierErrors = tierDraftErrors(d.tiers, MSG.required)
+  const tiersOk = tierErrors.every((e) => !e.from && !e.price)
+  const builtFromParts = !!parseSavedUnder(item?.linesJson)?.partLines?.length
   const unitList = [...studioUnits, ...addedUnits.filter((a) => !studioUnits.some((u) => u.toLowerCase() === a.toLowerCase()))]
   const units = !d.unit || unitList.some((u) => u.toLowerCase() === d.unit.toLowerCase()) ? unitList : [d.unit, ...unitList]   // (S44I — M9) an older unit stays offered until changed
   /* (REG-651, price book parity Q-07) The category is one of the studio's trades; an older free-text one stays offered until changed.
@@ -177,9 +186,9 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
   const categories = [NO_CATEGORY, ...tradeList, ...(d.category && !tradeList.some((t) => t.toLowerCase() === d.category.toLowerCase()) ? [d.category] : [])]
   /* (sweep S5 #1 · #3) The draft as the server takes it — saved on Save, or with an Approve when an Owner changed the proposal. */
   const draftInput = (): PriceBookItemInput | null => {
-    setTouched(true); if (!nameOk || !linkOk || !wasteOk) return null
+    setTouched(true); if (!nameOk || !linkOk || !wasteOk || !tiersOk) return null
     const kept = keptText(d.html, isBlankHtml(d.html))
-    return { ...(personal && !item ? { personal: true } : {}), name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN), ...(costs ? { markupFollowsTrade: following } : {}), sku: d.sku.trim() || null, subCategory: d.sub.trim() || null, internalNote: d.note.trim() || null }   // (item 6b) · (card p1-c8)
+    return { ...(personal && !item ? { personal: true } : {}), name: d.name.trim(), description: kept.text.trim() || null, descriptionHtml: kept.html, kind: kindOf(d.kind), unit: d.unit, costMinor: toMinor(d.cost), markupMinor: costs ? Math.max(-Math.max(0, toMinor(d.cost)), toMinor(d.markup)) : toMinor(d.markup), category: d.category.trim() || null, vendor: spellVendor(vendors.list ?? [], d.vendor), link: cleanLink(d.link) ?? null, thumb: d.thumb, wastePct: cleanWaste(wasteN), ...(costs ? { markupFollowsTrade: following } : {}), sku: d.sku.trim() || null, subCategory: d.sub.trim() || null, internalNote: d.note.trim() || null, tiers: tiersFromDrafts(d.tiers) }   // (item 6b) · (card p1-c8) · (Cut 8) the tiers
   }
   const dirty = !!item && JSON.stringify(d) !== JSON.stringify(toDraft(item))
   const save = async () => { const v = draftInput(); if (!v || busy) return; setBusy(true); try { await onSave(v) } finally { setBusy(false) } }
@@ -229,6 +238,11 @@ export function ItemDialog({ open, item, onClose, onSave, trades = [], proposing
             <div className={styles.pair}>
               <TextField label="Unit price (S$)" numeric="money" value={d.markup} onChange={set('markup')} helper="What a quote line starts at" />
             </div>
+          )}
+          {/* (Cut 8 — Yash's INV-111, the c2 answer A) from a quantity up, a lower unit price — a quote line takes it when its quantity reaches it */}
+          {builtFromParts && !d.tiers.length ? null : (
+            <TiersField rows={d.tiers} onChange={(next) => setD((x) => ({ ...x, tiers: typeof next === 'function' ? next(x.tiers) : next }))} errors={touched ? tierErrors : []} costs={costs} unit={d.unit} readOnly={!!readOnly}
+                        basePriceMinor={(costs ? d.price : d.markup).trim() === '' ? null : toMinor(costs ? d.price : d.markup)} />
           )}
         </ReadOnlyScope>
         {/* (the pending pass 2026-11-03, B-Q2) an item saved with its parts says so under its price, read-only — outside the read-only scope so

@@ -1,7 +1,7 @@
 'use server'
 
 import { randomUUID } from 'node:crypto'
-import { and, asc, eq, gte, inArray } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, ne } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { leadEvents, members, notifications, projects, quoteItems, quotePayments, quoteVersions, quotes, leads } from '@/lib/db/schema'
@@ -19,7 +19,7 @@ import { approverIds } from '@/lib/notifications/approvers'
 import { fetchQuotePreview, reviveSnapshot } from '@/lib/templates/queries'
 import { offeredOptionalLines } from '@/lib/quotes/confirm-data'   // (S44Q, triage §12.2)
 import { cleanTotalStep, isTotalRoundMode, money2, parseDiscounts, quoteTotals } from '@/lib/quotes/math'
-import { keepsItsLines, linesLockRule, offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
+import { offersQuoteSent, statusBlock } from '@/lib/quotes/policy'
 import { moveStageHref } from '@/lib/leads/move-link'
 import { isQuoteStatus } from '@/lib/leads/quote-filters'
 import { setQuoteStatus } from '@/app/leads/quotes-actions'
@@ -37,6 +37,9 @@ import { codeOpens } from '@/lib/quotes/link-code'   // (card p1-c5)
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
 import { refuse, type Refusal } from '@/lib/company/template-rules'
+import { quoteEditRefusal } from '@/lib/quotes/edit-guard'   // (Cut 8 2026-11-05 — Yash's condition on rbh2)
+import { QUOTE_DELETED_RULE } from '@/lib/quotes/edit-words'
+import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (Cut 8 — c8) the display words in a refusal
 import { keepSentVersion, dropSentVersion } from '@/lib/quotes/sent-version'   // (Yash's designs 2026-11-05, B16 — his INV-189)
 import { keptRowOf } from '@/lib/quotes/versions'
 import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515) one decided quote per lead
@@ -74,6 +77,8 @@ const revalidateConfirm = (q: { id: string; confirmToken: string | null }) => re
 const GONE_RULE = 'The quote is gone — it was deleted'
 const APPROVER_RULE = 'Only an Owner, an Admin or the backup approver approves a quote'
 const notWaiting = (status: string) => `It isn’t waiting for approval — it is ${status} now`
+/** (Cut 8 — c8, invented copy) Approve's Undo after the quote moved on: "It has moved on since — it is With client now". */
+const APPROVE_MOVED_ON = (label: string) => `It has moved on since — it is ${label} now`
 
 /** The signed-in member (this browser's — lib/db/session.ts) and whether they approve quotes. */
 async function whoAmI(): Promise<{ id: string | null; name: string; role: string | null; approver: boolean }> {
@@ -130,11 +135,13 @@ export type GeneralPatch = {
 /** General Info (1271:39680) autosave. A public endpoint: every string is bounded and the property type must be one of ours. */
 export async function saveQuoteGeneral(quoteId: string, patch: GeneralPatch): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
-  const q = await load(quoteId)
-  if (!q) throw new Error('quote not found')
   /* (Yash's designs 2026-11-05, B14 — his INV-054; widens card c06 / REG-4736) a confirmed or signed quote's details stay as the client agreed them,
-     as its lines, Terms and Notes do: refused with the same rule, whatever page sent it (General info rests on screen; Revise opens the next version) */
-  if (keepsItsLines(q.status)) return refuse(linesLockRule(q.status, q.kind === 'variation'))
+     as its lines, Terms and Notes do: refused with the same rule, whatever page sent it (General info rests on screen; Revise opens the next version).
+     (Cut 8 2026-11-05 — Yash's condition on rbh2) …and a quote deleted, archived, or out of reach since the page opened answers its rule too —
+     never a throw, which the autosave read as a failure to retry for ever (lib/quotes/edit-guard.ts) */
+  { const why = await quoteEditRefusal(quoteId, { lock: true }); if (why) return why }
+  const q = await load(quoteId)
+  if (!q) return refuse(QUOTE_DELETED_RULE)
   const now = new Date()
   const set: Partial<typeof quotes.$inferInsert> = { updatedAt: now }
   const title = clean(patch.title)
@@ -164,8 +171,9 @@ export async function saveQuoteGeneral(quoteId: string, patch: GeneralPatch): Pr
 /** Section order + collapsed state (owner 2026-09-11) — stored per quote, validated through `parseSections`. */
 export async function saveQuoteSections(quoteId: string, sections: QuoteSectionState[]): Promise<void | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const why = await quoteEditRefusal(quoteId); if (why) return why }   // (Cut 8 — rbh2) the sections' order and folds: a quote gone, archived or out of reach answers its rule
   const q = await load(quoteId)
-  if (!q) throw new Error('quote not found')
+  if (!q) return refuse(QUOTE_DELETED_RULE)
   const safe = parseSections(JSON.stringify(sections))
   await db.update(quotes).set({ sections: serializeSections(safe) }).where(eq(quotes.id, quoteId))
   revalidatePath(`/quotes/${quoteId}`)
@@ -232,7 +240,10 @@ export async function sendQuote(quoteId: string, ask?: { /** (UAT round 2026-11-
  * (REG-624, parity Q-22) The review bar's Approve: a quote waiting at Sent for Approval becomes Approved, on the record as this approver's
  * (who and when); whoever sent it hears so. Only an approver — an Owner, an Admin or the backup approver — may.
  */
-export async function approveQuote(quoteId: string): Promise<{ status: QuoteStatus; updatedAt: number; approvedBy: string | null } | { error: string }> {
+/** (Cut 8 2026-11-05 — c8) What Approve's Undo needs to put the quote back as it was: the stamps it moved, the approvers' bell rows it settled and
+    when its own bell row was raised. */
+export type ApproveUndo = { at: number; approvedAt: number | null; approvedBy: string | null; settled: string[] }
+export async function approveQuote(quoteId: string): Promise<{ status: QuoteStatus; updatedAt: number; approvedBy: string | null; /** (Cut 8 — c8) */ undo: ApproveUndo } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) return { error: GONE_RULE }
@@ -242,12 +253,41 @@ export async function approveQuote(quoteId: string): Promise<{ status: QuoteStat
   /* (UAT round 2026-11-01, item 7) the member it was sent to approves it too — and every Owner, Admin and the backup approver, as always */
   if (!mayApprove({ id: me.id, approver: me.approver }, q)) return { error: approverRule(await memberName(q.approverId)) }
   const now = new Date()
+  /* (Cut 8 — c8) the approvers' rows this answer settles, named before they are — the Undo opens exactly those again */
+  const settled = (await db.select({ id: notifications.id }).from(notifications).where(and(eq(notifications.quoteId, quoteId), eq(notifications.kind, 'quote_approval'), isNull(notifications.readAt), ne(notifications.memberId, me.id ?? '')))).map((r) => r.id)
   await db.update(quotes).set({ status: 'Approved', approvedAt: now, approvedBy: me.id, updatedAt: now }).where(eq(quotes.id, quoteId))
   await settleApprovalRows(quoteId, me.id)   // (the pending calls build 2026-11-03, card p1-c2) the first to answer decides — the others' rows clear
   const l = await leadName(q.leadId)
   if (q.submittedBy) await notify('quote_approved', [q.submittedBy], { title: `${me.name} approved quote ${q.number}`, body: l ? `For ${l} — send it to the client when you’re ready` : 'Send it to the client when you’re ready', href: `/quotes/${quoteId}`, leadId: q.leadId, quoteId, actorId: me.id })
   touch(q.leadId, quoteId)
-  return { status: 'Approved', updatedAt: now.getTime(), approvedBy: me.id }
+  return { status: 'Approved', updatedAt: now.getTime(), approvedBy: me.id, undo: { at: now.getTime(), approvedAt: q.approvedAt?.getTime() ?? null, approvedBy: q.approvedBy ?? null, settled } }
+}
+
+/**
+ * (Cut 8 2026-11-05 — c8, Yash's answer on the Cut 7 page, built on Vicky's word: "keep one press, and add Undo to “Quote approved”") Approve stays
+ * one press; its snackbar's Undo takes the quote back to Waiting for approval as it was — the approver it was sent to, the sender's note and the
+ * times stay as they were (Approve never touched them), the approval's own stamps go back, the approvers' bell rows it settled open again and
+ * the sender's "approved" row goes. Refused once anything moved on since: the quote sent, confirmed or changed again (`at` is the approval's own
+ * stamp), or by anyone but whoever approved it.
+ */
+export async function undoApproveQuote(quoteId: string, undo: ApproveUndo): Promise<{ status: QuoteStatus; updatedAt: number } | { error: string }> {
+  const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  if (!undo || typeof undo.at !== 'number' || !Number.isFinite(undo.at)) return { error: 'Nothing to undo' }
+  const q = await load(quoteId)
+  if (!q || q.deletedAt) return { error: GONE_RULE }
+  const me = await whoAmI()
+  if (q.approvedBy !== me.id && q.status === 'Approved') return { error: 'Only whoever approved it takes the approval back' }   // (invented copy)
+  /* the approval's own stamp (kept to the second, as the column keeps it): a later approval, a send or a confirmation has moved it on */
+  const sameStamp = !!q.approvedAt && Math.floor(q.approvedAt.getTime() / 1000) === Math.floor(undo.at / 1000)
+  if (q.status !== 'Approved' || !sameStamp) return { error: APPROVE_MOVED_ON(quoteStatusLabel(q.status)) }
+  const now = new Date()
+  const d = (n: number | null) => (typeof n === 'number' && Number.isFinite(n) ? new Date(n) : null)
+  await db.update(quotes).set({ status: 'Sent for Approval', approvedAt: d(undo.approvedAt), approvedBy: typeof undo.approvedBy === 'string' ? undo.approvedBy.slice(0, 64) : null, updatedAt: now }).where(eq(quotes.id, quoteId))
+  const settled = (Array.isArray(undo.settled) ? undo.settled : []).filter((x): x is string => typeof x === 'string' && x.length <= 64).slice(0, 50)
+  if (settled.length) await db.update(notifications).set({ readAt: null }).where(and(inArray(notifications.id, settled), eq(notifications.quoteId, quoteId), eq(notifications.kind, 'quote_approval')))
+  await db.delete(notifications).where(and(eq(notifications.quoteId, quoteId), eq(notifications.kind, 'quote_approved'), gte(notifications.createdAt, new Date(undo.at - 1000))))
+  touch(q.leadId, quoteId)
+  return { status: 'Sent for Approval', updatedAt: now.getTime() }
 }
 
 /**

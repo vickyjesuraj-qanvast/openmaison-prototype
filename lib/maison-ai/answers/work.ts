@@ -267,8 +267,11 @@ export async function quotesAnswer(c: Ctx, p: AskParams, question = ''): Promise
     const h = quoteHints(await db.select().from(quoteItems).where(eq(quoteItems.quoteId, latest.id)))
     /* (pending modules S41b-1) below cost and thin margins read the lines' costs — never for a member who doesn't see them */
     const costs = c.costs !== false
-    if (!costs) { h.below = []; h.thin = [] }
+    if (!costs) { h.below = []; h.thin = []; h.lineTotals = { fixable: [], impossible: [] } }
+    const { lineTotalNote } = await import('@/lib/quotes/line-total-cost')
     const rows: MaisonRow[] = [
+      /* (Cut 8 — c1, Yash's INV-105) costs typed as the line's total — its review is a press away in the editor */
+      ...(h.lineTotals.fixable.length ? [row(c, 'line-totals', lineTotalNote(h.lineTotals.fixable.length).replace(/\.$/, ''), h.lineTotals.fixable.slice(0, 3).map((x) => x.name).join(' · '), open(latest.id))] : []),
       ...(h.below.length ? [row(c, 'below', `${plural(h.below.length, 'line sells', 'lines sell')} below cost`, h.below.slice(0, 3).map((x) => x.name).join(' · '), open(latest.id))] : []),
       ...(h.thin.length ? [row(c, 'thin', `${plural(h.thin.length, 'line')} under a ${THIN_MARGIN_PCT}% margin`, h.thin.slice(0, 3).map((x) => x.name).join(' · '), open(latest.id))] : []),
       ...(h.unpriced.length ? [row(c, 'unpriced', `${plural(h.unpriced.length, 'line has', 'lines have')} no price yet`, h.unpriced.slice(0, 3).map((x) => x.name).join(' · '), open(latest.id))] : []),

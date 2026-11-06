@@ -70,10 +70,21 @@ export const noteHolderWhy = (trade: string) => `Name a section “${trade}” t
 export const TRADE_NAME_MAX = 40
 export const TRADE_NAME_LONG = `A trade’s name takes up to ${TRADE_NAME_MAX} characters`
 export const cleanTradeName = (s: string) => s.trim().replace(/\s+/g, ' ')
-export const tradeNameProblem = (s: string): string | null => {
+/* (Cut 8 2026-11-05 — Yash's condition on rbi1-12, built on Vicky's word) New names stay at 40, Settings' rule. A trade already named longer (a quote
+   kept 60, and 1.0's names come across as they were) still opens in Rename and saves — unchanged or shorter — and is never cut short: the
+   limit there is the name's own length, and only a longer name is refused, with the count shown. */
+/** How long a renamed trade may be: 40, or the name it has now when that is longer. */
+export const tradeNameLimit = (current?: string | null) => Math.max(TRADE_NAME_MAX, cleanTradeName(current ?? '').length)
+/** (invented copy) A long name's own limit, said under the field when it grows past it. */
+export const tradeNameKeep = (n: number) => `A trade’s name takes up to ${TRADE_NAME_MAX} characters — this one can stay at ${n}, but no longer`
+/** (invented copy) The count under the field while a name longer than 40 is renamed: "52 of 52 characters". */
+export const tradeNameCount = (typed: string, limit: number) => `${cleanTradeName(typed).length} of ${limit} characters`
+export const tradeNameProblem = (s: string, /** (Cut 8) the name being renamed — a longer one keeps its own length */ current?: string | null): string | null => {
   const t = cleanTradeName(s)
   if (!t) return null
-  if (t.length > TRADE_NAME_MAX || /[\x00-\x1f]/.test(t)) return TRADE_NAME_LONG
+  if (/[\x00-\x1f]/.test(t)) return TRADE_NAME_LONG
+  const limit = tradeNameLimit(current)
+  if (t.length > limit) return limit > TRADE_NAME_MAX ? tradeNameKeep(limit) : TRADE_NAME_LONG
   return null
 }
 /** The entry of `names` that `typed` names (any case), else null — `except` never counts. */

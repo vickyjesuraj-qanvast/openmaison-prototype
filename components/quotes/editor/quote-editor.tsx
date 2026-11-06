@@ -16,6 +16,7 @@ import { MaisonFab } from '@/components/shell/maison-fab'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
 import { applyTemplateDefaults, archiveQuote, deleteQuotes, duplicateQuote } from '@/app/leads/quotes-actions'
 import { RETRY_MS, WriteTrackContext, type WriteTracker } from '@/components/om/write-track'   // (B1) "Saving…" · "Not saved — retrying"
+import { notSavedWords } from '@/lib/quotes/edit-words'   // (Cut 8 2026-11-05 — Yash's condition on rbh2) "Not saved — <the rule>"
 import { DeleteQuotesDialog } from '@/components/leads/quotes/delete-dialog'
 import { RenameQuoteDialog } from './rename-dialog'
 import { clientViewFromDesign, clientViewWords, parseClientView } from '@/lib/templates/client-view'
@@ -47,17 +48,17 @@ import { sectionNotePlaces } from '@/lib/templates/item-sections'   // (SN — Y
 import { updateItemsPrefs } from '@/app/quotes/items-actions'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import type { ItemsView } from '@/lib/quotes/items-model'
-import { approveQuote, requestQuoteChanges, restoreQuoteVersion, reviseQuote, saveQuoteGeneral, saveQuoteSections, undoReviseQuote, type GeneralPatch } from '@/app/quotes/actions'
+import { approveQuote, requestQuoteChanges, restoreQuoteVersion, reviseQuote, saveQuoteGeneral, saveQuoteSections, undoApproveQuote, undoReviseQuote, type ApproveUndo, type GeneralPatch } from '@/app/quotes/actions'
 import { ApprovalBar, SentBanner } from './quote-bars'
 import { CountersignBar, ToCountersignChip } from '@/components/contracts/countersign/countersign-bar'   // (UAT round 2026-11-01, rows 621 · 623)
 import { CountersignDialog } from '@/components/contracts/countersign/countersign-dialog'
 import { LineCommentsDrawer } from './line-comments'
 import { addLineComment, deleteLineComment, editLineComment } from '@/app/quotes/comment-actions'
-import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
+import { isRefusal, orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's refusal into the caller's own failure line
 import type { QuoteItemComment } from '@/lib/db/schema'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { readiness } from '@/lib/templates/readiness'
-import { canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { agreedDeleteRule, archivesInstead, canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
 import { QuoteLockContext, lockRuleOf, type QuoteLock } from './items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import { parseTradeVendors } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
 import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
@@ -339,7 +340,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const [fileCount, setFileCount] = useState(quoteFiles.length)
   const [lines, setLines] = useState<QuoteItem[]>(items)
   /* (pending modules S04) Maison AI's hints, by rule from the lines on screen: a row takes the grid to its line; the markup opens Set a value */
-  const [itemsCommand, setItemsCommand] = useState<{ kind: 'focus' | 'setMarkup' | 'match' | /** (wave B — item 2) the lines moved with the home's areas: read them again */ 'reload'; ids: string[]; n: number; /** (UAT round 2026-11-01, item 7) Show lines: the table shows only these lines, under these words */ only?: string } | null>(null)
+  const [itemsCommand, setItemsCommand] = useState<{ kind: 'focus' | 'setMarkup' | 'match' | /** (wave B — item 2) the lines moved with the home's areas: read them again */ 'reload' | /** (Cut 8 — c1) */ 'costTotals'; ids: string[]; n: number; /** (UAT round 2026-11-01, item 7) Show lines: the table shows only these lines, under these words */ only?: string } | null>(null)
   const [scheduleRows, setScheduleRows] = useState<QuotePayment[]>(payments)
   const payAsk = usePaymentAsk(quote.id, data.paymentAsk)   // (UAT round 2026-11-01, rows 554 · 642) the section list says an ask waits
   /* (S44F — NB-02 (b)) the quote's own pricing as the Items card holds it — Version History's "what changed" reads the live quote */
@@ -360,16 +361,27 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const [writes, setWrites] = useState(0)
   const [waitingOn, setWaitingOn] = useState<ReadonlySet<string>>(() => new Set())
   const retries = useRef(new Map<string, () => void>())
+  /* (Cut 8 2026-11-05 — Yash's condition on rbh2) the edits the server refused, by key, with their rule — newest last; the header says the newest */
+  const [refusedOn, setRefusedOn] = useState<ReadonlyMap<string, string>>(() => new Map())
   const tracker = useMemo<WriteTracker>(() => ({
     begin: () => { setWrites((n) => n + 1); let done = false; return () => { if (done) return; done = true; setWrites((n) => Math.max(0, n - 1)) } },
     waiting: (key, retry) => {
       if (retry) retries.current.set(key, retry); else retries.current.delete(key)
       setWaitingOn((cur) => { if (cur.has(key) === !!retry) return cur; const next = new Set(cur); if (retry) next.add(key); else next.delete(key); return next })
     },
+    refused: (key, reason) => {
+      setRefusedOn((cur) => { if (!reason && !cur.has(key)) return cur; if (reason && cur.get(key) === reason) return cur; const next = new Map(cur); next.delete(key); if (reason) next.set(key, reason); return next })
+    },
   }), [])
   useEffect(() => { const back = () => { for (const r of [...retries.current.values()]) r() }; window.addEventListener('online', back); return () => window.removeEventListener('online', back) }, [])
-  const saveState: 'saving' | 'failed' | null = waitingOn.size ? 'failed' : writes ? 'saving' : null
+  /* (Cut 8 — rbh2) a refusal outranks a retry: it needs the person, a retry doesn't */
+  const refusedWhy = refusedOn.size ? [...refusedOn.values()].at(-1) ?? null : null
+  const saveState: 'saving' | 'failed' | 'refused' | null = refusedWhy ? 'refused' : waitingOn.size ? 'failed' : writes ? 'saving' : null
+  const saveWords = refusedWhy ? notSavedWords(refusedWhy) : saveState === 'failed' ? 'Not saved — retrying' : saveState === 'saving' ? 'Saving…' : null
   const generalRetry = useRef(false)
+  /* (Cut 8 — rbh2) what the server refused stays on the screen as typed and rides with the next save of General info: once that lands, all of it
+     is saved and the header's "Not saved — …" clears; refused again, the header keeps the rule (the snackbar said it the first time) */
+  const generalRefused = useRef<GeneralPatch | null>(null)
   const flush = async () => {
     const patch = pending.current
     pending.current = {}
@@ -377,13 +389,20 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (Object.keys(patch).length === 0) return
     const end = tracker.begin()
     try {
-      const r = await orThrow(saveQuoteGeneral(quote.id, patch))
+      /* (Cut 8 — rbh2) the answer read as it is: `{ error }` is a refusal (never retried); a throw is a network failure or a server error (retried) */
+      const r = await saveQuoteGeneral(quote.id, patch)
       if (generalRetry.current) { generalRetry.current = false; tracker.waiting('general', null) }
+      if (isRefusal(r)) {
+        const why = refusalOf(r.error) ?? r.error
+        const again = !!generalRefused.current
+        generalRefused.current = { ...(generalRefused.current ?? {}), ...patch }
+        tracker.refused('general', why)
+        if (!again) fail('save the quote', why)   // (B14) its rule, said once — a quote confirmed or signed elsewhere while this page was open
+        return
+      }
+      if (generalRefused.current) { generalRefused.current = null; tracker.refused('general', null) }
       setUpdatedAt(r.updatedAt); setClock(Date.now())
-    } catch (e) {
-      /* (B14) a refusal says its rule — a quote confirmed or signed elsewhere while this page was open — and is never retried */
-      const why = refusalOf(e)
-      if (why) { if (generalRetry.current) { generalRetry.current = false; tracker.waiting('general', null) } fail('save the quote', why); return }
+    } catch {
       if (!generalRetry.current) fail('save the quote')
       generalRetry.current = true
       pending.current = { ...patch, ...pending.current }   // typed again meanwhile: the newer value goes with it
@@ -399,6 +418,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     return () => { window.removeEventListener('pagehide', onHide); void flushRef.current() }
   }, [])
   const queue = (patch: GeneralPatch) => {
+    if (generalRefused.current) pending.current = { ...generalRefused.current, ...pending.current }   // (Cut 8 — rbh2) the refused edit goes with the next one
     Object.assign(pending.current, patch)
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => { void flushRef.current() }, AUTOSAVE_MS)
@@ -516,9 +536,19 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* (REG-1066) a variation order is approved on its link, never signed — its pill has no Signed */
   const steps = quoteStatuses(quoteApproval).filter((s) => !(data.variation && s === 'Signed'))
   /* (REG-624, parity Q-22) The approval bar's two answers. */
+  /* (Cut 8 2026-11-05 — c8, Yash's answer on the Cut 7 page, built on Vicky's word) one press stays one press — the approval bar, the checks sheet —
+     and "Quote approved" carries Undo: back to Waiting for approval as it was (the approver it went to, the note, the times), refused once the quote
+     moved on (`undoApproveQuote`). The house rule: an Undo takes back its own action only. */
+  const approveUndo = useRef<ApproveUndo | null>(null)
+  const undoApprove = () => {
+    const u = approveUndo.current; if (!u) return
+    void run('undo the approval', async () => { const r = await undoApproveQuote(quote.id, u); if ('error' in r) return r; approveUndo.current = null; setStatus(r.status); setRecord((x) => ({ ...x, approvedBy: u.approvedBy })); stamp(r.updatedAt) }, 'It waits for approval again')   // (invented copy — Finance's "It waits for approval again")
+  }
   const approve = () => {
     setApprovalBusy(true)
-    void run('approve the quote', async () => { await flushRef.current(); const r = await approveQuote(quote.id); if ('error' in r) return r; setStatus(r.status); stamp(r.updatedAt) },   /* (S44Q — row 334) a refusal says its rule */ record.submittedBy && record.submittedBy !== me?.id ? `Quote approved — ${nameOf(record.submittedBy) ?? 'the sender'} can send it to the client` : 'Quote approved').finally(() => setApprovalBusy(false))
+    const words = record.submittedBy && record.submittedBy !== me?.id ? `Quote approved — ${nameOf(record.submittedBy) ?? 'the sender'} can send it to the client` : 'Quote approved'
+    void run('approve the quote', async () => { await flushRef.current(); const r = await approveQuote(quote.id); if ('error' in r) return r; approveUndo.current = r.undo; setStatus(r.status); setRecord((x) => ({ ...x, approvedBy: r.approvedBy })); stamp(r.updatedAt) },   /* (S44Q — row 334) a refusal says its rule */
+      { message: words, actionLabel: 'Undo', onAction: undoApprove }).finally(() => setApprovalBusy(false))
   }
   const requestChanges = (note: string) => {
     setChangesOpen(false)
@@ -581,7 +611,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     if (action === 'xray') { if (xrayLock.locked) { xrayLock.open(); return } void flushRef.current(); router.push(`/quote-x-ray?lead=${lead.id}&quote=${quote.id}&from=${encodeURIComponent(withFrom(`/quotes/${quote.id}`, from))}`); return }   /* (REG-529) Quote X-Ray on this quote; (REG-639) the editor keeps its own origin for the way back */
     if (action === 'rename') { if (lockRule) { snackbar({ message: couldnt('rename the quote', lockRule) }); return } setRenameOpen(true); return }   // (B14) the title is one of its details
     if (action === 'duplicate') { void flushRef.current(); void run('duplicate the quote', async () => { const id = await duplicateQuote(quote.id); router.push(withFrom(`/quotes/${id}`, from)) }, 'Quote duplicated — this is the copy'); return }
-    if (action === 'delete') { if (deleteWhy) { snackbar({ message: deleteWhy }); return } setDeleteOpen(true); return }   /* (REG-625, parity Q-28) */
+    if (action === 'delete') { const agreedWhy = archivesInstead({ status, kind: data.variation ? 'variation' : 'quote' }) ? agreedDeleteRule(status) : null; if (agreedWhy ?? deleteWhy) { snackbar({ message: (agreedWhy ?? deleteWhy)! }); return } setDeleteOpen(true); return }   /* (REG-625, parity Q-28) · (Cut 8 — c9) a confirmed or signed quote is archived instead */
     if (action === 'export') { reveal('items'); setExportTick((t) => t + 1); return }   /* the Items export (REG-478) */
     if (action === 'history') { void flushRef.current(); setHistoryOpen(true); return }   /* (REG-565) */
     if (action === 'revise') { void flushRef.current(); if (!canRevise) snackbar({ message: reviseHint }); else if (voReviseBlock) snackbar({ message: couldnt(`revise ${quote.number}`, voReviseBlock) }); else setReviseOpen(true); return }
@@ -851,6 +881,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     book: data.priceBook,   // (pending modules S12) the lines that match My Items — the review opens from the sheet
     costs: data.costs,   // (pending modules S41b-1) no cost or margin hint for a member who doesn't see costs
     onMatch: () => { reveal('items'); setItemsCommand((c) => ({ kind: 'match', ids: [], n: (c?.n ?? 0) + 1 })) },
+    onCostTotals: () => { reveal('items'); setItemsCommand((c) => ({ kind: 'costTotals', ids: [], n: (c?.n ?? 0) + 1 })) },   // (Cut 8 — c1, Yash's INV-105) the review of the line-total costs
     locked: keepsItsLines(status),   // (the pending calls build 2026-11-03 — card c06)
   })
 
@@ -907,7 +938,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const movable = sections.filter((s) => !isFixedSection(s.key) && !(data.variation && s.key === 'payment'))
   // The Items section's seed never changes for a mounted editor (its own state takes over from the first render).
   const [itemsSeed, setItemsSeed] = useState<ItemsSeed>(() => ({
-    quoteId: quote.id, leadId: lead.id, number: quote.number, items, priceBook, priceBookSections, bookFolders: { items: data.libraryFolders.bookItems, sections: data.libraryFolders.bookSections }, runsBook: data.runsBook, trades, units: data.units, tradeMarkups: data.tradeMarkups, billsProject: data.billsProject, tradeNotes: tradeNotesPlain(studioDetails.tradeNotes) /* (pending calls 2026-11-03, card c30) the Section note's hint reads the trade note's plain words */, tradeNotesRaw: studioDetails.tradeNotes ?? {} /* (SN — Yash's INV-115) …and Use the trade’s note takes it as written */, brandColors: kitColorMap(brand) /* (pending calls 2026-11-03, v1-hex) the seven and the studio's own, by name */, entities: studioDetails.entities.map((e, i) => ({ name: e.name, gstRegistered: i === 0 ? studio.gstRegistered : e.gstRegistered, retired: e.retired })), roundStep: rules.roundStep, studio, files, me,
+    quoteId: quote.id, leadId: lead.id, number: quote.number, entityPeers: data.entityPeers, leadName: lead.name /* (Cut 8 — c5) Issued by's question */, items, priceBook, priceBookSections, bookFolders: { items: data.libraryFolders.bookItems, sections: data.libraryFolders.bookSections }, runsBook: data.runsBook, trades, units: data.units, tradeMarkups: data.tradeMarkups, billsProject: data.billsProject, tradeNotes: tradeNotesPlain(studioDetails.tradeNotes) /* (pending calls 2026-11-03, card c30) the Section note's hint reads the trade note's plain words */, tradeNotesRaw: studioDetails.tradeNotes ?? {} /* (SN — Yash's INV-115) …and Use the trade’s note takes it as written */, brandColors: kitColorMap(brand) /* (pending calls 2026-11-03, v1-hex) the seven and the studio's own, by name */, entities: studioDetails.entities.map((e, i) => ({ name: e.name, gstRegistered: i === 0 ? studio.gstRegistered : e.gstRegistered, retired: e.retired })), roundStep: rules.roundStep, studio, files, me,
     /* (S44O — call C3) the quote's GST rounding rides the totals' pricing, so the totals card counts GST as the paper does — the rule stamped when
        it went out (`quotes.gst_rule`), today's for a quote not yet sent. (The Items package may name it in `Pricing`; it travels as it is.) */
     pricing: Object.assign({ additionalDiscountMode: quote.additionalDiscountMode === 'amount' ? 'amount' as const : 'pct' as const, additionalDiscountValue: quote.additionalDiscountValue, gstEnabled: quote.gstEnabled, issuingEntity: quote.issuingEntity, discounts: parseDiscounts(quote.discountsJson) }, { gstRule: quote.gstRule ?? null },
@@ -1047,7 +1078,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             <EditorHeader
               deleteBlock={deleteWhy} editTemplate={!!templateState.current && !templateState.current.deleted}
               lead={lead} quoteId={quote.id} title={general.title} number={quote.number} version={version} status={status} siblings={siblings}
-              savedLabel={savedLabel(updatedAt, clock)} saveState={saveState}   /* (Yash's designs 2026-11-05, B1) */
+              savedLabel={savedLabel(updatedAt, clock)} saveState={saveState} saveWords={saveWords}   /* (Yash's designs 2026-11-05, B1) · (Cut 8 — rbh2) 'Not saved — <the rule>' */
               renameBlock={lockRule}   /* (B14) the title is one of the details the client agreed */
               canSend={quoteSend.canSend} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
               onSwitch={(id) => router.push(withFrom(`/quotes/${id}`, from))}
@@ -1098,7 +1129,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                          reading={reading} onAsPrinted={() => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?paper=1`, from)) }}
                          folds={folds} onComments={() => setCommentsView({ open: true, focus: null })} totalMinor={amountMinor} total2Minor={liveGrades && !gradePick && amount2Live !== null ? amount2Live : undefined} />
             {/* (P-02 · Q-02) Edit is the section list, every time; a landscape tablet keeps it as the left pane */}
-            {editing ? <SectionList rows={sectionRows} number={quote.number} savedLabel={saveState === 'failed' ? 'Not saved — retrying' : saveState === 'saving' ? 'Saving…' : savedLabel(updatedAt, clock)} current={shownKey} onOpen={openSection} onDone={doneEditing} pane={split} inert={mode === 'section' && !split} /> : null}
+            {editing ? <SectionList rows={sectionRows} number={quote.number} savedLabel={saveWords ?? savedLabel(updatedAt, clock)} current={shownKey} onOpen={openSection} onDone={doneEditing} pane={split} inert={mode === 'section' && !split} /> : null}
           </>
         )}
         {/* (UAT round 2026-11-01, item 7) the Quote screen's checks for whoever approves it — Request changes · Approve in its foot */}

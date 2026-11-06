@@ -1,0 +1,5 @@
+/* (Cut 8 — c3, Yash's INV-118) The sorted Items' chip row: the revision chips' row over the table (revision-marks.module.css `.filter`) —
+   the chip with its ✕ (the house Chips' chip box), then which way it sorts and that the paper keeps the saved order. */
+.row { composes: filter from './revision-marks.module.css'; }
+.words { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+.clear { margin-right: var(--om-spacing-1); }

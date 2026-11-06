@@ -1,6 +1,7 @@
 'use client'
 
 import { contractStatusLabel } from '@/lib/contracts/status-words'
+import { archivesInstead } from '@/lib/quotes/policy'   // (Cut 8 2026-11-05 — c9)
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ds'
@@ -131,7 +132,8 @@ export function QuoteScreen({
                        <DropdownDivider />
                        {/* (Yash's designs 2026-11-05, B2) the lists' Archive, at every width — never on a variation order */}
                        {variation ? null : <DropdownItem onSelect={pick('archive')} testId="quote-menu-archive">Archive</DropdownItem>}
-                       <DropdownItem tone="danger" disabled={!!menu.deleteBlock} title={menu.deleteBlock ?? undefined} onSelect={pick('delete')}>Delete</DropdownItem>
+                       {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
+                       {archivesInstead({ status, kind: variation ? 'variation' : 'quote' }) ? null : <DropdownItem tone="danger" disabled={!!menu.deleteBlock} title={menu.deleteBlock ?? undefined} onSelect={pick('delete')}>Delete</DropdownItem>}
                      </Dropdown>
                    </span>
                  )} />

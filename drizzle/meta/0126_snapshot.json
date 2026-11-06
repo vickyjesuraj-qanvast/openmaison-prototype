@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7e3b95ec-6920-4568-bc5c-422069585381",
+  "id": "47eb02ae-3c93-430a-9851-c14a988ca9ce",
   "prevId": "69a021cd-a10c-4ce8-a3d2-53d2d4db430f",
   "tables": {
     "beta_signups": {
@@ -6214,50 +6214,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "length_mm": {
-          "name": "length_mm",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "width_mm": {
-          "name": "width_mm",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "openings_m2": {
-          "name": "openings_m2",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "floor_own": {
-          "name": "floor_own",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "wall_own": {
-          "name": "wall_own",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -6696,13 +6652,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": 0
-        },
-        "ceiling_mm": {
-          "name": "ceiling_mm",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "deleted_at": {
           "name": "deleted_at",
@@ -10297,6 +10246,13 @@
         },
         "internal_note": {
           "name": "internal_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tiers_json": {
+          "name": "tiers_json",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -15350,6 +15306,13 @@
         },
         "book_priced_at": {
           "name": "book_priced_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "price_typed_at": {
+          "name": "price_typed_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

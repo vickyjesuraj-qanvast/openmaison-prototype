@@ -20,12 +20,23 @@ export function validityPassed(q: { status: string; validUntil: Date | number | 
   return end.getTime() < now
 }
 
-/** The snackbar after a Delete: how many went, and why any stayed. */
-export function deletedLine(r: { deleted: number; refused: number }): string {
-  if (!r.deleted) return r.refused ? `${DELETE_RULE}.` : 'Nothing to delete'
+/* ── (Cut 8 2026-11-05 — c9, Yash's answer on the Cut 7 page, built on Vicky's word; partly reverses REG-625 Q-28 — "any quote may be deleted
+   softly") A Confirmed or Signed quote holds the client's agreement, so it is archived, never deleted: Archive takes Delete's place in every ⋮ and
+   bulk bar that offers it, and the server refuses the delete with the rule (an approved variation order keeps its own, MI-104). ── */
+/** Whether a quote is archived instead of deleted: a quote (not a variation order) the client confirmed or signed. */
+export const archivesInstead = (q: { status: string; kind?: string | null }) => q.kind !== 'variation' && (q.status === 'Signed' || q.status === 'Confirmed')
+/** The server's words for a refused delete (invented copy). */
+export const agreedDeleteRule = (status: string) => (status === 'Signed' ? 'A signed quote holds the client’s signature — archive it instead' : 'A confirmed quote holds the client’s agreement — archive it instead')
+/** The snackbar after a Delete: how many went, and why any stayed. (Cut 8 — c9) `agreed`: confirmed or signed quotes the delete left — archive them. */
+export function deletedLine(r: { deleted: number; refused: number; agreed?: number }): string {
+  const agreed = r.agreed ?? 0, others = Math.max(0, r.refused - agreed)
+  if (!r.deleted) return agreed && !others ? `Nothing was deleted — ${agreed === 1 ? 'a confirmed or signed quote is' : 'confirmed and signed quotes are'} archived instead` : r.refused ? `${DELETE_RULE}.` : 'Nothing to delete'
   const done = r.deleted === 1 ? 'Quote deleted' : `${r.deleted} quotes deleted`
-  return r.refused ? `${done} — ${r.refused} left: only its creator, an Owner or an Admin deletes a quote` : done
+  if (agreed && !others) return `${done} — ${agreed} confirmed or signed ${agreed === 1 ? 'quote stays: archive it' : 'quotes stay: archive them'} instead`
+  return r.refused ? `${done} — ${r.refused} left: only its creator, an Owner or an Admin deletes a quote${agreed ? ', and a confirmed or signed one is archived instead' : ''}` : done
 }
+/** (Cut 8 — c9) The snackbar after an Archive of several. */
+export const archivedLine = (n: number) => (n === 1 ? 'Quote archived' : `${n} quotes archived`)
 
 /* ── (the close-out round 2026-10-31 — the calm UI build's "found on the way") A signed quote keeps its paper ── */
 
@@ -67,7 +78,8 @@ export const linesLockLine = (status: string, client: string | null | undefined,
   `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — these lines stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change a line, revise.`
 /** Terms and Notes' lock line: "Signed — the terms stay as Ryan signed them. To change them, revise." (Yash's designs 2026-11-05, B14) General info's
     too: "Signed — the details stay as Ryan signed them. To change them, revise." (invented copy, on the card's pattern) */
-export const textLockLine = (status: string, client: string | null | undefined, what: 'terms' | 'notes' | 'details', variation = false) =>
+/* (Cut 8 2026-11-05 — c6p) …and the payment schedule's: "Signed — the payments stay as Ryan signed them. To change them, revise." (invented copy) */
+export const textLockLine = (status: string, client: string | null | undefined, what: 'terms' | 'notes' | 'details' | 'payments', variation = false) =>
   `${status === 'Signed' ? 'Signed' : variation ? 'Approved' : 'Confirmed'} — the ${what} stay as ${lockWho(client)} ${lockVerb(status, variation)} them. To change them, revise.`
 
 /* (the pending calls build 2026-11-03 — card c02-r197) A quote's follow-up closes itself when it is confirmed or signed (lib/quotes/follow-up.ts):

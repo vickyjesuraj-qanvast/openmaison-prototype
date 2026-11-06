@@ -1,1 +1,0 @@
-ALTER TABLE `lead_rooms` ADD `height_mm` real;
