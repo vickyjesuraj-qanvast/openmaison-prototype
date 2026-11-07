@@ -8,6 +8,7 @@ import { members, quoteItemComments, quoteItems, quotes, type QuoteItemComment }
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
 import { revalidateLead } from '@/lib/leads/queries'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import type { Refusal } from '@/lib/company/template-rules'
 import { leadEvents, leadTasks, projects } from '@/lib/db/schema'
 import { inArray, isNull } from 'drizzle-orm'
@@ -35,6 +36,7 @@ const touch = async (quoteId: string) => {
 
 export async function addLineComment(quoteId: string, itemId: string, body: string): Promise<QuoteItemComment | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a comment is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const text = clean(body)
   if (!text) throw new Error('empty comment')
   const [line] = await db.select({ id: quoteItems.id }).from(quoteItems).where(and(eq(quoteItems.id, itemId), eq(quoteItems.quoteId, quoteId)))
@@ -51,6 +53,7 @@ export async function editLineComment(id: string, body: string): Promise<void | 
   if (!text) throw new Error('empty comment')
   const [c] = await db.select().from(quoteItemComments).where(eq(quoteItemComments.id, id))
   if (!c) throw new Error('comment not found')
+  { const out = await quoteReachRefusal(c.quoteId); if (out) return out }   // (Cut 9 — G1)
   if (c.authorId !== (await me())) throw new Error('only its author edits a comment')
   await db.update(quoteItemComments).set({ body: text, updatedAt: new Date() }).where(eq(quoteItemComments.id, id))
   await touch(c.quoteId)
@@ -59,6 +62,7 @@ export async function deleteLineComment(id: string): Promise<void | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a comment is read
   const [c] = await db.select().from(quoteItemComments).where(eq(quoteItemComments.id, id))
   if (!c) return
+  { const out = await quoteReachRefusal(c.quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1)
   await db.delete(quoteItemComments).where(eq(quoteItemComments.id, id))
   await touch(c.quoteId)
 }

@@ -22,14 +22,16 @@ import { ProTag } from '@/components/credits/pro-tag'
  * signed quote's card offers no Change (`signed` — the close-out round's REG-3425 … 3427: a signed quote keeps its template); its Edit template
  * and Save as new template change nothing on the quote and stay. No template = the studio default prints.
  */
-export function TemplateCard({ state, busy, onChange, onEdit, onSaveAs, locked = false, printsBy = null, signed = false }: { state: QuoteTemplateState; busy: boolean; onChange: () => void
+export function TemplateCard({ state, busy, onChange, onEdit, onSaveAs, locked = false, printsBy = null, signed = false, readOnly = false }: { state: QuoteTemplateState; busy: boolean; onChange: () => void
   onEdit: () => void; onSaveAs: () => void
   /** (pending modules S19) the template editor is Pro: on Free the card wears the Pro tag and its presses open the lock card */
   locked?: boolean
   /** (4-02) how the template files the lines when it is not by the quote's own sections — said once, here */
   printsBy?: { view: 'category' | 'room' | 'section'; sections: boolean } | null
   /** (4-10 · REG-3425) a signed quote keeps its template: no Change */
-  signed?: boolean }) {
+  signed?: boolean
+  /** (Cut 9 2026-11-07 — G1) a member reading the quote only to answer it: the card says what it prints with, and offers nothing */
+  readOnly?: boolean }) {
   const cur = state.current
   const pick: PickerTemplate | null = cur ? state.picker.templates.find((t) => t.id === cur.id) ?? null : null
   const by = printsBy ? (printsBy.view === 'category' ? 'trade' : printsBy.view === 'room' ? 'room' : 'print group') : null
@@ -51,11 +53,11 @@ export function TemplateCard({ state, busy, onChange, onEdit, onSaveAs, locked =
         <span className={styles.cardMeta}>{words ? `${words.grouping} · ${words.payments} · ${words.validity}` : 'Started with the studio default’s settings. Pick one to start from its sections.'}</span>
         {words && words.sections !== 'No starter sections' ? <span className={styles.cardMeta}>Starts with {words.sections}</span> : null}
         {by && printsBy?.sections ? <span className={styles.cardMeta} data-testid="print-note">Prints by {by} — your sections are for you.</span> : null}
-        <span className={styles.actions}>
+        {readOnly ? null : <span className={styles.actions}>
           {signed ? null : <Button appearance="text" onPress={onChange} isDisabled={busy}>{cur ? 'Change' : 'Choose a template'}</Button>}
           {cur && !cur.deleted ? <Button appearance="text" iconEnd={<Icon name="edit" size={18} />} onPress={onEdit} isDisabled={busy} className={styles.deskAction}>Edit template</Button> : null}
           <Button appearance="text" onPress={onSaveAs} isDisabled={busy} className={styles.deskAction}>Save as new template</Button>   {/* (B-24) ≤767 these two live in the Quote screen's ⋮ */}
-        </span>
+        </span>}
       </div>
     </div>
   )

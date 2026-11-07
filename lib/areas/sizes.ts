@@ -10,9 +10,9 @@
  * Everything stays in m² underneath (lib/areas/model.ts): `floor` / `wall` always hold the figure in force, so links and readers are unchanged.
  */
 
-import { DEFAULT_HEIGHT, OUTDOOR, type Room as PlanRoom, type RoomKind, type Side } from '@/lib/planner/model'
-import { templateByKey } from '@/lib/planner/templates'
-import { roomsForType } from '@/lib/planner/photo'
+import { DEFAULT_HEIGHT, OUTDOOR, nextName, type Room as PlanRoom, type RoomKind, type Side } from '@/lib/planner/model'
+import { ROOM_PRESETS, templateByKey } from '@/lib/planner/templates'
+import { addedRoom, roomsForType } from '@/lib/planner/photo'
 import { round2, type Room, type RoomSource } from './model'
 
 /** The home's ceiling height when none is set — the planner's usual wall height (an HDB flat's 2.6 m). */
@@ -41,12 +41,13 @@ export function levelsInUse(rooms: readonly { level: string | null }[]): { key: 
   for (const r of rooms) { const k = levelKey(r.level); if (k && !out.some((x) => x.key === k)) out.push({ key: k, label: (r.level ?? '').trim() }) }
   return out
 }
-/** (Dane's round) The pills under a Level box: the levels this home already uses first, then Ground Floor · Level 1 · Level 2 (Dane's
-    words) and the next level up once Level 2 is used — narrowed to what is typed; never the box's own words. */
+/** (Dane's round) The pills under a Level box: the levels this home already uses first, then Ground floor · Level 1 · Level 2 and the next
+    level up once Level 2 is used — narrowed to what is typed; never the box's own words. (Cut 9 2026-11-07) "Ground floor" in the house's
+    sentence case; a home's own "Ground Floor" keeps its spelling and is one level with it (`levelKey`), never a second pill. */
 export function levelSuggestions(rooms: readonly { level: string | null }[], typed: string): string[] {
   const used = levelsInUse(rooms).map((l) => (/^\d+$/.test(l.label) ? `Level ${l.label}` : l.label))
   const top = Math.max(0, ...used.map((u) => Number(/^level\s*(\d+)$/i.exec(u)?.[1] ?? 0)))
-  const base = ['Ground Floor', 'Level 1', 'Level 2', ...(top >= 2 ? [`Level ${top + 1}`] : [])]   // (invented copy, Dane's words)
+  const base = ['Ground floor', 'Level 1', 'Level 2', ...(top >= 2 ? [`Level ${top + 1}`] : [])]   // (invented copy)
   const out: string[] = []
   for (const s of [...used, ...base]) if (!out.some((o) => levelKey(o) === levelKey(s))) out.push(s)
   const t = levelKey(typed)
@@ -138,3 +139,39 @@ export function usualFor(kind: RoomKind | null, propertyType: string | null | un
 
 /** Names already in the key — a proposal with one is offered unticked ("Already in the list"), never written over. */
 export const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/* ── (Cut 9 2026-11-07 — Dane's A-04, Vicky's "as recommended") the names a new room's box offers: the Level box's pills on the 3D Planner's own
+   names, so nothing here is a second list ── */
+/** The words a room carries until it is named — `addRoom`'s and a pasted row's "Room 7". */
+export const isNewRoomName = (name: string | null | undefined) => /^room \d+$/i.test((name ?? '').trim())
+const sentenceCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+/** The order the names read in: the living spaces, then the bedrooms and their bathrooms, then the rest (a template's own order is its layout's). */
+const NAME_ORDER: readonly RoomKind[] = ['living', 'dining', 'kitchen', 'master', 'bedroom', 'bathroom', 'study', 'store', 'yard', 'balcony', 'foyer', 'corridor']
+/**
+ * The pills under a new room's name, in sentence case: this home's flat (`usualRooms`, the typical measurements' own rooms) and then the Planner's
+ * other room names (`ROOM_PRESETS`) — a name the home hasn't used first. A name it has used stays offered the way the Planner names a second one
+ * (`nextName` — "Kitchen 2"), so two rooms never read the same in the "=" picker; a bedroom goes on to the next the list holds, and past the list's
+ * last to the Planner's next (`addedRoom` — "Bedroom 4"). Narrowed to what is typed; "Room 7" itself narrows nothing; never the box's own words.
+ */
+export function roomNameSuggestions(rooms: readonly { name: string }[], propertyType: string | null | undefined, typed: string): string[] {
+  const named = rooms.map((r) => r.name).filter((n) => !isNewRoomName(n))
+  const used = new Set(named.map(nameKey))
+  const rank = (k: RoomKind) => { const i = NAME_ORDER.indexOf(k); return i < 0 ? NAME_ORDER.length : i }
+  const ordered = <T extends { name: string; kind: RoomKind }>(l: T[]) => [...l].sort((a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name, 'en', { numeric: true }))
+  const flat = usualRooms(propertyType).rooms.flatMap((r) => (r.kind ? [{ name: r.name, kind: r.kind }] : []))
+  const others = ROOM_PRESETS.filter((p) => !flat.some((x) => nameKey(x.name) === nameKey(p.name)) && !(p.kind === 'bedroom' && flat.some((x) => x.kind === 'bedroom'))).map((p) => ({ name: p.name, kind: p.kind }))
+  const pool = [...ordered(flat), ...ordered(others)]
+  const fresh = pool.filter((r) => !used.has(nameKey(r.name)))
+  const out = fresh.map((r) => sentenceCase(r.name))
+  /* every numbered bedroom on the list is taken: the Planner's next one, in the bedrooms' place */
+  if (!fresh.some((r) => r.kind === 'bedroom')) {
+    const kindOf = (n: string): RoomKind => pool.find((x) => nameKey(x.name) === nameKey(n))?.kind ?? (/\bbed(room)?\b/i.test(n) ? 'bedroom' : 'store')
+    const next = sentenceCase(addedRoom('bedroom', named.map((n) => ({ name: sentenceCase(n), kind: kindOf(n) }))).name)
+    const at = fresh.findIndex((r) => rank(r.kind) > rank('bedroom'))   // in the flat's run: its first name past the bedrooms
+    out.splice(at < 0 ? out.length : at, 0, next)
+  }
+  const taken = named.map(sentenceCase)
+  for (const r of pool) if (used.has(nameKey(r.name)) && r.kind !== 'master' && r.kind !== 'bedroom') out.push(nextName(sentenceCase(r.name), taken))
+  const t = nameKey(isNewRoomName(typed) ? '' : typed)
+  return [...new Set(out)].filter((s) => nameKey(s) !== t && (!t || nameKey(s).includes(t)))
+}

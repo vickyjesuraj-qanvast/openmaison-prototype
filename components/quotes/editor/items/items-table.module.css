@@ -384,7 +384,7 @@
 
 /* ── The Excel benchmark, phases 2 · 3 (REG-476 / REG-477) ── */
 /* Drag-fill: the square at a focused box's corner (Excel's fill handle), the frame it needs, and the outline over the cells a drag will fill. */
-.row .cell[data-col] { position: relative; }
+.row .cell[data-col]:not(.colTotal) { position: relative; }   /* (Cut 9 landing, REG-5432) not the frozen Total: since it carries data-col for the keyboard grid, this rule outranked its sticky and it scrolled away with its ⋮ — a sticky cell holds the corner square as well */
 /* (the wave B landing, REG-4040) a box focused in a cell scrolls in with the cell's own padding (the fill corner sits in its right one) — the
    scroller's scroll-padding (the frozen blocks' widths, items-table.tsx) then keeps the whole cell clear of the frozen Item and ⋮ / Total */
 .row .cell[data-col] [data-edit] { scroll-margin-inline: var(--om-spacing-4); }
@@ -697,3 +697,17 @@
 .discValue { flex: 1 1 auto; min-width: 0; display: inline-flex; }
 /* (card c06) a locked row keeps the selection cell's width where the handle and the + stood */
 .lockGap { display: inline-block; width: 44px; flex-shrink: 0; }   /* the handle and the + (20 + 4 + 20) stood here */
+
+/* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28) A figure that was only read and now takes typing — the Total, the Profit: at rest it stands exactly as it did, the house money box over it with its words
+   clear, so a press or the keyboard grid lands in it (a pointer shows its box, as every cell's); while the row is active the box shows and the figure steps back. Order-proof: the doubled classes
+   outrank `.cell[data-below] .input`. */
+.typed { position: relative; display: flex; align-items: center; justify-content: inherit; flex: 1 1 auto; min-width: 0; min-height: 24px; }
+.typed.typed.typed .input { position: absolute; top: 50%; left: 0; translate: 0 -50%; color: transparent; text-align: inherit; }
+.row[data-active] .typed.typed.typed .input, .typed.typed.typed .input:focus { color: inherit; }
+.row[data-active] .typed.typed.typed > :not(input) { color: transparent; }
+.cell[data-below] .typed { color: var(--om-color-tertiary-red-default); }
+/* The same figure reading only: the words as they were, a stop for the keyboard and a finger's tap, so the house tooltip can say why. */
+.figureRest { display: inline-flex; align-items: center; min-width: 16px; min-height: 24px; outline: none; }
+.figureRest:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; border-radius: var(--om-radius-0-5); }
+/* The frozen Total's corner square stands clear of the row's ⋮. */
+.colTotal .fillHandle { right: 64px; }

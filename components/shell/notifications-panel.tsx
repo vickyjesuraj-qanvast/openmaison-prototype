@@ -258,6 +258,11 @@ export function NotificationsPanel() {
   const openRow = (r: FeedRow) => {
     if (r.offer) { answerOffer(r, r.offer.primary); return }   // (pending modules S41b-4) the offer's words press its one way on
     if (r.act) { toReview(r, r.act); return }   // (the calm UI build 2026-10-27, 1-03) an approval's words open the Dashboard's Review pane
+    /* (Cut 9 2026-11-07 — G1) what it opened is out of reach or gone: the row says so, reads as read, and stays where it is — never a 404 */
+    if (r.closed) {
+      if (r.readAt === null) { setRows((rs) => rs?.map((x) => (x.id === r.id ? { ...x, readAt: Date.now() } : x)) ?? rs); void markNotificationRead(r.id).then(() => router.refresh(), () => setRows((rs) => rs?.map((x) => (x.id === r.id ? { ...x, readAt: null } : x)) ?? rs))}
+      return
+    }
     setOpen(false)
     if (!r.derived && r.readAt === null) {
       setRows((rs) => rs?.map((x) => (x.id === r.id ? { ...x, readAt: Date.now() } : x)) ?? rs)
@@ -305,7 +310,7 @@ export function NotificationsPanel() {
                     const sent = r.channels.filter((c) => c !== 'in_app').map((c) => CHANNEL_WORD[c] ?? c)
                     const when = r.derived ? <span className={styles.due} data-late={late(r) || undefined}>{dueLine(r, now || r.at)}</span> : relativeTime(new Date(r.at), new Date(now || r.at))
                     return (
-                      <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-testid="notification-row">
+                      <li key={r.id} className={styles.row} data-unread={(r.readAt === null && !r.derived) || undefined} data-derived={r.derived || undefined} data-closed={r.closed} data-testid="notification-row">
                         <button type="button" className={styles.rowBtn} onClick={() => openRow(r)}>
                           <span className={styles.glyph} data-kind={r.kind}><Icon name={def?.icon ?? ((r.kind as string) === 'shortcuts_ready' ? 'keyboard' : 'notifications')} size={20} weight={300} /></span>
                           <span className={styles.text}>
@@ -313,7 +318,7 @@ export function NotificationsPanel() {
                             {r.body ? <span className={styles.sub}>{r.body}</span> : null}
                             {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
                                 tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
-                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}</span>
+                            <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed ? ' · it’s not yours to open now' : ''}</span>
                           </span>
                           {r.readAt === null && !r.derived ? <span className={styles.dot} aria-label="Unread" /> : null}
                         </button>

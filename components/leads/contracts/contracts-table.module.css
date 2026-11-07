@@ -11,12 +11,9 @@
  */
 .card {
   composes: frame card from '../../om/table-core.module.css';   /* (REG-727) the table core: a real border outside the scrollport (REG-430), r8, the corner ring drawn over the frozen cells (REG-431), the sideways scroller once the tracks run past the card (use-overflow-x.ts) — Title freezes on the left and the actions park at the visible edge; one grid, the head and rows its subgrids (REG-180) */
-  /* Title fluid (absorbs what Status needs, the quotes rule) · Status 128 at rest, grows to its widest content
-     ("Sent to Client") for EVERY row at once · Created 120 · Signed Copy 142 · Sent 140 · Updated 157 (spec 01).
-     Floors + mocked maxima, not frozen px (the quotes twin): free space fills every track to its mocked width before the
-     fluid Title takes the rest, so the mock's 1244 card still resolves to 557 · 128 · 120 · 142 · 140 · 157 — and a
-     narrower frame (rail pinned + quick links expanded) squeezes the row instead of overflowing the body's `overflow: clip`. */
-  grid-template-columns: var(--tracks, minmax(555px, 1fr) minmax(128px, max-content) 120px 142px 140px 157px);   /* the mock's px are floors (REG-430), Title's 557 less the card's 2px of border; --tracks: the user's dragged widths (REG-427) */
+  /* Title fluid · Status 204, its longest word whole (Cut 9 f1, REG-5372; the mock's 128 never drew "Waiting for signature") · Created 120 · Signed Copy 142 ·
+     Sent 140 · Updated 157 (spec 01). A narrower frame scrolls (REG-430). */
+  grid-template-columns: var(--tracks, minmax(555px, 1fr) 204px 120px 142px 140px 157px);   /* the mock's px are floors (REG-430), Title's 557 less the card's 2px of border; --tracks: the user's dragged widths (REG-427) */
 }
 
 /* Frozen columns (REG-454): every pinned cell — the selection column, the locked title and up to two the user pins — wears
@@ -33,8 +30,7 @@
 /* ---- Columns: widths live on the card's grid-template-columns above; each class pins its cell to its track ---- */
 /* Title 557 fluid — NO right rule: the head has none and the row cell's stroke is w1/0/0/0 (top only), spec 01. */
 .colTitle { grid-column: 1; }
-/* 128 at rest (mock); "Sent to Client" needs more, so the TRACK grows to its content and the fluid Title absorbs it —
-   the quotes .colStatus intent (REG-176), applied to head and rows together (REG-180). */
+/* (Cut 9 f1, REG-5372) The track holds the longest word (contracts-table.tsx); head and rows share it (REG-180). */
 .colLead { }   /* (REG-534) placed by the layout hook's inline style; the tab never shows it */
 .colStatus { grid-column: 2; }
 .colCreated { grid-column: 3; }
@@ -117,14 +113,16 @@
    a 1px left rule, and the mirrored frozen shadow while columns still hide under them (`data-at-end` off). View is dropped — the title opens,
    and so does the menu's first row. 12 inside every cell (the mock's 24 right is a desk's measure): with the tracks in contracts-table.tsx,
    Title · Lead · Status · Sent stand on a 768 frame's first screen. A status cell never lets its words run under the Sent: it clips (every
-   status fits its 168 anyway). The desk keeps the mock's parked pair (REG-430 · REG-733). */
+   status fits its 196 anyway). The desk keeps the mock's parked pair (REG-430 · REG-733). */
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .card { grid-template-columns: var(--tracks); }
   .cell, .head .hCell { padding-left: var(--om-spacing-3); padding-right: var(--om-spacing-3); }
   .cell.colTitle { padding: var(--om-spacing-3); }
   .cell.colStatus { overflow: hidden; }
   .statusWrap { max-width: 100%; }
-  .statusBtn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* (Cut 9 2026-11-07, f1 — REG-5371) the box's 8 + 8 of touch padding are handed back as margin, so the wrap is as wide as the words: 100% of it took the padding out
+     of the words and cut the chevron in half on every status; the padding comes on top */
+  .statusBtn { max-width: calc(100% + var(--om-spacing-2) * 2); overflow: hidden; text-overflow: ellipsis; }
   .hActions, .actions { position: sticky; right: 0; grid-column: -2 / -1; grid-row: 1; background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
   .hActions { z-index: 3; padding: 0; }
   .actions { top: auto; width: auto; height: auto; justify-self: stretch; align-self: stretch; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto; transform: none; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }

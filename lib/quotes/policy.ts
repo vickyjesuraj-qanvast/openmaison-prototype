@@ -69,6 +69,10 @@ export function linesLockRule(status: string, variation = false): string {
   if (status === 'Signed') return SIGNED_VIEW_RULE
   return variation ? 'An approved variation order keeps what the client approved' : 'A confirmed quote keeps what the client confirmed'
 }
+/** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`; invented copy) A member who reads a quote only because it waits on their answer: what a change they reach for says. */
+export const REVIEW_RULE = 'You’re reading this quote to answer it — its lead’s members change it'
+/** (Cut 9 — G1; invented copy) The lock line for that member, on every section that carries one. */
+export const REVIEW_LINE = 'You’re reading this to answer it. It’s on a lead you aren’t on, so its members change it.'
 /** How the lock says it: "signed" / "confirmed" (a variation order's Confirmed is "approved"). */
 export const lockVerb = (status: string, variation = false) => (status === 'Signed' ? 'signed' : variation ? 'approved' : 'confirmed')
 /** "Ryan" — the client's first name, as the lock lines say it; "the client" without one. */

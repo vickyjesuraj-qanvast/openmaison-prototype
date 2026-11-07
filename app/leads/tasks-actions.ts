@@ -1,5 +1,6 @@
 'use server'
 
+import { keep, leadReachRefusal, newTaskReachRefusal, taskCommentReachRefusal, tasksReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { randomUUID } from 'node:crypto'
 import { dropLeadEvents, firstWords, logLeadEvent, logTaskEvent, printField, type LeadEventDetail } from '@/lib/leads/events'
 import { revalidatePath } from 'next/cache'
@@ -37,6 +38,7 @@ async function notifyAssigned(taskId: string, leadId: string | null, title: stri
 }
 
 export async function createTask(leadId: string | null, typed: string, opts?: { description?: string | null; kind?: string; dueAt?: Date | null; assignees?: string[]; tagIds?: string[]; /** (REG-608) the lead's members join the task — the Contacted reminder's rule */ assignLeadMembers?: boolean }): Promise<string> {
+  await keep(newTaskReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const id = randomUUID(); const now = new Date()
   /* (the pending calls build 2026-11-03 — card v1-blank-task, REG-4894; 1.0's c49cd85df) every way a task is made: a blank name is "Follow up" */
   const title = taskTitleOf(typed)
@@ -58,6 +60,7 @@ export async function createTask(leadId: string | null, typed: string, opts?: { 
 }
 
 export async function updateTask(taskId: string, patch: { title?: string; description?: string | null; dueAt?: Date | null; done?: boolean; kind?: string }): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select().from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t) return
   /* The patch is built column by column, never spread (REG-285). A server action is a public endpoint and its
@@ -119,6 +122,7 @@ const restoreStamps = async (stamps: Stamp[] | undefined) => {
   for (const s of stamps ?? []) await db.update(leadTasks).set({ updatedAt: s.at === null ? null : new Date(s.at) }).where(eq(leadTasks.id, s.id))
 }
 export async function setTasksDone(taskIds: string[], done: boolean): Promise<{ changed: string[]; eventIds: string[]; stamps: Stamp[] }> {
+  await keep(tasksReachRefusal(taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!taskIds.length) return { changed: [], eventIds: [], stamps: [] }
   const rows = await db.select({ id: leadTasks.id, leadId: leadTasks.leadId, done: leadTasks.done, updatedAt: leadTasks.updatedAt }).from(leadTasks).where(inArray(leadTasks.id, taskIds))
   const changed = rows.filter((r) => r.done !== done).map((r) => r.id)
@@ -133,6 +137,7 @@ export async function setTasksDone(taskIds: string[], done: boolean): Promise<{ 
 }
 /** (T7 · T11) Undo: the tasks go back to how they were — their last-change stamp too — and the lines the press wrote leave Activity with it. */
 export async function undoTasksDone(o: { taskIds: string[]; done: boolean; eventIds: string[]; stamps?: Stamp[] }): Promise<void> {
+  await keep(tasksReachRefusal(o?.taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!o.taskIds.length) return
   const rows = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(inArray(leadTasks.id, o.taskIds))
   await db.update(leadTasks).set({ done: !o.done, updatedAt: new Date() }).where(inArray(leadTasks.id, o.taskIds))
@@ -143,6 +148,7 @@ export async function undoTasksDone(o: { taskIds: string[]; done: boolean; event
 }
 
 export async function markTaskSeen(taskId: string): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId, seenAt: leadTasks.seenAt }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t || t.seenAt) return
   await db.update(leadTasks).set({ seenAt: new Date() }).where(eq(leadTasks.id, taskId))
@@ -150,6 +156,7 @@ export async function markTaskSeen(taskId: string): Promise<void> {
 }
 
 export async function setTaskAssignees(taskId: string, memberIds: string[]): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId, title: leadTasks.title }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t) return
   const before = (await db.select({ memberId: taskAssignees.memberId }).from(taskAssignees).where(eq(taskAssignees.taskId, taskId))).map((r) => r.memberId)
@@ -178,6 +185,7 @@ async function logAssignment(taskId: string, added: string[], removed: string[])
  * is taken off. Answers the pairs it added and the lines it wrote, for the Undo.
  */
 export async function addTaskAssignees(taskIds: string[], memberIds: string[]): Promise<{ added: { taskId: string; memberId: string }[]; eventIds: string[]; stamps: Stamp[] }> {
+  await keep(tasksReachRefusal(taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!taskIds.length || !memberIds.length) return { added: [], eventIds: [], stamps: [] }
   const rows = await db.select({ id: leadTasks.id, leadId: leadTasks.leadId, title: leadTasks.title, updatedAt: leadTasks.updatedAt }).from(leadTasks).where(inArray(leadTasks.id, taskIds))
   const have = rows.length ? await db.select().from(taskAssignees).where(inArray(taskAssignees.taskId, rows.map((r) => r.id))) : []
@@ -201,6 +209,7 @@ export async function addTaskAssignees(taskIds: string[], memberIds: string[]): 
 }
 /** (T11) Undo of the bulk Assign: exactly the pairs it added come off again, the tasks keep their last-change stamp, and its lines leave Activity. */
 export async function undoTaskAssignees(o: { added: { taskId: string; memberId: string }[]; eventIds: string[]; stamps?: Stamp[] }): Promise<void> {
+  await keep(tasksReachRefusal(o?.added?.map((a) => a.taskId)))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!o.added.length) return
   const rows = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(inArray(leadTasks.id, [...new Set(o.added.map((a) => a.taskId))]))
   for (const a of o.added) await db.delete(taskAssignees).where(and(eq(taskAssignees.taskId, a.taskId), eq(taskAssignees.memberId, a.memberId)))
@@ -210,6 +219,7 @@ export async function undoTaskAssignees(o: { added: { taskId: string; memberId: 
 }
 
 export async function setTaskTags(taskId: string, tagIds: string[]): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t) return
   await db.transaction(async (tx) => {   // (REG-286) same replacement shape as setTaskAssignees
@@ -221,6 +231,7 @@ export async function setTaskTags(taskId: string, tagIds: string[]): Promise<voi
 
 /** Duplicate keeps title, description, kind, due date, assignees and tags — not comments or attachments (as the template rule says). */
 export async function duplicateTasks(taskIds: string[]): Promise<void> {
+  await keep(tasksReachRefusal(taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!taskIds.length) return
   const rows = await db.select().from(leadTasks).where(inArray(leadTasks.id, taskIds))
   const links = await db.select().from(taskAssignees).where(inArray(taskAssignees.taskId, taskIds))
@@ -242,6 +253,7 @@ export async function duplicateTasks(taskIds: string[]): Promise<void> {
 }
 
 export async function deleteTasks(taskIds: string[]): Promise<void> {
+  await keep(tasksReachRefusal(taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!taskIds.length) return
   const rows = await db.select({ leadId: leadTasks.leadId, title: leadTasks.title }).from(leadTasks).where(inArray(leadTasks.id, taskIds))
   await db.delete(leadTasks).where(inArray(leadTasks.id, taskIds))
@@ -264,6 +276,7 @@ export async function deleteTag(tagId: string): Promise<void> {
 
 /* ── comments (902:28517) ── */
 export async function addComment(taskId: string, body: string): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId, title: leadTasks.title }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t || !body.trim()) return
   const now = new Date()
@@ -288,12 +301,14 @@ async function notifyTaskComment(taskId: string, leadId: string | null, title: s
   })
 }
 export async function editComment(commentId: string, body: string): Promise<void> {
+  await keep(taskCommentReachRefusal(commentId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [c] = await db.select().from(taskComments).where(eq(taskComments.id, commentId))
   if (!c || !body.trim()) return
   await db.update(taskComments).set({ body: body.trim(), updatedAt: new Date() }).where(eq(taskComments.id, commentId))
   const [t] = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(eq(leadTasks.id, c.taskId)); if (t) touch(t.leadId ?? null)
 }
 export async function deleteComment(commentId: string): Promise<void> {
+  await keep(taskCommentReachRefusal(commentId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [c] = await db.select().from(taskComments).where(eq(taskComments.id, commentId))
   if (!c) return
   await db.delete(taskComments).where(eq(taskComments.id, commentId))
@@ -302,6 +317,7 @@ export async function deleteComment(commentId: string): Promise<void> {
 
 /* ── attachments (Attach files 902:28220) — files come from the lead's library (`lead_files`) ── */
 export async function attachFiles(taskId: string, fileIds: string[]): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t || !fileIds.length) return
   const existing = await db.select().from(taskAttachments).where(eq(taskAttachments.taskId, taskId))
@@ -310,6 +326,7 @@ export async function attachFiles(taskId: string, fileIds: string[]): Promise<vo
   touch(t.leadId)
 }
 export async function detachFile(taskId: string, fileId: string): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t) return
   await db.delete(taskAttachments).where(and(eq(taskAttachments.taskId, taskId), eq(taskAttachments.fileId, fileId)))
@@ -327,6 +344,7 @@ export type OutsideUndo = { taskId: string; was: { name: string; phone: string |
  * may: whoever may see the task's lead (Who sees leads); a studio task, any member. Answers the Undo, or `{ error }` in the form's words.
  */
 export async function setTaskOutside(taskId: string, person: { name: string; phone: string; kind: string; /** (parity map, TD-019) ask an Owner to add them to the studio */ askInvite?: boolean } | null): Promise<{ undo: OutsideUndo; /** (parity map, TD-019) the Owners were asked */ invited?: boolean } | { error: string }> {
+  { const out = await tasksReachRefusal([taskId]); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select().from(leadTasks).where(eq(leadTasks.id, taskId))
   if (!t) return { error: 'This task is not there any more' }
   if (t.leadId && !(await seesLead(t.leadId))) return { error: 'This task is not there any more' }
@@ -424,6 +442,7 @@ async function seesLead(leadId: string): Promise<boolean> {
 const idsJson = (list: string[]) => JSON.stringify([...new Set(list)])
 const parseIds = (json: string | null): string[] => { if (!json) return []; try { const v = JSON.parse(json) as unknown; return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 export async function saveTemplate(input: { taskIds: string[]; name?: string; templateId?: string; keepMembers: boolean; keepDescription: boolean }): Promise<string> {
+  await keep(tasksReachRefusal(input?.taskIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const rows = await db.select().from(leadTasks).where(inArray(leadTasks.id, input.taskIds))
   const [links, tagLinks] = rows.length ? await Promise.all([db.select().from(taskAssignees).where(inArray(taskAssignees.taskId, rows.map((r) => r.id))), db.select().from(taskTags).where(inArray(taskTags.taskId, rows.map((r) => r.id)))]) : [[], []]
   const id = input.templateId ?? randomUUID()
@@ -449,6 +468,7 @@ export async function saveTemplate(input: { taskIds: string[]; name?: string; te
 }
 /** "Use Template": the template's steps land on the lead as new open tasks — with their members (when the template keeps them), tags and due dates (REG-538). */
 export async function applyTemplate(leadId: string | null, templateId: string): Promise<number> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [tpl] = await db.select().from(taskTemplates).where(eq(taskTemplates.id, templateId))
   if (!tpl || tpl.deletedAt) throw new Error('template not found')
   const rows = await db.select().from(templateTasks).where(eq(templateTasks.templateId, templateId)).orderBy(templateTasks.sortOrder)

@@ -80,6 +80,7 @@ import { useSignCodeDemo } from '@/components/contracts/use-sign-code-demo'   //
 import { useRememberContractPdf } from './contract-route-ghost'   // (S42 B-17)
 import { docParts, proposeWriting, type WritingAction } from '@/lib/writing/propose'
 import { AutomationDialog, AutomationPopover, AutomationRows, MarkSignedDialog, RecipientDialog, SaveTemplateDialog, SendContractDialog } from './dialogs'
+import { useTypicalNote } from '../use-typical-note'   // (Cut 9 2026-11-07 — Dane's Q-05)
 import quoteStyles from '@/components/quotes/editor/quote-editor.module.css'
 import styles from './contract-editor.module.css'
 
@@ -270,6 +271,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const [autoOpen, setAutoOpen] = useState(false)   // (the restore 2026-10-31, R-204) the header bell's popover
   const [autoDialog, setAutoDialog] = useState(false)   /* (sweep S2 #9) from the folded kebab */
   const [sendOpen, setSendOpen] = useState(false)
+  const typicalNote = useTypicalNote(sendOpen, [quoteId])   // (Cut 9 2026-11-07 — Dane's Q-05)
   const [signedOpen, setSignedOpen] = useState(false)
   const [markPick, setMarkPick] = useState<import('@/lib/quotes/grade-pick-server').PickAsk | null>(null)   // (UAT round 2026-11-01, wave C — item 1)
   const [recipientOpen, setRecipientOpen] = useState(false)
@@ -572,7 +574,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                         /* (the restore 2026-10-31, R-208 · R-209) the header's tags beside the status pill, as before the calm build: the signed day, an
                            upload's kind, "From template", a bundle out for signing */
                         chips={<>{signedAt ? <MetaChip kind="fact">Signed {displayDate(signedAt)}</MetaChip> : null}{uploaded ? <MetaChip kind="fact">{pdf?.picture ? 'Signed on paper' : 'Uploaded PDF'}</MetaChip> : null}{contract.templateId ? <MetaChip kind="fact">From template</MetaChip> : null}{contract.bundleId && status === 'Sent to Client' ? <MetaChip kind="fact">Sent together</MetaChip> : null}</>}
-                        savedLabel={savedLabel(updatedAt, clock)} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
+                        savedLabel={savedLabel(updatedAt, clock)} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
                         primary={status === 'Signed'
                           /* (UX audit C1) a signed contract's main press is its signed copy — Send was a dead button */
                           ? { label: 'Download signed copy', onPress: () => { if (data.signedFile) window.location.assign(`/files/raw/${data.signedFile.fileId}?download=1`); else onMenu('pdf') } }   // (pending modules S03) the kept signed copy itself
@@ -842,7 +844,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                               {data.standardDocs > 0 ? <span className={styles.markSigned} data-testid="send-standard-docs"><span className={styles.footNote}>{data.standardDocs === 1 ? 'Your standard document goes with it' : `Your ${data.standardDocs} standard documents go with it`} through Send together.</span><Button appearance="text" onPress={() => { setSendOpen(false); go(`/leads/${lead.id}/contracts?bundle=${encodeURIComponent(contract.id)}`) }}>Send together</Button></span> : null}
                             </> : undefined}
                             onMarkSigned={() => { setSendOpen(false); setSignedOpen(true) }}   /* (UX audit C9) signed in person: the other way it comes back */
-                            notes={issues.filter((i) => !i.blocking).map((i) => i.label)}
+                            notes={[...issues.filter((i) => !i.blocking).map((i) => i.label), ...typicalNote]}
                             numberChange={numberChange}
                             draft={(name) => (contract.toRead ? letterMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'letter', link, toRead: true }) : signingMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: title.trim() || 'agreement', link }))}
                             onSend={async ({ name, phone, message }) => {

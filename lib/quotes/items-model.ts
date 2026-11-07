@@ -47,8 +47,10 @@ export const isDensity = (s: string): s is ItemsDensity => (DENSITIES as readonl
 
 /** Column settings (1271:41169): the mocked catalogue in its order — plus Section, which the Section view needs (REG-415) — the mocked ON set is the table's default. */
 /* (UAT round 2026-11-01 — item 6a; REG-3870…) Client qty after Unit; the internal workspace's worked figures after Unit price — the drawing's order */
-export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'clientQty', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', /* (RBI2 — Yash's INV-119) where the line came from, off to start */ 'source', 'rebate'] as const
+export const COLUMN_KEYS = ['sku', 'type', 'category', 'section', 'qty', 'unit', 'clientQty', 'cost', 'msrp', 'markup', 'margin', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', /* (Cut 9 — 1.0's 65331c41c · 84c2e2ca6) the line's Optional figure, off to start */ 'optional', 'room', 'color', 'dimensions', 'materials', 'shipping', 'shippingMarkup', 'taxable', 'vendor', 'website', /* (RBI2 — Yash's INV-119) where the line came from, off to start */ 'source', 'rebate'] as const
 export type ColumnKey = (typeof COLUMN_KEYS)[number]
+/** (Cut 9 2026-11-07) The Total among the grid's columns, for a range and a fill (its cell's `data-col`) — it takes typing now, but it is no column of the catalogue. */
+export const TOTAL_COL = 'total' as unknown as ColumnKey
 export const COLUMN_LABEL: Record<ColumnKey, string> = {
   /* (the calm UI build 2026-10-27 — 4-01 · 4-25 · W-019 · W-356 · W-422 · T-13) Trade, Print group, Unit price, Vendor — the Price book's and
      Settings' words; sentence case. The keys stay. */
@@ -59,11 +61,14 @@ export const COLUMN_LABEL: Record<ColumnKey, string> = {
   /* (UAT round 2026-11-01 — item 6a, rows 498 · 509 · 568 · 593) the client's quantity in words, and Urban Home's internal figures (invented copy) */
   clientQty: 'Client qty', totalCost: 'Total cost', costGst: 'GST on cost', costAfterGst: 'Total cost after GST', profit: 'Profit', profitPct: 'Profit %',
   source: 'Source',   // (RBI2 — Yash's INV-119, REG-5187) Price book · Uploaded · Maison AI · Template · Pasted
+  optional: 'Optional',   // (Cut 9 — 1.0's "Optional") its own figure, never in a total
 }
 /** Columns the table can actually render today (the rest are in the catalogue, off, and answer coming soon when switched on). */
 /** (pending modules S41b-1) The columns drawn from a line's cost — left out for a member who doesn't see costs (Settings › Roles & access). */
+/** (UAT round 2026-11-01 — item 3; Cut 9 — f2, REG-5378) A line built from parts: what these columns hold is its parts', never typed, pasted or filled. */
+export const FROM_PARTS_COLUMNS: readonly ColumnKey[] = ['cost', 'markup', 'unitPrice', 'costGst', 'rebate']
 export const COST_COLUMNS: ColumnKey[] = ['cost', 'markup', 'margin', /* (UAT round 2026-11-01 — item 6a) worked from the cost too */ 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct']
-export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'clientQty', 'cost', 'markup', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website', 'source']   // (RBI2) Source · (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn · (item 6a) Client qty and the five internal figures, off until wanted
+export const RENDERABLE_COLUMNS: readonly ColumnKey[] = ['qty', 'unit', 'clientQty', 'cost', 'markup', 'unitPrice', 'totalCost', 'costGst', 'costAfterGst', 'profit', 'profitPct', 'discount', 'gst', 'optional', 'room', 'category', 'section', 'type', 'margin', 'rebate', 'vendor', 'website', 'source']   // (Cut 9) Optional · (RBI2) Source · (REG-623, parity Q-08 · Q-09) Vendor/Sub and Website Link are drawn · (item 6a) Client qty and the five internal figures, off until wanted
 /** (UAT round 2026-11-01 — item 6a, rows 502 · 574 · 609) A column's tint in the studio's workspace: the brand kit's Light or Band fill — never a
     free colour. Saved per quote with its columns, and as the template's New quotes default. `total` is the Total column. */
 export const COLUMN_TINTS = ['light', 'band'] as const

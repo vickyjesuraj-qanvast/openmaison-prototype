@@ -11,6 +11,7 @@ import type { InboxBack } from '@/lib/dashboard/inbox'
 import { answerExpense, undoExpenseAnswer } from '@/app/finance/cost-actions'
 import { requestQuoteChanges } from '@/app/quotes/actions'
 import { sendBackPriceBookItem } from '@/app/company/price-book-actions'
+import { markNotReceived, undoNotReceived } from '@/app/projects/payment-actions'   // (Cut 9 2026-11-07 — G1)
 
 /**
  * (the Dashboard redesigned, 2026-10-26 — P-05 · lane D2) **Send back / Decline from Needs you** — the tabs' OWN dialogs, imported, never
@@ -31,7 +32,7 @@ export function InboxBackDialogs({ back, onClose, onDone }: { back: InboxBack | 
     ask: { who: project.who, title: project.title, ...(project.end !== undefined ? { end: project.end } : {}) },
   } : null
   /* NeedAnswerDialogs calls onClose on a landing and on a cancel alike: the page reads itself again on a landing, and the inbox follows its rows */
-  const note = back && (back.kind === 'expense' || back.kind === 'quote' || back.kind === 'price-book') ? back : null
+  const note = back && (back.kind === 'expense' || back.kind === 'quote' || back.kind === 'price-book' || back.kind === 'payment') ? back : null
   const send = async (text: string) => {
     if (!note || busy) return
     setBusy(true)
@@ -40,6 +41,11 @@ export function InboxBackDialogs({ back, onClose, onDone }: { back: InboxBack | 
         const r = await answerExpense(note.ref, { approve: false, note: text })
         if ('error' in r) { snackbar({ message: couldnt('send it back', refusalOf(r.error)) }); return }
         snackbar({ message: `${note.title} sent back with your note`, actionLabel: 'Undo', onAction: () => { void undoExpenseAnswer(r.undo).then((y) => { snackbar({ message: 'error' in y ? couldnt('undo it', refusalOf(y.error)) : 'It waits for approval again' }); router.refresh() }) } })
+      } else if (note.kind === 'payment') {
+        /* (Cut 9 — G1) the Money tab's Not received: the reason goes to the client, one sentence with Undo */
+        const r = await markNotReceived(note.ref, { reason: text })
+        if ('error' in r) { snackbar({ message: couldnt('mark it not received', refusalOf(r.error)) }); return }
+        snackbar({ message: `${note.title} — marked not received`, actionLabel: 'Undo', onAction: () => { void undoNotReceived(note.ref).then((y) => { snackbar({ message: 'error' in y ? couldnt('undo it', refusalOf(y.error)) : 'It waits for your answer again' }); router.refresh() }, (e) => snackbar({ message: couldnt('undo it', refusalOf(e)) })) } })
       } else if (note.kind === 'quote') {
         const r = await requestQuoteChanges(note.ref, text)
         if ('error' in r) { snackbar({ message: couldnt('send the quote back', refusalOf(r.error)) }); return }
@@ -52,16 +58,16 @@ export function InboxBackDialogs({ back, onClose, onDone }: { back: InboxBack | 
       onDone()
       router.refresh()
     } catch (e) {
-      snackbar({ message: couldnt(note.kind === 'quote' ? 'send the quote back' : note.kind === 'expense' ? 'send it back' : 'send the item back', refusalOf(e)) })
+      snackbar({ message: couldnt(note.kind === 'quote' ? 'send the quote back' : note.kind === 'expense' ? 'send it back' : note.kind === 'payment' ? 'mark it not received' : 'send the item back', refusalOf(e)) })
     } finally { setBusy(false) }
   }
-  const help = !note ? '' : note.kind === 'quote' ? `Goes back to ${note.who ?? 'whoever sent it'} at the top of the quote; the quote returns to Draft.`
+  const help = !note ? '' : note.kind === 'payment' ? `${note.who ?? 'The client'} reads your reason on their page.` : note.kind === 'quote' ? `Goes back to ${note.who ?? 'whoever sent it'} at the top of the quote; the quote returns to Draft.`
     : note.kind === 'price-book' ? `Goes to ${note.who ?? 'whoever proposed it'} in the bell. The item leaves the Price book; lines already on their quotes keep their figures.`
     : `${note.who ?? 'Whoever logged it'} reads your note and can change it — it waits for approval again.`
   return (
     <>
       <NeedAnswerDialogs row={need} clientFirst={project?.client ?? ''} onClose={onClose} />
-      <NoteDialog open={!!note} title={note?.kind === 'quote' ? 'Request changes' : 'Send back'} label="What should change?" help={help} action="Send back" busy={busy} required maxLength={300}
+      <NoteDialog open={!!note} title={note?.kind === 'quote' ? 'Request changes' : note?.kind === 'payment' ? 'Not received' : 'Send back'} label={note?.kind === 'payment' ? 'Why not?' : 'What should change?'} help={help} action={note?.kind === 'payment' ? 'Mark not received' : 'Send back'} busy={busy} required maxLength={300}
                   onClose={onClose} onSubmit={(t) => { void send(t) }} />
     </>
   )

@@ -36,7 +36,7 @@ import { TemplatePicker, defaultPick } from '@/components/templates/template-pic
 import { SendButton } from '@/components/quotes/send/send-button'
 import { useQuoteSend } from '@/components/quotes/send/use-quote-send'
 import { approvalRoute, studioApproverNames, type ApprovalAskInput } from '@/lib/quotes/approval-route'   // (UAT round 2026-11-01, item 7)
-import { sendChecks } from '@/lib/quotes/send-checks'
+import { sendChecks, type TypicalLine } from '@/lib/quotes/send-checks'
 import { ReadingCards } from '@/components/quotes/confirm/reading-cards'
 import { PaperViewer } from '@/components/quotes/confirm/paper-viewer'   // (K3) the house "As printed" viewer — the client's page's (K4), shared
 import { readingSections } from '@/components/templates/render/slices'
@@ -71,16 +71,18 @@ const useMounted = () => useSyncExternalStore(noop, () => true, () => false)
  * was 8.5–10px at zoom 0.85). Copy link ("for the team"), Share PDF, Internal copy, What your client sees and Change template live under ⋮ at
  * those widths. The desk (≥1025) is as it was.
  */
-export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, costs = true, openPanel = false, paper: paperAsked = false, downloadHold = null, popout = false }: { data: QuotePreviewData; from?: string; print: boolean;
+export function QuotePreview({ data, from, print, send: sendCtx, readOnly = false, review = false, costs = true, openPanel = false, paper: paperAsked = false, downloadHold = null, popout = false }: { data: QuotePreviewData; from?: string; print: boolean;
   /** (Yash's designs 2026-11-05, B15 — his INV-169) `?popout=1`: the Preview in its own window — no Back (the editor is in the other window), a Live
       chip, and it reads the quote again 600 ms after each save the editor reports on the quote's channel */ popout?: boolean;
   /** (the pending calls build 2026-11-03, card c26) Download PDF waits for the quote's approval — its words, else null; the page reads on */ downloadHold?: string | null;
   /** (S44I — row 352) `?panel=client`: arrive with What your client sees open (the Items' Column settings link here) */ openPanel?: boolean;
   /** (K3 — P-05) `?paper=1`: a phone arrives on the paper viewer (the Quote screen's "As printed") */ paper?: boolean;
-  /** (pending modules S41b-1) the member sees costs — else no Internal copy (its cost and margin): the lines came without them */ costs?: boolean; /** (UX audit Q2) what the quote's Send needs: the studio's approval rule and whether this member approves */ send: { approval: QuoteApproval; canApprove: boolean; /** (UAT round 2026-11-01, item 7) who approves it, the margin floor */ ask?: ApprovalAskInput }
+  /** (pending modules S41b-1) the member sees costs — else no Internal copy (its cost and margin): the lines came without them */ costs?: boolean; /** (UX audit Q2) what the quote's Send needs: the studio's approval rule and whether this member approves */ send: { approval: QuoteApproval; canApprove: boolean; /** (UAT round 2026-11-01, item 7) who approves it, the margin floor */ ask?: ApprovalAskInput & { /** (Cut 9 2026-11-07) the lines that follow a room on typical measurements */ typicalLines?: readonly TypicalLine[] } }
   /** (pending modules S06 — the Accounting role's open question 9, as recommended) a viewer who reads it only (Accounting, from a project's
       Money): Back returns to Money, the crumbs lead only where they open, and nothing changes or sends the quote — Copy link and Download PDF stay */
-  readOnly?: boolean }) {
+  readOnly?: boolean
+  /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer: read-only, Back to the quote, and no crumb opens its lead. */
+  review?: boolean }) {
   const { quote, template, brand, baseView, kept } = data   /* (REG-565) `kept` = an earlier version, read-only */
   /* (UAT round 2026-11-01, wave A — item 5, his answer c) one name for a version: R1, R2 … where the quote's number carries the studio's mark */
   const rNames = usesRNames(quote.number, quote.version)
@@ -225,7 +227,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
   useEffect(() => () => { if (printTimer.current) clearTimeout(printTimer.current) }, [])
 
   const moneyHref = quote.project ? `/projects/${quote.project.id}/money` : null
-  const back = readOnly ? (from ?? moneyHref ?? '/company/finance') : withFrom(`/quotes/${quote.id}`, from)
+  const back = review ? withFrom(`/quotes/${quote.id}`, from) : readOnly ? (from ?? moneyHref ?? '/company/finance') : withFrom(`/quotes/${quote.id}`, from)
   const here = withFrom(`/quotes/${quote.id}/preview`, from)
   const closeViewer = () => { if (paperAsked && !openedHere) router.push(back); else togglePaper(false) }
   /* (UX audit S1) An issue fixed outside the quote opens its own page (Company › Profile), with the way back here; the rest open the editor at the section. */
@@ -243,7 +245,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
       route: approvalRoute({ mode: ask.mode, senderId: ask.meId, leadMemberIds: ask.leadMemberIds, members: ask.members }),
       studioNames: studioApproverNames(ask.members, ask.backupApproverIds),   // (the pending calls build 2026-11-03, card p1-c2)
       where: quote.kind === 'variation' ? quote.project?.name ?? 'this project' : `${data.data.client.name}’s lead`, place,
-      checks: sendChecks(data.data.items, { costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
+      checks: sendChecks(data.data.items, { typicalLines: ask.typicalLines, costs, floorPct: ask.floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: q.discounts, gstRule: q.gstRule ?? null }, tradeMarkups: ask.tradeMarkups ?? null, trades: ask.trades ?? [], grades: data.data.grades ? data.data.grades.names : null, pick: data.data.grades?.picked ?? null }),   // (item 6b, the wave's landing) the studio's trade defaults · (wave C — item 1) both grades
       onShowLines: () => router.push(`${back}${back.includes('?') ? '&' : '?'}section=items`),
     }
   }, [ask, quote.kind, quote.project?.name, data.data, costs, router, back])
@@ -314,7 +316,7 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
       </Dropdown>
     </span>
   )
-  const backLabel = readOnly ? 'Back' : 'Back to the quote'
+  const backLabel = readOnly && !review ? 'Back' : 'Back to the quote'
   const barTitle = kept ? (kept.kind === 'send' ? `${vT(kept.version)} as sent` : vT(kept.version)) : compare ? vT(compare.version) : 'Preview'   // (B16)
   const barSub = kept ? `Read-only · ${quote.number}` : compare ? `Compared with ${vP(compare.against)}` : [quote.number, status, pages ? `${pages} page${pages === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')
   /* the quote's Send ▾ — in the bar on a tablet, in the foot on a phone (the thumb's reach, as the Quote screen's) */
@@ -462,9 +464,9 @@ export function QuotePreview({ data, from, print, send: sendCtx, readOnly = fals
     <div className={styles.page} data-print={print || undefined} data-testid="quote-preview">
       <style>{`@page { size: ${design.page.paper}; margin: 0 }`}</style>
       <header className={styles.bar}>
-        {popout ? null : <Tooltip label={readOnly ? 'Back' : 'Back to the editor'}><IconButton icon="arrow_back" label={readOnly ? 'Back' : 'Back to the editor'} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} /></Tooltip>}   {/* (Yash's designs 2026-11-05, B15) the editor is the other window */}
+        {popout ? null : <Tooltip label={readOnly && !review ? 'Back' : review ? 'Back to the quote' : 'Back to the editor'}><IconButton icon="arrow_back" label={readOnly && !review ? 'Back' : review ? 'Back to the quote' : 'Back to the editor'} size={36} variant="bare" iconSize={24} iconWeight={300} onClick={() => router.push(back)} /></Tooltip>}   {/* (Yash's designs 2026-11-05, B15) the editor is the other window */}
         <div className={styles.titleBlock}>
-          <Crumbs className={styles.crumb} items={((items: { label: string; href?: string }[]) => (popout ? items.map((c) => ({ label: c.label })) : items))(readOnly ? (quote.project ? [{ label: quote.project.name, href: moneyHref ?? undefined }, { label: 'Money', href: moneyHref ?? undefined }, { label: quote.number }] : [{ label: quote.number }])   /* (pending modules S06) only where they open */
+          <Crumbs className={styles.crumb} items={((items: { label: string; href?: string }[]) => (popout ? items.map((c) => ({ label: c.label })) : items))(review ? [{ label: quote.leadName }, { label: quote.number, href: back }] : readOnly ? (quote.project ? [{ label: quote.project.name, href: moneyHref ?? undefined }, { label: 'Money', href: moneyHref ?? undefined }, { label: quote.number }] : [{ label: quote.number }])   /* (pending modules S06) only where they open */
             : quote.project ? [{ label: 'Projects', href: '/projects' }, { label: quote.project.name, href: `/projects/${quote.project.id}` }, { label: 'Money', href: `/projects/${quote.project.id}/money` }, { label: quote.number, href: back }] : [{ label: quote.leadName, href: `/leads/${quote.leadId}/quotes` }, { label: quote.number, href: back }])} />   {/* (REG-536); (fix-D, D-44) a variation order's trail is its project's, as in the editor; (Yash's designs 2026-11-05, B15) the pop-out window says where it is and stays the preview — its crumbs are words */}
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{kept ? (kept.kind === 'send' ? `${vT(kept.version)} as sent` : vT(kept.version)) : compare ? vT(compare.version) : 'Preview'}</h1>   {/* (B16) */}

@@ -10,15 +10,17 @@ import type { QuoteApproval } from '@/lib/settings/types'
 import { fetchBrand, pickerExtras } from '@/lib/templates/queries'
 import type { PickerExtras } from '@/lib/templates/picker'
 import { sampleFor, type DocData } from '@/lib/templates/data'
+import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'
 import type { BrandKit } from '@/lib/templates/model'
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { sentToClientDates } from './sent-to-client'
+import { waitsOn } from './approval-route'   // (Cut 9 2026-11-07 — G1)
 import { confirmClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
 
 /* Tools › Quotes (REG-422): every live quote in the studio with the lead it belongs to — the Quotes tab's table plus a
    Client column — and the leads the Create Quote modal's Client field can choose from. */
 
-export type StudioQuoteRow = Quote & { leadName: string; /** (Quotes on the move, K4 — P-06) the lead's phone: the phone card's Remind drafts a WhatsApp nudge */ leadPhone: string; creator: Member | null; /** (UX audit Q5) the day it went to the client */ sentToClientAt: Date | null }   /* creator: REG-471 */
+export type StudioQuoteRow = Quote & { /** (Cut 9 2026-11-07 — G1) here only because it waits on this member's answer: its row opens to read, and offers nothing else */ reviewOnly?: boolean; leadName: string; /** (Quotes on the move, K4 — P-06) the lead's phone: the phone card's Remind drafts a WhatsApp nudge */ leadPhone: string; creator: Member | null; /** (UX audit Q5) the day it went to the client */ sentToClientAt: Date | null }   /* creator: REG-471 */
 export type StudioQuotesData = {
   quotes: StudioQuoteRow[]
   leads: { id: string; name: string }[]
@@ -56,10 +58,17 @@ export async function fetchStudioQuotes(): Promise<StudioQuotesData> {
   /* (REG-625, parity §8.2 · E-135) Tools › Quotes lists the quotes on the leads this member sees (Who sees leads), and offers only those leads. */
   const viewer = await fetchViewer()
   const seen = await visibleLeadIds(viewer)
-  if (seen) { rows.splice(0, rows.length, ...rows.filter((r) => seen.has(r.quote.leadId))); clients.splice(0, clients.length, ...clients.filter((c) => seen.has(c.id))) }
   const canApprove = await isApprover(me?.id, me?.role)   // (REG-624)
+  /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) …and the quotes that wait on this member, whoever's lead they are on, while they wait: the Approvals chip's rows. Never their leads: `clients` stays what Who sees leads says */
+  const waitsHere = { id: me?.id ?? null, approver: canApprove }
+  const reviewIds = new Set<string>()
+  if (seen) {
+    const required = approval === 'required'
+    rows.splice(0, rows.length, ...rows.filter((r) => { if (seen.has(r.quote.leadId)) return true; if (required && waitsOn(waitsHere, r.quote)) { reviewIds.add(r.quote.id); return true } return false }))
+    clients.splice(0, clients.length, ...clients.filter((c) => seen.has(c.id)))
+  }
   const sent = await sentToClientDates(rows.map((r) => r.quote))   // (UX audit Q5)
   /* (UAT round 2026-11-01, rows 514 · 515) each quote's confirmation link, closed when another quote on its lead was confirmed or signed since it went out */
   const closed = await confirmClosures(rows.map((r) => r.quote))
-  return { quotes: rows.map((r) => ({ ...r.quote, preparedJson: null /* (pending modules S04) the kept preparer stays out of the list */, leadName: r.leadName, leadPhone: r.leadPhone ?? '', creator: r.quote.createdBy ? byMember.get(r.quote.createdBy) ?? null : null, sentToClientAt: sent.get(r.quote.id) ?? null, linkClosed: closed.get(r.quote.id) ?? null /* (rows 514 · 515) */ })), leads: await nameDirectClients(clients), templates, priceBookCount: book[0]?.n ?? 0, approval, canApprove, viewer: { id: viewer.id, role: viewer.role }, extras, brand: brand.kit, sample: sampleFor(brand.details), studioName: brand.details.name, now: Date.now() }
+  return { quotes: rows.map((r) => ({ ...r.quote, preparedJson: null /* (pending modules S04) the kept preparer stays out of the list */, ...(reviewIds.has(r.quote.id) ? { reviewOnly: true } : {}), leadName: r.leadName, leadPhone: reviewIds.has(r.quote.id) ? '' : r.leadPhone ?? '', creator: r.quote.createdBy ? byMember.get(r.quote.createdBy) ?? null : null, sentToClientAt: sent.get(r.quote.id) ?? null, linkClosed: closed.get(r.quote.id) ?? null /* (rows 514 · 515) */ })), leads: await nameDirectClients(clients), templates, priceBookCount: book[0]?.n ?? 0, approval, canApprove, viewer: { id: viewer.id, role: viewer.role }, extras, brand: brand.kit, sample: docDataFor(sampleFor(brand.details), sightOf(viewer)) /* (Cut 9 2026-11-07 — f3, REG-5382) the house sample without cost or markup for a member who doesn't see costs */, studioName: brand.details.name, now: Date.now() }
 }

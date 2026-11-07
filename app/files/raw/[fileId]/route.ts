@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { leadFiles, leads } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { moneyFileHidden } from '@/lib/projects/money-visibility'
+import { waitingFileReach } from '@/lib/quotes/review-reach'   // (Cut 9 2026-11-07 — G1)
 import { downloadName } from '@/lib/leads/file-model'
 import { sendStored, standInOf, storedBytes } from '@/lib/leads/file-store'
 import { STUDIO_CACHE } from '@/lib/visualizer/picture-store'
@@ -22,8 +23,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
     .from(leadFiles).innerJoin(leads, eq(leads.id, leadFiles.leadId))
     .where(and(eq(leadFiles.id, fileId), isNull(leadFiles.deletedAt), isNull(leads.deletedAt))).limit(1)
   const viewer = await fetchViewer()
-  if (!f || f.kind === 'folder' || !(await canOpenLead(viewer, f.leadId))) return new Response('Not found', { status: 404 })
-  if (await moneyFileHidden(fileId, viewer)) return new Response('Not found', { status: 404 })   // (fix-D, D-04 · F-17)
+  if (!f || f.kind === 'folder') return new Response('Not found', { status: 404 })
+  /* (Cut 9 2026-11-07 — G1) …or whoever this file waits on: a quote's file or line photo while the quote waits on their answer, an update's picture, a payment's proof (lib/quotes/review-reach.ts) */
+  const waits = !(await canOpenLead(viewer, f.leadId)) || (await moneyFileHidden(fileId, viewer)) ? await waitingFileReach(viewer, fileId) : null
+  if (waits === false) return new Response('Not found', { status: 404 })
   const download = new URL(req.url).searchParams.get('download') === '1'
   const sent = sendStored(await storedBytes(fileId), req, { name: downloadName(f.name, f.mime), cache: STUDIO_CACHE, download })
   if (sent) return sent

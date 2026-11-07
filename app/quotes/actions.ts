@@ -36,9 +36,10 @@ import { serverRouteOf, settleApprovalRows } from '@/lib/quotes/approval-route-s
 import { codeOpens } from '@/lib/quotes/link-code'   // (card p1-c5)
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
 import { deskRefusal, keepOffDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import { refuse, type Refusal } from '@/lib/company/template-rules'
 import { quoteEditRefusal } from '@/lib/quotes/edit-guard'   // (Cut 8 2026-11-05 — Yash's condition on rbh2)
-import { QUOTE_DELETED_RULE } from '@/lib/quotes/edit-words'
+import { QUOTE_ARCHIVED_RULE, QUOTE_DELETED_RULE, QUOTE_LEAD_DELETED_RULE } from '@/lib/quotes/edit-words'
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (Cut 8 — c8) the display words in a refusal
 import { keepSentVersion, dropSentVersion } from '@/lib/quotes/sent-version'   // (Yash's designs 2026-11-05, B16 — his INV-189)
 import { keptRowOf } from '@/lib/quotes/versions'
@@ -92,6 +93,13 @@ async function routeOf(leadId: string, senderId: string | null): Promise<Approva
 }
 /** (item 7) A member's name by id — the refusals and the bell name who it was sent to. */
 const memberName = async (id: string | null | undefined) => (id ? (await db.select({ name: members.name }).from(members).where(eq(members.id, id)))[0]?.name ?? null : null)
+/** (Cut 9 2026-11-07 — G1, found on the way, a bug fix) An answer on a quote that waits on nobody — deleted, archived, its lead deleted (the rail's own predicate): refused with its rule, as every editor save is. */
+async function answerGone(q: { deletedAt: Date | null; archivedAt: Date | null; leadId: string }): Promise<{ error: string } | null> {
+  if (q.deletedAt) return { error: GONE_RULE }
+  if (q.archivedAt) return { error: QUOTE_ARCHIVED_RULE }
+  const [l] = await db.select({ deletedAt: leads.deletedAt }).from(leads).where(eq(leads.id, q.leadId)).limit(1)
+  return !l || l.deletedAt ? { error: QUOTE_LEAD_DELETED_RULE } : null
+}
 /** (item 7) The approval refusal in the rule's words: a quote sent to a member names them. */
 const approverRule = (named: string | null) => (named ? `It was sent to ${named}, so only ${firstOf(named)}, an Owner or an Admin approves it` : APPROVER_RULE)
 /**
@@ -187,6 +195,7 @@ export async function saveQuoteSections(quoteId: string, sections: QuoteSectionS
 export async function sendQuote(quoteId: string, ask?: { /** (UAT round 2026-11-01, item 7) who approves it — the Send for approval dialog's pick */ choice?: ApprovalChoice | null; /** the sender's note to them */ note?: string | null }): Promise<{ status: QuoteStatus; sentAt: number | null; updatedAt: number; /** (UX audit Q1) the Move stage link, when the lead is before Quote Sent */ moveTo?: string | null
   /** (item 7) who it went to for approval — null = the studio's approvers; `alone` = the sender approved it themselves, alone on the lead */ approver?: { id: string | null; name: string | null; alone: boolean } } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
   const steps = quoteStatuses(await fetchQuoteApproval())
@@ -247,6 +256,7 @@ export async function approveQuote(quoteId: string): Promise<{ status: QuoteStat
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) return { error: GONE_RULE }
+  { const gone = await answerGone(q); if (gone) return gone }   // (Cut 9 — G1)
   const me = await whoAmI()
   /* (S44Q — row 334) a refusal says its rule — it read "Couldn't approve the quote — please try again" */
   if (q.status !== 'Sent for Approval') return { error: me.approver || q.approverId === me.id ? notWaiting(q.status) : APPROVER_RULE }
@@ -298,6 +308,7 @@ export async function requestQuoteChanges(quoteId: string, note: string): Promis
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
   const q = await load(quoteId)
   if (!q) return { error: GONE_RULE }
+  { const gone = await answerGone(q); if (gone) return gone }   // (Cut 9 — G1)
   const me = await whoAmI()
   if (q.status !== 'Sent for Approval') return { error: notWaiting(q.status) }
   /* (S44Q — row 334) the rule, said · (UAT round 2026-11-01, item 7) the member it was sent to sends it back too */
@@ -322,6 +333,7 @@ export async function requestQuoteChanges(quoteId: string, note: string): Promis
 export type ReviseUndo = { quoteId: string; versionId: string; amounts: { id: string; amountMinor: number; gstMinor: number }[]; eventIds: string[]; raisedAt: number }
 export async function reviseQuote(quoteId: string, note?: string): Promise<{ version: number; updatedAt: number; /** (fix-D, D-01) an approved variation order's revise moved the contract back */ contract?: { minor: number; undo: ReviseUndo } } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
   if (q.status === 'Draft' && !q.sentAt) throw new Error('a draft is not revised — it is edited')
@@ -376,6 +388,7 @@ export async function reviseQuote(quoteId: string, note?: string): Promise<{ ver
  */
 export async function undoReviseQuote(undo: ReviseUndo): Promise<{ ok: true } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(undo?.quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(typeof undo?.quoteId === 'string' ? undo.quoteId : '')
   if (!q || q.kind !== 'variation' || !q.projectId) return { error: 'Nothing to undo' }
   const [me] = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.id, await sessionMemberId()))
@@ -415,6 +428,7 @@ export async function undoReviseQuote(undo: ReviseUndo): Promise<{ ok: true } | 
  */
 export async function sendQuoteForConfirmation(quoteId: string): Promise<{ status: QuoteStatus; sentAt: number; updatedAt: number; /** (UX audit Q1) */ moveTo: string | null } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(quoteId)
   if (!q) return { error: GONE_RULE }
   const approval = await fetchQuoteApproval()
@@ -492,6 +506,7 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
  */
 export async function restoreQuoteVersion(quoteId: string, version: number): Promise<{ updatedAt: number; amountMinor: number; /** (UAT rows 554 · 642) the lock kept the schedule */ paymentsKept?: boolean } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(quoteId)
   if (!q) throw new Error('quote not found')
   if (q.status !== 'Draft') throw new Error('only a draft takes a version back — revise first')
@@ -582,6 +597,7 @@ const ms = (d: Date | null) => (d ? d.getTime() : null)
  */
 export async function markQuoteStatus(quoteId: string, status: string, /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, when a quote offering two grades is marked Confirmed or Signed by hand */ grade?: number | null): Promise<{ status: QuoteStatus; number: string; undo: StatusUndo; told: number; moveTo: string | null } | { error: string; /** (wave C) the grades to ask about — the dialog asks, then marks again with the grade */ pick?: PickAsk }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   if (!isQuoteStatus(status)) return { error: 'That isn’t a quote status' }
   const q = await load(quoteId)
   if (!q) return { error: 'The quote is gone — it was deleted' }
@@ -640,6 +656,7 @@ export async function markQuoteStatus(quoteId: string, status: string, /** (UAT 
     for any other quote (it asks as before). Reads only; the role rule first, as every quote action. */
 export async function quoteGradeAsk(quoteId: string): Promise<{ ask: PickAsk | null } | { error: string }> {
   const no = await deskRefusal(); if (no) return no
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await load(quoteId)
   if (!q) return { error: 'The quote is gone — it was deleted' }
   if (q.kind === 'variation' || !awaitsPick(q)) return { ask: null }
@@ -649,6 +666,7 @@ export async function quoteGradeAsk(quoteId: string): Promise<{ ask: PickAsk | n
 /** (Q3) The mark's Undo: the status and every stamp as they were, and the approvers' bell lines it raised taken back. */
 export async function undoQuoteStatus(quoteId: string, undo: StatusUndo): Promise<{ status: QuoteStatus } | { error: string }> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   if (!undo || !isQuoteStatus(undo.status)) return { error: 'Nothing to undo' }
   const q = await load(quoteId)
   if (!q) return { error: 'The quote is gone — it was deleted' }

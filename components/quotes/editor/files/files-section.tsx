@@ -21,6 +21,7 @@ import { downloadName } from '@/lib/leads/file-model'
 import type { LeadFile } from '@/lib/db/schema'
 import { SectionCard } from '../section-card'
 import { withFrom } from '@/lib/nav'
+import { useQuoteLock } from '../items/lock-context'   // (Cut 9 2026-11-07 — G1)
 import styles from './files-section.module.css'
 
 export type FilesSeed = {
@@ -47,7 +48,8 @@ export function FilesCard({ seed, open, onToggle, onHandlePointerDown, onSaved, 
   seed: FilesSeed
   open: boolean
   onToggle: () => void
-  onHandlePointerDown: (e: PointerEvent<HTMLButtonElement>) => void
+  /** (Cut 9 2026-11-07 — G1) absent: no drag handle — a member reading the quote only to answer it arranges nothing */
+  onHandlePointerDown?: (e: PointerEvent<HTMLButtonElement>) => void
   onSaved: (updatedAt: number) => void
   onCount: (n: number) => void
   /** (quotes on the move 2026-10-22, K1's ask) The switch as it stands — the section list's one-line summary follows it live. */
@@ -56,6 +58,9 @@ export function FilesCard({ seed, open, onToggle, onHandlePointerDown, onSaved, 
   const router = useRouter()
   const { run, fail } = useRun()
   const { quoteId, leadId } = seed
+  /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) A member who reads the quote only to answer it reads its files: no switch to move, nothing to attach, rename or
+     remove, and a file opens by its own address — the lead's Files is not theirs to open (lib/quotes/review-reach.ts `waitingFileReach`). */
+  const review = !!useQuoteLock()?.review
   const [files, setFiles] = useState<LeadFile[]>(seed.files)
   const [leadFiles, setLeadFiles] = useState<LeadFile[]>(seed.leadFiles)
   const [visible, setVisible] = useState(seed.visible)
@@ -118,11 +123,11 @@ export function FilesCard({ seed, open, onToggle, onHandlePointerDown, onSaved, 
       downloadBlob(blob, downloadName(file.name, blob.type || file.mime))
     } catch { fail('download the file') }
   }
-  const openFile = (file: LeadFile) => router.push(withFrom(`/leads/${leadId}/files/${file.id}`, `/quotes/${quoteId}`))   /* (REG-465) Back returns to the quote */
+  const openFile = (file: LeadFile) => { if (review) { window.open(`/files/raw/${file.id}`, '_blank', 'noopener'); return } router.push(withFrom(`/leads/${leadId}/files/${file.id}`, `/quotes/${quoteId}`)) }   /* (REG-465) Back returns to the quote */
 
   const toolbar = (
     <Tooltip label="The files show on the client’s confirmation page">   {/* (REG-626, parity §8.2 · E-91) the switch now reaches the client */}
-      <label className={styles.switchRow}>Show in client view <Switch size="sm" isSelected={visible} onChange={toggleVisible} aria-label="Show in client view" /></label>
+      <label className={styles.switchRow}>Show in client view <Switch size="sm" isSelected={visible} onChange={toggleVisible} isDisabled={review} aria-label="Show in client view" /></label>
     </Tooltip>
   )
 
@@ -133,11 +138,11 @@ export function FilesCard({ seed, open, onToggle, onHandlePointerDown, onSaved, 
           <div className={styles.grid} role="list" aria-label="Attached files">
             {files.map((file) => (
               <FileTile key={file.id} file={file} menuOpen={menuFor === file.id} onToggleMenu={() => setMenuFor((m) => (m === file.id ? null : file.id))} onCloseMenu={() => setMenuFor(null)}
-                        onOpen={() => openFile(file)} onRename={() => { setMenuFor(null); setRenaming(file) }} onDownload={() => { void download(file) }} onDelete={() => remove(file)} />
+                        onOpen={() => openFile(file)} onRename={review ? undefined : () => { setMenuFor(null); setRenaming(file) }} onDownload={() => { void download(file) }} onDelete={review ? undefined : () => remove(file)} />
             ))}
           </div>
         ) : null}
-        <Dropzone variant="compact" title={<>Drop your file or <b>browse</b></>} uploading={uploading} onPick={upload} onBrowse={() => setModal(true)} />
+        {review ? (files.length ? null : <p className={styles.reviewEmpty} data-testid="quote-files-none">No files on this quote</p>) : <Dropzone variant="compact" title={<>Drop your file or <b>browse</b></>} uploading={uploading} onPick={upload} onBrowse={() => setModal(true)} />}
       </div>
       <AttachFilesModal open={modal} chrome="quote" files={leadFiles} attached={files.map((f) => f.id)} onClose={() => setModal(false)}
                         onAttach={attachSet} onUploadPicked={(f) => upload(f)} />
@@ -150,7 +155,7 @@ export function FilesCard({ seed, open, onToggle, onHandlePointerDown, onSaved, 
  *  as every row menu does — still under the tile, flush with its left edge (1239:28329): anchored on the tile, not the 24px kebab. */
 function FileTile({ file, menuOpen, onToggleMenu, onCloseMenu, onOpen, onRename, onDownload, onDelete }: {
   file: LeadFile; menuOpen: boolean; onToggleMenu: () => void; onCloseMenu: () => void
-  onOpen: () => void; onRename: () => void; onDownload: () => void; onDelete: () => void
+  onOpen: () => void; /** (Cut 9 — G1) absent: a member reading it to answer it — only Open and Download */ onRename?: () => void; onDownload: () => void; onDelete?: () => void
 }) {
   const tile = useRef<HTMLDivElement>(null)
   return (
@@ -175,9 +180,9 @@ function FileTile({ file, menuOpen, onToggleMenu, onCloseMenu, onOpen, onRename,
       </span>
       <PortalMenu open={menuOpen} anchor={tile} onClose={onCloseMenu} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle={file.name}>
         <DropdownItem onSelect={() => { onCloseMenu(); onOpen() }}>Open</DropdownItem>
-        <DropdownItem onSelect={onRename}>Rename</DropdownItem>
+        {onRename ? <DropdownItem onSelect={onRename}>Rename</DropdownItem> : null}
         <DropdownItem onSelect={onDownload}>Download</DropdownItem>
-        <DropdownItem tone="danger" onSelect={onDelete}>Delete</DropdownItem>
+        {onDelete ? <DropdownItem tone="danger" onSelect={onDelete}>Delete</DropdownItem> : null}
       </PortalMenu>
     </div>
   )

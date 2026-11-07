@@ -8,6 +8,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { Sheet } from '@/components/om/sheet'
 import { SurfaceFoot, SurfaceHead } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
+import { filterNumeric } from '@/lib/quotes/arith'
 import type { QuoteItem } from '@/lib/db/schema'
 import { cleanLink, htmlToPlain, ITEM_KIND_LABEL, ITEM_KINDS, isItemKind, printAsWord, type ItemKind } from '@/lib/quotes/items-model'
 import { belowCost, depthOf, descendantIds, groupTotals, lineCostMinor, lineOf, lineTotalMinor, money2, partsOf, sectionWordOf, subLinesOf, unitPriceMinor } from '@/lib/quotes/math'
@@ -35,7 +36,8 @@ import { hasOwnNote } from '@/lib/quotes/section-note'
 import { discountsAmount, unitPriceE4 } from '@/lib/quotes/math'
 import { backTo, defaultCaption, markupDraft, SectionMarkupDialog, typedMarkupPatch } from './markup-cell'
 import { LINE_MARKUP_RULE, MARKUP_HINT, MARKUP_HOLDS, markupDefaultOf, markupOffDefault, markupPctText, tradeDefaultOf } from '@/lib/quotes/markup'
-import { costGstLabel, costGstOf, COST_GST_MODES, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
+import { costGstLabel, costGstOf, COST_GST_MODES, lineInternal, profitBlank, profitPctText } from '@/lib/quotes/internal-figures'
+import { figureBlock } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07)
 import { sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
 
 export type CardRow = { kind: 'row'; item: QuoteItem; number: string } | { kind: 'bucket'; key: string; name: string; number: string; lines: QuoteItem[] }
@@ -129,6 +131,9 @@ const toNum = (s: string, max?: number) => { const n = Number(s.replace(/,/g, ''
 /** "44 sqft" — the quantity and its unit as a card reads them; (UAT round 2026-11-01, row 494) a studio that starts lines blank reads a 0 as
     nothing — its unit alone. */
 const qtyWords = (i: { qty: number; unit: string | null }, blank: boolean) => [i.qty || !blank ? String(i.qty) : null, i.unit].filter(Boolean).join(' ')
+/** (Cut 9) A figure that may be below nothing, junk filtered as typed (REG-150), as the desk's money box does. */
+const signedMoneyTyped = (v: string) => (/^\s*[-−–]/.test(v) ? `-${filterNumeric(v, ',')}` : filterNumeric(v, ','))
+const toSignedMinor = (s: string) => { const n = Number(s.replace(/[−–]/g, '-').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
 const toSigned = (s: string) => { const n = Number(s.replace(/[−–]/g, '-').replace(/[^0-9.-]/g, '')); return Number.isFinite(n) ? Math.max(-1_000_000, Math.min(1_000_000, n)) : 0 }
 
 function ItemCard({ item, number, all, selected, groups, labels, brandColors, h, selectedCount, showCost, showMarkup, comments, change, openLine, open: held, onOpenLine, openUnder = null, openId = null, showSource = false, noPrice = false }: {
@@ -171,7 +176,7 @@ function ItemCard({ item, number, all, selected, groups, labels, brandColors, h,
   const subs = isGroup ? [] : subLinesOf(all, item.id)
   const fromWord = showSource ? sourceWord(item) || null : null   // (RBI2 — Yash's INV-119) only while the Source column is on
   const figure = isGroup ? [`${childCount} ${childCount === 1 ? 'item' : 'items'}`, fromWord].filter(Boolean).join(' · ')
-    : [item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, discountsAmount(item) ? (item.discountMinor > 0 ? `−${money2(item.discountMinor)}` : null) : item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null, fromWord].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
+    : [item.optionalMinor ? `Optional ${money2(item.optionalMinor)}` : item.optional ? 'Optional' : null, qtyWords(item, blankQty) ? `${qtyWords(item, blankQty)} × ${money2(unitPriceMinor(item))}` : money2(unitPriceMinor(item)), kind ? ITEM_KIND_LABEL[kind] : null, discountsAmount(item) ? (item.discountMinor > 0 ? `−${money2(item.discountMinor)}` : null) : item.discountPct ? `−${item.discountPct}%` : null, parts.length ? (parts.length === 1 ? '1 part' : `${parts.length} parts`) : null, fromWord].filter(Boolean).join(' · ')   /* (UAT round 2026-11-01, row 494) a blank quantity says nothing · (item 3) "8 ft run × S$350.00 · 3 parts" */
   return (
     <div className={styles.card} role="listitem" data-testid="item-card" data-item-id={item.id} data-change={!isGroup && change ? change.kind : undefined} data-group={isGroup || undefined} data-depth={depth || undefined} data-selected={selected || undefined}
          data-open={held || undefined} data-optional={(!isGroup && item.optional) || undefined} data-status={item.status !== 'Pending' ? item.status : undefined}>
@@ -347,13 +352,27 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       {select('Unit', item.unit, labels.units, (v) => onPatch({ unit: v }), undefined, true)}   {/* (S44I — M9) the studio's units, type-ahead */}
     </div>
   )
+  /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28) the sheet's and the pane's Total and Profit take typing as the desk's do: the box left empty clears the Total. What reads only keeps its read-out and
+     says why on a tap. An omission's Total is typed by its size. */
+  const figBlock = isGroup ? null : figureBlock(item, all.length ? all : [item], { built, lock: lock ? lockRuleOf(lock) : null })
+  const figureField = (label: string, minor: number, commit: (v: number | null) => void, helper?: string, signed = false): ReactNode => (
+    <Draft key={label} label={label} value={signed ? (minor === 0 ? '' : (minor / 100).toFixed(2)) : (Math.abs(minor) / 100).toFixed(2)} numeric={signed ? undefined : 'money'} filter={signed ? signedMoneyTyped : undefined} helper={helper} onCommit={(v) => { const t = v.trim(); if (t && !/\d/.test(t)) return; commit(t ? toSignedMinor(t) : null) }} />
+  )
+  const totalNode = !figBlock ? (
+    <div key="total" className={styles.figureBox} data-testid="line-total" aria-live="polite">
+      {figureField('Total (S$)', total, (v) => cost.onFigure(item, 'total', v))}
+      <span className="visually-hidden">{money2(total)}</span>
+    </div>
+  ) : (
+    <Tooltip key="total" label={figBlock}><div className={styles.totalBox} data-testid="line-total" aria-live="polite" tabIndex={0}><span className={styles.totalLabel}>Total</span><span className={styles.totalValue}>{money2(total)}</span></div></Tooltip>
+  )
   const priceTotal = (
     <div key="price" className={styles.pair}>
       {item.kind === 'part'
         /* (card v1x-part-cents) a part's unit price to four decimals ("3.325") — its amount worked from it */
         ? field('Unit price (S$)', String(Number((unitPriceE4(item) / 10000).toFixed(4))), (v) => { const e4 = Math.max(0, Math.round(Number(v.replace(/,/g, '')) * 10000)); if (Number.isFinite(e4)) onPatch({ markupMinor: Math.max(-item.costMinor, Math.round(e4 / 100) - item.costMinor), rateE4: e4 % 100 === 0 ? null : e4, markupPct: null, markupFrom: 'own' }) }, { numeric: 'decimal', helper: showCost && showMarkup ? 'Cost + markup' : undefined })
         : field('Unit price (S$)', (unitPriceMinor(item) / 100).toFixed(2), (v) => onPatch({ markupMinor: Math.max(-item.costMinor, toMinor(v) - item.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : tierHelp ?? (showCost && showMarkup ? 'Cost + markup' : undefined), disabled: built })}   {/* (Cut 8 — Yash's INV-111) the tier's words, under the box */}
-      <div className={styles.totalBox} data-testid="line-total" aria-live="polite"><span className={styles.totalLabel}>Total</span><span className={styles.totalValue}>{money2(total)}</span></div>
+      {totalNode}
     </div>
   )
   /* (UAT round 2026-11-01, wave C — item 1) a line in a graded trade: its second grade's unit price beside that grade's total (the client's group),
@@ -365,7 +384,8 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   const price2 = graded2 && two ? (
     <div key="price2" className={styles.pair} data-testid="sheet-grade2">
       {field(`${n2} unit price (S$)`, ((two.costMinor + two.markupMinor) / 100).toFixed(2), (v) => onPatch({ markup2Minor: Math.max(-two.costMinor, toMinor(v) - two.costMinor) }), { numeric: 'money', helper: built ? FROM_PARTS : `The ${n2} price · ${gradeName(grades.offer!, 1)} is above`, disabled: built })}
-      <div className={styles.totalBox} aria-live="polite"><span className={styles.totalLabel}>{n2} total</span><span className={styles.totalValue}>{money2(lineTotalMinor(two))}</span></div>
+      {figBlock ? <Tooltip label={figBlock}><div className={styles.totalBox} aria-live="polite" tabIndex={0}><span className={styles.totalLabel}>{n2} total</span><span className={styles.totalValue}>{money2(lineTotalMinor(two))}</span></div></Tooltip>
+        : <div className={styles.figureBox} data-testid="sheet-total2" aria-live="polite">{figureField(`${n2} total (S$)`, lineTotalMinor(two), (v) => cost.onFigure(item, 'total', v, 2))}<span className="visually-hidden">{money2(lineTotalMinor(two))}</span></div>}
     </div>
   ) : null
   const cost2 = graded2 && two && showCost ? field(`${n2} cost (S$)`, (two.costMinor / 100).toFixed(2), (v) => onPatch({ cost2Minor: toMinor(v) }), { numeric: 'money', ...(built ? { helper: FROM_PARTS, disabled: true } : {}) }) : null
@@ -375,7 +395,10 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   const def = isGroup ? null : markupDefaultOf(all, item, cost.tradeMarkups, cost.trades)
   const onDefault = !isGroup && item.markupFrom === 'default' && !!def
   const off = isGroup ? null : markupOffDefault(all, item, cost.tradeMarkups, cost.trades)
-  const fig = isGroup ? null : lineInternal(item, cost.gstRate, cost.vendorGst, built ? partsOf(all, item.id) : undefined)   // (item 3) a built-up line's: its parts'
+  const wordAbove = isGroup ? null : sectionWordOf(all, item)   // (Cut 9 — 1.0's 2678f344e) a line under a section's word counts as that word does
+  const counted = wordAbove ? { ...item, printAs: wordAbove.printAs } : item
+  const fig = isGroup ? null : lineInternal(counted, cost.gstRate, cost.vendorGst, built ? partsOf(all, item.id) : undefined)   // (item 3) a built-up line's: its parts'
+  const noProfit = !fig || (!built && profitBlank(counted, lineTotalMinor(item)))
   const markupHelp = [onDefault && def ? `${defaultCaption(def)} — ${markupPctText(def.pct)}` : off ? `Its own — the ${off.default.from === 'trade' ? 'trade' : 'section'}’s is ${markupPctText(off.default.pct)}` : null, MARKUP_HINT].filter(Boolean).join(' · ')
   const costMarkup = showCost || showMarkup ? (
     <div key="cost" className={styles.pair}>
@@ -390,9 +413,13 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       {cost2}
       {def && !onDefault && showMarkup && !built ? <span className={styles.back}><Button key="back" variant="primary" appearance="text" onPress={() => onPatch({ markupPct: def.pct, markupFrom: 'default' })} data-testid="sheet-markup-back">{backTo(def)}</Button></span> : null}
       <span className={styles.help}>{MARKUP_HOLDS}</span>
-      {showCost ? <div className={styles.profitRow} data-testid="sheet-profit"><span>Profit</span><span className={styles.profitValue} data-loss={fig.profitMinor < 0 || undefined}>{`${money2(fig.profitMinor)} · ${profitPctText(fig.profitPct)}%`}</span></div> : null}
+      {/* (Cut 9 2026-11-07) typing a Profit sets the Total to cost + profit; what reads only keeps its row and says why on a tap */}
+      {!showCost ? null : !figBlock ? <div className={styles.figureBox} data-testid="sheet-profit">{figureField('Profit (S$)', noProfit ? 0 : fig.profitMinor, (v) => cost.onFigure(item, 'profit', v), noProfit ? 'Sets the Total to cost + profit' : `${profitPctText(fig.profitPct)}% — sets the Total to cost + profit`, true)}</div>
+        : <Tooltip label={figBlock}><div className={styles.profitRow} data-testid="sheet-profit" tabIndex={0}><span>Profit</span><span className={styles.profitValue} data-loss={(!noProfit && fig.profitMinor < 0) || undefined}>{noProfit ? '–' : `${money2(fig.profitMinor)} · ${profitPctText(fig.profitPct)}%`}</span></div></Tooltip>}
     </div>
   ) : null
+  /* (Cut 9 2026-11-07 — 1.0's 65331c41c · 84c2e2ca6) the line's Optional figure, while its column is on or the line holds one: no unit price and no Optional mark move, no total counts it; empty or 0 removes it */
+  const optionalField = !isGroup && item.kind === 'item' && (cost.optionalOn || typeof item.optionalMinor === 'number') ? field('Optional (S$)', typeof item.optionalMinor === 'number' ? (item.optionalMinor / 100).toFixed(2) : '', (v) => { const m = v.trim() ? toMinor(v) : 0; const next = m > 0 ? m : null; if (next !== (item.optionalMinor ?? null)) onPatch({ optionalMinor: next }) }, { numeric: 'money', helper: 'Its own figure — never in a total' }) : null
   const clientQty = <Draft key="clientQty" label="Client qty" value={item.qtyText ?? ''} helper="Prints in place of the quantity — a dash prints nothing" onCommit={(v) => onPatch({ qtyText: v.trim() || null })} />
   const costGst = showCost && !isGroup ? select('GST on cost', `${costGstLabel(costGstOf(item, cost.vendorGst).mode, cost.gstRate)}${costGstOf(item, cost.vendorGst).fromVendor ? ' · vendor' : ''}`,
     COST_GST_MODES.map((m) => costGstLabel(m, cost.gstRate)), (v) => onPatch({ costGst: COST_GST_MODES.find((m) => costGstLabel(m, cost.gstRate) === v) ?? null })) : null
@@ -406,6 +433,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
       {isPartRow ? null : clientQty}
       {priceTotal}
       {price2}
+      {optionalField}
     </div>
   )
   const trade = isGroup ? tradeDefaultOf(all, item, cost.tradeMarkups, cost.trades) : null
@@ -436,7 +464,7 @@ export function LineFields({ item, labels, onPatch, onAddLabel, onNote, onUpload
   /* the two layers, by what the screen is for */
   /* (item 6) the two groups lead the line's sheet; the tablet grid's pane (Qty, Unit and the price edited in place) leads with the words, the client qty
      and the internal group */
-  const first: ReactNode[] = isGroup ? [nameField, descRow, sectionMarkupRow] : mode === 'rest' ? [nameField, descRow, clientQty, internalGroup ?? costMarkup, kindSel, room, category] : [nameField, clientGroup, internalGroup, kindSel]
+  const first: ReactNode[] = isGroup ? [nameField, descRow, sectionMarkupRow] : mode === 'rest' ? [nameField, descRow, clientQty, totalNode, optionalField, internalGroup ?? costMarkup, kindSel, room, category] : [nameField, clientGroup, internalGroup, kindSel]
   const rest: { node: ReactNode; words: string }[] = isGroup ? [{ node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }]
     : mode === 'rest' ? [{ node: discGst, words: 'discount and GST' }, ...(costGst ? [{ node: costGst, words: 'GST on cost' }] : []), { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
     : [{ node: descRow, words: 'description' }, { node: discGst, words: 'discount and GST' }, ...(costGst ? [{ node: costGst, words: 'GST on cost' }] : []), { node: room, words: 'room' }, { node: category, words: 'trade' }, { node: sectionLabel, words: 'print group' }, { node: vendor, words: 'vendor' }, { node: link, words: 'link' }, { node: image, words: 'image' }]
@@ -490,11 +518,12 @@ export function LinePane({ item, onClose, onDelete, focusName = false, ...fields
 }
 
 /** A field that keeps its draft while focused and commits on blur (Enter commits too), the cell's contract. */
-function Draft({ label, value, numeric, helper, inputRef, onCommit, disabled }: { label: string; value: string; numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string; inputRef?: React.RefObject<HTMLInputElement | null>; onCommit: (v: string) => void; /** (item 3) read, never typed — a built-up line's figures */ disabled?: boolean }) {
+function Draft({ label, value, numeric, helper, inputRef, onCommit, disabled, filter }: { label: string; value: string; numeric?: 'digits' | 'amount' | 'money' | 'decimal'; helper?: string; inputRef?: React.RefObject<HTMLInputElement | null>; onCommit: (v: string) => void; /** (item 3) read, never typed — a built-up line's figures */ disabled?: boolean
+  /** (Cut 9) what the box keeps of what is typed, where `numeric` has no kind for it (a figure below nothing) */ filter?: (v: string) => string }) {
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => { if (draft !== null && draft !== value) onCommit(draft); setDraft(null) }
   return (
-    <TextField label={label} value={draft ?? value} numeric={numeric} helper={helper} inputRef={inputRef} onChange={setDraft} onBlur={commit} disabled={disabled}
+    <TextField label={label} value={draft ?? value} numeric={numeric} helper={helper} inputRef={inputRef} onChange={filter ? (v) => setDraft(filter(v)) : setDraft} onBlur={commit} disabled={disabled}
                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (e.target as HTMLInputElement).blur() } }} />
   )
 }

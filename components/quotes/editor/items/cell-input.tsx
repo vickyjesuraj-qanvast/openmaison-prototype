@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
+import { useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownLabel, MENU_WIDTH } from '@/components/leads/dropdown'
 import { money2, money4 } from '@/lib/quotes/math'
@@ -124,7 +124,11 @@ export function TextCell({ value, placeholder, onCommit, kind = 'text', ariaLabe
  * Money in cents: shows "S$1,000.00", edits as "1000.00" (junk filtered as typed, REG-150; no sign — a price is never
  * negative). `fit` sizes the box to its figure so a neighbour (the markup's "(x%)") never squeezes it into an ellipsis.
  */
-export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false, precise, muted = false, bare = false }: { minor: number; onCommit: (minor: number) => void; ariaLabel: string; fit?: boolean; /** (sweep S1) a markup may be below zero — a line sold under its cost keeps its minus while typed */ signed?: boolean
+export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false, precise, muted = false, bare = false, blank = false, onEmpty }: { minor: number; onCommit: (minor: number) => void; ariaLabel: string; fit?: boolean; /** (sweep S1) a markup may be below zero — a line sold under its cost keeps its minus while typed */ signed?: boolean
+  /** (Cut 9) reads nothing, at rest and in the box — an Optional cell with no figure, a Profit with no price yet */
+  blank?: boolean
+  /** (Cut 9 — 1.0's 2678f344e) the box left empty: said apart from a typed 0 */
+  onEmpty?: () => void
   /** (the pending calls build 2026-11-03 — card v1x-part-cents) a part's price to four decimals: its value in ten-thousandths of a dollar, and what a
       commit sends (in the same units) — `onCommit` is then left alone */
   precise?: { e4: number; onCommit: (e4: number) => void }
@@ -140,12 +144,15 @@ export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false, pre
   const start = useRef<string | null>(null)
   const commit = () => {
     if (precise) { if (!takeCancel() && draft !== null && draft !== start.current) { const n = Math.round(readNumber(draft) * 10000); if (Number.isFinite(n) && (signed || n >= 0) && n !== precise.e4) precise.onCommit(n) } setDraft(null); return }
-    if (!takeCancel() && draft !== null && draft !== start.current) { const n = Math.round(readNumber(draft) * 100); if (Number.isFinite(n) && (signed || n >= 0) && n !== minor) onCommit(n) }
+    if (!takeCancel() && draft !== null && draft !== start.current) {
+      if (onEmpty && !draft.trim()) onEmpty()
+      else { const n = Math.round(readNumber(draft) * 100); if (Number.isFinite(n) && (signed || n >= 0) && (n !== minor || blank)) onCommit(n) }
+    }
     setDraft(null)
   }
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Escape') cancel(e) }
-  const base = precise ? (precise.e4 % 100 === 0 ? (precise.e4 / 10000).toFixed(2) : String(Number((precise.e4 / 10000).toFixed(4)))) : (minor / 100).toFixed(2)
-  const shown = draft ?? (precise ? money4(precise.e4) : bare ? money2(minor).replace('S$', '') : money2(minor))
+  const base = blank ? '' : precise ? (precise.e4 % 100 === 0 ? (precise.e4 / 10000).toFixed(2) : String(Number((precise.e4 / 10000).toFixed(4)))) : (minor / 100).toFixed(2)
+  const shown = draft ?? (blank ? '' : precise ? money4(precise.e4) : bare ? money2(minor).replace('S$', '') : money2(minor))
   const press = useSelectOnPress()
   return (
     <input className={styles.input} data-edit="" data-money data-fit={fit || undefined} size={fit ? shown.length + 2 : undefined} inputMode="decimal" aria-label={ariaLabel}
@@ -156,6 +163,15 @@ export function MoneyCell({ minor, onCommit, ariaLabel, fit, signed = false, pre
            onChange={(e) => { const v = e.target.value; setDraft(signed && /^\s*[-−–]/.test(v) && !v.trimStart().startsWith('=') ? `-${filterNumeric(v, ',')}` : filterNumeric(v, ',')) }}
            onBlur={commit} onKeyDown={onKey} />
   )
+}
+
+/**
+ * (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28) A figure that was only ever read and now takes typing — the Total, the Profit. At rest the figure stands exactly as it
+ * did (`children`, the words every reader of the cell reads); the house money box lies over it, its words clear, so a press or the keyboard grid lands in it; while
+ * the row is active the box shows as every cell's does and the figure steps back.
+ */
+export function TypedFigure({ children, ...box }: Parameters<typeof MoneyCell>[0] & { children?: ReactNode }) {
+  return <span className={styles.typed}>{children}<MoneyCell {...box} /></span>
 }
 
 /** A number (qty, %): filtered as typed; `suffix` prints after the value at rest ("10%"). */

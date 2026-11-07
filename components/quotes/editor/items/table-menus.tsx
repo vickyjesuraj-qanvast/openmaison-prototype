@@ -358,7 +358,7 @@ export function RowMenu({ open, anchor, item, groups, all, selectedCount: _selec
             <DropdownItem onSelect={() => act('showFull')}>Show full content</DropdownItem>
             {/* (RBI2 — Yash's INV-112, REG-5180) the desk's drawer rests with the lock's words — every field of it would rest */}
             {isItem && !compact && lock ? <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-edit-all">Edit all details</DropdownItem> : null}
-            {isItem ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}
+            {isItem && !lock?.review ? <DropdownItem onSelect={() => act('comment')}>Comment</DropdownItem> : null}   {/* (Cut 9 — G1) a thread reads from the count beside the name, for a member who may only read it */}
             {/* (SN — Yash's INV-115, REG-5086) a section's note rests with the lock's words under it — Revise is the way to change it */}
             {isItem || !lock ? null : <DropdownItem disabled title={lockRuleOf(lock)} onSelect={() => {}} testId="row-section-note">Section note…</DropdownItem>}
             {/* (RBI1, REG-5144 · REG-5157) the new verbs rest the same way */}

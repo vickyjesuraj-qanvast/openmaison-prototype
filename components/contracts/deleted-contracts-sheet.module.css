@@ -12,14 +12,16 @@
 .table {
   composes: frame card scroller from '../om/table-core.module.css';   /* (REG-727) the table core: a real border outside the scrollport (REG-430), the radius, the fill; the grid; always the sideways scroller */
 }
-.table[data-select] { grid-template-columns: 48px minmax(240px, 1fr) 140px 140px 280px; }
-.table[data-select][data-lead] { grid-template-columns: 48px minmax(240px, 1fr) 180px 140px 140px 280px; }
+/* (Cut 9 2026-11-07, f1 — REG-5385) The quote and contract sheets (`data-long-status`) hold their longest Status whole: 16 · "Waiting for signature" 137 · 24; 140 cut its last letters. */
+.table[data-long-status] { --sheet-status: 180px; }
+.table[data-select] { grid-template-columns: 48px minmax(240px, 1fr) var(--sheet-status, 140px) 140px 280px; }
+.table[data-select][data-lead] { grid-template-columns: 48px minmax(240px, 1fr) 180px var(--sheet-status, 140px) 140px 280px; }
 /* (REG-634, contracts parity E-124) Deleted Contracts' fifth column: who deleted it — beside its selection column (sweep S2 · U-08). */
-.table[data-select][data-by] { grid-template-columns: 48px minmax(240px, 1fr) 140px 140px 140px 280px; }
-.table[data-select][data-by][data-lead] { grid-template-columns: 48px minmax(200px, 1fr) 160px 120px 140px 140px 280px; }
+.table[data-select][data-by] { grid-template-columns: 48px minmax(240px, 1fr) var(--sheet-status, 140px) 140px 140px 280px; }
+.table[data-select][data-by][data-lead] { grid-template-columns: 48px minmax(200px, 1fr) 160px var(--sheet-status, 120px) 140px 140px 280px; }
 /* (sweep S1 · U-07) Archived Quotes / Contracts: one action, so a narrower Actions column */
-.table[data-select][data-kind='archived'] { grid-template-columns: 48px minmax(240px, 1fr) 140px 140px 160px; }
-.table[data-select][data-kind='archived'][data-lead] { grid-template-columns: 48px minmax(240px, 1fr) 180px 140px 140px 160px; }
+.table[data-select][data-kind='archived'] { grid-template-columns: 48px minmax(240px, 1fr) var(--sheet-status, 140px) 140px 160px; }
+.table[data-select][data-kind='archived'][data-lead] { grid-template-columns: 48px minmax(240px, 1fr) 180px var(--sheet-status, 140px) 140px 160px; }
 
 .head { composes: head from '../om/table-core.module.css'; }   /* (REG-727) the table core: the listing's head, 56 */
 .hCell { composes: hCell from '../om/table-core.module.css'; }   /* (REG-727) the table core: p16/24/16/16, the grey ink */

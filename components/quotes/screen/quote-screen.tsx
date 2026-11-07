@@ -51,7 +51,7 @@ export type ScreenFolds = {
  */
 export function QuoteScreen({
   number, title, version, status, variation, client, statusSlot, templateName, contract, amountText, lineCount, validUntil, gst,
-  next, onPrimary, primarySlot, onEdit, onBack, backLabel, onMenu, menu, reading, onAsPrinted, folds, onComments, totalMinor, inert = false, total2Minor,
+  next, onPrimary, primarySlot, onEdit, onBack, backLabel, onMenu, menu, reading, onAsPrinted, folds, onComments, totalMinor, inert = false, total2Minor, review = false,
 }: {
   number: string; title: string; version: number; status: string
   variation: { projectName: string } | null
@@ -68,6 +68,9 @@ export function QuoteScreen({
   onPrimary: (p: NextPrimary) => void
   /** The quote's one Send (components/quotes/send/send-button.tsx) for the states whose primary is a send. */
   primarySlot?: ReactNode
+  /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer: no way to call the client from here, the ⋮
+      keeps only what reads (and Request changes), and the foot's Edit reads Details — the same sections, every one read-only. */
+  review?: boolean
   onEdit: () => void
   onBack: () => void
   backLabel: string
@@ -110,6 +113,14 @@ export function QuoteScreen({
                        <DropdownItem onSelect={pick('preview')}>Preview</DropdownItem>
                        <DropdownItem onSelect={pick('history')}>Version history</DropdownItem>
                        <DropdownDivider />
+                       {review ? (
+                         <>
+                           {menu.waitingApproval && menu.canApprove ? <DropdownItem onSelect={pick('requestChanges')}>Request changes</DropdownItem> : null}
+                           <DropdownDivider />
+                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('pdf')}>Download as PDF</DropdownItem>
+                           <DropdownItem disabled={!!menu.held} title={menu.held ?? undefined} onSelect={pick('print')}>Print</DropdownItem>
+                         </>
+                       ) : <>
                        <DropdownLabel>Change</DropdownLabel>
                        <DropdownItem disabled={!!menu.renameBlock} title={menu.renameBlock ?? undefined} onSelect={pick('rename')} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>   {/* (B14) */}
                        <DropdownItem onSelect={pick('revise')}>Revise — new version</DropdownItem>
@@ -134,6 +145,7 @@ export function QuoteScreen({
                        {variation ? null : <DropdownItem onSelect={pick('archive')} testId="quote-menu-archive">Archive</DropdownItem>}
                        {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
                        {archivesInstead({ status, kind: variation ? 'variation' : 'quote' }) ? null : <DropdownItem tone="danger" disabled={!!menu.deleteBlock} title={menu.deleteBlock ?? undefined} onSelect={pick('delete')}>Delete</DropdownItem>}
+                     </>}
                      </Dropdown>
                    </span>
                  )} />
@@ -153,7 +165,7 @@ export function QuoteScreen({
               <span className={styles.clientName}>{client.name}{client.company ? <span className={styles.clientCompany}> · {client.company}</span> : null}</span>
               {digits ? <span className={styles.clientPhone}>{phoneLocal(client.phone)}</span> : null}
             </span>
-            {digits ? (
+            {digits && !review ? (
               <span className={styles.clientActs}>
                 <Tooltip label={`Call ${phoneLocal(client.phone)}`}><a className={styles.iconLink} data-size="36" href={`tel:+65${digits}`} aria-label={`Call ${client.name}`} data-testid="quote-call"><Icon name="call" size={20} /></a></Tooltip>
                 <Tooltip label="Open WhatsApp"><a className={styles.iconLink} data-size="36" href={`https://wa.me/65${digits}`} target="_blank" rel="noopener" aria-label={`WhatsApp ${client.name}`} data-testid="quote-whatsapp"><Icon name="chat" size={20} /></a></Tooltip>
@@ -219,7 +231,7 @@ export function QuoteScreen({
       </div>
       {/* the sticky foot: Edit, and the one filled button this state needs (Q-07) */}
       <div className={styles.foot} data-testid="quote-foot">
-        <Button variant="secondary" appearance="outlined" size="lg" onPress={onEdit} data-kb="edit" data-testid="quote-edit">Edit</Button>
+        <Button variant="secondary" appearance="outlined" size="lg" onPress={onEdit} data-kb="edit" data-testid="quote-edit">{review ? 'Details' : 'Edit'}</Button>
         {primary ? <span className={`${styles.anchor} ${styles.primary}`}>{primary}</span> : null}
       </div>
     </div>

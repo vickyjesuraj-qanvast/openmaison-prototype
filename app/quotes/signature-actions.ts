@@ -8,6 +8,7 @@ import { sessionMemberId } from '@/lib/db/session'
 import { revalidateEveryLead } from '@/lib/leads/queries'
 import { stampQuote } from '@/lib/quotes/stamp'
 import { deskRefusal } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server — a quote's switch, never the member's own signature
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import type { Refusal } from '@/lib/company/template-rules'
 import { isSignatureImage, isSignatureKind, memberSignatureOf, SIGNATURE_TOO_BIG, SIGNATURE_WRONG_TYPE, type MemberSignature, type SignatureKind } from '@/lib/quotes/signature'
 
@@ -58,6 +59,7 @@ export async function removeMemberSignature(): Promise<{ ok: true; previous: Mem
 /** The section-top switch. */
 export async function setClientSignatureRequired(quoteId: string, required: boolean): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await db.update(quotes).set({ clientSignatureRequired: !!required }).where(eq(quotes.id, quoteId))
   return stampQuote(quoteId)
 }

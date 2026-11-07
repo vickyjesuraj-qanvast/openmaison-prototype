@@ -37,3 +37,21 @@ export async function lineEditRefusal(itemId: unknown, o: { lock?: boolean } = {
   if (!i) return refuse(QUOTE_LINE_GONE_RULE)
   return quoteEditRefusal(i.quoteId, o)
 }
+
+/**
+ * (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`: "Read-only: the write guard is unchanged") Who sees leads on the quote writes that ask nothing else of a quote:
+ * a member who reads a quote only because it waits on them (lib/quotes/review-reach.ts) answers it — `approveQuote`, `requestQuoteChanges` and Approve's
+ * Undo — and every other write stays refused here, in the house's words. The lock, the archive and the delete keep their own rules in their own actions.
+ */
+export async function quoteReachRefusal(quoteId: unknown): Promise<Refusal | null> {
+  const id = typeof quoteId === 'string' ? quoteId : ''
+  const [q] = id ? await db.select({ leadId: quotes.leadId }).from(quotes).where(eq(quotes.id, id)).limit(1) : []
+  if (!q) return null   // gone: the action's own "not there" answers
+  return (await canOpenLead(await fetchViewer(), q.leadId)) ? null : refuse(QUOTE_REACH_RULE)
+}
+/** The same answer for a write named by one of the quote's lines. */
+export async function lineReachRefusal(itemId: unknown): Promise<Refusal | null> {
+  const id = typeof itemId === 'string' ? itemId : ''
+  const [i] = id ? await db.select({ quoteId: quoteItems.quoteId }).from(quoteItems).where(eq(quoteItems.id, id)).limit(1) : []
+  return i ? quoteReachRefusal(i.quoteId) : null
+}

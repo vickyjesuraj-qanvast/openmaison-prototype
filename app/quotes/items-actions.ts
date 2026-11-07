@@ -15,6 +15,7 @@ import { newLineQtyOf, roundToStep } from '@/lib/settings/types'
 import { isKnownPropertyType } from '@/lib/leads/property-types'   // (REG-619) a saved section remembers the quote's property type — (row 655) one the studio keeps
 import { isRefusal, refuse, type Refusal } from '@/lib/company/template-rules'   // (audit 2026-09-26, E7) a refusal answers with its rule
 import { deskRefusal, keepOffDesk, offDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
+import { lineReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import { ON_DESK } from '@/lib/settings/roles'
 import { keepLineCosts, keptCostsOf } from '@/lib/quotes/kept-costs'
 import { cleanPct, isMarkupFrom, parseMarkup, settleMarkup } from '@/lib/quotes/markup'   // (UAT round 2026-11-01 — item 6b) markup that behaves
@@ -132,7 +133,8 @@ export type ItemPatch = Partial<Pick<QuoteItem, 'name' | 'description' | 'status
   | /** (UAT round 2026-11-01 — item 6) Client qty · the markup's rule · the supplier's GST */ 'qtyText' | 'markupPct' | 'markupFrom' | 'costGst'
   | /** (UAT round 2026-11-01, wave B — item 2) the quantity's link to the home's areas */ 'qtyRef'
   | /** (UAT round 2026-11-01, wave C — item 1) the second grade's cost, markup and held % */ 'cost2Minor' | 'markup2Minor' | 'markup2Pct'
-  | /** (the pending calls build 2026-11-03 — card p1-c1) a discount in S$ · (card v1x-part-cents) a part's rate past the cent */ 'discountMode' | 'discountMinor' | 'rateE4'>>
+  | /** (the pending calls build 2026-11-03 — card p1-c1) a discount in S$ · (card v1x-part-cents) a part's rate past the cent */ 'discountMode' | 'discountMinor' | 'rateE4'
+  | /** (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) the line's Optional figure */ 'optionalMinor'>>
   & /** (RBI2 — Yash's INV-112, REG-5181) the drawer's Unlink: only null is taken — a link is made by an add from the book, Match lines or a save to it */ { priceBookItemId?: string | null }
   & /** (Cut 8 — Yash's INV-111, REG-5300…) the price fields beside this quantity are the editor's guess at the volume tier's — the server works the
        tier itself (never stored, never read as a price typed by hand) */ { tier?: boolean }
@@ -189,6 +191,8 @@ function cleanPatch(p: ItemPatch): Partial<typeof quoteItems.$inferInsert> {
   if (p.discountMinor !== undefined) set.discountMinor = Math.round(num(p.discountMinor, 0, 1e11, 0))
   /* (card v1x-part-cents) a part's rate to four decimals (ten-thousandths of a dollar); null = its cents. Only a part keeps one (`updateQuoteItem`). */
   if (p.rateE4 !== undefined) set.rateE4 = p.rateE4 === null ? null : Math.round(num(p.rateE4, -1e13, 1e13, 0))
+  /* (Cut 9 2026-11-07 — 1.0's 84c2e2ca6, migration 522) the line's Optional figure: that figure and nothing else — no unit price, no Optional mark; empty or 0 removes it. Never in a total. */
+  if (p.optionalMinor !== undefined) { const v = typeof p.optionalMinor === 'number' && Number.isFinite(p.optionalMinor) ? Math.round(Math.min(1e11, p.optionalMinor)) : 0; set.optionalMinor = v > 0 ? v : null }
   /* (RBI2 — Yash's INV-112, REG-5181) Unlink from the Price book: the link and the moment it took the book's price go; nothing else on the line moves */
   if ('priceBookItemId' in (p ?? {}) && p.priceBookItemId === null) { set.priceBookItemId = null; set.bookPricedAt = null }
   return set
@@ -423,6 +427,7 @@ export async function updateQuoteItem(itemId: string, patch: ItemPatch): Promise
   /* (Cut 8 — Yash's INV-111) a quantity the editor moved onto a volume tier: its guessed figures are not written — the tier's are, below */
   if (patch?.tier) { const { costMinor: _c, markupMinor: _m, markupPct: _p, markupFrom: _f, rateE4: _r, tier: _t, ...rest } = patch; patch = { ...rest, tier: true } }
   const set = cleanPatch(patch)
+  if (i.kind !== 'item') delete set.optionalMinor   // (Cut 9) a line's: a section prints none, a part never reaches the client
   /* (card v1x-part-cents) only a part prices past the cent; an amount sent alone (a typed markup or price in cents) is an amount, its rate goes */
   if (i.kind !== PART) delete set.rateE4
   else if (set.rateE4 === undefined && set.markupMinor !== undefined && patch.markupPct === undefined && patch.costMinor === undefined) set.rateE4 = null
@@ -794,6 +799,7 @@ const fromLine = (i: QuoteItem, cur?: PriceBookItem) => ({
     an Owner's or an Admin's — so nothing is duplicated unasked; a new entry is the other, named choice. */
 export async function saveItemToPriceBook(itemId: string, mode: 'new' | 'update' = 'new', /** (UAT round 2026-11-01, row 551) a new entry kept as the member's own personal item */ personal = false): Promise<SavedToBook | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const out = await lineReachRefusal(itemId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const i = await itemOf(itemId)
   if (i.kind === 'group') throw new Error('sections are saved with Save to Price book')   // (item 3) a part saves as an item of its own
   /* (REG-652, price book parity Q-04) An Owner's or an Admin's save joins the book; a Designer's is proposed — on their quotes at once, offered to no one else until approved. */
@@ -909,6 +915,7 @@ export async function undoBookAdds(o: { added?: string[] }): Promise<{ removed: 
     it did; an update writes the item's figures back — History keeps both steps. */
 export async function undoSaveToPriceBook(lineId: string, saved: { mode: 'new' | 'update'; itemId: string; prevLink: string | null; previous: PriceBookItem | null }): Promise<void | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const out = await lineReachRefusal(lineId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const i = await itemOf(lineId)
   const { fetchViewer } = await import('@/lib/leads/visibility')
   const { itemChangeBlock } = await import('@/lib/company/price-book-rules')
@@ -1025,6 +1032,7 @@ const savedMarks = (g: QuoteItem) => ({ printOneLine: g.printOneLine, printAsTex
 /** Row menu on a section › Save section to My Sections: the section, its lines and its sub-sections, as one reusable block. */
 export async function saveSectionToPriceBook(groupId: string, name?: string): Promise<PriceBookSection | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before a line is read
+  { const out = await lineReachRefusal(groupId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   { const lock = await requirePlan('package_creation'); if (lock) return lock }   // (pending modules S19) My Sections are Pro
   /* (REG-652, price book parity Q-03) My Sections are the Owners' and Admins'. */
   const { fetchViewer } = await import('@/lib/leads/visibility')
@@ -1152,6 +1160,7 @@ export async function replaceQuoteItems(quoteId: string, items: QuoteItem[]): Pr
          was never sent the rule, so the stored one stays while the price is the stored price */
       qtyText: set.qtyText ?? null, costGst: sight.costs ? set.costGst ?? null : before.find((b) => b.id === i.id)?.costGst ?? null, ...keptRule(i, set),
       qtyRef: set.qtyRef ?? null,   // (UAT round 2026-11-01, wave B — item 2) Undo writes a line back with its link to the home's areas
+      optionalMinor: i.kind === 'item' ? set.optionalMinor ?? null : null,   // (Cut 9) Undo writes a line back with its Optional figure
       ...keptSecond(i, set),   // (wave C — item 1) Undo writes a line back with its second grade
       /* (the pending calls build 2026-11-03 — cards p1-c1 · v1x-part-cents) Undo writes a line back with its S$ discount, and a part with its rate past
          the cent — a member who doesn't see costs was sent the price only, so the part keeps the rate stored */
@@ -1246,8 +1255,9 @@ export async function updateItemsPrefs(quoteId: string, patch: ItemsPrefsPatch):
 export async function listQuoteItems(quoteId: string): Promise<QuoteItem[]> {
   if (await offDesk()) return []   // (S44Z) the editors' role rule: a list read answers nothing, as Who sees leads' below
   const v = await fetchViewer()
-  const { canOpenLead } = await import('@/lib/leads/visibility')
-  if (!(await canOpenLead(v, (await quoteOf(quoteId)).leadId))) return []   // (pending modules S41b-1 — found on the way) Who sees leads: a quote's lines, read by its id alone
+  await quoteOf(quoteId)
+  /* (pending modules S41b-1 — found on the way) Who sees leads: a quote's lines, read by its id alone — (Cut 9 2026-11-07 — G1) and while it waits on this member's answer */
+  if (!(await (await import('@/lib/quotes/review-reach')).quoteReachOf(v, quoteId))) return []
   const s = sightOf(v)
   return (await linesOf(quoteId)).map((l) => seen(l, s))
 }

@@ -58,14 +58,15 @@ import { isRefusal, orThrow } from '@/lib/company/template-rules'   // (S44Z) an
 import type { QuoteItemComment } from '@/lib/db/schema'
 import { NoteDialog } from '@/components/templates/editor/review-bar'
 import { readiness } from '@/lib/templates/readiness'
-import { agreedDeleteRule, archivesInstead, canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
-import { QuoteLockContext, lockRuleOf, type QuoteLock } from './items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { agreedDeleteRule, archivesInstead, canDeleteQuote, DELETE_RULE, keepsItsClientView, keepsItsLines, keepsItsTemplate, linesLockRule, offersQuoteSent, REVIEW_RULE, SIGNED_TEMPLATE_RULE, STATUS_BLOCK_META, statusBlock, validityPassed } from '@/lib/quotes/policy'
+import { MetaChip } from '@/components/om/meta-chip'   // (Cut 9 2026-11-07 — G1) the state, read — the Quote screen's slot for a member who may not change it
+import { QuoteLockContext, lockAsk, type QuoteLock } from './items/lock-context'   // (the pending calls build 2026-11-03 — card c06)
 import { parseTradeVendors } from '@/lib/quotes/trade-vendors'   // (card v1-contractor-per-category)
 import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
 import { useQuoteSend } from '@/components/quotes/send/use-quote-send'
 import { ChecksSheet } from '@/components/quotes/send/approval-checks'   // (UAT round 2026-11-01, item 7)
 import { approvalRoute, firstOf, heldFromDownloads, holdWho, holdWords, mayApprove, memberOnWords, studioApproverNames } from '@/lib/quotes/approval-route'
-import { sendChecks, type SendCheck } from '@/lib/quotes/send-checks'
+import { linesOnTypical, sendChecks, type SendCheck } from '@/lib/quotes/send-checks'
 import { SendButton } from '@/components/quotes/send/send-button'
 import { useViewLink } from '@/components/quotes/send/view-link'
 import { useQuoteStatus } from '@/components/leads/quotes/use-quote-status'
@@ -93,6 +94,7 @@ import { SectionCard } from './section-card'
 import { GeneralInfo, type GeneralState } from './general-info'
 import { ItemsCard, type ItemsSeed } from './items/items-section'
 import { AreasCard } from './areas/areas-section'   // (UAT round 2026-11-01, wave B — item 2) Home & areas
+import { AreasRead } from './areas/areas-read'   // (Cut 9 2026-11-07 — G1)
 import { HomeAreasContext } from './areas/areas-context'
 import { homeLine } from '@/lib/areas/model'
 import { PaymentsCard, type PaymentsSeed } from './payments/payments-section'
@@ -146,6 +148,10 @@ const firstLine = (plain: string, max = 56): string => { const l = plain.split('
 export function QuoteEditor({ data, from, section, apply, restored, drafted = false, send: sendOnArrival, unarchive = false }: { data: QuoteEditorData; /** (Yash's designs 2026-11-05, B2) `?unarchive=1` — Archive's Undo, carried to the page the editor closed to: the quote comes back, and so does the person */ unarchive?: boolean; /** (simplify round 2, R2-A) `?send=confirm` — Money's *Send VO-n*: Send ▾ › Send for confirmation opens on arrival */ send?: string; /** (REG-625) back from Bring back: the version that returned, said once */ restored?: number; /** (fix-C, C-13) a variation order drafted from a pick on Choices — its confirmation said here, once */ drafted?: boolean; from?: string; /** (REG-490) the preview's Open links land on a section */ section?: string; /** (REG-579) the template whose new version this quote just moved to — the "Apply defaults · Keep mine" question opens on arrival */ apply?: string }) {
   const { contract, quote, lead, siblings, members, quoteApproval, items, priceBook, priceBookSections, trades, teamIds, versions, studio, files, me, payments, quoteFiles, textTemplates, paymentSplits, activity, now, brand, studioDetails, rules, canApprove, changes } = data
   const paymentsLocked = !changesPayments(me, rules.paymentLock)   /* (REG-589) · (the pending calls build 2026-11-03, p1-b1) the studio's tick for the role, or the member's exception */
+  /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`: "a manager can open a lead they hold a pending approval on … read-only") The viewer reads this quote only
+     because it waits on their answer (lib/quotes/review-reach.ts): every section reads through the one lock, nothing is written but Approve · Request
+     changes, and no door opens its lead. The server refuses the rest. Everyone else's page is byte-identical. */
+  const reviewOnly = !!data.reviewOnly
   const router = useRouter()
   const xrayLock = usePlanLock('quote_xray')   // (pending modules S19 — 1.0's plan gating) Quote X-Ray is Pro
   /* (pending modules S19 — 1.0's plan gating: the template editor is Pro — making templates and picking one for a quote) a press on a Free
@@ -443,7 +449,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* ── sections: collapse / reorder, persisted per quote ── */
   const sectionsRef = useRef(sections)
   useEffect(() => { sectionsRef.current = sections })
-  const persistSections = (next: QuoteSectionState[]) => { void run('save the layout', () => saveQuoteSections(quote.id, next)) }
+  const persistSections = (next: QuoteSectionState[]) => { if (reviewOnly) return; void run('save the layout', () => saveQuoteSections(quote.id, next)) }   // (Cut 9 — G1) a fold is this page's own for a member reading it to answer it
   const toggle = (key: SectionKey) => {
     const next = sections.map((s) => (s.key === key ? { ...s, collapsed: !s.collapsed } : s))
     setSections(next); persistSections(next)
@@ -631,8 +637,9 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   /* (the pending calls build 2026-11-03 — card c06) Revise — new version, from the banner or a section's lock line: what's typed lands first */
   const pressRevise = () => { void flushRef.current(); if (voReviseBlock) snackbar({ message: couldnt(`revise ${quote.number}`, voReviseBlock) }); else setReviseOpen(true) }
   /* (card c06, his call 6) a confirmed or signed quote's lines, Terms and Notes read only — every section reads the lock; the server keeps it too */
-  const lineLock: QuoteLock | null = keepsItsLines(status) ? { status, client: lead.name, variation: !!data.variation, onRevise: pressRevise } : null
-  const lockRule = keepsItsLines(status) ? linesLockRule(status, !!data.variation) : null   // (Yash's designs 2026-11-05, B14) the lock's words, for the rows that say them
+  const lineLock: QuoteLock | null = reviewOnly ? { status, client: lead.name, variation: !!data.variation, onRevise: () => {}, review: true }   // (Cut 9 — G1) the same read-only sections, in that member's words
+    : keepsItsLines(status) ? { status, client: lead.name, variation: !!data.variation, onRevise: pressRevise } : null
+  const lockRule = reviewOnly ? REVIEW_RULE : keepsItsLines(status) ? linesLockRule(status, !!data.variation) : null   // (Yash's designs 2026-11-05, B14) the lock's words, for the rows that say them
   const doRevise = (note: string) => {
     setReviseOpen(false)
     const was = { version, status, record }
@@ -745,8 +752,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const approvalWhere = data.variation ? data.variation.projectName : `${lead.name}’s lead`
   const approvalRouteNow = useMemo(() => approvalRoute({ mode: rules.approver, senderId: me?.id ?? null, leadMemberIds: teamIds, members }), [rules.approver, me?.id, teamIds, members])
   const studioNames = useMemo(() => studioApproverNames(members, rules.backupApproverIds), [members, rules.backupApproverIds])   // (the pending calls build 2026-11-03, card p1-c2) every backup approver
-  const sendCheckList = useMemo(() => sendChecks(lines, { costs: data.costs, floorPct: rules.marginFloorPct, pricing: { ...livePricing, gstRule: quote.gstRule ?? null }, tradeMarkups: data.tradeMarkups /* (item 6b, the wave's landing) the studio's trade defaults — {} for a member who doesn't see costs */, trades,
-    grades: liveGrades ? [gradeName(liveGrades, 1), gradeName(liveGrades, 2)] : null, pick: gradePick }), [lines, data.costs, rules.marginFloorPct, livePricing, quote.gstRule, data.tradeMarkups, trades, liveGrades, gradePick])   // (wave C — item 1) R7's checks read both grades
+  const sendCheckList = useMemo(() => sendChecks(lines, { typicalLines: linesOnTypical(lines, home) /* (Cut 9 2026-11-07 — Dane's Q-05) live with the rooms */, costs: data.costs, floorPct: rules.marginFloorPct, pricing: { ...livePricing, gstRule: quote.gstRule ?? null }, tradeMarkups: data.tradeMarkups /* (item 6b, the wave's landing) the studio's trade defaults — {} for a member who doesn't see costs */, trades,
+    grades: liveGrades ? [gradeName(liveGrades, 1), gradeName(liveGrades, 2)] : null, pick: gradePick }), [lines, home, data.costs, rules.marginFloorPct, livePricing, quote.gstRule, data.tradeMarkups, trades, liveGrades, gradePick])   // (wave C — item 1) R7's checks read both grades
   const canApproveThis = mayApprove({ id: me?.id ?? null, approver: canApprove }, { status, approverId: record.approverId })
   /* (the pending calls build 2026-11-03 — card c26, Dyel's 1.0 approval gate) Download as PDF, Export and Print wait for the quote's approval while the
      studio holds them (Settings › Quotes & pricing › Quote approval › Downloads) — for anyone who can't approve it; the server refuses the file too */
@@ -819,7 +826,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     })()
   }
   /* (REG-465) Close returns where the editor was opened from — the Quotes tab, Tools › Quotes, a Qanvast-origin tab — the lead's tab when nothing says. */
-  const backHref = from ?? `/leads/${lead.id}/quotes`
+  const backHref = from ?? (reviewOnly ? '/dashboard' : `/leads/${lead.id}/quotes`)   // (Cut 9 — G1) the lead's tab isn't theirs to open
   const close = () => router.push(backHref)
   /* (Yash's designs 2026-11-05, B2 — his "Already built 2") ⋮ › Archive: the lists' own action and rule (`archiveQuote`, REG-625 / sweep S1), what's
      typed saved first; the editor closes to where it was opened from and the words go with it (the editors and the shell keep their own snackbar
@@ -882,15 +889,15 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     costs: data.costs,   // (pending modules S41b-1) no cost or margin hint for a member who doesn't see costs
     onMatch: () => { reveal('items'); setItemsCommand((c) => ({ kind: 'match', ids: [], n: (c?.n ?? 0) + 1 })) },
     onCostTotals: () => { reveal('items'); setItemsCommand((c) => ({ kind: 'costTotals', ids: [], n: (c?.n ?? 0) + 1 })) },   // (Cut 8 — c1, Yash's INV-105) the review of the line-total costs
-    locked: keepsItsLines(status),   // (the pending calls build 2026-11-03 — card c06)
+    locked: keepsItsLines(status) || reviewOnly,   // (the pending calls build 2026-11-03 — card c06) · (Cut 9 — G1)
   })
 
   const bodyOf = (k: SectionKey) => {
-    if (k === 'general') return <GeneralInfo value={general} lead={lead} members={members} today={new Date(now)} onChange={changeGeneral} variation={!!data.variation} extra={<>{data.variation ? <VariationReasonField quoteId={quote.id} value={data.variation.reason ?? null} approved={status === 'Confirmed' || status === 'Signed'} /> : null}
+    if (k === 'general') return <GeneralInfo value={general} lead={lead} members={members} today={new Date(now)} onChange={changeGeneral} variation={!!data.variation} extra={<>{data.variation ? <VariationReasonField quoteId={quote.id} value={data.variation.reason ?? null} approved={status === 'Confirmed' || status === 'Signed'}  readOnly={reviewOnly} /> : null}
       {/* (P-02) on the move the template's newer version is offered where the template is — the General info screen (the desk keeps it under the tabs) */}
       {mode !== 'desk' && templateState.current && templateState.current.latest > templateState.current.pinned && !bannerKept && status === 'Draft' ? <TemplateUpdateBanner current={templateState.current} busy={templateBusy} onUpdate={updateTemplate} onKeep={() => setBannerKept(true)} /> : null}
       {/* (the restore 2026-10-31, R-189) a variation order carries its Template card again, as before the calm UI build's 4-52 */}
-      <TemplateCard state={templateState} busy={templateBusy} locked={tplLock.locked} onChange={openPicker} onEdit={editTemplate} onSaveAs={openSaveAs} signed={keepsItsTemplate(status)}
+      <TemplateCard state={templateState} busy={templateBusy} locked={tplLock.locked} onChange={openPicker} onEdit={editTemplate} onSaveAs={openSaveAs} signed={keepsItsTemplate(status)} readOnly={reviewOnly}
                     printsBy={mode === 'desk' && printsBy ? { view: printsBy.view, sections: itemsHaveSections } : null} /></>} />   // (gaps build B, item 7) a VO’s reason for the change
     if (k === 'activity') return <ActivityBody events={activity} now={now} />
     return (
@@ -980,9 +987,10 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
   const textTemplates2 = useMemo(() => ({ terms: termsSeed.templates, notes: notesSeed.templates }), [termsSeed.templates, notesSeed.templates])
   const textMaison = useTextMaison({ texts, visible: textVisible, context: textContext, templates: textTemplates2, tokens,
     onWrite: (kind: TextKind, action: WritingAction) => { reveal(kind); setWriteCmd((c) => ({ ...c, [kind]: { action, n: (c[kind]?.n ?? 0) + 1 } })) } })
+  const signer = members.find((m) => m.id === quote.preparedBy) ?? null
   const [signatureSeed, setSignatureSeed] = useState<SignatureSeed>(() => ({
-    quoteId: quote.id, required: quote.clientSignatureRequired, memberName: me?.name ?? '', studioName: studio.name, clientName: lead.name, nric: quote.nric,
-    signature: memberSignatureOf(me),   // (Dane UAT 6.23) drawn, typed or uploaded
+    quoteId: quote.id, required: quote.clientSignatureRequired, memberName: (reviewOnly ? signer : me)?.name ?? '', studioName: studio.name, clientName: lead.name, nric: quote.nric,
+    signature: memberSignatureOf(reviewOnly ? signer : me),   // (Dane UAT 6.23) drawn, typed or uploaded · (Cut 9 — G1) whoever prepared it, for a member reading it to answer it
     consent: me?.signatureConsent ?? null,   // (pending modules S03) whether it goes on their documents
   }))
   /* (UX audit Q10) On a revision the Items table tints what changed since the kept version — live, as the lines change. */
@@ -1026,7 +1034,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
     files: { count: fileCount, names: filesSeed.files.map((f) => f.name) },
     terms: { text: htmlToPlain(texts.terms).trim(), visible: textVisible.terms },
     notes: { text: htmlToPlain(texts.notes).trim(), visible: textVisible.notes },
-    signature: { member: me?.name ?? 'You', studio: studio.name, client: lead.name, required: signatureSeed.required },
+    signature: { member: (reviewOnly ? signer : me)?.name ?? 'You', studio: studio.name, client: lead.name, required: signatureSeed.required },   // (Cut 9 — G1) whoever prepared it, for a member reading it to answer it
     comments: comments.length, activity, activityNow: now,   // (activity by date 2026-10-24) the trail's days read from the server's time
   }
   const templateName = templateState.current?.name ?? templateState.picker.templates.find((t) => t.isDefault)?.name ?? null
@@ -1038,7 +1046,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
       : k === 'payment' ? `${scheduleWord}${payAsk.ask?.status === 'pending' ? ' · change asked' : paymentsLocked ? ' · locked' : ''}`
       : k === 'files' ? (fileCount ? `${fileCount} ${fileCount === 1 ? 'file' : 'files'} attached` : 'None attached')
       : k === 'terms' || k === 'notes' ? (() => { const t = firstLine(folds[k].text); return `${t || 'Empty'} · ${folds[k].visible ? 'shown on the print' : 'not printed'}` })()
-      : `${me?.name ?? 'You'} · ${signatureSeed.required ? 'client signs online' : 'no client signature'}`
+      : `${(reviewOnly ? signer : me)?.name ?? 'You'} · ${signatureSeed.required ? 'client signs online' : 'no client signature'}`
     return { key: k, label: SCREEN_LABELS[k], count: k === 'items' ? itemCount : k === 'files' ? fileCount : null, summary }
   })
   /* the open section's screen: its bar's words (Items: "16 lines · S$49,838") and the way back to the list */
@@ -1072,7 +1080,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
        the kit's Colours — an Owner's or an Admin's; anyone else reads the rule in the row */
     <KitColorDoorContext.Provider value={kitDoor}>
     <PageReveal skeleton={<EditorSkeleton general={generalOpen ? 'open' : 'folded'} />}>   {/* (REG-4564) the reveal knows how this quote opens */}
-      <div className={styles.page} data-testid="quote-editor" data-strip={stripExpanded ? 'expanded' : 'collapsed'} data-shell={mode === 'desk' ? undefined : split ? 'split' : 'phone'} data-mode={mode}>
+      <div className={styles.page} data-testid="quote-editor" data-review={reviewOnly ? '' : undefined} data-strip={stripExpanded ? 'expanded' : 'collapsed'} data-shell={mode === 'desk' ? undefined : split ? 'split' : 'phone'} data-mode={mode}>
         {mode === 'desk' ? (
           <>
             <EditorHeader
@@ -1080,7 +1088,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
               lead={lead} quoteId={quote.id} title={general.title} number={quote.number} version={version} status={status} siblings={siblings}
               savedLabel={savedLabel(updatedAt, clock)} saveState={saveState} saveWords={saveWords}   /* (Yash's designs 2026-11-05, B1) · (Cut 8 — rbh2) 'Not saved — <the rule>' */
               renameBlock={lockRule}   /* (B14) the title is one of the details the client agreed */
-              canSend={quoteSend.canSend} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
+              review={reviewOnly}   /* (Cut 9 — G1) */
+              canSend={quoteSend.canSend} sendKind={quoteSend.kind} sendHint={quoteSend.hint} statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip waitsOn={cs.mine ? null : cs.rule.who === 'preparer' && cs.preparerName ? cs.preparerName : 'an Owner or an Admin'} /></> : statusPill}
               onSwitch={(id) => router.push(withFrom(`/quotes/${id}`, from))}
               onSend={quoteSend.send} onMenu={onMenu} onClose={close}
               clientViewOn={clientView} onClientView={() => setClientView((o) => !o)}
@@ -1114,22 +1123,22 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         ) : (
           <>
             {/* (Quotes on the move, P-01) the Quote screen — read first; the list and the section screens layer over it while editing */}
-            <QuoteScreen inert={editing}
+            <QuoteScreen inert={editing} review={reviewOnly}
                          number={quote.number} title={general.title} version={version} status={status} variation={data.variation ? { projectName: data.variation.projectName } : null}
                          client={{ name: lead.name, phone: lead.phone, company: lead.propertyType === 'Commercial' ? lead.companyName ?? null : null, first: clientFirst }}
-                         statusSlot={cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill} templateName={templateName}
-                         contract={contract ? { href: withFrom(`/contracts/${contract.id}`, here), title: contract.title, status: contract.status } : null}
+                         statusSlot={reviewOnly ? <MetaChip>{data.variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip> : cs?.waiting ? <>{statusPill}<ToCountersignChip /></> : statusPill} templateName={templateName}
+                         contract={contract && !reviewOnly ? { href: withFrom(`/contracts/${contract.id}`, here), title: contract.title, status: contract.status } : null}
                          amountText={data.variation ? signedMoney(amountMinor) : liveGrades && !gradePick && amount2Live !== null ? `${gradeName(liveGrades, 1)} ${money2(amountMinor)} · ${gradeName(liveGrades, 2)} ${money2(amount2Live)}` : money2(amountMinor)} lineCount={lineCount} validUntil={validUntilDate}
                          gst={{ on: gstOn, pct: quoteGstRate(countedLines(flattenItems(lines)), studio.gstPct) }}
                          next={next} onPrimary={onPrimary}
                          primarySlot={<SendButton kind={quoteSend.kind} canSend={quoteSend.canSend} hint={quoteSend.hint} status={status} onSend={quoteSend.send} variation={!!data.variation} side="up" align="right" />}
-                         onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: `Back to ${lead.name}` })}
+                         onEdit={openEdit} onBack={close} backLabel={backLabel(from, { leadName: lead.name, fallback: reviewOnly ? 'Back to the Dashboard' : `Back to ${lead.name}` })}
                          onMenu={onScreenMenu}
                          menu={{ canApprove: canApproveThis, waitingApproval: status === 'Sent for Approval', deleteBlock: deleteWhy, renameBlock: lockRule /* (B14) */, viewLink: viewLinkUi.offered, tplLocked: tplLock.locked, xrayLocked: xrayLock.locked, hasTemplate: !!templateState.current, templateDeleted: !!templateState.current?.deleted, keepsTemplate: keepsItsTemplate(status), held: downloadHold }}
                          reading={reading} onAsPrinted={() => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?paper=1`, from)) }}
                          folds={folds} onComments={() => setCommentsView({ open: true, focus: null })} totalMinor={amountMinor} total2Minor={liveGrades && !gradePick && amount2Live !== null ? amount2Live : undefined} />
             {/* (P-02 · Q-02) Edit is the section list, every time; a landscape tablet keeps it as the left pane */}
-            {editing ? <SectionList rows={sectionRows} number={quote.number} savedLabel={saveWords ?? savedLabel(updatedAt, clock)} current={shownKey} onOpen={openSection} onDone={doneEditing} pane={split} inert={mode === 'section' && !split} /> : null}
+            {editing ? <SectionList title={reviewOnly ? 'Quote details' : undefined} rows={sectionRows} number={quote.number} savedLabel={saveWords ?? savedLabel(updatedAt, clock)} current={shownKey} onOpen={openSection} onDone={doneEditing} pane={split} inert={mode === 'section' && !split} /> : null}
           </>
         )}
         {/* (UAT round 2026-11-01, item 7) the Quote screen's checks for whoever approves it — Request changes · Approve in its foot */}
@@ -1151,9 +1160,9 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             </SectionHost>
             {/* (UAT round 2026-11-01, wave B — item 2) Home & areas — the home's rooms, kept on the lead, right after General info */}
             <SectionHost screen={screenOf('areas')}>
-              <AreasCard quoteId={quote.id} leadId={lead.id} leadName={lead.name} propertyType={general.propertyType || lead.propertyType} files={files} home={home} setHome={setHome} follows={status === 'Draft'} open={openOf('areas')} onToggle={() => toggle('areas')} lines={lines}
+              {reviewOnly ? <AreasRead home={home} open={openOf('areas')} onToggle={() => toggle('areas')} /> : <AreasCard quoteId={quote.id} leadId={lead.id} leadName={lead.name} propertyType={general.propertyType || lead.propertyType} files={files} home={home} setHome={setHome} follows={status === 'Draft'} locked={keepsItsLines(status)} open={openOf('areas')} onToggle={() => toggle('areas')} lines={lines}
                          onReload={() => setItemsCommand((c) => ({ kind: 'reload', ids: [], n: (c?.n ?? 0) + 1 }))}
-                         onShowLines={(ids, label) => { void flushRef.current(); selectTab('items'); setItemsCommand((x) => ({ kind: 'focus', ids, n: (x?.n ?? 0) + 1, only: label })) }} />
+                         onShowLines={(ids, label) => { void flushRef.current(); selectTab('items'); setItemsCommand((x) => ({ kind: 'focus', ids, n: (x?.n ?? 0) + 1, only: label })) }} />}
             </SectionHost>
             <SectionHost screen={screenOf('items')}>
             <HomeAreasContext.Provider value={areasCtx}>
@@ -1162,7 +1171,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                        onSaved={(t, _amount) => stamp(t)} onOpenAi={() => setAiOpen(true)} onCount={setItemCount} command={itemsCommand}
                        onTotal={setAmountMinor} onLines={setLines} onPricing={(p) => { setGstOn(p.gstEnabled); setLivePricing(p) }} clientColumns={clientColumns} forceView={forceView} bookTick={bookTick} propertyType={general.propertyType || null}
                        commentCounts={commentCounts} onOpenComments={(itemId) => setCommentsView({ open: true, focus: itemId })} changes={lineChangeMap}
-                       printsBy={printsBy} notePlaces={notePlaces} onChangeTemplate={keepsItsTemplate(status) ? undefined : openPicker} onPreview={() => onMenu('preview')}
+                       printsBy={printsBy} notePlaces={notePlaces} onChangeTemplate={keepsItsTemplate(status) || reviewOnly ? undefined : openPicker} onPreview={() => onMenu('preview')}
                        onGrades={(g) => setGradesLive(g ? gradesJsonOf(g) : null)} />
             </BlankQtyContext.Provider></VariationContext.Provider>
             </HomeAreasContext.Provider>
@@ -1170,7 +1179,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
             <Reorder.Group as="div" axis="y" values={movable.map((s) => s.key)} onReorder={reorder} className={styles.group}>
               {movable.map((s) => (
                 <SectionHost key={s.key} screen={screenOf(s.key)}>
-                <MovableSection section={s} title={titleOf(s.key)} onToggle={() => toggle(s.key)}
+                <MovableSection fixed={reviewOnly} section={s} title={titleOf(s.key)} onToggle={() => toggle(s.key)}
                                 onDrop={() => persistSections(sectionsRef.current)}
                                 render={s.key === 'payment' ? (onHandle) => (
                                   <PaymentsCard key={`pay-${seedNonce}`} seed={paymentsSeed} open={!s.collapsed} onToggle={() => toggle('payment')} onHandlePointerDown={onHandle}
@@ -1202,7 +1211,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                               templateName={templateState.current?.name ?? 'Studio default'} version={templateState.current?.pinned ?? null} onOpenPreview={() => onMenu('preview')} onClose={() => setClientView(false)} signed={keepsItsClientView(status)} />   {/* (the restore 2026-10-31) a signed quote keeps what the client signed */}
             </aside>
           ) : null}
-          {mode === 'desk' ? <CreateStrip onOpen={(link) => { if (link === 'ai') setAiOpen(true); else if (link === 'templates') openTemplates(); else if (lineLock) snackbar({ message: `${lockRuleOf(lineLock)} — to add a line, revise` }); else { if (!openOf('items')) toggle('items'); setBookTick((t) => t + 1) } }} /> : null}   {/* (card c06) a confirmed or signed quote takes no new lines */}
+          {mode === 'desk' && !reviewOnly ? <CreateStrip onOpen={(link) => { if (link === 'ai') setAiOpen(true); else if (link === 'templates') openTemplates(); else if (lineLock) snackbar({ message: lockAsk(lineLock, 'to add a line') }); else { if (!openOf('items')) toggle('items'); setBookTick((t) => t + 1) } }} /> : null}   {/* (card c06) a confirmed or signed quote takes no new lines */}
         </div>
         </WriteTrackContext.Provider>
         </QuoteLockContext.Provider>
@@ -1220,7 +1229,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         <ConfirmDialog open={regroup !== null} title="Regroup the items the way the template prints?" tone="primary" confirmLabel={regroup ? `Group by ${VIEW_WORD[regroup.view]}` : 'Regroup'} cancelLabel="Keep my sections"
                        message={regroup ? `${regroup.label}. Your lines stay as they are; only View by changes, and you can change it back.` : ''}
                        onCancel={() => setRegroup(null)} onConfirm={() => { if (regroup) doRegroup(regroup.view) }} />
-        <MaisonAiSheet open={aiOpen} suggestions={[...maison, ...textMaison]} onClose={() => setAiOpen(false)} anchorRef={fabRef} />   {/* (sweep S2 #30) the FAB's own press toggles it · (pending modules S04) its hints · (S10) the shell's one sheet */}
+        <MaisonAiSheet open={aiOpen} suggestions={reviewOnly ? maison : [...maison, ...textMaison]} onClose={() => setAiOpen(false)} anchorRef={fabRef} />   {/* (sweep S2 #30) the FAB's own press toggles it · (pending modules S04) its hints · (S10) the shell's one sheet */}
         <SaveAsTemplateDialog open={saveAsOpen} defaultName={`${general.title || quote.number} template`} busy={templateBusy} onClose={() => setSaveAsOpen(false)} onSave={saveAsTemplate}
                               clientChanges={saveAsOpen ? clientViewWords(clientPaneView, clientViewFromDesign(clientPaneDesign)) : []} />   {/* (pending calls 2026-11-03, card c31) */}
         {/* (REG-538) Change template on a Draft: apply its defaults? — then the regroup question, if any. */}
@@ -1232,8 +1241,8 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
         <VersionHistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} current={{ version, status, amountMinor, updatedAt, gradesJson: gradesLive, gradePick, amount2Minor: liveGrades && !gradePick ? amount2Live : null, kind: quote.kind }} versions={versions} sent={data.sentVersion ?? null} members={members} changes={changes} r={rNames} keyed={keyedRevisions}
                               live={historyOpen ? { items: lines, payments: scheduleRows, pricing: { ...livePricing, totalMinor: amountMinor } } : null}
                               onCompare={(v) => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?${v === version ? '' : `version=${v}&`}against=${v - 1}`, `/quotes/${quote.id}`)) }}   /* (S44F — NB-02 (c)) the version against the one before it; the page picks another */
-                              canRevise={canRevise} reviseHint={reviseHint} onRevise={() => setReviseOpen(true)} onOpen={(v) => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?version=${v}`, `/quotes/${quote.id}`)) }}
-                              canBringBack={status === 'Draft'} onBringBack={(v) => setBringBack(v)} />
+                              canRevise={canRevise} hideRevise={reviewOnly} reviseHint={reviseHint} onRevise={() => setReviseOpen(true)} onOpen={(v) => { void flushRef.current(); router.push(withFrom(`/quotes/${quote.id}/preview?version=${v}`, `/quotes/${quote.id}`)) }}
+                              canBringBack={status === 'Draft'} onBringBack={reviewOnly ? undefined : (v) => setBringBack(v)} />
         {/* (REG-625, parity Q-25) Bring an older version back into the Draft — its lines, schedule, pricing and texts; the page reloads on them. */}
         <ConfirmDialog open={bringBack !== null} title={`Bring back ${bringBack ? vPhrase(bringBack) : ''}?`} tone="primary" confirmLabel={`Bring back ${bringBack ? vPhrase(bringBack) : ''}`} cancelLabel="Not now"
                        message={`The draft’s lines, payment schedule, discounts, texts and title are replaced with ${bringBack ? vPhrase(bringBack) : ''}’s. ${bringBack ? vTitle(bringBack) : ''} stays in the history as it is; the draft’s own changes are not kept.`}
@@ -1258,7 +1267,7 @@ export function QuoteEditor({ data, from, section, apply, restored, drafted = fa
                               onClose={() => setMarking(false)} onSave={markApproved} />
         ) : null}
         {/* (REG-627, parity Q-30) Comments on the lines — the Tasks comments panel for a line. */}
-        <LineCommentsDrawer open={commentsView.open} focus={commentsView.focus} lines={lines.filter((l) => l.kind === 'item').map((l) => ({ id: l.id, name: l.name }))} comments={comments} me={me} members={members} now={clock}
+        <LineCommentsDrawer readOnly={reviewOnly} open={commentsView.open} focus={commentsView.focus} lines={lines.filter((l) => l.kind === 'item').map((l) => ({ id: l.id, name: l.name }))} comments={comments} me={me} members={members} now={clock}
                             onFocus={(focus) => setCommentsView((v) => ({ ...v, focus }))} onClose={() => setCommentsView({ open: false, focus: null })}
                             onAdd={(itemId, body) => { void run('add the comment', async () => { const row = await orThrow(addLineComment(quote.id, itemId, body)); setComments((c) => [...c, row]); setClock(Date.now()) }) }}
                             onEdit={(id, body) => { const was = comments.find((x) => x.id === id); setComments((c) => c.map((x) => (x.id === id ? { ...x, body, updatedAt: new Date() } : x))); void run('edit the comment', () => editLineComment(id, body)).then((ok) => { if (!ok && was) setComments((c) => c.map((x) => (x.id === id ? was : x))) }) }}   /* (sweep S1 #10) a refused edit puts the words back */
@@ -1301,12 +1310,14 @@ function SectionHost({ screen, children }: { screen: SectionScreen | null; child
  * One of the five reorderable sections: the drag starts from the card's handle only (dragListener off). A section that owns
  * its card (the Payment Schedule's toolbar lives in the section-top) renders through `render`, receiving the handle's start.
  */
-function MovableSection({ section, title, onToggle, onDrop, render, children }: {
+function MovableSection({ section, title, onToggle, onDrop, render, children, fixed = false }: {
+  /** (Cut 9 2026-11-07 — G1) no handle: a member reading the quote only to answer it arranges nothing */
+  fixed?: boolean
   section: QuoteSectionState
   title: string
   onToggle: () => void
   onDrop: () => void
-  render?: (onHandlePointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void) => React.ReactNode
+  render?: (onHandlePointerDown: ((e: React.PointerEvent<HTMLButtonElement>) => void) | undefined) => React.ReactNode
   children: React.ReactNode
 }) {
   const controls = useDragControls()
@@ -1315,9 +1326,9 @@ function MovableSection({ section, title, onToggle, onDrop, render, children }: 
     <Reorder.Item as="div" value={section.key} dragListener={false} dragControls={controls} className={styles.item}
                   data-dragging={dragging || undefined}
                   onDragStart={() => setDragging(true)} onDragEnd={() => { setDragging(false); onDrop() }}>
-      {render ? render((e) => controls.start(e)) : (
+      {render ? render(fixed ? undefined : (e) => controls.start(e)) : (
         <SectionCard id={`section-${section.key}`} title={title} open={!section.collapsed} onToggle={onToggle}
-                     onHandlePointerDown={(e) => controls.start(e)}>
+                     onHandlePointerDown={fixed ? undefined : (e) => controls.start(e)}>
           {children}
         </SectionCard>
       )}

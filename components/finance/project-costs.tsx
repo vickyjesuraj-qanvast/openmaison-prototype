@@ -46,12 +46,12 @@ const DEFS: readonly TableColumnDef[] = [
   { key: 'kind', label: 'Kind', track: 'minmax(96px, 100fr)', tabletHidden: true },
   { key: 'amount', label: 'Amount', track: 'minmax(130px, 140fr)' },
   { key: 'paid', label: 'Paid', track: 'minmax(130px, 150fr)', tabletHidden: true },
-  { key: 'status', label: 'Status', track: 'minmax(170px, 200fr)' },
+  { key: 'status', label: 'Status', track: 'minmax(178px, 200fr)' },   // (Cut 9 2026-11-07, f1 — REG-5375) "Waiting for approval" whole at the floor: 16 · the pill 138 · 24
   { key: 'next', label: 'Next step', track: 'minmax(160px, 170fr)' },
 ]
 /* (Projects on the move 2026-11-02, P-18 — PM-27) a touch tablet's set: What · Amount · Status, the verb and ⋮ frozen right (the list ran 906 wide
    in a 570 frame at 768) */
-const TABLET = { what: 'minmax(180px, 260fr)', amount: 'minmax(112px, 140fr)', status: 'minmax(150px, 200fr)', next: 'minmax(160px, 170fr)' }
+const TABLET = { what: 'minmax(180px, 260fr)', amount: 'minmax(112px, 140fr)', status: 'minmax(162px, 200fr)', next: 'minmax(160px, 170fr)' }
 const KINDS = [{ value: 'all', label: 'All' }, { value: 'po', label: 'Purchase orders' }, { value: 'bill', label: 'Bills' }, { value: 'expense', label: 'Expenses' }]
 const day = (ms: number | null | undefined) => (ms ? displayDate(new Date(ms)) : '—')
 /* (the calm UI build 2026-10-27 — 5-12 · 5-25 · T-08) Finance's one grammar here too: the record's name in the page's ink, the facts wrap instead of

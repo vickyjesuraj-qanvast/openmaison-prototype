@@ -622,6 +622,8 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         <Sub>Amounts</Sub>
         <Sel label="Currency" value={b.currency} options={CURRENCIES} onChange={onCurrency} helper="The totals and the payment schedule print it the same way" />   {/* (S44T — M2) */}
         <Sel label="A zero quantity prints" value={b.zeroQty ?? 'blank'} options={[{ value: 'blank', label: 'Nothing' }, { value: 'dash', label: 'A dash (–)' }]} onChange={(v) => upd({ zeroQty: v === 'blank' ? undefined : v })} />   {/* (S44T — row 324) */}
+        {/* (Cut 9 2026-11-07 — 1.0's 04e01dea9, "if a quantity is blank, keep the price blank as well") off by default: no studio moves (invented copy) */}
+        <Sw label="A line with no quantity prints no price" value={!!b.zeroQtyNoPrice} onChange={(v) => upd({ zeroQtyNoPrice: v || undefined })} hint="Its Unit price and Amount print empty. A line with no quantity and no price always does" />
         <Sel label="A line that costs nothing prints" value={b.zeroAmount} options={[{ value: 'FOC', label: 'FOC' }, { value: 'Inclusive', label: 'Inclusive' }, { value: '0.00', label: '0.00' }, { value: 'blank', label: 'Nothing' }]} onChange={(v) => upd({ zeroAmount: v })} />
         <Sel label="Items hidden from the client" value={b.hiddenItems} options={[{ value: 'omit', label: 'Left out' }, { value: 'no-price', label: 'Shown without a price' }]} onChange={(v) => upd({ hiddenItems: v })} helper="Lines you hid from the client in the quote editor." />
         {/* (UAT round 2026-11-01 — row 521) a line shown without its price: the dash, as always, or nothing */}
@@ -643,7 +645,11 @@ function ItemsFields({ b, upd, style, onReset, rs, trades, brand, onCurrency }: 
         {/* (V1 — Vicky 2026-11-02) the Optional works switch, its name and the Optional price column's note are the top level's Optional items now */}
         <Sw label="Keep a section on one page" value={b.keepGroups} onChange={(v) => upd({ keepGroups: v })} />
         {/* (UAT round 2026-11-01 — row 540) Style ID's "COMMON BATHROOM AREA (cont’d)" */}
-        <Sw label="Repeat a section’s heading on the next page" value={!!b.repeatHeading} onChange={(v) => upd({ repeatHeading: v || undefined })} hint="A section that runs onto a new page prints its heading again at the top of that page" />
+        {/* (Cut 9 2026-11-07 — 1.0's 445fd91d4 · 048cf7c61) with the column names in the heading a third look: the plain names on the next page, no title and no number (invented copy) */}
+        {b.headsInBand ? (
+          <Sel label="A section on the next page starts with" value={b.contHeads === 'names' ? 'names' : b.repeatHeading ? 'heading' : 'nothing'} options={[{ value: 'nothing', label: 'Nothing' }, { value: 'heading', label: 'Its heading again' }, { value: 'names', label: 'The column names' }]}
+               onChange={(v) => upd({ repeatHeading: v === 'heading' || undefined, contHeads: v === 'names' ? 'names' : undefined })} helper="When a section runs onto a new page" />
+        ) : <Sw label="Repeat a section’s heading on the next page" value={!!b.repeatHeading} onChange={(v) => upd({ repeatHeading: v || undefined })} hint="A section that runs onto a new page prints its heading again at the top of that page" />}
         {b.repeatHeading ? <Txt label="The repeated heading ends with" value={b.continuedWord ?? CONTINUED_WORD} fields={false} onChange={(v) => upd({ continuedWord: v }, 'continuedWord')} reset={CONTINUED_WORD} onReset={() => upd({ continuedWord: undefined })} /> : null}
         <Sw label="Each section on a new page" value={b.groupNewPage} onChange={(v) => upd({ groupNewPage: v })} />
         <Sw label="Fill the page with empty rows" value={b.fillPage} onChange={(v) => upd({ fillPage: v })} />

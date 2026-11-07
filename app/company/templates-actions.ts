@@ -26,6 +26,7 @@ import type { DocData } from '@/lib/templates/data'
 import { requirePlan } from '@/lib/credits/plan-gate'
 import { workspaceRefusal } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
 import { SIGNED_TEMPLATE_RULE, SIGNED_VIEW_RULE, keepsItsClientView, keepsItsTemplate, keepsItsLines, linesLockRule } from '@/lib/quotes/policy'   // (the close-out round 2026-10-31) a signed quote keeps its paper · (the restore 2026-10-31) and what the client signed
 
@@ -311,6 +312,7 @@ async function printedDesign(templateId: string | null, version: number | null):
     (S44Q — row 352) What the quote changed in "What your client sees" comes along wherever it still applies — re-picking used to wipe it. */
 export async function setQuoteTemplate(quoteId: string, templateId: string | null): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await tplOrThrow()
   const [q] = await db.select({ id: quotes.id, status: quotes.status, templateId: quotes.templateId, templateVersion: quotes.templateVersion, clientViewJson: quotes.clientViewJson }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
@@ -326,6 +328,7 @@ export async function setQuoteTemplate(quoteId: string, templateId: string | nul
 /** The banner's one click: the quote moves to the template's latest version. */
 export async function updateQuoteTemplateVersion(quoteId: string): Promise<{ version: number } | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await tplOrThrow()
   const [q] = await db.select({ templateId: quotes.templateId, templateVersion: quotes.templateVersion, status: quotes.status, clientViewJson: quotes.clientViewJson }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q?.templateId) throw new Error('no template')
@@ -343,6 +346,7 @@ export async function updateQuoteTemplateVersion(quoteId: string): Promise<{ ver
     design the browser sent — so a later template change still reaches every switch the quote never touched. */
 export async function saveQuoteClientView(quoteId: string, view: ClientView | null): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const [q] = await db.select({ id: quotes.id, status: quotes.status, templateId: quotes.templateId, templateVersion: quotes.templateVersion }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
   if (keepsItsClientView(q.status)) return refuse(SIGNED_VIEW_RULE)   // (the restore 2026-10-31, Vicky's call) a signed quote keeps what the client signed — the Template card's test; a page left open while the quote was signed can't change it either
@@ -356,6 +360,7 @@ export async function saveQuoteClientView(quoteId: string, view: ClientView | nu
 /** Quote editor › ⋯ › Save as template: a Draft template from the quote's own settings (its house style is the default's). */
 export async function saveQuoteAsTemplate(quoteId: string, name: string, opts: { includeText?: boolean; includeSections?: boolean } = {}): Promise<string | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await tplOrThrow()
   const [q] = await db.select({ templateId: quotes.templateId }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
@@ -502,6 +507,7 @@ export async function saveBrand(part: { kit?: BrandSetting['kit']; details?: Bra
 /** (REG-492) A line marked optional prints in its own section and stays out of the totals. */
 export async function setItemOptional(quoteId: string, itemId: string, optional: boolean): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   /* (the pending calls build 2026-11-03, card c06) a Confirmed or Signed quote keeps its lines as agreed — changes go through Revise */
   { const [q] = await db.select({ status: quotes.status, kind: quotes.kind }).from(quotes).where(eq(quotes.id, quoteId)).limit(1)
     if (q && keepsItsLines(q.status)) return refuse(linesLockRule(q.status, q.kind === 'variation')) }

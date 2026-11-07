@@ -236,10 +236,11 @@ export async function countQuotesToApprove(): Promise<number> {
   const viewer = await fetchViewer()
   const waits = (await fetchQuoteApproval()) === 'required' ? waitingOn(await approvalViewerOf(viewer)) : null
   if (!waits) return 0
+  /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) a quote waiting on this member counts whoever's lead it is on: it opens for them while it waits (lib/quotes/review-reach.ts), and it
+     lists in Tools › Quotes, so the count and the list agree */
   const rows = await db.select({ leadId: quotes.leadId }).from(quotes).innerJoin(leads, eq(leads.id, quotes.leadId))
     .where(and(waits, eq(quotes.kind, 'quote'), isNull(quotes.archivedAt), isNull(quotes.deletedAt), isNull(leads.deletedAt)))   // (fix-G, G-41) Tools › Quotes lists quotes only
-  const seen = await visibleLeadIds(viewer)
-  return seen ? rows.filter((r) => seen.has(r.leadId)).length : rows.length
+  return rows.length
 }
 /** (REG-703, AI credits Q-34) Members waiting on the Owner for AI credits — the Owner's queue only (1.0: only the Owner buys or raises). */
 async function countCreditAsks(): Promise<number> {

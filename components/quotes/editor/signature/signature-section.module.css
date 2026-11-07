@@ -58,3 +58,5 @@
 .uploadNote { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .uploadNote[data-error] { color: var(--om-color-tertiary-red-default); }
 .consentNote { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }   /* (pending modules S03) what Save does with the member's documents; off, the way back on */
+/* (Cut 9 2026-11-07 — G1) the box's words when whoever prepared the quote has no signature yet, read by a member who may not set one */
+.notSet { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }

@@ -229,10 +229,10 @@ function orderOf(q, dir) {
       await page.keyboard.press('Escape'); await page.waitForTimeout(300)
       await page.getByTestId('items-sort-clear').click(); await page.waitForTimeout(600)
       ok(await page.getByTestId('items-sorted').count() === 0 && JSON.stringify(await shown()) === JSON.stringify(orderOf(OM1, null)), '✕ clears it — the saved order again')
-      /* View by: Trade has no Trade to sort by; a sort by Room goes when View by: Room */
+      /* (Cut 9 2026-11-07, a deliberate change — v1-check's D2) View by: Trade offers Trade, sorting the trades' blocks; a sort by Room goes when View by: Room */
       await viewMenu(); await menu().getByRole('menuitemradio', { name: 'Trade' }).click(); await page.waitForTimeout(700)
       await viewMenu(); await menu().getByTestId('items-sort-by').click(); await page.waitForTimeout(300)
-      ok(await menu().getByTestId('sort-category').count() === 0 && await menu().getByTestId('sort-room').count() === 1, 'View by: Trade — Sort by offers no Trade (every line in a bucket shares it)')
+      ok(await menu().getByTestId('sort-category').count() === 1 && await menu().getByTestId('sort-room').count() === 1, 'View by: Trade — Sort by offers Trade (the trades’ blocks) and Room')
       await menu().getByTestId('sort-room').click(); await page.waitForTimeout(600)
       ok((await chipWords()) === 'Sorted by Room', '…sorted by Room inside each trade')
       await shot(page, 'k2-05-trade-by-room')

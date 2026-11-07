@@ -65,7 +65,7 @@ export function DeletedContractsSheet({ open, onClose, load, crumb, showLead, on
       <Dialog open={open} onClose={onClose} title="Deleted contracts" eyebrow={crumb} size="modal" width={1200} minHeight={480} phoneFull portal
               actions={<Button variant="secondary" appearance="outlined" onPress={() => setConfirm({ kind: 'empty' })} isDisabled={!emptiable || busy}>Delete all forever</Button>}>   {/* (the calm UI build 2026-10-27, W-006 · T-13) the sheet is Deleted, not a trash */}
         <span className={`${styles.note} ${styles.noteMove}`}>Deleted contracts stay here until they are deleted forever. Restore puts one back on its lead. Only its creator, an Owner or an Admin restores or deletes a contract.</span>
-        <div className={styles.table} role="table" aria-label="Deleted contracts" data-testid="deleted-contracts" data-lead={showLead || undefined} data-by="" data-select="" data-card="">
+        <div className={styles.table} role="table" aria-label="Deleted contracts" data-testid="deleted-contracts" data-lead={showLead || undefined} data-by="" data-select="" data-card="" data-long-status="">
           <div className={styles.head} role="row">
             <span role="columnheader" className={`${styles.hCell} ${styles.sel}`}><Checkbox isSelected={allOn} isIndeterminate={!allOn && live.length > 0} isDisabled={!pickable.length} onChange={() => setSelected(allOn ? new Set() : new Set(pickable.map((r) => r.id)))} aria-label="Select all deleted contracts" /></span>
             <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Title</span></span>

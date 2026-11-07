@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation'
 import { fetchQuotePreview } from '@/lib/templates/queries'
 import { QuotePreview } from '@/components/quotes/preview/quote-preview'
 import { readFrom } from '@/lib/nav'
-import { canOpenLead, fetchViewer, refusesPath } from '@/lib/leads/visibility'
+import { fetchViewer, refusesPath } from '@/lib/leads/visibility'
+import { quoteReachOf } from '@/lib/quotes/review-reach'   // (Cut 9 2026-11-07 — G1)
 import { fetchQuoteApproval, fetchTrades, isApprover } from '@/lib/settings/queries'
 import { fetchTradeMarkups } from '@/lib/settings/trade-markups'   // (UAT round 2026-11-01 — item 6b)
 import { downloadHoldFor, fetchApprovalAskInput } from '@/lib/quotes/approval-route-server'   // (UAT round 2026-11-01, item 7)
 import { opensWorkspace } from '@/lib/settings/roles'
 import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'   // (pending modules S41b-1)
+import { fetchTypicalLines } from '@/lib/areas/queries'   // (Cut 9 2026-11-07 — Dane's Q-05)
 
 export const dynamic = 'force-dynamic'
 
@@ -32,7 +34,9 @@ export default async function QuotePreviewPage({ params, searchParams }: { param
   const data = await fetchQuotePreview(quoteId, version, against)
   if (!data) notFound()
   const viewer = await fetchViewer()
-  if (!(await canOpenLead(viewer, data.quote.leadId))) notFound()   /* (REG-625, parity §8.2 · E-135) the studio's preview follows Who sees leads; the client's /confirm link does not */
+  /* (REG-625, parity §8.2 · E-135) the studio's preview follows Who sees leads; the client's /confirm link does not — (Cut 9 — G1) and it opens, to read, while the quote waits on this member's answer */
+  const reach = await quoteReachOf(viewer, quoteId)
+  if (!reach) notFound()
   /* (UX audit Q2) Preview's Send is the editor's: it needs the studio's approval rule and whether this member approves. */
   const [approval, canApprove, ask] = await Promise.all([fetchQuoteApproval(), isApprover(viewer.id, viewer.role), fetchApprovalAskInput(data.quote.leadId, viewer.id)])   // (UAT round 2026-11-01, item 7) who approves it and the margin floor
   /* (pending modules S06) Accounting reads a quote or a variation order a Money row links to — read-only, Back to that Money */
@@ -41,8 +45,10 @@ export default async function QuotePreviewPage({ params, searchParams }: { param
   /* (UAT round 2026-11-01 — item 7 ← 6b, the wave's landing) the trade defaults for "markups changed from the trade's default" — to a member who sees costs only */
   const trades = sight.costs ? (await fetchTrades()).trades : []
   const markups = sight.costs ? { tradeMarkups: await fetchTradeMarkups(trades), trades } : {}
+  /* (Cut 9 2026-11-07 — Dane's Q-05) the printed lines hold no parts or links, so the check's lines come from the records: ids and names, for this version's Send only */
+  const typicalLines = version === undefined && against === undefined ? await fetchTypicalLines(quoteId, data.quote.leadId) : []
   /* (the pending calls build 2026-11-03 — card c26) Download PDF and print wait for the quote's approval while the studio holds them — the current
      version only (a kept one went to the client approved); `?print=1` then reads on, unprinted */
   const downloadHold = version === undefined && against === undefined ? await downloadHoldFor(quoteId, viewer) : null
-  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1' && !downloadHold} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups } }} readOnly={!opensWorkspace(viewer.role)} downloadHold={downloadHold} popout={sp.popout === '1' && sp.print !== '1'} />   // (Yash's designs 2026-11-05, B15) `?popout=1` — the Preview in its own window
+  return <QuotePreview data={{ ...data, data: docDataFor(data.data, sight) }} costs={sight.costs} from={readFrom(sp.from)} print={sp.print === '1' && !downloadHold} openPanel={sp.panel === 'client'} paper={sp.paper === '1'} send={{ approval, canApprove, ask: { ...ask, ...markups, typicalLines } }} readOnly={!opensWorkspace(viewer.role) || reach === 'review'} review={reach === 'review'} downloadHold={downloadHold} popout={sp.popout === '1' && sp.print !== '1'} />   // (Yash's designs 2026-11-05, B15) `?popout=1` — the Preview in its own window
 }

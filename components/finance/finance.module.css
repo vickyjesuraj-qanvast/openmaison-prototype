@@ -103,6 +103,9 @@
     background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant);
   }
   .endFrozen [role='table'] > [role='row'] > [role='columnheader'][data-col='next'] { z-index: 3; }
+  /* (Cut 9 2026-11-07, f1 — REG-5376) these sets' first screen is tight: a status pill may run to 8 from its cell's edge (the next cell's own 16 still clears it), so its floor
+     holds the whole pill without pushing the amount under the frozen verb */
+  .endFrozen [role='table'] > [role='row'] > [data-col='status'] { padding-right: var(--om-spacing-2); }
   /* (the pending pass 2026-11-03 — PK4's P-18 #6) …and the house's scroll shadow, as every frozen column: the 1px edge at rest, the mirrored
      shadow while there is table under it (CreditsTable writes `data-overflow` · `data-at-end`, the marks the Quotes, Contracts, Files and
      Meetings tables' frozen ⋮ read) */

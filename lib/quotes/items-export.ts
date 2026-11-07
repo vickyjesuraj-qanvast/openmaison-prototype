@@ -15,7 +15,7 @@ import { gradeLabel, inGrade, type GradeNo, type QuoteGrades } from './grades'
  */
 export type SheetTotalsOf = { pricing?: QuotePricing | null; grades?: QuoteGrades | null; pick?: GradeNo | null }
 /** The columns' kinds, in EXPORT_HEAD's order (the Cost and Markup columns go with the member's cost sight). */
-const TYPES: SheetType[] = ['text', 'text', 'text', 'qty', 'text', 'money', 'money', 'money', 'pct', 'pct', 'text', 'text', 'text', 'text', 'text', 'money', 'text']
+const TYPES: SheetType[] = ['text', 'text', 'text', 'qty', 'text', 'money', 'money', 'money', 'pct', 'pct', 'text', 'text', 'text', 'text', 'text', 'money', /* (Cut 9) Optional */ 'money', 'text']
 const ITEM_COL = 1, TOTAL_COL = 15
 
 export function downloadQuoteItems(items: QuoteItem[], o: { costs: boolean; number: string | null; format: ExportFormat } & SheetTotalsOf): string {

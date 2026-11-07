@@ -1,5 +1,6 @@
 'use server'
 
+import { keep, leadReachRefusal, noteReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { randomUUID } from 'node:crypto'
 import { logLeadEvent } from '@/lib/leads/events'
 import { eq } from 'drizzle-orm'
@@ -60,6 +61,7 @@ async function planFromNote(leadId: string, cols: ReturnType<typeof columns>, at
 /** New › Note / Contact Log → Save (frames 80 / 165). Returns the new id. `fileIds` = the draft's attachments. (UAT 2026-11-02) `{ error }` for a log
     dated after now. */
 export async function createNote(leadId: string, draft: NoteDraft, fileIds: string[] = []): Promise<string | { error: string }> {
+  { const out = await leadReachRefusal(leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const id = randomUUID(); const now = new Date()
   const cols = columns(draft)
   if (futureLog(cols)) return { error: FUTURE_LOG }
@@ -74,6 +76,7 @@ export async function createNote(leadId: string, draft: NoteDraft, fileIds: stri
 }
 
 export async function updateNote(noteId: string, draft: NoteDraft): Promise<void | { error: string }> {
+  { const out = await noteReachRefusal(noteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const leadId = await leadOf(noteId); if (!leadId) return
   const cols = columns(draft)
   if (futureLog(cols)) return { error: FUTURE_LOG }   // (UAT 2026-11-02, rows 390 · 433)
@@ -84,6 +87,7 @@ export async function updateNote(noteId: string, draft: NoteDraft): Promise<void
 
 /** List item kebab › Delete (931:45488). */
 export async function deleteNote(noteId: string): Promise<void> {
+  await keep(noteReachRefusal(noteId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const leadId = await leadOf(noteId); if (!leadId) return
   const [n] = await db.select({ kind: leadNotes.kind, title: leadNotes.title, contactedAt: leadNotes.contactedAt }).from(leadNotes).where(eq(leadNotes.id, noteId)).limit(1)
   await db.delete(leadNotes).where(eq(leadNotes.id, noteId))
@@ -93,6 +97,7 @@ export async function deleteNote(noteId: string): Promise<void> {
 
 /** Attachments column (931:45548): replace the note's attachment set. */
 export async function setNoteAttachments(noteId: string, fileIds: string[]): Promise<void> {
+  await keep(noteReachRefusal(noteId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const leadId = await leadOf(noteId); if (!leadId) return
   // (REG-286) Delete-then-reinsert is a replacement: unwrapped, a failure between them strips the note of every
   // attachment it had, including the ones the user was keeping.

@@ -15,6 +15,8 @@ export type Diffable = { id: string; parentId: string | null; kind: string; stat
   /** (UAT round 2026-11-01, the wave's landing — item 6a ← item 5) the line's Client qty: words printed in its quantity's place — compared, as the
       description is, only where both versions carry it (a snapshot kept before the column existed never reads as changed) */
   qtyText?: string | null
+  /** (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) the line's Optional figure: a client-facing figure, so a change as a price is — compared only where both versions carry it */
+  optionalMinor?: number | null
   /** (UAT round 2026-11-01, wave C — item 1) the line's second grade (a quote offering two grades) — compared, as the first's figures are, where
       both versions carry one: a second price that moved is a change; one that came or went with the offer is the quote's, not the line's */
   cost2Minor?: number | null; markup2Minor?: number | null; markup2Pct?: number | null }
@@ -22,6 +24,7 @@ export type Diffable = { id: string; parentId: string | null; kind: string; stat
     as it reads NOW that it didn't have — never the old words, so a client page gets nothing its view doesn't print. */
 export type LineWas = { name: string; qty: number; unitPriceMinor: number; totalMinor: number; descChanged?: boolean; descNew?: string[]
   /** (the wave's landing — item 6a) the Client qty it printed, where the version carried one — what the client read in its quantity's place */ qtyText?: string | null
+  /** (Cut 9) its Optional figure, where the version carried the column */ optionalMinor?: number | null
   /** (wave C — item 1) its second grade's price and amount, where the version priced one — what the words name by the grade ("E0 rate …") */
   g2?: { unitPriceMinor: number; totalMinor: number } }
 export type ItemChange = 'added' | 'removed' | 'changed'
@@ -40,6 +43,8 @@ const qtyWordsOf = (l: Diffable): string | null | undefined => (l.qtyText === un
 /** Whether the words printed in a line's quantity's place differ — false when either side doesn't carry them. A Client qty is what the client
     reads, so it is a change as a quantity is. */
 export const qtyWordsMoved = (a: Diffable, b: Diffable) => { const x = qtyWordsOf(a), y = qtyWordsOf(b); return x !== undefined && y !== undefined && x !== y }
+/** (Cut 9) Whether a line's Optional figure moved — false when either side doesn't carry it (a version kept before the column existed). */
+export const optionalMoved = (a: Diffable, b: Diffable) => a.optionalMinor !== undefined && b.optionalMinor !== undefined && (a.optionalMinor ?? null) !== (b.optionalMinor ?? null)
 /** What `was` became in `now` under the name: whether it changed, and the lines `now` has that `was` didn't. */
 const descDelta = (was: Diffable, now: Diffable): Pick<LineWas, 'descChanged' | 'descNew'> => {
   if (!descMoved(was, now)) return {}
@@ -122,9 +127,9 @@ export type QuoteChain<T extends Diffable> = {
   versions: number[]
 }
 /* (item 3, row 565) …and its total: a built-up line's parts can move its total by less than a cent per unit (its price per unit is rounded for show) */
-function sameLine(a: Diffable, b: Diffable) { return a.name === b.name && a.qty === b.qty && unitPriceMinor(a) === unitPriceMinor(b) && a.discountPct === b.discountPct && lineTotalMinor(a) === lineTotalMinor(b) && !descMoved(a, b) && !qtyWordsMoved(a, b) }
+function sameLine(a: Diffable, b: Diffable) { return a.name === b.name && a.qty === b.qty && unitPriceMinor(a) === unitPriceMinor(b) && a.discountPct === b.discountPct && lineTotalMinor(a) === lineTotalMinor(b) && !descMoved(a, b) && !qtyWordsMoved(a, b) && !optionalMoved(a, b) }
 /** What `l` was — and (UAT round 2026-11-01 — row 526), given what it became, how its description moved. */
-function wasOf(l: Diffable, now?: Diffable, second?: Diffable): LineWas { return { name: l.name, qty: l.qty, unitPriceMinor: unitPriceMinor(l), totalMinor: lineTotalMinor(l), ...(now ? descDelta(l, now) : {}), ...(l.qtyText !== undefined ? { qtyText: cleanQtyText(l.qtyText) } : {}), ...(second ? { g2: g2Of(second) } : {}) } }
+function wasOf(l: Diffable, now?: Diffable, second?: Diffable): LineWas { return { name: l.name, qty: l.qty, unitPriceMinor: unitPriceMinor(l), totalMinor: lineTotalMinor(l), ...(now ? descDelta(l, now) : {}), ...(l.optionalMinor !== undefined ? { optionalMinor: l.optionalMinor ?? null } : {}), ...(l.qtyText !== undefined ? { qtyText: cleanQtyText(l.qtyText) } : {}), ...(second ? { g2: g2Of(second) } : {}) } }
 
 /** The marks of every version: `snapshots` = the kept versions (any order), `current` = the quote as it is now. Pure. */
 export function diffChain<T extends Diffable>(snapshots: ChainStep<T>[], current: ChainStep<Diffable>): QuoteChain<T> {
@@ -393,6 +398,7 @@ export function changeSummary(prev: SummaryState, cur: SummaryState, o: SummaryA
     if (!!p.optional !== !!l.optional) moves.push(l.optional ? 'now optional' : 'no longer optional')
     if ((p.printAs ?? null) !== (l.printAs ?? null) || (p.printAs === 'custom' && (p.printAsText ?? '') !== (l.printAsText ?? ''))) moves.push(l.printAs === 'package' ? 'now prints as a package' : p.printAs === 'package' && !printWord(l) ? 'no longer prints as a package' : printWord(l) ? `now prints ${said(printWord(l)!)}` : 'prints its price again')   // (UAT row 521, wave A — F's request)
     if (!client && p.visibility !== l.visibility) moves.push(l.visibility === 'visible' ? 'shown to the client again' : 'now hidden from the client')
+    if (!client && optionalMoved(p, l)) moves.push(!l.optionalMinor ? 'optional figure removed' : !p.optionalMinor ? `optional figure ${m2(l.optionalMinor)}` : `optional figure ${m2(p.optionalMinor)} → ${m2(l.optionalMinor)}`)   // (Cut 9) (invented copy) — the studio's reading: on the client's, its column may not print, and the paper strikes it where it does
     if (descMoved(p, l)) moves.push('description changed')   // (UAT round 2026-11-01 — row 526) a line's words are a change too (invented copy)
     if (moves.length) out.push(`${said(l.name)}: ${moves.join(' · ')}`)
     else untouched++

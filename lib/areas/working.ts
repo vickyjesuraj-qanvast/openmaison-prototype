@@ -3,7 +3,7 @@
  * and the phone's room sheet: the area from its size (or "Typed by you"), the door-and-window estimate Wall area starts with and where it came
  * from, then each exclusion taken off, and the result — the figure the table shows and a line's Qty follows. Pure, client-safe.
  */
-import { figure, UNIT_LABEL, type AreaOf, type AreaShape, type AreaUnit, type Room, valueOf } from './model'
+import { figure, hasWallExclusion, UNIT_LABEL, type AreaOf, type AreaShape, type AreaUnit, type Room, valueOf } from './model'
 import { ceilingOf, floorWorked, heightOf, lengthOk, ONE_DOOR_M2, wallWorked } from './sizes'
 
 export type WorkLine = { label: string; m2: number; minus: boolean }
@@ -37,6 +37,13 @@ export function areaWorking(room: Room, area: AreaOf, shape: AreaShape, ceilingM
   }
   return { title: `${area === 'floor' ? 'Floor area' : 'Wall area'} · ${room.name}`, lines, total: valueOf(room, area, shape) }
 }
+
+/** (Cut 9 2026-11-07) Whether a door-and-window estimate really comes off this room's wall area: the home's switch on, the wall worked out from its
+    size (a typed wall takes none), and an amount above nothing. */
+export const estimateComesOff = (room: Room, shape: AreaShape) => !shape.noOpenings && wallWorked(room) && (room.openings ?? ONE_DOOR_M2) > 0
+/** (Cut 9 2026-11-07, Dane's note under item 56) A write gave this room its first wall exclusion while an estimate comes off its wall. A floor
+    exclusion never counts. `shapeNow`: the home's shape after the write, when the write moved a measure between areas. */
+export const firstWallExclusion = (was: Room, now: Room | undefined, shape: AreaShape, shapeNow: AreaShape = shape) => !!now && !hasWallExclusion(was, shape) && hasWallExclusion(now, shapeNow) && estimateComesOff(was, shape)
 
 /** A working line's figure in the table's unit — "− 20.58 m²". */
 export const workFigure = (l: Pick<WorkLine, 'm2' | 'minus'>, unit: AreaUnit) => `${l.minus ? '− ' : ''}${figure(l.m2, unit)} ${UNIT_LABEL[unit]}`

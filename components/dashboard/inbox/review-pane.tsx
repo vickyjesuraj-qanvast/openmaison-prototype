@@ -64,7 +64,7 @@ export function ReviewPane({ row, busy, onClose, onApprove, onBack, onStep, canS
                     <DrawerAction icon="keyboard_arrow_down" label="Next · J" onClick={() => canStep.next && onStep(1)} />
                   </>
                 ) : null}
-                <DrawerAction icon="open_in_new" label="Open it in its place" onClick={() => go(r.open)} />
+                {r.open ? <DrawerAction icon="open_in_new" label="Open it in its place" onClick={() => go(r.open!)} /> : null}
               </>
             ) : null}>
       {r ? (

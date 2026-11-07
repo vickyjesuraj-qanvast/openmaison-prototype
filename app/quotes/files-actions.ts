@@ -8,6 +8,7 @@ import { sessionMemberId } from '@/lib/db/session'
 import { revalidateLead } from '@/lib/leads/queries'
 import { stampQuote } from '@/lib/quotes/stamp'
 import { deskRefusal, keepOffDesk, offDesk } from '@/lib/quotes/desk'   // (S44Z) the editors' role rule on the server
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'   // (Cut 9 2026-11-07 — G1)
 import type { Refusal } from '@/lib/company/template-rules'
 
 /* Files section (1238:32938, REG-419). A quote's files are the lead's files it points at — attaching never copies, and an
@@ -28,12 +29,15 @@ async function attached(quoteId: string): Promise<LeadFile[]> {
 
 export async function listQuoteFiles(quoteId: string): Promise<LeadFile[]> {
   if (await offDesk()) return []   // (S44Z) the editors' role rule: a read answers nothing
+  /* (Cut 9 2026-11-07 — G1) Who sees leads, as `listQuoteItems`: the quote's own files, while it waits on this member too — never a file by a quote's id alone */
+  if (!(await (await import('@/lib/quotes/review-reach')).quoteReachOf(await (await import('@/lib/leads/visibility')).fetchViewer(), quoteId))) return []
   return attached(quoteId)
 }
 
 /** The Attach files modal's answer: the whole set at once (new links added, unticked ones removed). Public endpoint: every id must be one of THIS lead's files. */
 export async function setQuoteFiles(quoteId: string, fileIds: string[]): Promise<{ updatedAt: number; files: LeadFile[] } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await quoteOf(quoteId)
   const ids = [...new Set(fileIds.filter((id) => typeof id === 'string' && id.length <= 64))].slice(0, 200)
   const valid = ids.length
@@ -53,6 +57,7 @@ export async function setQuoteFiles(quoteId: string, fileIds: string[]): Promise
 /** A tile's Delete (and the snackbar's Undo puts it back through `attachQuoteFiles`): the link goes, the lead keeps the file. */
 export async function detachQuoteFile(quoteId: string, fileId: string): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await quoteOf(quoteId)
   await db.delete(quoteFiles).where(and(eq(quoteFiles.quoteId, quoteId), eq(quoteFiles.fileId, fileId)))
   return stampQuote(quoteId)
@@ -60,6 +65,7 @@ export async function detachQuoteFile(quoteId: string, fileId: string): Promise<
 
 export async function attachQuoteFiles(quoteId: string, fileIds: string[]): Promise<{ updatedAt: number; files: LeadFile[] } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const q = await quoteOf(quoteId)
   const ids = [...new Set(fileIds.filter((id) => typeof id === 'string' && id.length <= 64))].slice(0, 200)
   const have = new Set((await db.select({ fileId: quoteFiles.fileId }).from(quoteFiles).where(eq(quoteFiles.quoteId, quoteId))).map((r) => r.fileId))
@@ -75,6 +81,7 @@ export async function attachQuoteFiles(quoteId: string, fileIds: string[]): Prom
 /** A file dropped on the section (or picked in the modal's own dropzone): a new lead file — the mock's upload (REG-149) — attached at once. */
 export async function uploadQuoteFile(quoteId: string, name = 'Living Room'): Promise<{ updatedAt: number; file: LeadFile; files: LeadFile[] } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const q = await quoteOf(quoteId)
   const id = randomUUID(); const now = new Date()
@@ -91,6 +98,7 @@ export async function uploadQuoteFile(quoteId: string, name = 'Living Room'): Pr
 /** The section-top eye (1238:33044): whether the client's view carries the files. */
 export async function setQuoteFilesVisible(quoteId: string, visible: boolean): Promise<{ updatedAt: number } | Refusal> {
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the quote is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   await quoteOf(quoteId)
   await db.update(quotes).set({ filesVisible: !!visible }).where(eq(quotes.id, quoteId))
   return stampQuote(quoteId)

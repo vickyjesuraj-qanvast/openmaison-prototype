@@ -35,10 +35,10 @@ import { KitColorDoorItem } from '@/components/templates/kit-color-door'   // (p
 import { useItemsLayout } from './items-layout'   // (Quotes on the move — P-03 · P-07) phone · cards · grid · desktop
 import { ItemsTouchFoot } from './items-touch-foot'
 import type { OpenLine } from './item-cards'
-import { carried as carriedOf, categoryShares, counts, depthOf, descendantIds, flattenItems, groupLevel, lineTotalMinor, money2, moveTargets, partsOf, pct, quoteTotals, rollUp, unitPriceMinor, type QuoteTotals } from '@/lib/quotes/math'
+import { carried as carriedOf, categoryShares, counts, depthOf, descendantIds, flattenItems, groupLevel, isPart, lineTotalMinor, money2, moveTargets, partsOf, pct, quoteTotals, rollUp, unitPriceE4, unitPriceMinor, type QuoteTotals } from '@/lib/quotes/math'
 import { scrollParentOf } from '@/components/om/use-stuck'
 import { EXPORT_HEAD, exportCells, exportRows, toTsv, type PasteLine } from '@/lib/quotes/clipboard'
-import { COST_COLUMNS } from '@/lib/quotes/items-model'   // (pending modules S41b-1)
+import { COST_COLUMNS, FROM_PARTS_COLUMNS } from '@/lib/quotes/items-model'   // (pending modules S41b-1) · (Cut 9 — f2)
 import { ExportDialog } from '@/components/leads/export-dialog'
 import { type ExportFormat } from '@/lib/leads/export'
 import { downloadQuoteItems } from '@/lib/quotes/items-export'   // (UAT round 2026-11-01, row 612) one sheet for the editor and the lists
@@ -76,7 +76,9 @@ import { ChangeGradesDialog, GradesNote } from './grades-dialog'
 import { inGradedTrade, inGrade, settleSecond, type GradeNo, type QuoteGrades, type TwoGradesRule } from '@/lib/quotes/grades'
 import { setQuoteGrades, type GradesUndo } from '@/app/quotes/items-actions'
 import { setTradeVendor, undoTradeVendor } from '@/app/quotes/items-actions'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category)
-import { LockLine, lockRuleOf, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
+import { LockLine, lockAsk, useQuoteLock } from './lock-context'   // (card c06) a confirmed or signed quote's lines read only
+import { figureBlock, totalForProfit, totalPatch, unitPriceForTotal } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07)
+import { rowInternal } from '@/lib/quotes/internal-figures'
 import { SectionNotesContext } from './section-note'   // (SN — Yash's INV-115)
 import { NOTE_UNDO_STALE, noteClearedWords, noteSavedWords, type NotePlace } from '@/lib/quotes/section-note'
 import { roundTotalMinor } from '@/lib/quotes/math'   // (card p1-c13)
@@ -99,7 +101,7 @@ import { dirsOf, dirWords, inSortedOrder, naturalDir, sortByWords, sortHere, sor
 import { ItemsSortContext, SortedRow, useItemsSort } from './items-sort'
 import { divideByQtyPatch, dividedWords, lineTotalCosts, lineTotalNote } from '@/lib/quotes/line-total-cost'   // (Cut 8 — c1, Yash's INV-105)
 import { CostTotalsDialog } from './cost-totals-dialog'
-import { pastedWords, readPasted, type PasteRead, type PasteSkip } from '@/lib/quotes/paste-range'   // (Cut 8 — c4, Yash's INV-122)
+import { filledWords, pastedWords, readPasted, updatedWords, type PasteRead, type PasteSkip } from '@/lib/quotes/paste-range'   // (Cut 8 — c4, Yash's INV-122)
 import { gradeName } from '@/lib/quotes/grades'
 
 const AUTOSAVE_MS = 600
@@ -278,7 +280,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const locked = !!lock
   const lockRef = useRef(lock); useEffect(() => { lockRef.current = lock })
   /** A write the lock refuses: says the rule (the server's own words) and answers true. */
-  const refusedByLock = () => { const l = lockRef.current; if (!l) return false; snackbar({ message: `${lockRuleOf(l)} — to change a line, revise` }); return true }
+  const refusedByLock = () => { const l = lockRef.current; if (!l) return false; snackbar({ message: lockAsk(l, 'to change a line') }); return true }
   /* (card v1-contractor-per-category) the quote's vendor per trade, live */
   const [tradeVendors, setTradeVendors] = useState<Record<string, string>>(seed.tradeVendors ?? {})
 
@@ -529,6 +531,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const shownBook = useMemo(() => (seed.roundStep ? priceBook.map((p) => ({ ...p, markupMinor: roundToStep(p.costMinor, p.markupMinor, seed.roundStep, p.unit) })) : priceBook), [priceBook, seed.roundStep])
   const patchItem = (id: string, patch: ItemPatch, opts: { snapshot?: boolean } = {}) => {
     if (Object.keys(patch).some((k) => k !== 'collapsed') && refusedByLock()) return   // (card c06) a fold is the only change a locked quote's lines take
+    /* (Cut 9 2026-11-07 — G1) …and for a member who reads it only to answer it, a fold is this page's own: the server keeps nothing of theirs */
+    if (lockRef.current?.review) { setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...patch } as QuoteItem : i))); return }
     /* (UAT round 2026-11-01 — item 6b) the markup's rule at once — a held % works its amount from a new cost, a line on the default takes its
        section's or its trade's — as the server keeps it (lib/quotes/markup.ts) */
     { const cur = itemsRef.current.find((i) => i.id === id); if (cur && (cur.kind === 'item' || cur.kind === 'part') && costs) patch = withMarkupRule(itemsRef.current, cur, patch, seed.tradeMarkups ?? {}, seed.trades, (c, m, u) => roundToStep(c, m, seed.roundStep, u)) }   // (item 3) a part too
@@ -886,19 +890,34 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       as CSV · XLS · XLSX · PDF from the one writer (lib/leads/export.ts). Money prints with its two decimals. */
   const downloadItems = (format: ExportFormat) => downloadQuoteItems(itemsRef.current, { costs, number: seed.number ?? null, format, pricing, grades: offer, pick: picked })   // (the pending calls build 2026-11-03, card c27) the sheet ends with the quote's own totals   // (pending modules S41b-1) · (UAT round 2026-11-01, row 612) the lists' sheet too
 
+  /* (Cut 9 2026-11-07) up here: a Profit filled reads each line's vendor's GST */
+  const vendorDir = useVendorDirectory(true)
+  const vendorList = vendorDir.list
+  const vendorGst = useCallback((name: string | null | undefined) => { const v = findVendor(vendorList ?? [], name); return v && typeof v.chargesGst === 'boolean' ? v.chargesGst : null }, [vendorList])
   /* ── fill, set, sort (REG-477, the Excel benchmark's phase 3) ── */
   /** What a target line takes from the source's column: a cost keeps the target's markup in bounds, a unit price becomes the target's
       own markup, a label lands on groups too. */
+  /* (Cut 9 2026-11-07 — f2, REG-5378, found by K2) A part takes a fill as a line does — the paste in place's rule (`pastePatch`): a part's cells carry the
+     corner square and `fillRows` lists them, but these two took `kind === 'item'` only, so a fill over a part wrote nothing. A part's change settles its
+     line in the same write (the server's `sync`: settleParts · settleGrades; the screen's `rollUp`), and a part never follows tiers (`tierShift`). A section
+     has only its labels; a line built from parts takes no price or cost (`fillPatchesOf` skips it and says so); a cost column is never a no-cost member's. */
   const fillPatch = (col: string, src: QuoteItem, t: QuoteItem): ItemPatch | null => {
-    const line = t.kind === 'item'
+    if (!costs && COST_COLUMNS.includes(col as ColumnKey)) return null
+    const line = t.kind === 'item' || isPart(t)
+    if (src.kind === 'group' && col !== 'room' && col !== 'category' && col !== 'section') return null   // a section's stored figures are no one's to copy
     switch (col) {
-      case 'qty': return line ? { qty: src.qty } : null
+      case 'qty': return line ? { qty: src.qty, ...(t.qtyRef ? { qtyRef: null } : {}) } : null   // a copied number unlinks the home's areas, as typing it does (the server's `linkQty`; the paste's)
       case 'unit': return line ? { unit: src.unit } : null
       case 'cost': return line ? { costMinor: src.costMinor } : null   // (UAT round 2026-11-01 — item 6b) the target's markup keeps its own rule (patchItem)
-      case 'markup': return line ? (typeof src.markupPct === 'number' ? { markupPct: src.markupPct, markupFrom: 'own' } : { markupMinor: Math.max(-t.costMinor, src.markupMinor) }) : null   // (item 6b) a held % fills as a %
+      case 'markup': return line ? (typeof src.markupPct === 'number' ? { markupPct: src.markupPct, markupFrom: 'own' } : { markupMinor: Math.max(-t.costMinor, src.markupMinor), ...(typeof t.rateE4 === 'number' ? { rateE4: null } : {}) }) : null   // (item 6b) a held % fills as a % · (Cut 9) an amount sent alone lets a part's rate past the cent go, as the server does
       case 'clientQty': return line ? { qtyText: src.qtyText } : null   // (item 6a)
       case 'costGst': return line ? { costGst: src.costGst } : null
-      case 'unitPrice': return line ? { markupMinor: Math.max(-t.costMinor, unitPriceMinor(src) - t.costMinor) } : null
+      case 'unitPrice': {
+        if (!line) return null
+        /* (Cut 9 — f2) part to part keeps the exact rate past the cent (card v1x-part-cents), as typing it does; anywhere else the price in cents */
+        if (isPart(t) && isPart(src) && typeof src.rateE4 === 'number') { const e4 = unitPriceE4(src); return { markupMinor: Math.max(-t.costMinor, Math.round(e4 / 100) - t.costMinor), rateE4: e4 % 100 === 0 ? null : e4, markupPct: null, markupFrom: 'own' } }
+        return { markupMinor: Math.max(-t.costMinor, unitPriceMinor(src) - t.costMinor), ...(typeof t.rateE4 === 'number' ? { rateE4: null } : {}) }
+      }
       case 'discount': return line ? { discountPct: src.discountPct, discountMode: src.discountMode, discountMinor: src.discountMinor } : null   // (the pending calls build 2026-11-03 — card p1-c1) a S$ discount fills as S$
       case 'gst': return line ? { gstPct: src.gstPct } : null
       case 'room': return { room: src.room }
@@ -916,7 +935,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
      go on by their step (1, 2 → 3, 4 …; above the run, back the other way), anything else repeats in turn (lib/quotes/fill-series.ts). Each
      column reads and writes in its own unit and keeps its own bounds — what typing in the cell allows. */
   const runValue = (col: string, i: QuoteItem): FillValue => {
-    const line = i.kind === 'item'
+    const line = i.kind === 'item' || isPart(i)   // (Cut 9 — f2) a run may start on parts
     switch (col) {
       case 'qty': return line ? i.qty : null
       case 'cost': return line ? i.costMinor : null
@@ -931,20 +950,23 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'section': return i.section
       case 'vendor': return line ? i.vendor : null
       case 'website': return line ? i.link : null
+      case 'clientQty': return line ? i.qtyText : null   // (Cut 9, a bug fix — REG-5380) these two carry a corner square, and a run over them wrote nothing
+      case 'costGst': return line ? i.costGst : null
       default: return null
     }
   }
   const seriesPatch = (col: string, v: FillValue, t: QuoteItem): ItemPatch | null => {
-    const line = t.kind === 'item'
+    if (!costs && COST_COLUMNS.includes(col as ColumnKey)) return null   // (Cut 9 — f2)
+    const line = t.kind === 'item' || isPart(t)
     const n = typeof v === 'number' ? v : null
     const s = typeof v === 'string' ? v : null
     const minor = n === null ? null : Math.round(n)
     switch (col) {
-      case 'qty': return line && n !== null ? { qty: variation ? Math.max(-1_000_000, Math.min(1_000_000, n)) : Math.max(0, Math.min(1_000_000, n)) } : null   // a variation order's omission keeps its minus
+      case 'qty': return line && n !== null ? { qty: variation ? Math.max(-1_000_000, Math.min(1_000_000, n)) : Math.max(0, Math.min(1_000_000, n)), ...(t.qtyRef ? { qtyRef: null } : {}) } : null   // a variation order's omission keeps its minus · (Cut 9) a number unlinks the home's areas
       case 'cost': return line && minor !== null ? { costMinor: Math.max(0, minor) } : null   // (item 6b) the markup keeps its own rule
-      case 'markup': return line && minor !== null ? { markupMinor: Math.max(-t.costMinor, minor) } : null
-      case 'unitPrice': return line && minor !== null ? { markupMinor: Math.max(-t.costMinor, Math.max(0, minor) - t.costMinor) } : null
-      case 'discount': return line && n !== null ? { discountPct: Math.max(0, Math.min(100, n)) } : null
+      case 'markup': return line && minor !== null ? { markupMinor: Math.max(-t.costMinor, minor), ...(typeof t.rateE4 === 'number' ? { rateE4: null } : {}) } : null
+      case 'unitPrice': return line && minor !== null ? { markupMinor: Math.max(-t.costMinor, Math.max(0, minor) - t.costMinor), ...(typeof t.rateE4 === 'number' ? { rateE4: null } : {}) } : null
+      case 'discount': return line && n !== null ? { discountPct: Math.max(0, Math.min(100, n)), discountMode: 'pct', discountMinor: 0 } : null   // (Cut 9, a bug fix — REG-5380) a % takes a S$ line to %, or it wrote nothing that line could use
       case 'gst': return line && n !== null ? { gstPct: Math.max(0, Math.min(100, n)) } : null
       case 'rebate': return line && minor !== null ? { rebateMinor: Math.max(0, minor) } : null
       case 'unit': return line ? { unit: s } : null
@@ -953,51 +975,97 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'section': return { section: s }
       case 'vendor': return line ? { vendor: s } : null
       case 'website': return line ? { link: s } : null
+      case 'clientQty': return line ? { qtyText: s } : null   // (Cut 9, a bug fix — REG-5380)
+      case 'costGst': return line ? { costGst: s as QuoteItem['costGst'] } : null
       default: return null
     }
   }
   /** How a series' step reads in its snackbar: money as money, a percentage with its sign, a quantity as it is. */
   const stepWords = (col: string, step: number): string => {
     const a = Math.abs(step)
-    return col === 'cost' || col === 'markup' || col === 'unitPrice' || col === 'rebate' ? money2(a) : col === 'discount' || col === 'gst' ? pct(a) : String(a)
+    return col === 'cost' || col === 'markup' || col === 'unitPrice' || col === 'rebate' || col === 'total' || col === 'profit' || col === 'optional' ? money2(a) : col === 'discount' || col === 'gst' ? pct(a) : String(a)
+  }
+  /* ── (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28 · 65331c41c · 84c2e2ca6) The Total, the Profit and the Optional figure in a fill: each target works its own unit price from the figure
+     (its quantity and discount held) by the rule typing it follows; a line that reads only is passed over. ── */
+  const typedFigureOf = (col: 'total' | 'profit' | 'optional', i: QuoteItem, all: QuoteItem[]): number | null => (col === 'optional' ? (i.kind === 'item' ? i.optionalMinor ?? null : null) : col === 'total' ? lineTotalMinor(i) : rowInternal(i, all, seed.studio.gstPct, vendorGst).profitMinor)
+  const typedPatchOf = (col: 'total' | 'profit' | 'optional', v: number | null, t: QuoteItem, all: QuoteItem[]): ItemPatch | null => {
+    if (col === 'optional') return t.kind === 'item' ? { optionalMinor: v !== null && v > 0 ? Math.round(v) : null } : null
+    if (v === null || figureBlock(t, all, { built: partsOf(all, t.id).length > 0 }) || (col === 'profit' && !costs)) return null
+    return totalPatch(t, col === 'total' ? v : totalForProfit(t, v, seed.studio.gstPct, vendorGst), { costs })
+  }
+  const typedFillPatches = (col: 'total' | 'profit' | 'optional', sourceId: string, targetIds: string[], series?: FillSeries): { patches: (readonly [string, ItemPatch])[]; step: number | null } => {
+    const all = rollUp(itemsRef.current)
+    const byId = new Map(all.map((i) => [i.id, i]))
+    const seeds = (series?.run ?? []).map((id) => byId.get(id)).filter((i): i is QuoteItem => !!i)
+    const write = (id: string, v: FillValue) => { const t = byId.get(id); const p = t ? typedPatchOf(col, typeof v === 'number' ? v : null, t, all) : null; return p ? [[id, p] as const] : [] }
+    if (series && seeds.length >= 2) {
+      const fill = seriesFill(seeds.map((i) => typedFigureOf(col, i, all)), series.below.length, series.above.length)
+      return { step: fill.step, patches: [...series.below.map((id, k) => [id, fill.below[k] ?? null] as const), ...series.above.map((id, k) => [id, fill.above[k] ?? null] as const)].flatMap(([id, v]) => write(id, v)) }
+    }
+    const src = byId.get(sourceId)
+    if (!src) return { patches: [], step: null }
+    const v = typedFigureOf(col, src, all)
+    return { step: null, patches: targetIds.flatMap((id) => write(id, v)) }
   }
   /** Drag-fill released / Cmd+D: one snapshot, then every target patched (and autosaved) like a cell edit. With `series` — the cells selected
       down the column (`run`, top to bottom, as the table shows them) and the rows the drag reached below and above it, nearest first — the
       targets continue the run's series (S45C). */
   /** The patches a fill writes — the source cell's value copied, or (S45C) a run's series continued — and the series' step. */
-  const fillPatchesOf = (col: string, sourceId: string, targetIds: string[], series?: FillSeries): { patches: (readonly [string, ItemPatch])[]; step: number | null } => {
+  const fillPatchesOf = (col: string, sourceId: string, targetIds: string[], series?: FillSeries): { patches: (readonly [string, ItemPatch])[]; step: number | null; /** (Cut 9 — f2) targets that are lines built from parts, in a column that is their parts' */ onParts: number } => {
+    /* (Cut 9 2026-11-07) the Total and the Profit type through their own fill; a line built from parts takes neither, and that skip is said as the other figures' is */
+    if (col === 'total' || col === 'profit' || col === 'optional') {
+      const builtUp = new Set(itemsRef.current.filter(isPart).map((p) => p.parentId))
+      const aimed = series ? [...series.below, ...series.above] : targetIds
+      return { ...typedFillPatches(col, sourceId, targetIds, series), onParts: col === 'optional' ? 0 : aimed.filter((id) => builtUp.has(id)).length }
+    }
     const cur = itemsRef.current
     const byId = new Map(cur.map((i) => [i.id, i]))
-    const seeds = (series?.run ?? []).map((id) => byId.get(id)).filter((i): i is QuoteItem => !!i)
+    /* (Cut 9 — f2, REG-5379) a line built from parts takes no price or cost: it is skipped — by its place in a series — and said, as the paste says it */
+    const built = new Set(cur.filter(isPart).map((p) => p.parentId))
+    const fromParts = (i: QuoteItem) => i.kind === 'item' && built.has(i.id) && FROM_PARTS_COLUMNS.includes(col as ColumnKey)
+    let onParts = 0
+    const take = (id: string, make: (t: QuoteItem) => ItemPatch | null): (readonly [string, ItemPatch])[] => {
+      const t = byId.get(id)
+      if (!t) return []
+      if (fromParts(t)) { onParts++; return [] }
+      const p = make(t)
+      return p ? [[id, p] as const] : []
+    }
+    const seeds = (series?.run ?? []).map((id) => byId.get(id)).filter((i): i is QuoteItem => !!i && !fromParts(i))
     if (series && seeds.length >= 2) {
       const { below, above } = series
-      const fill = seriesFill(seeds.map((i) => runValue(col, i)), below.length, above.length)
-      return { step: fill.step, patches: [...below.map((id, k) => [id, fill.below[k] ?? null] as const), ...above.map((id, k) => [id, fill.above[k] ?? null] as const)]
-        .flatMap(([id, v]) => { const t = byId.get(id); const p = t ? seriesPatch(col, v, t) : null; return p ? [[id, p] as const] : [] }) }
+      /* (Cut 9, a bug fix — REG-5380) a run with a S$ discount in it repeats in turn, each with its own mark (the copy's rule, card p1-c1; 1.0's port: "a discount carries a % / $
+         mark … those only repeat"); this read each line's % — 0 on a S$ line — and wrote that */
+      const marks = col === 'discount' && seeds.some((i) => i.discountMode === 'amount')
+      const fill = seriesFill(seeds.map((i, k) => (marks ? `${k}` : runValue(col, i))), below.length, above.length)
+      const patchOf = (v: FillValue, t: QuoteItem): ItemPatch | null => (marks ? fillPatch(col, seeds[Number(v)] ?? seeds[0]!, t) : seriesPatch(col, v, t))
+      const patches = [...below.map((id, k) => [id, fill.below[k] ?? null] as const), ...above.map((id, k) => [id, fill.above[k] ?? null] as const)].flatMap(([id, v]) => take(id, (t) => patchOf(v, t)))
+      return { step: fill.step, patches, onParts }
     }
-    const src = byId.get(sourceId)
-    if (!src) return { patches: [], step: null }
-    return { step: null, patches: targetIds.flatMap((id) => { const t = byId.get(id); const p = t ? fillPatch(col, src, t) : null; return p ? [[id, p] as const] : [] }) }
+    const src = (series ? seeds[0] : undefined) ?? byId.get(sourceId)
+    if (!src) return { patches: [], step: null, onParts: 0 }
+    const patches = targetIds.flatMap((id) => take(id, (t) => fillPatch(col, src, t)))
+    return { step: null, patches, onParts }
   }
   /** (RBI2 — Yash's INV-122, REG-5197) A range across columns filled at once (its corner square, ⌘D): each column's fill or series, a line's
       patches merged into one write — one Undo step, one snackbar. */
   const fillMany = (fills: { col: string; sourceId: string; targetIds: string[]; series?: FillSeries }[]) => {
     if (refusedByLock()) return
     const merged = new Map<string, ItemPatch>()
-    let n = 0
-    for (const f of fills) for (const [id, p] of fillPatchesOf(f.col, f.sourceId, f.targetIds, f.series).patches) { merged.set(id, { ...(merged.get(id) ?? {}), ...p }); n++ }
-    if (!merged.size) return
+    let n = 0, onParts = 0
+    for (const f of fills) { const r = fillPatchesOf(f.col, f.sourceId, f.targetIds, f.series); onParts += r.onParts; for (const [id, p] of r.patches) { merged.set(id, { ...(merged.get(id) ?? {}), ...p }); n++ } }
+    if (!merged.size) { if (onParts) snackbar({ message: filledWords(0, { parts: onParts }) }); return }
     snapshot()
     for (const [id, p] of merged) patchItem(id, p, { snapshot: false })
-    snackbar({ message: `${n} ${n === 1 ? 'cell' : 'cells'} filled` })
+    snackbar({ message: filledWords(n, { parts: onParts }) })
   }
   const fillDown = (col: string, sourceId: string, targetIds: string[], series?: FillSeries) => {
-    const { patches, step } = fillPatchesOf(col, sourceId, targetIds, series)
-    if (!patches.length) return
+    if (refusedByLock()) return
+    const { patches, step, onParts } = fillPatchesOf(col, sourceId, targetIds, series)
+    if (!patches.length) { if (onParts) snackbar({ message: filledWords(0, { parts: onParts }) }); return }
     snapshot()
     for (const [id, p] of patches) patchItem(id, p, { snapshot: false })
-    const cells = `${patches.length} ${patches.length === 1 ? 'cell' : 'cells'} filled`
-    snackbar({ message: step ? `${cells} — counting ${step > 0 ? 'up' : 'down'} by ${stepWords(col, step)}` : cells })   // (S45C) the step said (invented copy)
+    snackbar({ message: filledWords(patches.length, { parts: onParts }, step ? `counting ${step > 0 ? 'up' : 'down'} by ${stepWords(col, step)}` : null) })   // (S45C) the step said (invented copy) · (Cut 9 — f2) a built-up line's skip said
   }
   /* ── (Cut 8 — c4, Yash's INV-122 on the Cut 7 page; the audit's C4) A block pasted onto a selected range of its exact shape, written in place:
      each cell through its column's own rule (lib/quotes/paste-range.ts reads it; the bounds are typing's and the fill's), a row's cells left to
@@ -1026,6 +1094,8 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       case 'room': return r.kind === 'text' ? { room: s } : null
       case 'category': return r.kind === 'text' ? { category: s } : null
       case 'section': return r.kind === 'text' ? { section: s } : null
+      /* (Cut 9 2026-11-07) the Total, the Profit and the Optional figure, by the rules typing them follows */
+      case 'optional': case 'total': case 'profit': { if (minor === null) return null; const all = rollUp(itemsRef.current); return typedPatchOf(col, minor, t, all) }
       default: return null
     }
   }
@@ -1043,6 +1113,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       const t0 = byId.get(c.id)
       if (!t0) { skip('other'); continue }
       if (!costs && COST_COLUMNS.includes(c.col as ColumnKey)) { skip('costs'); continue }   // (S41b-1) never in a range for them — and never written
+      if (builtUp(t0) && FROM_PARTS_COLUMNS.includes(c.col as ColumnKey)) { skip('parts'); continue }   // (Cut 9, a bug fix — REG-5380) its price is its parts': a range lists its cell, so this counted it pasted while the server dropped it
       const r = readPasted(c.col, c.text, seed.studio.gstPct)
       if (!r) { skip('unread'); continue }
       const t = { ...t0, ...(merged.get(c.id) ?? {}) } as QuoteItem   // the row as this paste has left it so far (a Unit price after a Cost)
@@ -1061,22 +1132,29 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   const applySet = (field: SetField, value: string | number) => {
     const cur = itemsRef.current
     const label = field === 'room' || field === 'category' || field === 'section'
-    const targets = cur.filter((i) => selected.has(i.id) && (i.kind === 'item' || label))
+    /* (Cut 9 2026-11-07 — f2, REG-5380) Set a value had the fill's gap: a ticked part took nothing. A part takes it as a line does; a line built from parts
+       takes no price or cost, and that is said (it counted as updated while the server dropped it) */
+    const targets0 = cur.filter((i) => selected.has(i.id) && (i.kind === 'item' || isPart(i) || label))
+    const built = new Set(cur.filter(isPart).map((p) => p.parentId))
+    const priced = field === 'cost' || field === 'markupPct' || field === 'unitPrice'
+    const targets = targets0.filter((i) => !(priced && i.kind === 'item' && built.has(i.id)))
+    const onParts = targets0.length - targets.length
     setSetValueOpen(false)
-    if (!targets.length) return
+    if (!targets0.length) return
+    if (!targets.length) { snackbar({ message: updatedWords(0, onParts) }); return }
     const n = typeof value === 'number' ? value : 0
     const str = typeof value === 'string' ? value.trim() || null : null
     snapshot()
     for (const t of targets) {
       const p: ItemPatch | null =
-        field === 'qty' ? { qty: n } : field === 'unit' ? { unit: str } : field === 'cost' ? { costMinor: Math.round(n * 100) }   // (UAT round 2026-11-01 — item 6b) each line's markup keeps its rule
+        field === 'qty' ? { qty: n, ...(t.qtyRef ? { qtyRef: null } : {}) } : field === 'unit' ? { unit: str } : field === 'cost' ? { costMinor: Math.round(n * 100) }   // (UAT round 2026-11-01 — item 6b) each line's markup keeps its rule
         : field === 'markupPct' ? { markupPct: n, markupFrom: 'own' }   // (item 6b) a % set on ticked lines holds when their cost changes
-        : field === 'unitPrice' ? { markupMinor: Math.max(-t.costMinor, Math.round(n * 100) - t.costMinor) }
+        : field === 'unitPrice' ? { markupMinor: Math.max(-t.costMinor, Math.round(n * 100) - t.costMinor), ...(typeof t.rateE4 === 'number' ? { rateE4: null } : {}) }
         : field === 'discount' ? { discountPct: n, discountMode: 'pct', discountMinor: 0 } : field === 'gst' ? { gstPct: n } : field === 'room' ? { room: str } : field === 'category' ? { category: str } : field === 'section' ? { section: str }
-        : field === 'vendor' ? (t.kind === 'item' ? { vendor: str } : null) : null
+        : field === 'vendor' ? (t.kind === 'item' || isPart(t) ? { vendor: str } : null) : null
       if (p) patchItem(t.id, p, { snapshot: false })
     }
-    snackbar({ message: `${targets.length} ${targets.length === 1 ? 'item' : 'items'} updated` })
+    snackbar({ message: updatedWords(targets.length, onParts) })
     setSelected(new Set())
   }
   /* Cmd+Z / Cmd+Shift+Z (Ctrl+Z / Ctrl+Y as well) undo and redo the lines from the page's body or anywhere in this card (REG-475) — but
@@ -1111,7 +1189,9 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
         e.preventDefault()
         const ticked = [...keys.current.selected].filter((x) => x !== id)
         if (ticked.length) { keys.current.fillDown(col, id, ticked); return }
-        const above = row.previousElementSibling instanceof HTMLElement ? row.previousElementSibling.dataset.itemId : undefined
+        /* (Cut 9 — f2, a bug fix — REG-5380) the nearest row above that has this cell: straight under a section the section's own stored figures were copied in */
+        let up = row.previousElementSibling, above: string | undefined
+        while (up instanceof HTMLElement) { if (up.dataset.itemId && up.querySelector(`[data-col="${CSS.escape(col)}"] [data-fill-handle]`)) { above = up.dataset.itemId; break } up = up.previousElementSibling }
         if (above) { t.blur(); keys.current.fillDown(col, above, [id]); requestAnimationFrame(() => t.focus()) }
       }
     }
@@ -1458,7 +1538,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
       snackbar({ key: 'match-lines', message: stayed.length ? `Match undone — ${stayed.length} ${stayed.length === 1 ? 'entry stays' : 'entries stay'} in the Price book, another line takes from ${stayed.length === 1 ? 'it' : 'them'}` : 'Match undone' })
     })() } })
   }
-  const savePrefs = (patch: Parameters<typeof updateItemsPrefs>[1]) => { void run('save the view', () => updateItemsPrefs(quoteId, patch)) }
+  const savePrefs = (patch: Parameters<typeof updateItemsPrefs>[1]) => { if (lockRef.current?.review) return; void run('save the view', () => updateItemsPrefs(quoteId, patch)) }   // (Cut 9 — G1) the table's view, for this page alone
   const closeMenus = () => { setMenu(null); setMoreSub(null); setViewSub(null) }
   const chooseView = (v: ItemsView) => { closeMenus(); setView(v); setCollapsedBuckets(new Set()); savePrefs({ itemsView: v }); if (storedSort && !sortHere(storedSort, { costs, view: v })) setSort(null) }   // (Cut 8 — c3) View by: Trade lets a sort by Trade go
   const chooseDensity = (d: ItemsDensity) => { closeMenus(); setDensity(d); savePrefs({ itemsDensity: d }) }
@@ -1477,7 +1557,6 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   useEffect(() => () => { if (persistColumns.current) { window.clearTimeout(persistColumns.current); persistColumns.current = null }; if (pendingColumns.current) { savePrefsRef.current({ itemsColumns: pendingColumns.current }); pendingColumns.current = null } }, [])
   /* (one-home N-16) The vendor directory (Company › Finance › Vendors): the Vendor/Sub cell, the phone's sheet and Set value pick from it. A name
      it doesn't hold goes into it (F1-Q4: anyone adds a vendor) and onto the line; refused, the line keeps it as typed and the snackbar says why. */
-  const vendorDir = useVendorDirectory(true)
   const addVendor = async (typed: string, itemId?: string) => {
     const name = typed.trim()
     if (!name) return
@@ -1493,8 +1572,6 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
   }
   /* (UAT round 2026-11-01 — item 6) what the internal block reads: the trades' default markups, the studio's GST rate (a supplier's GST), each
      vendor's GST (Finance › Vendors), and a section's own markup — one write; the lines on the default follow, Undo takes it all back */
-  const vendorList = vendorDir.list
-  const vendorGst = useCallback((name: string | null | undefined) => { const v = findVendor(vendorList ?? [], name); return v && typeof v.chargesGst === 'boolean' ? v.chargesGst : null }, [vendorList])
   const sectionMarkup = async (g: QuoteItem, typed: string | null) => {
     const before = itemsRef.current.map((i) => ({ ...i }))
     const r = await structural('set the section’s markup', () => setSectionMarkup(g.id, typed))
@@ -1504,7 +1581,38 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
     /* (invented copy) what the press did, and what it left alone */
     snackbar({ message: typed === null ? `${name} is back on its trade’s markup` : `${name}’s lines on the default follow its markup${r.value.kept ? ` · ${r.value.kept} kept their own` : ''}`, actionLabel: 'Undo', onAction: ownUndo(before) })
   }
-  const costCtx: ItemsCost = { tradeMarkups: costs ? seed.tradeMarkups ?? {} : {}, trades: seed.trades, gstRate: seed.studio.gstPct, vendorGst, onSectionMarkup: (g, typed) => { void sectionMarkup(g, typed) } }
+  /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28 · 2678f344e) A Total or a Profit typed: the unit price that makes it, through the row's own patch — the markup absorbs the change, a held % lets
+     go, the studio's rounding step lands it, a typed price against volume tiers, one Undo step, K1's "Not saved" on a refusal. The box left empty clears the Total. A line prices
+     in cents, so where the figure can't land exactly the snackbar says where it did. */
+  const typeFigure: ItemsCost['onFigure'] = (line, what, minor, grade = 1) => {
+    if (refusedByLock()) return
+    const all = rollUp(itemsRef.current)
+    const row = all.find((i) => i.id === line.id)
+    if (!row || figureBlock(row, all, { built: partsOf(all, row.id).length > 0 })) return
+    const it = grade === 2 ? gradesCtx.second.get(row.id) : row
+    if (!it) return
+    const target = minor === null ? 0 : what === 'total' ? minor : totalForProfit(it, minor, seed.studio.gstPct, vendorGst)
+    let price: number
+    let landed: number
+    if (grade === 2) {
+      const u = unitPriceForTotal(it, target)
+      if (u === null) return
+      const m2nd = Math.max(-it.costMinor, Math.round(u) - it.costMinor)
+      patchItem(row.id, { markup2Minor: m2nd })
+      price = it.costMinor + m2nd
+      landed = lineTotalMinor({ ...it, markupMinor: m2nd })
+    } else {
+      const p = totalPatch(row, target, { costs })
+      if (!p) return
+      patchItem(row.id, p)
+      const m = row.kind === 'part' && p.rateE4 ? p.markupMinor : seed.roundStep ? roundToStep(row.costMinor, p.markupMinor, seed.roundStep, row.unit) : p.markupMinor
+      price = row.costMinor + m
+      landed = lineTotalMinor({ ...row, ...p, markupMinor: m })
+    }
+    if (minor !== null && landed !== (row.qty < 0 ? -Math.abs(target) : target)) snackbar({ key: 'typed-total', message: `Total ${money2(landed)} — a unit price of ${money2(price)} comes closest to ${money2(target)}` })   // (invented copy)
+  }
+  const costCtx: ItemsCost = { tradeMarkups: costs ? seed.tradeMarkups ?? {} : {}, trades: seed.trades, gstRate: seed.studio.gstPct, vendorGst, onSectionMarkup: (g, typed) => { void sectionMarkup(g, typed) }, onFigure: typeFigure,
+    optionalOn: columns.columns.some((c) => c.key === 'optional' && c.on) || tabletColumns.columns.some((c) => c.key === 'optional' && c.on) }
   /* (UAT round 2026-11-01, wave C — item 1) *Offer two grades* · *Change grades* · *Stop offering two grades*: one server write each, its lines read
      back, and the snackbar's Undo — switching off carries the second grade's prices back (invented copy) */
   const writeGrades = async (what: string, change: Parameters<typeof setQuoteGrades>[1]) => {
@@ -2195,7 +2303,7 @@ export function ItemsCard({ seed, open, onToggle, onSaved, onOpenAi, onCount, on
           {compact ? (
             /* (P-03, C-08) ≤1024 the totals are a strip pinned at the body's bottom with Adjust · Breakdown, over Add section · + Add item */
             <ItemsTouchFoot totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)}
-                            onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} onRevise={lock?.onRevise} />
+                            onAddItem={() => { void create({}, true, { chain: true }) }} onAddSection={() => createGroup([])} onRevise={lock?.review ? undefined : lock?.onRevise} />
           ) : (
             <ItemsSummary totals={totals} totals2={totals2} grades={offer} picked={picked} pricing={pricing} studio={seed.studio} entities={seed.entities} billsProject={seed.billsProject ?? null} owner={owner} gstLabel={gstLabel} shares={shares} onPickCategory={pickCategory} onPricing={summaryPricing} onRound={() => setRoundOpen(true)} wordedNote={wordedWords} />
           )}

@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { quotes } from '@/lib/db/schema'
 import { fallbackDesign, type QuotePreviewData } from '@/lib/templates/queries'
 import { docEntity, docInGrade, docOffersTwo, docTotals, type DocData, type DocItem } from '@/lib/templates/data'
-import { pricedLineIds, printSums } from '@/lib/templates/item-sections'   // (S44F — NB-03)
+import { optionalFigureIds, pricedLineIds, printSums } from '@/lib/templates/item-sections'   // (S44F — NB-03) · (Cut 9) the Optional figure
 import type { BrandKit, TemplateDesign } from '@/lib/templates/model'
 import type { ClientView } from '@/lib/templates/client-view'
 import { isConfirmKey } from './confirm'
@@ -51,9 +51,16 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
   const sums: NonNullable<DocData['sums']> = { totals: { ...t, costMinor: 0, marginMinor: 0, marginPct: 0 }, print: printSums(design, doc, view),
     ...(doc2 && t2 ? { totals2: { ...t2, costMinor: 0, marginMinor: 0, marginPct: 0 }, print2: printSums(design, doc2, view) } : {}) }
   const priced = pricedLineIds(design, doc, view)
+  const figures = optionalFigureIds(design, doc, view)   // (Cut 9 — 1.0's 84c2e2ca6) a client-facing figure, only where the print shows it
   /* (UAT round 2026-11-01, QP1 — row 518) a line's photo reaches the client's page only while the print shows photos */
   const photosPrint = view.photos && design.blocks.some((x) => x.kind === 'items' && !x.hidden && x.photos)
-  const noMoney = <T extends { unitPriceMinor: number; totalMinor: number; g2?: { unitPriceMinor: number; totalMinor: number } }>(w: T | undefined, keep: boolean): T | undefined => (w && !keep ? { ...w, unitPriceMinor: 0, totalMinor: 0, ...(w.g2 ? { g2: { unitPriceMinor: 0, totalMinor: 0 } } : {}) } : w)   // (wave C — item 1) its second grade's old figures too
+  const noMoney = <T extends { unitPriceMinor: number; totalMinor: number; optionalMinor?: number | null; g2?: { unitPriceMinor: number; totalMinor: number } }>(w: T | undefined, keep: boolean, figure = false): T | undefined => {
+    if (!w) return w
+    const out = keep ? w : { ...w, unitPriceMinor: 0, totalMinor: 0, ...(w.g2 ? { g2: { unitPriceMinor: 0, totalMinor: 0 } } : {}) }   // (wave C — item 1) its second grade's old figures too
+    if (figure || out.optionalMinor === undefined) return out
+    const { optionalMinor: _o, ...rest } = out   // (Cut 9) an old Optional figure leaves only where the print strikes it
+    return rest as T
+  }
   const printed = docEntity(doc)
   const entities = doc.studio.entities
     .filter((e, k) => k === 0 || e === printed)
@@ -72,10 +79,11 @@ export function clientSafe(doc: DocData, view: ClientView, design: TemplateDesig
         costMinor: keep ? i.costMinor + i.markupMinor : 0, markupMinor: 0, discountPct: i.discountPct, gstPct: i.gstPct, room: i.room, category: i.category, section: i.section,
         visibility: i.visibility, status: i.status, thumb: hide || !photosPrint ? null : i.thumb, icon: hide ? null : i.icon, rebateMinor: 0, optional: i.optional, printAs: i.printAs, printAsText: hide ? null : i.printAsText,
         highlight: i.highlight, noNumber: i.noNumber, descriptionHtml: hide ? null : cleanRichHtml(i.descriptionHtml), printOneLine: i.printOneLine,   // (S44Q) the allowlist's markup only
-        ...(i.change ? { change: i.change } : {}), ...(i.was && !hide ? { was: noMoney(i.was, keep) } : {}),
-        ...(i.history && !hide ? { history: { ...i.history, ...(i.history.first ? { first: noMoney(i.history.first, keep) } : {}) } } : {}),   // (S44F — NB-01) every version's marks, their old figures only where the price prints
+        ...(i.change ? { change: i.change } : {}), ...(i.was && !hide ? { was: noMoney(i.was, keep, figures.has(i.id)) } : {}),
+        ...(i.history && !hide ? { history: { ...i.history, ...(i.history.first ? { first: noMoney(i.history.first, keep, figures.has(i.id)) } : {}) } } : {}),   // (S44F — NB-01) every version's marks, their old figures only where the price prints
         ...(i.pricedAfter ? { pricedAfter: true } : {}), ...(i.nameHtml && !hide ? { nameHtml: i.nameHtml } : {}),   // (S44T — calls C1 · C2) estimates stay out of the client's total; a name's emphasis prints (allowlisted at print)
         ...(i.qtyText && !hide ? { qtyText: i.qtyText } : {}),   // (UAT round 2026-11-01 — item 6a, package R6) the Client qty prints — nothing internal (the markup's rule, the supplier's GST) is copied
+        ...(typeof i.optionalMinor === 'number' && !hide ? { optionalMinor: figures.has(i.id) ? i.optionalMinor : 0 } : {}),   // (Cut 9 — 1.0's 84c2e2ca6) where it prints; elsewhere only that the line holds one
         /* (the pending calls build 2026-11-03 — card p1-c1) a line's S$ discount, as the print shows it — only where its price prints */
         ...((i as { discountMode?: string | null }).discountMode === 'amount' ? { discountMode: 'amount', discountMinor: keep ? (i as { discountMinor?: number }).discountMinor ?? 0 : 0 } : {}),
         /* (item 3, row 419) a built-up line whose price prints: its total exactly as its parts make it (its price per unit is rounded for show) — never

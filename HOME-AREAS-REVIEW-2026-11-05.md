@@ -294,6 +294,19 @@ quote line are unchanged. New server actions in `app/leads/areas-actions.ts`: `a
 `layoutRooms`. `updateRoom` takes `size` · `worked` · `checked`. Undo carries the new fields and the ceiling. No repair rule and no
 baseline change: existing rooms have no lengths, so they read and behave as before.
 
+## Vicky's answers (7 Nov 2026, all as recommended)
+
+Every note below is settled, built in Cut 9 (REG-5350…5365):
+
+- **Invented copy:** approved as written.
+- **Q-05:** built. Send warns about lines following a room on typical measurements (REG-5350 · 5351). A warning, never a block.
+- **Q-06:** free while it reads by rule; the note for a model is in the services registry (REG-5358).
+- **A-04, C-05, C-06:** built (REG-5355 · 5356 · 5357). **A-06:** skipped on his word; the review dialog already shows every size.
+- **Older probes:** restated at the merge and at Cut 9.
+- **The tokens:** your three portal stylesheets use real tokens (`--om-color-on-tertiary-*-variant`, which exists). The lint's new `unknown-token` rule proves it; the tokens that really drew nothing were elsewhere and are fixed (REG-5381 · 5383 · 5384).
+- **Side-by-side PDF plans:** no action; every reading goes through the review.
+- **Beyond your list:** a measure can be its own figure again, not only an exclusion (REG-5359). "Take off: Floor area · Wall area · Nothing". Your exclusions stay as you built them.
+
 ## Notes for Vicky
 
 - **Invented copy** throughout: the doors, the review's words, the source tags, the foot line, the ceiling dialog. All are marked

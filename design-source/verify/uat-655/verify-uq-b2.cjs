@@ -124,7 +124,9 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
       const folded = (await desk.locator('[data-testid="section-areas-note"]').innerText().catch(() => '')).trim()
       ok(folded === `6 rooms · floor area ${two(floorM2)} m²`, `folded, its head says the rooms and the floor total, in m² until another unit is picked ${DANE}`, folded)
       await openAreas(desk)
-      ok(await desk.locator('[data-testid="section-areas-note"]').count() === 0, `open, the line steps aside — the table says it ${DANE}`)   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560) — opened, it is the table
+      /* (Cut 9 2026-11-07, a deliberate change — Dane's C-06, REG-5357) open, the rooms' line steps aside; on this quote, past Draft, the note place says what the phone's sheet says */
+      const openLine = (await desk.locator('[data-testid="section-areas-note"]').innerText().catch(() => '')).trim()
+      ok(/lines? here keeps? (its figure|their figures) until the quote is revised\.$/.test(openLine) && !/rooms ·/.test(openLine), `open, the line steps aside — the table says it ${DANE}`, openLine)   // (the simplify pass 2026-11-02, a deliberate change) folded to its line on arrival (REG-4560) — opened, it is the table
       ok(await desk.locator('#section-areas [data-testid="areas-table"]').count() === 1, 'the section is a table typed into, in the page — not the left panel')
       await desk.locator('#section-areas').scrollIntoViewIfNeeded(); await shot(desk, '572-section-1440')
     })

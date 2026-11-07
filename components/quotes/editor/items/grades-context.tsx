@@ -3,14 +3,15 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import type { QuoteItem } from '@/lib/db/schema'
 import { gradeName, hasSecond, SAME, type GradeNo, type QuoteGrades } from '@/lib/quotes/grades'
-import { groupTotals, markupPct, money2, partsOf, pct, type PartsSum } from '@/lib/quotes/math'
-import { groupInternal, lineInternal, profitPctText, type InternalFigures } from '@/lib/quotes/internal-figures'
+import { groupTotals, lineTotalMinor, markupPct, money2, partsOf, pct, type PartsSum } from '@/lib/quotes/math'
+import { groupInternal, lineInternal, profitBlank, profitPctText, type InternalFigures } from '@/lib/quotes/internal-figures'
 import { useItemsCost } from './cost-context'
 import { cleanPct, LINE_MARKUP_RULE, markupPctText, parseMarkup } from '@/lib/quotes/markup'
 import type { ColumnKey } from '@/lib/quotes/items-model'
 import type { ItemPatch } from '@/app/quotes/items-actions'
 import { Tooltip } from '@/components/om/tooltip'
-import { MoneyCell, useCancel, useSelectOnPress } from './cell-input'
+import { MoneyCell, TypedFigure, useCancel, useSelectOnPress } from './cell-input'
+import { figureBlock } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07)
 import styles from './items-table.module.css'
 
 /**
@@ -68,7 +69,13 @@ export function SecondCell({ k, item, all, onPatch, onNote, built }: { k: Column
     const two = g.second.get(item.id)
     if (!two || !(hasSecond(item) || built)) return <SameCell />
     const parts = built ? partsOf(g.all2, item.id) : undefined
-    return <>{workedText(k, lineInternal(two, cost.gstRate, cost.vendorGst, parts))}</>
+    const f = lineInternal(two, cost.gstRate, cost.vendorGst, parts)
+    /* (Cut 9 2026-11-07) a graded line's own Profit takes typing into that grade's price; a line that reads only keeps its figure */
+    if (k === 'profit' && !figureBlock(item, all, { built })) {
+      const none = profitBlank(two, lineTotalMinor(two))
+      return <TypedFigure minor={f.profitMinor} blank={none} signed onCommit={(v) => cost.onFigure(item, 'profit', v, 2)} onEmpty={() => cost.onFigure(item, 'profit', null, 2)} ariaLabel={`${gradeName(names, 2)} profit of ${item.name}`}>{none ? null : workedText(k, f)}</TypedFigure>
+    }
+    return <>{workedText(k, f)}</>
   }
   if (item.kind === 'group') {
     if (!sectionGraded(all, item.id)) return <SameCell />

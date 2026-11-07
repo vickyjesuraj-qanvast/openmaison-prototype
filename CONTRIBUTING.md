@@ -118,8 +118,8 @@ npm run design:anatomy
 CI runs all of these on every push and pull request. The two design checks are the house rules as code (REG-726):
 
 - **`design:lint`** reads the code. It fails on a new raw colour, raw type or radius, a design value in an inline style,
-  a modal without the house head and foot, a hand-rolled close, or a copied table stylesheet — and names the file, the
-  line and the house piece to use. `design-lint.baseline.json` holds the violations that existed on 2026-09-29; it only
+  a modal without the house head and foot, a hand-rolled close, a copied table stylesheet, or an `--om-*` token that doesn't
+  exist (a background naming one draws nothing, with or without a fallback) — and names the file, the line and the house piece to use. `design-lint.baseline.json` holds the violations that existed on 2026-09-29; it only
   ever goes down. Never raise it to let a new one in: fix the code.
 - **`design:anatomy`** measures the running app in a browser: every page's table heads against the leads listing's, and
   every dialog the pages open against the house head and foot, at 1440 and on a phone.

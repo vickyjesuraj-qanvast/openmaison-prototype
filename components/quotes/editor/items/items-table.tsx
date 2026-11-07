@@ -4,6 +4,7 @@ import { ProTag } from '@/components/credits/pro-tag'
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Button, Checkbox } from '@/components/ds'
+import { useQuoteLock } from './lock-context'   // (Cut 9 2026-11-07 — G1)
 import { useColumnDrag } from '@/components/om/column-drag'
 import { useStuck } from '@/components/om/use-stuck'
 import { ColumnResizer, useColumnWidths } from '@/components/om/column-resize'
@@ -18,12 +19,12 @@ import { sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-
 import { BookBlock, BookFootStart } from './line-book'   // (RBI2 — Yash's INV-112)
 import { FootStart } from '@/components/om/surface-parts'
 import type { PriceBookItem, QuoteItem } from '@/lib/db/schema'
-import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, UNLABELLED, type ColumnKey, type ColumnSettings, type ColumnTints, type ItemsDensity, type ItemsView } from '@/lib/quotes/items-model'
-import { costGstLabel, costGstOf, groupInternal, lineInternal, profitPctText, sumInternal, type VendorGst } from '@/lib/quotes/internal-figures'   // (UAT round 2026-11-01 — item 6a)
+import { COLUMN_LABEL, ITEM_KIND_ICON, ITEM_KIND_LABEL, isItemKind, shortLink, TOTAL_COL, UNLABELLED, type ColumnKey, type ColumnSettings, type ColumnTints, type ItemsDensity, type ItemsView } from '@/lib/quotes/items-model'
+import { costGstLabel, costGstOf, groupInternal, profitPctText, rowInternal, sumInternal, type VendorGst } from '@/lib/quotes/internal-figures'   // (UAT round 2026-11-01 — item 6a)
 import { BucketMenu, BucketNoteMark } from './trade-bucket'   // (RBI1 — Yash's bucket kebab)
 import { useItemsCost } from './cost-context'
 import { gradeHead, SameCell, splitsByGrade, useItemsGrades, type ItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
-import { afterContractIds, ancestorIds, countedLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, money4, numberItems, pct, pricedPastCents, rollUp, unitPriceE4, unitPriceMinor, discountsAmount } from '@/lib/quotes/math'
+import { afterContractIds, ancestorIds, countedLines, marginLines, depthOf, descendantIds, flattenItems, groupTotals, isPart, isUnderLine, lineCostMinor, lineGrossMinor, lineMarkupMinor, lineTotalMinor, markupPct, money2, money4, numberItems, pct, pricedPastCents, rollUp, unitPriceE4, unitPriceMinor, discountsAmount } from '@/lib/quotes/math'
 import type { PriceBookSection } from '@/lib/db/schema'
 import { parseSavedSection, parseSavedUnder, parseSectionTags, savedSectionCount, savedUnderWords } from '@/lib/quotes/items-model'
 import { ItemRow, COL_CLASS, Guides, decoProps, decoStyle, type ColWidths, type Layout, type RowHandlers, type RowLabels, type Split } from './item-row'
@@ -38,7 +39,7 @@ import { SideScrollbar } from '@/components/om/side-scrollbar'   // (REG-570) mo
 import styles from './items-table.module.css'
 import { VendorMenu } from './vendor-menu'   // (the pending calls build 2026-11-03 — card v1-contractor-per-category) the trade's own Vendor cell
 import { tradeVendorOf } from '@/lib/quotes/trade-vendors'
-import { inSortedOrder, sortValueOf, type ItemsSort, type SortValue } from '@/lib/quotes/items-sort'   // (Cut 8 — c3, Yash's INV-118) the sort as a view
+import { inSortedOrder, sortBuckets, sortValueOf, type ItemsSort, type SortValue } from '@/lib/quotes/items-sort'   // (Cut 8 — c3, Yash's INV-118) the sort as a view
 import { useSortRule } from './items-sort'
 
 /** The table's key in the user's stored column widths (lib/table-widths.ts). */
@@ -73,7 +74,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
     for (const d of display) {
       if (d.kind !== 'row') continue
       const i = d.item, g = i.kind === 'group'
-      const f = g ? groupInternal(items, i.id, rate, vendorGst) : lineInternal(i, rate, vendorGst)
+      const f = g ? groupInternal(items, i.id, rate, vendorGst) : rowInternal(i, items, rate, vendorGst)   // (Cut 9) as the cells print them
       if (key === 'totalCost') out.push([money2(f.totalCostMinor), 0]); else if (key === 'costAfterGst') out.push([money2(f.costAfterGstMinor), 0])
       else if (key === 'profit') out.push([money2(f.profitMinor), 0]); else if (key === 'profitPct') out.push([profitPctText(f.profitPct), 0])
       else if (key === 'costGst' && !g) { const c = costGstOf(i, vendorGst); out.push([`${costGstLabel(c.mode, rate)}${c.fromVendor ? ' · vendor' : ''}`, 24]) }
@@ -111,6 +112,7 @@ function columnTexts(key: ColumnKey, display: Display[], items: QuoteItem[], rat
       case 'section': out.push([i.section ?? 'Add label', 24]); break
       case 'type': if (!isGroup) out.push([isItemKind(i.icon) ? ITEM_KIND_LABEL[i.icon] : '–', 0]); break
       case 'source': out.push([sourceWord(i), 0]); break   // (RBI2 — Yash's INV-119)
+      case 'optional': if (!isGroup && i.kind !== 'part') { const f = i.optionalMinor ?? (i.optional ? lineTotalMinor(i) : null); if (f !== null) out.push([money2(f), 0]) } break   // (Cut 9)
       case 'rebate': if (!isGroup) out.push([money2(i.rebateMinor), 0]); break   // (REG-596)
       case 'vendor': if (!isGroup) out.push([i.vendor ?? 'Add vendor', 24]); break   // (REG-623) + the select's chevron
       case 'website': if (!isGroup) out.push([i.link ? shortLink(i.link) : 'Add link', i.link ? 24 : 0]); break   // + the Open glyph
@@ -147,7 +149,7 @@ function rangeValue(key: ColumnKey, i: QuoteItem, all: QuoteItem[], rate: number
   const dollars = (minor: number) => Math.round(minor) / 100
   if (key === 'room' || key === 'category' || key === 'section') return i[key] ?? ''
   if (key === 'source') return sourceWord(i)
-  if (g) { const s = groupTotals(all, i.id); return key === 'cost' ? dollars(s.costMinor) : key === 'markup' ? dollars(s.markupMinor) : key === 'unitPrice' ? dollars(s.unitPriceMinor) : '' }
+  if (g) { const s = groupTotals(all, i.id); if (key === TOTAL_COL) return dollars(s.totalMinor); return key === 'cost' ? dollars(s.costMinor) : key === 'markup' ? dollars(s.markupMinor) : key === 'unitPrice' ? dollars(s.unitPriceMinor) : '' }
   const fine = pricedPastCents(i)
   switch (key) {
     case 'qty': return i.qty
@@ -165,9 +167,12 @@ function rangeValue(key: ColumnKey, i: QuoteItem, all: QuoteItem[], rate: number
     case 'margin': { const p = unitPriceMinor(i); return p > 0 ? Number((((p - i.costMinor) / p) * 100).toFixed(1)) : '' }
     case 'costGst': { const c = costGstOf(i, vendorGst); return `${costGstLabel(c.mode, rate)}${c.fromVendor ? ' · vendor' : ''}` }
     case 'totalCost': case 'costAfterGst': case 'profit': case 'profitPct': {
-      const f = lineInternal(i, rate, vendorGst)
+      const f = rowInternal(i, all, rate, vendorGst)   // (Cut 9) a no-charge line's Profit is −cost
       return key === 'totalCost' ? dollars(f.totalCostMinor) : key === 'costAfterGst' ? dollars(f.costAfterGstMinor) : key === 'profit' ? dollars(f.profitMinor) : f.profitPct ?? ''
     }
+    /* (Cut 9) the two figures a range now holds */
+    case 'optional': return i.kind === 'item' && typeof i.optionalMinor === 'number' ? dollars(i.optionalMinor) : ''
+    case TOTAL_COL: return dollars(lineTotalMinor(i))
     default: return ''
   }
 }
@@ -226,6 +231,13 @@ export function withTree(display: Display[], items: QuoteItem[]): Display[] {
 export function buildDisplay(items: QuoteItem[], view: ItemsView, labels: string[], collapsedBuckets: Set<string>, sorted: { sort: ItemsSort; valueOf: (i: QuoteItem) => SortValue } | null = null): Display[] {
   const saved = displayIn(items, view, labels, collapsedBuckets)
   if (!sorted) return saved
+  /* (Cut 9 2026-11-07 — v1-check's D2, 1.0's "sort by category") Under View by: Trade, Trade sorts the trades' own blocks; each block moves whole, with the numbers its lines print with */
+  if (view === 'category' && sorted.sort.key === 'category') {
+    const blocks = new Map<string, Display[]>()
+    let cur: Display[] = []
+    for (const d of saved) { if (d.kind === 'bucket') { cur = []; blocks.set(d.key, cur) } cur.push(d) }
+    return sortBuckets([...blocks.keys()], sorted.sort.dir, UNLABELLED.category).flatMap((k) => blocks.get(k)!)
+  }
   const viewItems = inSortedOrder(items, sorted.sort, sorted.valueOf)
   if (viewItems === items) return saved
   const number = new Map<string, string>()
@@ -399,13 +411,15 @@ export function ItemsTable({
   /* (UAT round 2026-11-01 — item 6a, rows 498 · 574 · 609; the proposal's drawing) Two blocks: what the quote's template prints first, under "Your
      client sees", the Total ending it; then "Internal · never printed" on the light grey after a rule. What prints is the template's, so the split is
      always true; with no template known — and on the touch tablet's client-first grid — the table is one run as before, Total frozen right. */
-  const split: Split | null = useMemo(() => (clientColumns && !touchGrid ? { client: columns.filter((c) => clientColumns.has(c)), internal: columns.filter((c) => !clientColumns.has(c)) } : null), [clientColumns, touchGrid, columns])
+  const split: Split | null = useMemo(() => (clientColumns && !touchGrid ? { client: columns.filter((c) => clientColumns.has(c) || c === 'optional'), internal: columns.filter((c) => !clientColumns.has(c) && c !== 'optional') } : null), [clientColumns, touchGrid, columns])   // (Cut 9) the Optional figure is the client's to read: its column stands in their block, its head says so while the template doesn't print it
   const blocks: Layout | undefined = useMemo(() => {
     const tintOf = (k: string) => { const t = tints?.[k as keyof ColumnTints]; return t ? brandColors[t] : undefined }
     if (!split && !tints) return undefined
     return { split, deco: (k) => ({ internal: !!split && (k === 'add' ? split.internal.length > 0 : k !== 'total' && !split.client.includes(k)), split: !!split && k !== 'add' && k !== 'total' && split.internal[0] === k, tint: k === 'add' ? undefined : tintOf(k) }) }
   }, [split, tints, brandColors])
   const ordered = useMemo(() => (split ? [...split.client, ...split.internal] : columns), [split, columns])   // (RBI2) held, so a range's columns read it in a memo
+  /* (Cut 9 2026-11-07) the keyboard's and a range's columns, left to right — the Total now stands among them; the head's drag keeps `ordered` */
+  const gridOrder = useMemo(() => (split ? [...split.client, TOTAL_COL, ...split.internal] : touchGrid ? columns : [...columns, TOTAL_COL]), [split, columns, touchGrid])
   const costOn = showCost ?? columns.includes('cost'), markupOn = showMarkup ?? columns.includes('markup')
   /* the line the pane holds (a tablet) — it closes with its line, and follows the next tap */
   const [paneId, setPaneId] = useState<string | null>(null)
@@ -535,10 +549,10 @@ export function ItemsTable({
   const unitTally = useMemo(() => unitSums(countedLines(foundRows)), [foundRows])   // (the pending calls build 2026-11-03 — card c02-r182)
   /* (wave C — item 1) the same lines summed in the second grade */
   const sums2 = useMemo(() => { if (!grades.offer) return null; const ids = new Set(foundRows.map((r) => r.id)); return sumLines(grades.all2.filter((l) => ids.has(l.id))) }, [grades, foundRows])
-  const inner2 = useMemo(() => { if (!grades.offer) return undefined; const ids = new Set(foundRows.map((r) => r.id)); return sumInternal(countedLines(grades.all2).filter((l) => ids.has(l.id)), cost.gstRate, cost.vendorGst, grades.all2) }, [grades, foundRows, cost.gstRate, cost.vendorGst])
+  const inner2 = useMemo(() => { if (!grades.offer) return undefined; const ids = new Set(foundRows.map((r) => r.id)); return sumInternal(marginLines(grades.all2).filter((l) => ids.has(l.id)), cost.gstRate, cost.vendorGst, grades.all2) }, [grades, foundRows, cost.gstRate, cost.vendorGst])
   /* (UAT round 2026-11-01 — item 6a) the internal figures' sums over the lines the Sum row adds up (the counted ones) · (item 3) a built-up line's
      from its parts, as its section's (`groupInternal`) */
-  const innerSums = useMemo(() => sumInternal(countedLines(foundRows), cost.gstRate, cost.vendorGst, items), [foundRows, items, cost.gstRate, cost.vendorGst])
+  const innerSums = useMemo(() => sumInternal(marginLines(foundRows), cost.gstRate, cost.vendorGst, items), [foundRows, items, cost.gstRate, cost.vendorGst])   // (Cut 9 — 1.0's 2678f344e) the no-charge lines' cost too, as the totals' margin counts it
   /* (wave E, desktop-6) "priced" means a line with a price: a counted line still at S$0 (a finish the Price book couldn't price, a floor
      waiting for its measured quantity) is counted but not priced — the row said "2 priced items" over a S$0.00 total. */
   const priced = useMemo(() => { const lines = countedLines(foundRows); return { n: lines.filter((l) => lineTotalMinor(l) !== 0).length, of: lines.length } }, [foundRows])
@@ -671,9 +685,9 @@ export function ItemsTable({
   /* the range's columns, as the table shows them (a column between two picked ones is in it) */
   const runColList = useMemo(() => {
     if (!run) return [] as ColumnKey[]
-    const a = ordered.indexOf(run.col), b = ordered.indexOf(run.endCol ?? run.col)
-    return a < 0 || b < 0 ? [run.col] : ordered.slice(Math.min(a, b), Math.max(a, b) + 1)
-  }, [run, ordered])
+    const a = gridOrder.indexOf(run.col), b = gridOrder.indexOf(run.endCol ?? run.col)
+    return a < 0 || b < 0 ? [run.col] : gridOrder.slice(Math.min(a, b), Math.max(a, b) + 1)
+  }, [run, gridOrder])
   /* each column's cells in the range — the rows between its two ends that have the cell (a section only its labels: fillRows' rule) */
   const runByCol = useMemo(() => {
     const m = new Map<ColumnKey, string[]>()
@@ -826,8 +840,8 @@ export function ItemsTable({
     const col = same ? run.col : here.col
     const from = same ? run.endCol ?? run.col : here.col
     const row = wrap.current?.querySelector<HTMLElement>(`[role="row"][data-item-id="${CSS.escape(end)}"]`)
-    for (let k = ordered.indexOf(from) + dir; k >= 0 && k < ordered.length; k += dir) {
-      const c = ordered[k]!
+    for (let k = gridOrder.indexOf(from) + dir; k >= 0 && k < gridOrder.length; k += dir) {
+      const c = gridOrder[k]!
       if (!row?.querySelector(`[data-col="${c}"] [data-fill-handle]`)) continue
       setRun(c === col && anchor === end ? null : { col, anchor, end, ...(c !== col ? { endCol: c } : {}) })
       reveal(end, c)
@@ -961,7 +975,7 @@ export function ItemsTable({
   const headCell = (c: ColumnKey) => {
     const g2 = splitsByGrade(grades, c) && grades.offer ? grades.offer : null   // (UAT round 2026-11-01, wave C — item 1) "Cost E1 · Cost E0"
     const one = (
-      <div key={c} role="columnheader" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={c} data-grade={g2 ? '1' : undefined} data-client={clientColumns ? (clientColumns.has(c) ? 'yes' : 'no') : undefined} title={clientColumns && !clientColumns.has(c) ? 'Internal — never printed for the client' : undefined} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(blocks?.deco(c))} {...(touchGrid ? {} : D.head(c))}>
+      <div key={c} role="columnheader" className={`${styles.cell} ${COL_CLASS[c]}`} data-col={c} data-grade={g2 ? '1' : undefined} data-client={clientColumns ? (clientColumns.has(c) ? 'yes' : 'no') : undefined} title={clientColumns && !clientColumns.has(c) ? (c === 'optional' ? 'Not printed yet — turn on the Optional column in this quote’s template' : 'Internal — never printed for the client') : undefined} style={decoStyle(blocks?.deco(c), { ...(colW[c] ? { width: colW[c] } : {}), ...D.style(c) })} {...decoProps(blocks?.deco(c))} {...(touchGrid ? {} : D.head(c))}>
         {g2 ? gradeHead(COLUMN_LABEL[c], g2, 1) : COLUMN_LABEL[c]}{clientColumns?.has(c) && !split ? <ClientEye /> : null}{touchGrid ? null : <ColumnResizer table={ITEMS_TABLE} column={c} label={COLUMN_LABEL[c]} min={MIN_COL} />}
       </div>
     )
@@ -1197,13 +1211,13 @@ function BucketRow({ d, all, columns, layout, colW, colStyle, autonumber, folded
   const price = lines.reduce((s, l) => s + lineGrossMinor(l), 0)
   const total = lines.reduce((s, l) => s + lineTotalMinor(l), 0)
   const costCtx = useItemsCost()
-  const inner = sumInternal(lines, costCtx.gstRate, costCtx.vendorGst, all)   // (UAT round 2026-11-01 — item 6a) · (item 3) a built-up line's from its parts
+  const inner = sumInternal(marginLines(all).filter((l) => here.has(l.id)), costCtx.gstRate, costCtx.vendorGst, all)   // (UAT round 2026-11-01 — item 6a) · (item 3) a built-up line's from its parts · (Cut 9) a no-charge line's cost counts
   const sum = (key: ColumnKey) => (key === 'cost' ? money2(cost) : key === 'markup' ? money2(markup) : key === 'unitPrice' ? money2(price)
     : key === 'totalCost' ? money2(inner.totalCostMinor) : key === 'costAfterGst' ? money2(inner.costAfterGstMinor) : key === 'profit' ? money2(inner.profitMinor) : key === 'profitPct' ? profitPctText(inner.profitPct) : '')
   /* (UAT round 2026-11-01, wave C — item 1, the drawing's View by: Trade) the bucket's sums in the second grade — "Same" for a bucket with no graded line */
   const g = useItemsGrades()
   const g2 = bucketSecond(g, d.lines.map((l) => l.id))
-  const inner2 = g2 ? sumInternal(countedLines(g.all2).filter((l) => here.has(l.id)), costCtx.gstRate, costCtx.vendorGst, g.all2) : null
+  const inner2 = g2 ? sumInternal(marginLines(g.all2).filter((l) => here.has(l.id)), costCtx.gstRate, costCtx.vendorGst, g.all2) : null
   /* (card v1-contractor-per-category, the drawing) the trade's Vendor cell, as a line's: "Add vendor ▾", the trade's vendors first; its GST on cost
      reads from that vendor ("9% · vendor"). Internal — never printed. */
   const [vendorOpen, setVendorOpen] = useState(false)
@@ -1282,6 +1296,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
 }) {
   /* (S44I, B6) A row's ⋮ › Add Item › From Price book… opens the Price book modal with its place now (REG-662's surface, REG-653's rule): this
      box's type-ahead adds at the end, as it always did, and no longer carries a place line. */
+  const reviewLock = !!useQuoteLock()?.review
   const listId = useId()
   const sectionsLocked = usePlanLock('package_creation').locked   // (pending modules S19) My Sections are Pro — a pick opens the lock
   const [q, setQ] = useState('')
@@ -1340,6 +1355,7 @@ function AddItemRow({ number, autonumber, priceBook, sections, propertyType, onC
   }
   // Focus leaving the field closes the popover — unless it went INTO the popover (a row or Create New Item press).
   const onBlur = (e: FocusEvent<HTMLInputElement>) => { const t = e.relatedTarget; if (!(t instanceof Element && t.closest('[data-om-menu]'))) shut() }
+  if (reviewLock) return null   // (Cut 9 2026-11-07 — G1) a member reading it only to answer it: the row has nothing for them (the ⋮ keeps the print)
   if (locked) return (
     /* (card c06) nothing is added to a confirmed or signed quote: the row keeps only Export… (read-only) */
     <div className={styles.addRow} role="row" data-add-item="" data-locked="">

@@ -81,7 +81,7 @@ export function BucketMenu({ trade, look = 'row' }: { trade: string; look?: 'row
           <DropdownItem testId="bucket-rename" disabled={!!rule || !!info.renameWhy} title={rule ?? info.renameWhy ?? undefined} onSelect={() => pick(() => ctx.onRename(trade))}>Rename trade…</DropdownItem>
           <DropdownItem testId="bucket-note" disabled={!!rule || !info.noteSection} title={rule ?? (info.noteSection ? undefined : noteHolderWhy(trade))} onSelect={() => pick(() => setNote(true))}>Section note…</DropdownItem>
           <DropdownItem testId="bucket-lump" disabled={!!rule} title={rule ?? undefined} onSelect={() => pick(() => ctx.onLumpSum(trade))}>{info.lump ? 'Edit lump sum…' : 'Set a lump sum…'}</DropdownItem>
-          {info.listed ? null : (
+          {info.listed || lock?.review ? null : (
             <>
               <DropdownDivider />
               <DropdownItem testId="bucket-add-studio" disabled={!ctx.runsStudio} title={ctx.runsStudio ? undefined : TRADES_RULE} onSelect={() => pick(() => ctx.onAddToStudio(trade))}>{ADD_TO_STUDIO}</DropdownItem>

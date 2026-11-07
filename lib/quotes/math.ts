@@ -334,6 +334,14 @@ export function countedLines<T extends Line>(items: T[]): T[] {
   return items.filter((i) => counts(i) && !declined.has(i.id))
 }
 
+/** (Cut 9 2026-11-07 — 1.0's 2678f344e) The lines the totals' margin counts: the counted ones and the work the studio still pays for (`bearsCost`) — what the Items
+    table's Sum row and a view bucket add up their Total cost and Profit from, so they agree with it. */
+export function marginLines<T extends Line>(items: T[]): T[] {
+  items = withSectionWords(rollUp(items))
+  const out = descendantIds(items, items.filter((i) => i.kind === 'group' && (i.status === 'Declined' || i.pricedAfter)).map((i) => i.id))
+  return items.filter((i) => (counts(i) || bearsCost(i)) && !out.has(i.id))
+}
+
 /** The lines that price (items, not groups); a group's own figures are the sums of its children — sub-sections included. */
 export function groupTotals<T extends Line>(items: T[], groupId: string) {
   items = withSectionWords(rollUp(items), groupId)   // (S44I — M17) a sub-section that prints a word leaves its section's sum; the section's own word strikes its figure in the grid · (item 3) a built-up line counts once, through its parts

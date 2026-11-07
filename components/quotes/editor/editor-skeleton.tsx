@@ -24,25 +24,26 @@ import styles from './editor-skeleton.module.css'
  * (`QuoteGhostShape` — REG-817's rule: what the server knows now), plus the address's `?section=general`, which opens General info on arrival.
  * Outside that layout (none today), the common case: a quote with lines.
  */
-type Told = { general: boolean; saved: boolean }
+type Told = { general: boolean; saved: boolean; /** (Cut 9 2026-11-07 — G1) the viewer reads it only to answer it: no Send, no Create strip */ review?: boolean }
 const OpensOnGeneral = createContext<Told | null>(null)
 /** (REG-4564 · REG-817) What the server knows now, for the editor's loader: whether this quote opens on General info (no lines yet, or a saved
     layout that keeps it open) and whether its layout is saved (a saved one ignores `?section=general`, as `arrivalSections` does) — provided by
     `app/(editor)/quotes/[quoteId]/layout.tsx`, above the loaders. */
-export function QuoteGhostShape({ general, saved, children }: Told & { children: ReactNode }) {
-  return <OpensOnGeneral.Provider value={{ general, saved }}>{children}</OpensOnGeneral.Provider>
+export function QuoteGhostShape({ general, saved, review = false, children }: Told & { children: ReactNode }) {
+  return <OpensOnGeneral.Provider value={{ general, saved, review }}>{children}</OpensOnGeneral.Provider>
 }
 
 export function EditorSkeleton({ general }: { /** the reveal's knowledge: how this quote's General info opens */ general?: 'open' | 'folded' }) {
   const params = useSearchParams()
   const told = useContext(OpensOnGeneral)
   const generalOpen = general ? general === 'open' : !!told?.general || (!told?.saved && params.get('section') === 'general')
+  const review = !!told?.review
   const edit = params.get('edit')
   const shape: 'read' | 'list' | 'section' = edit === null ? 'read' : edit === '1' || !(SECTION_KEYS as readonly string[]).includes(edit) ? 'list' : 'section'
   return (
     <GhostSheet label="Loading quote">
       <div className={`${styles.page} ${styles.desk}`}>
-        <EditorHeadGhost crumb={180} title={196} chips={[96, 48]} status={76} primary={54} spans={false} foldable={[36, 76, 36]} />   {/* the number line and the status tag; the pill, Send, the Client view eye, Preview, Comments, ⋮ (the restore 2026-10-31, R-183 · R-184 · R-185) */}
+        <EditorHeadGhost crumb={180} title={196} chips={[96, 48]} status={76} primary={54} spans={false} foldable={[36, 76, 36]} noSend={review} />   {/* the number line and the status tag; the pill, Send, the Client view eye, Preview, Comments, ⋮ (the restore 2026-10-31, R-183 · R-184 · R-185) */}
         <div className={styles.tabs}>
           {[82, 96, 62, 128, 34, 156, 118, 68, 54].map((w, i) => <Bone key={i} w={w} h={20} />)}   {/* (UAT round 2026-11-01, wave B — item 2) Home & areas after General info */}
         </div>
@@ -83,10 +84,10 @@ export function EditorSkeleton({ general }: { /** the reveal's knowledge: how th
               {generalOpen ? null : <GhostTable className={styles.itemsTable} cols={ITEMS_COLS} rows={10} head={56} row={80} />}
             </div>
           </div>
-          <div className={styles.strip}>
+          {review ? null : <div className={styles.strip}>
             <Bone w={20} h={20} r={4} />
             {[0, 1, 2].map((i) => <Bone key={i} w={24} h={24} r={4} />)}   {/* (pending modules S04) Maison AI · Price book · Templates — Brand Catalog left the strip */}
-          </div>
+          </div>}
         </div>
       </div>
       <div className={`${styles.page} ${styles.touch}`} data-shape={shape}>

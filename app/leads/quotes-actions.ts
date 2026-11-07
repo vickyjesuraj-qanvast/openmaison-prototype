@@ -35,6 +35,8 @@ import { newShareToken } from '@/lib/projects/invoices-token'
 import { syncPreparedSnapshot } from '@/lib/quotes/prepared-server'
 import { closeQuoteFollowUps, settlesFollowUp } from '@/lib/quotes/follow-up'   // (the Dashboard redesigned, P-14)
 import { deskRefusal, offDesk } from '@/lib/quotes/desk'   // (S45C) the editors' role rule (S44Z)
+import { quoteReachRefusal } from '@/lib/quotes/edit-guard'
+import { leadReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import type { Refusal } from '@/lib/company/template-rules'
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { money2 } from '@/lib/quotes/math'
@@ -74,6 +76,7 @@ async function nextNumber(creator?: { name: string } | null, at = new Date(), pr
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function createQuote(leadId: string, templateId: string | null = null, opts: { id?: string } = {}): Promise<string | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await leadReachRefusal(leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   if (templateId) { const lock = await requirePlan('template_editor'); if (lock) throw new Error(lock.error) }   // (pending modules S19) picking a template is Pro
   const [lead] = await db.select({ name: leads.name, propertyType: leads.propertyType, propertyAddress: leads.propertyAddress, estimatedStartDate: leads.estimatedStartDate, icNumber: leads.icNumber, customerId: leads.customerId, client2Name: leads.client2Name, client2Nric: leads.client2Nric }).from(leads).where(eq(leads.id, leadId))
   if (!lead) throw new Error('lead not found')
@@ -176,6 +179,7 @@ export type AppliedDefaults = {
  */
 export async function applyTemplateDefaults(quoteId: string, templateId: string): Promise<AppliedDefaults | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   { const lock = await requirePlan('template_editor'); if (lock) throw new Error(lock.error) }   // (pending modules S19) a template's defaults are Pro
   const [q] = await db.select().from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
@@ -266,6 +270,7 @@ async function offerFromDefaults(defaults: TemplateDefaults | null): Promise<str
 /** (REG-538) ⋯ › Duplicate and Edit: a Draft copy of the quote — lines, schedule, files, settings, template — with its own number, titled "(copy)". */
 export async function duplicateQuote(quoteId: string): Promise<string | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const [q] = await db.select().from(quotes).where(eq(quotes.id, quoteId))
   if (!q) throw new Error('quote not found')
   const [me] = await db.select({ id: members.id, name: members.name }).from(members).where(eq(members.id, await sessionMemberId()))
@@ -348,6 +353,7 @@ async function leadOf(quoteId: string): Promise<string | null> {
  */
 export async function setQuoteStatus(quoteId: string, status: QuoteStatus): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   // (REG-286) A server action is a public endpoint: `status` is written straight into the column the row menu, the
   // filters and the Overview widget's track all read back, so it must be one of the five (isQuoteStatus, 910:36673).
   if (!isQuoteStatus(status)) throw new Error(`Unknown quote status: ${String(status)}`)
@@ -391,6 +397,7 @@ export async function setQuoteStatus(quoteId: string, status: QuoteStatus): Prom
  */
 export async function setQuoteDue(quoteId: string, dueAt: Date | null): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const [q] = await db.select({ leadId: quotes.leadId, number: quotes.number, title: quotes.title, preparedBy: quotes.preparedBy }).from(quotes).where(eq(quotes.id, quoteId))
   if (!q) return
   await db.update(quotes).set({ dueAt, updatedAt: new Date() }).where(eq(quotes.id, quoteId))
@@ -422,6 +429,7 @@ export async function setQuoteDue(quoteId: string, dueAt: Date | null): Promise<
 /** Row kebab › Archive (910:36723) — soft; `restore` is the snackbar's Undo. */
 export async function archiveQuote(quoteId: string, restore = false): Promise<void | Refusal> {
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
+  { const out = await quoteReachRefusal(quoteId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads: a member reading this only to answer it changes nothing else
   const leadId = await leadOf(quoteId); if (!leadId) return
   await db.update(quotes).set({ archivedAt: restore ? null : new Date() }).where(eq(quotes.id, quoteId))
   touch(leadId); revalidatePath('/quotes')   // (sweep S1) Tools › Quotes lists it too — the row stayed there after Archive
@@ -467,6 +475,7 @@ export type StageDocuments = {
  */
 export async function fetchStageDocuments(leadId: string): Promise<StageDocuments> {
   if (await offDesk()) return { quotes: [], contracts: [] }   // (S45C) the editors' role rule (S44Z): Marketing reads nothing here
+  if (await leadReachRefusal(leadId)) return { quotes: [], contracts: [] }   // (Cut 9 2026-11-07, the landing) Who sees leads: the Move stage window's documents are the lead's own
   const [q, c] = await Promise.all([fetchLeadQuotes(leadId), fetchLeadContracts(leadId)])
   return {
     quotes: q.quotes.map((x) => ({
@@ -492,7 +501,8 @@ export async function deleteQuotes(quoteIds: string[]): Promise<{ deleted: numbe
   const held = rows.filter((q) => q.kind === 'variation' && !!variationDeleteBlock(q.status))
   /* (Cut 8 2026-11-05 — c9; partly reverses REG-625 Q-28) a confirmed or signed quote holds the client's agreement: it is archived, never deleted */
   const agreed = rows.filter((q) => archivesInstead(q))
-  const mine = rows.filter((q) => !held.includes(q) && !agreed.includes(q) && canDeleteQuote(viewer, q))
+  const seen = await visibleLeadIds(viewer)   // (Cut 9 — G1) Who sees leads: a quote read only to answer it is never deleted from here
+  const mine = rows.filter((q) => !held.includes(q) && !agreed.includes(q) && canDeleteQuote(viewer, q) && (!seen || seen.has(q.leadId)))
   if (mine.length) await db.update(quotes).set({ deletedAt: new Date() }).where(inArray(quotes.id, mine.map((q) => q.id)))
   for (const leadId of new Set(mine.map((q) => q.leadId))) touch(leadId)
   for (const projectId of new Set(mine.map((q) => q.projectId).filter((x): x is string => !!x))) revalidatePath(`/projects/${projectId}/money`)   // (parity map, MI-104) a VO deleted from Money
@@ -539,7 +549,8 @@ export async function restoreQuotes(quoteIds: string[]): Promise<{ restored: num
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
   const viewer = await fetchViewer()
   const rows = quoteIds.length ? await db.select({ id: quotes.id, leadId: quotes.leadId, createdBy: quotes.createdBy }).from(quotes).where(and(inArray(quotes.id, quoteIds), isNotNull(quotes.deletedAt))) : []
-  const mine = rows.filter((q) => canDeleteQuote(viewer, q))
+  const seen = await visibleLeadIds(viewer)   // (Cut 9 — G1)
+  const mine = rows.filter((q) => canDeleteQuote(viewer, q) && (!seen || seen.has(q.leadId)))
   if (mine.length) await db.update(quotes).set({ deletedAt: null, updatedAt: new Date() }).where(inArray(quotes.id, mine.map((q) => q.id)))
   for (const leadId of new Set(mine.map((q) => q.leadId))) touch(leadId)
   revalidatePath('/quotes')
@@ -552,7 +563,8 @@ export async function deleteQuotesForever(quoteIds: string[]): Promise<{ deleted
   const viewer = await fetchViewer()
   const rows = quoteIds.length ? await db.select({ id: quotes.id, leadId: quotes.leadId, createdBy: quotes.createdBy }).from(quotes).where(and(inArray(quotes.id, quoteIds), isNotNull(quotes.deletedAt))) : []
   const held = await contractHolds(rows.map((q) => q.id))
-  const gone = rows.filter((q) => canDeleteQuote(viewer, q) && !held.has(q.id))
+  const seen = await visibleLeadIds(viewer)   // (Cut 9 — G1)
+  const gone = rows.filter((q) => canDeleteQuote(viewer, q) && !held.has(q.id) && (!seen || seen.has(q.leadId)))
   const ids = gone.map((q) => q.id)
   if (ids.length) {
     await db.transaction(async (tx) => {

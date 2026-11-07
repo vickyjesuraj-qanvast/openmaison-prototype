@@ -257,4 +257,26 @@ add('k1', 'cut8-2026-11-05/verify-k1.cjs', { args: ['$DB', '$L/shots', '$BASE'],
 // written in place (+ Undo, the skips said), costs that look like line totals (the note, Maison AI, Fix line-total costs, Divide by quantity, Undo, a
 // member who doesn't see costs), 390 / 768 touch; + k2-pure.mts through tsx
 add('k2', 'cut8-2026-11-05/verify-k2.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 9 · Lane M — Dane's Measurements questions, Vicky's "all as recommended", 2026-11-07, REG-5350…) a warning at Send for lines that follow a room on typical
+// measurements (the approval dialog and bar, the phone's sheet, the Preview, Before it goes, Send together, a contract's Send, the Dashboard), the dismissed note back for a
+// new typical room alone (+ the old stored format), "Ground floor", a room's first wall exclusion said in its one snackbar (REG-5340's rule kept), names to pick for a new room,
+// the hint under the table, the kept figures said at the desk, a measure that isn't an exclusion (restores REG-3954), the lead's rooms line; 390 / 768 touch; + m-pure.mts through tsx
+add('m', 'cut9-2026-11-07/verify-m.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 9 · lane A — G1, 1.0's `9dd03a16d`, 2026-11-07 — REG-5420…) an approver opens what waits on them: with Who sees leads on Assigned, a backup approver, a manager or a named peer reads the quote
+// (the editor as a viewer, its Preview, its Approvals row, the Dashboard, the badge) while it waits, and answers it; every other write refuses by hand; they lose it the moment it stops (the notice, Undo);
+// every approval bell row followed never 404s; a named reviewer and a named confirmer answer in the pane; a countersign skips a preparer off the lead; 390 / 768 touch
+add('c9a', 'cut9-2026-11-07/verify-a.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 9 · lane G — what 1.0 landed since the last sweep, 2026-11-07 — REG-5390…) a line with no quantity prints no price (1.0's 04e01dea9 · 5e1f11ead), type the Total and the Profit (26ac2fb6d ·
+// 386f3fa28), the Optional column as its own figure (65331c41c · 84c2e2ca6, column optional_minor, migration 0128), a no-charge line's Profit is −cost (2678f344e), Sort by Trade under View by: Trade, a
+// continuation page's plain column names (445fd91d4 · 048cf7c61); 390 / 768 / 1024 touch; A4 from /quote/<token> and Preview; + g-pure.mts through tsx
+add('g', 'cut9-2026-11-07/verify-g.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 9 · Lane Q — Cut 8's three found items + the colours that drew nothing, on Vicky's "all as recommended", 2026-11-07 — REG-5370…) the Status columns hold their longest word
+// (quotes, contracts, Finance, a project's Payments, the Price book, the sheets; 1440 · 1280 · 1024 and 768 touch), a drag-fill writes into parts (part → part, line → part, part → line,
+// across a section; the line's roll-up; a built-up line skipped and said; tiers; one Undo; Cmd+D and a series; Set a value; a no-cost member), the house sample without costs on
+// every reader (HTML + RSC), the colours draw, the lint's unknown-token rule
+add('q', 'cut9-2026-11-07/verify-q.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (Cut 9 · Lane Q) three older probes the colours touch that were never registered: a ticket flagged to the Owner, a 3D layout read only (twice)
+add('pj-gap-h', 'projects/verify-pj-gap-h.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('pj-gap-j', 'projects/verify-pj-gap-j.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+add('pm2-s15', 'pending-modules/verify-pm2-s15.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 module.exports = P

@@ -44,8 +44,11 @@ function voCrumb(projectId: string, from: string | undefined): { label: string; 
 
 export function EditorHeader({
   lead, quoteId, title, number, version, status, siblings, savedLabel, saveState = null, saveWords = null, renameBlock = null, canSend, sendHint, statusSlot,
-  onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null,
+  onSwitch, onSend, onMenu, onClose, clientViewOn = false, onClientView, sendKind = 'approval', contract = null, contractHref, deleteBlock = null, variation = null, from, viewLink = null, editTemplate = false, downloadHold = null, review = false,
 }: {
+  /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer: no crumb opens its lead, no quote to switch to,
+      no status to change, no Send; the ⋮ keeps only what reads (Preview, the print, Version history). The bar under the tabs holds Approve · Request changes. */
+  review?: boolean
   /** (the calm UI build, 4-10) the quote prints through a template of its own that still exists — the ⋮ offers Edit template */
   editTemplate?: boolean
   /** (pending modules S02) The kebab's *Share a view-only link* — offered on a quote (not a variation order); `block` greys it with the rule in the row. */
@@ -106,10 +109,10 @@ export function EditorHeader({
     <header className={styles.header}>
       {/* (REG-455, owner 2026-09-16) The mock's arrow_back is gone: the header opens on the crumb, and the close X is the way out. */}
       <div className={styles.titleBlock}>
-        <Crumbs className={styles.crumb} items={variation ? [{ label: 'Projects', href: '/projects' }, { label: variation.projectName, href: `/projects/${variation.projectId}` }, voCrumb(variation.projectId, from)]
+        <Crumbs className={styles.crumb} items={review ? (variation ? [{ label: 'Projects' }, { label: variation.projectName }, { label: 'Variation orders' }] : [{ label: 'Leads' }, { label: lead.name }, { label: 'Quotes' }]) : variation ? [{ label: 'Projects', href: '/projects' }, { label: variation.projectName, href: `/projects/${variation.projectId}` }, voCrumb(variation.projectId, from)]
           : [{ label: 'Leads', href: '/leads' }, { label: lead.name, href: `/leads/${lead.id}` }, { label: 'Quotes', href: `/leads/${lead.id}/quotes` }]} />   {/* (REG-536 · Projects round 5) */}
         <div className={styles.titleRow}>
-          <span className={styles.anchor}>
+          {review ? <span className={styles.staticTitle} data-testid="quote-title-static"><h1 className={styles.title}>{title || number}</h1></span> : <span className={styles.anchor}>
             <button type="button" className={styles.switch} aria-haspopup="menu" aria-expanded={menu === 'switch'}
                     aria-label={`${title || number} — switch quote`} onClick={() => setMenu((m) => (m === 'switch' ? null : 'switch'))}>
               <h1 className={styles.title}>{title || number}</h1>
@@ -127,14 +130,14 @@ export function EditorHeader({
                 </DropdownItem>
               ))}
             </Dropdown>
-          </span>
+          </span>}
           {/* (the calm UI build 2026-10-27, the UI audit's 4-03 · 4-11 · W-423) The status lives in its pill alone; the number and version are the title's
               grey subtitle ("OM-10001 · v1"), a variation order says what it is there; the contract is one sentence-case link, not a capital tag. */}
           <div className={styles.chips}>
             <span className={styles.sub} data-testid="quote-header-sub">{variation ? 'Variation order · ' : ''}{number}{usesRNames(number, version) ? '' : ` · v${version}`}</span>   {/* (UAT round 2026-11-01, wave A — item 5) a number that carries R2 says the version itself */}
             {/* (the restore 2026-10-31, R-185) the state as a tag in the title row again, beside the pill (fix-D, D-24: a variation order in the Money tab's words) */}
             <MetaChip>{variation ? variationLabel({ status }) : quoteStatusLabel(status)}</MetaChip>
-            {contract && contractHref ? (
+            {contract && contractHref && !review ? (
               <Tooltip label={`Open ${contract.title}`}>
                 <Link href={contractHref} className={styles.contractLink} data-testid="quote-contract-chip"><Icon name="contract" size={16} weight={300} />Contract: {contractStatusLabel(contract.status)}<Icon name="chevron_right" size={16} weight={300} /></Link>
               </Tooltip>
@@ -159,13 +162,13 @@ export function EditorHeader({
         </div>
       </div>
       {/* The status pill and Send lead the action row (1271:41470 · 1201:33817); their own slot so ≤767 they take the header's second line. */}
-      <span className={styles.send}>
+      {review ? null : <span className={styles.send}>
         {statusSlot}
         <span className={`${styles.sendBtn} ${styles.anchor}`}>
           {/* (UX audit Q2) The quote's one Send (components/quotes/send/send-button.tsx) — Preview's bar carries the same. */}
           <SendButton kind={sendKind} canSend={canSend} hint={sendHint} status={status} onSend={onSend} variation={!!variation} />
         </span>
-      </span>
+      </span>}
       <div className={styles.actions}>
         {/* (the restore 2026-10-31, R-183 · R-184 — the calm UI build's 4-03 had put them in the ⋮) the Client view eye and the Comments icon at rest
             on the desk again (1261:35488); ≤1024 they fold into the ⋮ as before */}
@@ -207,10 +210,10 @@ export function EditorHeader({
                 <DropdownDivider />
               </>
             ) : null}
-            <DropdownItem disabled={!!renameBlock} title={renameBlock ?? undefined} onSelect={pick(() => onMenu('rename'))} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>   {/* (B14) */}
-            {variation ? null : <DropdownItem onSelect={pick(() => onMenu('duplicate'))}>Duplicate and edit</DropdownItem>}
-            <DropdownItem onSelect={pick(() => onMenu('revise'))}>Revise — new version</DropdownItem>   {/* (REG-565) keeps this version, starts the next under the same number */}
-            {variation ? null : (
+            {review ? null : <DropdownItem disabled={!!renameBlock} title={renameBlock ?? undefined} onSelect={pick(() => onMenu('rename'))} testId="quote-menu-rename">{variation ? 'Rename' : 'Rename quote'}</DropdownItem>}   {/* (B14) */}
+            {variation || review ? null : <DropdownItem onSelect={pick(() => onMenu('duplicate'))}>Duplicate and edit</DropdownItem>}
+            {review ? null : <DropdownItem onSelect={pick(() => onMenu('revise'))}>Revise — new version</DropdownItem>}   {/* (REG-565) keeps this version, starts the next under the same number */}
+            {variation || review ? null : (
               <>
                 {/* (the calm UI build 2026-10-27, 4-10 · W-352) the Template card's Edit template and Save as template, named once, here */}
                 {editTemplate ? <DropdownItem meta={tplLocked ? <ProTag /> : undefined} onSelect={pick(() => onMenu('editTemplate'))}>Edit template</DropdownItem> : null}
@@ -219,19 +222,19 @@ export function EditorHeader({
                 <DropdownItem onSelect={pick(() => onMenu('contract'))}>Create contract from this quote</DropdownItem>   {/* (REG-534) */}
               </>
             )}
-            <DropdownItem onSelect={pick(() => onMenu('confirmLink'))}>Copy confirmation link</DropdownItem>   {/* (REG-587) */}
-            {viewLink ? <DropdownItem disabled={!!viewLink.block} title={viewLink.block ?? undefined} onSelect={pick(() => onMenu('viewLink'))}>Share a view-only link</DropdownItem> : null}   {/* (pending modules S02 — 1.0's live preview link) */}
-            <DropdownDivider />
+            {review ? null : <DropdownItem onSelect={pick(() => onMenu('confirmLink'))}>Copy confirmation link</DropdownItem>}   {/* (REG-587) */}
+            {viewLink && !review ? <DropdownItem disabled={!!viewLink.block} title={viewLink.block ?? undefined} onSelect={pick(() => onMenu('viewLink'))}>Share a view-only link</DropdownItem> : null}   {/* (pending modules S02 — 1.0's live preview link) */}
+            {review ? null : <DropdownDivider />}
             {/* (the pending calls build 2026-11-03, card c26) held until the quote is approved: the rule in the row, as Share a view-only link's */}
             <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('pdf'))} testId="quote-menu-pdf">Download as PDF</DropdownItem>
-            <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('export'))} testId="quote-menu-export">Export</DropdownItem>
+            {review ? null : <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('export'))} testId="quote-menu-export">Export</DropdownItem>}
             <DropdownItem disabled={!!downloadHold} title={downloadHold ?? undefined} onSelect={pick(() => onMenu('print'))} testId="quote-menu-print">Print</DropdownItem>
             <DropdownItem onSelect={pick(() => onMenu('history'))}>Version history</DropdownItem>
-            <DropdownDivider />
+            {review ? null : <DropdownDivider />}
             {/* (Yash's designs 2026-11-05, B2 — his "Already built 2") the lists' Archive, here too — never on a variation order */}
-            {variation ? null : <DropdownItem onSelect={pick(() => onMenu('archive'))} testId="quote-menu-archive">Archive</DropdownItem>}
+            {variation || review ? null : <DropdownItem onSelect={pick(() => onMenu('archive'))} testId="quote-menu-archive">Archive</DropdownItem>}
             {/* (Cut 8 2026-11-05 — c9) a confirmed or signed quote holds the client's agreement: Archive takes Delete's place */}
-            {archivesInstead({ status, kind: variation ? 'variation' : 'quote' }) ? null : <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>}
+            {review || archivesInstead({ status, kind: variation ? 'variation' : 'quote' }) ? null : <DropdownItem tone="danger" disabled={!!deleteBlock} title={deleteBlock ?? undefined} onSelect={pick(() => onMenu('delete'))}>Delete</DropdownItem>}
           </Dropdown>
         </span>
         <span className={`${styles.rule} ${styles.foldable}`} aria-hidden />

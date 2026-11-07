@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { leadFiles } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { moneyFileHidden } from '@/lib/projects/money-visibility'
+import { waitingFileReach } from '@/lib/quotes/review-reach'   // (Cut 9 2026-11-07 — G1)
 import { sendStored, storedThumb } from '@/lib/leads/file-store'
 import { STUDIO_CACHE } from '@/lib/visualizer/picture-store'
 import { signedOutResponse } from '@/lib/auth/session'   // (pending modules S30) the studio's — behind sign-in
@@ -15,7 +16,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
   const { fileId } = await params
   const [f] = await db.select({ leadId: leadFiles.leadId, name: leadFiles.name }).from(leadFiles).where(eq(leadFiles.id, fileId)).limit(1)
   const viewer = await fetchViewer()
-  if (!f || !(await canOpenLead(viewer, f.leadId))) return new Response('Not found', { status: 404 })
-  if (await moneyFileHidden(fileId, viewer)) return new Response('Not found', { status: 404 })
+  if (!f) return new Response('Not found', { status: 404 })
+  /* (Cut 9 2026-11-07 — G1) …or whoever this file waits on: a quote's file or line photo while the quote waits on their answer, an update's picture, a payment's proof (lib/quotes/review-reach.ts) */
+  const waits = !(await canOpenLead(viewer, f.leadId)) || (await moneyFileHidden(fileId, viewer)) ? await waitingFileReach(viewer, fileId) : null
+  if (waits === false) return new Response('Not found', { status: 404 })
   return sendStored(await storedThumb(fileId), req, { name: `${f.name}.jpg`, cache: STUDIO_CACHE }) ?? new Response('Not found', { status: 404 })
 }

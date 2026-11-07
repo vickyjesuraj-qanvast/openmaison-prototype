@@ -78,8 +78,9 @@ export function GeneralInfo({ value, lead, members, today, onChange, extra, vari
         {/* The client is the lead: the field shows the name and its trailing open_in_new opens the lead (1271:39696). */}
         {/* (the calm UI build 2026-10-27, 4-31) "Add a second client" sits under the Client field, not alone in an empty half-row */}
         <div className={styles.stack}>
-          <TextField label="Client" value={lead.name} mode="trigger" trailingIcon="open_in_new"
-                     onOpen={() => { window.open(`/leads/${lead.id}`, '_blank', 'noopener') }} />
+          {/* (Cut 9 2026-11-07 — G1) for a member reading the quote only to answer it the client is a name: the lead isn't theirs to open */}
+          {lock?.review ? rest(<TextField label="Client" value={lead.name} onChange={() => {}} disabled />) : <TextField label="Client" value={lead.name} mode="trigger" trailingIcon="open_in_new"
+                     onOpen={() => { window.open(`/leads/${lead.id}`, '_blank', 'noopener') }} />}
           {second || lock ? null : <span className={styles.stackAction}><Button appearance="text" onPress={() => setSecond(true)}>Add a second client</Button></span>}   {/* (B14) nothing to add while the details stay as agreed */}
         </div>
         {rest(<TextField label="Property type" value={value.propertyType} mode="select" options={livePropertyTypes(propertyTypes, value.propertyType)}

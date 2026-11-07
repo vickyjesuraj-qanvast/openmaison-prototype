@@ -100,6 +100,13 @@ export type ApprovalViewer = { id: string | null; approver: boolean }
 /** Whether this viewer may approve (or send back) this quote now: a studio approver always; the member it was sent to while it waits. */
 export const mayApprove = (v: ApprovalViewer, q: RoutedQuote) => v.approver || (q.status === 'Sent for Approval' && !!v.id && !!q.approverId && q.approverId === v.id)
 
+/** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d` "a manager can open a lead they hold a pending approval on"; `isPendingReviewTaskFor` there) Whether this
+    quote waits for this viewer's answer right now — `mayApprove`, the one rule, while it stands at Sent for Approval on the live lists (an archived or
+    deleted quote waits on nobody, as the rail's count says). While it does, the member reads it even on a lead Who sees leads keeps from them; the moment
+    it stops, they lose it again (lib/quotes/review-reach.ts). */
+export const waitsForAnswer = (v: ApprovalViewer, q: RoutedQuote & { archivedAt?: Date | null; deletedAt?: Date | null }) =>
+  q.status === 'Sent for Approval' && !q.archivedAt && !q.deletedAt && mayApprove(v, q)
+
 /** Whether this quote waits on this viewer — what the Approvals chip, the Dashboard and the rail count: a quote sent to a member waits on that
     member alone; one sent to the studio's approvers waits on each of them. (An Owner still sees a quote sent to Alex as Waiting for approval,
     and may approve it; it isn't counted as theirs to do.) */

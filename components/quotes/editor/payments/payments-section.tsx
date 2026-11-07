@@ -85,7 +85,8 @@ export function PaymentsCard({ seed, askSeed, open, onToggle, onHandlePointerDow
   seed: PaymentsSeed
   open: boolean
   onToggle: () => void
-  onHandlePointerDown: (e: PointerEvent<HTMLButtonElement>) => void
+  /** (Cut 9 2026-11-07 — G1) absent: no drag handle — a member reading the quote only to answer it arranges nothing */
+  onHandlePointerDown?: (e: PointerEvent<HTMLButtonElement>) => void
   totalMinor: number
   /** (UAT round 2026-11-01, row 414) the quote's total before GST — a rule measured "before GST" reads it (with GST: `totalMinor`) */
   netMinor?: number

@@ -537,6 +537,19 @@ connected); Maison AI, writing help, the X-Ray, the bill reader and the planner 
 - **A studio sees it:** Make a 3D picture (“Started from … the flat type on record”)
 - **Replaces 1.0's:** the floorplan-3d tools
 
+### `floor-plan-read` — Reading a floor plan’s rooms and sizes
+*Quotes › Measurements · by rule; no model in 1.0 for this* (Cut 9 2026-11-07 — Dane's Q-06, Vicky's "as recommended")
+
+- **Today (the stand-in):** The plan’s words — a PDF’s own text, or the picture reader’s for a photo or a scan — read by rule in the browser: each room word paired with the nearest printed size, the plan’s total and its ceiling height when printed; a room with no size printed takes a typical size and says so. Rooms are never measured off the drawing. Proposed in a review first; nothing is saved until Add n rooms.
+- **In:** `PlanLine[]` — the plan’s lines of words (a picture’s with their boxes)
+- **Out:** `PlanRead` — its rooms (name · kind · length · width · floor · the words read), its total, its ceiling height
+- **When it fails:** No room names found: the review says so and offers the typical rooms. A file it can’t read: its name, said in the review.
+- **Swap:** `readPlan(lines)` — `lib/areas/plan-read.ts` (`readPlanFile` in `components/quotes/editor/areas/read-plan-file.ts` gets the words)
+- **1.0's env:** `OPENROUTER_API_KEY`
+- **A studio sees it:** Quote editor › Measurements › Add ▾ › Read a floor plan… (“Read from the words on the plan — check each room before adding it.”)
+- **Replaces 1.0's:** nothing fills a quote’s areas in 1.0 (Urban Home’s `quote-areas-panel.tsx` is typed by hand); the nearest is the floor-plan tools’ `detectInventory` in `src/lib/render/floorplan-pipeline.ts`
+- **Note:** Free while it reads by rule. When a model reads it, charge as Create Quote › Upload a quote does: the price before the press, a refund on failure.
+
 ### `describe-piece` — Describe a piece of furniture
 *3D Space Planner · by rule where 1.0 asked a model*
 

@@ -25,7 +25,7 @@ import styles from './version-history.module.css'
  * words — each line's move, the schedule, the total before → after, the lines untouched — with Copy; and Compare, the version against an
  * earlier one in Preview.
  */
-export function VersionHistoryDrawer({ open, onClose, current, versions, sent = null, members, canRevise, reviseHint, onRevise, onOpen, changes, canBringBack = false, onBringBack, live = null, onCompare, r = false, keyed = false }: {
+export function VersionHistoryDrawer({ open, onClose, current, versions, sent = null, members, canRevise, reviseHint, onRevise, onOpen, changes, canBringBack = false, onBringBack, live = null, hideRevise = false, onCompare, r = false, keyed = false }: {
   /** (UAT round 2026-11-01, wave A — item 5, his answer c) the quote names its versions R1, R2 … (its number carries the studio's mark) */
   r?: boolean
   /** (item 5) the template prints a revision's words in its key ("Revision numbers") — a kept version's note is the next one's reason there */
@@ -43,6 +43,8 @@ export function VersionHistoryDrawer({ open, onClose, current, versions, sent = 
   sent?: QuoteVersion | null
   members: Member[]
   canRevise: boolean
+  /** (Cut 9 2026-11-07 — G1) a member reading the quote only to answer it: the versions to read, no Revise and no Bring back */
+  hideRevise?: boolean
   reviseHint: string
   onRevise: () => void
   onOpen: (version: number) => void
@@ -104,12 +106,12 @@ export function VersionHistoryDrawer({ open, onClose, current, versions, sent = 
     <Drawer open={open} onClose={onClose} title="Version history" label="Version history"
             footer={<Button variant="secondary" appearance="outlined" onPress={onClose}>Close</Button>}>
       <div className={styles.body} data-testid="version-history">
-        <div className={styles.head}>
+        {hideRevise ? null : <><div className={styles.head}>
           <p className={styles.help}>Revise keeps the quote as sent and starts the next version under the same number. A kept version opens read-only.</p>
           <Button iconStart={<Icon name="history" size={20} />} onPress={onRevise} isDisabled={!canRevise}>Revise — start {vP(current.version + 1)}</Button>
           {!canRevise ? <span className={styles.hint}>{reviseHint}</span> : null}
         </div>
-        <DrawerRule />
+        <DrawerRule /></>}
         <ol className={styles.list} aria-label="Versions">
           <li className={styles.row} data-current="" data-changes={summaries.has(current.version) || undefined}>
             <span className={styles.dot} aria-hidden />

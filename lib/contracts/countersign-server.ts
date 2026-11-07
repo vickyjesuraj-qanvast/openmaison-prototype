@@ -70,12 +70,20 @@ export async function sweepCountersignDue(given?: CountersignRule): Promise<numb
 }
 
 /** The bell's row: to the preparer under the preparer's rule (Owners and Admins when nobody prepared it), else to every Owner and Admin. */
-async function recipientsOf(who: CountersignWho, preparerId: string | null): Promise<string[]> {
-  if (who === 'preparer' && preparerId) {
-    const [m] = await db.select({ id: members.id, isActive: members.isActive }).from(members).where(eq(members.id, preparerId)).limit(1)
-    if (m && m.isActive !== false) return [m.id]
-  }
+async function recipientsOf(who: CountersignWho, preparerId: string | null, leadId: string): Promise<string[]> {
+  if (who === 'preparer' && preparerId && (await preparerReaches(preparerId, leadId))) return [preparerId]
   return studioRunnerIds()
+}
+/**
+ * (Cut 9 2026-11-07 — G1) Whether a paper's preparer can still be waited on: an active member who may open its lead. A preparer who left the studio was already no one to wait on (the paper
+ * waits on its Owners and Admins); so is one Who sees leads keeps from the lead — "Prepared by" can name a member off its team, or they left it since. The bell rang for them and the paper
+ * was a 404: the same dead end as an approval's. Here the countersign stays with whoever can read and sign it, on the rule's own fallback, so the lead's other doors stay shut.
+ */
+export async function preparerReaches(preparerId: string, leadId: string): Promise<boolean> {
+  const [m] = await db.select({ id: members.id, isActive: members.isActive }).from(members).where(eq(members.id, preparerId)).limit(1)
+  if (!m || m.isActive === false) return false
+  const { canOpenLead, viewerOfMember } = await import('@/lib/leads/visibility')
+  return canOpenLead(await viewerOfMember(preparerId), leadId)
 }
 async function tellCountersigners(rule: CountersignRule, qs: Quote[], cs: Contract[]): Promise<void> {
   const leadIds = [...new Set([...qs.map((q) => q.leadId), ...cs.map((c) => c.leadId)])]
@@ -88,14 +96,14 @@ async function tellCountersigners(rule: CountersignRule, qs: Quote[], cs: Contra
     const set = c.bundleId ? cs.filter((x) => x.bundleId === c.bundleId) : [c]
     const who = c.signedBy?.trim() || names.get(c.leadId) || 'The client'
     const what = set.length > 1 ? `${set[0]!.title} and ${set.length - 1} more` : c.title
-    await notify('countersign_due', await recipientsOf(rule.who, contractPreparer(c)), { title: `${who} signed ${what} — countersign it`, body: `Your signature and the company’s stamp go on, and ${firstName(who)} gets the signed copy`, href: `/contracts/${c.id}?countersign=1`, leadId: c.leadId, actorId: null })   // (invented copy)
+    await notify('countersign_due', await recipientsOf(rule.who, contractPreparer(c), c.leadId), { title: `${who} signed ${what} — countersign it`, body: `Your signature and the company’s stamp go on, and ${firstName(who)} gets the signed copy`, href: `/contracts/${c.id}?countersign=1`, leadId: c.leadId, actorId: null })   // (invented copy)
   }
   const viaContract = new Set(cs.map((c) => c.fromQuoteId).filter((x): x is string => !!x))
   for (const q of qs) {
     if (viaContract.has(q.id)) continue   // its contract's row covers it — one press countersigns both
     const who = (q.status === 'Confirmed' ? q.confirmedBy : null)?.trim() || names.get(q.leadId) || 'The client'
     const word = q.status === 'Signed' ? 'signed' : q.kind === 'variation' ? 'approved' : 'confirmed'
-    await notify('countersign_due', await recipientsOf(rule.who, quotePreparer(q)), { title: `${who} ${word} ${q.number} — countersign it`, body: `Your signature and the company’s stamp go on, and ${firstName(who)} gets the signed copy`, href: `/quotes/${q.id}?countersign=1`, leadId: q.leadId, quoteId: q.id, actorId: null })   // (invented copy)
+    await notify('countersign_due', await recipientsOf(rule.who, quotePreparer(q), q.leadId), { title: `${who} ${word} ${q.number} — countersign it`, body: `Your signature and the company’s stamp go on, and ${firstName(who)} gets the signed copy`, href: `/quotes/${q.id}?countersign=1`, leadId: q.leadId, quoteId: q.id, actorId: null })   // (invented copy)
   }
 }
 
@@ -196,11 +204,11 @@ export async function countersignViewOf(kind: 'quote' | 'contract', id: string, 
   const issuer = issuerOf(o.studio, doc.issuingEntity)
   const first = issuer === o.studio.entities[0]
   return {
-    kind, waiting, mine: waiting && waitsOn(viewer, rule, team.find((m) => m.id === preparerId && m.isActive !== false) ? preparerId : null), covers,   // a preparer who left: it waits on Owners and Admins
+    kind, waiting, mine: waiting && waitsOn(viewer, rule, preparerId && (await preparerReaches(preparerId, doc.leadId)) ? preparerId : null), covers,   // a preparer who left: it waits on Owners and Admins · (Cut 9 — G1) or who can't open its lead
     client: { name: clientName, first: firstName(clientName), at: (c ? c.signedAt : decidedAt(q!))?.getTime() ?? null, word: c || q!.status === 'Signed' ? 'signed' : q!.kind === 'variation' ? 'approved' : 'confirmed' },
     issuer: { name: issuer?.name || o.studio.name, uen: first ? o.studio.uen : issuer?.uen ?? '', stamp: stampOf(o.studio, o.brand, doc.issuingEntity), own: !!issuer?.stamp },
     me: { name: me?.name ?? 'You', signature: sig, may, why: !may ? countersignRule(rule) : !sig ? NO_SIGNATURE_RULE : null, preparer: !!viewer.id && viewer.id === preparerId },
-    preparerName: nameOf(preparerId), rule: { who: rule.who },
+    preparerName: preparerId && (await preparerReaches(preparerId, doc.leadId)) ? nameOf(preparerId) : null, rule: { who: rule.who },
     phone: (c?.recipientPhone ?? lead?.phone ?? '').trim() || null, email: lead?.email?.trim() || null,
     done: doc.countersignedAt ? { name: nameOf(doc.countersignedBy) ?? 'The studio', at: doc.countersignedAt.getTime() } : null,
   }

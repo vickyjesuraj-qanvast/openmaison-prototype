@@ -314,6 +314,8 @@ export type ItemsBlock = BlockBase & {
   noteInBand?: boolean
   /** (UAT row 324) A line whose quantity is 0 prints nothing there, or a dash. */
   zeroQty?: 'blank' | 'dash'
+  /** (Cut 9 2026-11-07 — 1.0's 04e01dea9, its "Show a zero Qty as empty") A line whose quantity is 0 prints no Unit price and no Amount either; unset, it prints as always. */
+  zeroQtyNoPrice?: boolean
   /** (UAT row 363) Lines between rows: none, between rows only (the table's last row bare), or under every row; unset = `ruled`'s. */
   rowLines?: 'none' | 'between' | 'under'
   /** (UAT rows 253 · 276 — M2) The sub-total and lump-sum rows' text; unset = the rows' style in bold, as always. */
@@ -338,6 +340,9 @@ export type ItemsBlock = BlockBase & {
   repeatHeading?: boolean
   /** (UAT row 540) What the repeated heading adds after the section's name; unset = "(cont’d)". */
   continuedWord?: string
+  /** (Cut 9 2026-11-07 — 1.0's 445fd91d4 · 048cf7c61) With the column names in each section's heading (`headsInBand`): a section running onto a new page prints the plain column
+      names at the top of that page, in the band's colours — no title and no number. Unset = as always. `repeatHeading` is off while this is on. */
+  contHeads?: 'names'
   /** (UAT row 521) A line shown without its price prints a dash (unset, as always) or nothing in its amount. */
   noPriceMark?: 'dash' | 'blank'
   /* ── (pending calls 2026-11-03, his "As recommended" on the drawn report's cards) unset prints exactly as before ── */

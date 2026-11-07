@@ -212,7 +212,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
             <QuotesTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder} quotes={visible} now={now} approval={approval} canApprove={data.canApprove} meId={data.viewer.id} canDelete={mayDelete} selected={selected} onSelect={setSelected}
                          sort={headSort} onSort={onSort}
                          onStatus={onStatus} onDue={openDue} onView={openQuote} onRowMenu={rowMenu}
-                         clientOf={(q) => ({ name: nameOf.get(q.id) ?? '', href: withFrom(`/leads/${q.leadId}/quotes`, '/quotes') })} />
+                         clientOf={(q) => ({ name: nameOf.get(q.id) ?? '', ...(q.reviewOnly ? {} : { href: withFrom(`/leads/${q.leadId}/quotes`, '/quotes') }) })} />
           )}
         </div>
         <DetailBulkBar count={selected.size} actions={bulkActions} onClear={() => setSelected(new Set())} />

@@ -12,7 +12,7 @@
 .inspector { flex: 0 0 var(--pl-insp); width: var(--pl-insp); min-height: 0; display: flex; flex-direction: column; background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
 
 /* the note under the bar: read-only, changed elsewhere */
-.note { flex-shrink: 0; display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-4); background: var(--om-color-tertiary-yellow-variant); color: var(--om-color-on-surface-default); font: var(--om-type-body-s); }
+.note { flex-shrink: 0; display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 44px; padding: var(--om-spacing-1) var(--om-spacing-4); background: var(--om-color-tertiary-yellow-variant2); color: var(--om-color-on-surface-default); font: var(--om-type-body-s); }
 .note[data-tone='info'] { background: var(--om-color-primary-variant); }
 .noteText { flex: 1; min-width: 0; }
 

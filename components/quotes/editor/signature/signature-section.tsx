@@ -12,6 +12,7 @@ import { orThrow } from '@/lib/company/template-rules'   // (S44Z) an action's r
 import { readFileAsDataUrl } from '@/lib/templates/files'
 import { isSignatureKind, signatureFileProblem, SIGNATURE_IMAGE_ACCEPT, SIGNATURE_UPLOAD_HELP, SIGNATURE_WRONG_TYPE, type MemberSignature, type SignatureKind } from '@/lib/quotes/signature'
 import { SectionCard } from '../section-card'
+import { useQuoteLock } from '../items/lock-context'   // (Cut 9 2026-11-07 — G1)
 import styles from './signature-section.module.css'
 
 /** The client's first name for the box's sentence ("Olivia signs here…"). */
@@ -54,7 +55,8 @@ export function SignatureCard({ seed, open, onToggle, onHandlePointerDown, onSav
   seed: SignatureSeed
   open: boolean
   onToggle: () => void
-  onHandlePointerDown: (e: PointerEvent<HTMLButtonElement>) => void
+  /** (Cut 9 2026-11-07 — G1) absent: no drag handle — a member reading the quote only to answer it arranges nothing */
+  onHandlePointerDown?: (e: PointerEvent<HTMLButtonElement>) => void
   onSaved: (updatedAt: number) => void
   /** Live from General Info. */
   nric: string
@@ -62,6 +64,8 @@ export function SignatureCard({ seed, open, onToggle, onHandlePointerDown, onSav
   onRequired?: (required: boolean) => void
 }) {
   const { run } = useRun()
+  /* (Cut 9 2026-11-07 — G1) a member who reads the quote only to answer it: the switch rests, and the left pane is whoever prepared it (the seed), never theirs to set */
+  const review = !!useQuoteLock()?.review
   const [required, setRequired] = useState(seed.required)
   const [sig, setSig] = useState<Signature>(seed.signature)
   const [consent, setConsent] = useState<string | null>(seed.consent ?? null)
@@ -88,7 +92,7 @@ export function SignatureCard({ seed, open, onToggle, onHandlePointerDown, onSav
   }
 
   const actions = (
-    <label className={styles.switchRow}>Client signs online <Switch size="sm" isSelected={required} onChange={toggleRequired} aria-label="Client signs online" /></label>   /* (REG-578) the template's words: off = the client signs the printed quote */
+    <label className={styles.switchRow}>Client signs online <Switch size="sm" isSelected={required} isDisabled={review} onChange={toggleRequired} aria-label="Client signs online" /></label>   /* (REG-578) the template's words: off = the client signs the printed quote */
   )
   const nricShown = (nric || seed.nric || '').trim()
 
@@ -96,13 +100,13 @@ export function SignatureCard({ seed, open, onToggle, onHandlePointerDown, onSav
     <SectionCard id="section-signature" title="Signature" open={open} onToggle={onToggle} actions={actions} onHandlePointerDown={onHandlePointerDown}>
       <div className={styles.panes}>
         <div className={styles.pane}>
-          <SignatureBox sig={sig} onChoose={openSettings} />
+          {review && !sig ? <div className={styles.box} data-kind="none" aria-label="Their signature"><span className={styles.notSet} data-testid="signature-not-set">No signature yet</span></div> : <SignatureBox sig={sig} onChoose={openSettings} />}
           {/* (pending modules S03) off: the box prints blank on the quote — said here, with the way back on */}
-          {sig && consent === 'no' ? <span className={styles.consentNote} data-testid="signature-off">Off your documents — the quote prints the box blank. <button type="button" className={styles.link} onClick={() => { void run('turn your signature on', async () => { await setSignatureConsent(true); setConsent('yes') }, 'Your signature goes on the quotes and contracts you prepare') }}>Turn it on</button></span> : null}
+          {sig && consent === 'no' && !review ? <span className={styles.consentNote} data-testid="signature-off">Off your documents — the quote prints the box blank. <button type="button" className={styles.link} onClick={() => { void run('turn your signature on', async () => { await setSignatureConsent(true); setConsent('yes') }, 'Your signature goes on the quotes and contracts you prepare') }}>Turn it on</button></span> : null}
           <div className={styles.who}>
             <div className={styles.whoRow}>
               <span className={styles.name}>{sig?.name || seed.memberName}</span>
-              <button type="button" className={styles.link} onClick={() => openSettings(sig?.kind ?? 'type')}>Edit</button>
+              {review ? null : <button type="button" className={styles.link} onClick={() => openSettings(sig?.kind ?? 'type')}>Edit</button>}
             </div>
             <span className={styles.meta}>{seed.studioName}</span>
           </div>

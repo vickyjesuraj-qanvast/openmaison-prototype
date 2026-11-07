@@ -74,6 +74,7 @@ const norm = (s: string) => s.toLowerCase().replace(/\(s\$\)|s\$|\$/g, '').repla
 function fieldForHeader(cell: string): PasteField | null {
   const n = norm(cell)
   if (!n) return null
+  if (n === 'optional') return 'skip'   // (Cut 9) the sheet's own Optional figure is no line's price
   if (n === 'client qty') return 'skip'   // (UAT round 2026-11-01 — item 6a) the sheet's own Client qty column is words, never the quantity
   /* (the sub-category in the list 2026-11-04, REG-5076) a Sub-category column — the Price book's own export carries one after Category — is
      the name inside a trade, never the trade: "sub category" ends in an alias of Category and was read as the line's trade */
@@ -186,9 +187,9 @@ export function toLines(rows: string[][], map: PasteField[], header: boolean, un
 /* ── out: a selection or the whole table ── */
 
 export type SheetCell = string | number | null
-export const EXPORT_HEAD = ['#', 'Item', 'Description', 'Qty', 'Unit', 'Cost', 'Markup', 'Unit Price', 'Discount (%)', 'GST (%)', 'Room', 'Category', 'Section label', 'Vendor/Sub', 'Website Link', 'Total', /* (UAT round 2026-11-01 — item 6a) at the end, so every column before keeps its place */ 'Client qty'] as const
+export const EXPORT_HEAD = ['#', 'Item', 'Description', 'Qty', 'Unit', 'Cost', 'Markup', 'Unit Price', 'Discount (%)', 'GST (%)', 'Room', 'Category', 'Section label', 'Vendor/Sub', 'Website Link', 'Total', /* (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) the Optional figure, right after the Total */ 'Optional', /* (UAT round 2026-11-01 — item 6a) at the end, so every column before keeps its place */ 'Client qty'] as const
 /** The money columns in EXPORT_HEAD: they print with two decimals. */
-export const EXPORT_MONEY_COLS = [5, 6, 7, 15]
+export const EXPORT_MONEY_COLS = [5, 6, 7, 15, 16]
 const dollars = (minor: number) => Math.round(minor) / 100
 /** (pending modules S41b-1) The export's Cost and Markup columns (their place in EXPORT_HEAD): a member who doesn't see costs exports and
     copies the sheet without them (1.0's price-book export: "CSV without Unit Cost and Markup % columns"). */
@@ -207,13 +208,13 @@ export function exportRows(items: QuoteItem[], only?: Set<string>): SheetCell[][
     const n = i.kind === PART ? 'part' : numbers.get(i.id) ?? ''   // (item 3) a part says so where the number stands; a sub-line has none (item 4)
     if (i.kind === 'group') {
       const s = groupTotals(items, i.id)
-      out.push([n, i.name, i.description ?? '', null, null, dollars(s.costMinor), dollars(s.markupMinor), dollars(s.unitPriceMinor), null, null, i.room ?? '', i.category ?? '', i.section ?? '', '', '', dollars(s.totalMinor), ''])
+      out.push([n, i.name, i.description ?? '', null, null, dollars(s.costMinor), dollars(s.markupMinor), dollars(s.unitPriceMinor), null, null, i.room ?? '', i.category ?? '', i.section ?? '', '', '', dollars(s.totalMinor), '', ''])
     } else {
       /* (the pending calls build 2026-11-03 — card v1x-part-cents) a part priced past the cent keeps its four decimals in the sheet (3.325); (card p1-c1)
          a S$ discount reads as the share of the line it takes, so a sheet pasted back gives the same total */
       const fine = pricedPastCents(i)
       const disc = discountsAmount(i) ? (lineGrossMinor(i) !== 0 ? Math.round((Math.min(Math.abs(lineGrossMinor(i)), i.discountMinor) / Math.abs(lineGrossMinor(i))) * 10000) / 100 : 0) : i.discountPct
-      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), fine ? (unitPriceE4(i) - i.costMinor * 100) / 10000 : dollars(i.markupMinor), fine ? unitPriceE4(i) / 10000 : dollars(unitPriceMinor(i)), disc, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i)), i.qtyText ?? ''])
+      out.push([n, i.name, i.description ?? '', i.qty, i.unit ?? '', dollars(i.costMinor), fine ? (unitPriceE4(i) - i.costMinor * 100) / 10000 : dollars(i.markupMinor), fine ? unitPriceE4(i) / 10000 : dollars(unitPriceMinor(i)), disc, i.gstPct, i.room ?? '', i.category ?? '', i.section ?? '', i.vendor ?? '', i.link ?? '', dollars(lineTotalMinor(i)), i.kind === 'item' && typeof i.optionalMinor === 'number' ? dollars(i.optionalMinor) : '', i.qtyText ?? ''])
     }
   }
   return out

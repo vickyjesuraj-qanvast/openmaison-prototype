@@ -21,6 +21,8 @@
   color: var(--om-color-on-surface-default);
 }
 .switch:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
+/* (Cut 9 2026-11-07 — G1) a viewer with no other quote to switch to: the title alone, in the switch's place */
+.staticTitle { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
 .title { margin: 0; min-width: 0; font: var(--om-type-heading-h3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chev { display: inline-flex; color: var(--om-color-on-surface-secondary); transition: transform var(--motion-toggle); }
 .chev[data-open] { transform: rotate(180deg); }

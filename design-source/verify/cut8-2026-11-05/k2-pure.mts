@@ -48,8 +48,9 @@ console.log('c3 · the sort as a view')
   ok(dirWords('name', 'asc') === 'A to Z' && dirWords('total', 'desc') === 'High to low' && dirWords('total', 'asc') === 'Low to high', 'the ways in words')
   ok(sortKeysFor({ costs: true, view: 'none' }).join() === 'name,category,room,qty,cost,unitPrice,total', 'Sort by offers Item · Trade · Room · Qty · Cost · Unit price · Total')
   ok(!sortKeysFor({ costs: false, view: 'none' }).includes('cost'), 'no Cost for a member who doesn’t see costs')
-  ok(!sortKeysFor({ costs: true, view: 'category' }).includes('category') && !sortKeysFor({ costs: true, view: 'room' }).includes('room'), 'no Trade under View by: Trade, no Room under View by: Room')
-  ok(sortHere({ key: 'category', dir: 'asc' }, { costs: true, view: 'category' }) === null && sortHere({ key: 'cost', dir: 'desc' }, { costs: false, view: 'none' }) === null, 'a sort that doesn’t apply reads as none')
+  /* (Cut 9 2026-11-07, a deliberate change — v1-check's D2) Trade is offered under View by: Trade: it sorts the trades' blocks; Room stays out under View by: Room */
+  ok(sortKeysFor({ costs: true, view: 'category' }).includes('category') && !sortKeysFor({ costs: true, view: 'room' }).includes('room'), 'Trade under View by: Trade sorts the trades; no Room under View by: Room')
+  ok(sortHere({ key: 'room', dir: 'asc' }, { costs: true, view: 'room' }) === null && sortHere({ key: 'cost', dir: 'desc' }, { costs: false, view: 'none' }) === null, 'a sort that doesn’t apply reads as none')
   ok(sortedByWords({ key: 'total', dir: 'desc' }) === 'Sorted by Total' && sortByWords(null) === 'Sort by: None' && sortByWords({ key: 'unitPrice', dir: 'desc' }) === 'Sort by: Unit price', 'the chip and the menu row: “Sorted by Total” · “Sort by: None”')
   ok(SORT_MOVE_RULE === 'Clear the sort to reorder', 'a reorder while sorted: “Clear the sort to reorder”')
   /* two rows that share a saved position keep the sorted order */

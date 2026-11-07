@@ -1,6 +1,7 @@
 {
   "note": "The design lint's ratchet (scripts/design-lint.mjs, REG-726): per rule, the violations each file may still hold. Only ever lower these — fix, then run npm run design:lint -- --update.",
   "counts": {
+    "unknown-token": {},
     "overlay-head": {
       "components/shell/mobile-nav.tsx": 1
     },

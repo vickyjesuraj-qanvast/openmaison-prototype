@@ -8,8 +8,8 @@ import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1)
 
 /** My Items' list columns in their default order and tracks (price-book-items.tsx), after the fluid Item column: (REG-820) Status · Type · Unit ·
     Cost · Markup · Unit price · Trade · Sub-category · Vendor · Used by · Updated · Updated by — (the restore 2026-10-31, R-236) Status is a default
-    column again, so its 150px track is back in the ghost; (the sub-category in the list 2026-11-04, REG-5078) Sub-category's 160px after Trade's. */
-const TRACKS = ['minmax(318px, 1fr)', '150px', '110px', '96px', '120px', '120px', '130px', '150px', '160px', '160px', '160px', '132px', '200px']
+    column again, its track in the ghost too (176px since Cut 9 f1, REG-5377); (the sub-category in the list 2026-11-04, REG-5078) Sub-category's 160px after Trade's. */
+const TRACKS = ['minmax(318px, 1fr)', '176px', '110px', '96px', '120px', '120px', '130px', '150px', '160px', '160px', '160px', '132px', '200px']
 const CELLS = [64, 60, 44, 72, 64, 72, 76, 84, 88, 84, 40, 96]
 
 /**

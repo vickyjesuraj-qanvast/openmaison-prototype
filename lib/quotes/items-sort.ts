@@ -9,8 +9,9 @@ import { lineTotalMinor, unitPriceMinor } from './math'
  * and None (or the chip's ✕) brings it back. Pure: the table hands its rows (built-up lines rolled up) and gets them back in the view's order.
  *
  *   · The fields: Item · Trade · Room (A to Z first) and Qty · Cost · Unit price · Total (high to low first) — the columns that mean something
- *     in an order. Cost only for a member who sees costs (`Viewer.costs`); Trade not under View by: Trade, Room not under View by: Room (every
- *     line in a bucket shares it).
+ *     in an order. Cost only for a member who sees costs (`Viewer.costs`); Room not under View by: Room (every line in a bucket shares it).
+ *   · (Cut 9 2026-11-07 — 1.0's "sort by category"; v1-check's D2) Under View by: Trade, Trade sorts the trades themselves: their blocks A to Z or Z to A, "No trade" last
+ *     either way (1.0's "Others"), on screen only — `sortBuckets`.
  *   · Sections stay as groups: a section never moves. Inside every parent (the quote's top, a section, a line's parts or sub-lines) the lines
  *     between two sections sort among themselves — 1.0's Digitizer sorted inside each run of a category the same way.
  *   · A line with no value (no name, no trade, no room) comes last either way; equal values keep their saved order.
@@ -32,7 +33,7 @@ export const dirsOf = (k: SortKey): SortDir[] => (naturalDir(k) === 'asc' ? ['as
 
 /** What Sort by offers here. */
 export function sortKeysFor(o: { costs: boolean; view: ItemsView }): SortKey[] {
-  return SORT_KEYS.filter((k) => !(k === 'cost' && !o.costs) && !(k === 'category' && o.view === 'category') && !(k === 'room' && o.view === 'room'))
+  return SORT_KEYS.filter((k) => !(k === 'cost' && !o.costs) && !(k === 'room' && o.view === 'room'))
 }
 /** A sort that no longer applies here (a member who doesn't see costs, a View by on its own field) reads as none. */
 export const sortHere = (s: ItemsSort | null, o: { costs: boolean; view: ItemsView }): ItemsSort | null => (s && sortKeysFor(o).includes(s.key) ? s : null)
@@ -92,6 +93,12 @@ export function inSortedOrder<T extends SortRow>(items: readonly T[], sort: Item
   }
   if (!next.size) return items as T[]
   return items.map((i) => (next.has(i.id) ? { ...i, position: next.get(i.id)! } : i))
+}
+
+/** (Cut 9) A view's bucket names in the sort's order: A to Z or Z to A by their words, a name equal to `last` (No trade) at the end either way; equal words keep their place. */
+export function sortBuckets(names: readonly string[], dir: SortDir, last: string): string[] {
+  const at = new Map(names.map((n, k) => [n, k]))
+  return [...names].sort((a, b) => (a === last ? 1 : b === last ? -1 : compare(a.trim().toLowerCase(), b.trim().toLowerCase(), dir) || at.get(a)! - at.get(b)!))
 }
 
 /* ── the words ── */

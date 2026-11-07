@@ -75,6 +75,7 @@ export function clientColumnsOf(design: TemplateDesign): Set<string> {
   if (on.has('unit') || on.has('qtyUnit')) out.add('unit')
   if (on.has('unitPrice')) out.add('unitPrice')
   if (on.has('discount')) out.add('discount')
+  if (on.has('optional')) out.add('optional')   // (Cut 9 — 1.0's 84c2e2ca6) the template's Optional column prints the line's Optional figure
   if (items?.groupBy === 'room' || items?.subGroupBy === 'room') out.add('room')
   if (items?.groupBy === 'category' || items?.subGroupBy === 'category') out.add('category')
   if (items?.groupBy === 'section') out.add('section')

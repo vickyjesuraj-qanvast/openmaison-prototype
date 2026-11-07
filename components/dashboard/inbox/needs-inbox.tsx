@@ -95,6 +95,7 @@ export function NeedsInbox({ data = EMPTY_INBOX, next = null }: { data: InboxDat
   const reviewBack = search.get('back') === '1'   // the bell's Send back · Decline: the record's own note dialog
   const [reviewed, setReviewed] = useState<string | null>(null)
   const [reviewPulse, setReviewPulse] = useState<string | null>(null)   // a row with no pane, brought into view once
+  if (!reviewAsk && reviewed) setReviewed(null)   // (Cut 9 2026-11-07 — G1, a bug fix) the address let it go: the same record's next press opens its pane again
   if (reviewAsk && reviewAsk !== reviewed) {
     setReviewed(reviewAsk)
     const hit = findInboxRow(live, reviewAsk)

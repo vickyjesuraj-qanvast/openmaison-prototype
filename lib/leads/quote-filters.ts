@@ -79,6 +79,8 @@ export const activeQuoteFilterCount = (f: QuoteFilters) => Object.values(activeQ
 
 /** A Quotes row: the quote, and — worked out by the loaders — the day it went to the client (the "Sent to client" column). */
 export type QuoteListRow = Quote & { sentToClientAt?: Date | null
+  /** (Cut 9 2026-11-07 — G1) listed only because it waits on this member's answer (lib/quotes/list.ts): the row opens to read and offers nothing else */
+  reviewOnly?: boolean
   /** (UAT round 2026-11-01, rows 514 · 515) its client link is closed — another quote on the lead was confirmed or signed since it went out */
   linkClosed?: { number: string; word: 'confirmed' | 'signed' } | null }
 /**

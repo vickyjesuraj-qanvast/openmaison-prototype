@@ -2,9 +2,10 @@
 
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { creditNotes, leadEvents, leadFiles, notifications, projectInvoices, projectPayments, type ProjectInvoice, type ProjectPayment } from '@/lib/db/schema'
+import { creditNotes, leadAssignees, leadEvents, leadFiles, leads, notifications, projectInvoices, projectPayments, projects, type ProjectInvoice, type ProjectPayment } from '@/lib/db/schema'
+import { titleCaseName } from '@/lib/format'   // (Cut 9 2026-11-07 — G1)
 import { fetchViewer } from '@/lib/leads/visibility'
 import { revalidateLead } from '@/lib/leads/queries'
 import { runsStudio } from '@/lib/leads/assign-policy'
@@ -144,9 +145,28 @@ export async function undoRecordPayment(paymentId: string): Promise<{ ok: true }
 
 /* ── A client's payment: Confirm · Not received (Q-48) ─────────────────────────────────────────────────────────────────────── */
 
+/**
+ * (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The member Settings › Projects › Payments names to confirm: the bell rang for every client's payment, yet the project's Money
+ * (its team's, F-17) and — under Who sees leads' *Assigned* — the project itself refused them: a dead end. They answer the payment that waits on them (Confirm, Not received, the
+ * answer's Undo) from the Dashboard's Review pane, and nothing else of the project opens. Everyone else reads through `forPayment` as before.
+ */
+async function forAnswer(paymentId: string): Promise<PayCtx | Refusal> {
+  const c = await forPayment(paymentId)
+  if (!isRefusal(c)) return c
+  const [pay] = await db.select().from(projectPayments).where(eq(projectPayments.id, typeof paymentId === 'string' ? paymentId : '')).limit(1)
+  if (!pay) return c
+  const [row] = await db.select({ i: projectInvoices, p: projects, l: leads }).from(projectInvoices).innerJoin(projects, eq(projects.id, projectInvoices.projectId)).innerJoin(leads, eq(leads.id, projects.leadId))
+    .where(and(eq(projectInvoices.id, pay.invoiceId), isNull(projects.deletedAt), isNull(leads.deletedAt))).limit(1)
+  if (!row) return c
+  const viewer = await fetchViewer()
+  if (!(await confirmerIdsFor(row.p.leadId)).includes(viewer.id)) return c
+  const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, row.p.leadId))).map((r) => r.memberId)
+  return { p: row.p, lead: row.l, viewer, team, client: titleCaseName(row.l.name), i: row.i, pay }
+}
+
 export async function confirmPayment(paymentId: string): Promise<{ receipt: string | null; credit?: { number: string; amountMinor: number } | null } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const c = await forPayment(paymentId); if (isRefusal(c)) return c
+  const c = await forAnswer(paymentId); if (isRefusal(c)) return c   // (Cut 9 — G1)
   const confirmers = await confirmerIdsFor(c.p.leadId)
   if (!confirmsPayments(c.viewer, confirmers, c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status === 'confirmed') return { receipt: c.pay.receiptNumber }
@@ -171,7 +191,7 @@ export async function confirmPayment(paymentId: string): Promise<{ receipt: stri
 /** A confirmation's Undo: back to To confirm, its receipt and its line taken back, the team's rows gone. */
 export async function undoConfirmPayment(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const c = await forPayment(paymentId); if (isRefusal(c)) return c
+  const c = await forAnswer(paymentId); if (isRefusal(c)) return c   // (Cut 9 — G1)
   if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.source !== 'client' || c.pay.status !== 'confirmed') return { ok: true }
   /* (pending modules S07) the extra the confirmation kept as credit goes back into the client's payment as they sent it */
@@ -200,7 +220,7 @@ async function askConfirmersAgain(c: PayCtx) {
     counting (1.0's "the cascade reverses", M-256). */
 export async function markNotReceived(paymentId: string, o: { reason: string }): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const c = await forPayment(paymentId); if (isRefusal(c)) return c
+  const c = await forAnswer(paymentId); if (isRefusal(c)) return c   // (Cut 9 — G1)
   if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status !== 'to_confirm') return { error: c.pay.status === 'confirmed' ? 'It is confirmed — an Owner or an Admin reverses it instead' : 'This payment was answered already' }
   const reason = clean(o?.reason, REASON_MAX)
@@ -216,7 +236,7 @@ export async function markNotReceived(paymentId: string, o: { reason: string }):
 }
 export async function undoNotReceived(paymentId: string): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
-  const c = await forPayment(paymentId); if (isRefusal(c)) return c
+  const c = await forAnswer(paymentId); if (isRefusal(c)) return c   // (Cut 9 — G1)
   if (!confirmsPayments(c.viewer, await confirmerIdsFor(c.p.leadId), c.team)) return { error: projectRule(c.viewer, 'payment-confirm', CONFIRM_RULE) }
   if (c.pay.status !== 'not_received') return { ok: true }
   /* (fix-D, D-05) an Undo that no longer holds is refused: a proof can't wait again on an invoice that is void since */

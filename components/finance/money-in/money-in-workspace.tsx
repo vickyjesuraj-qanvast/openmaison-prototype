@@ -80,9 +80,10 @@ const DEFS: Record<MoneyInKind, readonly TableColumnDef[]> = {
    payments: Receipt · Project · Amount · Status; Variation orders: all four; Credit notes: Credit note · Project · Amount · Status — the row's verb
    and ⋮ frozen right (finance.module.css `.endFrozen`; at 768 the Total was cut and the verb off the frame) */
 const TABLET: Record<MoneyInKind, Record<string, string>> = {
-  invoices: { invoice: 'minmax(140px, 200fr)', project: 'minmax(110px, 240fr)', status: 'minmax(132px, 210fr)', total: 'minmax(116px, 130fr)', next: 'minmax(146px, 150fr)' },
+  /* (Cut 9 2026-11-07, f1 — REG-5376) Status holds its longest pill whole (16 · 138 · 8, finance.module.css `.endFrozen`: a 132 cell squeezed the pill to 92 and its words ran out of both sides); Invoice and Project give up the difference, so the Total stays in the frame (P-18) */
+  invoices: { invoice: 'minmax(130px, 200fr)', project: 'minmax(98px, 240fr)', status: 'minmax(162px, 210fr)', total: 'minmax(116px, 130fr)', next: 'minmax(146px, 150fr)' },
   payments: { receipt: 'minmax(140px, 170fr)', project: 'minmax(110px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(140px, 200fr)', next: 'minmax(132px, 150fr)' },
-  variations: { vo: 'minmax(150px, 260fr)', project: 'minmax(120px, 240fr)', change: 'minmax(112px, 140fr)', status: 'minmax(160px, 240fr)', next: 'minmax(80px, 100fr)' },
+  variations: { vo: 'minmax(150px, 260fr)', project: 'minmax(120px, 240fr)', change: 'minmax(112px, 140fr)', status: 'minmax(172px, 240fr)', next: 'minmax(80px, 100fr)' },
   credits: { credit: 'minmax(150px, 240fr)', project: 'minmax(120px, 240fr)', amount: 'minmax(116px, 130fr)', status: 'minmax(132px, 170fr)', next: 'minmax(80px, 100fr)' },
 }
 /* (the restore 2026-10-31 — R-276) each list's help says its kind's rule again, as it was — the calm UI build (W-518 · T-05) had cut it to one

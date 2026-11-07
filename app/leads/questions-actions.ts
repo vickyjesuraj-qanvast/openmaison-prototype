@@ -1,5 +1,6 @@
 'use server'
 
+import { keep, leadReachRefusal, questionReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { randomUUID } from 'node:crypto'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -19,6 +20,7 @@ const leadOf = async (id: string) => (await db.select({ leadId: questions.leadId
 
 /** Add Question (empty state 931:46839 / the list's add row — REG-188): appended after the last question. */
 export async function createQuestion(leadId: string, text: string, type: QuestionType, options: string[] = []): Promise<string> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   // (REG-286) This action has no caller in the app yet — it is the seam the Company tab will use, which makes it the
   // one most likely to be called with something unexpected. `type` decides which editor the card renders and how
   // `answer` is parsed (question-model.ts), so an unknown one leaves a question nobody can answer.
@@ -47,6 +49,7 @@ export async function answerQuestion(questionId: string, answer: string | string
    studio-level setup, added and removed by admins under a Company tab that is not built yet — the lead-side
    Questionnaire only answers them. They are the seam that flow will use; they are not leftovers. */
 export async function deleteQuestion(questionId: string): Promise<void> {
+  await keep(questionReachRefusal(questionId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const leadId = await leadOf(questionId); if (!leadId) return
   await db.delete(questions).where(eq(questions.id, questionId))
   touch(leadId)
@@ -54,6 +57,7 @@ export async function deleteQuestion(questionId: string): Promise<void> {
 
 /** (REG-612, parity Q-21) "Add the studio's questions" — the enabled bank questions the lead does not carry yet, appended in the bank's order. */
 export async function addStudioQuestions(leadId: string): Promise<number> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { missingBankQuestions } = await import('@/lib/company/scope-questions')
   const { toLeadType, leadOptions, parseBankOptions } = await import('@/lib/company/question-bank')
   const { isBankType } = await import('@/lib/company/question-bank')
@@ -79,6 +83,7 @@ export async function addStudioQuestions(leadId: string): Promise<number> {
  * client never invited is invited by this ask (lib/portal/ask.ts `recordAsk` — its rules, and why a send is refused).
  */
 export async function askClientQuestions(leadId: string, questionIds: string[]): Promise<number | { error: string }> {
+  { const out = await leadReachRefusal(leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const open = questionIds.length
     ? (await db.select({ id: questions.id }).from(questions).where(and(eq(questions.leadId, leadId), inArray(questions.id, questionIds), isNull(questions.answeredBy)))).map((q) => q.id)
     : []

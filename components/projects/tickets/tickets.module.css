@@ -64,7 +64,7 @@
    pushed it off the label's line and its own column; the rows' size, semibold */
 .factLink { composes: link from '../../om/text-link.module.css'; font: var(--om-type-subheading-s); }
 .tools { display: flex; flex-wrap: wrap; gap: var(--om-spacing-2); }
-.escalated { display: flex; gap: var(--om-spacing-2); align-items: flex-start; padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-tertiary-red-variant); font: var(--om-type-body-s); }
+.escalated { display: flex; gap: var(--om-spacing-2); align-items: flex-start; padding: var(--om-spacing-3); border-radius: var(--om-radius-2); background: var(--om-color-tertiary-red-variant2); font: var(--om-type-body-s); }
 .closedNote { margin: 0; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 .footWrap { flex: 1; min-width: 0; }
 .footRow { display: flex; flex: 1; align-items: center; gap: var(--om-spacing-3); }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useQuoteLock } from './lock-context'   // (Cut 9 2026-11-07 — G1)
 import { useState } from 'react'
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
@@ -26,6 +27,7 @@ export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCate
   /** (the pending calls build 2026-11-03 — card c06, the phone's drawing) a confirmed or signed quote: the foot is one Revise — new version */
   onRevise?: () => void
 }) {
+  const review = !!useQuoteLock()?.review   // (Cut 9 2026-11-07 — G1) a member reading it only to answer it: the totals, no adds
   const variation = useVariation()
   const [open, setOpen] = useState<'adjust' | 'breakdown' | null>(null)
   const discount = totals.discountMinor
@@ -48,12 +50,12 @@ export function ItemsTouchFoot({ totals, gstLabel = 'GST 9%', shares, onPickCate
           </div>
         </div>
       </div>
-      <div className={styles.adds}>
+      {review ? null : <div className={styles.adds}>
         {onRevise ? <Button variant="secondary" appearance="outlined" size="lg" onPress={onRevise} data-testid="touch-revise">Revise — new version</Button> : <>
         <Button variant="secondary" appearance="outlined" size="lg" onPress={onAddSection} data-testid="touch-add-section">Add section</Button>
         <Button variant="primary" size="lg" iconStart={<Icon name="add" size={20} />} onPress={onAddItem} data-testid="touch-add-item">Add item</Button>
         </>}
-      </div>
+      </div>}
       {/* the desktop's totals card and By category, each in a form (a bottom sheet on the phone, REG-353); Done closes — every change is live */}
       <Dialog open={open === 'adjust'} onClose={() => setOpen(null)} title="Totals" subtitle="Issued by, discounts, GST and rounding — every change lands at once" size="form" portal
               footer={<Button onPress={() => setOpen(null)}>Done</Button>}>

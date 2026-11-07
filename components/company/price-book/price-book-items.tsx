@@ -236,7 +236,7 @@ export function PriceBookItems({ data, from, folders = [] }: { data: PriceBookDa
       columns={[
         /* (REG-820) Status, as Templates › Quotes lists it (the status word and its note): 1.0's words — an item is Approved unless it waits */
         /* (the restore 2026-10-31, R-236) a default column again, with the proposer's name, as before the calm build */
-        { key: 'status', label: 'Status', track: '150px', sortable: (t) => (t.status === 'proposed' ? 0 : isPersonal(t) ? 1 : 2),
+        { key: 'status', label: 'Status', track: '176px' /* (Cut 9 2026-11-07, f1 — REG-5377) "Waiting for approval" whole: 16 · 133 · 24 (150 cut it to "Waiting for app…") */, sortable: (t) => (t.status === 'proposed' ? 0 : isPersonal(t) ? 1 : 2),
           cell: (t) => <span className={table.status}><span className={table.statusWord} data-tone={t.status === 'proposed' ? 'await' : undefined}>{t.status === 'proposed' ? 'Waiting for approval' : isPersonal(t) ? 'Personal' : 'Approved'}</span>{t.status === 'proposed' && t.proposer ? <span className={table.statusNote}>by {t.proposer}</span> : isPersonal(t) ? <span className={table.statusNote}>Only you</span> : null}</span> },   /* (UAT round 2026-11-01, row 551) */
         { key: 'kind', label: 'Type', track: '110px', cell: (t) => <span>{ITEM_KIND_LABEL[kindOf(t)]}</span> },
         { key: 'unit', label: 'Unit', track: '96px', cell: (t) => <span className={styles.oneLine}>{t.unit}</span> },

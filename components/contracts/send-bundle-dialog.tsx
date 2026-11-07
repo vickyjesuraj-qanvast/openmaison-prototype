@@ -12,6 +12,7 @@ import { newId } from '@/lib/uid'
 import { bundleSigningLink, signCodeLine } from '@/lib/contracts/model'
 import { contractStatusLabel } from '@/lib/contracts/status-words'
 import { useSignCodeDemo } from './use-sign-code-demo'   // (S42 B-03)
+import { useTypicalNote } from './use-typical-note'   // (Cut 9 2026-11-07 — Dane's Q-05)
 import { SEND_BLOCK_WORDS, sendBlock } from '@/lib/contracts/readiness'
 import { MSG } from '@/lib/forms'
 import type { Contract } from '@/lib/db/schema'
@@ -81,6 +82,8 @@ export function SendBundleDialog({ open, onClose, contracts, defaults, draft, on
   const toggle = (id: string, on: boolean) => setPicked((s) => (on ? (s.includes(id) ? s : [...s, id]) : s.filter((x) => x !== id)))
   const toggleStd = (id: string, on: boolean) => setPickedStd((s) => (on ? (s.includes(id) ? s : [...s, id]) : s.filter((x) => x !== id)))
   const ready = nameOk && enough && phoneOk
+  /* (Cut 9 2026-11-07 — Dane's Q-05) the ticked documents' quotes: lines that follow a room on typical measurements, said before it goes */
+  const typicalNote = useTypicalNote(open, picked.map((id) => contracts.find((c) => c.id === id)?.fromQuoteId))
   /* (px1) read from the first document's recipient — the number the phone box opens with */
   const numberChange = numberChangeOf({ recipientPhone: contracts[0]?.recipientPhone, leadPhone, name: defaults.name })
   return (
@@ -116,7 +119,7 @@ export function SendBundleDialog({ open, onClose, contracts, defaults, draft, on
           ))}
         </div>
         {/* (px1) the Send dialog's own "Before it goes" — the lead's number changed since the documents were made */}
-        <SendNotes numberChange={numberChange} phone={phone} onUse={setPhone} who="documents" />
+        <SendNotes notes={typicalNote} numberChange={numberChange} phone={phone} onUse={setPhone} who="documents" />
         {/* (UX audit C12) the Send dialog's own recipient and message pieces */}
         <RecipientFields name={name} phone={phone} onName={setName} onPhone={setPhone} nameError={touched && !nameOk ? MSG.required : undefined} phoneError={err} />
         <MessageField value={message} onChange={(v) => setText(v)} onReset={() => setText(null)} canReset={text !== null && text !== auto} names={[name]} fold />   {/* (C4 — A-15) three lines and Show all on a phone: the tools row stays in view under the documents */}

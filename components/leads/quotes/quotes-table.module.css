@@ -12,16 +12,16 @@
 
 .card {
   composes: card from '../../om/table-core.module.css';
-  /* One shared track for head + rows (REG-180): Selection 40 · Title fluid from 319 · Status 128 at rest, grows to its widest
-     content ("Sent for Approval") for every row at once · Total 120 · Due 120 · Created 120 · Sent 120 · Updated 120 ·
-     Approval Date 157 (spec 01) — the mock's 1244 card. A narrower frame scrolls (REG-430) instead of squeezing the columns. */
-  grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) minmax(128px, max-content) repeat(5, 120px) 157px);   /* Title's floor is 319 less the card's 2px of border, so the mock's 1244 card fits without a scroller; --tracks: the user's dragged widths (REG-427) */
+  /* One shared track for head + rows (REG-180): Selection 40 · Title fluid from 319 · Status 200, its longest word whole (Cut 9 f1, REG-5370; the mock's 128
+     never drew "Waiting for approval") · Total 120 · Due 120 · Created 120 · Sent 120 · Updated 120 ·
+     Approval Date 157 (spec 01). A narrower frame scrolls (REG-430) instead of squeezing the columns. */
+  grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 200px repeat(5, 120px) 157px);   /* Title's floor is 319 less the card's 2px of border, so the mock's 1244 card fits without a scroller; --tracks: the user's dragged widths (REG-427) */
   width: 100%;
 }
 /* A studio with no approval step has no Approval Date to show (Settings › Leads › Quote approval, REG-214), so the
    table drops that column — and its track with it, or the 112–157px would sit at the right edge as dead space. */
 .card[data-no-approval] {
-  grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) minmax(128px, max-content) repeat(5, 120px));
+  grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 200px repeat(5, 120px));
 }
 
 /* ---- Head row 1244×56 (910:36323) ---- */
@@ -37,7 +37,7 @@
 .colTitle { grid-column: 2; }
 .colCreator { gap: var(--om-spacing-2); }   /* (REG-471) Avatar 24 + name */
 .creatorName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--om-type-body-m); }
-/* 128 at rest (mock); "Sent for Approval" (never shown in a mock cell) needs ~138, so the TRACK grows to its content and the fluid Title absorbs it (REG-176, head + rows together REG-180). */
+/* (Cut 9 f1, REG-5370) The track holds the longest word (components/leads/quotes/quotes-table.tsx); head + rows share it (REG-180). */
 .colStatus { grid-column: 3; }
 .colTotal { grid-column: 4; }
 .colDue { grid-column: 5; }
@@ -48,8 +48,8 @@
 /* (UX audit Q5) A Valid until that has passed while the client holds the quote: the overdue due date's red (.dueBtn[data-overdue]). */
 .validDate[data-passed] { color: var(--om-color-tertiary-red-default); }
 /* (REG-422) Tools › Quotes adds a Client track after Title; every later column moves one track along. */
-.card[data-client] { grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 180px minmax(128px, max-content) repeat(5, 120px) 157px); }
-.card[data-client][data-no-approval] { grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 180px minmax(128px, max-content) repeat(5, 120px)); }
+.card[data-client] { grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 180px 200px repeat(5, 120px) 157px); }
+.card[data-client][data-no-approval] { grid-template-columns: var(--tracks, 40px minmax(317px, 1fr) 180px 200px repeat(5, 120px)); }
 /* Frozen first block (REG-430, the listing's .pin): Selection + Title stick to the left edge, carry the row's own fill so the
    scrolled columns pass underneath, and Title — the last frozen cell — draws the 1px edge at rest (REG-144) and the group's
    rightward shadow only while the frame is scrolled. */
@@ -96,6 +96,8 @@
 
 /* Status cell: CellDataGroup H g4 — "Draft" 14/Regular + keyboard_arrow_down 20 → the status menu (910:36673). */
 .statusWrap { position: relative; display: inline-flex; }
+/* (Cut 9 2026-11-07 — G1) a quote read only to answer it: its status, said — the button's words with no press */
+.statusPlain { font: var(--om-type-body-m); color: var(--om-color-on-surface-default); white-space: nowrap; }
 .statusBtn {
   display: inline-flex; align-items: center; gap: var(--om-spacing-1);
   border: 0; background: none; padding: 0; cursor: pointer;
@@ -174,12 +176,14 @@
 @media (hover: none) and (min-width: 768px) and (max-width: 1024px) {
   .card, .card[data-no-approval], .card[data-client], .card[data-client][data-no-approval] { grid-template-columns: var(--tracks); }
   /* (A-03) 12 inside every cell (the mock's 24 right is a desk's measure): with the tracks in quotes-table.tsx, Title · Client · Status · Total stand
-     on a 768 frame's first screen. A status cell never lets its words run under the Total: it clips (every status fits its 168 anyway). */
+     on a 768 frame's first screen. A status cell never lets its words run under the Total: it clips (every status fits its 184 anyway, Cut 9 f1). */
   .cell, .head .hCell { padding-left: var(--om-spacing-3); padding-right: var(--om-spacing-3); }
   .cell.colSel, .head .colSel { padding-left: var(--om-spacing-4); padding-right: 0; }
   .cell.colStatus { overflow: hidden; }
   .statusWrap { max-width: 100%; }
-  .statusBtn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* (Cut 9 2026-11-07, f1 — REG-5371) the box's 8 + 8 of touch padding are handed back as margin, so the wrap is as wide as the words: 100% of it took the padding out
+     of the words and cut the chevron in half on every status; the padding comes on top */
+  .statusBtn { max-width: calc(100% + var(--om-spacing-2) * 2); overflow: hidden; text-overflow: ellipsis; }
   .hActions, .actions { position: sticky; right: 0; grid-column: -2 / -1; grid-row: 1; background: var(--om-color-surface-default); border-left: var(--om-border-1) solid var(--om-color-surface-variant); }
   .hActions { z-index: 3; padding: 0; }
   .actions { top: auto; width: auto; height: auto; justify-self: stretch; align-self: stretch; display: flex; align-items: center; justify-content: center; opacity: 1; pointer-events: auto; transform: none; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }

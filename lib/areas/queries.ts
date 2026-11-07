@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadEvents, leadRooms, leads, quoteItems, quotes, spaceLayouts, type LeadRoom } from '@/lib/db/schema'
 import { settledLinesOf } from '@/lib/quotes/settle-parts'   // (wave B landing, REG-4038) a part that follows an area settles its built-up line
+import { linesOnTypical, type TypicalLine } from '@/lib/quotes/send-checks'   // (Cut 9 2026-11-07)
 import { areaSqftOf, isRoomSource, parseExtra, parseRef, parseShape, resolveRef, round2, type HomeAreas, type Room } from './model'
 import type { AreaChange, AreasEvent } from './words'
 
@@ -28,6 +29,15 @@ export async function fetchHomeAreas(leadId: string): Promise<HomeAreas> {
     db.select({ id: spaceLayouts.id, name: spaceLayouts.name }).from(spaceLayouts).where(and(eq(spaceLayouts.leadId, leadId), isNull(spaceLayouts.deletedAt), eq(spaceLayouts.isTemplate, false))).orderBy(desc(spaceLayouts.updatedAt)).limit(1),
   ])
   return { leadId, rooms: rows.map(roomOf), shape: parseShape(lead?.shape), ceilingMm: lead?.ceilingMm ?? null, layout: layout ?? null }
+}
+
+/** (Cut 9 2026-11-07 — Dane's Q-05) A quote's lines that follow a room still on typical measurements, for the checks at Send where the page holds no
+    live home (the Preview, Send together, a contract's Send): ids and names only — no cost, no price. Reads nothing more while the home has no such room. */
+export async function fetchTypicalLines(quoteId: string, leadId: string): Promise<TypicalLine[]> {
+  const [any] = await db.select({ id: leadRooms.id }).from(leadRooms).where(and(eq(leadRooms.leadId, leadId), eq(leadRooms.source, 'usual'))).limit(1)
+  if (!any) return []
+  const [home, rows] = await Promise.all([fetchHomeAreas(leadId), db.select({ id: quoteItems.id, name: quoteItems.name, kind: quoteItems.kind, parentId: quoteItems.parentId, status: quoteItems.status, qtyRef: quoteItems.qtyRef }).from(quoteItems).where(eq(quoteItems.quoteId, quoteId))])
+  return linesOnTypical(rows, home).map(({ id, name, kind, parentId }) => ({ id, name, kind, parentId }))
 }
 
 /** A quote that follows its areas: a Draft, live (not deleted, not archived). */

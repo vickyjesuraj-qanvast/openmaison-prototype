@@ -8,7 +8,7 @@ import { docEntity, docInGrade, docOffersTwo, docTotals, docTotalsOf, fixedWord,
 import { chosenWords, gradeLabel, gradeName, type GradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { gradedRowIds, GRADE_SPLIT } from '@/lib/templates/grades-print'
 import { lineTotalMinor, printsWord, unitPriceMinor } from '@/lib/quotes/math'
-import { sections, showsRemoved, type Line, type Section } from '@/lib/templates/item-sections'   // (S44F — NB-03)
+import { printsNoMoney, sections, showsRemoved, type Line, type Section } from '@/lib/templates/item-sections'   // (S44F — NB-03) · (Cut 9)
 import { revName, specLine, usesRNames, versionInk, versionTitle } from '@/lib/quotes/diff'   // (S44F — NB-01) · (UAT round 2026-11-01, wave A — item 5)
 import { changeMarkOf, DEFAULT_BRAND, mergeBrand, removedInkOf, wordsCarryPct, type ChangeMark } from '@/lib/templates/model'   // (UAT round 2026-11-01, wave A — item 5)
 import { kitHtml } from '@/lib/templates/kit-html'   // (S44T — call C2's print side)
@@ -72,7 +72,10 @@ export type ReadingLine = { id: string; name: string; description: string | null
   total2Minor?: number; unitPrice2Minor?: number
   /** (Cut 3 follow-ups 2026-11-03 — question qp4, card c34) the template's "A line that costs nothing prints" (`ItemsBlock.zeroAmount`): a card
       reads a S$0 amount and a S$0 unit price as the paper prints them — Nothing, the word (FOC · Inclusive), or 0.00 */
-  zero?: ItemsBlock['zeroAmount'] }
+  zero?: ItemsBlock['zeroAmount']
+  /** (Cut 9 2026-11-07 — 1.0's 04e01dea9 · 5e1f11ead · 84c2e2ca6) the line's money cells print empty: its amount and its "qty × price" line stay off the card, as off the paper */
+  noMoney?: boolean
+  /** (Cut 9 — 1.0's 84c2e2ca6) its Optional figure, where the print shows it — never in a total */ optionalMinor?: number }
 /** (item 5) The revisions the key at the top of a Revision numbers quote lists — the cards' "What changed". */
 export type ReadingRevision = { name: string; day: string; note: string | null }
 
@@ -121,6 +124,7 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
   const gradedIds = two ? gradedRowIds(data.items) : new Set<string>()
   const second = (l: Line): Pick<ReadingLine, 'total2Minor' | 'unitPrice2Minor'> => { const x = gradedIds.has(l.id) ? l2s.get(l.id) : undefined; return x ? { total2Minor: x.noPrice ? 0 : lineTotalMinor(x), unitPrice2Minor: unitPriceMinor(x) } : {} }
   const section2 = (x: Section): Pick<ReadingSection, 'total2Minor'> => (two && x.lines.some((l) => gradedIds.has(l.id)) ? { total2Minor: s2s.get(x.id) ?? x.totalMinor } : {})
+  const figureShown = (l: Line) => view.amounts === 'lines' && cols.some((c) => c.key === 'optional') && !l.noPrice && !l.underWord && (l.optionalMinor ?? 0) > 0   // (Cut 9 — 1.0's 84c2e2ca6)
   const line = (l: Line): ReadingLine => {
     const plain = l.descriptionHtml ? htmlToPlain(l.descriptionHtml) : l.description
     return {
@@ -133,6 +137,9 @@ export function readingSections(design: TemplateDesign, data: RenderCtx['data'],
       ...(l.subOf ? { sub: true } : {}),   // (UAT round 2026-11-01 — item 4) inside its line's card
       ...second(l),   // (wave C — item 1)
       zero: b.zeroAmount,   // (qp4) the template's zero choice, as the print reads it
+      /* (Cut 9) what the paper's cells do: empty money; and a manual figure stands in the Optional column, an optional line's Total empty beside it */
+      ...(printsNoMoney(b, l) || (l.optional && figureShown(l)) ? { noMoney: true } : {}),
+      ...(figureShown(l) ? { optionalMinor: l.optionalMinor! } : {}),
     }
   }
   /* (item 5) a removed line prints where it stood, struck — so its card stands there too, struck (before, the cards left it out) */
@@ -489,13 +496,19 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
        does: Nothing leaves it blank; FOC or Inclusive leave it blank too, the word printed once in the amount column (as a Print as word does,
        REG-555); "0.00" prints 0.00. Only the print — the editor's grid keeps its figures. */
     const unitCell = (minor: number) => (minor === 0 && !l.noPrice && b.zeroAmount !== '0.00' ? null : amount(minor, false))
+    /* (Cut 9 2026-11-07 — 1.0's 04e01dea9 · 5e1f11ead · 84c2e2ca6) a line with no quantity (and no price, or the block says so), or holding only an Optional figure, prints empty money
+       cells — each grade by its own price */
+    const emptyMoney = printsNoMoney(b, l), emptyMoney2 = graded ? printsNoMoney(b, l2) : emptyMoney
+    const figure = !l.noPrice && (l.optionalMinor ?? 0) > 0 ? l.optionalMinor! : null   // (Cut 9 — 1.0's 84c2e2ca6) a manual figure wins in the Optional column
+    const wasFigure = was && was.optionalMinor !== undefined && (was.optionalMinor ?? 0) > 0 && was.optionalMinor !== figure ? was.optionalMinor! : null   // a revision strikes the figure it moved
     const tds = cols.map((c) => {
       /* (UAT row 521, wave A) a package's scope row leaves its values blank; its total row says what it totals, then the values, the amount boxed */
       if (pkg === 'scope' && c.key !== 'no' && c.key !== 'item' && c.key !== 'photo') return cell(c, null, st)
       if (pkg && pkg !== 'scope') {
         if (c.key === 'no' || c.key === 'photo') return cell(c, null, st)
         if (c.key === 'item') return cell(c, <b data-pkg-label>{pkg.label}</b>, { ...st, textAlign: 'right' })
-        if ((c.key === 'total' && !(optCol && l.optional)) || (c.key === 'optional' && l.optional)) { const T = c.grade === 2 ? total2 : total; return cell(c, hideAmount ? null : <>{c.grade !== 2 && was && was.totalMinor !== total ? strike(was.totalMinor) : null}{l.noPrice ? money(T, true, true) : <b className={styles.pkgBox} data-pkg-amount data-grade={c.grade}>{money(T, false, true)}</b>}</>, st) }   // (wave C — item 1) its box per grade
+        if (c.key === 'optional' && figure !== null) return cell(c, hideAmount ? null : <>{c.grade !== 2 && wasFigure ? strike(wasFigure) : null}{money(figure, false, false)}</>, st)   // (Cut 9)
+        if ((c.key === 'total' && !(optCol && l.optional)) || (c.key === 'optional' && l.optional)) { const T = c.grade === 2 ? total2 : total; if (c.grade === 2 ? emptyMoney2 : emptyMoney) return cell(c, null, st); return cell(c, hideAmount ? null : <>{c.grade !== 2 && was && was.totalMinor !== total ? strike(was.totalMinor) : null}{l.noPrice ? money(T, true, true) : <b className={styles.pkgBox} data-pkg-amount data-grade={c.grade}>{money(T, false, true)}</b>}</>, st) }   // (wave C — item 1) its box per grade
       }
       switch (c.key) {
         case 'no': return cell(c, l.noNumber ? '' : no, revMarks.length ? { ...st, ...REV_SHADE } : st)   // (item 5 — Q-N7c) "Highlight the numbering column only for revisions"
@@ -514,11 +527,14 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
         case 'unit': return cell(c, l.unit ?? '', st)
         case 'qtyUnit': { const qu = (n: number) => (!n && zeroQty ? zeroQty : n && l.unit ? `${n} ${l.unit}` : l.unit ?? (n > 1 ? String(n) : '')); const old = wasQty(qu); return cell(c, <>{old ? <span className={styles.was} style={wasInk}>{old}</span> : null}{nowWords ?? qu(l.qty)}</>, st) }   /* (REG-595) the old quantity struck before the new · (item 6a) the Client qty's words stand for the quantity and its unit */
         /* (wave C — item 1) the second grade's column: its own figure — and, in Words, its old one struck where the revision moved it (diff.ts `g2`) */
-        case 'unitPrice': return c.grade === 2 ? cell(c, hideAmount || word ? null : <>{was2 && was2.unitPriceMinor !== unitPriceMinor(l2) ? strike(was2.unitPriceMinor) : null}{unitCell(unitPriceMinor(l2))}</>, st) : cell(c, hideAmount ? null : word ? null : <>{was && was.unitPriceMinor !== unitPriceMinor(l) ? strike(was.unitPriceMinor) : null}{unitCell(unitPriceMinor(l))}</>, withInk(inkPrice))   // (c34) a S$0 unit price follows the zero choice
-        case 'discount': return cell(c, word ? '' : l.discountMode === 'amount' ? (l.discountMinor ? amount(l.discountMinor, false) : '') : l.discountPct ? `${l.discountPct}%` : '', st)   // (the pending calls build 2026-11-03 — card p1-c1) a S$ discount prints as its amount
+        case 'unitPrice': return c.grade === 2 ? cell(c, hideAmount || word || emptyMoney2 ? null : <>{was2 && was2.unitPriceMinor !== unitPriceMinor(l2) ? strike(was2.unitPriceMinor) : null}{unitCell(unitPriceMinor(l2))}</>, st) : cell(c, hideAmount || emptyMoney ? null : word ? null : <>{was && was.unitPriceMinor !== unitPriceMinor(l) ? strike(was.unitPriceMinor) : null}{unitCell(unitPriceMinor(l))}</>, withInk(inkPrice))   // (c34) a S$0 unit price follows the zero choice
+        case 'discount': return cell(c, word || emptyMoney ? '' : l.discountMode === 'amount' ? (l.discountMinor ? amount(l.discountMinor, false) : '') : l.discountPct ? `${l.discountPct}%` : '', st)   // (the pending calls build 2026-11-03 — card p1-c1) a S$ discount prints as its amount
         /* (REG-617, parity Q-11) With the Optional price column on, an optional line's price stands there and its Total stays empty — out of every sum. */
-        case 'optional': return c.grade === 2 ? cell(c, hideAmount || !l.optional ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || !l.optional ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
-        case 'total': return c.grade === 2 ? cell(c, hideAmount || (optCol && l.optional) ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || (optCol && l.optional) ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
+        /* (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) its manual figure wins, as a plain figure — on a line printing a word too — one figure for both grades */
+        case 'optional': if (figure !== null) return cell(c, hideAmount ? null : <>{c.grade !== 2 && wasFigure ? strike(wasFigure) : null}{money(figure, false, false)}</>, c.grade === 2 ? st : withInk(inkAll || (!!inkWas && inkWas.optionalMinor !== undefined && inkWas.optionalMinor !== figure)))
+          if (!l.optional && wasFigure) return cell(c, hideAmount ? null : strike(wasFigure), st)   // a revision took the figure off: struck, where it stood
+          return c.grade === 2 ? cell(c, hideAmount || !l.optional || emptyMoney2 ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || !l.optional || emptyMoney ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
+        case 'total': return c.grade === 2 ? cell(c, hideAmount || (optCol && l.optional) || emptyMoney2 ? null : <>{was2 && was2.totalMinor !== total2 ? strike(was2.totalMinor) : null}{amount(total2, true)}</>, st) : cell(c, hideAmount || (optCol && l.optional) || emptyMoney ? null : <>{was && was.totalMinor !== total ? strike(was.totalMinor) : null}{amount(total, true)}</>, withInk(inkTotal))
         case 'photo': return cell(c, l.thumb ? <LinePhoto id={l.id} src={l.thumb} name={l.name} px={photoPx} /> : null, st)   // (UAT row 619) the photo's own column
       }
     }).filter((x): x is NonNullable<typeof x> => !!x)   // (wave C — item 1) a shared row's second-grade cells are taken by its first's
@@ -588,7 +604,16 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   /* (S44F — NB-03) a page's total is the sum of the lines on it: it prints only while the lines print their prices — under one amount per
      section or the total only it would give away what the view keeps back (and a client page has no line prices to add) */
   /* (UAT round 2026-11-01 — row 540) each section's heading as a continuation page reprints it, filled in as the sections are laid out */
-  const cont: Record<string, ReactNode> | undefined = b.repeatHeading ? {} : undefined
+  /* (Cut 9 2026-11-07 — 1.0's 445fd91d4 · 048cf7c61) …or, with the column names in each heading, only those names: no title and no number. Where the row at the top still prints, a
+     continuation page has its names already. */
+  const contNames = b.contHeads === 'names' && !b.repeatHeading && !!b.headsInBand && cols.length > 1 && !head
+  const cont: Record<string, ReactNode> | undefined = b.repeatHeading || contNames ? {} : undefined
+  const namesRow = (key: string, tone?: string, hl?: string | null): ReactNode => {
+    const { bg, fg } = bandInk(hl)
+    const fill: CSSProperties = b.bandStyle === 'inline' ? { padding: bandPad } : { background: bg, color: fg, padding: bandPad }
+    const labelCss: CSSProperties = { ...headStyle, color: fg }
+    return table(<tr key={key} data-band data-band-heads data-cont-names>{cols.map((c) => (c.grade === 2 ? null : <td key={ck(c)} colSpan={c.grade === 1 ? 2 : undefined} style={{ ...fill, textAlign: c.key === 'item' ? 'left' : c.align }}>{c.key === 'no' ? null : <span style={labelCss}>{resolveFields(c.label, values)}</span>}</td>))}</tr>, tone)
+  }
   const contWord = (b.continuedWord ?? CONTINUED_WORD).trim()
   const contLabel = (label: string) => (contWord ? `${label} ${contWord}` : label)
   tables[tid] = { head, filler, pageTotal, fillPage: b.fillPage, pageTotals: b.pageTotals && view.amounts === 'lines' && !two, keepGroups: b.keepGroups, ...(cont ? { cont } : {}) }   // (wave C — item 1) a page's sum is one grade's: none while two are offered
@@ -638,7 +663,8 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
     const heading = (lab: string, key: string, amount?: ReactNode) => (s.plain ? plainHead(lab, key) : bandRow(lab, key, 'section', s.highlight, amount, markOf(si), gBand && (amount ? gBand : { graded: gBand.graded })))
     const inBandNote = noteInBand && !!s.label && !s.plain
     if (s.label) push({ key: `${tid}:${s.id}:band`, node: heading(label, `${s.id}-band`, bandAmount), groupKey: gk, groupStart: true, keepWithNext: true, breakBefore: b.groupNewPage && si > 0, padBottom: inBandNote && hasNote ? undefined : sp('underHeading') })
-    if (s.label && cont) cont[gk] = heading(contLabel(label), `${s.id}-cont`)   // (UAT row 540) "Kitchen (cont’d)", no sum
+    if (contNames && cont) cont[gk] = namesRow(`${s.id}-cont`, undefined, s.highlight)   // (Cut 9) the plain names — a section's run of lines with no heading too
+    else if (s.label && cont) cont[gk] = heading(contLabel(label), `${s.id}-cont`)   // (UAT row 540) "Kitchen (cont’d)", no sum
     if (hasNote) push({ key: `${tid}:${s.id}:note`, node: noteRow(s.note ?? '', `${s.id}-note`, s.noteHtml, inBandNote ? bandInk(s.highlight) : undefined), groupKey: gk, keepWithNext: true, padBottom: inBandNote ? sp('underNote') ?? sp('underHeading') : sp('underNote') })
     prevLine = false
     if (b.numbering === 'group' || lettered || nested || levelTwo) counter = 0
@@ -720,7 +746,7 @@ function itemsSlices(b: ItemsBlock, design: TemplateDesign, ctx: RenderCtx, view
   if (optional.length && b.optionalSection && view.optionalWorks) {
     const optGraded = two ? { graded: optional.some(rowGraded) } : undefined   // (wave C — item 1) optional works in a graded trade carry a price per grade — out of both totals
     push({ key: `${tid}:opt:band`, node: bandRow(b.optionalTitle, 'opt-band', 'optional', undefined, undefined, '', optGraded), groupKey: 'optional', groupStart: true, keepWithNext: true, padTop: main.length ? sp('beforeSection') : undefined })
-    if (cont) cont.optional = bandRow(contLabel(b.optionalTitle), 'opt-cont', 'optional', undefined, undefined, '', optGraded)   // (UAT row 540)
+    if (cont) cont.optional = contNames ? namesRow('opt-cont', styles.optional) : bandRow(contLabel(b.optionalTitle), 'opt-cont', 'optional', undefined, undefined, '', optGraded)   // (UAT row 540) · (Cut 9)
     prevLine = false
     let optNo = 0   // (UAT row 563) a struck optional line takes no number either
     optional.forEach((l, i) => pushLine(l, l.change === 'removed' || l.subOf ? '' : String(++optNo), 'optional', b.zebra && i % 2 === 1, 0, `${tid}:opt:${l.id}`, `opt-${l.id}`, optional[i + 1]?.subOf === (l.subOf ?? l.id)))   // (item 4) its sub-lines with it, unnumbered

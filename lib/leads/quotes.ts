@@ -9,6 +9,8 @@ import type { Member } from '@/lib/db/schema'
 import { fetchBrand, pickerExtras } from '@/lib/templates/queries'
 import type { PickerExtras } from '@/lib/templates/picker'
 import { sampleFor, type DocData } from '@/lib/templates/data'
+import { docDataFor, sightOf } from '@/lib/quotes/cost-sight'
+import { fetchViewer } from '@/lib/leads/visibility'
 import type { BrandKit } from '@/lib/templates/model'
 import { confirmClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
 
@@ -38,7 +40,7 @@ export type LeadQuotesData = {
 
 export async function fetchLeadQuotes(leadId: string): Promise<LeadQuotesData> {
   await (await import('@/lib/contracts/countersign-server')).sweepCountersignDue()   // (UAT round 2026-11-01, rows 621 · 623) a yes given since waits at once, marked on its row
-  const [rows, templates, book, team, brand, extras, leadRow] = await Promise.all([
+  const [rows, templates, book, team, brand, extras, leadRow, viewer] = await Promise.all([
     db.select().from(quotes)
       .where(and(eq(quotes.leadId, leadId), isNull(quotes.archivedAt), isNull(quotes.deletedAt), eq(quotes.kind, 'quote')))   // (Projects round 5) variation orders live on the project's Money tab
       .orderBy(asc(quotes.createdAt)),
@@ -48,10 +50,11 @@ export async function fetchLeadQuotes(leadId: string): Promise<LeadQuotesData> {
     fetchBrand(),
     pickerExtras(),
     db.select({ stage: leads.stage, phone: leads.phone }).from(leads).where(eq(leads.id, leadId)),
+    fetchViewer(),
   ])
   const byMember = new Map(team.map((m) => [m.id, m]))
   const sent = await sentToClientDates(rows)
   /* (UAT round 2026-11-01, rows 514 · 515) each quote's confirmation link, closed when another quote on its lead was confirmed or signed since it went out */
   const closed = await confirmClosures(rows)
-  return { leadStage: leadRow[0]?.stage ?? 'New', leadPhone: leadRow[0]?.phone ?? '', studioName: brand.details.name, quotes: rows.map((q) => ({ ...q, preparedJson: null /* (pending modules S04) the kept preparer (a signature picture) stays out of the list */, creator: q.createdBy ? byMember.get(q.createdBy) ?? null : null, sentToClientAt: sent.get(q.id) ?? null, linkClosed: closed.get(q.id) ?? null /* (rows 514 · 515) */ })), templates, priceBookCount: book[0]?.n ?? 0, extras, brand: brand.kit, sample: sampleFor(brand.details), now: Date.now() }
+  return { leadStage: leadRow[0]?.stage ?? 'New', leadPhone: leadRow[0]?.phone ?? '', studioName: brand.details.name, quotes: rows.map((q) => ({ ...q, preparedJson: null /* (pending modules S04) the kept preparer (a signature picture) stays out of the list */, creator: q.createdBy ? byMember.get(q.createdBy) ?? null : null, sentToClientAt: sent.get(q.id) ?? null, linkClosed: closed.get(q.id) ?? null /* (rows 514 · 515) */ })), templates, priceBookCount: book[0]?.n ?? 0, extras, brand: brand.kit, sample: docDataFor(sampleFor(brand.details), sightOf(viewer)) /* (Cut 9 2026-11-07 — f3, REG-5382) the house sample without cost or markup for a member who doesn't see costs */, now: Date.now() }
 }

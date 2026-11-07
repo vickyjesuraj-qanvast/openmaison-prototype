@@ -1,5 +1,6 @@
 'use server'
 
+import { contractsReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
@@ -24,6 +25,7 @@ const touch = (leadId: string) => revalidateLead(leadId)
 /** Status cell menu — the editor's rule (REG-631, parity Q-04 · Q-05): Signed keeps the copy as it stands; leaving Signed only for a
  *  studio-marked signature, only for an Owner or an Admin, clearing every signing stamp. */
 export async function setContractStatus(contractId: string, status: ContractStatus): Promise<void | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
   // (REG-286) Public endpoint, and `status` decides the stamped dates below as well as what the table prints.
   if (!(CONTRACT_STATUSES as readonly string[]).includes(status)) throw new Error(`Unknown contract status: ${String(status)}`)
@@ -35,6 +37,7 @@ export async function setContractStatus(contractId: string, status: ContractStat
 
 /** Row kebab › Archive — soft; `restore` is the snackbar's Undo. (REG-634, E-128) Each leaves a line in Activity. */
 export async function archiveContract(contractId: string, restore = false): Promise<void | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   { const no = await deskRefusal(); if (no) return no }   // (S45C) the editors' role rule (S44Z) — before anything is read
   const [c] = await db.select({ leadId: contracts.leadId, title: contracts.title }).from(contracts).where(eq(contracts.id, contractId))
   if (!c) return

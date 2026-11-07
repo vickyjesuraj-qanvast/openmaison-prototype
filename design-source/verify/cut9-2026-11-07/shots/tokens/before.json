@@ -1,0 +1,66 @@
+{
+ "ticket-flagged-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "ticket-flagged-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "sent-paused-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "sent-paused-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "template-warn-768": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "16px / 24px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "template-warn-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "16px / 24px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "planner-readonly-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "planner-readonly-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "handover-margin-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "handover-margin-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "thread-found-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "14px / 20px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "thread-found-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "16px / 24px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "visualizer-conflict-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "14px / 20px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "visualizer-conflict-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "12px / 16px Inter, \"Inter Fallback\", ui-sans-serif, system-ui, sans-serif"
+ },
+ "price-book-photo-1440": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "13.3333px Arial"
+ },
+ "price-book-photo-390": {
+  "background": "rgba(0, 0, 0, 0)",
+  "font": "13.3333px Arial"
+ }
+}

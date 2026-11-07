@@ -74,7 +74,7 @@ export type ContractsTableProps = {
 export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'title', label: 'Title', track: 'minmax(555px, 1fr)', locked: true },
   { key: 'lead', label: 'Client', track: '180px' },   /* (REG-534) Tools › Contracts only — (the calm UI build 2026-10-27, 4-26 · W-230) named as the quotes list's Client column; the key stays `lead` */
-  { key: 'status', label: 'Status', track: 'minmax(128px, max-content)' },
+  { key: 'status', label: 'Status', track: '204px' },   /* (Cut 9 2026-11-07, f1 — REG-5372) the longest word whole: 16 · "Waiting for signature" and its chevron 161 · 24 — the old `minmax(128px, max-content)` stayed at 128 whenever the tracks ran past the frame, so that word ran 49 over into Created */
   { key: 'created', label: 'Created', track: '120px', tabletHidden: true },
   { key: 'signedCopy', label: 'Signed copy', track: '142px', tabletHidden: true },   /* (the restore 2026-10-31, R-219) a default column again at a desk (the mock's), one press to open; the row's ⋮ › Signed copy stays a second door */
   { key: 'sent', label: 'Sent', track: '140px' },
@@ -82,7 +82,7 @@ export const CONTRACT_COLUMN_DEFS: readonly TableColumnDef[] = [
 ]
 /** (P-08 · A-04) A touch tablet's tracks: Title from 160, the names and dates at their own widths — Title · Lead · Status · Sent stand on a
     768 frame's first screen with the ⋮ frozen beside them (the Quotes table's rule: every track but the Title a fixed width, so a grid wider
-    than its frame never lets a `max-content` Status run under the next column). Status holds "Sent to Client" and its since line. */
+    than its frame never lets a `max-content` Status run under the next column). Status holds "Waiting for signature", its chevron and its since line. */
 const TABLET_TRACKS: Record<string, string> = { title: 'minmax(160px, 1fr)', lead: '124px', status: '196px',   /* (the calm UI build 2026-10-27, W-363 · T-12) "Waiting for signature" and its chevron whole — 168 held "Sent to Client" */ created: '100px', signedCopy: '128px', sent: '128px', updated: '100px' }
 /* (REG-468) No sort glyph where ordering means nothing — see the sort audit of 2026-09-16. */
 const SORTABLE: Record<string, boolean> = { title: false, signedCopy: false, lead: false }

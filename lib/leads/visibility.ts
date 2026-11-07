@@ -14,7 +14,12 @@ import { isAccounting, opensPath, runsLeads, seesBooks } from '@/lib/settings/ro
     (pending modules S43A) The signed-in member is THIS browser's (lib/db/session.ts): a Designer signed in by a code sees her leads on her
     browser while the Owner's open window sees them all. */
 export async function fetchViewer(): Promise<Viewer> {
-  const [team, visibility, costSight, id] = await Promise.all([db.select({ id: members.id, role: members.role, managerId: members.managerId }).from(members), fetchLeadVisibility(), fetchCostVisibility(), sessionMemberId()])
+  return viewerOfMember(await sessionMemberId())
+}
+/** (Cut 9 2026-11-07 — G1) The same reading for a named member, not the signed-in one: the bell's feed is read for a member (a delivery job reads it with
+    nobody signed in), and a countersign asks whether a paper's preparer can still open its lead. */
+export async function viewerOfMember(id: string): Promise<Viewer> {
+  const [team, visibility, costSight] = await Promise.all([db.select({ id: members.id, role: members.role, managerId: members.managerId }).from(members), fetchLeadVisibility(), fetchCostVisibility()])
   const me = team.find((m) => m.id === id) ?? null
   const role = me?.role ?? 'Owner'
   return { id, role, teamIds: me ? team.filter((m) => m.managerId === me.id).map((m) => m.id) : [], visibility, costs: seesCostsAs(role, costSight) }

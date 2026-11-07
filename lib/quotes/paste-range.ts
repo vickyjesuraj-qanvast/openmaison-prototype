@@ -17,10 +17,10 @@ import { COST_GST_MODES, costGstLabel, type CostGst } from './internal-figures'
  */
 export type PasteRead = { kind: 'number'; value: number; pct: boolean } | { kind: 'text'; value: string | null } | { kind: 'costGst'; value: CostGst }
 
-const NUMBER = new Set(['qty', 'cost', 'markup', 'unitPrice', 'rebate', 'discount', 'gst'])
+const NUMBER = new Set(['qty', 'cost', 'markup', 'unitPrice', 'rebate', 'discount', 'gst', /* (Cut 9 2026-11-07) */ 'total', 'profit', 'optional'])
 const TEXT = new Set(['unit', 'room', 'category', 'section', 'vendor', 'clientQty'])
 /** The columns whose figures are money (dollars on the clipboard, cents on the line). */
-export const MONEY_COLUMNS = new Set(['cost', 'markup', 'unitPrice', 'rebate'])
+export const MONEY_COLUMNS = new Set(['cost', 'markup', 'unitPrice', 'rebate', 'total', 'profit', 'optional'])
 
 /** One pasted cell for its column — null when it can't be read there. */
 export function readPasted(col: string, text: string, gstRate = 9): PasteRead | null {
@@ -55,4 +55,20 @@ export function pastedWords(pasted: number, skipped: Partial<Record<PasteSkip, n
   const total = pasted + (Object.values(skipped) as number[]).reduce((a, b) => a + b, 0)
   if (!parts.length) return `${pasted} ${pasted === 1 ? 'cell' : 'cells'} pasted`
   return pasted ? `${pasted} of ${total} cells pasted — skipped: ${parts.join(' · ')}` : `Nothing pasted — skipped: ${parts.join(' · ')}`
+}
+
+/** (Cut 9 2026-11-07 — f2, REG-5379) What a fill says, on the paste's words: "4 cells filled" · "4 cells filled — counting up by 2" · "3 of 4 cells filled — skipped: 1 on a
+    line built from parts" · "Nothing filled — skipped: …". `counting`: a series' step, as words. */
+export function filledWords(filled: number, skipped: Partial<Record<PasteSkip, number>>, counting?: string | null): string {
+  const parts = (Object.keys(SKIP_WORDS) as PasteSkip[]).filter((k) => (skipped[k] ?? 0) > 0).map((k) => SKIP_WORDS[k](skipped[k]!))
+  const total = filled + (Object.values(skipped) as number[]).reduce((a, b) => a + b, 0)
+  const how = counting ? ` — ${counting}` : ''
+  if (!parts.length) return `${filled} ${filled === 1 ? 'cell' : 'cells'} filled${how}`
+  return filled ? `${filled} of ${total} cells filled${how} — skipped: ${parts.join(' · ')}` : `Nothing filled — skipped: ${parts.join(' · ')}`
+}
+/** (Cut 9 — f2, REG-5380) What Set a value says, on the same words: "4 items updated" · "3 of 4 items updated — skipped: 1 on a line built from parts" · "Nothing updated — skipped: …". */
+export function updatedWords(updated: number, onParts: number): string {
+  if (!onParts) return `${updated} ${updated === 1 ? 'item' : 'items'} updated`
+  const why = SKIP_WORDS.parts(onParts)
+  return updated ? `${updated} of ${updated + onParts} items updated — skipped: ${why}` : `Nothing updated — skipped: ${why}`
 }

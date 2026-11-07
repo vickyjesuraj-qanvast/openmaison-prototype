@@ -34,6 +34,9 @@ export type DocItem = Pick<QuoteItem, 'id' | 'parentId' | 'kind' | 'position' | 
   nameHtml?: string | null
   /** (UAT round 2026-11-01 — item 6a, rows 509 · 568 · 593) "Client qty": words printed in place of the quantity ("—" = nothing); null = the number */
   qtyText?: string | null
+  /** (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) The line's Optional figure; never in any total. On a client page: the figure where the print shows it, 0 where the line holds one the
+      print doesn't show (its money cells still print empty, `printsNoMoney`), absent otherwise. */
+  optionalMinor?: number | null
   /** (UAT round 2026-11-01 — item 3, REG-3913) A line built from parts: their sums — its total is theirs. The parts themselves never reach the
       document (`docDataFromRecords` leaves them out); a client page gets the total only, where its price prints (`clientSafe`). */
   parts?: PartsSum | null

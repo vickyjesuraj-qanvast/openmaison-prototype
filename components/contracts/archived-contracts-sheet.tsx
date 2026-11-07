@@ -52,7 +52,7 @@ export function ArchivedContractsSheet({ open, onClose, load, crumb, showLead, o
   return (
     <Dialog open={open} onClose={onClose} title="Archived contracts" eyebrow={crumb} size="modal" width={1200} minHeight={480} phoneFull portal>
       <span className={`${styles.note} ${styles.noteMove}`}>Archived contracts leave the contract lists and keep everything they hold — a signed one keeps its signed copy. Unarchive puts one back on its lead.</span>
-      <div className={styles.table} role="table" aria-label="Archived contracts" data-testid="archived-contracts" data-lead={showLead || undefined} data-select="" data-kind="archived" data-card="">
+      <div className={styles.table} role="table" aria-label="Archived contracts" data-testid="archived-contracts" data-lead={showLead || undefined} data-select="" data-kind="archived" data-card="" data-long-status="">
         <div className={styles.head} role="row">
           <span role="columnheader" className={`${styles.hCell} ${styles.sel}`}><Checkbox isSelected={allOn} isIndeterminate={!allOn && live.length > 0} isDisabled={!all.length} onChange={() => setSelected(allOn ? new Set() : new Set(all.map((r) => r.id)))} aria-label="Select all archived contracts" /></span>
           <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Contract</span></span>

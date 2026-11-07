@@ -219,6 +219,7 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
     ...(muted?.size ? due.filter((r) => !muted.has(r.kind)) : due).map(derivedRow),
   ].sort((a, b) => b.at - a.at)
   await approvalActs(rows, memberId, role)   // (simplify round 2 · P2 §6.7)
+  await closeUnreachable(rows, new Map(stored.map((n) => [n.id, n.leadId])), memberId).catch((e: unknown) => { console.error('[bell] what a row opens could not be read —', e instanceof Error ? e.message : e) })   // (Cut 9 2026-11-07 — G1) a row never opens a 404; a read that fails leaves the feed as it was
   /* (pending modules S41b-4) an upgrade offer shows only while it is the Owner's live one (on Free, unanswered) — its one way on rides the row;
      a row its record no longer stands behind never shows */
   if (rows.some((r) => r.kind === 'upgrade_offer')) {
@@ -233,6 +234,53 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
   }
   /* (UX audit V8) unread = the notices nobody has opened; a follow-up that is due is work, listed apart, and never in the count */
   return { rows, unread: rows.filter((r) => r.readAt === null && !r.derived).length }
+}
+
+/* ── (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) A bell row never opens a 404 ─────────────────────────────────────────────────────────────
+   A member's rows stay as what happened, but what they opened can go out of reach: Who sees leads moved, the member left the lead's team, the record was deleted, or the quote that
+   waited on their answer stopped waiting. Such a row says so and opens nothing. A quote still waiting on them keeps its link (it opens to read, lib/quotes/review-reach.ts); a row
+   with its answer in it keeps its words (they open the Dashboard's pane); a client's payment waiting on the member Settings names opens that pane too, as their project's Money isn't theirs. */
+const RECORD_HREF = /^\/(quotes|contracts|leads|projects|meetings|visualizer|planner)\/([^/?#]+)/
+const NOT_A_RECORD = new Set(['insights', 'new'])
+async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
+  const aimed = rows.flatMap((r) => { const m = !r.act && r.href ? RECORD_HREF.exec(r.href) : null; return m && m[2] && !NOT_A_RECORD.has(m[2]) ? [{ r, kind: m[1]!, id: m[2] }] : [] })
+  if (!aimed.length) return
+  const { quotes, contracts } = await import('@/lib/db/schema')
+  const { viewerOfMember, visibleLeadIds } = await import('@/lib/leads/visibility')
+  const { waitsForAnswer } = await import('@/lib/quotes/approval-route')
+  const { approvalViewerOf } = await import('@/lib/quotes/approval-route-server')
+  const ids = (kind: string) => [...new Set(aimed.filter((a) => a.kind === kind).map((a) => a.id))]
+  const none = ['-']
+  const [qs, cs, ls, ps] = await Promise.all([
+    db.select({ id: quotes.id, leadId: quotes.leadId, status: quotes.status, approverId: quotes.approverId, archivedAt: quotes.archivedAt, deletedAt: quotes.deletedAt }).from(quotes).where(inArray(quotes.id, ids('quotes').length ? ids('quotes') : none)),
+    db.select({ id: contracts.id, leadId: contracts.leadId, deletedAt: contracts.deletedAt }).from(contracts).where(inArray(contracts.id, ids('contracts').length ? ids('contracts') : none)),
+    db.select({ id: leads.id, deletedAt: leads.deletedAt }).from(leads).where(inArray(leads.id, ids('leads').length ? ids('leads') : none)),
+    db.select({ id: projects.id, leadId: projects.leadId, deletedAt: projects.deletedAt }).from(projects).where(inArray(projects.id, ids('projects').length ? ids('projects') : none)),
+  ])
+  const viewer = await viewerOfMember(memberId)
+  const seen = await visibleLeadIds(viewer)
+  const sees = (leadId: string | null | undefined) => !seen || !leadId || seen.has(leadId)
+  const av = await approvalViewerOf(viewer)
+  const { fetchPaymentRules } = await import('@/lib/projects/payments')
+  const payRules = await fetchPaymentRules()
+  const named = payRules.confirmer === 'member' && payRules.memberId === memberId
+  const { seesMoney } = await import('@/lib/projects/policy')
+  for (const { r, kind, id } of aimed) {
+    let closed: FeedRow['closed'] = undefined
+    if (kind === 'quotes') { const q = qs.find((x) => x.id === id); closed = !q || q.deletedAt ? 'gone' : sees(q.leadId) || waitsForAnswer(av, q) ? undefined : 'reach' }
+    else if (kind === 'contracts') { const c = cs.find((x) => x.id === id); closed = !c || c.deletedAt ? 'gone' : sees(c.leadId) ? undefined : 'reach' }
+    else if (kind === 'leads') { const l = ls.find((x) => x.id === id); closed = !l || l.deletedAt ? 'gone' : sees(l.id) ? undefined : 'reach' }
+    else if (kind === 'projects') {
+      const p = ps.find((x) => x.id === id)
+      closed = !p || p.deletedAt ? 'gone' : sees(p.leadId) ? undefined : 'reach'
+      if (p && !p.deletedAt && named && r.kind === 'payment_to_confirm') {
+        const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((x) => x.memberId)
+        const open = addressOf(r.href!)?.open
+        if (open && (closed || !seesMoney(viewer, team))) { r.href = `/dashboard?review=${encodeURIComponent(open)}`; closed = undefined }
+      }
+    } else closed = sees(leadOf.get(r.id)) ? undefined : 'reach'   // a meeting, a design, a layout: their pages ask the record's lead
+    if (closed) { r.closed = closed; r.href = null }
+  }
 }
 
 /* ── (simplify round 2 · P2 §6.7) The bell's approval rows act in the row ─────────────────────────────────────────────────────────── */

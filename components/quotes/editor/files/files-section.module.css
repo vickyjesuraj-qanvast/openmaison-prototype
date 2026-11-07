@@ -4,6 +4,8 @@
 .body { display: flex; flex-direction: column; gap: var(--om-spacing-6); padding: var(--om-spacing-6); }
 /* Tiles 169×183 (1238:32898): p4 on surface-bg r4 → image 161×121 r2 + caption 54 (kind glyph 20 red · name 14/600 · kebab 24). */
 .grid { display: flex; flex-wrap: wrap; gap: var(--om-spacing-4); }
+/* (Cut 9 2026-11-07 — G1) a quote with no files, read by a member who may not add one */
+.reviewEmpty { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
 .tile { position: relative; width: 169px; height: 183px; display: flex; flex-direction: column; padding: var(--om-spacing-1); background: var(--om-color-surface-bg); border-radius: var(--om-radius-1); transition: background-color var(--motion-hover); }
 .tile:hover { background: var(--om-color-hover-04p); }
 .tileMain { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; border-radius: var(--om-radius-1); }

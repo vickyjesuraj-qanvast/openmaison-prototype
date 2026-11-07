@@ -17,7 +17,9 @@ const keepSpaces = (name: string) => (/ {2}/.test(name) ? name.replace(/ {2,}/g,
 /** A line's figure: a S$0 amount in the template's zero words ('' for Nothing), any other amount in money. */
 export const lineFigure = (minor: number, zero: ReadingLine['zero']): string => (minor === 0 && zero && zero !== '0.00' ? (zero === 'blank' ? '' : zero) : money2(minor))
 /** Whether a line's "qty × unit price" figures line reads: not for a S$0 unit price the paper leaves blank. */
-export const priceLineShown = (l: Pick<ReadingLine, 'unitPriceMinor' | 'zero'>): boolean => !(l.unitPriceMinor === 0 && l.zero && l.zero !== '0.00')
+export const priceLineShown = (l: Pick<ReadingLine, 'unitPriceMinor' | 'zero' | 'noMoney'>): boolean => !l.noMoney && !(l.unitPriceMinor === 0 && l.zero && l.zero !== '0.00')
+/** (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) The Optional figure as a card says it — apart from the amount, never in the total. (invented copy, 1.0's column word) */
+export const optionalWords = (l: Pick<ReadingLine, 'optionalMinor'>): string | null => (l.optionalMinor ? `Optional ${money2(l.optionalMinor)}` : null)
 
 /**
  * (UX audit Q6, REG-597's phone cards for the client — extends REG-587) The confirmation page on a phone: the quote's lines as cards to
@@ -35,12 +37,12 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
   /** (S44T — call C1) the sections priced after the contract: estimates, never in the total */ after?: ReadingSection[]; afterTitle?: string
   /** (S44T — UAT row 332) the payment schedule the print shows — the cards end with it */ schedule?: ReadingSchedule | null
   /** (UAT round 2026-11-01 — row 518) a client's page: a line's photo opens larger */ onPhoto?: (p: PhotoPick) => void }) {
-  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? (l.blank ? '' : '—') : lineFigure(l.totalMinor, l.zero))   // (UAT row 521) blank where the print is · (qp4) a S$0 line in the template's zero words
+  const lineAmount = (l: ReadingLine) => (l.word ? l.word : l.noPrice ? (l.blank ? '' : '—') : l.noMoney ? '' : lineFigure(l.totalMinor, l.zero))   // (UAT row 521) blank where the print is · (qp4) a S$0 line in the template's zero words
   /* (wave C — item 1) a figure that differs by grade: the grade the page holds, else both stacked, each named · (qp4) a line's S$0 in its zero words */
   const two = !!grades
   const nameOf = (n: GradeNo) => grades!.names[n - 1]!
   const byGrade = (a: number, b: number, fig: (minor: number) => string = money2): ReactNode => (focus ? fig(focus === 2 ? b : a) : <span className={styles.amountTwo} data-testid="reading-two"><span>{nameOf(1)} {fig(a)}</span><span>{nameOf(2)} {fig(b)}</span></span>)
-  const graded = (l: ReadingLine) => two && l.total2Minor !== undefined && !l.word && !l.noPrice
+  const graded = (l: ReadingLine) => two && l.total2Minor !== undefined && !l.word && !l.noPrice && !l.noMoney
   const amountOf = (l: ReadingLine): ReactNode => (graded(l) ? byGrade(l.totalMinor, l.total2Minor!, (m) => lineFigure(m, l.zero)) : lineAmount(l))
   /** the card's figures line on a graded line: its quantity, and the other grade's figure while the page holds one ("18 ft run · E1 S$6,840.00") */
   const gradedSub = (l: ReadingLine) => {
@@ -61,7 +63,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
      optional one says so — under a rule, never a card of its own */
   const subRow = (l: ReadingLine) => (
     <li key={l.id} className={styles.subLine} data-testid="reading-sub-line" data-removed={l.removed || undefined} data-optional={l.optional || undefined} style={l.ink ? { color: l.ink } : undefined}>
-      <span className={styles.subName}><RevisionTag mark={l.mark} />{keepSpaces(l.name)}{l.optional ? ' · Optional' : ''}</span>
+      <span className={styles.subName}><RevisionTag mark={l.mark} />{keepSpaces(l.name)}{l.optional && !l.optionalMinor ? ' · Optional' : ''}{optionalWords(l) ? ` · ${optionalWords(l)}` : ''}</span>
       {amounts === 'lines' ? <span className={styles.subAmount}>{amountOf(l)}</span> : null}
     </li>
   )
@@ -87,6 +89,7 @@ export function ReadingCards({ sections, optional, amounts, totalMinor, optional
           {l.description && !l.removed ? <span className={styles.desc}>{l.description}</span> : null}
           {/* (UAT round 2026-11-01 — item 6a) the line's Client qty in its quantity's place, as the paper prints it — a dash prints the price alone */}
           {amounts === 'lines' && !l.word && !l.noPrice && !l.removed && (graded(l) || priceLineShown(l)) ? <span className={styles.sub} data-testid={graded(l) ? 'reading-grade-sub' : undefined}>{graded(l) ? gradedSub(l) : l.qtyWords !== undefined ? (l.qtyWords ? `${l.qtyWords} × ${money2(l.unitPriceMinor)}` : money2(l.unitPriceMinor)) : `${l.qty} ${l.unit ?? ''} × ${money2(l.unitPriceMinor)}`.replace('  ', ' ')}</span> : null}
+          {optionalWords(l) && !l.removed ? <span className={styles.sub} data-testid="reading-optional">{optionalWords(l)}</span> : null}   {/* (Cut 9 — 1.0's 84c2e2ca6) */}
         </span>
         {amounts === 'lines' ? <span className={styles.amount} style={ink}>{amountOf(l)}</span> : null}
         {subs.length ? <ul className={styles.subLines}>{subs.map(subRow)}</ul> : null}

@@ -49,7 +49,7 @@ const INVOICE_DEFS: readonly TableColumnDef[] = [
   { key: 'gst', label: 'GST', track: 'minmax(110px, 110fr)', tabletHidden: true },
   { key: 'sent', label: 'Sent', track: 'minmax(120px, 120fr)', tabletHidden: true },
   { key: 'due', label: 'Due', track: 'minmax(120px, 120fr)' },
-  { key: 'status', label: 'Status', track: 'minmax(150px, 150fr)' },
+  { key: 'status', label: 'Status', track: 'minmax(178px, 178fr)' },   // (Cut 9 2026-11-07, f1 — REG-5374) "Waiting for approval" whole: 16 · the pill 138 · 24
   { key: 'next', label: 'Next step', track: 'minmax(110px, 110fr)' },
 ]
 const VO_DEFS: readonly TableColumnDef[] = [
@@ -61,9 +61,9 @@ const VO_DEFS: readonly TableColumnDef[] = [
 /* (Projects on the move 2026-11-02, P-18 — PM-27) a touch tablet's floors: the desk's were drawn for 1440, and at 768 the payment schedule ran
    768 wide in a 570 frame — Payment · Amount · Invoice · Paid (the schedule keeps all four), Invoice · Amount · Due · Status (the Invoices view),
    and the variation orders' three, each with the row's verb and ⋮ frozen at the right (finance.module.css `.endFrozen`) */
-const BILL_TABLET = { stage: 'minmax(140px, 170fr)', amount: 'minmax(112px, 150fr)', invoice: 'minmax(160px, 260fr)', paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
-const INVOICE_TABLET = { invoice: 'minmax(140px, 170fr)', amount: 'minmax(112px, 140fr)', due: 'minmax(112px, 120fr)', status: 'minmax(150px, 150fr)', next: 'minmax(160px, 170fr)' }
-const VO_TABLET = { vo: 'minmax(150px, 260fr)', change: 'minmax(104px, 150fr)', status: 'minmax(160px, 260fr)', next: 'minmax(150px, 170fr)' }
+const BILL_TABLET = { stage: 'minmax(140px, 170fr)', amount: 'minmax(112px, 150fr)', invoice: 'minmax(178px, 260fr)' /* (Cut 9 f1, REG-5374) its pill says "Waiting for approval" whole: 16 · 138 · 24 */, paid: 'minmax(104px, 170fr)', next: 'minmax(176px, 190fr)' }
+const INVOICE_TABLET = { invoice: 'minmax(140px, 170fr)', amount: 'minmax(112px, 140fr)', due: 'minmax(112px, 120fr)', status: 'minmax(162px, 150fr)', next: 'minmax(160px, 170fr)' }
+const VO_TABLET = { vo: 'minmax(150px, 260fr)', change: 'minmax(104px, 150fr)', status: 'minmax(172px, 260fr)', next: 'minmax(150px, 170fr)' }   // (Cut 9 f1) "Approved by the client", the longest, whole: 16 · 148 · 8 (finance.module.css `.endFrozen`)
 
 type Row =
   | { kind: 'stage'; key: string; s: StageView; i: InvoiceView | null }

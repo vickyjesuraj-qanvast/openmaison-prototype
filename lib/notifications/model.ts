@@ -639,5 +639,6 @@ export type FeedRow = { id: string; kind: EventKey; title: string; body: string 
   /** (pending modules S18) a reminder ahead of its work: when the work itself is due (ms) — a task due soon, or a project's task due in days */ due?: number
   /** (pending modules S18) its email waits for the member's daily summary (they take their emails that way) — the bell says so, never "also by email" */ summary?: boolean
   /** (simplify round 2 · P2 §6.7) the approval this member answers in the row */ act?: FeedAct
+  /** (Cut 9 2026-11-07 — G1) what it opened is not this member's to open now ('reach' — Who sees leads) or was deleted ('gone'): the row says so and opens nothing, never a 404 */ closed?: 'reach' | 'gone'
   /** (pending modules S41b-4) the Owner's live upgrade offer: its moment (1.0's T-number) and its one way on — Plans, or Buy AI credits */
   offer?: { trigger: string; primary: 'plans' | 'topup'; label: string } }

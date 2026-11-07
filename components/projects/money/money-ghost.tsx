@@ -84,7 +84,7 @@ export function MoneyGhost({ band = false }: { /** (fix-D, D-39) the tab opens w
           { basis: 96, grow: 100, head: 32, cell: 40 },
           { basis: 130, grow: 140, head: 52, cell: 84 },
           { basis: 130, grow: 150, head: 32, cell: 40 },
-          { basis: 170, grow: 200, head: 44, cell: { slot: 'chip', w: 120 } },
+          { basis: 178, grow: 200, head: 44, cell: { slot: 'chip', w: 120 } },   /* (Cut 9 f1) the table's Status */
           { basis: 160, grow: 170, head: 64, cell: { slot: 'btn', w: 64 } },
         ]} />
       </div>

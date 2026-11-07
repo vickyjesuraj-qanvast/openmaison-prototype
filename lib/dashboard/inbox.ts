@@ -68,6 +68,8 @@ export type InboxVerb = { label: string; icon?: string; do: InboxDo; testId?: st
 export type InboxBack =
   | { kind: 'update' | 'done' | 'more-time'; ref: string; title: string; who: string | null; end?: number; client: string; label: string }
   | { kind: 'expense' | 'quote' | 'price-book'; ref: string; label: string; who: string | null; title: string }
+  /** (Cut 9 2026-11-07 — G1) a client's payment the member Settings names to confirm says didn't arrive — the Money tab's Not received, its own words */
+  | { kind: 'payment'; ref: string; label: string; who: string | null; title: string }
   | { kind: 'href'; href: string; label: string }
 
 /** What the Review pane opens (P-05): the record's facts and pictures, and its two answers (the approval · send back / decline). */
@@ -85,8 +87,8 @@ export type InboxReview = {
   /** The pane's one filled button — an in-place run, or a door when the approval sends something (a PO to its vendor, an invoice). */
   approve: { label: string; run?: InboxRun; href?: string } | null
   back: InboxBack | null
-  /** Its home, for the head's ↗. */
-  open: string
+  /** Its home, for the head's ↗ — (Cut 9 2026-11-07 — G1) absent when the record is on a project this member can't open: the pane is all they read. */
+  open?: string
 }
 
 export type InboxRow = {

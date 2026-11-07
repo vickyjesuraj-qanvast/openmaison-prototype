@@ -64,6 +64,7 @@ export function moveWords(mk: LineMark, unit: string | null, /** (wave C — ite
   if (w.totalMinor !== n.totalMinor) parts.push(`${first}${money2(w.totalMinor)} → ${money2(n.totalMinor)}`)
   if (two && w.g2!.unitPriceMinor !== n.g2!.unitPriceMinor) parts.push(`${two[1]} rate ${money2(w.g2!.unitPriceMinor)} → ${money2(n.g2!.unitPriceMinor)}`)
   if (two && w.g2!.totalMinor !== n.g2!.totalMinor) parts.push(`${two[1]} ${money2(w.g2!.totalMinor)} → ${money2(n.g2!.totalMinor)}`)
+  if (w.optionalMinor !== undefined && n.optionalMinor !== undefined && (w.optionalMinor ?? null) !== (n.optionalMinor ?? null)) parts.push(!n.optionalMinor ? 'Optional figure removed' : !w.optionalMinor ? `Optional figure ${money2(n.optionalMinor)}` : `Optional ${money2(w.optionalMinor)} → ${money2(n.optionalMinor)}`)   // (Cut 9) (invented copy)
   if (w.descChanged) parts.push('Description changed')
   /* (UAT round 2026-11-01, the wave's landing — item 6a) the words printed in the quantity's place (invented copy) */
   if (w.qtyText !== undefined && n.qtyText !== undefined && (w.qtyText ?? null) !== (n.qtyText ?? null)) parts.push(w.qtyText === null ? `Client qty set to “${n.qtyText}”` : n.qtyText === null ? 'Client qty cleared' : `Client qty “${w.qtyText}” → “${n.qtyText}”`)

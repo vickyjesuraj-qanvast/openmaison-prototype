@@ -208,7 +208,7 @@
 /* ── the ring (components/dashboard/cards/day-ring.tsx — Needs you's All caught up draws it) ── */
 .ring { display: block; flex: none; }
 .ringTrack { stroke: var(--om-color-surface-variant); }
-.ringArc { stroke: var(--om-color-primary-default); transition: stroke-dasharray 0.4s var(--om-ease-standard, ease); }
+.ringArc { stroke: var(--om-color-primary-default); transition: stroke-dasharray 0.4s ease; }
 @media (prefers-reduced-motion: reduce) { .ringArc { transition: none; } }
 
 /* ── the ghost (card-ghosts.tsx): the week's row as the rail lays it, and a finger's ⋮ only where fingers are ── */

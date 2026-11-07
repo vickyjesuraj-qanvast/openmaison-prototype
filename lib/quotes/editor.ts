@@ -16,7 +16,8 @@ import type { BrandKit, StudioDetails } from '@/lib/templates/model'
 import { fetchPaymentSplits } from '@/lib/company/payment-templates'
 import type { PaymentSplit } from '@/lib/quotes/payments'
 import { diffQuoteItems, type Diffable } from '@/lib/quotes/diff'
-import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
+import { fetchViewer } from '@/lib/leads/visibility'
+import { quoteReach } from './review-reach'   // (Cut 9 2026-11-07 — G1)
 import { itemPickable, runsBook } from '@/lib/company/price-book-rules'
 import { fetchQuoteContract, type QuoteContract } from './contract-link'
 import { fetchFolders } from '@/lib/company/folders'
@@ -57,6 +58,9 @@ export type QuoteVariation = {
 }
 export type { QuoteContract }
 export type QuoteEditorData = {
+  /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads this quote only because it waits on their answer (lib/quotes/review-reach.ts): every section
+      reads only, nothing on its lead opens, and the page's one write is Approve · Request changes. Absent for everyone else. */
+  reviewOnly?: boolean
   /** (UAT round 2026-11-01, rows 621 · 623) the countersign: whether it waits (and on whom), the client's yes, the company's stamp, the viewer's
       saved signature — the bar and the dialog's; and the studio's half as the client view pane prints it */
   countersign?: CountersignView | null
@@ -152,7 +156,10 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const [quote] = await db.select().from(quotes).where(and(eq(quotes.id, quoteId), isNull(quotes.deletedAt)))
   if (!quote) return null
   const viewer = await fetchViewer()
-  if (!(await canOpenLead(viewer, quote.leadId))) return null   /* (REG-625, parity §8.2 · E-135) Who sees leads reaches the quote's own URL: not your lead, not your quote */
+  /* (REG-625, parity §8.2 · E-135) Who sees leads reaches the quote's own URL: not your lead, not your quote — (Cut 9 — G1) unless it waits on your answer */
+  const reach = await quoteReach(viewer, quote)
+  if (!reach) return null
+  const reviewOnly = reach === 'review'
   const [leadRows, siblings, team, quoteApproval, items, priceBook, studio, files, payments, attachedRows, textTemplates, templateState, brandSetting, paymentSplits, sections, trades, keptRows, rules] = await Promise.all([
     db.select({ id: leads.id, name: leads.name, phone: leads.phone, email: leads.email, propertyType: leads.propertyType, propertyAddress: leads.propertyAddress, estimatedStartDate: leads.estimatedStartDate, stage: leads.stage, companyName: leads.companyName, companyUen: leads.companyUen }).from(leads).where(eq(leads.id, quote.leadId)),
     db.select({ id: quotes.id, number: quotes.number, title: quotes.title, status: quotes.status }).from(quotes)
@@ -228,7 +235,9 @@ export async function fetchQuoteEditor(quoteId: string): Promise<QuoteEditorData
   const home = await fetchHomeAreas(quote.leadId)   // (UAT round 2026-11-01, wave B — item 2)
   const { sourceNames, bookPriceAt } = await lineSourceFacts(items, priceBook)   // (RBI2 — Yash's INV-119 · INV-112)
   const twoGrades = await (await import('./grades-server')).fetchTwoGrades()   // (UAT round 2026-11-01, wave C — item 1)
-  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, entityPeers, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState: sight.costs ? templateState : { ...templateState, picker: { ...templateState.picker, sample: docDataFor(templateState.picker.sample, sight) } } /* (Cut 8 2026-11-05 — rbi2-7, Yash's condition: proved, and this found on the way) the template picker's sample quote is the house's, but its lines carry cost and markup — folded like every line for a member who doesn't see costs */, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now() }
+  /* (Cut 9 — G1) a viewer here only to answer it reads this quote, not the lead around it: none of its other quotes, none of its other files, no door on */
+  const leadShare = reviewOnly ? { reviewOnly: true as const, siblings: siblings.filter((x) => x.id === quote.id), files: attachedRows.map((r) => r.file), entityPeers: [], billsProject: null } : {}
+  return { sourceNames, bookPriceAt, countersign, countersignPaper, linkClosed, costs: sight.costs, prevLines, revisionMark, libraryFolders, contract, lineComments, quote: csQuote, lead, siblings, members: team, me, quoteApproval, rules, canApprove, changes, items: linesFor(items, sight), priceBook: bookItemsFor(priceBook.filter((p) => itemPickable(viewer, p)), sight), priceBookSections: sections.map((x) => sectionFor(x, sight, parseSavedSection)), runsBook: runsBook(viewer), trades: trades.trades, units, tradeMarkups, billsProject: bills ? { id: bills.id, number: bills.number, from: bills.from } : null, entityPeers, teamIds: assignees.map((a) => a.memberId), versions: [...versions].reverse().map((v) => ({ ...v, snapshotJson: snapshotFor(v.snapshotJson, sight) })), sentVersion: sentRow ? { ...sentRow, snapshotJson: snapshotFor(sentRow.snapshotJson, sight) } : null, studio, files, payments, quoteFiles: attachedRows.map((r) => r.file), textTemplates, paymentSplits, activity: deriveQuoteActivity(quote, items, payments, attachedRows.map((r) => ({ createdAt: r.at })), team, versions, payChanges), paymentAsk, templateState: sight.costs ? templateState : { ...templateState, picker: { ...templateState.picker, sample: docDataFor(templateState.picker.sample, sight) } } /* (Cut 8 2026-11-05 — rbi2-7, Yash's condition: proved, and this found on the way) the template picker's sample quote is the house's, but its lines carry cost and markup — folded like every line for a member who doesn't see costs */, brand: brandSetting.kit, studioDetails: brandSetting.details, variation, home, twoGrades, now: Date.now(), ...leadShare }
 }
 
 

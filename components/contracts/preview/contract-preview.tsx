@@ -26,6 +26,7 @@ import { renewSigningLink, sendContract, shareContractLink } from '@/app/contrac
 import { isBlankDoc } from '@/lib/contracts/tokens'
 import { ContractPaper } from '@/components/contracts/render/contract-paper'
 import { SendContractDialog } from '@/components/contracts/editor/dialogs'
+import { useTypicalNote } from '../use-typical-note'   // (Cut 9 2026-11-07 — Dane's Q-05)
 import { numberChangeOf } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
 import { countersignRecord, SigningRecord } from '@/components/contracts/sign/signing-record'
 import { contractReadiness } from '@/lib/contracts/readiness'
@@ -60,6 +61,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
   const snackbar = useSnackbar()
   const [status, setStatus] = useState(contract.status)
   const [sendOpen, setSendOpen] = useState(false)
+  const typicalNote = useTypicalNote(sendOpen, [contract.fromQuoteId])   // (Cut 9 2026-11-07 — Dane's Q-05)
   const [askDeposit, setAskDeposit] = useState(contract.askDeposit)   // (S44R, C7)
   const link = signingLink(tokenOf(contract))   // (pending modules S03) the link's own token
   const { copied, copy } = useCopy(contractLink({ id: contract.id, signToken: contract.signToken, bundleId: contract.bundleId, status }), {   /* (REG-633, E-118) */ done: 'Signing link copied' })
@@ -142,7 +144,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
                         defaults={{ name: contract.recipientName ?? lead.name, phone: contract.recipientPhone ?? lead.phone }}
                         draft={(name) => signingMessage({ clientFirst: firstName(name), studio: values['studio.name'] ?? studio.name, title: contract.title, link })}
                         onCopy={status === 'Draft' ? shareDraft : undefined}
-                        notes={issues.filter((i) => !i.blocking).map((i) => i.label)}
+                        notes={[...issues.filter((i) => !i.blocking).map((i) => i.label), ...typicalNote]}
                         numberChange={status !== 'Signed' && !contract.toRead ? numberChangeOf({ recipientPhone: contract.recipientPhone, leadPhone: lead.phone, name: contract.recipientName ?? lead.name }) : null}   /* (the pending calls build 2026-11-03, card c33) */
                         extra={status !== 'Signed' ? <DepositAsk contractId={contract.id} option={contract.fromQuoteId ? data.deposits[contract.fromQuoteId] ?? null : null} on={askDeposit} onChange={setAskDeposit} recipient={contract.recipientName ?? lead.name} helpClassName={own.sendHelp} /> : undefined}
                         onSend={async ({ name, phone, message }) => {

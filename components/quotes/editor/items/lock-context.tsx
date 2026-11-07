@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react'
 import { Icon } from '@/components/om/icon'
-import { linesLockLine, linesLockRule, textLockLine } from '@/lib/quotes/policy'
+import { linesLockLine, linesLockRule, REVIEW_LINE, REVIEW_RULE, textLockLine } from '@/lib/quotes/policy'
 import styles from './items-section.module.css'
 
 /**
@@ -20,15 +20,26 @@ export type QuoteLock = {
   variation: boolean
   /** Revise — new version (the banner's own press) */
   onRevise: () => void
+  /** (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) The viewer reads the quote only because it waits on their answer: the same read-only sections, in that
+      member's words (no Revise — it isn't theirs to change); folds and the table's view stay this page's own (the server keeps nothing of theirs). */
+  review?: boolean
 }
 export const QuoteLockContext = createContext<QuoteLock | null>(null)
 /** The lock while the quote is Confirmed or Signed, else null. */
 export const useQuoteLock = () => useContext(QuoteLockContext)
 /** The server's words, said before a write is sent (a page left open, a key that reaches a cell). */
-export const lockRuleOf = (lock: QuoteLock) => linesLockRule(lock.status, lock.variation)
+export const lockRuleOf = (lock: QuoteLock) => (lock.review ? REVIEW_RULE : linesLockRule(lock.status, lock.variation))
+/** A press the lock refuses, said in full: the rule, and — for a quote the client agreed — that revising is the way. */
+export const lockAsk = (lock: QuoteLock, what: string) => (lock.review ? REVIEW_RULE : `${lockRuleOf(lock)} — ${what}, revise`)
 
 /** The lock line — the Items card's (and Terms' and Notes') note row: the lock glyph, what stays, and Revise — new version. */
 export function LockLine({ lock, what = 'lines' }: { lock: QuoteLock; /** (Yash's designs 2026-11-05, B14) 'details' — General info's · (Cut 8 — c6p) 'payments' — the schedule's */ what?: 'lines' | 'terms' | 'notes' | 'details' | 'payments' }) {
+  if (lock.review) return (
+    <p className={styles.printNote} role="note" data-testid={what === 'lines' ? 'lock-line' : `lock-line-${what}`} data-review="">
+      <Icon name="lock" size={20} weight={300} />
+      <span>{REVIEW_LINE}</span>
+    </p>
+  )
   return (
     <p className={styles.printNote} role="note" data-testid={what === 'lines' ? 'lock-line' : `lock-line-${what}`}>
       <Icon name="lock" size={20} weight={300} />

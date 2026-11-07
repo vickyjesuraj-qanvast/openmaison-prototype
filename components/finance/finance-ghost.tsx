@@ -40,7 +40,7 @@ const KIND_COLS: Record<string, { title: string; help: string; cols: Col[] }> = 
     { basis: 110, grow: 110, head: 44, cell: 72 },
     { basis: 120, grow: 120, head: 30, cell: 72 },
     { basis: 130, grow: 130, head: 56, cell: 84 },
-    { basis: 150, grow: 150, head: 46, cell: { slot: 'chip', w: 72 } },
+    { basis: 178, grow: 178, head: 46, cell: { slot: 'chip', w: 72 } },   /* (Cut 9 f1) the table's Status */
     { basis: 150, grow: 150, head: 70, cell: { slot: 'btn', w: 56 } },
   ] },
   expenses: { title: 'Expenses', help: 'Every expense and claim — on projects and the studio’s overhead.', cols: [

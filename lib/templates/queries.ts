@@ -91,7 +91,7 @@ export async function fetchTemplates(): Promise<TemplatesData> {
   const templates = all.filter((t) => !t.deletedAt)
   const deleted = all.filter((t) => !!t.deletedAt).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0))
   const me = team.find((m) => m.id === viewer.id) ?? null   // (pending modules S31) the sample is prepared by who looks at it (another studio's)
-  return { approval, canRun: viewer.role === 'Owner' || viewer.role === 'Admin', templates, deleted, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), now: Date.now() }
+  return { approval, canRun: viewer.role === 'Owner' || viewer.role === 'Admin', templates, deleted, brand: brand.kit, studio: brand.details, sample: docDataFor(sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), sightOf(viewer)) /* (Cut 9 2026-11-07 — f3, REG-5382) without cost or markup for a member who doesn't see costs */, now: Date.now() }
 }
 
 export async function fetchTemplate(id: string): Promise<TemplateRecord | null> {
@@ -164,7 +164,7 @@ export async function fetchTemplateEditor(id: string): Promise<TemplateEditorDat
   return {
     twoGrades: twoRule.on ? { names: twoRule.names, noun: twoRule.noun, trades: twoRule.trades } : null,
     approval, canApprove: await isApprover(me?.id, me?.role, 'publish'),   // (p1-b1) the template row's tick   // (REG-590) the backup approver counts
-    template, brand: brand.kit, studio: brand.details, sample: sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), quotes: recent, textTemplates: texts,
+    template, brand: brand.kit, studio: brand.details, sample: docDataFor(sampleFor(brand.details, me, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), sightOf(await fetchViewer())) /* (Cut 9 — f3) */, quotes: recent, textTemplates: texts,
     paymentPresets: splits.map((p) => ({ key: p.id, label: p.name })), paymentSplits: splits, trades: trades.trades, me: me ? { id: me.id, name: me.name, role: me.role } : null, now: Date.now(),
   }
 }
@@ -387,7 +387,7 @@ export async function fetchQuotePreview(quoteId: string, version?: number, again
   return {
     quote: { id: quote.id, number: quote.number, title: quote.title, status: kept ? kept.status : quote.status, leadId: quote.leadId, leadName: leadRows[0]?.name ?? '', templateId: quote.templateId, templateVersion: quote.templateVersion, visibility: quote.visibility, version: quote.version, confirmedAt: quote.confirmedAt ? quote.confirmedAt.getTime() : null, confirmedBy: quote.confirmedBy ?? null, kind: quote.kind, amountMinor: quote.amountMinor, project: voProject, confirmToken: quote.confirmToken },
     kept, changes, chain: chainCounts, compare, summary,
-    data, template, templates: all.map((t) => ({ id: t.id, name: t.name, version: t.version, isDefault: t.isDefault })), picker: { ...(await pickerExtras()), templates: pickerTemplates(all), brand: brand.kit, sample: sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()) }, brand: brand.kit, baseView, view, readiness: readiness(data, design, view), now: Date.now(),
+    data, template, templates: all.map((t) => ({ id: t.id, name: t.name, version: t.version, isDefault: t.isDefault })), picker: { ...(await pickerExtras()), templates: pickerTemplates(all), brand: brand.kit, sample: docDataFor(sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), sightOf(await fetchViewer())) /* (Cut 9 — f3) */ }, brand: brand.kit, baseView, view, readiness: readiness(data, design, view), now: Date.now(),
   }
 }
 
@@ -415,7 +415,7 @@ export async function fetchQuoteTemplateState(quote: { templateId: string | null
       if (!rows.some((t) => t.id === row.id)) list.push({ id: row.id, name: row.name, version: row.version, isDefault: row.isDefault, status: row.status })
     }
   }
-  return { templates: list, current, picker: { ...(await pickerExtras()), templates: pickerTemplates(rows), brand: brand.kit, sample: sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()) } }
+  return { templates: list, current, picker: { ...(await pickerExtras()), templates: pickerTemplates(rows), brand: brand.kit, sample: docDataFor(sampleFor(brand.details, null, await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()), sightOf(await fetchViewer())) /* (Cut 9 — f3) the quote editor's Template card and picker; a second fold there changes nothing */ } }
 }
 
 /** (REG-501) Templates awaiting an Owner's approval — the rail's Company badge and the panel's "n awaiting". */

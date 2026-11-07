@@ -11,8 +11,9 @@ import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { deskRefusal } from '@/lib/quotes/desk'
 import { isRefusal, refuse, type Refusal } from '@/lib/company/template-rules'
 import { fetchHomeAreas, followDrafts, keepLeadArea, linesMoved, logAreas, retotal, unlogAreas } from '@/lib/areas/queries'
-import { cleanName, editFigure, fromUnit, isAreaUnit, measureName, parseRef, parseShape, refJson, shapeJson, UNIT_LABEL, valueOf, type AreaOf, type AreaUnit, type BuiltIn, type HomeAreas, type MeasureKey } from '@/lib/areas/model'
-import { changeWords, movedWords, type AreaChange, type AreasEvent } from '@/lib/areas/words'
+import { cleanName, editFigure, fromUnit, isAreaUnit, measureName, parseRef, parseShape, refJson, shapeJson, UNIT_LABEL, valueOf, type AreaUnit, type BuiltIn, type HomeAreas, type MeasureFrom, type MeasureKey, type NamedMeasure } from '@/lib/areas/model'
+import { changeWords, ESTIMATE_STAYS, movedWords, type AreaChange, type AreasEvent } from '@/lib/areas/words'
+import { firstWallExclusion } from '@/lib/areas/working'
 import { CEILING_MAX, CEILING_MIN, ceilingOk, ceilingText, floorFromSize, heightOf, lengthOk, lengthText, proposedFromPlan, wallFromSize, type ProposedRoom } from '@/lib/areas/sizes'
 import { allRooms, type PlanDoc } from '@/lib/planner/model'
 
@@ -98,6 +99,10 @@ async function finish(leadId: string, quoteId: string | undefined, was: { rooms:
     undo: { leadId, rooms: was.rooms, shape: was.shape, ceilingMm: was.ceilingMm ?? null, lines: [...f.moved.map((m) => ({ id: m.id, qty: m.was })), ...unlinked.map((u) => ({ id: u.id, qty: u.qty, qtyRef: u.qtyRef }))], event },
   }
 }
+
+/** (Cut 9 2026-11-07, Dane's note under item 56) The write's one snackbar, with the first wall exclusion said in it: it takes the action's own Undo, and
+    a figure typed that moved no line — no snackbar until now — speaks once. */
+const sayingEstimate = (done: AreasDone, say: boolean): AreasDone => (say ? { ...done, message: done.message ? `${done.message} · ${ESTIMATE_STAYS}` : ESTIMATE_STAYS } : done)
 
 /** "+ Add room": a room at the end (or after `afterId`) — named "Room n" until it is typed over; a press from the table's last row. */
 export async function addRoom(leadId: string, input: { name?: string; afterId?: string | null; quoteId?: string } = {}): Promise<(AreasDone & { id: string }) | Refusal> {
@@ -193,7 +198,8 @@ export async function updateRoom(roomId: string, patch: RoomPatch, quoteId?: str
   if (isRefusal(p)) return p
   if (!p.write) return { home, message: '', reload: false, areaSqft: null, undo: { leadId: r.leadId, rooms: was.rooms, shape: was.shape, lines: [], event: null } }
   await db.update(leadRooms).set(p.set).where(eq(leadRooms.id, roomId))
-  return finish(r.leadId, quoteId, was, p.change, [], p.touched)
+  const done = await finish(r.leadId, quoteId, was, p.change, [], p.touched)
+  return sayingEstimate(done, firstWallExclusion(room, done.home.rooms.find((x) => x.id === roomId), home.shape))
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -283,8 +289,11 @@ export async function deleteRoom(roomId: string, quoteId?: string): Promise<Area
   return finish(r.leadId, quoteId, was, [{ kind: 'removed', room: r.name }], unlinked)
 }
 
+/** A measure's `from` as the shape keeps it: Wall is said by saying nothing (every measure added before there was a choice reads so); anything unknown is Wall. */
+const fromOf = (from: unknown): Pick<NamedMeasure, 'from'> => (from === 'floor' || from === 'none' ? { from } : {})
+
 /** "+ Add a measure": a named measure for every room of this home (row 500's "Add measurement" — 1.0's words were unclear to the studio). */
-export async function addMeasure(leadId: string, name: string, quoteId?: string, /** (Dane, 2026-11-06) the area this exclusion is taken off */ from: AreaOf = 'wall'): Promise<(AreasDone & { id: string }) | Refusal> {
+export async function addMeasure(leadId: string, name: string, quoteId?: string, /** (Dane, 2026-11-06) the area this exclusion is taken off; (Cut 9 2026-11-07) `'none'`: a measure of its own, off nothing */ from: MeasureFrom = 'wall'): Promise<(AreasDone & { id: string }) | Refusal> {
   const no = await gate(leadId); if (no) return no
   const was = await before(leadId)
   const home = await fetchHomeAreas(leadId)
@@ -299,7 +308,7 @@ export async function addMeasure(leadId: string, name: string, quoteId?: string,
   if (home.shape.named.some((m) => m.name.toLowerCase() === n.toLowerCase())) return refuse(`${n} is already a measure of this home`)
   if (home.shape.named.length >= 12) return refuse(MEASURES_FULL)
   const id = `m-${randomUUID().slice(0, 8)}`
-  await db.update(leads).set({ areaMeasures: shapeJson({ ...home.shape, named: [...home.shape.named, { id, name: n, ...(from === 'floor' ? { from: 'floor' as const } : {}) }] }) }).where(eq(leads.id, leadId))
+  await db.update(leads).set({ areaMeasures: shapeJson({ ...home.shape, named: [...home.shape.named, { id, name: n, ...fromOf(from) }] }) }).where(eq(leads.id, leadId))
   return { ...(await finish(leadId, quoteId, was, [{ kind: 'measure_added', measure: n }])), id }
 }
 
@@ -334,6 +343,7 @@ export async function changeRooms(leadId: string, input: { patches: { id: string
   const adds = (Array.isArray(input?.adds) ? input.adds : []).slice(0, 60)
   if (was.rooms.length + adds.length > 60) return refuse(TOO_MANY)
   const change: AreaChange[] = []
+  const atFirst = await fetchHomeAreas(leadId)   // (Cut 9) the rooms before this write, for the first wall exclusion it may give one of them
   for (const { id, patch } of patches) {
     const [r] = await db.select().from(leadRooms).where(and(eq(leadRooms.id, String(id)), eq(leadRooms.leadId, leadId))).limit(1)
     if (!r) continue
@@ -350,7 +360,7 @@ export async function changeRooms(leadId: string, input: { patches: { id: string
   const done = await finish(leadId, input.quoteId, was, change)
   const n = new Set(patches.map((x) => x.id)).size
   const say = adds.length && n ? `Changed ${n} and added ${adds.length} ${adds.length === 1 ? 'room' : 'rooms'}` : adds.length ? `Added ${adds.length} ${adds.length === 1 ? 'room' : 'rooms'}` : n > 1 ? `Changed ${n} rooms` : ''   // (invented copy)
-  return { ...done, message: done.message || (change.length && say ? say : '') }
+  return sayingEstimate({ ...done, message: done.message || (change.length && say ? say : '') }, atFirst.rooms.some((room) => firstWallExclusion(room, done.home.rooms.find((x) => x.id === room.id), atFirst.shape)))
 }
 
 /** The bulk bar's Delete: the ticked rooms go; the lines that read them keep their figures and stop following; one Undo brings all back. */
@@ -397,18 +407,19 @@ export async function setOpeningsEstimate(leadId: string, on: boolean, quoteId?:
   return { ...done, message: done.message || (on ? 'Doors and windows estimate taken off the walls again' : 'Walls without a doors and windows estimate') }   // (invented copy)
 }
 
-/** (Dane, 2026-11-06) An exclusion's head ⋮ › Take off Floor area / Wall area: which area it comes off, for every room; one Undo. */
-export async function setExclusionArea(leadId: string, m: MeasureKey, from: AreaOf, quoteId?: string): Promise<AreasDone | Refusal> {
+/** (Dane, 2026-11-06) An exclusion's head ⋮ › Take off Floor area / Wall area: which area it comes off, for every room; one Undo. (Cut 9 2026-11-07) `'none'`: off nothing, a measure of its own. */
+export async function setExclusionArea(leadId: string, m: MeasureKey, from: MeasureFrom, quoteId?: string): Promise<AreasDone | Refusal> {
   const no = await gate(leadId); if (no) return no
   const was = await before(leadId)
   const home = await fetchHomeAreas(leadId)
   const named = home.shape.named.find((x) => x.id === m)
   if (!named) return refuse('That measure was removed since the quote was opened')
-  const to: AreaOf = from === 'floor' ? 'floor' : 'wall'
+  const to: MeasureFrom = from === 'floor' || from === 'none' ? from : 'wall'
   if ((named.from ?? 'wall') === to) return finish(leadId, quoteId, was, [])
-  await db.update(leads).set({ areaMeasures: shapeJson({ ...home.shape, named: home.shape.named.map((x) => (x.id === m ? { id: x.id, name: x.name, ...(to === 'floor' ? { from: 'floor' as const } : {}) } : x)) }) }).where(eq(leads.id, leadId))
-  const done = await finish(leadId, quoteId, was, [{ kind: 'measure_moved', measure: named.name, to: to === 'floor' ? 'floor area' : 'wall area' }])
-  return { ...done, message: done.message || `${named.name} is taken off the ${to === 'floor' ? 'floor area' : 'wall area'} now` }   // (invented copy)
+  await db.update(leads).set({ areaMeasures: shapeJson({ ...home.shape, named: home.shape.named.map((x) => (x.id === m ? { id: x.id, name: x.name, ...fromOf(to) } : x)) }) }).where(eq(leads.id, leadId))
+  const done = await finish(leadId, quoteId, was, [{ kind: 'measure_moved', measure: named.name, to: to === 'floor' ? 'floor area' : to === 'wall' ? 'wall area' : '' }])
+  /* (Cut 9) a floor exclusion moved to the wall can be a room's first wall exclusion */
+  return sayingEstimate({ ...done, message: done.message || (to === 'none' ? `${named.name} no longer comes off an area` : `${named.name} is taken off the ${to === 'floor' ? 'floor area' : 'wall area'} now`) }, home.rooms.some((room) => firstWallExclusion(room, done.home.rooms.find((x) => x.id === room.id), home.shape, done.home.shape)))   // (invented copy)
 }
 
 /** The snackbar's Undo: the rooms and the key's shape as they were, the lines it moved or unlinked back, the Activity line taken back. */

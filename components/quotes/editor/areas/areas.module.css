@@ -226,6 +226,8 @@
 /* (Dane, 2026-11-06) the table ends the card, as the Items table does: no padding and no rule under its last row */
 .body:has(> .frame) { padding-bottom: 0; }
 .frame.frame { border-bottom-width: 0; }
+/* (Cut 9 2026-11-07 — Dane's C-05) the quiet line under the table: the house caption (`.foot`), inside the card's own edge now the body's padding stops at the table */
+.hint.hint { margin: calc(-1 * var(--om-spacing-1)) 0 0; padding-bottom: var(--om-spacing-3); }
 /* (Dane, 2026-11-06) the Total row on white: the page's grey read as the background below the card */
 .totals.totals, .totals .cell.cell, .totals .pinSel.pinSel, .totals .pinName.pinName, .totals .pinEnd.pinEnd { background: var(--om-color-surface-default); }
 /* (Dane, 2026-11-06) the table ends the card: its bottom corners follow the card’s (the radius scale’s 8), so the Total row's square

@@ -4,6 +4,7 @@ import { storedBytes } from '@/lib/leads/file-store'   // (pending modules S34)
 import { leadFiles } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
 import { moneyFileHidden } from '@/lib/projects/money-visibility'
+import { waitingFileReach } from '@/lib/quotes/review-reach'   // (Cut 9 2026-11-07 — G1)
 import { sendPicture, STUDIO_CACHE } from '@/lib/visualizer/images'
 import { signedOutResponse } from '@/lib/auth/session'   // (pending modules S30) the studio's — behind sign-in
 
@@ -17,7 +18,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
   const { fileId } = await params
   const [f] = await db.select({ leadId: leadFiles.leadId }).from(leadFiles).where(eq(leadFiles.id, fileId))
   const viewer = await fetchViewer()
-  if (!f || !(await canOpenLead(viewer, f.leadId))) return new Response('Not found', { status: 404 })
-  if (await moneyFileHidden(fileId, viewer)) return new Response('Not found', { status: 404 })   // (fix-D, D-04 · F-17) a client's bank proof is the project's team's
+  if (!f) return new Response('Not found', { status: 404 })
+  /* (Cut 9 2026-11-07 — G1) …or whoever this file waits on: a quote's file or line photo while the quote waits on their answer, an update's picture, a payment's proof (lib/quotes/review-reach.ts) */
+  const waits = !(await canOpenLead(viewer, f.leadId)) || (await moneyFileHidden(fileId, viewer)) ? await waitingFileReach(viewer, fileId) : null
+  if (waits === false) return new Response('Not found', { status: 404 })
   return sendPicture(await storedBytes(fileId), req.url, STUDIO_CACHE)   // (pending modules S34) through the one file store
 }

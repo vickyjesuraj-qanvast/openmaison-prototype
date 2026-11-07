@@ -1,0 +1,4 @@
+/* (Cut 9 2026-11-07 — G1) Measurements, read: the section's own padding (General info's 24), the lock line, then the lead page's rooms */
+.body { display: flex; flex-direction: column; gap: var(--om-spacing-4); padding: var(--om-spacing-6); }
+.none { margin: 0; font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); }
+@media (max-width: 767px) { .body { padding: var(--om-spacing-4); } }

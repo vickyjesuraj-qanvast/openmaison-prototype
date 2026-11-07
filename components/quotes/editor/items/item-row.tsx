@@ -13,17 +13,18 @@ import { Tooltip } from '@/components/om/tooltip'
 import type { QuoteItem } from '@/lib/db/schema'
 import { HIGHLIGHT_KIND, htmlToPlain, ITEM_KIND_ICON, ITEM_KIND_LABEL, isHighlight, isItemKind, isVisibility, printAsWord, type ColumnKey, type ColumnSettings, type Highlight, type ItemKind, type ItemsDensity, type PrintAs, type RowMenuAction, type Visibility } from '@/lib/quotes/items-model'
 import { belowCost, depthOf, descendantIds, discountsAmount, groupTotals, lineCostMinor, lineGrossMinor, lineOf, lineTotalMinor, markupPct, money2, money4, partsOf, pct, pricedPastCents, sectionWordOf, unitPriceE4, unitPriceMinor, whyNoNumber } from '@/lib/quotes/math'
-import { useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { lockRuleOf, useQuoteLock } from './lock-context'   // (the pending calls build 2026-11-03 — card c06)
+import { figureBlock, PARTS_RULE } from '@/lib/quotes/typed-figures'   // (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28)
 import { lineSourceOf, sourceHead, sourceWord } from '@/lib/quotes/line-source'   // (RBI2 — Yash's INV-119)
 import { useLineSource } from './line-book'
 import { TierMark } from './tier-context'   // (Cut 8 — Yash's INV-111, REG-5300…)
 import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { costGstLabel, costGstOf } from '@/lib/quotes/internal-figures'
-import { shortLink } from '@/lib/quotes/items-model'
+import { FROM_PARTS_COLUMNS, shortLink, TOTAL_COL } from '@/lib/quotes/items-model'
 import sec from './items-section.module.css'
 import type { ItemPatch } from '@/app/quotes/items-actions'
-import { LinkCell, MoneyCell, NumberCell, TextCell } from './cell-input'
+import { LinkCell, MoneyCell, NumberCell, TextCell, TypedFigure } from './cell-input'
 import { QtyCell } from '../areas/qty-cell'   // (UAT round 2026-11-01, wave B — item 2) the Qty cell's "=" list of the home's areas
 import { useVariation } from './variation-context'
 import { useBlankQty } from './blank-qty-context'   // (UAT round 2026-11-01, row 494)
@@ -37,8 +38,8 @@ import type { Tree } from './items-table'
 import { ClientQtyCell, CostGstCell, MarkupCell, SectionMarkup } from './markup-cell'   // (UAT round 2026-11-01 — item 6)
 import { useItemsCost } from './cost-context'
 import { SameCell, SecondCell, sectionGraded, splitsByGrade, useItemsGrades } from './grades-context'   // (UAT round 2026-11-01, wave C — item 1)
-import { hasSecond } from '@/lib/quotes/grades'
-import { groupInternal, lineInternal, profitPctText } from '@/lib/quotes/internal-figures'
+import { gradeName, hasSecond } from '@/lib/quotes/grades'
+import { groupInternal, lineInternal, profitBlank, profitPctText } from '@/lib/quotes/internal-figures'
 import styles from './items-table.module.css'
 import { useSortRule } from './items-sort'   // (Cut 8 — c3, Yash's INV-118)
 
@@ -50,6 +51,7 @@ export const COL_CLASS: Record<ColumnKey, string | undefined> = {
   /* (UAT round 2026-11-01 — item 6a) Client qty and the internal workspace's worked figures */
   clientQty: styles.colClientQty, totalCost: styles.colCost, costGst: styles.colCostGst, costAfterGst: styles.colCost, profit: styles.colCost, profitPct: styles.colMargin,
   source: styles.colType,   // (RBI2 — Yash's INV-119)
+  optional: styles.colCost,   // (Cut 9)
 }
 
 /** Per-column widths (px) — the user's drag, else the content fit (items-table.tsx); a column not in it keeps COL_CLASS's mocked width. */
@@ -185,7 +187,8 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   const grades = useItemsGrades()   // (UAT round 2026-11-01, wave C — item 1) two grades: the price columns split per grade
   /* (the pending calls build 2026-11-03 — card c06, his call 6) a confirmed or signed quote: every cell reads, none types; no handle, no adder, no
      fill; the row's ⋮ keeps Copy name, Show full content and Comment */
-  const locked = !!useQuoteLock()
+  const lock = useQuoteLock()
+  const locked = !!lock
   const [menu, setMenu] = useState<'unit' | 'room' | 'category' | 'section' | 'vendor' | 'thumb' | 'vis' | 'row' | 'add' | null>(null)
   const [descOpen, setDescOpen] = useState(false)
 
@@ -243,14 +246,18 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
 
   /* Drag-fill (REG-477, the Excel benchmark's phase 3): the small square at a focused box's corner; every editable column cell can be
      a source or a target — a group's only where it has the cell (its labels). `data-fill` outlines the cells a drag is about to fill. */
-  const FILLABLE: readonly ColumnKey[] = ['qty', 'unit', 'cost', 'markup', 'unitPrice', 'discount', 'gst', 'room', 'category', 'section', 'rebate', 'vendor', 'website', /* (item 6a) */ 'clientQty', 'costGst']
-  const FROM_PARTS: readonly ColumnKey[] = ['cost', 'markup', 'unitPrice', 'costGst', 'rebate']   // (item 3) a built-up line's: its parts'
-  const fillable = (key: ColumnKey) => !locked && FILLABLE.includes(key) && (!isGroup || key === 'room' || key === 'category' || key === 'section') && !(built && FROM_PARTS.includes(key))
+  const FILLABLE: readonly ColumnKey[] = ['qty', 'unit', 'cost', 'markup', 'unitPrice', 'discount', 'gst', 'room', 'category', 'section', 'rebate', 'vendor', 'website', /* (item 6a) */ 'clientQty', 'costGst', /* (Cut 9) */ 'profit', 'optional']
+  const FROM_PARTS = FROM_PARTS_COLUMNS   // (item 3) a built-up line's: its parts'
+  /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28) the Total and the Profit take typing, unless this says why not: said in the house tooltip, no fill corner */
+  const figBlock = isGroup ? null : figureBlock(item, all, { built, lock: lock ? lockRuleOf(lock) : null })
+  const fillable = (key: ColumnKey) => !locked && FILLABLE.includes(key) && (!isGroup || key === 'room' || key === 'category' || key === 'section') && !(built && FROM_PARTS.includes(key)) && !(key === 'profit' && figBlock) && !(key === 'optional' && isPartRow)
   /* (REG-623, parity Q-13) A line selling under its cost wears a red tag — only while the Cost column is on: a screen shared with
      "Show only what the client sees" never says it. */
   const under = !isGroup && columns.includes('cost') && belowCost(item)
   /* (item 6a) the internal workspace's figures — the line's own, or a section's sums */
-  const internal = isGroup ? groupInternal(all, item.id, cost.gstRate, cost.vendorGst) : lineInternal(item, cost.gstRate, cost.vendorGst, built ? partRows : undefined)   // (item 3) a built-up line's are its parts'
+  /* (Cut 9 — 1.0's 2678f344e) a line under a section's word counts as that word does: a no-charge line's Profit is −cost */
+  const counted = fromSection ? { ...item, printAs: fromSection.printAs } : item
+  const internal = isGroup ? groupInternal(all, item.id, cost.gstRate, cost.vendorGst) : lineInternal(counted, cost.gstRate, cost.vendorGst, built ? partRows : undefined)   // (item 3) a built-up line's are its parts'
   /* (the pending calls build 2026-11-03 — card c06) a confirmed or signed quote's cell as text — undefined = the column's own (already read-only) body */
   const fmtQ = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, ''))
   const lockedText = (key: ColumnKey): ReactNode | undefined => {
@@ -271,6 +278,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       case 'rebate': return isGroup ? null : money2(item.rebateMinor)
       case 'clientQty': return isGroup ? null : <span>{item.qtyText ?? (blankQty && item.qty === 0 ? '' : fmtQ(item.qty))}</span>
       case 'costGst': { if (isGroup) return null; const c = costGstOf(item, cost.vendorGst); return `${costGstLabel(c.mode, cost.gstRate)}${c.fromVendor ? ' · vendor' : ''}` }
+      case 'optional': { if (isGroup || isPartRow) return null; const f = item.optionalMinor ?? (item.optional ? lineTotalMinor(item) : null); return f === null ? null : <span data-testid="optional-locked">{money2(f)}</span> }   // (Cut 9)
       default: return undefined
     }
   }
@@ -313,8 +321,22 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           return isGroup ? null : <CostGstCell item={item} onPatch={patch} />
         case 'costAfterGst':
           return isGroup ? <span className={styles.sum}>{money2(internal.costAfterGstMinor)}</span> : money2(internal.costAfterGstMinor)
-        case 'profit':
-          return isGroup ? <span className={styles.sum}>{money2(internal.profitMinor)}</span> : <span data-loss={internal.profitMinor < 0 || undefined}>{money2(internal.profitMinor)}</span>
+        case 'profit': {
+          if (isGroup) return <span className={styles.sum}>{money2(internal.profitMinor)}</span>
+          /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 2678f344e) typing a Profit sets the Total to cost + profit; no price yet reads nothing, a no-charge line −cost; the box left empty clears the Total */
+          const none = !built && profitBlank(counted, lineTotalMinor(item))
+          const text = none ? null : <span data-loss={internal.profitMinor < 0 || undefined}>{money2(internal.profitMinor)}</span>
+          if (figBlock) return <FigureRest why={figBlock}>{text}</FigureRest>
+          return <TypedFigure minor={internal.profitMinor} blank={none} signed onCommit={(v) => cost.onFigure(item, 'profit', v)} onEmpty={() => cost.onFigure(item, 'profit', null)} ariaLabel={`Profit of ${item.name || 'the line'}`}>{text}</TypedFigure>
+        }
+        case 'optional': {
+          if (isGroup || isPartRow) return null   // a section prints none, a part never reaches the client
+          /* (Cut 9 2026-11-07 — 1.0's 65331c41c · 84c2e2ca6) its own figure, on any line: no unit price and no Optional mark move, empty or 0 removes it, no total counts it. An optional-marked
+             line reads its own amount here, as the print does, until a figure is typed over it. */
+          const own = item.optional ? lineTotalMinor(item) : null
+          return <MoneyCell minor={item.optionalMinor ?? own ?? 0} blank={item.optionalMinor == null && own === null} muted={item.optionalMinor == null && own !== null} ariaLabel={`Optional figure of ${item.name || 'the line'}`}
+                            onCommit={(v) => { const next = v > 0 ? v : null; if (next !== (item.optionalMinor ?? null)) patch({ optionalMinor: next }) }} onEmpty={() => { if (item.optionalMinor != null) patch({ optionalMinor: null }) }} />
+        }
         case 'profitPct':
           return isGroup ? <span className={styles.sum}>{profitPctText(internal.profitPct)}</span> : profitPctText(internal.profitPct)
         case 'unitPrice':
@@ -387,7 +409,7 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       }
     })()
     const one = (
-      <div key={key} role="cell" className={cls} style={st} data-col={key} data-fill={(inFill && (fillCols ? fillCols.has(key) : fillCol === key)) || undefined} data-below={(under && key === 'unitPrice') || undefined}
+      <div key={key} role="cell" className={cls} style={st} data-col={key} data-fill={(inFill && fillable(key) && (fillCols ? fillCols.has(key) : fillCol === key)) || undefined} data-below={(under && key === 'unitPrice') || undefined}
            data-run={runCols?.has(key) || undefined} data-run-end={runEnd === key || undefined} data-grade={splitsByGrade(grades, key) ? '1' : undefined} {...decoProps(d)}>
         {body}
         {fillable(key) ? <span className={styles.fillHandle} data-fill-handle aria-hidden onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); onFillStart(key, item.id) }} /> : null}
@@ -408,9 +430,20 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
   /* (wave C — item 1) the row's second-grade total: a graded line's (its parts' in that grade, for a built-up line), a section's sum in that grade */
   const total2 = grades.offer ? (isGroup ? groupTotals(grades.all2, item.id).totalMinor : grades.second.has(item.id) && (hasSecond(item) || built) ? lineTotalMinor(grades.second.get(item.id)!) : null) : null
   const graded2 = !!grades.offer && (isGroup ? sectionGraded(all, item.id) : total2 !== null && (hasSecond(item) || total2 !== lineTotalMinor(item)))
-  const total2Body = grades.offer ? (graded2 ? <span className={styles.total} data-grade-total="2">{money2(total2 ?? 0)}</span> : <SameCell />) : null
+  /* (Cut 9 2026-11-07 — brief: "the grade's own columns write the grade's own price") a graded line's second Total takes typing as its first does, into that grade's price */
+  const total2Text = <span className={styles.total} data-grade-total="2">{money2(total2 ?? 0)}</span>
+  const total2Body = grades.offer ? (!graded2 ? <SameCell /> : isGroup ? total2Text : figBlock ? <FigureRest why={figBlock}>{total2Text}</FigureRest>
+    : <TypedFigure minor={total2 ?? 0} onCommit={(v) => cost.onFigure(item, 'total', v, 2)} onEmpty={() => cost.onFigure(item, 'total', null, 2)} ariaLabel={`${gradeName(grades.offer, 2)} total of ${item.name || 'the line'}`}>{total2Text}</TypedFigure>) : null
 
   const total = isGroup ? sums!.totalMinor : lineTotalMinor(item)   // (item 3) a built-up line's: its parts' total (rolled up by the table)
+  /* (Cut 9 2026-11-07 — 1.0's 26ac2fb6d · 386f3fa28, "Spaces' SGD" — 2.0's Total is already before GST) typing it sets the unit price that makes it, the quantity and the line's discount held; the
+     markup absorbs the change, as when the Unit price is typed. A variation order's omission keeps its minus. */
+  const totalFigure = (text: ReactNode) => (isGroup ? text : figBlock ? <FigureRest why={figBlock}>{text}</FigureRest>
+    : <TypedFigure minor={total} signed={item.qty < 0} onCommit={(v) => cost.onFigure(item, 'total', v)} onEmpty={() => cost.onFigure(item, 'total', null)} ariaLabel={`Total of ${item.name || 'the line'}`}>{text}</TypedFigure>)
+  /* its fill corner, as a column's; a section's and a read-only figure's have none; the touch grid's Total is the press that opens the pane */
+  const totalFills = !isGroup && !figBlock && !h.onOpenLine
+  const totalHandle = totalFills ? <span className={styles.fillHandle} data-fill-handle aria-hidden onPointerDown={(e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); onFillStart(TOTAL_COL, item.id) }} /> : null
+  const totalMarks = { 'data-fill': (inFill && (fillCols ? fillCols.has(TOTAL_COL) : fillCol === TOTAL_COL)) || undefined, 'data-run': runCols?.has(TOTAL_COL) || undefined, 'data-run-end': runEnd === TOTAL_COL || undefined }
   /* the row's amount: in the frozen Total at the right, or (item 6a, split) the Total at the end of the client's block */
   const totalBody = h.onOpenLine ? (
           /* (P-07) on the touch grid the amount is the press that opens the rest of the line in the pane (the name, the words, cost and
@@ -435,8 +468,8 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
           <span className={styles.totalWord}><span className={styles.total}>{money2(total)}</span><span className={styles.totalUnder}>prints “{item.printAsText}”</span></span>
         ) : item.printAs === 'behalf' ? (
           /* The name's tag already says On behalf; the cell keeps what differs — no GST on it. */
-          <span className={styles.totalWord}><span className={styles.total}>{money2(total)}</span><span className={styles.totalUnder}>no GST</span></span>
-        ) : <span className={styles.total} data-built={built || undefined}>{money2(total)}</span>
+          <span className={styles.totalWord}>{totalFigure(<span className={styles.total}>{money2(total)}</span>)}<span className={styles.totalUnder}>no GST</span></span>
+        ) : totalFigure(<span className={styles.total} data-built={built || undefined}>{money2(total)}</span>)
   return (
     <div className={styles.row} role="row" data-item-id={item.id} data-density={density} data-group={item.kind === 'group' || undefined} data-change={!isGroup && change ? change.kind : undefined} data-child={child || undefined} data-depth={depth || undefined} data-selected={selected || undefined}
          data-part={isPartRow || undefined} data-sub-line={(!!lineAbove && !isPartRow) || undefined} data-built={built || undefined} data-holds={holds || undefined}
@@ -613,14 +646,15 @@ export function ItemRow({ item, all, number, columns, colW, details, density, se
       {(layout?.split ? layout.split.client : columns).map(cell)}
       {/* (UAT round 2026-11-01 — item 6a, the proposal's drawing) split: the Total ends the client's block, the internal block follows, the row's ⋮
           stays frozen at the right edge */}
-      {layout?.split ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} data-below={under || undefined} data-col="total" data-grade={grades.offer ? '1' : undefined} style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))}>{totalBody}</div> : null}
+      {layout?.split ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} data-below={under || undefined} data-col="total" data-grade={grades.offer ? '1' : undefined} style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))} {...totalMarks}>{totalBody}{totalHandle}</div> : null}
       {layout?.split && grades.offer ? <div role="cell" className={`${styles.cell} ${styles.colTotalIn}`} data-col="total2" data-grade="2" style={decoStyle(layout.deco('total'), colW.total ? { width: colW.total } : undefined)} {...decoProps(layout.deco('total'))}>{total2Body}</div> : null}   {/* (wave C — item 1) */}
       {layout?.split ? layout.split.internal.map(cell) : null}
       <div role="cell" className={`${styles.cell} ${styles.colAdd}`} {...decoProps(layout?.deco('add'))} />
       {/* (Dane UAT 6.15, g-expanded) A line selling under its cost: its Unit Price and Total figures turn the error red beside the tag (REG-623) —
           only while the Cost column is on, as the tag. */}
-      <div role="cell" className={`${styles.cell} ${styles.colTotal}`} data-below={(under && !layout?.split) || undefined} data-actions={layout?.split ? '' : undefined} data-grades={!layout?.split && grades.offer ? '' : undefined}>
-        {layout?.split ? null : grades.offer ? <span className={styles.gradeTotals}><span data-grade="1">{totalBody}</span><span data-grade="2">{total2Body}</span></span> : totalBody}   {/* (wave C — item 1) the frozen Total holds both grades side by side */}
+      <div role="cell" className={`${styles.cell} ${styles.colTotal}`} data-below={(under && !layout?.split) || undefined} data-actions={layout?.split ? '' : undefined} data-grades={!layout?.split && grades.offer ? '' : undefined} data-col={layout?.split || grades.offer ? undefined : 'total'} {...(layout?.split ? {} : totalMarks)}>
+        {layout?.split ? null : grades.offer ? <span className={styles.gradeTotals}><span data-grade="1" data-col="total">{totalBody}</span><span data-grade="2" data-col="total2">{total2Body}</span></span> : totalBody}   {/* (wave C — item 1) the frozen Total holds both grades side by side */}
+        {layout?.split ? null : totalHandle}
         <span ref={kebabRef} className={styles.kebab} data-open={menu === 'row' || undefined}>
           <Tooltip label="More options" disabled={menu === 'row'}>
             <span className={styles.float}>
@@ -656,8 +690,10 @@ const NO_NUMBER_WHY = {
   part: 'A part of the line above — never printed; the line’s price is its parts’ sum',
   sub: 'Prints under the line above, without a number',
 } as const
-/** (item 3, row 419 — the proposal: "Row 419's rule, said on screen") what "from parts" means */
-const PARTS_RULE = 'The parts add up to the line’s total — its quantity never multiplies it again'
+/** (Cut 9 2026-11-07) A Total or a Profit that reads only here: the figure as it was, and why, in the house tooltip — a hover, a keyboard focus, a finger's tap. */
+function FigureRest({ why, children }: { why: string; children: ReactNode }) {
+  return <Tooltip label={why}><span className={styles.figureRest} tabIndex={0} data-testid="figure-rest">{children}</span></Tooltip>
+}
 /** (item 3) A built-up line's figure in a cost / markup / unit price cell: its parts' sums per unit, with the drawing's "from parts" under it. */
 function FromParts({ text, count }: { text: string; count: number }) {
   return (

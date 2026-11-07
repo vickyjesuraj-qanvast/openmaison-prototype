@@ -121,3 +121,6 @@
 /* (the pending calls build 2026-11-03 — card c06) the fields' own groups, as before: a fieldset is only the lock's (disabled on a confirmed or signed
    quote) — it lays its fields out as the fields' column does */
 .lockSet { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
+
+/* (Cut 9 2026-11-07) The Total and the Profit as boxes in the line's sheet: the field's own width in its pair. */
+.figureBox { display: flex; flex-direction: column; min-width: 0; }

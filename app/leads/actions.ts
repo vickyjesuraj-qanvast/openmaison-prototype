@@ -1,5 +1,6 @@
 'use server'
 
+import { keep, leadReachRefusal, leadsReachRefusal, logsReachRefusal, tasksReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { fetchLeadSources, fetchQuoteApproval, isApprover, fetchPropertyTypes, fetchLeadStages } from '@/lib/settings/queries'
 import { othersOf } from '@/lib/leads/property-types'   // (UAT round 2026-11-02, row 655)
 import { fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
@@ -88,6 +89,7 @@ async function writeAssignees(tx: Tx, leadId: string, memberIds: string[], by: s
 }
 
 export async function assignMembers(leadId: string, memberIds: string[]): Promise<void> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   /* (REG-601) The role's reach, checked here as well as in the popover: a Designer reassigns nobody; a Manager changes only their team and themselves. */
   const [viewer, team, current] = await Promise.all([fetchViewer(), db.select().from(members), db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))])
   if (assignHint(viewer)) throw new Error('not allowed to assign')
@@ -116,6 +118,7 @@ export async function assignMembers(leadId: string, memberIds: string[]): Promis
  * once (2.0 notifies where 1.0's bulk path stayed silent, E-44). Returns how many leads gained someone.
  */
 export async function addLeadMembers(leadIds: string[], memberIds: string[]): Promise<{ assigned: number }> {
+  await keep(leadsReachRefusal(leadIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const ids = [...new Set(leadIds)].filter(Boolean).slice(0, 2000)   // 1.0's cap
   const adds = [...new Set(memberIds)].filter(Boolean)
   if (!ids.length || !adds.length) return { assigned: 0 }
@@ -167,6 +170,7 @@ export async function moveStage(input: {
   tasks: MoveTask[]
   followUpAt?: string | null
 }): Promise<{ logId: string; stamped: string | null; /** (REG-911) the project a Won move made (or the lead already had) */ projectId: string | null; /** (REG-1052) its number, for the one sentence "Project P-… created" */ projectNumber: string | null; /** (pending modules S23) the meeting a Contacted log's in-person next step planned — its snackbar says so */ planned?: { id: string; at: number } | null } | { error: string }> {
+  { const out = await leadReachRefusal(input?.leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await fetchLeadStages()   // (lead stages 2026-11-04) the studio's journey, for every check below
   assertStage(input.toStage)   // (REG-286)
   assertRecordedStage(input.fromStage)
@@ -328,6 +332,7 @@ const leadName = async (leadId: string): Promise<string> => { const [l] = await 
 
 /** (REG-608, parity Q-03) Set a follow-up from the Overview: one dated Follow-up task on the lead, assigned to its members (you, when it has none). */
 export async function setFollowUp(leadId: string, input: { title: string; dueAt: string }): Promise<string> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { leadTasks, taskAssignees } = await import('@/lib/db/schema')
   const due = new Date(input.dueAt)
   if (Number.isNaN(due.getTime())) throw new Error('bad date')
@@ -411,6 +416,7 @@ async function keepsAMember(leadId: string, memberIds: readonly string[]): Promi
 }
 
 export async function deleteLead(leadId: string, reason: string): Promise<void | { error: string; projectId: string | null }> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await assertCanDelete()   // (REG-607)
   const held = await leadsWithProjects([leadId])
   if (held.n) return projectRefusal([leadId], held)   // (Projects round 7, Q-27)
@@ -496,6 +502,7 @@ export async function createLead(input: LeadFormInput): Promise<string> {
 }
 
 export async function updateLead(leadId: string, input: LeadFormInput): Promise<void> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   { const why = leadInputBlock(input, (await fetchPropertyTypes()).types); if (why) throw new Error(why) }   // (S42 B-06) · (row 655)
   const [before] = await db.select().from(leads).where(eq(leads.id, leadId)).limit(1)
   /* (sweep S4 · U-11) The form's members change under the same reach as the Assign popover (assignMembers): only who may be assigned by this member moves. */
@@ -521,6 +528,7 @@ export async function updateLead(leadId: string, input: LeadFormInput): Promise<
 }
 
 export async function addTask(leadId: string, title: string, /** (Leads on the move, A-09) the listing's Tasks sheet on a phone sets the due in the same press — epoch ms */ dueAt?: number | null): Promise<void> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { leadTasks } = await import('@/lib/db/schema')
   const now = new Date()
   const due = typeof dueAt === 'number' && Number.isFinite(dueAt) ? new Date(dueAt) : null
@@ -546,11 +554,13 @@ async function leadOfTask(taskId: string): Promise<string | null> {
    task it changed, the Activity line it wrote, the stamp to put back) — the listing's and the Overview's ticks carry the Tasks tab's Undo now.
    It still stamps `updated_at`, writes "… completed the task" (T10) and keeps a compliance item in step (I-Q11), as it did. */
 export async function completeTask(taskId: string): Promise<{ changed: string[]; eventIds: string[]; stamps: { id: string; at: number | null }[] }> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { setTasksDone } = await import('@/app/leads/tasks-actions')
   return setTasksDone([taskId], true)
 }
 
 export async function setTaskDue(taskId: string, due: Date): Promise<void> {
+  await keep(tasksReachRefusal([taskId]))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { leadTasks } = await import('@/lib/db/schema')
   const [was] = await db.select({ dueAt: leadTasks.dueAt }).from(leadTasks).where(eq(leadTasks.id, taskId))
   await db.update(leadTasks).set({ dueAt: due, updatedAt: new Date() }).where(eq(leadTasks.id, taskId))
@@ -561,6 +571,7 @@ export async function setTaskDue(taskId: string, due: Date): Promise<void> {
 
 /** Bulk soft delete — one statement; SQLite evaluates SET against the pre-update row. */
 export async function deleteLeads(leadIds: string[], reason: string): Promise<void | { error: string; projectId: string | null }> {
+  await keep(leadsReachRefusal(leadIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await assertCanDelete()   // (REG-607)
   if (leadIds.length === 0) return
   const held = await leadsWithProjects(leadIds)   // (Projects round 7, Q-27) the whole delete refuses, so nothing half-happens
@@ -573,6 +584,7 @@ export async function deleteLeads(leadIds: string[], reason: string): Promise<vo
 
 /** Bulk restore — returns how many leads were actually still in the trash. */
 export async function restoreLeads(leadIds: string[]): Promise<number> {
+  await keep(leadsReachRefusal(leadIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (leadIds.length === 0) return 0
   const res = await db.update(leads)
     .set({ deletedAt: null, deleteReason: null, stage: sql`coalesce(stage_before_delete, stage)`, stageBeforeDelete: null })
@@ -604,6 +616,7 @@ async function purgeListed(leadIds: string[]): Promise<{ removed: number; kept: 
 }
 
 export async function deleteForever(leadIds: string[]): Promise<{ removed: number; kept: KeptLead[] }> {
+  await keep(leadsReachRefusal(leadIds))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await assertCanDelete()   // (REG-607)
   return purgeListed([...new Set(leadIds)].filter((id) => typeof id === 'string' && id).slice(0, 2000))
 }
@@ -855,6 +868,7 @@ export async function mergeImportRow(rowId: string, picks: Record<string, 'exist
 
 /** Flexible stage movement (and linear moves backwards / out of On Hold): the lead moves at once; no details are captured. */
 export async function quickMoveStage(input: { leadId: string; fromStage: string; toStage: string }): Promise<{ logId: string } | { error: string }> {
+  { const out = await leadReachRefusal(input?.leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await fetchLeadStages()   // (lead stages 2026-11-04)
   assertStage(input.toStage)   // (REG-286)
   assertRecordedStage(input.fromStage)
@@ -886,6 +900,7 @@ export async function quickMoveStage(input: { leadId: string; fromStage: string;
 
 /** Snackbar Undo for a quick move: the lead returns to where it was and the move leaves no trace in its journey. */
 export async function undoStageMove(input: { leadId: string; logId: string; toStage: string }): Promise<void | { error: string }> {
+  { const out = await leadReachRefusal(input?.leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await fetchLeadStages()   // (lead stages 2026-11-04) an Undo may name a studio stage removed since
   assertRecordedStage(input.toStage)   // (REG-286)
   const held = await projectHoldFor(input.leadId, input.toStage)   // (fix-E, A-01) an Undo never parks a lead whose project is live
@@ -933,6 +948,7 @@ const chunks = <T,>(xs: T[], n = 400): T[][] => { const out: T[][] = []; for (le
 export type ParkResult = { moved: number; skipped: ParkSkipped; /** what the snackbar's Undo hands back */ undo: { logIds: string[]; noteIds: string[] } }
 
 export async function parkLeads(input: { leadIds: string[]; toStage: ParkStage; payload: unknown }): Promise<ParkResult | { error: string }> {
+  { const out = await leadsReachRefusal(input?.leadIds); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   if (!isParkStage(input?.toStage)) return { error: 'Only On Hold and Lost take many leads at once' }
   const toStage = input.toStage
   const viewer = await fetchViewer()
@@ -993,6 +1009,7 @@ export async function parkLeads(input: { leadIds: string[]; toStage: ParkStage; 
 /** (row 458) The bulk bar's Undo: each lead the press moved goes back to where it was and its log leaves its journey; the bell rows the press
     raised go with them. A lead moved on since (another move after this one) stays where it is now, and the answer counts it. */
 export async function undoParkLeads(input: { logIds: string[]; noteIds: string[] }): Promise<{ back: number; of: number } | { error: string }> {
+  { const out = await logsReachRefusal(input?.logIds); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const logIds = [...new Set((Array.isArray(input?.logIds) ? input.logIds : []).filter((x): x is string => typeof x === 'string' && !!x))]
   const noteIds = [...new Set((Array.isArray(input?.noteIds) ? input.noteIds : []).filter((x): x is string => typeof x === 'string' && !!x))]
   if (!logIds.length) return { back: 0, of: 0 }
@@ -1023,6 +1040,7 @@ export async function undoParkLeads(input: { logIds: string[]; noteIds: string[]
 
 /** Corrections to a completed stage (Move stage window, linear movement): the stage's latest log takes the new details. */
 export async function updateStageDetails(input: { leadId: string; stage: string; data: unknown }): Promise<{ ok: true } | { error: string }> {
+  { const out = await leadReachRefusal(input?.leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   await fetchLeadStages()   // (lead stages 2026-11-04)
   assertStage(input.stage)   // (REG-286)
   { const byRole = roleStageBlock((await fetchViewer()).role, input.stage); if (byRole) return { error: byRole } }   // (S44O — call C6)
@@ -1208,6 +1226,7 @@ export async function logLeadContact(input: LogSave): Promise<LogSaved | { error
 
 /** The left band marks a lead nobody has opened or clicked yet (user 2026-08-29); the first interaction clears it. */
 export async function markLeadSeen(leadId: string): Promise<void> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const { leads } = await import('@/lib/db/schema')
   await db.update(leads).set({ seenAt: new Date() }).where(and(eq(leads.id, leadId), isNull(leads.seenAt)))
   revalidatePath('/leads')

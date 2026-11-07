@@ -76,7 +76,7 @@
 .photoWell:hover:not(:disabled) { background: var(--om-color-hover-04p); }
 .photoWell:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 .photoWell:disabled { cursor: default; }
-.wellEmpty { display: inline-flex; flex-direction: column; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-caption-m); color: var(--om-color-on-surface-secondary); }
+.wellEmpty { display: inline-flex; flex-direction: column; align-items: center; gap: var(--om-spacing-1); font: var(--om-type-caption-s); color: var(--om-color-on-surface-secondary); }
 .photoHelp { flex: 1; min-width: 200px; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
 /* The card's picture when the item has a photo. */
 .itemPhoto { width: 120px; height: 96px; object-fit: cover; border-radius: var(--om-radius-1); box-shadow: var(--om-elevation-level-1); }

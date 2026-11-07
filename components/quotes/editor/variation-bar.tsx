@@ -37,7 +37,7 @@ export function VariationBar({ v, changeMinor, status }: { v: QuoteVariation; ch
  * saved as the field is left (its own small save — the order's printed paper reads it under the title); once the client approved the order it
  * reads only, as every approved field does (a change is a new version).
  */
-export function VariationReasonField({ quoteId, value, approved }: { quoteId: string; value: string | null; approved: boolean }) {
+export function VariationReasonField({ quoteId, value, approved, readOnly = false }: { quoteId: string; value: string | null; approved: boolean; /** (Cut 9 2026-11-07 — G1) a member reading it only to answer it */ readOnly?: boolean }) {
   const snackbar = useSnackbar()
   const [text, setText] = useState(value ?? '')
   const [saved, setSaved] = useState(value ?? '')
@@ -50,7 +50,7 @@ export function VariationReasonField({ quoteId, value, approved }: { quoteId: st
     }, () => { setText(was); setSaved(was); snackbar({ message: couldnt('save the reason') }) })
   }
   return (
-    <TextField label="Reason for the change" value={text} onChange={setText} onBlur={save} maxLength={500} multiline={2} disabled={approved}
-               helper={approved ? 'Approved by the client — revise the order to change it' : 'Printed on the variation order — “Client added two wardrobes on 5 May”'} />
+    <TextField label="Reason for the change" value={text} onChange={setText} onBlur={save} maxLength={500} multiline={2} disabled={approved || readOnly}
+               helper={readOnly ? 'Printed on the variation order' : approved ? 'Approved by the client — revise the order to change it' : 'Printed on the variation order — “Client added two wardrobes on 5 May”'} />
   )
 }

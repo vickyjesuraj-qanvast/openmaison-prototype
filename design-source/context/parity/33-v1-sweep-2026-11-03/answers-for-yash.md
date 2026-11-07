@@ -37,8 +37,8 @@ Being built in the prototype now (the pending calls build, 3 Nov); port them fro
   reverse his Q-16 "No" and need his yes first. (`p1-x-telemetry`; REG-2088.)
 - **Client to-dos (Homeowner Tasks).** Keep 2.0's way. At the port, a studio that switched them on gets its open to-dos as tasks on the
   project, named for the client ("Ask Ryan: bring the keys on Friday"), with a list of what moved. (`p1-x-client-todos`.)
-- **Custom lead stages.** Keep the seven. Map each studio's stages onto them, every lead kept in place, and show the Owner one note the
-  first time they open Lead stages. (`p1-x-stages`; the rule is in `FROM-1.0-TO-2.0.md` §9.)
+- ~~**Custom lead stages.** Keep the seven. Map each studio's stages onto them…~~ **Superseded 4 Nov:** a studio can keep stages of its own between
+  New and Won (REG-4990…5032). A PLG stage with no match becomes a studio stage; the seven stay. The rule is `p1-x-stages` in `FROM-1.0-TO-2.0.md` §9.
 - **Countries and languages.** Still on hold. PLG studios outside Singapore stay on the classic UI until the hold lifts, so nobody's
   currency or tax changes under them; keep PLG's region config under 2.0's formatting. (`p1-x-countries`.)
 - **The Cookie Policy.** 2.0's sentence "We do not use advertising or tracking cookies" is untrue on PLG. Don't publish it as it stands
@@ -67,9 +67,28 @@ Take 2.0's words wherever the port's contradict them, and sign off the rest (sin
   **Add from Price book…** · **Company › Price book**;
 - "Use a Package", "Package tier" → **Section**;
 - " - " as a dash → " — "; Title Case kind chips ("Quote Template") → sentence case;
-- drop the words for things 2.0 decided against: the lock lines at Sent / Approved (see §2), price tiers, sorting the Items by a head
-  (REG-483), "Re-sync PDF", the Digitizer's hero lines. "Item ID / SKU" stays, now that `p1-c8` is built. The international phone field
+- drop the words for things 2.0 decided against: the lock lines at Sent / Approved (see §2), "Re-sync PDF", the Digitizer's hero lines.
+  **Superseded 5 Nov:** price tiers and sorting the Items are now built in 2.0 (Cut 8, a studio asked; REG-5270…5313). Sorting is a view under
+  View by, never a head press; keep your words where they match, 2.0's otherwise. "Item ID / SKU" stays, now that `p1-c8` is built. The international phone field
   follows the countries hold.
 
 Two claims in the handoff are out of date: `/pricing` lands on the website's Pricing page (S46D), and revision marks were built in S44F.
 Vicky is he/him.
+
+## 5 · Wave 0's open questions, answered (Vicky, 7 Nov 2026)
+
+He said "all as recommended" on the Cut 8 page and asked that nothing is left open. These replies come from that recommendation; if one is wrong for your line, ask him.
+
+| Your question | Answer |
+| --- | --- |
+| Quotes V3: the section note on a phone | 2.0's section sheet carries it (`item-cards.tsx`, `sheet-section-note`). Port that. |
+| Quotes V5: the R6-1 lock wording | Answered 3 Nov (§2): a quote locks at Confirmed and Signed only. See below. |
+| Contracts V2: who acted, on the Activity tab | 2.0 names the actor. Render the actor first. |
+| Contracts V3: the Settings hub in Wave 1 | Yes. |
+| Contracts V5: words kept PLG's | 2.0's words, unless PLG lacks the thing. |
+| Price book V2 (a Designer can't propose) · V3 (the card's "per unit") | Covered by your V1 rebuild of the dialogs on PLG's data, in Wave 1. |
+| Invoice numbering differs (round-6 `design.md` §6 #13) | 2.0 numbers an invoice when it is sent (`FROM-1.0-TO-2.0.md` § Money in). Follow 2.0. |
+
+**One to raise before you port the lock.** `440159a8a` refuses saves at approved, out for signature and signed, and R6-1 adds `sent` and `confirmed`. 2.0 locks at Confirmed and Signed only, with General info and the payment schedule joining (Cuts 7–8). You answered c6 A, but both lines still refuse, so a With client edit would be refused on PLG.
+
+**What moved under you in Cuts 5–9** is in the ship note and `FROM-1.0-TO-2.0.md` §9: read those before you take a kit.

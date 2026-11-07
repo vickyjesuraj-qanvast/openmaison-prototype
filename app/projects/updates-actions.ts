@@ -51,7 +51,18 @@ async function forUpdate(updateId: string, o: { change?: boolean; review?: boole
   const [u] = await db.select().from(projectUpdates).where(and(eq(projectUpdates.id, updateId), isNull(projectUpdates.deletedAt))).limit(1)
   if (!u) return { error: GONE }
   const c = await forProject(u.projectId, { change: !o.review && o.change !== false })
-  if ('error' in c) return c
+  if ('error' in c) {
+    /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) A member Settings › Projects names to review, on a project Who sees leads keeps from them: the bell rang, and the answer was
+       "not there any more" — a dead end. While the update waits they answer it (and only that): they read it in the Dashboard's Review pane. */
+    if (!o.review || c.error !== NOT_FOUND) return c
+    const viewer = await fetchViewer()
+    if (!mayReviewUpdate(viewer.role, { id: viewer.id, reviewers: await fetchUpdateReviewers() })) return c
+    if (!(statusOf(u) === 'in_review' || (statusOf(u) === 'published' && pendingWaits(parsePending(u.pending))))) return c
+    const [p] = await db.select().from(projects).where(and(eq(projects.id, u.projectId), isNull(projects.deletedAt))).limit(1)
+    if (!p) return c
+    const team = (await db.select({ memberId: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.memberId)
+    return { p, viewer, team, u }
+  }
   if (o.review && !mayReviewUpdate(c.viewer.role, { id: c.viewer.id, reviewers: await fetchUpdateReviewers() })) return { error: REVIEW_RULE }
   return { ...c, u }
 }

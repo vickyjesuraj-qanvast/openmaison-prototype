@@ -16,7 +16,7 @@ export type AreaChange =
   | { kind: 'ceiling'; to: string }
   | { kind: 'height'; room: string; to: string }
   | { kind: 'checked'; room: string }
-  /* (Dane, 2026-11-06) an exclusion moved to the other area */
+  /* (Dane, 2026-11-06) an exclusion moved to the other area; (Cut 9) `to: ''` — to none, a measure of its own */
   | { kind: 'measure_moved'; measure: string; to: string }
   | { kind: 'openings'; on: boolean }
 /** What the lead's Activity keeps for a sitting: its changes and how many quote lines moved with them. */
@@ -39,11 +39,16 @@ export function changeWords(c: AreaChange): string {
     case 'ceiling': return `usual height ${c.to}`
     case 'height': return c.to ? `${c.room} height ${c.to} mm` : `${c.room} back to the usual height`
     case 'checked': return `${c.room} measured`
-    case 'measure_moved': return `${c.measure} taken off the ${c.to}`
+    case 'measure_moved': return c.to ? `${c.measure} taken off the ${c.to}` : `${c.measure} no longer taken off an area`   // (Cut 9 2026-11-07; invented copy) '' = a measure of its own
     case 'openings': return c.on ? 'took the doors and windows estimate off the walls again' : 'stopped taking a doors and windows estimate off the walls'
   }
 }
 export const movedWords = (n: number) => (n ? `${n} ${n === 1 ? 'line' : 'lines'} moved` : '')
+/** (invented copy; Cut 9 2026-11-07, Dane's C-06 — the phone's room sheet and the desk's section say the same) A quote past Draft keeps its figures. */
+export const keptWords = (n: number) => `${n} ${n === 1 ? 'line here keeps its figure' : 'lines here keep their figures'} until the quote is revised.`
+/** (invented copy; Cut 9 2026-11-07, Dane's note under item 56) A room's first own wall exclusion, while a door-and-window estimate comes off its wall:
+    the estimate stays and the exclusion comes off as well (option 2, item 58 — REG-5340), and the snackbar says so with the action's Undo. */
+export const ESTIMATE_STAYS = 'The door and window estimate still comes off — your exclusion comes off as well'
 
 /** The Activity line after the actor — "changed Home & areas — Kitchen floor 9.30 → 9.80 m² · 2 lines moved." Four changes at most, then "and
     n more"; a sitting that only added rooms reads "added 6 rooms to Home & areas". */

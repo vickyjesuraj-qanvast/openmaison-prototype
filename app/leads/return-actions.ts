@@ -1,5 +1,6 @@
 'use server'
 
+import { keep, leadReachRefusal, returnReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -41,6 +42,7 @@ export type ReturnInput = {
  * and a "Respond to Qanvast team" task is due today. Everything is remembered on the return row so Undo can reverse it.
  */
 export async function returnLead(leadId: string, input: ReturnInput): Promise<{ returnId: string }> {
+  await keep(leadReachRefusal(leadId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))
   if (!lead) throw new Error('lead not found')
   // Server twin of the menus' rule (lib/leads/stage-policy.ts canReturnLead): not Qanvast-sourced, or the latest return is still
@@ -92,6 +94,7 @@ export async function returnLead(leadId: string, input: ReturnInput): Promise<{ 
 
 /** Snackbar Undo (931:48553): the lead goes back to its stage, the Lost log and the task disappear, the return is gone. */
 export async function undoReturn(returnId: string): Promise<void> {
+  await keep(returnReachRefusal(returnId))   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [ret] = await db.select().from(leadReturns).where(eq(leadReturns.id, returnId))
   if (!ret) return
   // (REG-286) The mirror of returnLead, and just as indivisible: half an undo is a lead back in Contacted that

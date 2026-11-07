@@ -70,7 +70,7 @@
 
 .nameCell, .track, .actCell { min-height: 64px; border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
 .row[data-moved] > .nameCell, .row[data-moved] > .track, .row[data-moved] > .actCell { background-color: var(--om-color-tertiary-blue-variant2); }
-.row[data-fresh] > * { animation: pulse 1.4s var(--om-ease-standard, ease) 1; }
+.row[data-fresh] > * { animation: pulse 1.4s ease 1; }
 @keyframes pulse { 0%, 100% { background-color: var(--om-color-surface-default); } 30% { background-color: var(--om-color-primary-variant); } }
 .nameCell { display: flex; align-items: center; gap: var(--om-spacing-3); padding: var(--om-spacing-2) var(--om-spacing-4); min-width: 0; }
 .glyph { flex: none; color: var(--om-color-on-surface-disabled); display: inline-flex; }
@@ -116,7 +116,7 @@
 .bar[data-moved][data-s='not_started'] { border-color: var(--om-color-tertiary-blue-default); }
 .bar[data-dragging] { cursor: grabbing; box-shadow: var(--om-elevation-level-3); z-index: 3; }
 .bar[data-following] { box-shadow: 0 0 0 2px var(--om-color-surface-default), 0 0 0 4px var(--om-color-primary-default); }
-.fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--om-color-primary-default); transform-origin: left center; animation: grow 0.6s var(--om-ease-standard, ease) 1; pointer-events: none; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--om-color-primary-default); transform-origin: left center; animation: grow 0.6s ease 1; pointer-events: none; }
 @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .edge { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
 .edge[data-edge='start'] { left: 0; }
@@ -303,7 +303,7 @@
 
 /* ── Progress (the Overview's card, the listing's column): a bar that eases to its value once on arrival ── */
 .progress { position: relative; height: 8px; margin: 0 var(--om-spacing-2) var(--om-spacing-2); border-radius: var(--om-radius-full); background: var(--om-color-surface-variant); overflow: hidden; }
-.progressFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--om-radius-full); background: var(--om-color-primary-default); transform-origin: left center; animation: grow 0.6s var(--om-ease-standard, ease) 1; }
+.progressFill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--om-radius-full); background: var(--om-color-primary-default); transform-origin: left center; animation: grow 0.6s ease 1; }
 .cellProgress { display: flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; width: 100%; }
 .cellProgress .progress { flex: 1; margin: 0; height: 6px; min-width: 48px; }
 .cellProgressText { flex: none; font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); font-variant-numeric: tabular-nums; }

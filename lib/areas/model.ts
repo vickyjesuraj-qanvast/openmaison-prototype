@@ -28,9 +28,12 @@ export const isAreaUnit = (u: unknown): u is AreaUnit => u === 'm2' || u === 'ft
 export type BuiltIn = 'floor' | 'wall'
 export const BUILT_INS: readonly BuiltIn[] = ['floor', 'wall']
 /** A measure the studio named for this home ("Add a measure": Ceiling, Skirting) — deleted outright, with an Undo. */
-export type NamedMeasure = { id: string; name: string; /** (Dane, 2026-11-06) an added column is an exclusion: the area it is taken off — Wall when unsaid */ from?: AreaOf }
+export type NamedMeasure = { id: string; name: string; /** (Dane, 2026-11-06) an added column is an exclusion: the area it is taken off — Wall when unsaid. (Cut 9 2026-11-07) `'none'`: a measure of its own, off nothing */ from?: MeasureFrom }
 /** (Dane, 2026-11-06) The area an exclusion is taken off. */
 export type AreaOf = 'floor' | 'wall'
+/** (Cut 9 2026-11-07 — restores REG-3954 beside Dane's exclusions, 1.0's `QuoteAreaEntry.kinds`) What an added measure does: taken off an area (an exclusion),
+    or `'none'` — its own figure per room (Ceiling, Skirting): a line can follow it, and it takes nothing off Floor or Wall. */
+export type MeasureFrom = AreaOf | 'none'
 /** The key's own shape: the named measures in order and the built-ins hidden. */
 export type AreaShape = { named: NamedMeasure[]; hidden: BuiltIn[]; /** (Dane, 2026-11-06) Table settings › Doors and windows off: no estimate comes off any room's wall area */ noOpenings?: boolean }
 /** A measure's key: 'floor' · 'wall' · a named measure's id. */
@@ -99,7 +102,7 @@ export function parseShape(json: string | null | undefined): AreaShape {
   if (!json) return EMPTY_SHAPE
   try {
     const raw = JSON.parse(json) as { named?: unknown; hidden?: unknown; noOpenings?: unknown }
-    const named = Array.isArray(raw.named) ? raw.named.filter((m): m is NamedMeasure => !!m && typeof (m as NamedMeasure).id === 'string' && typeof (m as NamedMeasure).name === 'string').map((m) => ({ id: m.id.slice(0, 40), name: cleanName(m.name, 30) || 'Measure', ...(m.from === 'floor' ? { from: 'floor' as const } : {}) })) : []
+    const named = Array.isArray(raw.named) ? raw.named.filter((m): m is NamedMeasure => !!m && typeof (m as NamedMeasure).id === 'string' && typeof (m as NamedMeasure).name === 'string').map((m) => ({ id: m.id.slice(0, 40), name: cleanName(m.name, 30) || 'Measure', ...(m.from === 'floor' || m.from === 'none' ? { from: m.from } : {}) })) : []
     const hidden = Array.isArray(raw.hidden) ? BUILT_INS.filter((b) => (raw.hidden as unknown[]).includes(b)) : []
     return { named: named.slice(0, 12), hidden, ...(raw.noOpenings === true ? { noOpenings: true } : {}) }
   } catch { return EMPTY_SHAPE }
@@ -118,7 +121,9 @@ export function parseExtra(json: string | null | undefined): Record<string, numb
 export const cleanName = (s: string, max = 60) => s.replace(/[=+×*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 
 /** A measure the home shows: its key, its name, and the units its columns show (row 500: Floor in mm² too). */
-export type Measure = { key: MeasureKey; name: string; units: AreaUnit[]; named: boolean; /** an exclusion's area (named ones only) */ from?: AreaOf }
+export type Measure = { key: MeasureKey; name: string; units: AreaUnit[]; named: boolean; /** an added measure's area, or `'none'` (named ones only) */ from?: MeasureFrom }
+/** (Cut 9 2026-11-07) A measure the studio added that comes off an area — it reads with a minus. A measure of its own (`'none'`) is a figure like Floor's. */
+export const isExclusion = (m: Pick<Measure, 'named' | 'from'>) => m.named && m.from !== 'none'
 export function measuresOf(shape: AreaShape): Measure[] {
   return [
     ...(shape.hidden.includes('floor') ? [] : [{ key: 'floor', name: 'Floor', units: ['mm2', 'm2', 'ft2'] as AreaUnit[], named: false }]),
@@ -132,13 +137,13 @@ export function measureName(shape: AreaShape, m: MeasureKey): string | null {
   if (m === 'wall') return 'Wall'
   return shape.named.find((x) => x.id === m)?.name ?? null
 }
-/** (Dane, 2026-11-06) The area an added column (an exclusion) is taken off — Wall when it was added before exclusions had one. */
-export const exclusionArea = (shape: AreaShape, m: MeasureKey): AreaOf => (shape.named.find((x) => x.id === m)?.from ?? 'wall')
-/** What a room's exclusions take off one area, m². */
+/** (Dane, 2026-11-06) The area an added column (an exclusion) is taken off — Wall when it was added before exclusions had one; (Cut 9) `'none'`: nothing. */
+export const exclusionArea = (shape: AreaShape, m: MeasureKey): MeasureFrom => (shape.named.find((x) => x.id === m)?.from ?? 'wall')
+/** What a room's exclusions take off one area, m². (Cut 9) A measure of its own (`'none'`) takes nothing off either. */
 export function excludedOf(room: Room, shape: AreaShape, area: AreaOf): number {
   return shape.named.reduce((n, x) => n + ((x.from ?? 'wall') === area ? Math.max(0, room.extra[x.id] ?? 0) : 0), 0)
 }
-/** Whether a room has a wall exclusion of its own — then the standard door-and-window allowance no longer applies to it (his Q2). */
+/** Whether a room has a wall exclusion of its own. (Dane's option 2, item 58 — REG-5340) The door-and-window estimate stays beside it, and both come off. */
 export const hasWallExclusion = (room: Pick<Room, 'extra'>, shape: AreaShape) => shape.named.some((x) => (x.from ?? 'wall') === 'wall' && (room.extra[x.id] ?? 0) > 0)
 /** A room's figure for a measure, in m². With the home's shape, Floor and Wall are AFTER the room's exclusions (what a line's Qty follows);
     without it, the figure as stored (the typed or worked-out area). */

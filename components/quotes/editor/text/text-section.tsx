@@ -58,7 +58,8 @@ export function TextCard({ seed, open, onToggle, onHandlePointerDown, onSaved, t
   seed: TextSeed
   open: boolean
   onToggle: () => void
-  onHandlePointerDown: (e: PointerEvent<HTMLButtonElement>) => void
+  /** (Cut 9 2026-11-07 — G1) absent: no drag handle — a member reading the quote only to answer it arranges nothing */
+  onHandlePointerDown?: (e: PointerEvent<HTMLButtonElement>) => void
   onSaved: (updatedAt: number) => void
   tokens: TokenValues
   context: TextContext

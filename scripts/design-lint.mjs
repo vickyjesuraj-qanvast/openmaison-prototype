@@ -17,6 +17,8 @@ import { join, relative, sep } from 'node:path'
 
 const ROOT = process.cwd()
 const DIRS = ['app', 'components']
+/** (Cut 9 — REG-5384) Folders only a rule that names them (`dirs`) reads. */
+const EXTRA_DIRS = ['lib']
 const BASELINE = join(ROOT, 'design-lint.baseline.json')
 const rel = (p) => relative(ROOT, p).split(sep).join('/')
 
@@ -83,11 +85,49 @@ function iconButtonClasses() {
   return map
 }
 
+/**
+ * (Cut 9 2026-11-07 — REG-5384) The tokens that exist: what the page really loads (the design tokens app/globals.css imports, and globals itself)
+ * and whatever the app itself sets as an `--om-*` property. A `var(--om-x)` naming anything else is invalid when the browser computes it: a
+ * background draws nothing, a `font` falls back to the browser's. Nothing warns — Dane found six such fills by eye, the sweep found fourteen uses.
+ */
+let KNOWN_TOKENS = null
+function knownTokens() {
+  if (KNOWN_TOKENS) return KNOWN_TOKENS
+  const known = new Set()
+  const take = (text) => { for (const m of text.matchAll(/(--om-[a-zA-Z0-9_-]+)['"]?\s*:/g)) known.add(m[1]) }
+  for (const f of ['vendor/openmaison-tokens/dist/css/theme-light.css', 'vendor/openmaison-tokens/dist/css/theme-dark.css', 'app/globals.css']) { const abs = join(ROOT, f); if (existsSync(abs)) take(readFileSync(abs, 'utf8')) }
+  for (const dir of [...DIRS, ...EXTRA_DIRS]) for (const abs of walk(join(ROOT, dir))) {   // a comment naming a token doesn't make it real
+    if (abs.endsWith('.css')) take(stripCss(readFileSync(abs, 'utf8')))
+    else if (/\.tsx?$/.test(abs)) take(stripTs(readFileSync(abs, 'utf8')))
+  }
+  KNOWN_TOKENS = known
+  return known
+}
+
 /** (REG-734) The stylesheets that draw a table's rows without composing the table core. */
 const TABLE_SHEETS = ['components/om/table-core.module.css', 'components/leads/table.module.css', 'components/quotes/editor/payments/payments-section.module.css', 'components/quotes/editor/items/items-table.module.css']
 
 /** The rules. `fix` is what the message tells the person who broke it — the house piece to use instead. */
 const RULES = [
+  {
+    id: 'unknown-token',
+    title: 'Every token a rule names exists',
+    fix: 'Name a token that exists (vendor/openmaison-tokens/dist/css/theme-light.css, app/globals.css): a tag\'s or a notice\'s fill ends in -variant1 / -variant2, its words in on-…-variant. An unknown var() is invalid when computed — the fill draws nothing, a `font` falls back to the browser\'s, and a fallback hides that it was never real. The baseline for this rule is empty and stays empty (Cut 9, REG-5384).',
+    dirs: ['app', 'components', 'lib'],
+    applies: (p) => isCss(p) || p.endsWith('.css') || isTsx(p),
+    find: (t) => {
+      const known = knownTokens()
+      const out = []
+      t.split('\n').forEach((l, i) => {
+        for (const m of l.matchAll(/var\(\s*(--om-[a-zA-Z0-9_-]+)/g)) {
+          const after = l[m.index + m[0].length]
+          if (after === '$' || m[1].endsWith('-')) continue   // a name built in a template string: read where it is built
+          if (!known.has(m[1])) { out.push(i + 1); break }
+        }
+      })
+      return out
+    },
+  },
   {
     id: 'overlay-head',
     title: 'A modal draws the house head and foot',
@@ -201,15 +241,16 @@ const RULES = [
 
 function scan() {
   const found = {}   // rule → file → lines
-  for (const dir of DIRS) {
+  for (const dir of [...DIRS, ...EXTRA_DIRS]) {
     for (const abs of walk(join(ROOT, dir))) {
       const p = rel(abs)
-      if (!isCss(p) && !isTsx(p)) continue
+      const sheet = isCss(p) || p.endsWith('.css')   // (REG-5384) a global stylesheet (app/globals.css) names tokens too
+      if (!sheet && !isTsx(p)) continue
       const raw = readFileSync(abs, 'utf8')
-      const css = isCss(p) ? stripCss(raw) : null
+      const css = sheet ? stripCss(raw) : null
       const ts = isTsx(p) ? stripTs(raw) : null
       for (const r of RULES) {
-        if (!r.applies(p)) continue
+        if (!(r.dirs ?? DIRS).includes(dir) || !r.applies(p)) continue
         const lines = r.find(css ?? ts ?? raw, p)
         if (lines.length) ((found[r.id] ??= {})[p] = lines)
       }

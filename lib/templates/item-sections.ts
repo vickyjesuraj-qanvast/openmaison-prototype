@@ -10,7 +10,7 @@
 import type { ItemsBlock, TemplateDesign } from './model'
 import type { ClientView } from './client-view'
 import type { DocData, DocItem } from './data'
-import { afterContractIds, flattenItems, lineCostMinor, lineTotalMinor, printsWord, sectionWordOf } from '@/lib/quotes/math'
+import { afterContractIds, flattenItems, lineCostMinor, lineTotalMinor, printsWord, sectionWordOf, unitPriceMinor } from '@/lib/quotes/math'
 import { printAsWord, UNLABELLED } from '@/lib/quotes/items-model'
 import { isNoteHtml } from '@/lib/settings/types'
 import { tradeNotePlain } from '@/lib/settings/trade-notes'   // (pending calls 2026-11-03, card c30)
@@ -197,6 +197,17 @@ export function sections(b: ItemsBlock, items: DocItem[], view: ClientView, trad
   return { main: main.filter((s) => s.lines.length), optional, after: after.filter((s) => s.lines.length) }
 }
 
+/**
+ * (Cut 9 2026-11-07 — 1.0's 04e01dea9 · 5e1f11ead · 84c2e2ca6) Whether a line prints empty money cells — no Unit price, no Amount, not the template's zero word. Whatever the
+ * template says: a line with no quantity and no price, and a line carrying only an Optional figure. With the block's *A line with no quantity prints no price*: any line with
+ * no quantity. A line that prints a word keeps its word, a line shown without its price keeps its mark, and a built-up line's quantity never decides anything (row 419).
+ */
+export function printsNoMoney(b: Pick<ItemsBlock, 'zeroQtyNoPrice'>, l: Pick<DocItem, 'qty' | 'costMinor' | 'markupMinor' | 'discountPct' | 'printAs' | 'parts' | 'optionalMinor'> & { noPrice?: boolean; rateE4?: number | null }): boolean {
+  if (printsWord(l) || l.parts || l.noPrice) return false
+  if (l.qty === 0 && (b.zeroQtyNoPrice || unitPriceMinor(l) === 0)) return true
+  return typeof l.optionalMinor === 'number' && lineTotalMinor(l) === 0
+}
+
 /** The design's Items blocks that print, with their columns as the client view shows them. */
 const printedItemsBlocks = (design: TemplateDesign) => design.blocks.filter((x): x is ItemsBlock => x.kind === 'items' && !x.hidden)
 const inPlaceOf = (b: ItemsBlock, view: ClientView) => b.columns.some((c) => c.on && view.columns[c.key] !== false && c.key === 'optional')
@@ -228,7 +239,22 @@ export function pricedLineIds(design: TemplateDesign, data: DocData, view: Clien
     const { main, after, optional } = sections(b, data.items, view, data.studio.tradeNotes ?? {}, inPlaceOf(b, view), null, data.quote.version)
     const listed = [...main, ...after].flatMap((s) => s.lines)
     if (b.optionalSection && view.optionalWorks) listed.push(...optional)
-    for (const l of listed) if (l.kind === 'item' && !l.noPrice && !printsWord(l)) out.add(l.id)
+    for (const l of listed) if (l.kind === 'item' && !l.noPrice && !printsWord(l) && !printsNoMoney(b, l)) out.add(l.id)   // (Cut 9) a price the print leaves empty stays on the server too
+  }
+  return out
+}
+
+/**
+ * (Cut 9 2026-11-07 — 1.0's 84c2e2ca6) The lines whose Optional figure the print shows: the template's Optional column on, a price on every line, and the line printed with its
+ * prices (a word's line too — the figure prints beside its word; never one hidden, shown without a price, or under a section's word). A figure a revision took off is struck there.
+ */
+export function optionalFigureIds(design: TemplateDesign, data: DocData, view: ClientView): Set<string> {
+  const out = new Set<string>()
+  if (view.amounts !== 'lines') return out
+  for (const b of printedItemsBlocks(design)) {
+    if (!inPlaceOf(b, view)) continue
+    const { main, after } = sections(b, data.items, view, data.studio.tradeNotes ?? {}, true, null, data.quote.version)
+    for (const l of [...main, ...after].flatMap((s) => s.lines)) if (l.kind === 'item' && !l.noPrice && !l.underWord && ((l.optionalMinor ?? 0) > 0 || (l.was?.optionalMinor ?? 0) > 0 || (l.history?.first?.optionalMinor ?? 0) > 0)) out.add(l.id)
   }
   return out
 }

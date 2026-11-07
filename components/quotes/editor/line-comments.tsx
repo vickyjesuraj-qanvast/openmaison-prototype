@@ -26,7 +26,9 @@ import own from './line-comments.module.css'
  * name) it is that line's thread, with "All comments" as the way back; from the header's Comments it lists every line that has a thread,
  * and the composer asks which line. Edit on one's own comments, Delete on all — the Tasks rule.
  */
-export function LineCommentsDrawer({ open, lines, comments, focus, me, members, now, onFocus, onClose, onAdd, onEdit, onDelete }: {
+export function LineCommentsDrawer({ open, lines, comments, focus, me, members, now, onFocus, onClose, onAdd, onEdit, onDelete, readOnly = false }: {
+  /** (Cut 9 2026-11-07 — G1) A member who reads the quote only to answer it reads the thread: no composer, no row's ⋮ (the note on Request changes is theirs to write). */
+  readOnly?: boolean
   open: boolean
   lines: { id: string; name: string }[]
   comments: QuoteItemComment[]
@@ -82,7 +84,7 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
 
   return !open ? null : (
     <Drawer open crumb={focus ? 'Comments / ' : undefined} onBack={focus ? () => onFocus(null) : undefined} title={focus ? nameOf(focus) : 'Comments'} label={focus ? `Comments on ${nameOf(focus)}` : 'Comments'} onClose={onClose}
-            footer={
+            footer={readOnly ? undefined :
               <div className={styles.composer} data-testid="line-comment-composer">
                 <CommentAvatar member={me} />
                 <div className={styles.composerCol}>
@@ -122,9 +124,9 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
                     <div className={styles.meta}>
                       <span className={styles.author}>{mine ? 'You' : a?.name ?? 'Member'}</span>
                       <span className={styles.time}>{relativeTime(c.createdAt, new Date(now))}</span>
-                      <CommentMenu open={menuFor === c.id} mine={mine} onToggle={() => setMenuFor((m) => (m === c.id ? null : c.id))} onClose={() => setMenuFor(null)}
+                      {readOnly ? null : <CommentMenu open={menuFor === c.id} mine={mine} onToggle={() => setMenuFor((m) => (m === c.id ? null : c.id))} onClose={() => setMenuFor(null)}
                                    task={tasks[c.id] ? 'open' : 'make'} onTask={() => { setMenuFor(null); void makeTask(c) }}
-                                   onEdit={() => { setMenuFor(null); setEditing({ id: c.id, body: c.body }) }} onDelete={() => { setMenuFor(null); onDelete(c.id) }} />
+                                   onEdit={() => { setMenuFor(null); setEditing({ id: c.id, body: c.body }) }} onDelete={() => { setMenuFor(null); onDelete(c.id) }} />}
                     </div>
                     {isEditing && editing ? (
                       <div className={styles.editBlock}>

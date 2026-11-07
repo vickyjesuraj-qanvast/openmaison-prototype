@@ -1,5 +1,6 @@
 'use server'
 
+import { contractsReachRefusal, leadReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-07 — G1)
 import { fetchCaseTrust } from '@/lib/contracts/casetrust-queries'   // (gaps build D, item 6)
 
 import { isNric, maskNric, phoneDigits, phoneDisplay } from '@/lib/format'
@@ -114,6 +115,7 @@ export type CreateContractInput = {
 }
 /** One contract, Draft (or Signed for an already-signed upload) — the recipient is the lead's client; returns the id. */
 export async function createContractDoc(input: CreateContractInput): Promise<string | Refusal> {
+  { const out = await leadReachRefusal(input?.leadId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const [lead] = await db.select({ id: leads.id, name: leads.name, phone: leads.phone }).from(leads).where(eq(leads.id, input.leadId))
@@ -172,6 +174,7 @@ export async function createContractDoc(input: CreateContractInput): Promise<str
 export type ContractDocPatch = Partial<Pick<Contract, 'title' | 'body' | 'recipientName' | 'recipientPhone' | 'issuingEntity' | 'fromQuoteId' | 'requiresScroll' | 'requiresAccept' | 'acceptLabel'>> & { contractDate?: number | null }
 /** The editor's autosave: title · body · recipient · date · issuing entity · the quote it names. Returns the new updatedAt. */
 export async function saveContractDoc(contractId: string, patch: ContractDocPatch): Promise<number | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -216,6 +219,7 @@ export async function saveContractDoc(contractId: string, patch: ContractDocPatc
 
 /** Automation: the two switches. */
 export async function setContractAutomation(contractId: string, patch: { reminders?: boolean; thankYou?: boolean }): Promise<void | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -230,6 +234,7 @@ export async function setContractAutomation(contractId: string, patch: { reminde
  * payment and somewhere to pay it.
  */
 export async function setContractDeposit(contractId: string, o: { on: boolean }): Promise<{ on: boolean } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c || c.deletedAt) return { error: 'This contract is gone' }
@@ -250,6 +255,7 @@ export async function setContractDeposit(contractId: string, o: { on: boolean })
 
 /** Send for digital signature: the recipient as confirmed in the dialog, status Sent to Client, the Sent date stamped once. */
 export async function sendContract(contractId: string, recipient: { name: string; phone: string }): Promise<{ status: string; sentAt: number; updatedAt: number; /** (pending modules S03) when the link stops opening */ expiresAt: number | null } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -278,6 +284,7 @@ export async function sendContract(contractId: string, recipient: { name: string
  * link pasted into any chat opens, and the lists say it is out. A blank document is not shared. Returns the status now.
  */
 export async function shareContractLink(contractId: string): Promise<{ status: string; sentAt: number | null } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -301,6 +308,7 @@ export async function shareContractLink(contractId: string): Promise<{ status: s
  *  and its client hasn't chosen — `markContractSigned`'s own ask, read first so the dialog carries the choice from the start, as Mark as
  *  confirmed on a quote does; null for any other contract. Reads only; the role rule first. */
 export async function contractGradeAsk(contractId: string): Promise<{ ask: PickAsk | null } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no
   const c = await load(contractId)
   if (!c || c.status === 'Signed') return { ask: null }
@@ -315,6 +323,7 @@ export async function contractGradeAsk(contractId: string): Promise<{ ask: PickA
 /** The studio marks it signed (a paper copy, or the client signed elsewhere): the date, and the signed copy's name when one is attached.
  *  (pending modules S03) `file` — the signed copy itself, kept in the lead's Files › Contract & VOs; the contract opens it from then on. */
 export async function markContractSigned(contractId: string, o: { signedOn: number; fileName?: string | null; file?: PickedPdf | null; /** (UAT round 2026-11-01, wave C — item 1) the grade the client chose, when the quote it names offers two */ grade?: number | null }): Promise<void | { error: string; /** (wave C) the grades to ask about */ pick?: PickAsk } | { /** (S44R, C7) the project the signature started */ started: { projectId: string; number: string; words: string } }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -350,6 +359,7 @@ export async function markContractSigned(contractId: string, o: { signedOn: numb
 
 /** Back to Draft / Sent from the status pill — the one rule for every screen (REG-631, parity Q-04). */
 export async function setContractStatusDoc(contractId: string, status: 'Draft' | 'Sent to Client'): Promise<void | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c) throw new Error('contract not found')
@@ -472,6 +482,7 @@ export async function signContractOnline(token: string, name: string, nric?: str
 
 /** Duplicate and Edit: a fresh Draft with the same document, "(copy)" on the title. */
 export async function duplicateContract(contractId: string): Promise<string | Refusal> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   const c = await load(contractId)
@@ -508,6 +519,7 @@ export async function saveContractAsTemplate(contractId: string, title: string):
    Admin — the others in a list are left and counted back, as Deleted Quotes does (REG-625). */
 const mineOf = async <R extends { id: string; createdBy: string | null }>(rows: R[]): Promise<R[]> => { const v = await fetchViewer(); return rows.filter((r) => canDeleteContract(v, r)) }
 export async function restoreContracts(ids: string[]): Promise<{ done: number; refused: number } | Refusal> {
+  { const out = await contractsReachRefusal(ids); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   if (!ids.length) return { done: 0, refused: 0 }
   const rows = await db.select({ id: contracts.id, leadId: contracts.leadId, createdBy: contracts.createdBy }).from(contracts).where(inArray(contracts.id, ids))
@@ -524,6 +536,7 @@ async function removeForever(rows: { id: string; leadId: string }[]): Promise<vo
   for (const l of new Set(rows.map((r) => r.leadId))) touch(l)
 }
 export async function deleteContractsForever(ids: string[]): Promise<{ done: number; refused: number } | Refusal> {
+  { const out = await contractsReachRefusal(ids); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   if (!ids.length) return { done: 0, refused: 0 }
   const rows = await db.select({ id: contracts.id, leadId: contracts.leadId, createdBy: contracts.createdBy }).from(contracts).where(and(inArray(contracts.id, ids), sql`${contracts.deletedAt} IS NOT NULL`))
@@ -544,6 +557,7 @@ export async function emptyContractTrash(leadId: string | null): Promise<{ done:
  * the recipient. The id comes from the caller so the link is known before the round trip (the WhatsApp window opens on the press).
  */
 export async function sendBundle(bundleId: string, contractIds: string[], recipient: { name: string; phone: string }, o: { /** (pending modules S03) standard PDFs from the library, each added to the lead as a document of its own and sent with the set */ templateIds?: string[] } = {}): Promise<{ bundleId: string; count: number } | Refusal> {
+  { const out = await contractsReachRefusal(contractIds); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const stampBy = await sessionMemberId()   // (pending modules S43A) who writes — this browser's member, read before any write
   if (!/^[0-9a-f-]{8,64}$/i.test(bundleId)) throw new Error('bad id')
@@ -670,6 +684,7 @@ export type LinkUndo = { leadId: string; bundleId: string | null; eventId: strin
  * A document sent together renews its set. The same address: the client's old message works again. `via` says how it reached them.
  */
 export async function renewSigningLink(contractId: string, via: 'whatsapp' | 'copy' = 'whatsapp'): Promise<{ expiresAt: number } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c || c.deletedAt) return { error: 'This contract is gone' }
@@ -693,6 +708,7 @@ export async function renewSigningLink(contractId: string, via: 'whatsapp' | 'co
  * goes to it. A live link keeps its address (a document sent together moves its set's number too). Refused once signed, as Edit recipient is.
  */
 export async function takeLeadNumber(contractId: string): Promise<{ phone: string } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c || c.deletedAt) return { error: 'This contract is gone' }
@@ -716,6 +732,7 @@ export async function takeLeadNumber(contractId: string): Promise<{ phone: strin
  * dead; the next send makes a new one. A document sent together stops its whole set (one link, one stop). Answers what Undo needs.
  */
 export async function stopSigningLink(contractId: string): Promise<LinkUndo | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c || c.deletedAt) return { error: 'This contract is gone' }
@@ -757,6 +774,7 @@ export async function reopenSigningLink(undo: LinkUndo): Promise<{ ok: true } | 
  * a replaced file stays in Files.
  */
 export async function attachContractPdf(contractId: string, f: { file: PickedPdf }): Promise<{ fileId: string; name: string } | { error: string }> {
+  { const out = await contractsReachRefusal(contractId); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const no = await deskRefusal(); if (no) return no   // (S44Z) the editors' role rule — before the contract is read
   const c = await load(contractId)
   if (!c || c.deletedAt) return { error: 'This contract is gone' }

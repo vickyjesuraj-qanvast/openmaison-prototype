@@ -1,13 +1,13 @@
 import 'server-only'
-import { and, eq, gt, gte, inArray, isNotNull, isNull, like, sql } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNotNull, isNull, like, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
-  contracts, creditRequests, dashboardSnoozes, leadEvents, leadFiles, leadNotes, leads, members, priceBookItems, projectMilestoneExtensions,
-  projectUpdateFiles, projectUpdates, quoteItems, quotes, studioMemberCreditCaps,
+  contracts, creditRequests, dashboardSnoozes, leadEvents, leadFiles, leadNotes, leads, members, priceBookItems, projectInvoices, projectMilestoneExtensions, projectPayments,
+  projects, projectUpdateFiles, projectUpdates, quoteItems, quotes, studioMemberCreditCaps,
 } from '@/lib/db/schema'
 import { calendarDaysBetween, dayWords, displayDate, moneyCard } from '@/lib/format'
 import { money2, parseDiscounts } from '@/lib/quotes/math'
-import { checksLine, sendChecks, toLookWords } from '@/lib/quotes/send-checks'   // (UAT round 2026-11-01, item 7)
+import { checksLine, linesOnTypical, sendChecks, toLookWords } from '@/lib/quotes/send-checks'   // (UAT round 2026-11-01, item 7)
 import { waitingOn } from '@/lib/quotes/approval-route-server'
 import { htmlToPlain } from '@/lib/quotes/items-model'
 import { dayLabel, plural } from '@/lib/projects/schedule-model'
@@ -205,8 +205,8 @@ type PaneFacts = {
   updates: Map<string, { body: string; photos: { src: string; alt: string }[]; author: string | null; at: number | null }>
   reasons: Map<string, string>
 }
-async function paneFacts(details: ProjectDetail[]): Promise<PaneFacts> {
-  const ups = details.flatMap((d) => d.needs.filter((r) => r.kind === 'review-update' && r.ref).map((r) => r.ref!))
+async function paneFacts(details: ProjectDetail[], more: string[] = []): Promise<PaneFacts> {
+  const ups = [...details.flatMap((d) => d.needs.filter((r) => r.kind === 'review-update' && r.ref).map((r) => r.ref!)), ...more]
   const asks = details.flatMap((d) => d.needs.filter((r) => r.kind === 'approve-more-time' && r.ref).map((r) => r.ref!))
   const [u, f, x, people] = await Promise.all([
     ups.length ? db.select({ id: projectUpdates.id, body: projectUpdates.body, pending: projectUpdates.pending, submittedBy: projectUpdates.submittedBy, authorId: projectUpdates.authorId, submittedAt: projectUpdates.submittedAt })
@@ -426,14 +426,19 @@ async function quoteApprovals(ctx: DashCtx): Promise<InboxRow[]> {
   const nameOf = (id: string | null) => (id ? people.find((p) => p.id === id)?.name ?? null : null)
   /* (item 7 — Q-B5: the checks "shown when sending for verification", and again to whoever approves) the review pane carries the quote's checks,
      as this member may see them (cost sight), so an Approve from here never skips them */
-  const shown = rows.filter((r) => !ctx.seen || ctx.seen.has(r.q.leadId))
+  /* (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) every quote waiting on this member, whoever's lead it is on: it opens for them while it waits (lib/quotes/review-reach.ts) — this filter hid
+     the row the bell had just rung for */
+  const shown = rows
   const lines = shown.length ? linesFor(await db.select().from(quoteItems).where(inArray(quoteItems.quoteId, shown.map((r) => r.q.id))), sightOf(ctx.viewer)) : []
   const floorPct = (await fetchQuoteRules()).marginFloorPct
   const costs = sightOf(ctx.viewer).costs
   /* (item 6b, the wave's landing) "markups changed from the trade's default" reads the studio's trade defaults — only for a member who sees costs */
   const trades = costs && shown.length ? (await fetchTrades()).trades : []
   const tradeMarkups = costs && shown.length ? await (await import('@/lib/settings/trade-markups')).fetchTradeMarkups(trades) : null
-  const checksOf = (q: typeof quotes.$inferSelect) => sendChecks(lines.filter((l) => l.quoteId === q.id), { costs, floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule }, tradeMarkups, trades, ...gradeChecks(q) })
+  /* (Cut 9 2026-11-07 — Dane's Q-05) "lines follow rooms on typical measurements": the homes of the quotes with a linked line, read only for those */
+  const linkedLeads = [...new Set(shown.filter((r) => lines.some((l) => l.quoteId === r.q.id && l.qtyRef)).map((r) => r.q.leadId))]
+  const homes = new Map(linkedLeads.length ? await (async () => { const { fetchHomeAreas } = await import('@/lib/areas/queries'); return Promise.all(linkedLeads.map(async (id) => [id, await fetchHomeAreas(id)] as const)) })() : [])
+  const checksOf = (q: typeof quotes.$inferSelect) => { const own = lines.filter((l) => l.quoteId === q.id); return sendChecks(own, { costs, floorPct, pricing: { additionalDiscountMode: q.additionalDiscountMode, additionalDiscountValue: q.additionalDiscountValue, gstEnabled: q.gstEnabled, discounts: parseDiscounts(q.discountsJson), gstRule: q.gstRule }, tradeMarkups, trades, ...gradeChecks(q), typicalLines: linesOnTypical(own, homes.get(q.leadId)) }) }
   return shown.map(({ q, leadName }) => {
     const checks = checksOf(q)
     const by = nameOf(q.submittedBy)
@@ -452,7 +457,7 @@ async function quoteApprovals(ctx: DashCtx): Promise<InboxRow[]> {
           { label: 'Checks', value: checks.toLook ? `${toLookWords(checks.toLook)} — ${checksLine(checks)}` : checksLine(checks) || 'Nothing to look at' }],   // (item 7) invented copy
         ...(q.submitNote ? { body: `“${q.submitNote}”` } : {}),   // (item 7) the sender's note to whoever approves it
         approve: { label: 'Approve', run }, back: { kind: 'quote', ref: q.id, label: 'Send back', who: by, title: q.number }, open },
-      snoozeKey: snoozeKeyOf(INBOX_KEY.quoteApprove(q.id), q.version, q.amountMinor), rank: RANK.ok, about: { leadId: q.leadId }, phrase: `${q.number} is waiting for your approval`,
+      snoozeKey: snoozeKeyOf(INBOX_KEY.quoteApprove(q.id), q.version, q.amountMinor), rank: RANK.ok, ...(ctx.seen && !ctx.seen.has(q.leadId) ? {} : { about: { leadId: q.leadId } }), phrase: `${q.number} is waiting for your approval`,
     })
   })
 }
@@ -510,6 +515,75 @@ async function paymentAsks(ctx: DashCtx): Promise<InboxRow[]> {
 /* (UAT round 2026-11-01, rows 621 · 623) The client signed first — the studio's countersign waits on this member (the preparer under the preparer's
    rule, Owners and Admins otherwise): one row a paper, a contract covering the quote it signed and a set once. The verb opens the paper with its
    Countersign dialog (`?countersign=1`) — the press itself sends to the client, so it is never pressed from here. *(invented copy)* */
+/* ── (Cut 9 2026-11-07 — G1, 1.0's `9dd03a16d`) What waits on a member Settings › Projects names, on a project they can't open ──────────────
+   The bell rang for them, and nothing on this page said so: a project's rows come from the projects this member opens (`ctx.read.details`). A named reviewer's update and a
+   named confirmer's payment are rows of their own here, answered in the Review pane: its facts and pictures are all they read of that project (`waitingFileReach` lets the
+   pictures through), and every other door stays shut — the pane has no ↗, the row's words open the pane. */
+
+/** The row's words: this page, on its own pane (`?review=` — the bell's way in too). */
+const paneDoor = (ref: string) => `${DASHBOARD}?review=${encodeURIComponent(ref)}`
+
+async function namedUpdateReviews(ctx: DashCtx, said: Set<string>): Promise<InboxRow[]> {
+  if (ctx.runs) return []
+  const { fetchUpdateReviewers } = await import('@/lib/projects/updates')
+  const { mayReviewUpdate, parsePending, pendingWaits } = await import('@/lib/projects/updates-model')
+  if (!mayReviewUpdate(ctx.role, { id: ctx.viewer.id, reviewers: await fetchUpdateReviewers() })) return []
+  const rows = await db.select({ u: projectUpdates, projectId: projects.id, projectName: projects.name, stage: projects.stage, client: leads.name }).from(projectUpdates).innerJoin(projects, eq(projects.id, projectUpdates.projectId)).innerJoin(leads, eq(leads.id, projects.leadId))
+    .where(and(isNull(projectUpdates.deletedAt), isNull(projects.deletedAt), isNull(leads.deletedAt), ne(projects.stage, 'completed'), inArray(projectUpdates.status, ['in_review', 'published'])))
+  const waiting = rows.filter((r) => !said.has(r.u.id) && (r.u.status === 'in_review' || pendingWaits(parsePending(r.u.pending))))
+  if (!waiting.length) return []
+  const pane = await paneFacts([], waiting.map((r) => r.u.id))
+  return waiting.map(({ u, projectName, client }) => {
+    const held = u.status === 'published' ? parsePending(u.pending) : null
+    const f = pane.updates.get(u.id)
+    const title = held?.title ?? u.title
+    const who = first(client)
+    const run = { kind: 'approve-update' as const, ref: u.id, done: held ? 'Change approved' : 'Approved' }   // the Overview's own sentences; whether the client's portal is on isn't read for a project this member can't open
+    return row({
+      key: `named-update:${u.id}`, kind: 'named-update', group: 'ok', ok: true, icon: 'article', title: `“${title}”`, caption: fitCaption([client, fromWho(f?.author), f?.at ? agoWords(f.at, ctx.now) : null]), tone: 'approve', open: paneDoor(u.id),
+      verbs: [{ label: 'Approve', do: { kind: 'run', run }, testId: 'need-approve' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
+      menu: [{ label: 'Send back', do: { kind: 'review' }, testId: 'need-send-back' }],
+      review: { title: `Site update · ${client}`, icon: 'article', heading: title, byline: [f?.author ?? 'The team', f?.at ? agoWords(f.at, ctx.now) : null, f?.photos.length ? plural(f.photos.length, 'photo') : null].filter(Boolean).join(' · '),
+        body: f?.body || undefined, photos: f?.photos ?? [], facts: [{ label: 'Project', value: projectName }],
+        approve: { label: held ? 'Approve the change' : 'Approve', run }, back: { kind: 'update', ref: u.id, title, who: f?.author ?? null, client: who, label: 'Send back' } },
+      ...(f?.photos.length ? { thumbs: f.photos.slice(0, 3).map((p) => p.src) } : {}),
+      snoozeKey: snoozeKeyOf(`named-update:${u.id}`, title), rank: RANK.ok, phrase: `“${title}” waits for your review`,
+    })
+  })
+}
+
+async function namedPaymentConfirms(ctx: DashCtx, said: Set<string>): Promise<InboxRow[]> {
+  if (ctx.books) return []   // Owners, Admins and Accounting confirm from Finance's own rows
+  const { fetchPaymentRules } = await import('@/lib/projects/payments')
+  const rules = await fetchPaymentRules()
+  if (rules.confirmer !== 'member' || rules.memberId !== ctx.viewer.id) return []
+  const rows = await db.select({ pay: projectPayments, invoiceNumber: projectInvoices.number, stageName: projectInvoices.stageName, projectName: projects.name, client: leads.name }).from(projectPayments).innerJoin(projectInvoices, eq(projectInvoices.id, projectPayments.invoiceId)).innerJoin(projects, eq(projects.id, projectPayments.projectId)).innerJoin(leads, eq(leads.id, projects.leadId))
+    .where(and(eq(projectPayments.status, 'to_confirm'), isNull(projects.deletedAt), isNull(leads.deletedAt)))
+  const waiting = rows.filter((r) => !said.has(r.pay.id))
+  if (!waiting.length) return []
+  const proofs = waiting.map((r) => r.pay.proofFileId).filter((x): x is string => !!x)
+  const files = proofs.length ? await db.select({ id: leadFiles.id, name: leadFiles.name, kind: leadFiles.kind, thumb: leadFiles.thumb }).from(leadFiles).where(and(inArray(leadFiles.id, proofs), isNull(leadFiles.deletedAt))) : []
+  const { methodLabel } = await import('@/lib/projects/payments-model')
+  return waiting.map(({ pay, invoiceNumber, stageName, projectName, client }) => {
+    const who = first(client)
+    const what = invoiceNumber ?? `the ${stageName} invoice`
+    const title = `${who} says they paid ${what}`
+    const run = { kind: 'confirm-payment' as const, ref: pay.id, done: `Confirmed — ${money2(pay.amountMinor)} from ${who}` }
+    const proof = pay.proofFileId ? files.find((f) => f.id === pay.proofFileId) : undefined
+    return row({
+      key: `named-payment:${pay.id}`, kind: 'named-payment', group: 'money', ok: false, icon: 'payments', title, caption: fitCaption([client, stageName, agoWords(pay.createdAt.getTime(), ctx.now)]), amountMinor: pay.amountMinor, tone: 'neutral', open: paneDoor(pay.id),
+      verbs: [{ label: 'Confirm', do: { kind: 'run', run }, testId: 'need-confirm' }, { label: 'Review', do: { kind: 'review' }, testId: 'need-review' }],
+      menu: [{ label: 'Not received', do: { kind: 'review' }, testId: 'need-send-back' }],
+      review: { title: `A client’s payment · ${client}`, icon: 'payments', heading: title, byline: `Paid ${displayDate(pay.paidOn)}`,
+        ...(pay.note ? { body: `“${pay.note}”` } : {}), photos: proof?.kind === 'image' ? [{ src: proof.thumb ?? `/files/thumb/${proof.id}`, alt: proof.name }] : [],
+        facts: [{ label: 'Project', value: projectName }, { label: 'Amount', value: money2(pay.amountMinor) }, { label: 'Paid by', value: methodLabel(pay.method) }, ...(pay.reference ? [{ label: 'Reference', value: pay.reference }] : []),
+          ...(proof && proof.kind !== 'image' ? [{ label: 'The bank’s confirmation', value: proof.name }] : [])],
+        approve: { label: 'Confirm', run }, back: { kind: 'payment', ref: pay.id, label: 'Not received', who, title } },
+      snoozeKey: snoozeKeyOf(`named-payment:${pay.id}`, pay.amountMinor), rank: RANK.money, phrase: title,
+    })
+  })
+}
+
 async function countersignAsks(ctx: DashCtx): Promise<InboxRow[]> {
   const { contractPreparer, fetchCountersignRule, quotePreparer, sweepCountersignDue } = await import('@/lib/contracts/countersign-server')
   const { waitsOn } = await import('@/lib/contracts/countersign')
@@ -524,12 +598,14 @@ async function countersignAsks(ctx: DashCtx): Promise<InboxRow[]> {
   const me = { id: ctx.viewer.id, role: ctx.role }
   const seen = (leadId: string) => !ctx.seen || ctx.seen.has(leadId)
   /* a preparer who has left the studio is no one to wait on — the paper waits on its Owners and Admins, as the bell's row does */
-  const active = new Set((await ctx.read.members()).filter((m) => m.isActive !== false).map((m) => m.id))
-  const live = (id: string | null) => (id && active.has(id) ? id : null)
+  /* (Cut 9 2026-11-07 — G1) …and so is one who can't open its lead (`preparerReaches`): the row is for whoever the bell rang for */
+  const { preparerReaches } = await import('@/lib/contracts/countersign-server')
+  const reaches = new Map<string, boolean>()
+  const liveOn = async (id: string | null, leadId: string) => { if (!id) return null; const k = `${id}:${leadId}`; if (!reaches.has(k)) reaches.set(k, await preparerReaches(id, leadId)); return reaches.get(k) ? id : null }
   const out: InboxRow[] = []
   const bundles = new Set<string>()
   for (const { c, leadName } of cs) {
-    if (!seen(c.leadId) || !waitsOn(me, rule, live(contractPreparer(c)))) continue
+    if (!seen(c.leadId) || !waitsOn(me, rule, await liveOn(contractPreparer(c), c.leadId))) continue
     if (c.bundleId) { if (bundles.has(c.bundleId)) continue; bundles.add(c.bundleId) }
     const who = first(c.signedBy?.trim() || leadName)
     const key = `countersign:contract:${c.bundleId ?? c.id}`, open = dash(`/contracts/${c.id}?countersign=1`)
@@ -539,7 +615,7 @@ async function countersignAsks(ctx: DashCtx): Promise<InboxRow[]> {
   }
   const viaContract = new Set(cs.map((x) => x.c.fromQuoteId).filter((x): x is string => !!x))
   for (const { q, leadName } of qs) {
-    if (viaContract.has(q.id) || !seen(q.leadId) || !waitsOn(me, rule, live(quotePreparer(q)))) continue
+    if (viaContract.has(q.id) || !seen(q.leadId) || !waitsOn(me, rule, await liveOn(quotePreparer(q), q.leadId))) continue
     const who = first((q.status === 'Confirmed' ? q.confirmedBy : null)?.trim() || leadName)
     const word = q.status === 'Signed' ? 'signed' : q.kind === 'variation' ? 'approved' : 'confirmed'
     const key = `countersign:quote:${q.id}`, open = dash(`/quotes/${q.id}?countersign=1`)
@@ -812,11 +888,12 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
   const todoList = todo ? todoRows(todoInputOf(todo.todo)) : !okOnly && ctx.workspace && !ctx.books ? await soft(fetchFinanceTodo().then((t) => todoRows(todoInputOf(t.todo)).filter((r) => r.group === 'sent_back')), [], 'Finance › To do') : []
   for (const r of todoInbox(ctx, todoList, money, studio, said)) if (ctx.scope === 'studio' || r.ok || !r.about?.projectId || details.some((d) => d.project.id === r.about!.projectId && ctx.isMine(d.team.map((m) => m.id)))) all.push(r)
 
-  const [qa, pb, ca, pa] = await Promise.all([
+  const [qa, pb, ca, pa, nu, np] = await Promise.all([
     soft(quoteApprovals(ctx), [], 'quotes to approve'), soft(priceBookProposals(ctx), [], 'Price book proposals'), soft(creditAsks(ctx), [], 'AI credits asks'),
     soft(paymentAsks(ctx), [], 'payment schedule asks'),   // (UAT round 2026-11-01, rows 554 · 642)
+    soft(namedUpdateReviews(ctx, said), [], 'updates to review'), soft(namedPaymentConfirms(ctx, said), [], 'payments to confirm'),   // (Cut 9 2026-11-07 — G1)
   ])
-  all.push(...qa, ...pb, ...ca, ...pa)
+  all.push(...qa, ...pb, ...ca, ...pa, ...nu, ...np)
   const badges = await ctx.read.badges()
   const templates = badges['company:templates'] ?? 0
   if (runs && templates) all.push(row({ key: 'templates', kind: 'templates', group: 'ok', ok: true, icon: 'style', title: templates === 1 ? '1 template waits for your approval' : `${templates} templates wait for your approval`, caption: 'Company › Templates', tone: 'approve', open: dash('/company/templates/quotes'), verbs: [door('Review', '/company/templates/quotes')], snoozeKey: snoozeKeyOf('templates', templates), rank: RANK.ok }))

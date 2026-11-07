@@ -54,7 +54,7 @@ export function ArchivedQuotesSheet({ open, onClose, load, crumb, showLead, onUn
   return (
     <Dialog open={open} onClose={onClose} title="Archived quotes" eyebrow={crumb} size="modal" width={1200} minHeight={480} phoneFull portal>
       <span className={styles.note}>Archived quotes leave the quote lists and keep everything they hold. Unarchive puts one back on its lead.</span>
-      <div className={styles.table} role="table" aria-label="Archived quotes" data-testid="archived-quotes" data-lead={showLead || undefined} data-select="" data-kind="archived">
+      <div className={styles.table} role="table" aria-label="Archived quotes" data-testid="archived-quotes" data-lead={showLead || undefined} data-select="" data-kind="archived" data-long-status="">
         <div className={styles.head} role="row">
           <span role="columnheader" className={`${styles.hCell} ${styles.sel}`}><Checkbox isSelected={allOn} isIndeterminate={!allOn && live.length > 0} isDisabled={!all.length} onChange={() => setSelected(allOn ? new Set() : new Set(all.map((r) => r.id)))} aria-label="Select all archived quotes" /></span>
           <span role="columnheader" className={styles.hCell}><span className={styles.hLabel}>Quote</span></span>

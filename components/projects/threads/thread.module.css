@@ -74,8 +74,9 @@ a.file:hover, a.share:hover { background: var(--om-color-hover-04p); }
 .shareActions { display: inline-flex; gap: var(--om-spacing-3); }
 .shareGo { composes: link from '../../om/text-link.module.css'; white-space: nowrap; }
 
-/* (UC-069) a search's matches — the words marked, the current line ringed */
-.found { background: var(--om-color-tertiary-yellow-variant); color: inherit; border-radius: var(--om-radius-1); padding: 0 1px; }
+/* (UC-069) a search's matches — the words marked, the current line ringed. (Cut 9, the colours that drew nothing — REG-5381) the tag's stronger yellow, so a
+   word stands out on a bubble: the token it named never existed, so nothing was marked */
+.found { background: var(--om-color-tertiary-yellow-variant1); color: inherit; border-radius: var(--om-radius-1); padding: 0 1px; }
 .line[data-current] .col { box-shadow: 0 0 0 var(--om-border-2) var(--om-color-primary-default); border-radius: var(--om-radius-2); }
 .line { scroll-margin-block: 96px; }
 

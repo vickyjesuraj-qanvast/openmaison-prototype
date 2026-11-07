@@ -120,7 +120,7 @@ export function QuotesTabGhost({ studio = false, rows = 3 }: { studio?: boolean;
         { basis: 40, head: null, cell: { slot: 'check' } },
         { basis: 317, grow: 1, head: 33, cell: (r) => [cycle([150, 128, 170], r), 96] },
         ...(studio ? [{ basis: 180, head: 44, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
-        { basis: 128, head: 46, cell: 56 },
+        { basis: 200, head: 46, cell: 56 },   /* (Cut 9 f1) Status holds its longest word */
         { basis: 160, head: 56, cell: { node: <><Slot kind="avatar" /><Line w={56} lh={20} h={12} /></> } },
         ...[58, 45, 75].map((head, i) => ({ basis: i === 1 ? 160 : 120, head, cell: 64 as number })),   /* (Dane UAT 5.13) Due holds its day at 160 */
         { basis: 168, head: 110, cell: 64 },   /* (UX audit Q5) Sent to client */
@@ -140,7 +140,7 @@ export function ContractsTabGhost({ studio = false, rows = 3 }: { studio?: boole
       <GhostTable head={48} row={68} rows={rows} phone={{ card: 104, lines: 2 }} cols={[   /* (Contracts on the move, C4 — P-07) the phone card: the name and the amount · the signs line · the chip line, 104 tall — the Quotes card's */
         { basis: 555, grow: 1, head: 33, cell: (r) => cycle([196, 168, 210], r) },
         ...(studio ? [{ basis: 180, head: 32, cell: (r: number) => cycle([84, 96, 72, 88], r) }] : []),
-        { basis: 128, head: 46, cell: 56 },
+        { basis: 204, head: 46, cell: 56 },   /* (Cut 9 f1) Status holds its longest word */
         { basis: 120, head: 55, cell: 72 },
         { basis: 142, head: 82, cell: 96 },
         { basis: 140, head: 32, cell: 72 },

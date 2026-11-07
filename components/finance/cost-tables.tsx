@@ -180,7 +180,7 @@ export function BillTable({ bills, vendors, pos, projectName, projectOf, studio,
     { key: 'issued', label: 'Issued', track: 'minmax(110px, 110fr)' },
     { key: 'due', label: 'Due', track: 'minmax(120px, 120fr)' },
     { key: 'amount', label: 'Amount', track: 'minmax(130px, 130fr)' },
-    { key: 'status', label: 'Status', track: 'minmax(150px, 150fr)' },
+    { key: 'status', label: 'Status', track: 'minmax(178px, 178fr)' },   // (Cut 9 2026-11-07, f1 — REG-5373) "Waiting for approval" whole: 16 · the pill 138 · 24 (it ran 4 past a 150 cell, and a bill with a check's words squeezed it inside its words)
     { key: 'next', label: 'Next step', track: 'minmax(150px, 150fr)' },
   ]
   const vendor = (id: string) => vendors.find((v) => v.id === id)?.name ?? 'Vendor'

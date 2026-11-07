@@ -10,7 +10,7 @@
 .status { composes: next from '../../quotes/screen/quote-screen.module.css'; }
 .statusIcon { composes: nextIcon from '../../quotes/screen/quote-screen.module.css'; }
 .statusText { composes: nextText from '../../quotes/screen/quote-screen.module.css'; }
-.status[data-tone='warn'] { background: var(--om-color-tertiary-yellow-variant); color: var(--om-color-on-surface-default); }
+.status[data-tone='warn'] { background: var(--om-color-tertiary-yellow-variant2); color: var(--om-color-on-surface-default); }
 .statusFix { display: flex; margin-top: var(--om-spacing-2); }
 .statusFix button { min-height: 44px; }   /* the DS text button grows by height on the move, never an ::after inset */
 /* the clauses, then the signing rows: two groups of the section list's cards */

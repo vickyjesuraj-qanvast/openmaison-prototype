@@ -886,6 +886,9 @@ export const quoteItems = sqliteTable(
     /* (UAT round 2026-11-01 — item 6a, rows 509 · 568 · 593; REG-3870…) "Client qty": words that print in place of the quantity ("8+8 ft"), or
        "—" to print nothing; the number (`qty`) still does the maths. Null = the quantity prints. */
     qtyText: text('qty_text'),
+    /* (Cut 9 2026-11-07 — 1.0's 65331c41c · 84c2e2ca6, migration 522 `optional_price`) The line's Optional figure, in minor units: its own client-facing price, typed in the
+       Items table's Optional column, independent of the unit price and of the Optional mark (REG-492) — never in any total. Null = none. */
+    optionalMinor: integer('optional_minor'),
     /* (item 6b, rows 349 · 613) A markup the line holds as a share of its cost — it holds when the cost changes (`markup_minor` is worked from
        it); null = an amount. On a section: its own markup for this quote, which the lines on the default follow. */
     markupPct: real('markup_pct'),

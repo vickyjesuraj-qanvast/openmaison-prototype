@@ -1,6 +1,7 @@
 import { descendantIds, lineCostMinor, lineTotalMinor, markupPct, money2, printsWord, quoteTotals, rollUp, unitPriceMinor, withSectionWords, type Line, type QuotePricing } from './math'
 import { linePct, markupDefaultOf } from './markup'   // (wave A landing) item 6b's rule fills item 7's hook
 import { hasSecond, inGrade, type GradeNo } from './grades'   // (UAT round 2026-11-01, wave C — item 1) the checks read both grades
+import { lineCount, parseRef, resolveRef, type HomeAreas } from '@/lib/areas/model'   // (Cut 9 2026-11-07) a line that follows a room on typical measurements
 
 /**
  * (UAT round 2026-11-01, item 7 — Urban Home's owner note Q-B5: "What the verifier checks must be very clear, with clear warnings … the overall
@@ -21,8 +22,12 @@ import { hasSecond, inGrade, type GradeNo } from './grades'   // (UAT round 2026
  *   markup moved  a line whose markup is not its trade's default (item 6b) — through `markupDefaultFor`, which R6's trade defaults fill; with
  *                 none set the check stays away.
  *   overall       the quote's own margin (the editor's: `quoteTotals`, rebates and discounts in), against the floor — ✓ above it.
+ *   typical       (Cut 9 2026-11-07 — Dane's Q-05, Vicky's "as recommended") a line whose quantity follows a room still on typical measurements. A
+ *                 warning like the others, and only while there is one (no ✓: a quote with no such line says nothing). Dismissing the room's note
+ *                 in the browser doesn't silence it: this is about what goes to the client. The hosts hand the lines in (`typicalLines`,
+ *                 `linesOnTypical`) — they read the home; it reads no cost.
  * Cost sight (pending modules S41b-1, `Viewer.costs`): a member who may not see costs gets the price check only — the lines they hold carry no
- * cost, and nothing here names one.
+ * cost, and nothing here names one (the typical check names no figure, so they get it too).
  */
 
 export type CheckLine = Line & {
@@ -34,7 +39,7 @@ export type CheckLine = Line & {
   /** (REG-595) a revision's struck line ('removed') is a mark, not the quote */
   change?: string | null
 }
-export type CheckKey = 'no-price' | 'at-cost' | 'under-floor' | 'markup' | 'margin'
+export type CheckKey = 'no-price' | 'at-cost' | 'under-floor' | 'markup' | 'margin' | 'typical'
 export type CheckTone = 'error' | 'warn' | 'info' | 'ok'
 export type SendCheck = {
   key: CheckKey
@@ -80,13 +85,51 @@ export function markupDefaultFor<T extends CheckLine>(items: T[], line: T, defau
   return d ? { trade: d.from === 'trade' ? d.name : `${d.name} section`, pct: d.pct } : null
 }
 
+/** (Cut 9 2026-11-07) A line as the typical check reads it: no cost, no price — its id and its name (Show lines, the check's detail). */
+export type TypicalLine = { id: string; name: string; kind?: string; parentId?: string | null }
+/** (invented copy; the words Vicky approved, Dane's Q-05) */
+export const typicalWords = (n: number) => (n === 1 ? '1 line follows a room on typical measurements — measure it on site' : `${n} lines follow rooms on typical measurements — measure them on site`)
+/**
+ * (Cut 9 2026-11-07) The lines of a quote whose quantity reads through a room still on typical measurements (`source = 'usual'`): any part of the link
+ * is enough (a link over several rooms counts when one of them is typical), and the link must still read (a part gone stops it following, `resolveRef`).
+ * Only Floor and Wall come from a typical size: a measure the studio added (Ceiling, Windows) is a figure typed for that room, never a typical one.
+ * Parts and sub-lines are lines; a declined line, one under a declined section and a revision's struck line never go to the client.
+ */
+export function linesOnTypical<T extends TypicalLine & { qtyRef?: string | null; status?: string | null; change?: string | null }>(items: readonly T[], home: Pick<HomeAreas, 'rooms' | 'shape'> | null | undefined): T[] {
+  if (!home) return []
+  const typical = new Set(home.rooms.filter((r) => r.source === 'usual').map((r) => r.id))
+  if (!typical.size) return []
+  const declined = descendantIds(items as unknown as Pick<Line, 'id' | 'parentId'>[], items.filter((g) => g.kind === 'group' && g.status === 'Declined').map((g) => g.id))
+  return items.filter((i) => {
+    if (i.kind === 'group' || i.status === 'Declined' || i.change === 'removed' || declined.has(i.id)) return false
+    const ref = parseRef(i.qtyRef)
+    return !!ref && ref.parts.some((p) => typical.has(p.room) && (p.m === 'floor' || p.m === 'wall')) && resolveRef(home, ref) !== null
+  })
+}
+/** (Cut 9 2026-11-07) The check itself. A built-up line and the parts that follow count once (`lineCount`, the "Used by" and snackbar rule, REG-4038). */
+function typicalCheck(lines: readonly TypicalLine[] | null | undefined): SendCheck | null {
+  const n = lines ? lineCount(lines) : 0
+  if (!lines || !n) return null
+  const here = new Set(lines.map((l) => l.id))
+  return { key: 'typical', tone: 'warn', title: typicalWords(n), short: `${n} on typical measurements`, detail: names(lines.filter((l) => !(l.kind === 'part' && l.parentId && here.has(l.parentId)))), ids: lines.map((l) => l.id) }
+}
+
+/** The checks at Send. (Cut 9 2026-11-07) `typicalLines` (optional): the lines that follow a room on typical measurements; the check sits after the price's. */
+export function sendChecks<T extends CheckLine>(items0: T[], o: Parameters<typeof checksByGrade<T>>[1] & { typicalLines?: readonly TypicalLine[] | null }): SendChecks {
+  const graded = checksByGrade(items0, o)
+  const typical = typicalCheck(o.typicalLines)
+  if (!typical) return graded
+  const at = graded.checks.findIndex((c) => c.key === 'no-price') + 1
+  return { checks: [...graded.checks.slice(0, at), typical, ...graded.checks.slice(at)], toLook: graded.toLook + 1 }
+}
+
 /**
  * (UAT round 2026-11-01, wave C — item 1, with item 7's R7: "the checks at Send read both grades") A quote offering two grades is checked in each:
  * a line with no price, at its cost or under the floor in either grade is named once, with the grade it is in when only one is ("· E0"); the
  * overall margin is each grade's ("E1 24.1% · E0 22.0%"). Once the client chose (`pick`), the chosen grade alone — it is the quote. `grades` =
  * the two names (unset: "the second grade").
  */
-export function sendChecks<T extends CheckLine>(items0: T[], o: { costs: boolean; floorPct: number; pricing?: QuotePricing | null; tradeMarkups?: TradeMarkups; /** the studio's trades — a section named as one stands for it */ trades?: readonly string[]; exempt?: (line: T) => boolean
+function checksByGrade<T extends CheckLine>(items0: T[], o: { costs: boolean; floorPct: number; pricing?: QuotePricing | null; tradeMarkups?: TradeMarkups; /** the studio's trades — a section named as one stands for it */ trades?: readonly string[]; exempt?: (line: T) => boolean
   /** (wave C — item 1) the quote's two grades' names, and the grade its client chose */ grades?: [string, string] | null; pick?: GradeNo | null }): SendChecks {
   const offers = items0.some((i) => hasSecond(i as never))
   if (!offers || o.pick === 1) return checksOf(items0, o)
@@ -131,7 +174,7 @@ function retitle(key: CheckKey, n: number, c: SendCheck): Pick<SendCheck, 'title
   return { title: c.title, short: c.short }
 }
 
-function checksOf<T extends CheckLine>(items0: T[], o: Parameters<typeof sendChecks<T>>[1], only?: ReadonlySet<string>): SendChecks {
+function checksOf<T extends CheckLine>(items0: T[], o: Parameters<typeof checksByGrade<T>>[1], only?: ReadonlySet<string>): SendChecks {
   const items = rollUp(items0.filter((i) => i.change !== 'removed'))   // (UAT round 2026-11-01 — item 3) a built-up line as its parts make it
   const worded = withSectionWords(items)   // a line under a section that prints a word counts as that word does (S44I — M17)
   const out = new Set<string>([
