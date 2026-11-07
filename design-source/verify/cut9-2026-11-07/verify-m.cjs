@@ -361,7 +361,7 @@ const typicalIn = (leadId) => Number(one(`select count(*) from lead_rooms where 
       await goQuote(desk, Q1, '?section=areas'); await openAreas(desk)
       await addExclusion(desk, 'Windows')
       await typeCell(desk, `Windows of ${name} in m²`, '1.2')
-      const say = 'The door and window estimate still comes off — your exclusion comes off as well'
+      const say = 'The door and window estimate comes off too'   // (REG-5433, a deliberate change)
       await desk.getByText(say).first().waitFor({ timeout: 5000 }).catch(() => {})
       ok(await desk.getByText(say).count() === 1, 'the snackbar says what the rule does — one snackbar')
       ok(await undoOf(desk).isVisible(), 'with an Undo')
@@ -402,7 +402,7 @@ const typicalIn = (leadId) => Number(one(`select count(*) from lead_rooms where 
       await desk.locator('[data-testid^="areas-measure-m-"]').last().click(); await desk.waitForTimeout(300)
       await desk.locator('[data-testid^="areas-measure-move-"]').click(); await settle(desk, 700)
       const moved = await words(desk.getByText(/is taken off the wall area now/).first())
-      ok(/Island is taken off the wall area now · The door and window estimate still comes off/.test(moved), 'a floor exclusion moved to the wall, a room’s first there: the same snackbar', moved)
+      ok(/Island is taken off the wall area now · The door and window estimate comes off too/.test(moved), 'a floor exclusion moved to the wall, a room’s first there: the same snackbar', moved)
       await undoOf(desk).click(); await settle(desk, 800)
     })
 
@@ -414,7 +414,7 @@ const typicalIn = (leadId) => Number(one(`select count(*) from lead_rooms where 
       const sheet = p.getByTestId('areas-sheet')
       await sheet.getByLabel(/− Windows/).fill('0.8'); await p.waitForTimeout(200)
       await p.getByTestId('areas-sheet-done').click(); await settle(p, 800)
-      ok(await p.getByText('The door and window estimate still comes off — your exclusion comes off as well').count() === 1, 'the same words on a phone')
+      ok(await p.getByText('The door and window estimate comes off too').count() === 1, 'the same words on a phone')
       await shot(p, 'm4-first-exclusion-390')
       await p.getByRole('button', { name: 'Undo' }).last().click(); await settle(p, 700)
       ok(one(`select coalesce(extra_json, '') from lead_rooms where lead_id = '${LEAD1}' and name = 'Service yard'`) === '', 'its Undo')

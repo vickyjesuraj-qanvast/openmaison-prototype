@@ -615,6 +615,7 @@ Each of these was Vicky's call, recorded in the audit named.
 - Per-entity quote templates, contract templates and T&Cs.
 - The hard lock after Draft (Revise instead), approval thresholds and line status (Pending / Approved / Declined).
 - Per-line waste % and per-line tax. The port folds these in. ~~A flat S$ line discount~~ **built 3 Nov** (card `p1-c1`).
+- Formulas over areas in a line's cost or sell (`costExpr` · `sellExpr`, Urban Home's port only): a line's quantity follows an area instead (`qty_ref`). Vicky's call, 7 Nov (Cut 9); built only if a studio asks for it.
 - Good / Better / Best packages; sorting the Items table by a column head (sorting as a view under View by **built 5 Nov**, Cut 8; Margin isn't a sort key, Vicky's answer k2-4).
 - Tags, order and source on Price book items; market rates, drift, suggestions and embeddings. (SKU, sub-category and an internal note **built 3 Nov**, card `p1-c8`; ~~price tiers~~ **built 5 Nov**, Cut 8. Where a *quote line* came from is `quote_items.source`, built 5 Nov.)
 - Generation rules (Starter Quote); GST-inclusive printing (on hold). (A round-off line **built 3 Nov**, card `p1-c13`.)

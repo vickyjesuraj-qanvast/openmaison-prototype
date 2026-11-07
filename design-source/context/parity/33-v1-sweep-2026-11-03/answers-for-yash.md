@@ -77,7 +77,7 @@ Vicky is he/him.
 
 ## 5 · Wave 0's open questions, answered (Vicky, 7 Nov 2026)
 
-He said "all as recommended" on the Cut 8 page and asked that nothing is left open. These replies come from that recommendation; if one is wrong for your line, ask him.
+He said "all as recommended" on the Cut 8 page and asked that nothing is left open. These replies come from that recommendation, and he read them and confirmed them the same day. If one doesn't fit your line, ask him.
 
 | Your question | Answer |
 | --- | --- |

@@ -47,8 +47,9 @@ export const movedWords = (n: number) => (n ? `${n} ${n === 1 ? 'line' : 'lines'
 /** (invented copy; Cut 9 2026-11-07, Dane's C-06 — the phone's room sheet and the desk's section say the same) A quote past Draft keeps its figures. */
 export const keptWords = (n: number) => `${n} ${n === 1 ? 'line here keeps its figure' : 'lines here keep their figures'} until the quote is revised.`
 /** (invented copy; Cut 9 2026-11-07, Dane's note under item 56) A room's first own wall exclusion, while a door-and-window estimate comes off its wall:
-    the estimate stays and the exclusion comes off as well (option 2, item 58 — REG-5340), and the snackbar says so with the action's Undo. */
-export const ESTIMATE_STAYS = 'The door and window estimate still comes off — your exclusion comes off as well'
+    the estimate stays and the exclusion comes off as well (option 2, item 58 — REG-5340), and the snackbar says so with the action's Undo. Short so it
+    reads in two lines, three after the action's own words (REG-5433); Table settings › Exclusions is where the estimate is turned off. */
+export const ESTIMATE_STAYS = 'The door and window estimate comes off too'
 
 /** The Activity line after the actor — "changed Home & areas — Kitchen floor 9.30 → 9.80 m² · 2 lines moved." Four changes at most, then "and
     n more"; a sitting that only added rooms reads "added 6 rooms to Home & areas". */

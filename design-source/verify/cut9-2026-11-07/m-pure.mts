@@ -122,7 +122,7 @@ const line = (id: string, o: Partial<L> = {}): L => ({ id, parentId: null, kind:
   const work = areaWorking(now, 'wall', shape, null)
   ok(work.lines.some((l) => /Doors and windows/.test(l.label) && l.minus) && work.lines.some((l) => l.label === 'Windows' && l.minus), 'the working keeps the estimate’s line and the exclusion’s', work.lines)
   ok(Math.abs((valueOf(now, 'wall', shape) ?? 0) - 32.3) < 0.001, 'the wall shown is the worked wall less the exclusion (the estimate already came off it)')
-  ok(/still comes off/.test(ESTIMATE_STAYS) && /as well/.test(ESTIMATE_STAYS), 'the words say what the rule does', ESTIMATE_STAYS)
+  ok(/estimate comes off too/.test(ESTIMATE_STAYS) && ESTIMATE_STAYS.length <= 48, 'the words say what the rule does, short enough for two lines (REG-5433, a deliberate change)', ESTIMATE_STAYS)
 }
 
 /* ── 5 · the names ── */
