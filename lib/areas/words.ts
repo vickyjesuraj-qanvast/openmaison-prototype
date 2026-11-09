@@ -19,6 +19,7 @@ export type AreaChange =
   /* (Dane, 2026-11-06) an exclusion moved to the other area; (Cut 9) `to: ''` — to none, a measure of its own */
   | { kind: 'measure_moved'; measure: string; to: string }
   | { kind: 'openings'; on: boolean }
+  | { kind: 'measure_renamed'; measure: string; to: string }
 /** What the lead's Activity keeps for a sitting: its changes and how many quote lines moved with them. */
 export type AreasEvent = { changes: AreaChange[]; moved: number }
 
@@ -40,6 +41,7 @@ export function changeWords(c: AreaChange): string {
     case 'height': return c.to ? `${c.room} height ${c.to} mm` : `${c.room} back to the usual height`
     case 'checked': return `${c.room} measured`
     case 'measure_moved': return c.to ? `${c.measure} taken off the ${c.to}` : `${c.measure} no longer taken off an area`   // (Cut 9 2026-11-07; invented copy) '' = a measure of its own
+    case 'measure_renamed': return `renamed the exclusion ${c.measure} to ${q(c.to)}`
     case 'openings': return c.on ? 'took the doors and windows estimate off the walls again' : 'stopped taking a doors and windows estimate off the walls'
   }
 }

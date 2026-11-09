@@ -5,6 +5,7 @@ import { Button, Checkbox, Link, SegmentedButton, SegmentedButtonItem, Switch } 
 import { Icon } from '@/components/om/icon'
 import { IconButton } from '@/components/om/icon-button'
 import { Tooltip } from '@/components/om/tooltip'
+import { InfoTip } from '@/components/om/info-tip'
 import { TextField } from '@/components/om/text-field'
 import { Chips } from '@/components/om/chips'
 import { Dialog } from '@/components/om/dialog'
@@ -19,7 +20,7 @@ import { cleanName, editFigure, excludedOf, figure, fromUnit, isAreaUnit, isExcl
 import { ceilingOf, ceilingOk, ceilingText, floorWorked, heightOf, isNewRoomName, levelSuggestions, hasSize, lengthOk, lengthText, roomNameSuggestions, usualFor, usualRooms, wallWorked, type ProposedRoom } from '@/lib/areas/sizes'
 import { keptWords } from '@/lib/areas/words'
 import { looksLikeFloorPlan } from '@/lib/planner/photo'
-import { addMeasure, addRoom, addRooms, changeRooms, deleteRoom, deleteRooms, layoutRooms, orderRooms, readHomeAreas, removeMeasure, setCeiling, setExclusionArea, setOpeningsEstimate, undoAreas, updateRoom, type AreasDone, type AreasUndo, type RoomPatch } from '@/app/leads/areas-actions'
+import { addMeasure, addRoom, addRooms, changeRooms, deleteRoom, deleteRooms, duplicateRooms, layoutRooms, renameMeasure, orderRooms, readHomeAreas, removeMeasure, setCeiling, setExclusionArea, setOpeningsEstimate, undoAreas, updateRoom, type AreasDone, type AreasUndo, type RoomPatch } from '@/app/leads/areas-actions'
 import { SectionCard } from '../section-card'
 import { atEdge, focusCell } from '../items/grid-keys'
 import { useRowDrag, type DragRow } from '../items/row-drag'
@@ -157,13 +158,24 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
   /* (Cut 9 2026-11-07, a bug fix — the house rule, sweep 2026-09-25) the dialog closes once its save lands: a name refused keeps what was typed */
   const newMeasure = async (name: string, from: MeasureFrom = 'wall') => { const r = await write(from === 'none' ? 'add the measurement' : 'add the exclusion', () => addMeasure(leadId, name, quoteId, from)); if (r) setMeasureOpen(false) }
   const moveExclusion = (m: Measure, to: MeasureFrom) => void write(`move ${m.name}`, () => setExclusionArea(leadId, m.key, to, quoteId))
+  /* (Dane, 2026-11-06) an exclusion's head ⋮ › Rename… — the dialog closes once the name lands; a refusal keeps it open with the rule */
+  const [renaming, setRenaming] = useState<Measure | null>(null)
+  const renameExclusion = async (m: Measure, name: string): Promise<string | null> => {
+    let r: Awaited<ReturnType<typeof renameMeasure>>
+    try { r = await renameMeasure(leadId, m.key, name, quoteId) } catch (e) { r = { error: refusalOf(e) ?? '' } }
+    if (isRefusal(r)) return r.error || couldnt(`rename ${m.name}`, null)
+    setHome(r.home)
+    if (r.message) snackbar({ message: r.message, actionLabel: 'Undo', onAction: () => undo(r.undo) })
+    setRenaming(null)
+    return null
+  }
   const saveCeiling = (mm: number | null) => { setCeilingOpen(false); void write('change the usual height', () => setCeiling(leadId, mm, quoteId)) }
 
   /* ── the ways in: every one ends in the review (nothing is saved until "Add n rooms") ── */
   const openArea = () => { if (!open) onToggle() }
   const reviewUsual = () => {
     openArea()
-    setReview({ title: `Typical room measurements for ${usual.flatName === 'Landed house' ? 'a landed house' : `an ${usual.flatName}`}`, subtitle: 'From the 3D Planner’s flats — measure each room on site and type its length and width', ceilingMm: home.ceilingMm ?? null,
+    setReview({ title: `Typical room measurements for ${usual.flatName === 'Landed house' ? 'a landed house' : `an ${usual.flatName}`}`, subtitle: 'Data on dimensions taken from the 3D Planner tool.', ceilingMm: home.ceilingMm ?? null,
       rows: usual.rooms.map((r) => ({ ...r, ticked: true })) })   // (invented copy)
   }
   const reviewLayout = async () => {
@@ -301,6 +313,12 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
     setHome((h) => ({ ...h, rooms: h.rooms.filter((r) => !selected.has(r.id)) })); setPicked(new Set())
     void write(`remove ${many(ids.length)}`, () => deleteRooms(leadId, ids, quoteId))
   }
+  const duplicateOne = (room: Room) => { void write(`duplicate ${room.name}`, () => duplicateRooms(leadId, [room.id], quoteId)) }   // (Dane, 2026-11-06) the row's ⋮ › Duplicate
+  const duplicateTicked = () => {
+    const ids = home.rooms.filter((r) => selected.has(r.id)).map((r) => r.id)
+    setPicked(new Set())
+    void write(`duplicate ${many(ids.length)}`, () => duplicateRooms(leadId, ids, quoteId))   // (Dane, 2026-11-06) each copy right under its room
+  }
   const copyTicked = () => {
     const keys = cols.filter((k) => k !== 'used')
     const label = (k: string) => (k === 'name' ? 'Room / Area' : k === 'level' ? 'Level' : k === 'length' ? 'Length (mm)' : k === 'width' ? 'Width (mm)' : k === 'height' ? 'Height (mm)' : `${(() => { const m = tableMeasures.find((x) => `m:${x.key}` === k); return m ? columnName(m) : '' })()} (${UNIT_LABEL[unit]})`)
@@ -365,7 +383,8 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
         {fromRows(() => setBarMenu(false))}
         <DropdownItem onSelect={() => { setBarMenu(false); setCeilingOpen(true) }}>{`Usual height · ${ceilingText(home.ceilingMm)}`}</DropdownItem>
         <DropdownItem onSelect={() => { setBarMenu(false); setMeasureOpen(true) }} testId="areas-add-measure">Other measurements</DropdownItem>
-        {measures.map((m) => <DropdownItem key={m.key} tone={m.named ? 'danger' : undefined} onSelect={() => { setBarMenu(false); dropMeasure(m) }}>{m.named ? `Delete ${m.name}` : `Hide ${m.name}`}</DropdownItem>)}
+        {measures.filter((m) => m.named).map((m) => <DropdownItem key={`r-${m.key}`} onSelect={() => { setBarMenu(false); setRenaming(m) }}>{`Rename ${m.name}`}</DropdownItem>)}   {/* (Dane, 2026-11-06) a phone has no column heads: Rename here */}
+        {measures.map((m) => <DropdownItem key={m.key} tone={m.named ? 'danger' : undefined} onSelect={() => { setBarMenu(false); dropMeasure(m) }}>{m.named ? `Remove ${m.name}` : `Hide ${m.name}`}</DropdownItem>)}   {/* (Dane, 2026-11-06) Remove, named here because the list holds every exclusion */}
       </PortalMenu>
     </>
   ) : (
@@ -405,7 +424,7 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
             <ul className={styles.cards} data-testid="areas-cards">
               {home.rooms.map((room) => (
                 <RoomCard key={room.id} room={room} mark={marked(room)} measures={measures} shape={home.shape} used={lineCount(usedBy(room.id))} level={levels}
-                          onOpen={() => setRoomOpen(room.id)} onUsed={() => showUsed(room)} onRemove={() => remove(room)} onLevel={() => { setLevelFor(room.id); setRoomOpen(room.id) }} />
+                          onOpen={() => setRoomOpen(room.id)} onUsed={() => showUsed(room)} onRemove={() => remove(room)} onDuplicate={() => duplicateOne(room)} onLevel={() => { setLevelFor(room.id); setRoomOpen(room.id) }} />
               ))}
             </ul>
             <span className={styles.addRow}><Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => add()}>Add room</Button></span>
@@ -414,19 +433,20 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
           <>
           {/* (Dane, 2026-11-06) the table's how-to as the card's first row, under its top bar — the Items card's note line */}
           {/* (Cut 9 2026-11-07, a bug fix) never on a locked quote: its Qty cells take nothing typed */}
-          {locked ? null : <p className={styles.tipBand} role="note" data-testid="areas-tip"><Icon name="info" size={20} weight={300} /><span>In an Item line’s Qty, type = to link that item to the measurements below.</span></p>}
+          {locked ? null : <p className={styles.tipBand} role="note" data-testid="areas-tip"><Icon name="info" size={20} weight={300} /><span>In the Items section, type = in an item line’s Qty to link it to the measurements below.</span></p>}
           <CheckReminder rooms={noteRooms} onDismiss={() => coverNote(leadId, noteRooms.map((r) => r.id))} />
           <AreasTable home={home} marks={marked} propertyType={propertyType} measures={tableMeasures} cols={cols} unit={unit} levelFor={levelFor} usedBy={usedBy}
                       selected={selected} onSelect={(id, on) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n })}
                       onSelectAll={(on) => setPicked(on ? new Set(home.rooms.map((r) => r.id)) : new Set())}
                       onName={(room, v) => patch(room, { name: v }, `rename ${room.name}`)} onLevel={(room, v) => patch(room, { level: v }, `set ${room.name}’s level`)} onLevelDone={() => setLevelFor(null)}
-                      onFigure={setFigure} onSize={setSize} onAddAfter={(id) => add(id)} onAdd={() => add()} onRemove={remove} onSetLevel={(room) => setLevelFor(room.id)}
+                      onFigure={setFigure} onSize={setSize} onAddAfter={(id) => add(id)} onAdd={() => add()} onRemove={remove} onDuplicate={duplicateOne} onSetLevel={(room) => setLevelFor(room.id)}
                       onWorked={(room, m) => patch(room, { worked: m }, `work out ${room.name}’s ${m}`)}
                       onUsed={showUsed} onDropMeasure={dropMeasure}
-                      onFill={fillDown} onPasteBlock={pasteBlock} onReorder={reorder} onAddColumn={() => setMeasureOpen(true)} onMoveExclusion={moveExclusion} />
+                      onFill={fillDown} onPasteBlock={pasteBlock} onReorder={reorder} onAddColumn={() => setMeasureOpen(true)} onMoveExclusion={moveExclusion} onRenameExclusion={setRenaming} />
           {hint ? <p className={`${styles.foot} ${styles.hint}`} data-testid="areas-hint">{hint}</p> : null}
           <DetailBulkBar count={selected.size} onClear={() => setPicked(new Set())} actions={[
             { label: 'Set level', onClick: () => setLevelOpen(true) },
+            { label: 'Duplicate', onClick: duplicateTicked },
             { label: 'Copy', onClick: copyTicked },
             { label: 'Delete', tone: 'danger', onClick: removeTicked },
           ]} />
@@ -435,6 +455,7 @@ export function AreasCard({ quoteId, leadId, leadName, propertyType, files = [],
         <input ref={picker} type="file" hidden accept="application/pdf,.pdf,image/*,.heic,.heif" data-testid="areas-plan-input"
                onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ''; if (f) void reviewPlan(f) }} />
       </div>
+      <RenameExclusionDialog m={renaming} onClose={() => setRenaming(null)} onSave={renameExclusion} />
       <MeasureDialog open={measureOpen} hidden={touch ? hidden : []} onClose={() => setMeasureOpen(false)} onAdd={newMeasure} />
       {/* (Dane, 2026-11-06) the unit switch moved off the head into Column settings, as its first section */}
       <ColumnSettingsDrawer open={colsOpen} onClose={() => setColsOpen(false)} columns={C.all} onSave={C.save} onReset={C.reset} reorder={false} title="Table settings" help={false}
@@ -555,6 +576,8 @@ function Doors({ first, planFiles, layout, usualName, onReadFile, onPick, onFile
    sideways, a block copied from a sheet pastes over the rooms from the cell it lands in (rows past the last become rooms), a figure's
    corner square drags its value down (⌘D takes the room above's), and a figure box takes a sum ("3000+600"). */
 /** (Dane, 2026-11-06) a column's name: "Floor area" · "Wall area" for the two built in; a measurement the studio added keeps its own */
+/** (Dane, 2026-11-06 — invented copy) Exclude's info button, left of the band's word. */
+const EXCLUDE_TIP = 'Parts to minus off a room’s floor or wall area'
 const columnName = (m: Measure) => (m.named ? m.name : `${m.name} area`)
 const FILLABLE = (k: string) => k === 'level' || k === 'length' || k === 'width' || k === 'height' || k.startsWith('m:')
 const trackOf = (key: string, measures: Measure[]) => {
@@ -565,7 +588,7 @@ const trackOf = (key: string, measures: Measure[]) => {
   const m = measures.find((x) => `m:${x.key}` === key)
   return `${Math.max(104, Math.ceil((m ? columnName(m) : '').length * (m?.named ? 8.5 : 7.5)) + (m?.named ? 64 : 36))}px`   // (Dane, 2026-11-06) as narrow as the head's words: the 12px caption, p16 each side (+ the ⋮ on a measure the studio added, whose name is typed in any case and reads in capitals — W, M — so it gets a wider allowance)
 }
-function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor, usedBy, selected, onSelect, onSelectAll, onName, onLevel, onLevelDone, onFigure, onSize, onAddAfter, onAdd, onRemove, onSetLevel, onWorked, onUsed, onDropMeasure, onMoveExclusion, onFill, onPasteBlock, onReorder, onAddColumn }: { /** (Dane, 2026-11-06 · Cut 9 2026-11-07) the ⚠ by a typical room's name and its yellow figures — off once the note covered that room */ marks: (room: Room) => boolean; /** (Cut 9) the names a new room's box offers read the flat */ propertyType?: string | null;
+function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor, usedBy, selected, onSelect, onSelectAll, onName, onLevel, onLevelDone, onFigure, onSize, onAddAfter, onAdd, onRemove, onDuplicate, onSetLevel, onWorked, onUsed, onDropMeasure, onMoveExclusion, onRenameExclusion, onFill, onPasteBlock, onReorder, onAddColumn }: { /** (Dane, 2026-11-06 · Cut 9 2026-11-07) the ⚠ by a typical room's name and its yellow figures — off once the note covered that room */ marks: (room: Room) => boolean; /** (Cut 9) the names a new room's box offers read the flat */ propertyType?: string | null;
   home: HomeAreas; measures: Measure[]; unit: AreaUnit; levelFor: string | null
   /** the visible columns in the member's order (Column settings) — `name` first, measures as `m:<key>` */
   cols: string[]
@@ -576,7 +599,7 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
   onName: (room: Room, v: string) => void; onLevel: (room: Room, v: string | null) => void
   onFigure: (room: Room, m: Measure, unit: AreaUnit, v: number | null) => void
   onSize: (room: Room, side: 'length' | 'width' | 'height', v: number | null) => void
-  onAddAfter: (id: string) => void; /** (Dane, 2026-11-06) the line under the last room */ onAdd: () => void; onRemove: (room: Room) => void; onSetLevel: (room: Room) => void; onUsed: (room: Room) => void
+  onAddAfter: (id: string) => void; /** (Dane, 2026-11-06) the line under the last room */ onAdd: () => void; onRemove: (room: Room) => void; onDuplicate: (room: Room) => void; onSetLevel: (room: Room) => void; onUsed: (room: Room) => void
   onWorked: (room: Room, m: 'floor' | 'wall') => void
   onDropMeasure: (m: Measure) => void
   /** a column's value from one room to others (the corner square's drag, ⌘D) */
@@ -588,11 +611,15 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
   onAddColumn: () => void
   /** (Dane, 2026-11-06) an exclusion's head ⋮ › Take off the other area; (Cut 9) or nothing */
   onMoveExclusion: (m: Measure, to: MeasureFrom) => void
+  onRenameExclusion: (m: Measure) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const rooms = home.rooms
   const measureOf = (key: string) => measures.find((m) => `m:${m.key}` === key) ?? null
+  /* (Dane, 2026-11-06) a light yellow on a room's exclusion and the area it comes off, only in the rooms that have one, so the pair reads together */
+  const has = (room: Room, x: Measure) => (room.extra[x.key] ?? 0) > 0
+  const tinted = (room: Room, m: Measure) => (m.named ? isExclusion(m) && has(room, m) : measures.some((x) => isExclusion(x) && (x.from ?? 'wall') === m.key && has(room, x)))   // (Cut 9) a measure of its own takes nothing off: no tint
   /* the × sits between Length and Width only while they stand side by side */
   const withTimes = cols.flatMap((k, i) => (k === 'width' && cols[i - 1] === 'length' ? ['times', k] : [k]))
   const firstMeasure = cols.find((k) => k.startsWith('m:'))
@@ -704,7 +731,7 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
       <div key={k} role="columnheader" className={styles.hNum} data-measure-start={k === firstMeasure ? '' : undefined}>
         <span className={styles.hLabel}>{columnName(m)}</span>
         {/* (Dane, 2026-11-06 — his pick) Floor and Wall hide in Column settings, per member; a measure the studio added is deleted here */}
-        {m.named ? <MeasureMenu m={m} onDrop={() => onDropMeasure(m)} onMove={(to) => onMoveExclusion(m, to)} /> : null}
+        {m.named ? <MeasureMenu m={m} onDrop={() => onDropMeasure(m)} onMove={(to) => onMoveExclusion(m, to)} onRename={() => onRenameExclusion(m)} /> : null}
       </div>
     )
   }
@@ -725,7 +752,7 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
     if (!m) return null
     const worked = (m.key === 'floor' && floorWorked(room)) || (m.key === 'wall' && wallWorked(room))
     return (
-      <div key={k} role="cell" className={`${styles.cell} ${styles.cNum} ${styles.fillable}`} data-measure-start={k === firstMeasure ? '' : undefined} data-key={k} data-fill={fillOn}>
+      <div key={k} role="cell" className={`${styles.cell} ${styles.cNum} ${styles.fillable}`} data-measure-start={k === firstMeasure ? '' : undefined} data-key={k} data-fill={fillOn} data-tint={tinted(room, m) ? '' : undefined}>
         {(() => {
           /* (Dane, 2026-11-06) Floor / Wall read after the room's exclusions, what they took off in grey under; typed into, the area before them.
              An exclusion reads with its minus. */
@@ -752,10 +779,10 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
     <div className={styles.frame} ref={scroller} data-testid="areas-table">
       <div ref={root} className={styles.grid} role="table" aria-label="Measurements" style={{ gridTemplateColumns: tracks }} onKeyDown={onKey} onPaste={onPaste} data-kb-own="">
         {/* (Dane, 2026-11-06) the groups named over their heads — Dimensions · Area · Exclude — the Items table's band */}
-        <div className={styles.band} aria-hidden data-testid="areas-band">
+        <div className={styles.band} data-testid="areas-band">   {/* (Dane, 2026-11-06) no longer aria-hidden: Exclude's info button is in it */}
           <div className={`${styles.bandCell} ${styles.pinSel}`} />
           <div className={`${styles.bandCell} ${styles.pinName}`} />
-          {bandSegments.map((g, i) => <div key={i} className={styles.bandCell} data-group={g.group ?? undefined} style={{ gridColumn: `span ${g.span}` }}>{g.group ? <span className={styles.bandName}>{g.group === 'dims' ? 'Dimensions' : g.group === 'area' ? 'Area' : g.group === 'other' ? 'Other' : 'Exclude'} <span className={styles.hUnit}>({g.group === 'dims' ? 'mm' : UNIT_LABEL[unit]})</span></span> : null}   {/* (Dane, 2026-11-06) the unit once, on its group */}</div>)}
+          {bandSegments.map((g, i) => <div key={i} className={styles.bandCell} data-group={g.group ?? undefined} style={{ gridColumn: `span ${g.span}` }}>{g.group ? <span className={styles.bandName}>{g.group === 'excl' ? <span className={styles.bandTip}><InfoTip size={24} label="What Exclude is for" text={EXCLUDE_TIP} testId="areas-exclude-tip" /></span> : null}{g.group === 'dims' ? 'Dimensions' : g.group === 'area' ? 'Area' : g.group === 'other' ? 'Other' : 'Exclude'} <span className={styles.hUnit}>({g.group === 'dims' ? 'mm' : UNIT_LABEL[unit]})</span></span> : null}   {/* (Dane, 2026-11-06) the unit once, on its group */}</div>)}
           <div className={`${styles.bandCell} ${styles.pinEnd}`} />
         </div>
         <div className={styles.head} role="row">
@@ -787,7 +814,7 @@ function AreasTable({ home, marks, propertyType, measures, cols, unit, levelFor,
               </div>
               {withTimes.map((k) => cell(k, room, i))}
               <div role="cell" className={`${styles.cell} ${styles.colAdd}`} /><div role="cell" className={`${styles.cell} ${styles.filler}`} />
-              <div role="cell" className={`${styles.cell} ${styles.cKebab} ${styles.pinEnd}`}><RoomMenu room={room} levels={cols.includes('level')} onRemove={() => onRemove(room)} onSetLevel={() => onSetLevel(room)} onWorked={(m) => onWorked(room, m)} /></div>
+              <div role="cell" className={`${styles.cell} ${styles.cKebab} ${styles.pinEnd}`}><RoomMenu room={room} levels={cols.includes('level')} onRemove={() => onRemove(room)} onDuplicate={() => onDuplicate(room)} onSetLevel={() => onSetLevel(room)} onWorked={(m) => onWorked(room, m)} /></div>
             </div>
           )
         })}
@@ -951,6 +978,24 @@ function LevelDialog({ open, count, rooms, onClose, onSave }: { open: boolean; c
   )
 }
 
+/** (Dane, 2026-11-06) An exclusion's Rename: one box, the name as it is; Save waits for the server and shows its refusal under the box. */
+function RenameExclusionDialog({ m, onClose, onSave }: { m: Measure | null; onClose: () => void; onSave: (m: Measure, name: string) => Promise<string | null> }) {
+  const [v, setV] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const close = () => { setV(null); setError(null); onClose() }
+  const name = v ?? m?.name ?? ''
+  const save = async () => { if (!m || busy) return; setBusy(true); const e = await onSave(m, name); setBusy(false); setError(e); if (!e) setV(null) }
+  return (
+    <Dialog open={!!m} onClose={close} title={m && !isExclusion(m) ? 'Rename measurement' : 'Rename exclusion'} size="form" width={400} portal
+            footer={<><Button variant="secondary" appearance="outlined" onPress={close}>Cancel</Button><Button isDisabled={!cleanName(name, 30) || busy} onPress={() => void save()} data-testid="areas-rename-save">Save</Button></>}>
+      <div className={styles.sheet}>
+        <TextField label={m && !isExclusion(m) ? 'What to measure' : 'What to exclude'} value={name} onChange={(x) => { setV(x); setError(null) }} autoFocus error={error ?? undefined} />
+      </div>
+    </Dialog>
+  )
+}
+
 /** (Dane, 2026-11-06) Add ▾ › Paste rooms…: rows copied from a sheet — a name, then length, width and height — read, then checked in the review. */
 function PasteRoomsDialog({ open, onClose, onRead }: { open: boolean; onClose: () => void; /** null when the rows were read (the review opens), else why not */ onRead: (text: string) => string | null }) {
   const [text, setText] = useState('')
@@ -1003,33 +1048,34 @@ function CeilingDialog({ open, mm, onClose, onSave }: { open: boolean; mm: numbe
 }
 
 /** A measure's ⋮ in its first column's head: Floor and Wall hide, a measure the studio added is deleted (row 577; 1.0's rule). */
-function MeasureMenu({ m, onDrop, onMove }: { m: Measure; onDrop: () => void; /** (Dane, 2026-11-06) an exclusion to the other area; (Cut 9) or to nothing, and back */ onMove?: (to: MeasureFrom) => void }) {
+function MeasureMenu({ m, onDrop, onMove, onRename }: { m: Measure; onDrop: () => void; /** (Dane, 2026-11-06) Rename… */ onRename?: () => void; /** (Dane, 2026-11-06) an exclusion to the other area; (Cut 9) or to nothing, and back */ onMove?: (to: MeasureFrom) => void }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
   return (
     <span ref={ref} className={styles.hMenu}>
       <Tooltip label={`${m.name} options`} disabled={open}><IconButton icon="more_vert" label={`${m.name} options`} size={24} iconSize={16} variant="bare" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid={`areas-measure-${m.key}`} /></Tooltip>
       <PortalMenu open={open} anchor={ref} onClose={() => setOpen(false)} role="menu" width={MENU_WIDTH.standard} sheetTitle={m.name}>
+        {m.named && onRename ? <DropdownItem onSelect={() => { setOpen(false); onRename() }} testId={`areas-measure-rename-${m.key}`}>Rename</DropdownItem> : null}   {/* (Dane, 2026-11-06) */}
         {/* (Cut 9 2026-11-07; invented copy) a measure of its own can start coming off an area, and an exclusion can stop */}
         {m.named && onMove && m.from === 'none' ? (
           <>
-            <DropdownItem onSelect={() => { setOpen(false); onMove('floor') }} testId={`areas-measure-move-${m.key}`}>Take off the floor area</DropdownItem>
-            <DropdownItem onSelect={() => { setOpen(false); onMove('wall') }} testId={`areas-measure-wall-${m.key}`}>Take off the wall area</DropdownItem>
+            <DropdownItem onSelect={() => { setOpen(false); onMove('floor') }} testId={`areas-measure-move-${m.key}`}>Minus off the floor area</DropdownItem>
+            <DropdownItem onSelect={() => { setOpen(false); onMove('wall') }} testId={`areas-measure-wall-${m.key}`}>Minus off the wall area</DropdownItem>
           </>
         ) : m.named && onMove ? (
           <>
-            <DropdownItem onSelect={() => { setOpen(false); onMove(m.from === 'floor' ? 'wall' : 'floor') }} testId={`areas-measure-move-${m.key}`}>{m.from === 'floor' ? 'Take off the wall area instead' : 'Take off the floor area instead'}</DropdownItem>
-            <DropdownItem onSelect={() => { setOpen(false); onMove('none') }} testId={`areas-measure-none-${m.key}`}>Take nothing off</DropdownItem>
+            <DropdownItem onSelect={() => { setOpen(false); onMove(m.from === 'floor' ? 'wall' : 'floor') }} testId={`areas-measure-move-${m.key}`}>{m.from === 'floor' ? 'Minus off the wall area instead' : 'Minus off the floor area instead'}</DropdownItem>
+            <DropdownItem onSelect={() => { setOpen(false); onMove('none') }} testId={`areas-measure-none-${m.key}`}>Minus off nothing</DropdownItem>
           </>
         ) : null}
-        <DropdownItem tone={m.named ? 'danger' : undefined} onSelect={() => { setOpen(false); onDrop() }}>{m.named ? `Delete ${m.name}` : `Hide ${m.name}`}</DropdownItem>
+        <DropdownItem tone={m.named ? 'danger' : undefined} onSelect={() => { setOpen(false); onDrop() }}>{m.named ? 'Remove' : `Hide ${m.name}`}</DropdownItem>
       </PortalMenu>
     </span>
   )
 }
 
-/** A room's ⋮: Set level (until the home uses levels) · Remove room — with Undo. */
-function RoomMenu({ room, levels, onRemove, onSetLevel, onWorked }: { room: Room; levels: boolean; onRemove: () => void; onSetLevel: () => void; onWorked?: (m: 'floor' | 'wall') => void }) {
+/** A room's ⋮: Set level (until the home uses levels) · Duplicate · Remove, with Undo (Dane, 2026-11-06: the Items row's words). */
+function RoomMenu({ room, levels, onRemove, onDuplicate, onSetLevel, onWorked }: { room: Room; levels: boolean; onRemove: () => void; onDuplicate: () => void; onSetLevel: () => void; onWorked?: (m: 'floor' | 'wall') => void }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
   return (
@@ -1039,7 +1085,8 @@ function RoomMenu({ room, levels, onRemove, onSetLevel, onWorked }: { room: Room
         {onWorked && hasSize(room) && room.floorOwn ? <DropdownItem onSelect={() => { setOpen(false); onWorked('floor') }} testId="areas-room-worked-floor">Work out Floor from the size</DropdownItem> : null}
         {onWorked && hasSize(room) && room.wallOwn ? <DropdownItem onSelect={() => { setOpen(false); onWorked('wall') }} testId="areas-room-worked-wall">Work out Wall from the size</DropdownItem> : null}
         {levels ? null : <DropdownItem onSelect={() => { setOpen(false); onSetLevel() }}>Set level</DropdownItem>}
-        <DropdownItem tone="danger" onSelect={() => { setOpen(false); onRemove() }} testId="areas-remove-room">Remove room</DropdownItem>
+        <DropdownItem onSelect={() => { setOpen(false); onDuplicate() }} testId="areas-duplicate-room">Duplicate</DropdownItem>
+        <DropdownItem tone="danger" onSelect={() => { setOpen(false); onRemove() }} testId="areas-remove-room">Remove</DropdownItem>
       </PortalMenu>
     </span>
   )
@@ -1067,7 +1114,7 @@ function CheckReminder({ rooms, onDismiss }: { /** the typical rooms it hasn't t
 }
 
 /* ── ≤1024: a room as a card — its name and ⋮, a line per measure in m² · ft², "Used by n lines" (the drawing's phone) ── */
-function RoomCard({ room, mark, measures, shape, used, level, onOpen, onUsed, onRemove, onLevel }: { room: Room; mark: boolean; measures: Measure[]; /** (Dane, 2026-11-06) the home's exclusions */ shape: AreaShape; used: number; level: boolean; onOpen: () => void; onUsed: () => void; onRemove: () => void; onLevel: () => void}) {
+function RoomCard({ room, mark, measures, shape, used, level, onOpen, onUsed, onRemove, onDuplicate, onLevel }: { room: Room; mark: boolean; measures: Measure[]; /** (Dane, 2026-11-06) the home's exclusions */ shape: AreaShape; used: number; level: boolean; onOpen: () => void; onUsed: () => void; onRemove: () => void; onDuplicate: () => void; onLevel: () => void}) {
   /* (Dane's round) the size first, then each area in m² · ft² as before (the unit switch is the desk's); (Dane, 2026-11-06) Floor / Wall after
      the room's exclusions, then one "Excluded" line with each exclusion's minus */
   const excluded = measures.filter(isExclusion).map((m) => { const v = valueOf(room, m.key); return v === null ? null : `${m.name} − ${figure(v, 'm2')} m²` }).filter((x): x is string => !!x)
@@ -1079,7 +1126,7 @@ function RoomCard({ room, mark, measures, shape, used, level, onOpen, onUsed, on
         {lines.length ? lines.map((l) => <span key={l} className={styles.cardLine}>{l}</span>) : <span className={styles.cardLine} data-empty="">No size yet</span>}
       </button>
       {used ? <button type="button" className={styles.cardUsed} onClick={onUsed} data-testid="areas-used">Used by {used} {used === 1 ? 'line' : 'lines'}</button> : null}
-      <span className={styles.cardMenu}><RoomMenu room={room} levels={level} onRemove={onRemove} onSetLevel={onLevel} /></span>
+      <span className={styles.cardMenu}><RoomMenu room={room} levels={level} onRemove={onRemove} onDuplicate={onDuplicate} onSetLevel={onLevel} /></span>
     </li>
   )
 }
@@ -1111,9 +1158,32 @@ function RoomSheet({ room, rooms, propertyType, usualMm, measures, shape, level,
     const v = readTyped(d); if (v !== undefined) onFigure(m, unitOf(m), v)
   }
   const leave = (m: Measure) => (e: FocusEvent<HTMLDivElement>) => { if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; commit(m); setFocus((f) => (f === m.key ? null : f)) }
+  const field = (m: Measure) => {
+          const u = unitOf(m)
+          const on = focus === m.key
+          const v = valueOf(room, m.key)
+          const moved = lineCount(linesUsing(lines.filter((l) => l.kind !== 'group'), room.id, m.key))
+          const others = (['ft2', 'm2', 'mm2'] as AreaUnit[]).filter((x) => x !== u && m.units.includes(x)).map((x) => `${figure(v, x)} ${UNIT_LABEL[x]}`).join(' · ')   // the drawing's order: "= 100.11 ft² · 9,300,000 mm²"
+          const help = on && v !== null ? `= ${others}.${moved ? (follows ? ` Moves ${moved} ${moved === 1 ? 'line' : 'lines'} in this quote.` : ` ${keptWords(moved)}`) : ''}` : undefined   // the drawing's words · (invented copy) a quote past Draft
+          return (
+            <div key={m.key} className={styles.measureRow} onFocus={() => setFocus(m.key)} onBlur={leave(m)}>
+              <TextField label={on ? columnName(m) : `${columnName(m)} · ${UNIT_LABEL[u]}`} value={drafts[m.key] ?? editFigure(v, u)} numeric={u === 'mm2' ? 'amount' : 'decimal'} helper={help}
+                         onChange={(x) => setDrafts((d) => ({ ...d, [m.key]: x }))} />
+              {on ? (
+                <span className={styles.units} onMouseDown={(e) => e.preventDefault()}>
+                  <Chips label={`${m.name} in`} value={u} options={(['m2', 'ft2', 'mm2'] as AreaUnit[]).filter((x) => m.units.includes(x)).map((x) => ({ value: x, label: UNIT_LABEL[x] }))}
+                         onChange={(x) => { commit(m); setUnits((s) => ({ ...s, [m.key]: x as AreaUnit })) }} />
+                </span>
+              ) : null}
+              {/* (Dane, 2026-11-06) the working under Floor area / Wall area */}
+              {!m.named ? (() => { const w = areaWorking(room, m.key === 'floor' ? 'floor' : 'wall', shape, usualMm); return w.lines.length ? <WorkingLines working={w} unit="m2" bare /> : null })() : null}
+            </div>
+          )
+  }
+  const areas = measures.filter((m) => !m.named), exclusions = measures.filter((m) => isExclusion(m)), others = measures.filter((m) => m.named && !isExclusion(m))
   return (
     <Dialog open onClose={() => { for (const m of measures) commit(m); onClose() }} title={room.name} size="form" width={400} portal
-            footer={<><Button variant="secondary" appearance="text" onPress={onRemove} data-testid="areas-sheet-remove">Remove room</Button><Button onPress={() => { for (const m of measures) commit(m); onClose() }} data-testid="areas-sheet-done">Done</Button></>}>
+            footer={<><Button variant="secondary" appearance="text" onPress={onRemove} data-testid="areas-sheet-remove">Remove</Button><Button onPress={() => { for (const m of measures) commit(m); onClose() }} data-testid="areas-sheet-done">Done</Button></>}>
       <div className={styles.sheet} data-testid="areas-sheet">
         <div className={styles.levelField}>
           <TextField label="Room" value={name ?? room.name} onChange={setName} onBlur={() => { if (name !== null && name.trim() && name.trim() !== room.name) onName(name); setName(null) }} />
@@ -1127,34 +1197,19 @@ function RoomSheet({ room, rooms, propertyType, usualMm, measures, shape, level,
             <div onMouseDown={(e) => e.preventDefault()}><LevelPills rooms={rooms} typed={lvl ?? room.level ?? ''} onPick={(v) => { setLvl(null); onLevel(v) }} /></div>
           </div>
         ) : null}
-        <div className={styles.sizeRow}>
-          <TextField label="Length (mm)" value={len ?? (lengthOk(room.length) ? String(Math.round(room.length)) : '')} numeric="digits" onChange={setLen} onBlur={() => sizeLeave('length', len, () => setLen(null))} />
-          <TextField label="Width (mm)" value={wid ?? (lengthOk(room.width) ? String(Math.round(room.width)) : '')} numeric="digits" onChange={setWid} onBlur={() => sizeLeave('width', wid, () => setWid(null))} />
-        </div>
-        <TextField label="Height (mm)" value={hgt ?? (ceilingOk(room.height) ? String(Math.round(room.height)) : '')} numeric="digits" onChange={setHgt} onBlur={() => sizeLeave('height', hgt, () => setHgt(null))}
-                   helper={ceilingOk(room.height) ? undefined : `Empty = the usual ${lengthText(ceilingOf(usualMm))}`} />
-        {measures.map((m) => {
-          const u = unitOf(m)
-          const on = focus === m.key
-          const v = valueOf(room, m.key)
-          const moved = lineCount(linesUsing(lines.filter((l) => l.kind !== 'group'), room.id, m.key))
-          const others = (['ft2', 'm2', 'mm2'] as AreaUnit[]).filter((x) => x !== u && m.units.includes(x)).map((x) => `${figure(v, x)} ${UNIT_LABEL[x]}`).join(' · ')   // the drawing's order: "= 100.11 ft² · 9,300,000 mm²"
-          const help = on && v !== null ? `= ${others}.${moved ? (follows ? ` Moves ${moved} ${moved === 1 ? 'line' : 'lines'} in this quote.` : ` ${keptWords(moved)}`) : ''}` : undefined   // the drawing's words · (invented copy) a quote past Draft
-          return (
-            <div key={m.key} className={styles.measureRow} onFocus={() => setFocus(m.key)} onBlur={leave(m)}>
-              <TextField label={`${isExclusion(m) ? '− ' : ''}${on ? m.name : `${m.name} · ${UNIT_LABEL[u]}`}`} value={drafts[m.key] ?? editFigure(v, u)} numeric={u === 'mm2' ? 'amount' : 'decimal'} helper={help}
-                         onChange={(x) => setDrafts((d) => ({ ...d, [m.key]: x }))} />
-              {on ? (
-                <span className={styles.units} onMouseDown={(e) => e.preventDefault()}>
-                  <Chips label={`${m.name} in`} value={u} options={(['m2', 'ft2', 'mm2'] as AreaUnit[]).filter((x) => m.units.includes(x)).map((x) => ({ value: x, label: UNIT_LABEL[x] }))}
-                         onChange={(x) => { commit(m); setUnits((s) => ({ ...s, [m.key]: x as AreaUnit })) }} />
-                </span>
-              ) : null}
-              {/* (Dane, 2026-11-06) the working under Floor area / Wall area */}
-              {!m.named ? (() => { const w = areaWorking(room, m.key === 'floor' ? 'floor' : 'wall', shape, usualMm); return w.lines.length ? <WorkingLines working={w} unit="m2" bare /> : null })() : null}
-            </div>
-          )
-        })}
+        {/* (Dane, 2026-11-06) three groups, as the table's band: Dimensions (mm) · Area · Exclude */}
+        <section className={styles.sheetGroup} aria-label="Dimensions in mm">
+          <h3 className={styles.sheetGroupTitle}>Dimensions <span>(mm)</span></h3>
+          <div className={styles.sizeRow}>
+            <TextField label="Length" value={len ?? (lengthOk(room.length) ? String(Math.round(room.length)) : '')} numeric="digits" onChange={setLen} onBlur={() => sizeLeave('length', len, () => setLen(null))} />
+            <TextField label="Width" value={wid ?? (lengthOk(room.width) ? String(Math.round(room.width)) : '')} numeric="digits" onChange={setWid} onBlur={() => sizeLeave('width', wid, () => setWid(null))} />
+          </div>
+          <TextField label="Height" value={hgt ?? (ceilingOk(room.height) ? String(Math.round(room.height)) : '')} numeric="digits" onChange={setHgt} onBlur={() => sizeLeave('height', hgt, () => setHgt(null))}
+                     helper={ceilingOk(room.height) ? undefined : `Empty = the usual ${lengthText(ceilingOf(usualMm))}`} />
+        </section>
+        {areas.length ? <section className={styles.sheetGroup} aria-label="Area"><h3 className={styles.sheetGroupTitle}>Area</h3>{areas.map(field)}</section> : null}
+        {others.length ? <section className={styles.sheetGroup} aria-label="Other"><h3 className={styles.sheetGroupTitle}>Other</h3>{others.map(field)}</section> : null}   {/* (Cut 9) a measure of its own, the band's Other */}
+        {exclusions.length ? <section className={styles.sheetGroup} aria-label="Exclude"><h3 className={styles.sheetGroupTitle}>Exclude</h3>{exclusions.map(field)}</section> : null}
       </div>
     </Dialog>
   )
@@ -1181,8 +1236,8 @@ function MeasureDialog({ open, hidden, onClose, onAdd }: { open: boolean; hidden
       <div className={styles.sheet}>
         <TextField label={own ? 'What to measure' : 'What to exclude'} value={name} onChange={setName} autoFocus helper={own ? 'For example Ceiling or Skirting. Every room gets a column for it, which you fill in.' : 'For example Windows or a kitchen island. Every room gets a column for it, which you fill in.'} />
         <div className={styles.levelField}>
-          <span className={styles.fieldCaption}>Take off</span>
-          <Chips label="Take off" value={from} options={[{ value: 'floor', label: 'Floor area' }, { value: 'wall', label: 'Wall area' }, { value: 'none', label: 'Nothing' }]} onChange={(v) => setFrom(v === 'floor' || v === 'none' ? v : 'wall')} />
+          <span className={styles.fieldCaption}>Minus off</span>
+          <Chips label="Minus off" value={from} options={[{ value: 'floor', label: 'Floor area' }, { value: 'wall', label: 'Wall area' }, { value: 'none', label: 'Nothing' }]} onChange={(v) => setFrom(v === 'floor' || v === 'none' ? v : 'wall')} />
         </div>
         {hidden.length ? (
           <div className={styles.hiddenRow}>

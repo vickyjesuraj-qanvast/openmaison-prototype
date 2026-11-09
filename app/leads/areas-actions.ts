@@ -376,6 +376,41 @@ export async function deleteRooms(leadId: string, ids: string[], quoteId?: strin
   return gone.length > 1 ? { ...done, message: [`Removed ${gone.length} rooms`, ...done.message.split(' · ').slice(1)].join(' · ') } : done   // (invented copy)
 }
 
+/** (Dane, 2026-11-06) The bulk bar's Duplicate: each ticked room copied right under itself, every figure with it (size, own height, openings,
+    typed figures, named measures, level, where it came from), named "{name} (copy)" / "(copy 2)"; one Activity line, one Undo. Lines keep reading the
+    room they were linked to. */
+export async function duplicateRooms(leadId: string, ids: string[], quoteId?: string): Promise<AreasDone | Refusal> {
+  const no = await gate(leadId); if (no) return no
+  const was = await before(leadId)
+  const want = new Set((Array.isArray(ids) ? ids : []).map(String))
+  const sorted = [...was.rooms].sort((a, b) => a.position - b.position)
+  const picked = sorted.filter((r) => want.has(r.id))
+  if (!picked.length) return refuse(GONE_ROOM)
+  if (was.rooms.length + picked.length > 60) return refuse(TOO_MANY)
+  const now = new Date()
+  const change: AreaChange[] = []
+  const taken = new Set(was.rooms.map((r) => r.name.toLowerCase()))
+  /** "Kitchen (copy)", then "Kitchen (copy 2)" … — a copy of a copy counts on from its original's name, never "(copy) (copy)". */
+  const copyName = (name: string) => {
+    const base = cleanName(name.replace(/\s*\(copy(?: \d+)?\)$/i, ''), 50)
+    for (let n = 1; ; n++) { const c = `${base} (copy${n > 1 ? ` ${n}` : ''})`; if (!taken.has(c.toLowerCase())) { taken.add(c.toLowerCase()); return c } }   // (invented copy)
+  }
+  await db.transaction(async (tx) => {
+    let pos = 0
+    for (const r of sorted) {
+      if (r.position !== pos) await tx.update(leadRooms).set({ position: pos }).where(eq(leadRooms.id, r.id))
+      pos++
+      if (!want.has(r.id)) continue
+      const name = copyName(r.name)
+      await tx.insert(leadRooms).values({ id: randomUUID(), leadId, position: pos++, name, level: r.level, floorM2: r.floorM2, wallM2: r.wallM2, extraJson: r.extraJson,
+        lengthMm: r.lengthMm, widthMm: r.widthMm, heightMm: r.heightMm, openingsM2: r.openingsM2, floorOwn: r.floorOwn, wallOwn: r.wallOwn, source: r.source, createdAt: now, updatedAt: now })
+      change.push({ kind: 'added', room: name })
+    }
+  })
+  const done = await finish(leadId, quoteId, was, change)
+  return { ...done, message: done.message || `${picked.length === 1 ? '1 room' : `${picked.length} rooms`} duplicated` }   // (invented copy, the Tasks bar's words)
+}
+
 /** A room dragged to a new place: the key's order as the table now shows it (the "=" room picker reads the same order). Quiet — no snackbar. */
 export async function orderRooms(leadId: string, ids: string[], quoteId?: string): Promise<AreasDone | Refusal> {
   const no = await gate(leadId); if (no) return no
@@ -420,6 +455,24 @@ export async function setExclusionArea(leadId: string, m: MeasureKey, from: Meas
   const done = await finish(leadId, quoteId, was, [{ kind: 'measure_moved', measure: named.name, to: to === 'floor' ? 'floor area' : to === 'wall' ? 'wall area' : '' }])
   /* (Cut 9) a floor exclusion moved to the wall can be a room's first wall exclusion */
   return sayingEstimate({ ...done, message: done.message || (to === 'none' ? `${named.name} no longer comes off an area` : `${named.name} is taken off the ${to === 'floor' ? 'floor area' : 'wall area'} now`) }, home.rooms.some((room) => firstWallExclusion(room, done.home.rooms.find((x) => x.id === room.id), home.shape, done.home.shape)))   // (invented copy)
+}
+
+/** (Dane, 2026-11-06) An exclusion's head ⋮ › Rename: its words change for every room of the home; its figures and the lines that read it stay
+    (they read its id). One Undo. */
+export async function renameMeasure(leadId: string, m: MeasureKey, name: string, quoteId?: string): Promise<AreasDone | Refusal> {
+  const no = await gate(leadId); if (no) return no
+  const was = await before(leadId)
+  const home = await fetchHomeAreas(leadId)
+  const named = home.shape.named.find((x) => x.id === m)
+  if (!named) return refuse('That measure was removed since the quote was opened')
+  const n = cleanName(String(name ?? ''), 30)
+  if (!n) return refuse('Name the exclusion')   // (invented copy)
+  if (n === named.name) return finish(leadId, quoteId, was, [])
+  const low = n.toLowerCase()
+  if (low === 'floor' || low === 'wall' || home.shape.named.some((x) => x.id !== m && x.name.toLowerCase() === low)) return refuse(`${n} is already a measure of this home`)
+  await db.update(leads).set({ areaMeasures: shapeJson({ ...home.shape, named: home.shape.named.map((x) => (x.id === m ? { ...x, name: n } : x)) }) }).where(eq(leads.id, leadId))
+  const done = await finish(leadId, quoteId, was, [{ kind: 'measure_renamed', measure: named.name, to: n }])
+  return { ...done, message: done.message || `Renamed ${named.name} to ${n}` }   // (invented copy)
 }
 
 /** The snackbar's Undo: the rooms and the key's shape as they were, the lines it moved or unlinked back, the Activity line taken back. */

@@ -246,7 +246,7 @@ taken: they are Vicky's to give if he keeps it.
 53. **The how-to line moves to the card's top** (Dane, 2026-11-06). "Floor area = length × width. Wall area = …" is gone; "Type a figure
     over a worked-out one to keep your own. In a line’s Qty, type = to make it follow a room." is a full-width band under the card's top
     bar (the Items card's note line, `printNote`, with an ⓘ; `areas-tip`), above the yellow note. Desk only.
-    Then on his word it reads only "In an Item line’s Qty, type = to link that item to the measurements below."
+    Then on his word it reads only "In an Item line’s Qty, type = to link that item to the measurements below." Later (his words): "In the Items section, type = in an item line’s Qty to link it to the measurements below."
 54. **Table settings' order** (Dane, 2026-11-06): Manage columns · **Default internal height of property** (was Usual height, then Default height of unit) · **Area unit preference**
     (was Area units). The shared drawer took one more additive prop, `after` (sections after Manage columns; other tables unchanged).
 55. **The head's summary only while folded** (Dane, 2026-11-06): "11 rooms · floor area 93.28 m²" shows beside the title when the section is folded, not while it is open (as General info's line).
@@ -283,8 +283,46 @@ taken: they are Vicky's to give if he keeps it.
     your own exclusions." On by default (as before). Off: no estimate comes off any room's wall area, the working drops its estimate line,
     every wall is worked out again with one Undo (`setOpeningsEstimate`; the home's `AreaShape.noOpenings` in the shape JSON — the home's
     setting for every quote, like the default height; no migration). Activity: "stopped taking a doors and windows estimate off the walls".
-    Tested on a scratch copy: Living / Dining 33.50 → 54.08 with it off.
+60. **Duplicate in the bulk bar** (Dane, 2026-11-06). The ticked rooms' bar reads Set level · Duplicate · Copy · Delete. Each ticked room is
+    copied right under itself with everything it holds (size, own height, openings, typed figures, exclusions, level, where it came from),
+    named "Kitchen (copy)", then "Kitchen (copy 2)"; a copy of a copy counts on from the original's name. Snackbar "2 rooms duplicated" with
+    Undo, one Activity line ("added 2 rooms to Measurements"); quote lines stay linked to the room they read. Refused past 60 rooms
+    (`duplicateRooms` in `app/leads/areas-actions.ts`). Words: the Tasks bar's "Duplicate" / "n tasks duplicated"; "(copy)" is invented copy.
+61. **A room's ⋮: Duplicate, and "Remove"** (Dane, 2026-11-06). The row's ⋮ (and a phone card's) reads Set level · Duplicate · Remove,
+    the Items row's words ("Remove room" was ours; the phone's room sheet's foot button says "Remove" too). Duplicate copies that one room
+    under itself, as item 60 (`duplicateRooms`). **For Vicky:** `design-source/verify/uat-655/verify-uq-b2.cjs` names "Remove room" in a
+62. **A room's sheet in three groups** (Dane, 2026-11-06). Under Room (and Level), the phone's room sheet reads in the table band's groups,
+    each with its caption and a rule between: **DIMENSIONS (mm)** Length · Width · Height (the "(mm)" moves from each label to the caption) ·
+    **AREA** Floor area · Wall area with their working (labels now the table's column names; the unit stays on each label because a field can
+63. **The typical rooms' review subtitle** (Dane, 2026-11-06): "From the 3D Planner’s flats — measure each room on site and type its length and
+    width" → "Data on dimensions taken from the 3D Planner tool." (his words).
 
+64. **"Minus off", and an info button on Exclude** (Dane, 2026-11-06). His word "Minus off" replaces "Take off" in an exclusion's head ⋮
+    ("Minus off the floor area instead" / "…the wall area instead") and in the Add exclusion dialog's caption. The snackbar after a move and the
+    Activity line still say "taken off" (not asked). An ⓘ (the house `InfoTip`, 24) left of the band's "EXCLUDE (m²)": hover shows, a tap
+    says it in the snackbar: "Parts to minus off a room’s floor or wall area" (invented copy, one line —
+    the house tooltip is single-line). The band is no longer `aria-hidden`, since it now holds a button.
+
+65. **An exclusion and its area, tinted** (Dane, 2026-11-06). In a room that has an exclusion, that exclusion's cell and the cell of the area
+    it is minused off (Wall area, or Floor area when switched) take the soft yellow of the typical-size note
+    (`--om-color-tertiary-yellow-variant2`). Only those two cells, only in that room: heads, the Total row and rooms without the exclusion stay
+    white (his correction of a first try that tinted the whole columns). Hover keeps its purple over it; a ticked row keeps its own colour.
+    Exclusions on both areas tint the same yellow (his ask).
+66. **Rename an exclusion; "Remove" for Delete** (Dane, 2026-11-06). An exclusion's head ⋮ reads Rename · Minus off the … area instead ·
+    Remove (was "Delete test"). Rename opens "Rename exclusion" (one box, "What to exclude", the name as it is); Save waits for the server and
+    keeps the dialog open with the rule when refused (an empty name, Floor / Wall, a name the home already has: "Wall is already a measure of
+    this home"); then "Renamed test to Kitchen island" with Undo, and Activity "renamed the exclusion test to “Kitchen island”". The
+    figures and the item lines linked to it stay (they read its id). On a phone (no column heads) the Measurements ⋮ lists "Rename {name}"
+    and "Remove {name}" per exclusion, named there because it holds every one. (`renameMeasure` in `app/leads/areas-actions.ts`, change kind
+    `measure_renamed`; all copy invented.)
+
+67. **Merged with Cut 9 (2026-11-09)**. Vicky's Cut 9 (REG-5359…5361) lets an added column be a measure of its own that takes nothing
+    off (the band's "Other"). Items 60–66 were laid on top of it: Vicky's ⋮ rows take Dane's word ("Minus off the floor area", "Minus off
+    the wall area", "Take nothing off" as **"Minus off nothing"**, the dialog's Take off caption and its Nothing chip as "Minus off");
+    Rename works on both kinds (the dialog reads "Rename measurement · What to measure" for one of its own); the tint and the ⓘ are for
+    exclusions only; the phone's room sheet gains an **OTHER** group between Area and Exclude; Vicky's room-name pills and the Level
+    pills' press guard stay in the sheet; Vicky's locked-quote rule on the how-to band stays, with Dane's new words. **For Vicky:**
+    "Minus off nothing" is our wording of his row, check it.
 ### Data (additive)
 
 Migrations `drizzle/0126_dane_home_areas.sql` (`lead_rooms.length_mm · width_mm · openings_m2 · floor_own · wall_own · source`,

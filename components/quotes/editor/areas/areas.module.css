@@ -274,3 +274,15 @@
 .switchText { display: flex; flex-direction: column; gap: var(--om-spacing-1); flex: 1; min-width: 0; }
 .switchLabel { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
 .switchHelp { font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+/* (Dane, 2026-11-06) a room's sheet in three groups, as the table's band: Dimensions (mm) · Area · Exclude — a rule between groups */
+.sheetGroup { display: flex; flex-direction: column; gap: var(--om-spacing-4); }
+.sheetGroup + .sheetGroup { border-top: var(--om-border-1) solid var(--om-color-surface-variant); padding-top: var(--om-spacing-4); }
+.sheetGroupTitle { margin: 0; font: var(--om-type-caption-s); text-transform: uppercase; color: var(--om-color-on-surface-secondary); }
+.sheetGroupTitle > span { text-transform: none; }
+/* (Dane, 2026-11-06) Exclude's info button, left of its word: the 24 glyph sits in the band's 32 row, its 44 target centred on it */
+.bandName:has(.bandTip) { display: inline-flex; align-items: center; gap: var(--om-spacing-1); }
+.bandTip { display: inline-flex; margin-left: calc(-1 * var(--om-spacing-1)); text-transform: none; }
+/* (Dane, 2026-11-06) an exclusion's column and the area it comes off (Floor area or Wall area) in the soft yellow of the typical-size note;
+   hover keeps its overlay on top (a background-image), a ticked row keeps its own colour */
+.cell[data-tint].cell[data-tint] { background-color: var(--om-color-tertiary-yellow-variant2); }
+.row[data-selected] .cell[data-tint].cell[data-tint] { background-color: var(--om-color-primary-variant); }
