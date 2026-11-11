@@ -175,12 +175,12 @@ const HACK = 'Hacking of existing floor and wall tiles', VINYL = 'Vinyl flooring
     await step('577 · a measure’s ⋮ hides Floor or Wall, deletes one added — with Undo', async () => {
       const shape = JSON.parse(one(`select area_measures from leads where id = '${LEAD}'`) || '{}')
       const windows = shape.named?.find((m) => m.name === 'Windows')?.id   // (Dane's Measurements round 2026-11-06, a deliberate change) the added column is an exclusion
-      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Delete Windows' }).click(); await settle(desk, 1200)
+      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Remove', exact: true })   /* (Dane's Measurements follow-up 2026-11-09, a deliberate change): the ⋮ reads Remove */.click(); await settle(desk, 1200)
       ok(!one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Windows') && !one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(windows), `Delete Windows takes the column and its figures away ${DANE}`)
       ok(await desk.getByRole('button', { name: 'Undo' }).count() > 0, 'a snackbar offers the Undo')
       await undo(desk)
       ok(one(`select coalesce(area_measures, '') from leads where id = '${LEAD}'`).includes('Windows') && one(`select coalesce(extra_json, '') from lead_rooms where id = '${KITCHEN}'`).includes(windows), `Undo brings the measure back with its figures ${DANE}`)
-      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Delete Windows' }).click(); await settle(desk, 1000)
+      await desk.getByTestId(`areas-measure-${windows}`).click(); await desk.getByRole('menuitem', { name: 'Remove', exact: true })   /* (Dane's Measurements follow-up 2026-11-09, a deliberate change): the ⋮ reads Remove */.click(); await settle(desk, 1000)
       /* (Dane's Measurements round 2026-11-06, a deliberate change — item 42, his pick) Floor area and Wall area hide in Table settings, per member —
          no longer from a measure's ⋮ or Add a measure's "Show Wall again" (those are the phone's) */
       ok(await desk.getByTestId('areas-measure-wall').count() === 0, `Wall area's head carries no ⋮ — it hides in Table settings ${DANE}`)

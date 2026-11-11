@@ -59,4 +59,4 @@ By studio: Urban Home 236, Dyel 50, Style ID 43, Spaces 37, IdesignerLab 28, oth
 - `uat-comments-rows-246-655.csv`: the sheet's rows as exported, with their row numbers.
 - `verdicts.json`: every row's verdict (module, ask, verdict, evidence, missing, duplicates, cross-module, owner note, effort, confidence).
 - `brief.md`: the reviewers' contract. `urban-home-notes.md`: the owner's notes, transcribed with ids.
-- `review-page.html`: the page as published.
+- `review-page.html`: the page as published (removed from the folder 2026-11-11; in git history before `203e92b4`).
