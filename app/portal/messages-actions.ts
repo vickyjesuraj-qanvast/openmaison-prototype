@@ -10,7 +10,7 @@ import { forClient } from '@/lib/company/member-photo'
 import { FILE_PIECE, MESSAGE_FILES_MAX, MESSAGE_FILE_MAX, MESSAGE_MAX, MESSAGE_PHOTOS_MAX, MESSAGE_PHOTO_DATA_MAX, VOICE_MAX_MS, conversationKey, messageFileKind, messageGist, readIdOf, sizeWords } from '@/lib/projects/messages-model'
 import { tellTeamOfClientMessage } from '@/lib/portal/client-message-bell'   // (pending modules S34)
 import { portalFileHref } from '@/lib/portal/files'
-import { closedRefusal, portalActor, type PortalVisitor } from '@/lib/portal/session'
+import { closedRefusal, forSection, portalActor, type PortalVisitor } from '@/lib/portal/session'
 import { clientFaces } from '@/lib/portal/faces'   // (pending modules S13)
 
 /*
@@ -136,9 +136,12 @@ export async function readClientChats(slug: string, input: Where & { before?: nu
   if ((input?.projectId || input?.leadId) && input.before) {
     const c = await forHome(slug, input, false); if (isRefusal(c)) return c
     const r = c.p ? await chatLines(c.p.id, { before: Number(input.before), src, fileSrc: src, leadId: c.leadId }) : await leadChatLines(c.leadId, { before: Number(input.before), src, fileSrc: src })
-    return { ...r, lines: forClient(r.lines, await clientFaces(slug, c.visitor)) }   // (pending modules S01 · S13) the team's faces through the portal's own address
+    return { ...r, lines: forClient(r.lines, await clientFaces(slug, forSection(c.visitor, 'messages'))) }   // (pending modules S01 · S13) the team's faces through the portal's own address · (REG-5451) never a closed home's team
   }
   const who = await portalActor(slug, { write: false, section: 'messages' })
   if ('error' in who) return who
-  return { homes: await fetchPortalConversations(who.visitor, src, { faces: await clientFaces(slug, who.visitor) }) }
+  /* (REG-5451 — the review's P-1) the page's every-few-seconds refresh reads the visitor as its first render does: a closed project's home is
+     never in Messages — a Won lead's whose project is in the trash would otherwise come back as its lead conversation */
+  const v = forSection(who.visitor, 'messages')
+  return { homes: await fetchPortalConversations(v, src, { faces: await clientFaces(slug, v) }) }
 }

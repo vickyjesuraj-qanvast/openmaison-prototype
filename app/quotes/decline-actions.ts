@@ -12,6 +12,7 @@ import { logProjectEvent } from '@/lib/projects/events'
 import { DECLINE_NOTE_MAX } from '@/lib/projects/decline'
 import { quoteByConfirmKey } from '@/lib/quotes/client-quote'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'
+import { leadTrashOf } from '@/lib/portal/closed'   // (REG-5450) a closed project's confirmation link
 
 /**
  * (gaps build D, item 2 — M-07; 1.0's ✗ Reject with its reason, I-292 · I-293 · `vo.client_rejected`) The client's **Decline** on a variation
@@ -26,6 +27,7 @@ export async function declineVariationOnline(token: string, o: { name: string; n
   const [q] = hit ? await db.select().from(quotes).where(eq(quotes.id, hit.id)).limit(1) : []
   if (!q || q.deletedAt || q.archivedAt) return { error: 'This variation order is no longer available' }
   if (q.kind !== 'variation') return { error: 'Only a variation order can be declined here' }
+  if ((await leadTrashOf(q.leadId)).projectClosed) return { error: 'This variation order is no longer available' }   // (REG-5450) a project in the trash takes no answer
   if (q.status === 'Confirmed' || q.status === 'Signed') return { error: 'You approved this variation order already' }
   if (q.status !== 'Approved' && q.status !== 'Sent to Client') return { error: 'This variation order can’t be answered now' }
   if (q.declinedAt) return { error: 'You declined this variation order already — your designer will be in touch' }

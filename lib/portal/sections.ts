@@ -104,6 +104,10 @@ export const closedNeedShown = (kind: string) => { const k = NEED_SECTION[kind];
 /** A closed project's documents (Files' Documents card): its quotes, its contract, its variation orders — and, with Payments, its receipts. A
     selection receipt is Choices', and leaves with it. */
 export const CLOSED_DOCUMENTS: readonly DocumentGroup[] = ['quotes', 'agreements', 'variations', 'receipts']
+/** (REG-5450 — the review's P-2) Of a closed project's quotes, variation orders and agreements, only the decided ones stay: a quote or a variation
+    order the client confirmed or signed, a signed agreement. One still waiting on the client leaves with the rest — its confirmation or signing
+    link reads inactive, and the servers behind those links refuse it. */
+export const decidedDocument = (kind: 'quote' | 'variation' | 'agreement', status: string) => (kind === 'agreement' ? status === 'Signed' : status === 'Confirmed' || status === 'Signed')
 /** Of the files the studio shared on a closed project, the documents stay: a contract, a quote, a variation order (`sharedFileKind`). */
 export const CLOSED_FILE_KINDS: readonly SharedFileKind[] = ['contracts', 'quotes', 'variations']
 /** The one line the portal's Home says of a closed project *(invented copy)*. `studio` = the studio's name as the portal writes it. */

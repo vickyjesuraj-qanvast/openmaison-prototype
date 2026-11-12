@@ -20,7 +20,7 @@ import { loadUpdateFacts, type PortalUpdate } from './updates'
 import type { PortalVisitor } from './session'
 import { attachHomeChoices } from '@/lib/projects/choices'
 import { attachHomeFloorPlanAsks } from '@/lib/projects/floor-plan'
-import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, closedNeedShown, homeHidden, needShown, withholdSections } from './sections'
+import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, closedNeedShown, decidedDocument, homeHidden, needShown, withholdSections } from './sections'
 import { attachHomePayments } from '@/lib/projects/payments-portal'
 import { holdOf } from '@/lib/projects/hold'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'   // (pending modules S04)
@@ -200,7 +200,10 @@ export async function fetchPortalData(slug: string, look: PortalLook, visitor: P
   const facts = new Map([...loaded].map(([k, f]) => {
     if (!closed.has(k)) return [k, withholdSections(f, look.hidden)]
     const kept = withholdSections(f, homeHidden(look.hidden, true))
-    return [k, { ...kept, files: kept.files.filter((x) => CLOSED_FILE_KINDS.includes(x.group ?? 'other')) }]
+    /* (REG-5450 — the review's P-2) …and of its quotes, variation orders and agreements, only what the client decided: one still waiting on them
+       leaves (its link reads inactive; the confirmation and signing servers refuse it) */
+    return [k, { ...kept, files: kept.files.filter((x) => CLOSED_FILE_KINDS.includes(x.group ?? 'other')),
+      quotes: kept.quotes.filter((q) => decidedDocument(q.kind === 'variation' ? 'variation' : 'quote', q.status)), contracts: kept.contracts.filter((c) => decidedDocument('agreement', c.status)) }]
   }))
   const leadRows = leadIds.length ? await db.select().from(leads).where(inArray(leads.id, leadIds)) : []
   /* (gaps build D, item 8) the receipts the client keeps beside their documents — the payments' (while Money is on) and the picks' (Choices) */

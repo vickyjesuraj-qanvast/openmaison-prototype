@@ -29,6 +29,7 @@ export default async function PortalMessagesPage({ params }: { params: Promise<{
   await stampOpened(gate.visitor)
   const data = await fetchPortalData(slug, gate.look, gate.visitor, gate.paused)
   const titles = Object.fromEntries(data.homes.map((h) => [h.leadId, h.title]))
-  const homes = await fetchPortalConversations(forSection(gate.visitor, 'messages'), (id) => portalFileHref(slug, id), { titles, faces: await clientFaces(slug, gate.visitor) })   // (pending modules S13) the team's faces
+  const v = forSection(gate.visitor, 'messages')   // (REG-5442 · REG-5451) never a closed project's home — its conversation nor its team
+  const homes = await fetchPortalConversations(v, (id) => portalFileHref(slug, id), { titles, faces: await clientFaces(slug, v) })   // (pending modules S13) the team's faces
   return <PortalMessagesView data={data} homes={homes} meId={gate.visitor.preview ? '' : gate.visitor.homeownerId} />
 }

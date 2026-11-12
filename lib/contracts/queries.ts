@@ -23,7 +23,7 @@ import { AGREEMENT_TITLE, agreementHtml } from './agreement'
 import { depositOf, depositOptions, withDeposits, withProject } from './deposit'   // (S44R, C7 · C9)
 import type { DepositOption, DepositView } from './deposit-model'
 import { signingClosure, signingClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
-import { closedLeadIds, leadOpensPortal } from '@/lib/portal/closed'   // (REG-5449) a closed project's signed copy keeps opening
+import { leadTrashOf } from '@/lib/portal/closed'   // (REG-5449 · REG-5450) a closed project's signing links
 import type { LinkClosure } from '@/lib/quotes/confirm'
 
 /* Contracts (REG-534): the editor, the preview, the signing page, Tools › Contracts and Company › Templates › Contracts. */
@@ -238,12 +238,6 @@ export type SigningData = {
   countersign: PaperCountersign | null
   now: number
 }
-/** (REG-5449) A deleted lead that is a direct project's own client record, in the trash with its project — the portal's own test (`leadOpensPortal`). */
-async function carriedWithProject(leadId: string): Promise<boolean> {
-  const [[l], closed] = await Promise.all([db.select({ deletedAt: leads.deletedAt, direct: leads.direct }).from(leads).where(eq(leads.id, leadId)).limit(1), closedLeadIds([leadId])])
-  return !!l && leadOpensPortal(l, closed.has(leadId))
-}
-
 /** (pending modules S03) The signing page's record, by the link's token. */
 export async function fetchSigning(token: string): Promise<SigningData | null> {
   const contractId = await contractIdForToken(token)
@@ -257,8 +251,9 @@ export async function fetchSigning(token: string): Promise<SigningData | null> {
   if (!leadRow) return null
   const lead = await withProject(await withKind(leadRow))   // (S44R, C9) the Handover fields · (row 655)
   const now = Date.now()
-  /* (REG-5449) a signed agreement on a closed project stays its client's: a direct project's client record in the trash with its project still opens it */
-  const gone = signingLeadGone(c.status, !!lead.deletedAt, !!lead.deletedAt && c.status === 'Signed' && (await carriedWithProject(c.leadId)))
+  /* (REG-5449 · REG-5450) a closed project keeps its signed agreement (a direct project's record in the trash with it still opens it); one not
+     signed on a project in the trash reads inactive — a direct project's or a Won lead's alike */
+  const gone = signingLeadGone(c.status, await leadTrashOf(c.leadId))
   /* (S42 B-01) out for signature while the quote it signs is being revised: the link waits — no document, no signature */
   const base = linkState(c, gone, now)
   /* (UAT round 2026-11-01, rows 514 · 515) …or another quote on the lead was decided since the quote it signs last went out: closed, no document */
@@ -411,7 +406,10 @@ export async function fetchBundleSigning(bundleId: string): Promise<BundleSignin
   const live = docs.filter((c) => c.status !== 'Draft')
   /* (pending modules S03) a set stopped by the studio is no longer active; one out for signature past its window has expired */
   const out = live.some((c) => c.status === 'Sent to Client') && !b.signedAt
-  const base: LinkState = lead.deletedAt || !live.length || (b.cancelledAt && out) ? 'inactive' : out ? (b.signExpiresAt && b.signExpiresAt.getTime() <= now ? 'expired' : 'open') : 'signed'
+  /* (REG-5450) the set's lead read as one link reads it: a set still out on a project in the trash is inactive; a signed set opens as its signed
+     agreements do (`signingLeadGone`) */
+  const gone = signingLeadGone(out ? 'Sent to Client' : 'Signed', await leadTrashOf(b.leadId))
+  const base: LinkState = gone || !live.length || (b.cancelledAt && out) ? 'inactive' : out ? (b.signExpiresAt && b.signExpiresAt.getTime() <= now ? 'expired' : 'open') : 'signed'
   /* (S42 B-01) a set waits while the quote any document still to sign names is being revised — one signature signs them all */
   let state: LinkState = base
   if (base === 'open') for (const c of live) if (c.status === 'Sent to Client' && await namedQuoteHold(c)) { state = 'quote-updating'; break }

@@ -6,7 +6,7 @@ import { homeownerLeadLinks, leadAssignees, projectMilestones, projectUpdates, p
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent } from '@/lib/projects/events'
-import { closedRefusal, portalActor } from '@/lib/portal/session'
+import { closedRefusal, forSection, portalActor } from '@/lib/portal/session'
 import { markHouseholdScheduleSeen } from '@/lib/portal/household'
 import { stageForAnswer } from '@/lib/portal/schedule'
 import { NOTE_MAX, confirmBlock, isStageAnswer, type StageAnswerKind } from '@/lib/portal/schedule-model'
@@ -67,10 +67,11 @@ export async function answerStage(slug: string, input: { milestoneId: string; an
 export async function markScheduleSeen(slug: string, input: { homeIds: string[] }): Promise<Refusal | { ok: true }> {
   const who = await portalActor(slug, { write: true, section: 'schedule' })
   if ('error' in who) return who
-  const mine = who.visitor.links.filter((l) => !l.household).map((l) => l.linkId).filter((id) => input.homeIds.includes(id))
+  const links = forSection(who.visitor, 'schedule').links   // (REG-5451 — the review's P-3) never a closed project's home: its schedule left with it
+  const mine = links.filter((l) => !l.household).map((l) => l.linkId).filter((id) => input.homeIds.includes(id))
   if (mine.length) await db.update(homeownerLeadLinks).set({ scheduleSeenAt: new Date() }).where(inArray(homeownerLeadLinks.id, mine))
   /* (Projects round 9) someone from the household keeps their own last look */
-  await markHouseholdScheduleSeen(who.visitor.links.filter((l) => l.household).map((l) => l.linkId).filter((id) => input.homeIds.includes(id)))
+  await markHouseholdScheduleSeen(links.filter((l) => l.household).map((l) => l.linkId).filter((id) => input.homeIds.includes(id)))
   return { ok: true }
 }
 

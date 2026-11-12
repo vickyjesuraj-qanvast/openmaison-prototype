@@ -23,7 +23,8 @@ import { quoteGradeToSign, signQuoteThrough } from '@/lib/quotes/sign'
 import { choseWords, PICK_RULE } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { gradeOf, pickAskOf, recordGradePick, type PickAsk } from '@/lib/quotes/grade-pick-server'
 import { CONTRACT_HTML_MAX, sanitizeContractHtml } from '@/lib/contracts/sanitize'
-import { deviceOf, DRAWN_PATH, linkState, MASKED_NRIC, quoteHoldsSigningRule, type LinkState } from '@/lib/contracts/policy'
+import { deviceOf, DRAWN_PATH, linkState, MASKED_NRIC, quoteHoldsSigningRule, signingLeadGone, type LinkState } from '@/lib/contracts/policy'
+import { leadTrashOf } from '@/lib/portal/closed'   // (REG-5450) a project in the trash takes no signature
 import { fingerprintOf, liveValuesFor, namedQuoteBlock, namedQuoteHold, setHashOf, signedSnapshot } from '@/lib/contracts/queries'
 import { approveNamedQuote, contractSender } from '@/lib/contracts/approve-named'   // (S44Q — row 334) an approver's send approves the named quote
 import { moveStageHref } from '@/lib/leads/move-link'
@@ -79,7 +80,6 @@ const digits = (s: string | null | undefined) => phoneDigits(s).slice(-8)
 const safeHtml = (h: string) => { if (h.length > CONTRACT_HTML_MAX) throw new Error('too-large'); return sanitizeContractHtml(h) }
 /** (REG-631, REG-563) The NRIC the page sends is already masked; a whole number is masked here, anything else dropped. */
 const maskedNric = (v: string | null | undefined) => { const t = (v ?? '').trim().toUpperCase(); return MASKED_NRIC.test(t) ? t : t && isNric(t) ? maskNric(t) : null }
-const leadGone = async (leadId: string) => !!(await db.select({ deletedAt: leads.deletedAt }).from(leads).where(eq(leads.id, leadId)))[0]?.deletedAt
 
 /** "Interior Design Service Agreement", then "… 2", "… 3" for the lead's later ones (the tab's numbering rule, REG-178). (UX audit C10)
  *  Numbered against the same title only — a lead's first Variation Order is "Variation Order", never "Variation Order 2" because an
@@ -414,12 +414,12 @@ export async function sendSigningCode(o: { token?: string; bundleId?: string }):
   let phone: string | null = null
   if (typeof o?.token === 'string') {
     const id = await contractIdForToken(o.token); const c = id ? await loadAny(id) : null
-    if (!c || c.toRead || linkState(c, await leadGone(c.leadId), Date.now()) !== 'open') return { error: 'This link isn’t open for signing' }   // (S44R, C9) a letter to read has nothing to sign
+    if (!c || c.toRead || linkState(c, signingLeadGone(c.status, await leadTrashOf(c.leadId)), Date.now()) !== 'open') return { error: 'This link isn’t open for signing' }   // (S44R, C9) a letter to read has nothing to sign · (REG-5450) nor one on a project in the trash
     if (await signingClosure(c.fromQuoteId)) return { error: LINK_CLOSED_RULE }   // (UAT round 2026-11-01, rows 514 · 515) another quote was decided since
     phone = c.recipientPhone
   } else if (typeof o?.bundleId === 'string') {
     const [b] = await db.select().from(contractBundles).where(eq(contractBundles.id, o.bundleId))
-    if (!b || b.signedAt || b.cancelledAt || (b.signExpiresAt && b.signExpiresAt.getTime() <= Date.now())) return { error: 'This link isn’t open for signing' }
+    if (!b || b.signedAt || b.cancelledAt || (b.signExpiresAt && b.signExpiresAt.getTime() <= Date.now()) || signingLeadGone('Sent to Client', await leadTrashOf(b.leadId))) return { error: 'This link isn’t open for signing' }   // (REG-5450) nor a set on a project in the trash
     for (const c of await db.select({ q: contracts.fromQuoteId }).from(contracts).where(and(eq(contracts.bundleId, b.id), eq(contracts.status, 'Sent to Client'), isNull(contracts.deletedAt)))) if (await signingClosure(c.q)) return { error: LINK_CLOSED_RULE }   // (rows 514 · 515)
     phone = b.recipientPhone
   } else return { error: 'This link isn’t open for signing' }
@@ -437,7 +437,7 @@ export async function signContractOnline(token: string, name: string, nric?: str
   const c = contractId ? await loadAny(contractId) : null
   if (!c || !contractId || c.toRead) return { refused: 'inactive' }   // (S44R, C9) a letter to read has nothing to sign
   if (c.status === 'Signed') return { signedAt: (c.signedAt ?? new Date()).getTime() }
-  const state = linkState(c, await leadGone(c.leadId), Date.now())
+  const state = linkState(c, signingLeadGone(c.status, await leadTrashOf(c.leadId)), Date.now())   // (REG-5450) a project in the trash takes no signature
   if (state !== 'open') return { refused: state }
   if (await namedQuoteHold(c)) return { refused: 'quote-updating' }   // (S42 B-01) never a signature over a quote the studio is revising
   if (await signingClosure(c.fromQuoteId)) return { refused: 'closed' }   // (UAT round 2026-11-01, rows 514 · 515) never a second choice signed on one lead
@@ -622,7 +622,7 @@ export async function signBundleOnline(bundleId: string, name: string, nric?: st
   const who = clean(name, 80)
   if (!who) throw new Error('name')
   if (b.signedAt) return { signedAt: b.signedAt.getTime() }
-  if (await leadGone(b.leadId) || b.cancelledAt) return { refused: 'inactive' }   // (pending modules S03) a set the studio stopped
+  if (signingLeadGone('Sent to Client', await leadTrashOf(b.leadId)) || b.cancelledAt) return { refused: 'inactive' }   // (pending modules S03) a set the studio stopped · (REG-5450) or one on a project in the trash
   if (b.signExpiresAt && b.signExpiresAt.getTime() <= Date.now()) return { refused: 'expired' }   // (pending modules S03) past its window
   const masked = maskedNric(nric)
   const now = new Date()

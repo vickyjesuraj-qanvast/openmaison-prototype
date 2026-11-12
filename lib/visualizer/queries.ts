@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { cache } from 'react'
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
+import { closedLeadIds } from '@/lib/portal/closed'   // (REG-5451) a design link of a project in the trash ends
 import { leadFileRenders, leadFiles, leadReturns, leads, libraryFolders, members, priceBookItems, projectRooms, projects, quoteItems, quotes, renderAnnotations, renderConsultationRequests, renderJobs, renderShareLinks, studioMaterials, visualizerDesigns, type ProjectRoom, type RenderJob, type RenderShareLink, type VisualizerDesign } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { fetchBrand } from '@/lib/templates/queries'
@@ -399,7 +400,9 @@ export async function readShareLink(token: string) {
   const [design, jobs, closed, designRooms] = await Promise.all([
     db.select({ deletedAt: visualizerDesigns.deletedAt, name: visualizerDesigns.name }).from(visualizerDesigns).where(eq(visualizerDesigns.id, s.designId)).then((r) => r[0] ?? null),
     jobIds.length ? db.select({ id: renderJobs.id, roomId: renderJobs.roomId, variantsJson: renderJobs.variantsJson }).from(renderJobs).where(inArray(renderJobs.id, jobIds)) : Promise.resolve([]),
-    s.leadId ? leadClosed(s.leadId) : Promise.resolve(false),
+    /* (REG-5451 — the review's P-8) …or its project is in the trash: a closed project's designs left the portal, and its client's link ends as a
+       returned lead's does (`ended: 'lead'`, the link's own words) and takes no favourite, note, pin or call back */
+    s.leadId ? Promise.all([leadClosed(s.leadId), closedLeadIds([s.leadId])]).then(([gone, trash]) => gone || trash.has(s.leadId!)) : Promise.resolve(false),
     snap.versions.some((v) => !v.clientRoom) ? db.select({ name: projectRooms.name }).from(projectRooms).where(and(eq(projectRooms.designId, s.designId), isNull(projectRooms.deletedAt))) : Promise.resolve([]),
   ])
   const roomIds = [...new Set(jobs.map((j) => j.roomId))]

@@ -10,6 +10,8 @@ import { confirmClosure } from '@/lib/quotes/confirm-close'   // (UAT round 2026
 import { codeAskOf, codeOpens } from '@/lib/quotes/link-code'   // (the pending calls build 2026-11-03, card p1-c5)
 import { fetchPortalLook } from '@/lib/portal/queries'
 import { QuoteCodeStep } from '@/components/quotes/confirm/quote-code-step'
+import { decidedDocument } from '@/lib/portal/sections'   // (REG-5450)
+import { leadTrashOf } from '@/lib/portal/closed'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +38,12 @@ export default async function ConfirmQuotePage({ params }: { params: Promise<{ t
   /* (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was confirmed or signed since this one went out: the link is closed — the
      studio's letterhead and the notice, nothing of the quote (a client page never receives what it doesn't show) */
   const closed = await confirmClosure(data.quote.id)
+  /* (REG-5450 — the review's P-2) a quote or a variation order not decided, on a project in the trash: the link is no longer active — the house
+     notice, nothing of the quote (a closed project keeps only what the client decided) */
+  if (!closed && !decidedDocument(data.quote.kind === 'variation' ? 'variation' : 'quote', data.quote.status) && (await leadTrashOf(data.quote.leadId)).projectClosed) {
+    const brand = await fetchBrand()
+    return <LinkGone studio={brand.details.name} brand={brand.kit} phone={extras.designer.phone || brand.details.phone} />
+  }
   if (closed) {
     const brand = await fetchBrand()
     return <LinkGone studio={brand.details.name} brand={brand.kit} phone={extras.designer.phone || brand.details.phone} closed={closed} />

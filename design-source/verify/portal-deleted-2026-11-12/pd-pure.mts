@@ -6,9 +6,11 @@
 //  4  the documents and shared files that stay
 //  5  the words: the home's one line and the refusal (a switched-off section's own)
 //  6  the bell: a closed home rings its money rows only; a live home beside it keeps every row
-//  7  (REG-5449) a closed direct project's Signed agreement keeps opening; a Draft or one out for signature stays inactive; a Won lead deleted on its own as before
+//  7  (REG-5449 · REG-5450) a closed project's Signed agreement keeps opening (a direct project's too); anything not signed on a project in the trash —
+//     a direct project's or a Won lead's — reads inactive; a Won lead deleted on its own as before
+//  8  (REG-5450) a closed project keeps only decided documents: a confirmed or signed quote / variation order, a signed agreement
 // Usage: npx tsx design-source/verify/portal-deleted-2026-11-12/pd-pure.mts
-import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, CLOSED_KEEPS, PORTAL_SECTIONS, closedLine, closedNeedShown, homeHidden, keptWhenClosed, sectionClosed, visitorHidden, withholdSections, type SectionKey } from '../../../lib/portal/sections'
+import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, CLOSED_KEEPS, PORTAL_SECTIONS, closedLine, closedNeedShown, decidedDocument, homeHidden, keptWhenClosed, sectionClosed, visitorHidden, withholdSections, type SectionKey } from '../../../lib/portal/sections'
 import { bellRows, closedKeepsRow, type BellFacts, type BellHome } from '../../../lib/portal/notifications-model'
 import { linkState, signingLeadGone } from '../../../lib/contracts/policy'
 
@@ -78,17 +80,29 @@ console.log('6 · the bell')
   ok(one.length === b.length, 'a home that isn’t closed reads as before')
 }
 
-console.log('7 · a closed project’s signed copy keeps opening (REG-5449)')
+console.log('7 · a closed project’s signing links (REG-5449 · REG-5450)')
 {
   const c = (status: string) => ({ status, archivedAt: null, deletedAt: null, signExpiresAt: null })
-  const state = (status: string, leadDeleted: boolean, carried: boolean) => linkState(c(status), signingLeadGone(status, leadDeleted, carried))
-  ok(state('Signed', true, true) === 'signed', 'a Signed agreement on a direct project in the trash with its project: opens (signed)')
-  ok(state('Sent to Client', true, true) === 'inactive', '…one out for signature there stays inactive')
-  ok(state('Draft', true, true) === 'inactive', '…a Draft stays inactive')
-  ok(state('Signed', true, false) === 'inactive', 'a Won lead deleted on its own: inactive, as before')
-  ok(state('Signed', false, false) === 'signed' && state('Sent to Client', false, false) === 'open', 'a live lead reads as before')
-  ok(linkState({ ...c('Signed'), archivedAt: new Date(0) }, signingLeadGone('Signed', true, true)) === 'inactive', 'an archived contract stays inactive whatever its lead')
+  const DIRECT_CLOSED = { leadDeleted: true, direct: true, projectClosed: true }   // a direct project in the trash (its record went with it)
+  const WON_CLOSED = { leadDeleted: false, direct: false, projectClosed: true }   // a Won lead's project in the trash (the lead stays)
+  const WON_DELETED = { leadDeleted: true, direct: false, projectClosed: false }   // a Won lead deleted on its own
+  const LIVE = { leadDeleted: false, direct: false, projectClosed: false }
+  const state = (status: string, t: typeof LIVE) => linkState(c(status), signingLeadGone(status, t))
+  ok(state('Signed', DIRECT_CLOSED) === 'signed', 'a direct project in the trash: its Signed agreement opens (signed)')
+  ok(state('Signed', WON_CLOSED) === 'signed', 'a Won lead’s project in the trash: its Signed agreement opens (signed)')
+  ok(state('Sent to Client', DIRECT_CLOSED) === 'inactive' && state('Draft', DIRECT_CLOSED) === 'inactive', 'a direct project in the trash: out for signature or a Draft — inactive')
+  ok(state('Sent to Client', WON_CLOSED) === 'inactive', 'a Won lead’s project in the trash: out for signature — inactive (the review’s P-2)')
+  ok(state('Signed', WON_DELETED) === 'inactive' && state('Sent to Client', WON_DELETED) === 'inactive', 'a Won lead deleted on its own: inactive, as before')
+  ok(state('Signed', LIVE) === 'signed' && state('Sent to Client', LIVE) === 'open', 'a live lead reads as before')
+  ok(linkState({ ...c('Signed'), archivedAt: new Date(0) }, signingLeadGone('Signed', DIRECT_CLOSED)) === 'inactive', 'an archived contract stays inactive whatever its lead')
 }
+
+console.log('8 · a closed project keeps only decided documents (REG-5450)')
+ok(decidedDocument('quote', 'Confirmed') && decidedDocument('quote', 'Signed'), 'a confirmed or signed quote stays')
+ok(decidedDocument('variation', 'Confirmed') && decidedDocument('variation', 'Signed'), 'an approved variation order stays')
+ok(decidedDocument('agreement', 'Signed'), 'a signed agreement stays')
+ok(!decidedDocument('quote', 'Sent to Client') && !decidedDocument('quote', 'Approved') && !decidedDocument('variation', 'Sent to Client'), 'a quote or a variation order still waiting on the client leaves')
+ok(!decidedDocument('agreement', 'Sent to Client') && !decidedDocument('agreement', 'Confirmed'), 'an agreement out for signature leaves')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

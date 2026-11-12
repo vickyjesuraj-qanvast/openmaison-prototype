@@ -59,11 +59,13 @@ export function quoteHoldsSigning(q: { status: string; version: number } | null 
 /** (S42 B-01) What the studio hears when it marks a contract signed while its quote is being revised (Mark as signed, a list's Signed). */
 export const quoteHoldsSigningRule = (q: { number: string; version: number }) =>
   q.version > 1 ? `Its quote ${q.number} is being revised — send version ${q.version} to the client first` : `Its quote ${q.number} isn’t approved yet — approve and send it first`
-/** (REG-5449, 2026-11-12 — a bug fix of REG-5447's rule) Whether a signing link reads its lead as gone: a deleted lead closes the link — except a
-    **Signed** agreement whose lead is a direct project's client record in the trash with its project (`carried`, lib/portal/closed.ts
-    `leadOpensPortal`): a closed project keeps its documents on its client's portal, and its signed copy keeps opening. A Draft or one out for
-    signature on a closed project stays inactive; a Won lead deleted on its own closes every link, as before. */
-export const signingLeadGone = (status: string, leadDeleted: boolean, carried: boolean) => leadDeleted && !(status === 'Signed' && carried)
+/** (REG-5449 · REG-5450, 2026-11-12 — the closed-project rule's fixes) Whether a signing link reads its lead as gone. A **Signed** agreement: when
+    its lead is deleted — unless it is a direct project's own record in the trash with its project (a closed project keeps its documents on its
+    client's portal, lib/portal/closed.ts `leadOpensPortal`). Anything not signed (a Draft, one out for signature): when its lead is deleted, or
+    when its project is in the trash — a direct project's or a Won lead's alike (REG-5450, the review's P-2). An archived or deleted contract
+    reads inactive whatever this says (`linkState`). */
+export const signingLeadGone = (status: string, t: { leadDeleted: boolean; direct: boolean; projectClosed: boolean }) =>
+  status === 'Signed' ? t.leadDeleted && !(t.direct && t.projectClosed) : t.leadDeleted || t.projectClosed
 export function linkState(c: { status: string; archivedAt: Date | null; deletedAt: Date | null; signExpiresAt?: Date | null }, leadGone: boolean, now: number = Date.now()): LinkState {
   if (c.deletedAt || c.archivedAt || leadGone) return 'inactive'
   if (c.status === 'Signed') return 'signed'

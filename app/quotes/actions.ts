@@ -48,6 +48,7 @@ import { LINK_CLOSED_RULE } from '@/lib/quotes/confirm'
 import { awaitsPick, choseWords, gradesOf, PICK_RULE as GRADE_PICK_RULE } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1) two grades
 import { gradeOf, pickAskOf, pickWasOf, recordGradePick, restoreGradePick, type PickAsk, type PickWas } from '@/lib/quotes/grade-pick-server'
 import { quoteAmounts, settleGrades } from '@/lib/quotes/grades-server'
+import { leadTrashOf } from '@/lib/portal/closed'   // (REG-5450) a closed project's confirmation link
 
 /* Quote editor (1271:40301). Autosave writes land here; the editor keeps its own state, so nothing here refreshes the
    route — the lead's pages are revalidated because the Quotes tab, the Overview card and Activity print these fields. */
@@ -463,6 +464,7 @@ export async function confirmQuoteOnline(token: string, name: string, picks: str
   if (q.status !== 'Approved' && q.status !== 'Sent to Client') throw new Error('not sent yet')
   if (q.kind === 'variation' && q.declinedAt) throw new Error('declined')   // (gaps build D, item 2) a declined order waits for its new version
   if (await confirmClosure(q.id)) throw new Error(LINK_CLOSED_RULE)   // (UAT round 2026-11-01, rows 514 · 515) another quote on the lead was decided since — one choice per lead
+  if ((await leadTrashOf(q.leadId)).projectClosed) throw new Error('inactive')   // (REG-5450) a project in the trash takes no answer — the page then reads its inactive notice
   const who = (clean(name, 80) ?? '').trim()
   if (!who) throw new Error('name')
   /* (UAT round 2026-11-01, wave C — item 1, his answer: "the pick is required when a quote offers two grades") a quote offering two grades is
@@ -556,6 +558,7 @@ export async function askQuoteChange(token: string, ask: { name: string; note: s
   if (!q || q.deletedAt) return { error: `This ${noun} is no longer available` }
   if (q.status !== 'Approved' && q.status !== 'Sent to Client') return { error: `This ${noun} can’t take a change request now` }
   if (await confirmClosure(q.id)) return { error: LINK_CLOSED_RULE }   // (UAT round 2026-11-01, rows 514 · 515)
+  if ((await leadTrashOf(q.leadId)).projectClosed) return { error: `This ${noun} is no longer available` }   // (REG-5450) a project in the trash takes no ask
   const who = (clean(ask?.name, 80) ?? '').trim() || (await leadName(q.leadId)) || 'The client'
   const note = (clean(ask?.note, 500) ?? '').trim()
   const quoteId = q.id

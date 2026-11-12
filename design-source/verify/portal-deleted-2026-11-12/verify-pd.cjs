@@ -9,6 +9,10 @@
 //  5b · (REG-5449) its Signed agreement's link keeps opening (signed); an agreement out for signature on it stays inactive
 //  6 · Benjamin Han holding Tan's home too (one number, two homes): every tab stays for his live project, the closed one says its line under its
 //      place, the Schedule lists his home alone, Payments both, the bell rings Tan's money rows only
+//  6b · (REG-5450 · REG-5451 — the independent review's P-1 · P-2 · P-3 · P-8) a Won lead's project in the trash beside a live one (Benjamin Han +
+//      Aisha Rahman's P-2026-003): Messages' first render AND its every-8-seconds refresh never bring back her lead conversation; Files keeps her
+//      signed agreement and leaves her VO-1 and an agreement out for signature; their links read inactive and the servers refuse a confirm, a no,
+//      a code and a signature (by hand, as a crafted request would); her signed agreement opens; Schedule's seen stamp skips her home
 //  7 · Restore brings everything back: no line, the tabs back, Before work starts
 //  + 390 × 844 touch (the line, the dock), no page errors, no sideways scroll, the pure rules (pd-pure.mts, through tsx)
 // The demo's P-2026-005 has no portal client, no money and no documents: the probe gives it them on the scratch DB (a Deposit invoice paid with its
@@ -52,15 +56,35 @@ const LEAVES = ['schedule', 'updates', 'choices', 'designs', 'floor-plan', 'mess
 const T = { inv1: 'pd-inv-deposit', inv2: 'pd-inv-completion', pay: 'pd-pay-deposit', quote: 'pd-quote-signed', contract: 'pd-contract-signed', sent: 'pd-contract-sent', ho: 'pd-ho-tan', link: 'pd-link-tan', agreement: 'pd-file-agreement', photo: 'pd-file-photo' }
 const TOK = { inv1: 'pdInvoiceDepositTok0001', rct: 'pdReceiptDepositTok0001' }
 const PROOF = path.join(dir, 'pd-proof.png')
+/* a Won lead (not direct) whose project the probe puts in the trash: Aisha Rahman, P-2026-003 — her lead stays live */
+const A_LEAD = one(`select id from leads where name = 'Aisha Rahman' and deleted_at is null`)
+const A_P = one(`select id from projects where lead_id = '${A_LEAD}'`)
+const A_VO = one(`select id from quotes where project_id = '${A_P}' and kind = 'variation' and status = 'Sent to Client' and deleted_at is null`)
+const A_SIGNED = one(`select sign_token from contracts where lead_id = '${A_LEAD}' and status = 'Signed' and deleted_at is null`)
+const A = { link: 'pd-link-aisha', sent: 'pd-contract-aisha-sent', sentToken: 'pd-sign-token-aisha-sent', line: 'PD-WON-LEAD-LINE before we start' }
+/* the server's action ids (the build's manifest) — a call made by hand, as a crafted request would be (verify-ul-lc's helper) */
+const MANIFEST = (() => { try { return JSON.parse(fs.readFileSync(path.join(REPO, '.next/server/server-reference-manifest.json'), 'utf8')).node } catch { return {} } })()
+const actionId = (file, name) => Object.keys(MANIFEST).find((k) => MANIFEST[k].filename === file && MANIFEST[k].exportedName === name) ?? null
+async function call(file, name, url, args) {
+  const id = actionId(file, name)
+  if (!id) return { missing: true, status: 0, text: '' }
+  const r = await fetch(BASE + url, { method: 'POST', headers: { 'Next-Action': id, Accept: 'text/x-component', 'Content-Type': 'text/plain;charset=UTF-8', Origin: BASE }, body: JSON.stringify(args) })
+  return { status: r.status, text: await r.text() }
+}
+/* the same call from a signed-in page (its portal cookie rides along) */
+const callIn = (page, file, name, url, args) => page.evaluate(async ([id, u, a]) => { if (!id) return { missing: true, text: '' }; const r = await fetch(u, { method: 'POST', headers: { 'Next-Action': id, Accept: 'text/x-component', 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(a) }); return { status: r.status, text: await r.text() } }, [actionId(file, name), url, args])
 
 ;(async () => {
-  if (!P || !L || !BEN_HO) { console.error('P-2026-005 (Tan Wei Ling, deleted) and Benjamin Han’s portal client are needed'); process.exit(2) }
+  if (!P || !L || !BEN_HO || !A_P || !A_VO || !A_SIGNED) { console.error('P-2026-005 (Tan Wei Ling, deleted), Benjamin Han’s portal client and Aisha Rahman’s P-2026-003 (its VO-1 out, a signed agreement) are needed'); process.exit(2) }
+  if (!Object.keys(MANIFEST).length) { console.error('Run against a production build: .next/server/server-reference-manifest.json is needed'); process.exit(2) }
   if (one(`select count(*) from homeowner_profiles where phone = '${TAN_PHONE}'`) !== '0') { console.error('Tan Wei Ling’s number already has a portal client on this DB'); process.exit(2) }
   fs.writeFileSync(PROOF, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'))
   const KEEP = {
     project: JSON.parse(execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "select deleted_at, deleted_by, payment_template from projects where id = '${P}'"`).toString())[0],
     lead: JSON.parse(execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "select deleted_at, delete_reason, stage, stage_before_delete from leads where id = '${L}'"`).toString())[0],
     events: one(`select coalesce(max(rowid), 0) from lead_events`), notes: one(`select coalesce(max(rowid), 0) from notifications`), files: one(`select coalesce(max(rowid), 0) from lead_files`),
+    aProject: JSON.parse(execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "select deleted_at, deleted_by from projects where id = '${A_P}'"`).toString())[0],
+    aVo: JSON.parse(execSync(`sqlite3 -json -cmd ".timeout 30000" "${DB}" "select status, confirmed_at, confirmed_by, declined_at, declined_note, declined_by, change_asked_at, change_asked_note from quotes where id = '${A_VO}'"`).toString())[0],
   }
   const NOW = Math.floor(Date.now() / 1000), D = 86400
   /* ── the records P-2026-005 needs for the probe: a portal client, its money, its documents ── */
@@ -158,6 +182,8 @@ const PROOF = path.join(dir, 'pd-proof.png')
       await go(t, `/my/${SLUG}/files`)
       const groups = await t.locator('[data-testid="portal-documents-group"]').evaluateAll((gs) => gs.map((g) => g.getAttribute('data-group')))
       ok(['quotes', 'agreements', 'receipts'].every((g) => groups.includes(g)) && !groups.includes('selections'), 'Documents: Quotes · Contract · Payment receipts', groups)
+      const titles = await t.locator('[data-testid="portal-document"]').allInnerTexts()
+      ok(titles.some((x) => /Signed agreement — Tan Wei Ling/.test(x)) && !titles.some((x) => /Variation agreement — Tan Wei Ling/.test(x)), 'its signed agreement stays; the one out for signature leaves (REG-5450)', titles)
       const shared = await t.locator('[data-testid="portal-shared-group"]').evaluateAll((gs) => gs.map((g) => g.getAttribute('data-group')))
       ok(shared.includes('contracts') && !shared.includes('site-photos'), 'of the files shown, the agreement stays and the site photo leaves', shared)
       await shot(t, 'pd-files-closed-1440', { fullPage: true })
@@ -223,6 +249,59 @@ const PROOF = path.join(dir, 'pd-proof.png')
       sql(`update homeowner_lead_links set homeowner_id = '${T.ho}' where id = '${T.link}'`)
     })
 
+    await step('6b · a Won lead’s project in the trash beside a live one (REG-5450 · REG-5451)', async () => {
+      const NOW = Math.floor(Date.now() / 1000), D = 86400
+      sql(`insert into homeowner_lead_links (id, homeowner_id, lead_id, portal_token, chat_history_visible, invited_at, created_at, opened_at, last_opened_at) values ('${A.link}', '${BEN_HO}', '${A_LEAD}', 'pd-portal-token-aisha', 1, ${NOW - 30 * D}, ${NOW - 30 * D}, ${NOW - 29 * D}, ${NOW - 29 * D});
+        insert into lead_messages (id, lead_id, author_kind, author_id, author_name, body, created_at) values ('pd-lead-msg-aisha', '${A_LEAD}', 'studio', 'dane', 'Dane', '${A.line}', ${NOW - 40 * D});
+        create temp table ca as select * from contracts where sign_token = '${A_SIGNED}';
+        update ca set id = '${A.sent}', title = 'Variation agreement — Aisha Rahman', sign_token = '${A.sentToken}', status = 'Sent to Client', signed_at = null, sent_at = ${NOW - 3 * D}, sign_expires_at = null, bundle_id = null, from_quote_id = null, deleted_at = null, archived_at = null;
+        insert into contracts select * from ca;
+        update projects set deleted_at = ${NOW}, deleted_by = 'dane' where id = '${A_P}';`)
+      const bc = await ctx(DESK); const b = await bc.newPage(); watch(b, 'ben-won-1440')
+      await signIn(b, BEN_PHONE)
+      ok(await b.locator('[data-testid="portal-closed"]').count() === 1 && await placeOf(b) === 'Compassvale Ancilla' && await lineOf(b) === LINE, 'Home: her closed project says its line under its place', [await placeOf(b), await lineOf(b)])
+      /* P-1 — Messages: the first render and its refresh */
+      await go(b, `/my/${SLUG}/messages`)
+      ok(await b.locator('[data-testid="portal-messages-home"]').count() === 0 && !(await words(b.locator('body'))).includes(A.line), 'Messages’ first render: his conversation only, never her lead’s')
+      await b.waitForTimeout(9500)
+      ok(await b.locator('[data-testid="portal-messages-home"]').count() === 0 && !(await words(b.locator('body'))).includes(A.line), '…and after its 8-second refresh (the review’s P-1)')
+      const polled = await callIn(b, 'app/portal/messages-actions.ts', 'readClientChats', `/my/${SLUG}/messages`, [SLUG])
+      ok(!polled.missing && polled.status === 200 && !polled.text.includes(A.line) && !polled.text.includes(A_LEAD), 'readClientChats by hand: no closed home in what it answers')
+      /* P-3 — Schedule's seen stamp never touches her home */
+      const seen = await callIn(b, 'app/portal/project-actions.ts', 'markScheduleSeen', `/my/${SLUG}/schedule`, [SLUG, { homeIds: [A.link] }])
+      ok(!seen.missing && one(`select coalesce(schedule_seen_at, 'none') from homeowner_lead_links where id = '${A.link}'`) === 'none', 'markScheduleSeen skips her closed home (the review’s P-3)')
+      /* P-2 — Files: only what she decided */
+      await go(b, `/my/${SLUG}/files`)
+      const docs = await b.locator('[data-testid="portal-document"]').allInnerTexts()
+      ok(docs.some((x) => /Interior Design Service Agreement/.test(x) && /Signed/.test(x)), 'Files keeps her signed agreement', docs)
+      ok(!docs.some((x) => /Variation agreement — Aisha Rahman/.test(x)) && !docs.some((x) => /Variation order VO-1/.test(x) && /Sent/.test(x)), 'her agreement out for signature and her VO-1 still waiting leave Files', docs)
+      await shot(b, 'pd-files-won-closed-1440', { fullPage: true })
+      await bc.close()
+      /* their links, and the servers behind them */
+      const anon = await ctx(DESK); const a = await anon.newPage(); watch(a, 'won-links-1440')
+      await go(a, `/sign/${A_SIGNED}`)
+      ok(await a.locator('[data-testid="signing-page"][data-state="signed"]').count() === 1, 'her signed agreement opens as signed')
+      await go(a, `/sign/${A.sentToken}`)
+      ok(await a.locator('[data-testid="link-notice"][data-state="inactive"]').count() === 1, 'her agreement out for signature: “This link is no longer active”')
+      await go(a, `/confirm/${A_VO}`)
+      ok(await a.locator('[data-testid="signing-page"][data-state="inactive"]').count() === 1, 'her VO-1’s confirmation link: inactive, nothing of the order')
+      await anon.close()
+      const code = await call('app/contracts/actions.ts', 'sendSigningCode', `/sign/${A.sentToken}`, [{ token: A.sentToken }])
+      ok(!code.missing && code.text.includes('This link isn’t open for signing'), 'a code for it: refused')
+      const signed = await call('app/contracts/actions.ts', 'signContractOnline', `/sign/${A.sentToken}`, [A.sentToken, 'Aisha Rahman'])
+      ok(!signed.missing && signed.text.includes('inactive') && one(`select status from contracts where id = '${A.sent}'`) === 'Sent to Client', 'a signature on it: refused (inactive), nothing signed')
+      const tanSigned = await call('app/contracts/actions.ts', 'signContractOnline', '/sign/pd-sign-token-tan-sent', ['pd-sign-token-tan-sent', 'Tan Wei Ling'])
+      ok(!tanSigned.missing && tanSigned.text.includes('inactive') && one(`select status from contracts where id = '${T.sent}'`) === 'Sent to Client', 'the same on a direct project in the trash (Tan Wei Ling)')
+      await call('app/quotes/actions.ts', 'confirmQuoteOnline', `/confirm/${A_VO}`, [A_VO, 'Aisha Rahman'])
+      ok(one(`select status || '|' || coalesce(confirmed_at, '') from quotes where id = '${A_VO}'`) === 'Sent to Client|', 'a confirm of her VO-1: refused, nothing confirmed (the review’s P-2)')
+      const no = await call('app/quotes/decline-actions.ts', 'declineVariationOnline', `/confirm/${A_VO}`, [A_VO, { name: 'Aisha Rahman', note: 'Not now' }])
+      ok(!no.missing && no.text.includes('This variation order is no longer available') && one(`select coalesce(declined_at, 'none') from quotes where id = '${A_VO}'`) === 'none', 'a no on it: “This variation order is no longer available”, nothing written')
+      const ask = await call('app/quotes/actions.ts', 'askQuoteChange', `/confirm/${A_VO}`, [A_VO, { name: 'Aisha Rahman', note: 'Change it' }])
+      ok(!ask.missing && ask.text.includes('This variation order is no longer available') && one(`select coalesce(change_asked_at, 'none') from quotes where id = '${A_VO}'`) === 'none', 'a change asked on it: refused, nothing written')
+      sql(`delete from lead_messages where id = 'pd-lead-msg-aisha'; delete from contracts where id = '${A.sent}'; delete from homeowner_lead_links where id = '${A.link}';
+        update projects set deleted_at = null, deleted_by = null where id = '${A_P}';`)
+    })
+
     await step('7 · Restore brings everything back', async () => {
       sql(`update projects set deleted_at = null, deleted_by = null where id = '${P}'; update leads set deleted_at = null, delete_reason = null, stage = coalesce(stage_before_delete, stage), stage_before_delete = null where id = '${L}'`)
       await go(t, `/my/${SLUG}`)
@@ -256,7 +335,10 @@ const PROOF = path.join(dir, 'pd-proof.png')
       delete from homeowner_lead_links where id = '${T.link}'; delete from homeowner_profiles where id = '${T.ho}';
       delete from lead_events where rowid > ${k.events}; delete from notifications where rowid > ${k.notes};
       update projects set deleted_at = ${v(k.project.deleted_at)}, deleted_by = ${v(k.project.deleted_by)}, payment_template = ${v(k.project.payment_template)} where id = '${P}';
-      update leads set deleted_at = ${v(k.lead.deleted_at)}, delete_reason = ${v(k.lead.delete_reason)}, stage = ${v(k.lead.stage)}, stage_before_delete = ${v(k.lead.stage_before_delete)} where id = '${L}';`)
+      update leads set deleted_at = ${v(k.lead.deleted_at)}, delete_reason = ${v(k.lead.delete_reason)}, stage = ${v(k.lead.stage)}, stage_before_delete = ${v(k.lead.stage_before_delete)} where id = '${L}';
+      delete from lead_messages where id = 'pd-lead-msg-aisha'; delete from contracts where id = '${A.sent}'; delete from homeowner_lead_links where id = '${A.link}';
+      update projects set deleted_at = ${v(k.aProject.deleted_at)}, deleted_by = ${v(k.aProject.deleted_by)} where id = '${A_P}';
+      update quotes set status = ${v(k.aVo.status)}, confirmed_at = ${v(k.aVo.confirmed_at)}, confirmed_by = ${v(k.aVo.confirmed_by)}, declined_at = ${v(k.aVo.declined_at)}, declined_note = ${v(k.aVo.declined_note)}, declined_by = ${v(k.aVo.declined_by)}, change_asked_at = ${v(k.aVo.change_asked_at)}, change_asked_note = ${v(k.aVo.change_asked_note)} where id = '${A_VO}';`)
     try { fs.unlinkSync(PROOF) } catch { /* gone */ }
     console.log(`\n${pass} passed, ${fail} failed`)
     process.exit(fail ? 1 : 0)
