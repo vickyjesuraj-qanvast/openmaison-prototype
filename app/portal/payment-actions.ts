@@ -1,7 +1,7 @@
 'use server'
 
 import { randomUUID } from 'node:crypto'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { projectInvoices, projectPayments, projects } from '@/lib/db/schema'
 import { revalidateLead } from '@/lib/leads/queries'
@@ -32,7 +32,9 @@ export async function sayPaid(slug: string, o: SayPaidInput): Promise<{ trusted:
   const who = await portalActor(slug, { write: true, section: 'money' })   /* (round 9, Q-45) a Money section switched off refuses it */
   if ('error' in who) return who
   const [row] = await db.select({ i: projectInvoices, p: projects }).from(projectInvoices).innerJoin(projects, eq(projects.id, projectInvoices.projectId))
-    .where(and(eq(projectInvoices.id, typeof o?.invoiceId === 'string' ? o.invoiceId : ''), isNull(projects.deletedAt))).limit(1)
+    .where(eq(projectInvoices.id, typeof o?.invoiceId === 'string' ? o.invoiceId : '')).limit(1)
+  /* (REG-5442, 2026-11-12) a project the studio deleted keeps its money on its client's portal — they still pay what is owed; the visitor's
+     homes name only the ones that open (a deleted project's is a closed home, lib/portal/session.ts `linksOf`) */
   const link = row ? who.visitor.links.find((l) => l.leadId === row.p.leadId) : null
   if (!row || !link) return { error: 'This invoice isn’t one of yours' }
   const { i, p } = row

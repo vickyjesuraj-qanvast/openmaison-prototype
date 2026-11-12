@@ -9,7 +9,8 @@ import { DATA_URL, PICTURE_URL, dataUrlSize, imageAddress, keepBytes } from '@/l
 import { fileKindOf, mimeFor } from '@/lib/leads/file-model'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
-import { portalActor, type PortalVisitor } from '@/lib/portal/session'
+import { closedRefusal, portalActor, type PortalVisitor } from '@/lib/portal/session'
+import type { PortalLook } from '@/lib/portal/queries'   // (REG-5444) the refusal names the studio
 import { logProjectEvent } from '@/lib/projects/events'
 import { floorPlansFolderOf, marksChangedAt } from '@/lib/projects/floor-plan'
 import {
@@ -35,16 +36,17 @@ const PHOTO_MAX = 2_400_000
 /** A plan the client sends — its original, in characters of its data URL (~6 MB). */
 const PLAN_FILE_MAX = 8_200_000
 
-type Who = { visitor: PortalVisitor }
+type Who = { visitor: PortalVisitor; look: PortalLook }
 async function actor(slug: string): Promise<Who | Refusal> {
   const who = await portalActor(slug, { write: true, section: 'floor-plan' })
-  return 'error' in who ? who : { visitor: who.visitor }
+  return 'error' in who ? who : { visitor: who.visitor, look: who.look }
 }
 async function forPlan(slug: string, planId: string): Promise<(Who & { plan: ProjectFloorPlan; p: typeof projects.$inferSelect }) | Refusal> {
   const who = await actor(slug); if (isRefusal(who)) return who
   const [row] = await db.select({ plan: projectFloorPlans, p: projects }).from(projectFloorPlans).innerJoin(projects, eq(projects.id, projectFloorPlans.projectId))
-    .where(and(eq(projectFloorPlans.id, String(planId ?? '')), isNull(projectFloorPlans.putAwayAt), isNull(projects.deletedAt))).limit(1)
+    .where(and(eq(projectFloorPlans.id, String(planId ?? '')), isNull(projectFloorPlans.putAwayAt))).limit(1)
   if (!row || !who.visitor.links.some((l) => l.leadId === row.p.leadId)) return { error: PLAN_GONE }
+  if (row.p.deletedAt) return closedRefusal(who, 'floor-plan', row.p.leadId) ?? { error: PLAN_GONE }   // (REG-5444) a closed project's floor plan left with it
   if (row.p.stage === 'completed') return { error: DONE }
   return { ...who, ...row }
 }
@@ -205,6 +207,7 @@ export async function clientAddFloorPlan(slug: string, o: { homeId: string; name
   const who = await actor(slug); if (isRefusal(who)) return who
   const link = who.visitor.links.find((l) => l.linkId === o?.homeId) ?? who.visitor.links[0]
   if (!link) return { error: 'This home isn’t one of yours' }
+  { const shut = closedRefusal(who, 'floor-plan', link.leadId); if (shut) return shut }   // (REG-5444)
   const [p] = await db.select().from(projects).where(and(eq(projects.leadId, link.leadId), isNull(projects.deletedAt))).limit(1)
   if (!p) return { error: 'Your project isn’t open yet — your designer will add the plan' }
   if (p.stage === 'completed') return { error: DONE }

@@ -3,7 +3,7 @@
 import { Fragment, useRef, useState } from 'react'
 import { Icon } from '@/components/om/icon'
 import { MetaChip } from '@/components/om/meta-chip'
-import { HoldNotice } from './project/hold-notice'
+import { ClosedNotice, HoldNotice } from './project/hold-notice'
 import { PageReveal } from '@/components/shell/page-reveal'
 import { money2 } from '@/lib/quotes/math'
 import { clientDay, type NeedItem } from '@/lib/portal/model'
@@ -63,6 +63,8 @@ export function PortalHomeView({ data, money = [] }: { data: PortalData; /** (fi
         </div>
         <div ref={root} className={`${styles.cols} ${project.homeOrder}`}>
           <div className={styles.colMain}>
+            {/* (REG-5443, 2026-11-12) a project the studio deleted says so in one line — its invoices, payments and documents stay */}
+            {homes.filter((h) => h.closed).map((h) => <ClosedNotice key={`closed-${h.id}`} studio={data.look.studio} place={homes.length > 1 ? h.place || h.propertyType : null} />)}
             {/* (gaps build D, item 4 — M-01) a project on hold says so before anything else, with its reason and when it should resume */}
             {homes.filter((h) => h.hold).map((h) => <HoldNotice key={`hold-${h.id}`} hold={h.hold!} now={data.now} place={homes.length > 1 ? h.place || h.propertyType : null} />)}
             <NeedsCard needs={shownNeeds} preview={visitor.preview} />
@@ -74,7 +76,8 @@ export function PortalHomeView({ data, money = [] }: { data: PortalData; /** (fi
               const m = money.find((x) => x.homeId === h.id)
               return (
                 <Fragment key={h.id}>
-                  {h.schedule?.summary
+                  {/* (REG-5443) a closed project has no state to show beside its line — its money card stays */}
+                  {h.closed ? null : h.schedule?.summary
                     ? <StandsCard summary={h.schedule.summary} slug={data.slug} place={homes.length > 1 ? h.place || h.propertyType : null} />
                     : <HomeCard home={h} now={data.now} />}
                   {m && m.stages.length ? <MoneyCard m={m} now={data.now} place={homes.length > 1 ? h.place || h.propertyType : null} /> : null}
@@ -108,6 +111,7 @@ export function PortalHomeView({ data, money = [] }: { data: PortalData; /** (fi
     end follows the live milestones, which may hold changes the client has not been shown, so once a schedule exists it is never printed. */
 function homeLede(h: Home, now: number): string {
   const at = h.place ? `Your home at ${h.place}` : `Your ${h.propertyType}`
+  if (h.closed) return at   // (REG-5443) its one line says the rest
   const s = h.schedule?.summary
   if (h.stage === 'in_progress' && h.hold) return `${at}. Work is paused for now.`   // (gaps build D, item 4) the hold card says why
   if (h.stage === 'in_progress' && s) {

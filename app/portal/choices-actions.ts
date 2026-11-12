@@ -7,7 +7,7 @@ import { leadAssignees, leadFiles, projectSelectionOptions, projectSelections, p
 import { revalidateLead } from '@/lib/leads/queries'
 import { notify } from '@/lib/notifications/emit'
 import { portalPath } from '@/lib/portal/model'
-import { portalActor } from '@/lib/portal/session'
+import { closedRefusal, portalActor } from '@/lib/portal/session'
 import { portalPeopleOf, portalWho } from '@/lib/portal/household'
 import { logProjectEvent } from '@/lib/projects/events'
 import { CLIENT_NOTE_MAX, PROJECT_DONE, clientPickBlock, contractLine, normPrice } from '@/lib/projects/choices-model'
@@ -42,8 +42,9 @@ export async function chooseOption(slug: string, input: { selectionId: string; o
   const who = await portalActor(slug, { write: true, section: 'choices' })   // (r9) refused while the studio has Choices switched off
   if ('error' in who) return who
   const [row] = await db.select({ s: projectSelections, p: projects }).from(projectSelections).innerJoin(projects, eq(projects.id, projectSelections.projectId))
-    .where(and(eq(projectSelections.id, input.selectionId ?? ''), isNull(projects.deletedAt))).limit(1)
+    .where(eq(projectSelections.id, input.selectionId ?? '')).limit(1)
   if (!row || !who.visitor.links.some((l) => l.leadId === row.p.leadId)) return { error: 'This choice isn’t one of yours' }
+  if (row.p.deletedAt) return closedRefusal(who, 'choices', row.p.leadId) ?? { error: 'This choice isn’t one of yours' }   // (REG-5444) a closed project's choices left with it
   const { s, p } = row
   const chosenName = s.chosenOptionId ? (await db.select({ name: projectSelectionOptions.name }).from(projectSelectionOptions).where(eq(projectSelectionOptions.id, s.chosenOptionId)).limit(1))[0]?.name ?? null : null
   const block = clientPickBlock(s, chosenName, await pickerName(s, p.leadId, who.visitor.homeownerId))
@@ -92,8 +93,9 @@ export async function answerChoice(slug: string, input: { selectionId: string; k
   if ('error' in who) return who
   if (!isChoiceAnswer(input?.kind)) return { error: 'Pick an answer' }
   const [row] = await db.select({ s: projectSelections, p: projects }).from(projectSelections).innerJoin(projects, eq(projects.id, projectSelections.projectId))
-    .where(and(eq(projectSelections.id, input.selectionId ?? ''), isNull(projects.deletedAt))).limit(1)
+    .where(eq(projectSelections.id, input.selectionId ?? '')).limit(1)
   if (!row || !who.visitor.links.some((l) => l.leadId === row.p.leadId)) return { error: 'This choice isn’t one of yours' }
+  if (row.p.deletedAt) return closedRefusal(who, 'choices', row.p.leadId) ?? { error: 'This choice isn’t one of yours' }   // (REG-5444)
   const { s, p } = row
   const chosenName = s.chosenOptionId ? (await db.select({ name: projectSelectionOptions.name }).from(projectSelectionOptions).where(eq(projectSelectionOptions.id, s.chosenOptionId)).limit(1))[0]?.name ?? null : null
   const block = clientPickBlock(s, chosenName, await pickerName(s, p.leadId, who.visitor.homeownerId))

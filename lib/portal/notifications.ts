@@ -68,12 +68,14 @@ export async function fetchPortalBell(visitor: PortalVisitor, slug: string, look
   const links = visitor.links
   const leadIds = links.map((l) => l.leadId)
   if (!leadIds.length) return { rows: [], unread: 0 }
-  const [ps, leadRows, facts, reads] = await Promise.all([
-    db.select().from(projects).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt))),
+  const closed = new Set(visitor.closed ?? [])   // (REG-5445) the homes whose project the studio deleted: their money rows only
+  const [ps0, leadRows, facts, reads] = await Promise.all([
+    db.select().from(projects).where(inArray(projects.leadId, leadIds)),
     db.select({ id: leads.id, propertyAddress: leads.propertyAddress, leadAddress: leads.leadAddress, propertyType: leads.propertyType }).from(leads).where(inArray(leads.id, leadIds)),
-    loadHomeFacts(links.map((l) => ({ linkId: l.linkId, leadId: l.leadId, lastOpenedAt: l.lastOpenedAt, readerIds: [visitor.homeownerId] })), slug, now),
+    loadHomeFacts(links.map((l) => ({ linkId: l.linkId, leadId: l.leadId, lastOpenedAt: l.lastOpenedAt, readerIds: [visitor.homeownerId] })), slug, now, { closed }),
     db.select({ key: portalBellReads.rowKey }).from(portalBellReads).where(eq(portalBellReads.homeownerId, visitor.homeownerId)),
   ])
+  const ps = ps0.filter((p) => !p.deletedAt || closed.has(p.leadId))   // (REG-5445) a project in the trash reads only on a closed home
   const pids = ps.map((p) => p.id)
   const [shares, ups, names, money] = await Promise.all([
     pids.length ? db.select({ id: projectScheduleShares.id, projectId: projectScheduleShares.projectId, at: projectScheduleShares.sharedAt, note: projectScheduleShares.note, changes: projectScheduleShares.changes })
@@ -113,15 +115,16 @@ export async function fetchPortalBell(visitor: PortalVisitor, slug: string, look
       since: l.household ? l.invitedAt ?? null : null,   // (fix-F, F-16) someone from the household starts at their invite
       /* (parity map, CP-110) the studio's newest ask to answer the questionnaire */
       questions: f?.questions.askedAt && f.questions.asked ? { askedAt: f.questions.askedAt, open: f.questions.open } : null,
+      ...(closed.has(l.leadId) ? { closed: true } : {}),   // (REG-5445)
     }
   })
   /* (gaps build G, G-Q14) the floor plan's rows — a plan from the studio, its replies on the client's marks — while the section is on */
-  if (!look.hidden.includes('floor-plan')) await Promise.all(homes.map(async (h) => { h.floorPlan = await floorPlanBellFacts(h.leadId, h.homeId) }))
+  if (!look.hidden.includes('floor-plan')) await Promise.all(homes.filter((h) => !h.closed).map(async (h) => { h.floorPlan = await floorPlanBellFacts(h.leadId, h.homeId) }))   // (REG-5445) never a closed project's
   /* (gaps build H, H-Q10 · H-Q15) the studio's answers on the home's issues and the team's unread messages, while their sections are on */
   const threads = { issues: !look.hidden.includes('issues'), chat: !look.hidden.includes('messages') }
-  if (threads.issues || threads.chat) await Promise.all(homes.map(async (h) => { const x = await clientBellFacts(h.leadId, visitor.homeownerId, threads); h.issues = x.issues; h.chat = x.chat }))
+  if (threads.issues || threads.chat) await Promise.all(homes.filter((h) => !h.closed).map(async (h) => { const x = await clientBellFacts(h.leadId, visitor.homeownerId, threads); h.issues = x.issues; h.chat = x.chat }))
   /* (gaps build J, J-Q16) the 3D layouts shared on each home, while Designs is on */
-  if (!look.hidden.includes('designs')) await Promise.all(homes.map(async (h) => { h.layouts = (await fetchPortalLayouts([h.leadId])).map((x) => ({ id: x.id, name: x.name, at: x.sharedAt, sender: x.sender, opened: x.seen })) }))
+  if (!look.hidden.includes('designs')) await Promise.all(homes.filter((h) => !h.closed).map(async (h) => { h.layouts = (await fetchPortalLayouts([h.leadId])).map((x) => ({ id: x.id, name: x.name, at: x.sharedAt, sender: x.sender, opened: x.seen })) }))
   const bell: BellFacts = { slug, studio: look.studio, now, homes }
   const all = bellRows(bell, look.hidden, new Set(reads.map((r) => r.key)))
   /* (S43B · F1-08 — his "fix all the pending things" 2026-10-15, as recommended) the studio's own addresses (a quote's or a contract's preview)

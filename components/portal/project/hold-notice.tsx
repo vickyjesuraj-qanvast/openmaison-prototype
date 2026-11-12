@@ -1,5 +1,6 @@
 import { Icon } from '@/components/om/icon'
 import { holdLine } from '@/lib/portal/schedule-model'
+import { closedLine } from '@/lib/portal/sections'
 import styles from './project.module.css'
 
 /**
@@ -14,6 +15,23 @@ export function HoldNotice({ hold, now, place }: { hold: { reason: string; until
       <span className={styles.holdText}>
         {place ? <span className={styles.eyebrow}>{place}</span> : null}
         <span className={styles.holdLine}>{holdLine(hold, now)}</span>
+      </span>
+    </section>
+  )
+}
+
+/**
+ * (REG-5443, 2026-11-12 — Yash's rule, Vicky's go; reuse, no new screen) A project the studio deleted, on the client's Home: the hold notice's own
+ * card with one line — "{Studio} closed this project. Your invoices, payments and documents stay here." — its glyph in the quiet colour (it asks
+ * nothing of them). `place` names the home when the client has more than one.
+ */
+export function ClosedNotice({ studio, place }: { studio: string; place?: string | null }) {
+  return (
+    <section className={styles.hold} role="status" aria-label="Project closed" data-testid="portal-closed" data-slot="closed">
+      <span className={styles.holdGlyph} data-tone="quiet"><Icon name="info" size={20} weight={300} /></span>
+      <span className={styles.holdText}>
+        {place ? <span className={styles.eyebrow}>{place}</span> : null}
+        <span className={styles.holdLine}>{closedLine(studio)}</span>
       </span>
     </section>
   )

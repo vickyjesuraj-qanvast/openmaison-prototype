@@ -1,6 +1,6 @@
 import { loginPath, portalPath } from '@/lib/portal/model'
 import { portalDesignPictureFor } from '@/lib/portal/designs'
-import { portalGate } from '@/lib/portal/session'
+import { forSection, portalGate } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { LINK_CACHE, isAddress, renderPicture, sendPicture } from '@/lib/visualizer/images'
 
 export const dynamic = 'force-dynamic'
@@ -18,7 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (gate.kind === 'paused') return new Response(`${gate.look.studio}’s portal is paused`, { status: 403 })
   if (gate.kind === 'out') return Response.redirect(new URL(loginPath(slug, portalPath(slug, 'designs')), req.url), 307)
   if (gate.look.hidden.includes('designs')) return new Response('Not found', { status: 404 })
-  const url = await portalDesignPictureFor(gate.visitor, decodeURIComponent(linkId), Number(n))
+  const url = await portalDesignPictureFor(forSection(gate.visitor, 'designs'), decodeURIComponent(linkId), Number(n))
   if (!url) return new Response('Not found', { status: 404 })
   /* a render's address → its stored picture; a sample's public path redirects to itself */
   const m = isAddress(url) ? /^\/visualizer\/img\/v\/([^/?]+)\/(\d+)/.exec(url) : null

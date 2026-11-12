@@ -77,7 +77,8 @@ export type BellHome = { homeId: string; leadId: string; place: string | null; s
   /** (gaps build H) the studio's answers on the home's issues, and the team's newest message this person hasn't read */
   issues?: BellIssueAnswer[]; chat?: BellChatNews | null
   /** (gaps build J) the 3D layouts shared on this home — `opened` once the client opened it */ layouts?: BellLayout[]
-  /** (parity map, CP-110) the studio's newest ask to answer the questionnaire, and how many it asked are still open */ questions?: BellQuestions | null }
+  /** (parity map, CP-110) the studio's newest ask to answer the questionnaire, and how many it asked are still open */ questions?: BellQuestions | null
+  /** (REG-5445, 2026-11-12) the studio deleted this home's project: only its money rows ring (`closedKeepsRow`) */ closed?: boolean }
 /** (parity map, CP-110) An ask to answer questions (the newest) — the row reads as read once every question asked is answered. */
 export type BellQuestions = { askedAt: number; open: number }
 /** (gaps build J, J-Q16) A 3D layout shared from the 3D Space Planner. */
@@ -219,10 +220,12 @@ BELL_PRODUCERS.push((h, f) => (h.questions && h.questions.askedAt ? [{
   href: portalPath(f.slug, `questions/${encodeURIComponent(h.homeId)}`), at: h.questions.askedAt, seen: h.questions.open === 0,
 }] : []))
 
+/** (REG-5445) A closed project's home keeps its money rows only — an invoice sent, due, overdue, a payment answered, a credit note. */
+export const closedKeepsRow = (r: Pick<BellRow, 'section'>) => r.section === 'money'
 /** Every row the person may see — of the sections that are on, already come round, newest first, the newest `BELL_KEEP` — with their reads. */
 export function bellRows(f: BellFacts, hidden: readonly string[], read: ReadonlySet<string>): BellRow[] {
   const many = f.homes.length > 1
-  const all = f.homes.flatMap((h) => BELL_PRODUCERS.flatMap((p) => p(h, f)).map((r) => ({ ...(many && h.place ? { ...r, body: `${r.body} · ${h.place}` } : r), before: h.since != null && r.at < h.since })))
+  const all = f.homes.flatMap((h) => BELL_PRODUCERS.flatMap((p) => p(h, f)).filter((r) => !h.closed || closedKeepsRow(r)).map((r) => ({ ...(many && h.place ? { ...r, body: `${r.body} · ${h.place}` } : r), before: h.since != null && r.at < h.since })))
   return all.filter((r) => (!r.section || !hidden.includes(r.section)) && r.at <= f.now)
     .sort((a, b) => b.at - a.at).slice(0, BELL_KEEP)
     .map(({ before, seen, ...r }) => ({ ...r, read: read.has(r.key) || !!seen || before }))

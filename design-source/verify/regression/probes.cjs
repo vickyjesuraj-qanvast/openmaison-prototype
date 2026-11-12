@@ -279,4 +279,8 @@ add('q', 'cut9-2026-11-07/verify-q.cjs', { args: ['$DB', '$L/shots', '$BASE'], p
 add('pj-gap-h', 'projects/verify-pj-gap-h.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 add('pj-gap-j', 'projects/verify-pj-gap-j.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
 add('pm2-s15', 'pending-modules/verify-pm2-s15.cjs', { args: ['$DB', '$L/shots', '$BASE'] })
+// (round 6 · fix10, item 8 — Yash's rule, Vicky's go, 2026-11-12 — REG-5442…5448) a deleted project keeps its money and documents on its client's portal:
+// the line, the tabs, every section it leaves going home, Payments and I have paid, Files and the file route, the bell, the no-login invoice / receipt links,
+// one number holding a live and a closed home, Restore; 1440 and 390 touch; + pd-pure.mts through tsx (puts back what it seeds on P-2026-005)
+add('pd', 'portal-deleted-2026-11-12/verify-pd.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

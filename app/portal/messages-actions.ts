@@ -10,7 +10,7 @@ import { forClient } from '@/lib/company/member-photo'
 import { FILE_PIECE, MESSAGE_FILES_MAX, MESSAGE_FILE_MAX, MESSAGE_MAX, MESSAGE_PHOTOS_MAX, MESSAGE_PHOTO_DATA_MAX, VOICE_MAX_MS, conversationKey, messageFileKind, messageGist, readIdOf, sizeWords } from '@/lib/projects/messages-model'
 import { tellTeamOfClientMessage } from '@/lib/portal/client-message-bell'   // (pending modules S34)
 import { portalFileHref } from '@/lib/portal/files'
-import { portalActor, type PortalVisitor } from '@/lib/portal/session'
+import { closedRefusal, portalActor, type PortalVisitor } from '@/lib/portal/session'
 import { clientFaces } from '@/lib/portal/faces'   // (pending modules S13)
 
 /*
@@ -36,11 +36,13 @@ async function forHome(slug: string, where: Where | string, write: boolean): Pro
   const w: Where = typeof where === 'string' ? { projectId: where } : where ?? {}
   if (w.projectId) {
     const [p] = await db.select().from(projects).where(eq(projects.id, String(w.projectId))).limit(1)
-    if (!p || p.deletedAt || !who.visitor.links.some((l) => l.leadId === p.leadId)) return { error: GONE }
+    if (!p || !who.visitor.links.some((l) => l.leadId === p.leadId)) return { error: GONE }
+    if (p.deletedAt) return closedRefusal(who, 'messages', p.leadId) ?? { error: GONE }   // (REG-5444) a closed project's conversation left with it
     return { visitor: who.visitor, p, leadId: p.leadId, key: conversationKey('client', p.id) }
   }
   const leadId = String(w.leadId ?? '')
   if (!leadId || !who.visitor.links.some((l) => l.leadId === leadId)) return { error: GONE }
+  { const shut = closedRefusal(who, 'messages', leadId); if (shut) return shut }   // (REG-5444)
   const [lead] = await db.select({ deletedAt: leads.deletedAt }).from(leads).where(eq(leads.id, leadId)).limit(1)
   if (!lead || lead.deletedAt) return { error: GONE }
   /* once Won the conversation carries on in the project's — the page reads it there */

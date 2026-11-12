@@ -22,7 +22,7 @@ export default async function PortalQuestionsPage({ params }: { params: Promise<
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, `questions/${homeId}`)))   // (fix-F, F-20) back here once signed in
   const home = homeOf(gate.visitor, homeId)
-  if (!home) redirect(portalPath(slug))
+  if (!home || gate.visitor.closed?.includes(home.leadId)) redirect(portalPath(slug))   // (REG-5444) a closed project asks nothing before work — Home says why
   const [data, questions] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalQuestions(home.leadId)])
   if (!questions.length) redirect(portalPath(slug))
   return <PortalQuestionsView data={data} homeId={homeId} questions={questions} now={data.now} />

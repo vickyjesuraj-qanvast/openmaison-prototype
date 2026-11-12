@@ -12,6 +12,8 @@
  * so the Money tab round 6 adds is hidden by the Money switch without either round touching the other's code.
  */
 import type { HomeFacts } from './needs'
+import type { DocumentGroup } from './documents'
+import type { SharedFileKind } from './file-kinds'
 
 export const SECTIONS_KEY = 'portal_sections'
 export const WELCOME_KEY = 'portal_welcome'
@@ -78,6 +80,34 @@ export const needShown = (kind: string, hidden: readonly string[]) => { const k 
 
 /** The refusal a client reads when a request names a section that is off (`portalActor`). */
 export const sectionClosed = (k: SectionKey, studio: string) => `${sectionName(k)} isn’t open on ${studio}’s portal`
+
+/* ── (REG-5442…5448, 2026-11-12 — Yash's rule, Vicky's go) A deleted project on its client's portal ─────────────────────────────────────── */
+/**
+ * A project the studio deleted (Deleted Projects, with Restore) stays on its client's portal with its money and its documents only: Payments
+ * (its invoices, payments and receipts — the client still pays what is owed) and its documents in Files (the quote, the contract, the variation
+ * orders, the payment receipts). Every other section leaves that project, as if the studio had switched it off for that project alone — the
+ * section machinery above does the rest: its pages go home, its requests are refused in `sectionClosed`'s words, its facts, needs and bell rows
+ * never leave the server. About is the studio's own page, not the project's, and stays. Restore brings everything back (nothing is written).
+ */
+export const CLOSED_KEEPS: readonly SectionKey[] = ['money', 'files', 'about']
+export const keptWhenClosed = (k: SectionKey) => CLOSED_KEEPS.includes(k)
+/** The sections off for one home: the studio's own, and — for a closed project — every section it leaves. */
+export const homeHidden = (hidden: readonly SectionKey[], closed: boolean): SectionKey[] =>
+  closed ? PORTAL_SECTIONS.map((s) => s.key).filter((k) => hidden.includes(k) || !keptWhenClosed(k)) : [...hidden]
+/** The sections off on the visitor's whole portal (its tabs, the gate, every request): a section stays while any of their homes keeps it —
+    so a client whose only project is closed sees Home · Payments · Files (and About), and one with another live home keeps every tab. */
+export const visitorHidden = (hidden: readonly SectionKey[], closed: readonly boolean[]): SectionKey[] =>
+  closed.length && closed.every(Boolean) ? homeHidden(hidden, true) : [...hidden]
+/** What needs you on a closed project: only what belongs to a section it keeps (a payment; a document newly shown) — a quote to confirm, an
+    agreement to sign, the questions, a choice, a stage to confirm leave with the rest. */
+export const closedNeedShown = (kind: string) => { const k = NEED_SECTION[kind]; return !!k && keptWhenClosed(k) }
+/** A closed project's documents (Files' Documents card): its quotes, its contract, its variation orders — and, with Payments, its receipts. A
+    selection receipt is Choices', and leaves with it. */
+export const CLOSED_DOCUMENTS: readonly DocumentGroup[] = ['quotes', 'agreements', 'variations', 'receipts']
+/** Of the files the studio shared on a closed project, the documents stay: a contract, a quote, a variation order (`sharedFileKind`). */
+export const CLOSED_FILE_KINDS: readonly SharedFileKind[] = ['contracts', 'quotes', 'variations']
+/** The one line the portal's Home says of a closed project *(invented copy)*. `studio` = the studio's name as the portal writes it. */
+export const closedLine = (studio: string) => `${studio} closed this project. Your invoices, payments and documents stay here.`
 /** The Client access panel's line for a section that is off (board 8's "What {client} can see"). */
 export const SECTION_OFF_STATE = 'Off for every client'
 

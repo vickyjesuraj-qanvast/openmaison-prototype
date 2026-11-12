@@ -1,5 +1,5 @@
 import { sendStored } from '@/lib/leads/file-store'
-import { portalGate } from '@/lib/portal/session'
+import { forSection, portalGate } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { portalPlanPictureFor } from '@/lib/projects/floor-plan'
 import { LINK_CACHE } from '@/lib/visualizer/picture-store'
 
@@ -10,7 +10,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const gate = await portalGate(slug, `floor-plan/picture/${planId}`)
   if (gate.kind !== 'in') return new Response('Not found', { status: 404 })
   if (gate.look.hidden.includes('floor-plan')) return new Response('Not found', { status: 404 })
-  const pic = await portalPlanPictureFor(gate.visitor, planId)
+  const pic = await portalPlanPictureFor(forSection(gate.visitor, 'floor-plan'), planId)
   if (!pic) return new Response('Not found', { status: 404 })
   return sendStored(pic.data, req, { name: `${pic.name}.jpg`, cache: LINK_CACHE }) ?? new Response('Not found', { status: 404 })
 }

@@ -2,11 +2,11 @@
 
 import { and, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { homeownerLeadLinks, leadAssignees, projectMilestones, projectUpdates } from '@/lib/db/schema'
+import { homeownerLeadLinks, leadAssignees, projectMilestones, projectUpdates, projects } from '@/lib/db/schema'
 import { notify } from '@/lib/notifications/emit'
 import { studioRunnerIds } from '@/lib/notifications/queries'
 import { logProjectEvent } from '@/lib/projects/events'
-import { portalActor } from '@/lib/portal/session'
+import { closedRefusal, portalActor } from '@/lib/portal/session'
 import { markHouseholdScheduleSeen } from '@/lib/portal/household'
 import { stageForAnswer } from '@/lib/portal/schedule'
 import { NOTE_MAX, confirmBlock, isStageAnswer, type StageAnswerKind } from '@/lib/portal/schedule-model'
@@ -31,6 +31,11 @@ export async function answerStage(slug: string, input: { milestoneId: string; an
   if (!isStageAnswer(input.answer)) return { error: 'Choose Looks good or Something is not right' }
   const note = input.answer === 'changes' ? clean(input.note, NOTE_MAX) : ''
   if (input.answer === 'changes' && !note) return { error: 'Say what is not right, so your designer can look at it' }
+  /* (REG-5444, 2026-11-12) a closed project's schedule left with it: its stages answer as a switched-off Schedule does */
+  if (who.visitor.closed?.length) {
+    const [of] = await db.select({ leadId: projects.leadId }).from(projectMilestones).innerJoin(projects, eq(projects.id, projectMilestones.projectId)).where(eq(projectMilestones.id, String(input.milestoneId ?? ''))).limit(1)
+    const shut = closedRefusal(who, 'schedule', of?.leadId); if (shut) return shut
+  }
   const s = await stageForAnswer(who.visitor, input.milestoneId)
   if (!s) return { error: 'This milestone isn’t on your schedule any more' }   // (the calm UI build 2026-10-27, 3-04) the client's word
   const block = confirmBlock(s.row, s.live, who.visitor.homeownerId)

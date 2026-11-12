@@ -13,7 +13,8 @@ import { firstWords } from '@/lib/projects/messages-model'
 import { BODY_MAX, PHOTOS_MAX, PHOTO_DATA_MAX, SUBJECT_MAX, liveCategories } from '@/lib/projects/tickets-model'
 import { issueTicketNumber } from '@/lib/projects/tickets'
 import { issueKey } from '@/lib/portal/threads'
-import { portalActor, type PortalVisitor } from '@/lib/portal/session'
+import { closedRefusal, portalActor, type PortalVisitor } from '@/lib/portal/session'
+import type { PortalLook } from '@/lib/portal/queries'   // (REG-5444) the refusal names the studio
 
 /*
  * (gaps build H — H-Q2 · H-Q3 · H-Q5 · H-Q7 · H-Q10) The client's issues. Checked here as every portal request is (`portalActor`: the address,
@@ -27,15 +28,16 @@ const GONE = 'This issue isn’t there any more'
 const NO_PROJECT = 'Issues open once work on your home begins'
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\r\n/g, '\n').trim().slice(0, max) : '')
 
-type Who = { visitor: PortalVisitor }
+type Who = { visitor: PortalVisitor; look: PortalLook }
 async function actor(slug: string): Promise<Who | Refusal> {
   const who = await portalActor(slug, { write: true, section: 'issues' })
-  return 'error' in who ? who : { visitor: who.visitor }
+  return 'error' in who ? who : { visitor: who.visitor, look: who.look }
 }
 async function forIssue(slug: string, ticketId: string): Promise<(Who & { t: ProjectTicket; p: typeof projects.$inferSelect }) | Refusal> {
   const who = await actor(slug); if (isRefusal(who)) return who
   const [row] = await db.select({ t: projectTickets, p: projects }).from(projectTickets).innerJoin(projects, eq(projects.id, projectTickets.projectId)).where(eq(projectTickets.id, String(ticketId ?? ''))).limit(1)
-  if (!row || row.p.deletedAt || !who.visitor.links.some((l) => l.leadId === row.p.leadId)) return { error: GONE }
+  if (!row || !who.visitor.links.some((l) => l.leadId === row.p.leadId)) return { error: GONE }
+  if (row.p.deletedAt) return closedRefusal(who, 'issues', row.p.leadId) ?? { error: GONE }   // (REG-5444) a closed project's issues left with it
   return { ...who, ...row }
 }
 async function teamOf(leadId: string): Promise<string[]> { return (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, leadId))).map((r) => r.id) }
@@ -47,7 +49,8 @@ export async function reportIssue(slug: string, input: { homeId: string; categor
   const link = who.visitor.links.find((l) => l.linkId === input?.homeId) ?? (who.visitor.links.length === 1 ? who.visitor.links[0] : undefined)
   if (!link) return { error: 'Pick which home it is about' }
   const [p] = await db.select().from(projects).where(and(eq(projects.leadId, link.leadId))).limit(1)
-  if (!p || p.deletedAt) return { error: NO_PROJECT }
+  if (p?.deletedAt) return closedRefusal(who, 'issues', p.leadId) ?? { error: NO_PROJECT }   // (REG-5444)
+  if (!p) return { error: NO_PROJECT }
   const subject = clean(input?.subject, SUBJECT_MAX)
   const body = clean(input?.body, BODY_MAX)
   if (!subject) return { error: 'Say in a few words what is wrong' }

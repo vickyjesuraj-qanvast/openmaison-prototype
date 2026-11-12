@@ -10,7 +10,8 @@ import { titleCaseName } from '@/lib/format'
 import { PORTAL_COOKIE, PREVIEW_MINUTES, SESSION_DAYS, SIGNED_OUT, firstName, portalPath, previewCookie, previewSlug, splitPortalSlug } from './model'
 import { fetchPortalLook, fetchPortalSettings, resolvePortalSlug, type PortalLook } from './queries'
 import { householdLink, householdVisitorLinks } from './household'
-import { sectionClosed, sectionOfPath, type SectionKey } from './sections'
+import { closedLine, keptWhenClosed, sectionClosed, sectionOfPath, visitorHidden, type SectionKey } from './sections'
+import { closedLeadIds, leadOpensPortal } from './closed'   // (REG-5442) a deleted project keeps its money and documents
 import { COOKIE_SECURE } from '@/lib/auth/paths'   // (pending modules S34)
 
 /*
@@ -43,6 +44,8 @@ export type PortalVisitor = {
   noMoney?: boolean
   /** (fix-G, G-43) where Close preview returns the studio member — the client's project, else their lead. */
   back?: string | null
+  /** (REG-5442, 2026-11-12) the homes (lead ids) whose project the studio deleted: each keeps Payments and its documents only (`CLOSED_KEEPS`) */
+  closed?: string[]
 }
 
 export type Gate =
@@ -53,13 +56,16 @@ export type Gate =
   | { kind: 'in'; slug: string; look: PortalLook; visitor: PortalVisitor; paused: boolean }
 
 /** The visitor's links: invited and not withdrawn on a live lead (a preview also opens a client not invited yet).
-    (Projects round 9) …and the homes they open as someone from a client's household — one home once, the client's own link first. */
+    (Projects round 9) …and the homes they open as someone from a client's household — one home once, the client's own link first.
+    (REG-5442) A direct project's client record that went into the trash with its project still opens its home — closed (`closedOf`). */
 export async function linksOf(homeownerId: string, preview: boolean): Promise<VisitorLink[]> {
-  const [rows, household] = await Promise.all([
-    db.select({ k: homeownerLeadLinks }).from(homeownerLeadLinks).innerJoin(leads, eq(leads.id, homeownerLeadLinks.leadId))
-      .where(and(eq(homeownerLeadLinks.homeownerId, homeownerId), isNull(homeownerLeadLinks.withdrawnAt), isNull(leads.deletedAt))),
+  const [rows0, household] = await Promise.all([
+    db.select({ k: homeownerLeadLinks, gone: leads.deletedAt, direct: leads.direct }).from(homeownerLeadLinks).innerJoin(leads, eq(leads.id, homeownerLeadLinks.leadId))
+      .where(and(eq(homeownerLeadLinks.homeownerId, homeownerId), isNull(homeownerLeadLinks.withdrawnAt))),
     householdVisitorLinks(homeownerId, preview),
   ])
+  const carried = await closedLeadIds(rows0.filter((r) => r.gone).map((r) => r.k.leadId))
+  const rows = rows0.filter((r) => leadOpensPortal({ deletedAt: r.gone, direct: r.direct }, carried.has(r.k.leadId)))
   const own = rows.filter((r) => preview || !!r.k.invitedAt)
     .map((r) => ({ linkId: r.k.id, leadId: r.k.leadId, openedAt: r.k.openedAt?.getTime() ?? null, lastOpenedAt: r.k.lastOpenedAt?.getTime() ?? null, createdAt: r.k.createdAt.getTime() }))
   const all = [...own, ...household.filter((h) => !own.some((o) => o.leadId === h.leadId))].sort((a, b) => a.createdAt - b.createdAt)
@@ -78,8 +84,11 @@ export async function readVisitor(preview: string | null = null): Promise<Portal
   if (!h) return null
   const links = await linksOf(h.id, false)
   if (!links.length) return null   // every link withdrawn: the door is shut
-  return { sessionId: s.id, homeownerId: h.id, name: titleCaseName(h.name), phone: h.phone, preview: false, memberId: null, memberName: null, links }
+  return { sessionId: s.id, homeownerId: h.id, name: titleCaseName(h.name), phone: h.phone, preview: false, memberId: null, memberName: null, links, closed: await closedOf(links) }
 }
+
+/** (REG-5442) The visitor's homes whose project is deleted, by lead id. */
+const closedOf = async (links: readonly VisitorLink[]) => [...await closedLeadIds(links.map((l) => l.leadId))]
 
 /**
  * (fix-G, G-03 · G-33) A studio member's preview, named by its address and its own cookie: the client (or the household person) as their
@@ -105,7 +114,7 @@ async function readPreview(id: string): Promise<PortalVisitor | null> {
   return {
     sessionId: p.id, homeownerId: person?.h.id ?? link?.homeownerId ?? '', name: titleCaseName(person?.h.name ?? l.name), phone: person?.h.phone ?? l.phone,
     preview: true, memberId: p.memberId, memberName: m?.name ?? null, links, frame: p.frame, noMoney: !p.money,
-    back: proj ? `/projects/${proj.id}` : `/leads/${p.leadId}`,
+    back: proj ? `/projects/${proj.id}` : `/leads/${p.leadId}`, closed: await closedOf(links),   // (REG-5442) a Won lead's preview while its project is in the trash
   }
 }
 /** Where an ended preview's address leads: back to the studio's page for that client (the preview's record names it), else the portal. */
@@ -127,7 +136,10 @@ export async function portalGate(raw: string, sub = ''): Promise<Gate> {
      client's sign-in */
   if (preview !== null && !visitor) return { kind: 'redirect', to: (await previewGone(preview)) ?? portalPath(slug) }
   /* (fix-G, G-01) a member who may not see the project's money previews it with Money withheld, as a switched-off section is everywhere */
-  const look = visitor?.noMoney && !look0.hidden.includes('money') ? { ...look0, hidden: [...look0.hidden, 'money' as const] } : look0
+  const look1 = visitor?.noMoney && !look0.hidden.includes('money') ? { ...look0, hidden: [...look0.hidden, 'money' as const] } : look0
+  /* (REG-5442, 2026-11-12) a deleted project keeps Payments and its documents only: when every home of the visitor's is one, the sections it
+     leaves are off for them as a switched-off section is — no tab, its page goes home, its requests are refused below */
+  const look = visitor?.closed?.length ? { ...look1, hidden: visitorHidden(look1.hidden, visitor.links.map((l) => visitor.closed!.includes(l.leadId))) } : look1
   /* (Projects round 9, Q-45) a page of a section the studio switched off is gone: it leads to the home — the money page round 6 adds too */
   const section = sectionOfPath(sub)
   if (visitor && section && look.hidden.includes(section) && (visitor.preview || !s.paused)) return { kind: 'redirect', to: portalPath(raw) }
@@ -183,6 +195,22 @@ export async function startPreview(o: { leadId: string; personId: string | null;
   if (!live) await db.insert(portalPreviews).values({ id, leadId: o.leadId, personId: o.personId, memberId: o.memberId, frame: o.frame, money: o.money, createdAt: now, expiresAt: expires, endedAt: null })
   ;(await cookies()).set(previewCookie(id), id, { httpOnly: true, sameSite: 'lax', path: '/my', expires, secure: COOKIE_SECURE })
   return id
+}
+
+/**
+ * (REG-5442, 2026-11-12) The visitor as one section's page and requests read them: a closed project's home leaves every section it doesn't keep
+ * (`CLOSED_KEEPS`) — its schedule, updates, choices, designs, floor plan, messages and issues never reach the page, even beside another home
+ * that keeps them. A section it keeps (Payments, Files, About) reads every home.
+ */
+export function forSection(v: PortalVisitor, section: SectionKey): PortalVisitor {
+  if (!v.closed?.length || keptWhenClosed(section)) return v
+  return { ...v, links: v.links.filter((l) => !v.closed!.includes(l.leadId)) }
+}
+/** (REG-5442) A request on one home's record in a section a closed project leaves: refused in the words of a section the studio switched off
+    (`sectionClosed`); null = carry on. `section` null = the steps before work starts (the questions) — refused in the home's own line. */
+export function closedRefusal(who: { visitor: PortalVisitor; look: PortalLook }, section: SectionKey | null, leadId: string | null | undefined): { error: string } | null {
+  if (!leadId || !who.visitor.closed?.includes(leadId) || (section && keptWhenClosed(section))) return null
+  return { error: section ? sectionClosed(section, who.look.studio) : closedLine(who.look.studio) }
 }
 
 /** Sign out (or close a preview): the row ends and the cookie goes. Answers where a closed preview returns the member (fix-G, G-43). */

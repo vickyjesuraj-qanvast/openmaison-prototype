@@ -5,7 +5,7 @@ import { PortalNotice } from '@/components/portal/portal-notice'
 import { PortalFloorPlanView } from '@/components/portal/floor-plan/portal-floor-plan'
 import { fetchPortalData } from '@/lib/portal/home'
 import { loginPath, portalPath } from '@/lib/portal/model'
-import { portalGate, stampOpened } from '@/lib/portal/session'
+import { forSection, portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { fetchPortalFloorPlan, stampFloorPlanSeen } from '@/lib/projects/floor-plan'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,7 @@ export default async function PortalFloorPlanPage({ params, searchParams }: { pa
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, 'floor-plan')))
   await stampOpened(gate.visitor)
-  const [data, plan] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalFloorPlan(gate.visitor, slug, typeof sp.plan === 'string' ? sp.plan : null)])
-  await stampFloorPlanSeen(gate.visitor)
+  const [data, plan] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalFloorPlan(forSection(gate.visitor, 'floor-plan'), slug, typeof sp.plan === 'string' ? sp.plan : null)])
+  await stampFloorPlanSeen(forSection(gate.visitor, 'floor-plan'))
   return <PortalFloorPlanView data={data} plan={plan} />
 }

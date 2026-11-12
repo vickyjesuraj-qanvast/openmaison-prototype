@@ -5,7 +5,7 @@ import { PortalNotice } from '@/components/portal/portal-notice'
 import { PortalLayoutView } from '@/components/planner/viewer/portal-layout'
 import { fetchPortalData } from '@/lib/portal/home'
 import { loginPath, portalPath } from '@/lib/portal/model'
-import { portalGate, stampOpened } from '@/lib/portal/session'
+import { forSection, portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { fetchPortalLayouts } from '@/lib/planner/queries'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,7 @@ export default async function PortalLayoutPage({ params }: { params: Promise<{ s
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, `layout/${encodeURIComponent(shareId)}`)))
   await stampOpened(gate.visitor)
-  const [data, layouts] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalLayouts(gate.visitor.links.map((l) => l.leadId))])
+  const [data, layouts] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalLayouts(forSection(gate.visitor, 'designs').links.map((l) => l.leadId))])
   const layout = layouts.find((l) => l.id === shareId)
   if (!layout) notFound()
   return <PortalLayoutView data={data} layout={layout} />

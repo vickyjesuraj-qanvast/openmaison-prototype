@@ -16,7 +16,7 @@ import { LAYOUTS_DELETE_RULE, layoutChangeBlock } from '@/lib/planner/policy'
 import { planFromTemplate, templateByKey } from '@/lib/planner/templates'
 import { exampleByKey, examplePlan } from '@/lib/planner/examples'
 import { VERSIONS_KEPT, VERSION_NOTES, fetchLayoutTemplates, fetchLayoutVersions, fetchLeadLayouts, fetchProjectLayouts, isLeadLayout, layoutVisible, readLayoutShare, readPlan, type LayoutVersionRow, type ProjectLayoutRow, type TemplatePick } from '@/lib/planner/queries'
-import { portalActor } from '@/lib/portal/session'
+import { forSection, portalActor } from '@/lib/portal/session'
 import { isStudioVisit } from '@/lib/auth/studio-visit'   // (S42F — B-02's sibling)
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
 
@@ -419,7 +419,7 @@ export async function stampPortalLayoutView(slug: string, shareId: string): Prom
   if ('error' in a) return a
   if (a.visitor.preview) return { ok: true }
   const [s] = await db.select({ id: spaceLayoutShares.id, leadId: spaceLayoutShares.leadId }).from(spaceLayoutShares).where(eq(spaceLayoutShares.id, String(shareId)))
-  if (!s || !a.visitor.links.some((k) => k.leadId === s.leadId)) return { error: 'That layout is no longer shared' }
+  if (!s || !forSection(a.visitor, 'designs').links.some((k) => k.leadId === s.leadId)) return { error: 'That layout is no longer shared' }   // (REG-5442) never a closed project's
   await stampView(s.id, a.visitor.name)
   return { ok: true }
 }

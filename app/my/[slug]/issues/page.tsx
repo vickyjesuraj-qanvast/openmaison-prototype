@@ -5,7 +5,7 @@ import { PortalNotice } from '@/components/portal/portal-notice'
 import { PortalIssuesView } from '@/components/portal/threads/portal-issues'
 import { fetchPortalData } from '@/lib/portal/home'
 import { loginPath, portalPath } from '@/lib/portal/model'
-import { portalGate, stampOpened } from '@/lib/portal/session'
+import { forSection, portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 import { fetchPortalIssues } from '@/lib/portal/threads'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +24,6 @@ export default async function PortalIssuesPage({ params }: { params: Promise<{ s
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, 'issues')))
   await stampOpened(gate.visitor)
-  const [data, issues] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalIssues(gate.visitor, slug)])
+  const [data, issues] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalIssues(forSection(gate.visitor, 'issues'), slug)])
   return <PortalIssuesView data={data} homes={issues.homes} categories={issues.categories} meId={gate.visitor.preview ? '' : gate.visitor.homeownerId} />
 }

@@ -1,7 +1,7 @@
 import 'server-only'
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm'
 import { db } from '@/lib/db'
-import { floorPlanComments, floorPlanMarks, leadFiles, leadMessages, leads, projectFloorPlans, projectMessages, projectMilestones, projectPayments, projectSelectionOptions, projectSelections, projectTickets, projectUpdateFiles, projectUpdates, projects, ticketReplies, type LeadFile } from '@/lib/db/schema'
+import { floorPlanComments, floorPlanMarks, leadFileRenders, leadFiles, leadMessages, leads, projectFloorPlans, projectMessages, projectMilestones, projectPayments, projectSelectionOptions, projectSelections, projectTickets, projectUpdateFiles, projectUpdates, projects, ticketReplies, type LeadFile } from '@/lib/db/schema'
 import { sendStored, standInOf, storedBytes, storedThumb } from '@/lib/leads/file-store'   // (gaps build E, item 1)
 import { downloadName, shownFolderOf, type ClientReach } from '@/lib/leads/file-model'
 import { titleCaseName } from '@/lib/format'
@@ -15,7 +15,8 @@ import { isClientFloorPlanFile } from '@/lib/projects/floor-plan'   // (gaps bui
 import { isClientTicketFile } from '@/lib/projects/tickets'   // (gaps build H)
 import { isClientMessageFile } from '@/lib/projects/messages'
 import type { PortalVisitor } from './session'
-import { hiddenOf, type SectionKey } from './sections'
+import { CLOSED_FILE_KINDS, hiddenOf, homeHidden, type SectionKey } from './sections'
+import { sharedFileKind, type SharedFileKind } from './file-kinds'   // (REG-5442)
 import { fetchPortalSections } from './sections-queries'
 
 /*
@@ -141,9 +142,25 @@ export async function portalFileFor(visitor: PortalVisitor, fileId: string): Pro
   const [f] = await db.select().from(leadFiles)
     .where(and(eq(leadFiles.id, fileId), inArray(leadFiles.leadId, leadIds), isNull(leadFiles.deletedAt), ne(leadFiles.kind, 'folder'))).limit(1)
   if (!f) return null
-  const hidden = hiddenOf(await fetchPortalSections())   // (Projects round 9) a section switched off lets nothing of its own through
-  for (const rule of PORTAL_FILE_RULES) if ((!rule.section || !hidden.includes(rule.section)) && await rule(f)) return f
+  const hidden0 = hiddenOf(await fetchPortalSections())   // (Projects round 9) a section switched off lets nothing of its own through
+  /* (REG-5442, 2026-11-12) a closed project's home keeps Payments and its documents: of the files shown, a contract, a quote, a variation order */
+  const shut = !!visitor.closed?.includes(f.leadId)
+  const hidden = homeHidden(hidden0, shut)
+  for (const rule of PORTAL_FILE_RULES) {
+    if ((rule.section && hidden.includes(rule.section)) || !await rule(f)) continue
+    if (shut && rule.section === 'files' && !CLOSED_FILE_KINDS.includes(await sharedKindOf(f))) continue
+    return f
+  }
   return null
+}
+
+/** (REG-5442) What a shared file is, as the client's Files files it (lib/portal/file-kinds.ts `sharedFileKind`): its folders' names, nearest first,
+    and whether the Visualizer made it. */
+async function sharedKindOf(f: LeadFile): Promise<SharedFileKind> {
+  const [folders, [render]] = await Promise.all([leadFolders(f.leadId), db.select({ id: leadFileRenders.fileId }).from(leadFileRenders).where(eq(leadFileRenders.fileId, f.id)).limit(1)])
+  const trail: string[] = []
+  for (let at = f.parentId, n = 0; at && n < 12; n++) { const x = folders.get(at); if (!x) break; trail.push(x.name); at = x.parentId }
+  return sharedFileKind({ name: f.name, kind: f.kind, render: !!render, folders: trail })
 }
 
 /** The file's bytes, as it was uploaded (gaps build E, item 1 — one storage path, lib/leads/file-store.ts): a picture, a PDF that opens, a video

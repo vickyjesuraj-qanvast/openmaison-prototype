@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { homeownerHouseholdLinks, homeownerLeadLinks, homeownerProfiles, leads, members } from '@/lib/db/schema'
 import { titleCaseName } from '@/lib/format'
 import { givenName, type AccessStamps } from './model'
+import { closedLeadIds, leadOpensPortal } from './closed'   // (REG-5442)
 
 /*
  * (Projects round 9 — Q-42; the Client Portal Proposal, board 8 "Add someone else from the household") Someone else from the client's
@@ -53,10 +54,13 @@ export async function fetchHouseholdRows(leadIds: string[]): Promise<Record<stri
   return out
 }
 
-/** The household links a number opens — invited, not withdrawn, not removed, on a live lead (a studio preview also opens one not invited yet). */
+/** The household links a number opens — invited, not withdrawn, not removed, on a live lead (a studio preview also opens one not invited yet).
+    (REG-5442) …or on a direct project's client record that went into the trash with its project: its money and documents stay (`leadOpensPortal`). */
 export async function householdVisitorLinks(homeownerId: string, preview: boolean) {
-  const rows = await db.select({ k: homeownerHouseholdLinks }).from(homeownerHouseholdLinks).innerJoin(leads, eq(leads.id, homeownerHouseholdLinks.leadId))
-    .where(and(eq(homeownerHouseholdLinks.homeownerId, homeownerId), isNull(homeownerHouseholdLinks.withdrawnAt), isNull(homeownerHouseholdLinks.removedAt), isNull(leads.deletedAt)))
+  const rows0 = await db.select({ k: homeownerHouseholdLinks, gone: leads.deletedAt, direct: leads.direct }).from(homeownerHouseholdLinks).innerJoin(leads, eq(leads.id, homeownerHouseholdLinks.leadId))
+    .where(and(eq(homeownerHouseholdLinks.homeownerId, homeownerId), isNull(homeownerHouseholdLinks.withdrawnAt), isNull(homeownerHouseholdLinks.removedAt)))
+  const closed = await closedLeadIds(rows0.filter((r) => r.gone).map((r) => r.k.leadId))
+  const rows = rows0.filter((r) => leadOpensPortal({ deletedAt: r.gone, direct: r.direct }, closed.has(r.k.leadId)))
   return rows.filter((r) => preview || !!r.k.invitedAt).map((r) => ({
     linkId: r.k.id, leadId: r.k.leadId, openedAt: r.k.openedAt?.getTime() ?? null, lastOpenedAt: r.k.lastOpenedAt?.getTime() ?? null,
     household: true as const, createdAt: r.k.createdAt.getTime(), invitedAt: r.k.invitedAt?.getTime() ?? null,   // (fix-F, F-16) their bell starts here

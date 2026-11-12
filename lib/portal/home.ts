@@ -20,7 +20,7 @@ import { loadUpdateFacts, type PortalUpdate } from './updates'
 import type { PortalVisitor } from './session'
 import { attachHomeChoices } from '@/lib/projects/choices'
 import { attachHomeFloorPlanAsks } from '@/lib/projects/floor-plan'
-import { needShown, withholdSections } from './sections'
+import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, closedNeedShown, homeHidden, needShown, withholdSections } from './sections'
 import { attachHomePayments } from '@/lib/projects/payments-portal'
 import { holdOf } from '@/lib/projects/hold'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'   // (pending modules S04)
@@ -43,8 +43,9 @@ export type HomeLink = { linkId: string; leadId: string; lastOpenedAt: number | 
   /** (fix-F, F-14) whose opens count — the reader's homeowner id (the studio's panel: the client's own); a shown file they opened is not new */
   readerIds?: string[] }
 
-/** The facts of each home, by lead id. */
-export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.now()): Promise<Map<string, HomeFacts & { filesTotal: number }>> {
+/** The facts of each home, by lead id. (REG-5442) `closed`: the portal's homes whose project is deleted — their payments still read (the studio's
+    Client access panel passes none, and reads as before). */
+export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.now(), o: { closed?: ReadonlySet<string> } = {}): Promise<Map<string, HomeFacts & { filesTotal: number }>> {
   const ids = links.map((l) => l.leadId)
   const out = new Map<string, HomeFacts & { filesTotal: number }>()
   if (!ids.length) return out
@@ -114,7 +115,7 @@ export async function loadHomeFacts(links: HomeLink[], slug: string, now = Date.
   }
   await attachHomeChoices(out)   // (Projects round 8) the project's choices shared with the client
   await attachHomeFloorPlanAsks(out)   // (parity map, TD-049) the studio asked for their floor plan — "Send your floor plan"
-  await attachHomePayments(out, now)   // (Projects round 6) the project's payment stages: what is due, what waits for the studio
+  await attachHomePayments(out, now, o.closed)   // (Projects round 6) the project's payment stages: what is due, what waits for the studio · (REG-5442) a closed project's too
   return out
 }
 
@@ -141,6 +142,8 @@ export type PortalHome = {
   latestUpdate: PortalUpdate | null
   /** (gaps build D, item 4 — M-01) the project is on hold: the reason the studio gave and the day it should resume */
   hold?: { reason: string; until: number | null } | null
+  /** (REG-5442, 2026-11-12) the studio deleted this project: it keeps Payments and its documents only, and Home says so in one line */
+  closed?: boolean
 }
 /** A quote or agreement the client has (Files › Documents), opened on today's link. (gaps build D, item 8 — 1.0 I-321…I-325) `group`: the kind
     the Documents card files it under — quotes · agreements · variation orders · payment receipts · selection receipts. */
@@ -184,20 +187,28 @@ export async function fetchPortalData(slug: string, look: PortalLook, visitor: P
   const forVisitor = <T extends { previewHref: string | null }>(x: T): T => (visitor.preview ? x : { ...x, previewHref: null })   // (S43B · F1-08)
   const rows = visitor.links
   const leadIds = rows.map((r) => r.leadId)
-  const [loaded, projectRows, team] = await Promise.all([
-    loadHomeFacts(rows.map((r) => ({ linkId: r.linkId, leadId: r.leadId, lastOpenedAt: r.lastOpenedAt, readerIds: [visitor.homeownerId] })), slug, now),
-    leadIds.length ? db.select().from(projects).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt))) : Promise.resolve([]),
+  const closed = new Set(visitor.closed ?? [])   // (REG-5442) the homes whose project the studio deleted
+  const [loaded, projectRows0, team] = await Promise.all([
+    loadHomeFacts(rows.map((r) => ({ linkId: r.linkId, leadId: r.leadId, lastOpenedAt: r.lastOpenedAt, readerIds: [visitor.homeownerId] })), slug, now, { closed }),
+    leadIds.length ? db.select().from(projects).where(inArray(projects.leadId, leadIds)) : Promise.resolve([]),
     leadIds.length ? db.select({ leadId: leadAssignees.leadId, name: members.name, phone: members.phone, role: members.role, at: leadAssignees.assignedAt }).from(leadAssignees).innerJoin(members, eq(members.id, leadAssignees.memberId)).where(inArray(leadAssignees.leadId, leadIds)).orderBy(asc(leadAssignees.assignedAt)) : Promise.resolve([]),
   ])
-  /* (Projects round 9, Q-45) a section the studio switched off never leaves the server — its facts, its home cards, its needs */
-  const facts = new Map([...loaded].map(([k, f]) => [k, withholdSections(f, look.hidden)]))
+  /* (REG-5442) a project in the trash reads only on a closed home (a lead has one project at most) */
+  const projectRows = projectRows0.filter((p) => !p.deletedAt || closed.has(p.leadId))
+  /* (Projects round 9, Q-45) a section the studio switched off never leaves the server — its facts, its home cards, its needs.
+     (REG-5442) A closed project's home is withheld as if every section it leaves were off for it, and of the files shown, its documents stay */
+  const facts = new Map([...loaded].map(([k, f]) => {
+    if (!closed.has(k)) return [k, withholdSections(f, look.hidden)]
+    const kept = withholdSections(f, homeHidden(look.hidden, true))
+    return [k, { ...kept, files: kept.files.filter((x) => CLOSED_FILE_KINDS.includes(x.group ?? 'other')) }]
+  }))
   const leadRows = leadIds.length ? await db.select().from(leads).where(inArray(leads.id, leadIds)) : []
   /* (gaps build D, item 8) the receipts the client keeps beside their documents — the payments' (while Money is on) and the picks' (Choices) */
   const pids = projectRows.map((p) => p.id)
   const [receipts, picks] = await Promise.all([
     pids.length && !look.hidden.includes('money') ? db.select({ id: projectPayments.id, projectId: projectPayments.projectId, number: projectPayments.receiptNumber, amountMinor: projectPayments.amountMinor, paidOn: projectPayments.paidOn, status: projectPayments.status })
       .from(projectPayments).where(and(inArray(projectPayments.projectId, pids), isNotNull(projectPayments.receiptNumber), inArray(projectPayments.status, ['confirmed', 'reversed']))).orderBy(desc(projectPayments.paidOn)) : Promise.resolve([]),
-    leadIds.length && !look.hidden.includes('choices') ? portalSelectionReceipts(leadIds, { answers: true }) : Promise.resolve([]),   // (parity map, TD-044) a no's receipt too
+    leadIds.some((id) => !closed.has(id)) && !look.hidden.includes('choices') ? portalSelectionReceipts(leadIds.filter((id) => !closed.has(id)), { answers: true }) : Promise.resolve([]),   // (parity map, TD-044) a no's receipt too · (REG-5442) never a closed project's
   ])
   const homes: PortalHome[] = rows.map((r) => {
     const l = leadRows.find((x) => x.id === r.leadId)!
@@ -205,20 +216,23 @@ export async function fetchPortalData(slug: string, look: PortalLook, visitor: P
     const f = facts.get(r.leadId)!
     const place = placeOf(l.propertyAddress ?? l.leadAddress)
     const stage: PortalHome['stage'] = p ? (p.stage === 'in_progress' || p.stage === 'completed' ? p.stage : 'setting_up') : 'lead'
+    const shut = closed.has(r.leadId)   // (REG-5442)
     return {
       id: r.linkId, leadId: r.leadId, title: p ? p.name : place ? `Your home at ${place}` : l.propertyType, place, propertyType: l.propertyType, stage,
       project: p ? { name: p.name, startDate: p.startDate?.getTime() ?? null, targetEndDate: p.targetEndDate?.getTime() ?? null, startedAt: p.startedAt?.getTime() ?? null } : null,
-      steps: stage === 'lead' || stage === 'setting_up' ? stepsOf(f) : [],
+      steps: !shut && (stage === 'lead' || stage === 'setting_up') ? stepsOf(f) : [],   // (REG-5442) a closed project asks nothing before work
       designs: f.designs.filter((d) => d.open !== false), files: f.files,
       documents: [...docsOf(f),
         ...(p ? receipts.filter((x) => x.projectId === p.id).map((x): PortalDocument => ({ key: `r:${x.id}`, group: 'receipts', icon: 'receipt_long', title: `Receipt ${x.number} · ${money2(x.amountMinor)}`, line: `${x.status === 'reversed' ? 'Reversed · ' : ''}Paid ${clientDay(x.paidOn.getTime(), now)}`, href: portalPath(slug, `money/receipt/${x.id}`), previewHref: `/projects/${p.id}/receipts/${x.id}` })) : []),
         ...picks.filter((x) => x.leadId === r.leadId).map((x): PortalDocument => ({ key: `s:${x.selectionId}`, group: 'selections', icon: 'palette', title: `Selection receipt · ${x.title}`, line: x.answer ? `${answerOf(x.answer).chip} · ${clientDay(x.at, now)}` : `${x.option} · chosen ${clientDay(x.at, now)}`, href: `${portalPath(slug, `choices/receipt/${encodeURIComponent(x.selectionId)}`)}?from=files`, previewHref: p ? `/projects/${p.id}/selection-receipts/${x.selectionId}` : '' })),
-      ],   // (gaps build D, item 8) grouped by kind on Files   // (gaps build D, item 1) Home's card opens the link: live links only — the Designs tab keeps the rest
+      ].filter((d) => !shut || CLOSED_DOCUMENTS.includes(d.group ?? 'quotes')),   // (gaps build D, item 8) grouped by kind on Files   // (gaps build D, item 1) Home's card opens the link: live links only — the Designs tab keeps the rest   // (REG-5442) a closed project's documents
       schedule: f.schedule ?? null, latestUpdate: f.updates?.latest ?? null,
-      hold: p && p.stage !== 'completed' ? ((h) => (h ? { reason: h.reason, until: h.until } : null))(holdOf(p)) : null,   // (gaps build D, item 4)
+      hold: p && !shut && p.stage !== 'completed' ? ((h) => (h ? { reason: h.reason, until: h.until } : null))(holdOf(p)) : null,   // (gaps build D, item 4)
+      ...(shut ? { closed: true } : {}),   // (REG-5442) Home's one line
     }
   })
-  const needs = [...facts.values()].flatMap(needsOf).filter((n) => needShown(n.kind, look.hidden)).sort((a, b) => a.since - b.since).map(forVisitor)
+  /* (REG-5442) a closed project's home asks only what belongs to a section it keeps — a payment, a document newly shown */
+  const needs = [...facts].flatMap(([k, f]) => needsOf(f).filter((n) => needShown(n.kind, look.hidden) && (!closed.has(k) || closedNeedShown(n.kind)))).sort((a, b) => a.since - b.since).map(forVisitor)
   /* (S43B · F1-08 — his "fix all the pending things" 2026-10-15, as recommended; S13's note for the developers) the studio's own addresses — a
      quote's or a contract's preview, a design in the Visualizer, a receipt's studio page — ride only to a studio preview (`visitor.preview`, the
      portal's own flag), never to a client's browser, where nothing reads them (as `clientSafe` keeps cost off a client's quote lines) */

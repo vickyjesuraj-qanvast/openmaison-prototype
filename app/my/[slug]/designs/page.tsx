@@ -7,7 +7,7 @@ import { fetchPortalDesigns } from '@/lib/portal/designs'
 import { fetchPortalLayouts } from '@/lib/planner/queries'
 import { fetchPortalData } from '@/lib/portal/home'
 import { loginPath, portalPath } from '@/lib/portal/model'
-import { portalGate, stampOpened } from '@/lib/portal/session'
+import { forSection, portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
 
 export const dynamic = 'force-dynamic'
 
@@ -25,6 +25,6 @@ export default async function PortalDesignsPage({ params }: { params: Promise<{ 
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, 'designs')))   // (fix-F, F-20) back here once signed in
   await stampOpened(gate.visitor)
-  const [data, homes, layouts] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalDesigns(gate.visitor, slug), fetchPortalLayouts(gate.visitor.links.map((l) => l.leadId))])
+  const [data, homes, layouts] = await Promise.all([fetchPortalData(slug, gate.look, gate.visitor, gate.paused), fetchPortalDesigns(forSection(gate.visitor, 'designs'), slug), fetchPortalLayouts(forSection(gate.visitor, 'designs').links.map((l) => l.leadId))])
   return <PortalDesignsView data={data} homes={homes} layouts={layouts} />   /* (gaps build J, J-Q16) and the shared 3D layouts */
 }

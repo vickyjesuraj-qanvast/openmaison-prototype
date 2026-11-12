@@ -119,11 +119,13 @@ export const payOf = (e: IssuingEntity | null, methods?: string[]): PortalPay | 
   return e && (e.accountNo || e.payNow || inPersonOnly) ? { entity: e.name, accountName: e.accountName || e.name, bankName: e.bankName, accountNo: e.accountNo, swift: e.swift, payNow: e.payNow || null, payNowQr: e.payNowQr, branch: e.branch ?? '', ...(methods ? { methods } : {}) } : null
 }
 
-/** Each of the visitor's homes that is a project: its money as the client reads it. */
+/** Each of the visitor's homes that is a project: its money as the client reads it. (REG-5442, 2026-11-12) A project the studio deleted keeps
+    its money on its client's portal — the visitor's links name only the homes that still open (lib/portal/session.ts `linksOf`), and a lead has
+    one project at most, so a deleted one here is a closed home's. */
 export async function fetchPortalMoney(links: { linkId: string; leadId: string }[], now = Date.now(), readerId: string | null = null): Promise<PortalMoneyHome[]> {
   const leadIds = links.map((l) => l.leadId)
   if (!leadIds.length) return []
-  const ps = await db.select({ p: projects, l: leads }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId)).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt)))
+  const ps = await db.select({ p: projects, l: leads }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId)).where(inArray(projects.leadId, leadIds))
   if (!ps.length) return []
   const ids = ps.map((x) => x.p.id)
   const [pays, msRows, shares, brand, people, methods] = await Promise.all([
@@ -165,11 +167,12 @@ export async function fetchPortalMoney(links: { linkId: string; leadId: string }
 
 /** A payment stage as What needs you and Before work starts read it (`HomeFacts.payments`). */
 export type HomePayment = { invoiceId: string; projectId: string; stage: string; number: string | null; position: number; owedMinor: number; dueAt: number | null; sentAt: number | null; state: PortalPayStage['state']; paidAt: number | null }
-/** (lib/portal/home.ts `loadHomeFacts`) Each home's invoices the client has: sent, with what is owed — fills `facts.payments` in place. */
-export async function attachHomePayments(facts: Map<string, HomeFacts>, now = Date.now()): Promise<void> {
+/** (lib/portal/home.ts `loadHomeFacts`) Each home's invoices the client has: sent, with what is owed — fills `facts.payments` in place.
+    (REG-5442) `closed`: the portal's homes whose project is deleted — theirs still read (the studio's Client access panel passes none). */
+export async function attachHomePayments(facts: Map<string, HomeFacts>, now = Date.now(), closed: ReadonlySet<string> = new Set()): Promise<void> {
   const leadIds = [...facts.keys()]
   if (!leadIds.length) return
-  const ps = await db.select().from(projects).where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt)))
+  const ps = (await db.select().from(projects).where(inArray(projects.leadId, leadIds))).filter((p) => !p.deletedAt || closed.has(p.leadId))
   for (const p of ps) {
     const f = facts.get(p.leadId)
     if (!f) continue
@@ -205,10 +208,11 @@ async function paperBase(p: typeof projects.$inferSelect, invoiceId: string, now
     project: { name: p.name, number: p.number }, quoteNumber,
   }
 }
-/** A visitor's project, when the invoice or payment is on one of their homes; null otherwise (never says why). */
+/** A visitor's project, when the invoice or payment is on one of their homes; null otherwise (never says why). (REG-5442) A deleted one answers
+    on its closed home: its invoices, receipts and credit notes stay the client's. */
 async function projectFor(visitor: PortalVisitor, projectId: string) {
-  const [p] = await db.select().from(projects).where(and(eq(projects.id, projectId), isNull(projects.deletedAt))).limit(1)
-  return p && visitor.links.some((l) => l.leadId === p.leadId) ? p : null
+  const [p] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1)
+  return p && (!p.deletedAt || !!visitor.closed?.includes(p.leadId)) && visitor.links.some((l) => l.leadId === p.leadId) ? p : null
 }
 
 export async function fetchPortalInvoice(visitor: PortalVisitor, invoiceId: string, now = Date.now()): Promise<InvoicePaperData | null> {

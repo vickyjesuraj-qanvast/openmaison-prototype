@@ -12,7 +12,7 @@ import { revalidateLead } from '@/lib/leads/queries'
 import { notify } from '@/lib/notifications/emit'
 import { CODE_LENGTH, phoneEnding, portalPath, safeNext, splitPortalSlug } from '@/lib/portal/model'
 import { fetchPortalLook, fetchPortalSettings, homeownerByPhone, resolvePortalSlug } from '@/lib/portal/queries'
-import { endSession, linksOf, portalActor, stampOpened, startClientSession } from '@/lib/portal/session'
+import { closedRefusal, endSession, linksOf, portalActor, stampOpened, startClientSession } from '@/lib/portal/session'
 import { fetchPortalQuestions, homeOf } from '@/lib/portal/home'
 import { isStandInProvider, signInProvider } from '@/lib/auth/provider'   // (pending modules S34) the one sign-in provider, the portal's too
 import { takeTry } from '@/lib/auth/limit'
@@ -109,6 +109,7 @@ export async function answerQuestions(slug: string, input: { homeId: string; ans
   if ('error' in who) return who
   const home = homeOf(who.visitor, input.homeId)
   if (!home) return { error: 'This home isn’t one of yours' }
+  { const shut = closedRefusal(who, null, home.leadId); if (shut) return shut }   // (REG-5444) a closed project asks nothing before work — its line says why
   const asked = await fetchPortalQuestions(home.leadId)
   const byId = new Map(asked.map((q) => [q.id, q]))
   const given = input.answers.filter((a) => byId.has(a.id) && (Array.isArray(a.value) ? a.value.length : String(a.value).trim()))
