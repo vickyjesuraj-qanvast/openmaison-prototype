@@ -210,7 +210,8 @@ const callIn = (page, file, name, url, args) => page.evaluate(async ([id, u, a])
       ok(await a.locator('[data-testid="signing-page"][data-state="signed"]').count() === 1 && await a.locator('[data-testid="link-notice"]').count() === 0, 'the Signed agreement opens as signed (its lead went into the trash with the project)')
       await shot(a, 'pd-signed-contract-closed-1440')
       await go(a, '/sign/pd-sign-token-tan-sent')
-      ok(await a.locator('[data-testid="link-notice"][data-state="inactive"]').count() === 1 && await a.locator('[data-testid="signing-page"]').count() === 0, 'one out for signature on the closed project stays inactive')
+      // the inactive notice renders inside the signing page's frame, which then carries data-state="inactive"
+      ok(await a.locator('[data-testid="link-notice"][data-state="inactive"]').count() === 1 && await a.locator('[data-testid="signing-page"]:not([data-state="inactive"])').count() === 0, 'one out for signature on the closed project stays inactive')
       await anon.close()
     })
 
