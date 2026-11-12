@@ -13,7 +13,7 @@ import type { TokenValues } from './tokens'
 import { fingerprintOf, letterheadOf, pickQuote, setHashOf, snapshotColumns, studioSignatureFor as signatureOf, studioSignatureState, tokenValuesFor, type ContractLead, type ContractQuote } from './snapshot'
 import { contractIdForToken, fetchContractRules } from './link-server'
 import { signedFileOf } from './files'
-import { linkState, quoteHoldsSigning, signedCopyOf, type ContractViewer, type LinkState, type SignedCopy, type SignedLetterhead, type SignedStudioSignature } from './policy'
+import { linkState, quoteHoldsSigning, signedCopyOf, signingLeadGone, type ContractViewer, type LinkState, type SignedCopy, type SignedLetterhead, type SignedStudioSignature } from './policy'
 import { canOpenLead, fetchViewer, visibleLeadIds } from '@/lib/leads/visibility'
 import { canDeleteContract } from './policy'
 import { fetchQuoteApproval, isApprover, fetchPropertyTypes } from '@/lib/settings/queries'
@@ -23,6 +23,7 @@ import { AGREEMENT_TITLE, agreementHtml } from './agreement'
 import { depositOf, depositOptions, withDeposits, withProject } from './deposit'   // (S44R, C7 · C9)
 import type { DepositOption, DepositView } from './deposit-model'
 import { signingClosure, signingClosures } from '@/lib/quotes/confirm-close'   // (UAT round 2026-11-01, rows 514 · 515)
+import { closedLeadIds, leadOpensPortal } from '@/lib/portal/closed'   // (REG-5449) a closed project's signed copy keeps opening
 import type { LinkClosure } from '@/lib/quotes/confirm'
 
 /* Contracts (REG-534): the editor, the preview, the signing page, Tools › Contracts and Company › Templates › Contracts. */
@@ -237,6 +238,12 @@ export type SigningData = {
   countersign: PaperCountersign | null
   now: number
 }
+/** (REG-5449) A deleted lead that is a direct project's own client record, in the trash with its project — the portal's own test (`leadOpensPortal`). */
+async function carriedWithProject(leadId: string): Promise<boolean> {
+  const [[l], closed] = await Promise.all([db.select({ deletedAt: leads.deletedAt, direct: leads.direct }).from(leads).where(eq(leads.id, leadId)).limit(1), closedLeadIds([leadId])])
+  return !!l && leadOpensPortal(l, closed.has(leadId))
+}
+
 /** (pending modules S03) The signing page's record, by the link's token. */
 export async function fetchSigning(token: string): Promise<SigningData | null> {
   const contractId = await contractIdForToken(token)
@@ -250,8 +257,10 @@ export async function fetchSigning(token: string): Promise<SigningData | null> {
   if (!leadRow) return null
   const lead = await withProject(await withKind(leadRow))   // (S44R, C9) the Handover fields · (row 655)
   const now = Date.now()
+  /* (REG-5449) a signed agreement on a closed project stays its client's: a direct project's client record in the trash with its project still opens it */
+  const gone = signingLeadGone(c.status, !!lead.deletedAt, !!lead.deletedAt && c.status === 'Signed' && (await carriedWithProject(c.leadId)))
   /* (S42 B-01) out for signature while the quote it signs is being revised: the link waits — no document, no signature */
-  const base = linkState(c, !!lead.deletedAt, now)
+  const base = linkState(c, gone, now)
   /* (UAT round 2026-11-01, rows 514 · 515) …or another quote on the lead was decided since the quote it signs last went out: closed, no document */
   const closed = base === 'open' ? await signingClosure(c.fromQuoteId) : null
   const state: LinkState = base === 'open' && (await namedQuoteHold(c)) ? 'quote-updating' : closed ? 'closed' : base

@@ -6,9 +6,11 @@
 //  4  the documents and shared files that stay
 //  5  the words: the home's one line and the refusal (a switched-off section's own)
 //  6  the bell: a closed home rings its money rows only; a live home beside it keeps every row
+//  7  (REG-5449) a closed direct project's Signed agreement keeps opening; a Draft or one out for signature stays inactive; a Won lead deleted on its own as before
 // Usage: npx tsx design-source/verify/portal-deleted-2026-11-12/pd-pure.mts
 import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, CLOSED_KEEPS, PORTAL_SECTIONS, closedLine, closedNeedShown, homeHidden, keptWhenClosed, sectionClosed, visitorHidden, withholdSections, type SectionKey } from '../../../lib/portal/sections'
 import { bellRows, closedKeepsRow, type BellFacts, type BellHome } from '../../../lib/portal/notifications-model'
+import { linkState, signingLeadGone } from '../../../lib/contracts/policy'
 
 let pass = 0, fail = 0
 const ok = (c: boolean, name: string, more?: unknown) => { if (c) { pass++; console.log('  ✓', name) } else { fail++; console.log('  ✗', name, more === undefined ? '' : JSON.stringify(more)) } }
@@ -74,6 +76,18 @@ console.log('6 · the bell')
   ok(closedKeepsRow({ section: 'money' }) && !closedKeepsRow({ section: null }) && !closedKeepsRow({ section: 'files' }), 'closedKeepsRow: money only')
   const one = bellRows({ ...f, homes: [home('b', false)] }, [], new Set())
   ok(one.length === b.length, 'a home that isn’t closed reads as before')
+}
+
+console.log('7 · a closed project’s signed copy keeps opening (REG-5449)')
+{
+  const c = (status: string) => ({ status, archivedAt: null, deletedAt: null, signExpiresAt: null })
+  const state = (status: string, leadDeleted: boolean, carried: boolean) => linkState(c(status), signingLeadGone(status, leadDeleted, carried))
+  ok(state('Signed', true, true) === 'signed', 'a Signed agreement on a direct project in the trash with its project: opens (signed)')
+  ok(state('Sent to Client', true, true) === 'inactive', '…one out for signature there stays inactive')
+  ok(state('Draft', true, true) === 'inactive', '…a Draft stays inactive')
+  ok(state('Signed', true, false) === 'inactive', 'a Won lead deleted on its own: inactive, as before')
+  ok(state('Signed', false, false) === 'signed' && state('Sent to Client', false, false) === 'open', 'a live lead reads as before')
+  ok(linkState({ ...c('Signed'), archivedAt: new Date(0) }, signingLeadGone('Signed', true, true)) === 'inactive', 'an archived contract stays inactive whatever its lead')
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

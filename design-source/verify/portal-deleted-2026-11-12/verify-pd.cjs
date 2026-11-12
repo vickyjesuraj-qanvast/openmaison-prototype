@@ -6,6 +6,7 @@
 //  3 · Payments: its invoices, a receipt, I have paid still works (to confirm, the studio hears it)
 //  4 · Files: Quotes · Contract · Payment receipts; of the files shown, the agreement stays and the site photo leaves — the file route the same
 //  5 · the bell rings its money rows only; the no-login invoice and receipt links keep opening
+//  5b · (REG-5449) its Signed agreement's link keeps opening (signed); an agreement out for signature on it stays inactive
 //  6 · Benjamin Han holding Tan's home too (one number, two homes): every tab stays for his live project, the closed one says its line under its
 //      place, the Schedule lists his home alone, Payments both, the bell rings Tan's money rows only
 //  7 · Restore brings everything back: no line, the tabs back, Before work starts
@@ -48,7 +49,7 @@ const BEN_PHONE = one(`select phone from homeowner_profiles where id = '${BEN_HO
 const TAN_PHONE = '82916473'
 const LINE = 'Demo Studio closed this project. Your invoices, payments and documents stay here.'
 const LEAVES = ['schedule', 'updates', 'choices', 'designs', 'floor-plan', 'messages', 'issues']
-const T = { inv1: 'pd-inv-deposit', inv2: 'pd-inv-completion', pay: 'pd-pay-deposit', quote: 'pd-quote-signed', contract: 'pd-contract-signed', ho: 'pd-ho-tan', link: 'pd-link-tan', agreement: 'pd-file-agreement', photo: 'pd-file-photo' }
+const T = { inv1: 'pd-inv-deposit', inv2: 'pd-inv-completion', pay: 'pd-pay-deposit', quote: 'pd-quote-signed', contract: 'pd-contract-signed', sent: 'pd-contract-sent', ho: 'pd-ho-tan', link: 'pd-link-tan', agreement: 'pd-file-agreement', photo: 'pd-file-photo' }
 const TOK = { inv1: 'pdInvoiceDepositTok0001', rct: 'pdReceiptDepositTok0001' }
 const PROOF = path.join(dir, 'pd-proof.png')
 
@@ -79,6 +80,8 @@ const PROOF = path.join(dir, 'pd-proof.png')
     insert into quotes select * from q;
     create temp table c as select * from contracts where title = 'Signed agreement — Lionel Tay';
     update c set id = '${T.contract}', lead_id = '${L}', title = 'Signed agreement — Tan Wei Ling', sign_token = 'pd-sign-token-tan', bundle_id = null, from_quote_id = null, status = 'Signed', deleted_at = null, archived_at = null;
+    insert into contracts select * from c;
+    update c set id = '${T.sent}', title = 'Variation agreement — Tan Wei Ling', sign_token = 'pd-sign-token-tan-sent', status = 'Sent to Client', signed_at = null, sent_at = ${NOW - 3 * D}, sign_expires_at = null;
     insert into contracts select * from c;
     insert into lead_files (id, lead_id, kind, name, thumb, created_at, mime, shown_to_client_at) values ('${T.agreement}', '${L}', 'pdf', 'Signed agreement — Tan Wei Ling.pdf', null, ${NOW - 20 * D}, 'application/pdf', ${NOW - 20 * D}), ('${T.photo}', '${L}', 'image', 'Kitchen site photo.jpg', '/figma-assets/file-thumb-1.png', ${NOW - 10 * D}, 'image/jpeg', ${NOW - 10 * D});`)
   const browser = await chromium.launch()
@@ -175,6 +178,16 @@ const PROOF = path.join(dir, 'pd-proof.png')
       await anon.close()
     })
 
+    await step('5b · its signed agreement keeps opening; one out for signature stays inactive (REG-5449)', async () => {
+      const anon = await ctx(DESK); const a = await anon.newPage(); watch(a, 'sign-1440')
+      await go(a, '/sign/pd-sign-token-tan')
+      ok(await a.locator('[data-testid="signing-page"][data-state="signed"]').count() === 1 && await a.locator('[data-testid="link-notice"]').count() === 0, 'the Signed agreement opens as signed (its lead went into the trash with the project)')
+      await shot(a, 'pd-signed-contract-closed-1440')
+      await go(a, '/sign/pd-sign-token-tan-sent')
+      ok(await a.locator('[data-testid="link-notice"][data-state="inactive"]').count() === 1 && await a.locator('[data-testid="signing-page"]').count() === 0, 'one out for signature on the closed project stays inactive')
+      await anon.close()
+    })
+
     await step('1b · on a phone (390, touch)', async () => {
       const pc = await ctx(PHONE); const m = await pc.newPage(); watch(m, 'tan-390')
       await signIn(m, TAN_PHONE)
@@ -237,7 +250,7 @@ const PROOF = path.join(dir, 'pd-proof.png')
     const v = (x) => (x === null || x === undefined ? 'null' : typeof x === 'number' ? x : `'${String(x).replace(/'/g, "''")}'`)
     sql(`delete from project_payments where project_id = '${P}';
       delete from project_invoices where project_id = '${P}';
-      delete from quotes where id = '${T.quote}'; delete from contracts where id = '${T.contract}';
+      delete from quotes where id = '${T.quote}'; delete from contracts where id in ('${T.contract}', '${T.sent}');
       delete from lead_files where id in ('${T.agreement}', '${T.photo}') or (lead_id = '${L}' and rowid > ${k.files});
       delete from portal_bell_reads where homeowner_id = '${T.ho}'; delete from portal_sessions where homeowner_id = '${T.ho}';
       delete from homeowner_lead_links where id = '${T.link}'; delete from homeowner_profiles where id = '${T.ho}';

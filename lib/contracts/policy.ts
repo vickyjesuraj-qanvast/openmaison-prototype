@@ -59,6 +59,11 @@ export function quoteHoldsSigning(q: { status: string; version: number } | null 
 /** (S42 B-01) What the studio hears when it marks a contract signed while its quote is being revised (Mark as signed, a list's Signed). */
 export const quoteHoldsSigningRule = (q: { number: string; version: number }) =>
   q.version > 1 ? `Its quote ${q.number} is being revised — send version ${q.version} to the client first` : `Its quote ${q.number} isn’t approved yet — approve and send it first`
+/** (REG-5449, 2026-11-12 — a bug fix of REG-5447's rule) Whether a signing link reads its lead as gone: a deleted lead closes the link — except a
+    **Signed** agreement whose lead is a direct project's client record in the trash with its project (`carried`, lib/portal/closed.ts
+    `leadOpensPortal`): a closed project keeps its documents on its client's portal, and its signed copy keeps opening. A Draft or one out for
+    signature on a closed project stays inactive; a Won lead deleted on its own closes every link, as before. */
+export const signingLeadGone = (status: string, leadDeleted: boolean, carried: boolean) => leadDeleted && !(status === 'Signed' && carried)
 export function linkState(c: { status: string; archivedAt: Date | null; deletedAt: Date | null; signExpiresAt?: Date | null }, leadGone: boolean, now: number = Date.now()): LinkState {
   if (c.deletedAt || c.archivedAt || leadGone) return 'inactive'
   if (c.status === 'Signed') return 'signed'
