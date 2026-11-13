@@ -9,8 +9,10 @@
 //  7  (REG-5449 · REG-5450) a closed project's Signed agreement keeps opening (a direct project's too); anything not signed on a project in the trash —
 //     a direct project's or a Won lead's — reads inactive; a Won lead deleted on its own as before
 //  8  (REG-5450) a closed project keeps only decided documents: a confirmed or signed quote / variation order, a signed agreement
+//  9  (REG-5452…5454, 2026-11-13 — Yash's rule, Vicky's "as per Yash") no shared file stays; a confirmed pick's selection receipt does, and its
+//     page passes the gate; the studio's words for a deleted project
 // Usage: npx tsx design-source/verify/portal-deleted-2026-11-12/pd-pure.mts
-import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, CLOSED_KEEPS, PORTAL_SECTIONS, closedLine, closedNeedShown, decidedDocument, homeHidden, keptWhenClosed, sectionClosed, visitorHidden, withholdSections, type SectionKey } from '../../../lib/portal/sections'
+import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, CLOSED_KEEPS, CLOSED_OFF_STATE, PORTAL_SECTIONS, closedAccessNote, closedKeepsPage, closedLine, closedNeedShown, closedReachWords, decidedDocument, homeHidden, keptWhenClosed, sectionClosed, sectionOfPath, visitorHidden, withholdSections, type SectionKey } from '../../../lib/portal/sections'
 import { bellRows, closedKeepsRow, type BellFacts, type BellHome } from '../../../lib/portal/notifications-model'
 import { linkState, signingLeadGone } from '../../../lib/contracts/policy'
 
@@ -38,8 +40,8 @@ for (const k of ['payment', 'invoice', 'file']) ok(closedNeedShown(k), `${k} sta
 for (const k of ['stage', 'choice', 'renders', 'quote', 'contract', 'bundle', 'questions', 'floor_plan']) ok(!closedNeedShown(k), `${k} leaves`)
 
 console.log('4 · the documents that stay')
-ok(same(CLOSED_DOCUMENTS, ['quotes', 'agreements', 'variations', 'receipts']), 'Documents: quotes, the contract, variation orders, payment receipts (a selection receipt leaves with Choices)')
-ok(same(CLOSED_FILE_KINDS, ['contracts', 'quotes', 'variations']), 'files shown: a contract, a quote, a variation order (designs, floor plans, site photos, other leave)')
+ok(same(CLOSED_DOCUMENTS, ['quotes', 'agreements', 'variations', 'receipts', 'selections']), 'Documents: quotes, the contract, variation orders, payment receipts, selection receipts (REG-5452)', CLOSED_DOCUMENTS)
+ok(same(CLOSED_FILE_KINDS, []), 'files shown: none stays — every file the studio shared leaves (REG-5452, Yash’s rule)', CLOSED_FILE_KINDS)
 {
   const f = {
     files: [{ id: 'f', name: 'x', kind: 'pdf', thumb: null, shownAt: 1, href: null }], designs: [{ token: 't', designId: 'd', rooms: 1, createdAt: 1, expiresAt: 2, views: 0 }],
@@ -103,6 +105,16 @@ ok(decidedDocument('variation', 'Confirmed') && decidedDocument('variation', 'Si
 ok(decidedDocument('agreement', 'Signed'), 'a signed agreement stays')
 ok(!decidedDocument('quote', 'Sent to Client') && !decidedDocument('quote', 'Approved') && !decidedDocument('variation', 'Sent to Client'), 'a quote or a variation order still waiting on the client leaves')
 ok(!decidedDocument('agreement', 'Sent to Client') && !decidedDocument('agreement', 'Confirmed'), 'an agreement out for signature leaves')
+
+console.log('9 · Yash’s rule: no shared file, a confirmed pick’s receipt, the studio’s words (REG-5452…5454)')
+ok(decidedDocument('selection', 'chosen'), 'a confirmed pick (chosen) stays')
+ok(!decidedDocument('selection', 'declined') && !decidedDocument('selection', 'shared') && !decidedDocument('selection', 'draft'), 'a no, a choice still waiting, a draft leave')
+ok(!decidedDocument('quote', 'chosen') && !decidedDocument('selection', 'Signed') && !decidedDocument('selection', 'Confirmed'), 'each kind reads its own words')
+ok(closedKeepsPage('choices/receipt/abc') && closedKeepsPage('/choices/receipt/abc?from=files') && sectionOfPath('choices/receipt/abc') === 'choices', 'a pick’s receipt page is one of its documents (its section is still Choices)')
+ok(!closedKeepsPage('choices') && !closedKeepsPage('choices?open=x') && !closedKeepsPage('choices/receipt/') && !closedKeepsPage('files') && !closedKeepsPage('money/receipt/x'), 'Choices itself and every other page are not')
+ok(closedAccessNote('Aisha') === 'The project is in Deleted projects — Aisha sees only its payments and documents until it’s restored.', 'the Client access panel’s note', closedAccessNote('Aisha'))
+ok(CLOSED_OFF_STATE === 'Off while the project is deleted', 'the line of what it leaves')
+ok(`Shown to Aisha${closedReachWords('Aisha')}` === 'Shown to Aisha — the project is deleted, so Aisha sees only its payments and documents', 'the Files eye’s line', closedReachWords('Aisha'))
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

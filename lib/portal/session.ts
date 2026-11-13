@@ -10,7 +10,7 @@ import { titleCaseName } from '@/lib/format'
 import { PORTAL_COOKIE, PREVIEW_MINUTES, SESSION_DAYS, SIGNED_OUT, firstName, portalPath, previewCookie, previewSlug, splitPortalSlug } from './model'
 import { fetchPortalLook, fetchPortalSettings, resolvePortalSlug, type PortalLook } from './queries'
 import { householdLink, householdVisitorLinks } from './household'
-import { closedLine, keptWhenClosed, sectionClosed, sectionOfPath, visitorHidden, type SectionKey } from './sections'
+import { closedKeepsPage, closedLine, keptWhenClosed, sectionClosed, sectionOfPath, visitorHidden, type SectionKey } from './sections'
 import { closedLeadIds, leadOpensPortal } from './closed'   // (REG-5442) a deleted project keeps its money and documents
 import { COOKIE_SECURE } from '@/lib/auth/paths'   // (pending modules S34)
 
@@ -142,7 +142,10 @@ export async function portalGate(raw: string, sub = ''): Promise<Gate> {
   const look = visitor?.closed?.length ? { ...look1, hidden: visitorHidden(look1.hidden, visitor.links.map((l) => visitor.closed!.includes(l.leadId))) } : look1
   /* (Projects round 9, Q-45) a page of a section the studio switched off is gone: it leads to the home — the money page round 6 adds too */
   const section = sectionOfPath(sub)
-  if (visitor && section && look.hidden.includes(section) && (visitor.preview || !s.paused)) return { kind: 'redirect', to: portalPath(raw) }
+  /* (REG-5452) …but a page that is one of a closed project's documents (a confirmed pick's selection receipt) stays while only the closure took its
+     section away — never past the studio's own switch; the page reads only what the rule keeps */
+  const kept = !!section && !look1.hidden.includes(section) && closedKeepsPage(sub)
+  if (visitor && section && look.hidden.includes(section) && !kept && (visitor.preview || !s.paused)) return { kind: 'redirect', to: portalPath(raw) }
   /* (parity map, CP-148) OpenMaison closed the portal (Qanvast Ops › Studios): every page is the notice, "closed for now" (`look.closed`), as a
      pause is — the studio's own Paused and this one read the same to the gate; a studio member's look-as still opens, told so in its strip */
   const stopped = s.paused || !!look.closed

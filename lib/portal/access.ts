@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerLeadLinks, homeownerProfiles, leadAssignees, leadEvents, leads, members, projects, stageLogs } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
@@ -8,11 +8,11 @@ import { mayAccessPortal } from '@/lib/projects/policy'   // (ro2) the row's tic
 import { seesLeadMoney } from '@/lib/projects/money-visibility'
 import { titleCaseName } from '@/lib/format'
 import { accessChip, firstName, type AccessStamps, type NeedItem } from './model'
-import { accessSectionsOf, needsOf, type AccessSection } from './needs'
+import { ACCESS_ORDER, accessSectionsOf, needsOf, type AccessSection } from './needs'
 import { loadHomeFacts } from './home'
 import { currentPortalSlug, fetchPortalLook, fetchPortalSettings, stampsOf } from './queries'
 import { fetchHouseholdRows, type HouseholdRow } from './household'
-import { NEED_SECTION, SECTION_OFF_STATE, isSectionKey } from './sections'
+import { CLOSED_FILE_KINDS, CLOSED_OFF_STATE, NEED_SECTION, SECTION_OFF_STATE, closedNeedShown, decidedDocument, isSectionKey, keptWhenClosed, sectionName } from './sections'
 import { floorPlanAccessOf } from '@/lib/projects/floor-plan'   // (gaps build G)
 
 /*
@@ -37,6 +37,8 @@ export type ClientAccessData = {
   paused: boolean
   /** (parity map, CP-148) OpenMaison closed the portal (Qanvast Ops › Studios) — the client opens a notice; only OpenMaison opens it again */
   closed?: boolean
+  /** (REG-5454) the lead's project is in Deleted projects (its id): the client sees only its payments and documents — the panel says so */
+  deletedProjectId?: string
   sections: AccessSection[]
   waiting: NeedItem[]
   mayAct: boolean
@@ -82,7 +84,14 @@ export async function fetchClientAccess(leadId: string): Promise<ClientAccessDat
   const ids = [k?.invitedBy, k?.withdrawnBy, ...sends.map((x) => x.actor)].filter((x): x is string => !!x)
   const names = ids.length ? await db.select({ id: members.id, name: members.name }).from(members).where(inArray(members.id, [...new Set(ids)])) : []
   const nameOf = (id: string | null | undefined) => (id ? names.find((n) => n.id === id)?.name ?? null : null)
-  const facts = (await loadHomeFacts([{ linkId: k?.id ?? leadId, leadId, lastOpenedAt: k?.lastOpenedAt?.getTime() ?? null, readerIds: k ? [k.homeownerId] : [] }], slug)).get(leadId)!
+  /* (REG-5454, 2026-11-13 — Yash's rule) the lead's project is in Deleted projects: the client keeps its payments and its documents only — the
+     panel reads them as the portal does (its money, its decided documents, no shared file) and says the rest is off while it is deleted */
+  const [gone] = await db.select({ id: projects.id }).from(projects).where(and(eq(projects.leadId, leadId), isNotNull(projects.deletedAt))).limit(1)
+  const shut = !p && !!gone
+  const facts0 = (await loadHomeFacts([{ linkId: k?.id ?? leadId, leadId, lastOpenedAt: k?.lastOpenedAt?.getTime() ?? null, readerIds: k ? [k.homeownerId] : [] }], slug, undefined, shut ? { closed: new Set([leadId]) } : {})).get(leadId)!
+  const facts = shut ? { ...facts0, files: facts0.files.filter((x) => CLOSED_FILE_KINDS.includes(x.group ?? 'other')),
+    quotes: facts0.quotes.filter((q) => decidedDocument(q.kind === 'variation' ? 'variation' : 'quote', q.status)), contracts: facts0.contracts.filter((c) => decidedDocument('agreement', c.status)) } : facts0
+  const closedOff = (key: string) => (key === 'files' ? !CLOSED_FILE_KINDS.length : key !== 'documents' && !(isSectionKey(key) && keptWhenClosed(key)))
   const stamps = k ? stampsOf(k) : null
   const now = Date.now()
   const live = !!stamps?.invitedAt && !stamps.withdrawnAt
@@ -100,11 +109,13 @@ export async function fetchClientAccess(leadId: string): Promise<ClientAccessDat
     resent: later(stamps?.invitedAt, sends.filter((x) => x.kind === 'invite_sent')),
     slug, studio: look.studio, paused: s.paused, closed: !!look.closed,
     /* (Projects round 9) a section switched off for every client says so, and leads to the switch */
-    sections: accessSectionsOf({ ...facts, leadId, base: p ? `/projects/${p.id}` : `/leads/${leadId}`, direct: l.direct, offPortal: offPortalQuotes(quoteStep?.payload, facts.quotes), floorPlan: p ? await floorPlanAccessOf(p.id) : undefined })   // (gaps build G)
+    sections: withClosedRows(accessSectionsOf({ ...facts, leadId, base: p ? `/projects/${p.id}` : shut ? `/projects/${gone!.id}` : `/leads/${leadId}`, direct: l.direct, offPortal: offPortalQuotes(quoteStep?.payload, facts.quotes), floorPlan: p ? await floorPlanAccessOf(p.id) : shut ? await floorPlanAccessOf(gone!.id) : undefined }), shut ? gone!.id : null)   // (gaps build G) · (REG-5454) a deleted project's rows as its own
       .filter((x) => !(moneyOff && x.key === 'money'))
-      .map((x) => ((isSectionKey(x.key) && look.hidden.includes(x.key)) || (x.key === 'documents' && look.hidden.includes('files')) ? { ...x, state: SECTION_OFF_STATE, href: '/company/portal' } : x)),   // (fix-G, G-26) Documents live inside Files on the portal — off with it
+      .map((x) => ((isSectionKey(x.key) && look.hidden.includes(x.key)) || (x.key === 'documents' && look.hidden.includes('files')) ? { ...x, state: SECTION_OFF_STATE, href: '/company/portal' }   // (fix-G, G-26) Documents live inside Files on the portal — off with it
+        : shut && closedOff(x.key) ? { ...x, state: CLOSED_OFF_STATE, href: `/projects?deleted=${encodeURIComponent(gone!.id)}` } : x)),   // (REG-5454) what a deleted project leaves: its door is Projects, which says where it went
     /* what waits on them only means something once they can open the portal */
-    waiting: live ? needsOf(facts).filter((n) => !look.hidden.some((k2) => NEED_SECTION[n.kind] === k2) && !(moneyOff && NEED_SECTION[n.kind] === 'money')) : [],   // (r9) nothing of a section that is off
+    waiting: live ? needsOf(facts).filter((n) => !look.hidden.some((k2) => NEED_SECTION[n.kind] === k2) && !(moneyOff && NEED_SECTION[n.kind] === 'money') && (!shut || closedNeedShown(n.kind))) : [],   // (r9) nothing of a section that is off · (REG-5454) nor what a deleted project leaves
+    ...(shut ? { deletedProjectId: gone!.id } : {}),
     mayAct: mayAccessPortal(viewer, team.map((t) => t.memberId)),
     now,
     household: (household[leadId] ?? []).map((h) => ({ ...h, chip: accessChip(h.stamps.invitedAt || h.stamps.withdrawnAt ? h.stamps : null, now),
@@ -114,6 +125,15 @@ export async function fetchClientAccess(leadId: string): Promise<ClientAccessDat
     coOwner: l.client2Name && l.client2Phone && l.client2Phone !== (link?.phone ?? l.phone).replace(/\D/g, '').slice(-8) && !(household[leadId] ?? []).some((h) => h.phone === l.client2Phone)
       ? { name: titleCaseName(l.client2Name), phone: l.client2Phone } : null,   // (pending modules S05)
   }
+}
+
+/** (REG-5454) A project in Deleted projects: its schedule and its updates are no longer read (their loaders skip a project in the trash), so their
+    rows are put back for the panel to say they are off — in the portal's order, as every other row. */
+function withClosedRows(rows: AccessSection[], deletedProjectId: string | null): AccessSection[] {
+  if (!deletedProjectId) return rows
+  const rank = (k: string) => { const i = ACCESS_ORDER.indexOf(k); return i < 0 ? ACCESS_ORDER.length : i }
+  const back = (['schedule', 'updates'] as const).filter((k) => !rows.some((r) => r.key === k)).map((k): AccessSection => ({ key: k, name: sectionName(k), state: CLOSED_OFF_STATE, href: `/projects/${deletedProjectId}/${k}` }))
+  return [...rows, ...back].sort((a, b) => rank(a.key) - rank(b.key))
 }
 
 /** (fix-G, G-42) The quote the lead's Quote Sent step names, when it reached the client outside the portal — an uploaded quote, or one

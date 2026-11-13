@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { homeownerProfiles, leadFiles, leads, members, projectSelectionOptions, projectSelections, projects } from '@/lib/db/schema'
 import { canOpenLead, fetchViewer } from '@/lib/leads/visibility'
@@ -12,6 +12,7 @@ import { normPrice } from './choices-model'
 import type { PortalVisitor } from '@/lib/portal/session'
 import { receiptHashSource, type SelectionReceiptData } from './choice-receipt-model'
 import { isChoiceAnswer, type ChoiceAnswer } from './decline'   // (parity map, TD-044)
+import { decidedDocument } from '@/lib/portal/sections'   // (REG-5452) a closed project's confirmed pick
 
 /*
  * (gaps build D, item 7 — 1.0 F-129 · F-163 · I-287, the per-pick "selection receipt") A confirmed pick's receipt: what was put to the client
@@ -35,11 +36,12 @@ function noOf(s: typeof projectSelections.$inferSelect): { kind: ChoiceAnswer; a
 }
 
 /** The receipt's facts for a chosen choice — or (parity map, TD-044) one the client said no to — null otherwise (or gone). The page, the file
-    and the fingerprint read this one. */
-async function receiptFacts(selectionId: string): Promise<(SelectionReceiptData & { leadId: string; projectId: string }) | null> {
+    and the fingerprint read this one. (REG-5452) `trash`: a project in Deleted projects reads too — the client's portal only, for a closed
+    project's confirmed pick; the studio's page and its Files entry never read one. */
+async function receiptFacts(selectionId: string, o: { trash?: boolean } = {}): Promise<(SelectionReceiptData & { leadId: string; projectId: string }) | null> {
   const [r] = await db.select({ s: projectSelections, p: projects, l: leads }).from(projectSelections)
     .innerJoin(projects, eq(projects.id, projectSelections.projectId)).innerJoin(leads, eq(leads.id, projects.leadId))
-    .where(and(eq(projectSelections.id, selectionId), isNull(projectSelections.deletedAt), isNull(projects.deletedAt))).limit(1)
+    .where(and(eq(projectSelections.id, selectionId), isNull(projectSelections.deletedAt), o.trash ? undefined : isNull(projects.deletedAt))).limit(1)
   if (!r) return null
   const no = noOf(r.s)
   if (!no && (r.s.status !== 'chosen' || !r.s.chosenOptionId || !r.s.chosenAt)) return null
@@ -124,26 +126,38 @@ export async function fetchSelectionReceipt(projectId: string, selectionId: stri
   return { ...d, hash: s?.hash ?? hashOf(d), fileId: s?.fileId ?? null }
 }
 
-/** The receipt on the client's portal — one of the visitor's homes' choices, shared with them and chosen (or, TD-044, answered no). */
-export async function fetchPortalSelectionReceipt(visitor: PortalVisitor, selectionId: string): Promise<SelectionReceiptData | null> {
-  const d = await receiptFacts(selectionId)
-  if (!d || !visitor.links.some((l) => l.leadId === d.leadId)) return null
-  const [s] = await db.select({ hash: projectSelections.receiptHash }).from(projectSelections).where(eq(projectSelections.id, selectionId)).limit(1)
-  return { ...d, hash: s?.hash ?? hashOf(d) }
+/** The receipt on the client's portal — one of the visitor's homes' choices, shared with them and chosen (or, TD-044, answered no). (REG-5452,
+    2026-11-13 — Yash's rule) A closed project's home (its project in Deleted projects) keeps a confirmed pick's receipt as one of its documents —
+    `decidedDocument('selection', …)`; a no's receipt leaves with Choices. `closed`: the receipt is a closed project's (its page goes back to
+    Files, where the client found it). */
+export async function fetchPortalSelectionReceipt(visitor: PortalVisitor, selectionId: string): Promise<{ receipt: SelectionReceiptData; closed: boolean } | null> {
+  const [s] = await db.select({ hash: projectSelections.receiptHash, status: projectSelections.status, leadId: projects.leadId, trashed: projects.deletedAt }).from(projectSelections)
+    .innerJoin(projects, eq(projects.id, projectSelections.projectId)).where(eq(projectSelections.id, selectionId)).limit(1)
+  if (!s || !visitor.links.some((l) => l.leadId === s.leadId)) return null
+  const closed = !!visitor.closed?.includes(s.leadId)
+  if (closed ? !s.trashed || !decidedDocument('selection', s.status) : !!s.trashed) return null
+  const d = await receiptFacts(selectionId, { trash: closed })
+  if (!d) return null
+  const { leadId: _l, projectId: _p, ...receipt } = d
+  return { receipt: { ...receipt, hash: s.hash ?? hashOf(d) }, closed }
 }
 
 /** (the portal's Documents) The receipts of a visitor's homes' chosen choices, newest pick first. (parity map, TD-044) `answers` adds the
-    receipts of the client's no — each with `answer` (its line then reads the answer, not an option: `answerOf(answer).chip`). */
-export async function portalSelectionReceipts(leadIds: string[], o: { answers?: boolean } = {}): Promise<{ leadId: string; selectionId: string; title: string; option: string; at: number; answer?: ChoiceAnswer }[]> {
+    receipts of the client's no — each with `answer` (its line then reads the answer, not an option: `answerOf(answer).chip`).
+    (REG-5452) `closed`: the homes whose project is in Deleted projects — theirs read too, a confirmed pick only (`decidedDocument`). */
+export async function portalSelectionReceipts(leadIds: string[], o: { answers?: boolean; closed?: ReadonlySet<string> } = {}): Promise<{ leadId: string; selectionId: string; title: string; option: string; at: number; answer?: ChoiceAnswer }[]> {
   if (!leadIds.length) return []
+  const shut = leadIds.filter((id) => o.closed?.has(id))
+  const live = shut.length ? or(isNull(projects.deletedAt), inArray(projects.leadId, shut)) : isNull(projects.deletedAt)
+  const keeps = (leadId: string, status: string) => !shut.includes(leadId) || decidedDocument('selection', status)
   const rows = await db.select({ leadId: projects.leadId, id: projectSelections.id, title: projectSelections.title, at: projectSelections.chosenAt, optionId: projectSelections.chosenOptionId, hash: projectSelections.receiptHash })
     .from(projectSelections).innerJoin(projects, eq(projects.id, projectSelections.projectId))
-    .where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt), isNull(projectSelections.deletedAt), eq(projectSelections.status, 'chosen')))
-  const live = rows.filter((r) => r.hash && r.at && r.optionId)
-  const names = live.length ? new Map((await db.select({ id: projectSelectionOptions.id, name: projectSelectionOptions.name }).from(projectSelectionOptions).where(inArray(projectSelectionOptions.id, live.map((r) => r.optionId!)))).map((o) => [o.id, o.name])) : new Map<string, string>()
-  const picks = live.map((r) => ({ leadId: r.leadId, selectionId: r.id, title: r.title, option: names.get(r.optionId!) ?? '', at: r.at!.getTime() }))
+    .where(and(inArray(projects.leadId, leadIds), live, isNull(projectSelections.deletedAt), eq(projectSelections.status, 'chosen')))
+  const kept = rows.filter((r) => r.hash && r.at && r.optionId && keeps(r.leadId, 'chosen'))
+  const names = kept.length ? new Map((await db.select({ id: projectSelectionOptions.id, name: projectSelectionOptions.name }).from(projectSelectionOptions).where(inArray(projectSelectionOptions.id, kept.map((r) => r.optionId!)))).map((o) => [o.id, o.name])) : new Map<string, string>()
+  const picks = kept.map((r) => ({ leadId: r.leadId, selectionId: r.id, title: r.title, option: names.get(r.optionId!) ?? '', at: r.at!.getTime() }))
   const nos = o.answers ? (await db.select({ leadId: projects.leadId, s: projectSelections }).from(projectSelections).innerJoin(projects, eq(projects.id, projectSelections.projectId))
-    .where(and(inArray(projects.leadId, leadIds), isNull(projects.deletedAt), isNull(projectSelections.deletedAt), eq(projectSelections.status, 'declined'))))
-    .flatMap((r) => { const no = noOf(r.s); return no && r.s.receiptHash ? [{ leadId: r.leadId, selectionId: r.s.id, title: r.s.title, option: '', at: no.at.getTime(), answer: no.kind }] : [] }) : []
+    .where(and(inArray(projects.leadId, leadIds), live, isNull(projectSelections.deletedAt), eq(projectSelections.status, 'declined'))))
+    .flatMap((r) => { const no = noOf(r.s); return no && r.s.receiptHash && keeps(r.leadId, r.s.status) ? [{ leadId: r.leadId, selectionId: r.s.id, title: r.s.title, option: '', at: no.at.getTime(), answer: no.kind }] : [] }) : []
   return [...picks, ...nos].sort((a, b) => b.at - a.at)
 }

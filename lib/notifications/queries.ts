@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { leadAssignees, leadTasks, leads, members, notifications, settings, projects, stageLogs, taskAssignees } from '@/lib/db/schema'
 import { sessionMemberId } from '@/lib/db/session'   // (pending modules S43A) this browser's member, never the standing flag
@@ -242,8 +242,10 @@ export async function fetchFeed(memberId: string, role: string): Promise<{ rows:
    with its answer in it keeps its words (they open the Dashboard's pane); a client's payment waiting on the member Settings names opens that pane too, as their project's Money isn't theirs. */
 const RECORD_HREF = /^\/(quotes|contracts|leads|projects|meetings|visualizer|planner)\/([^/?#]+)/
 const NOT_A_RECORD = new Set(['insights', 'new'])
+const recordOf = (href: string) => { const m = RECORD_HREF.exec(href); return m && m[2] && !NOT_A_RECORD.has(m[2]) ? { kind: m[1]!, id: m[2] } : null }
 async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
-  const aimed = rows.flatMap((r) => { const m = !r.act && r.href ? RECORD_HREF.exec(r.href) : null; return m && m[2] && !NOT_A_RECORD.has(m[2]) ? [{ r, kind: m[1]!, id: m[2] }] : [] })
+  await closeDeletedProjectDoors(rows, leadOf)   // (REG-5453)
+  const aimed = rows.flatMap((r) => { const m = !r.act && !r.closed && r.href ? recordOf(r.href) : null; return m ? [{ r, ...m }] : [] })
   if (!aimed.length) return
   const { quotes, contracts } = await import('@/lib/db/schema')
   const { viewerOfMember, visibleLeadIds } = await import('@/lib/leads/visibility')
@@ -280,6 +282,26 @@ async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | nu
       }
     } else closed = sees(leadOf.get(r.id)) ? undefined : 'reach'   // a meeting, a design, a layout: their pages ask the record's lead
     if (closed) { r.closed = closed; r.href = null }
+  }
+}
+
+/* (REG-5453, 2026-11-13 — Yash's rule, Vicky's "as per Yash") A row about a project in Deleted projects whose door is not one of the records above
+   — Finance's Needs your attention, its Commission or Money out (`/company/finance/…`), the Dashboard — would open a page that lists nothing of a
+   project in the trash: it reads deleted ("it was deleted"), as a row on the project's own pages does. A direct project's client record went into
+   the trash with it, so any other door of its rows reads deleted too; a Won lead's own places (its tasks, its conversation) still open and keep
+   their rule. The row's lead is the one it was stored with (`notifications.lead_id`). */
+const ELSEWHERE_DOORS = /^\/(company\/finance|dashboard)(?=[/?#]|$)/
+async function closeDeletedProjectDoors(rows: FeedRow[], leadOf: Map<string, string | null>): Promise<void> {
+  const doors = rows.filter((r) => !r.act && !r.closed && r.href && !recordOf(r.href) && leadOf.get(r.id))
+  if (!doors.length) return
+  const leadIds = [...new Set(doors.map((r) => leadOf.get(r.id)!))]
+  const trashed = await db.select({ leadId: projects.leadId, leadGone: leads.deletedAt }).from(projects).innerJoin(leads, eq(leads.id, projects.leadId))
+    .where(and(inArray(projects.leadId, leadIds), isNotNull(projects.deletedAt)))
+  const withLead = new Map(trashed.map((t) => [t.leadId, !!t.leadGone]))
+  for (const r of doors) {
+    const leadGone = withLead.get(leadOf.get(r.id)!)
+    if (leadGone === undefined || !(leadGone || ELSEWHERE_DOORS.test(r.href!))) continue
+    r.closed = 'gone'; r.href = null
   }
 }
 

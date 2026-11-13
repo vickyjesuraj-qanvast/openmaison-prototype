@@ -168,7 +168,7 @@ export async function fetchPortalMoney(links: { linkId: string; leadId: string }
 /** A payment stage as What needs you and Before work starts read it (`HomeFacts.payments`). */
 export type HomePayment = { invoiceId: string; projectId: string; stage: string; number: string | null; position: number; owedMinor: number; dueAt: number | null; sentAt: number | null; state: PortalPayStage['state']; paidAt: number | null }
 /** (lib/portal/home.ts `loadHomeFacts`) Each home's invoices the client has: sent, with what is owed — fills `facts.payments` in place.
-    (REG-5442) `closed`: the portal's homes whose project is deleted — theirs still read (the studio's Client access panel passes none). */
+    (REG-5442) `closed`: the portal's homes whose project is deleted — theirs still read (the studio's Client access panel passes its lead's once the project is deleted, REG-5454). */
 export async function attachHomePayments(facts: Map<string, HomeFacts>, now = Date.now(), closed: ReadonlySet<string> = new Set()): Promise<void> {
   const leadIds = [...facts.keys()]
   if (!leadIds.length) return

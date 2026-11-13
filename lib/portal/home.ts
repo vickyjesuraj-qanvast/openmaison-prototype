@@ -20,7 +20,8 @@ import { loadUpdateFacts, type PortalUpdate } from './updates'
 import type { PortalVisitor } from './session'
 import { attachHomeChoices } from '@/lib/projects/choices'
 import { attachHomeFloorPlanAsks } from '@/lib/projects/floor-plan'
-import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, closedNeedShown, decidedDocument, homeHidden, needShown, withholdSections } from './sections'
+import { CLOSED_DOCUMENTS, CLOSED_FILE_KINDS, closedNeedShown, decidedDocument, hiddenOf, homeHidden, needShown, withholdSections } from './sections'
+import { fetchPortalSections } from './sections-queries'   // (REG-5452) the studio's own Choices switch, beside a closed home
 import { attachHomePayments } from '@/lib/projects/payments-portal'
 import { holdOf } from '@/lib/projects/hold'
 import { confirmKeyOf, confirmPath } from '@/lib/quotes/confirm'   // (pending modules S04)
@@ -196,7 +197,8 @@ export async function fetchPortalData(slug: string, look: PortalLook, visitor: P
   /* (REG-5442) a project in the trash reads only on a closed home (a lead has one project at most) */
   const projectRows = projectRows0.filter((p) => !p.deletedAt || closed.has(p.leadId))
   /* (Projects round 9, Q-45) a section the studio switched off never leaves the server — its facts, its home cards, its needs.
-     (REG-5442) A closed project's home is withheld as if every section it leaves were off for it, and of the files shown, its documents stay */
+     (REG-5442) A closed project's home is withheld as if every section it leaves were off for it, and of the files shown, the kinds
+     `CLOSED_FILE_KINDS` names stay — (REG-5452, Yash's rule) none: its documents stay as records, every shared file leaves */
   const facts = new Map([...loaded].map(([k, f]) => {
     if (!closed.has(k)) return [k, withholdSections(f, look.hidden)]
     const kept = withholdSections(f, homeHidden(look.hidden, true))
@@ -208,10 +210,13 @@ export async function fetchPortalData(slug: string, look: PortalLook, visitor: P
   const leadRows = leadIds.length ? await db.select().from(leads).where(inArray(leads.id, leadIds)) : []
   /* (gaps build D, item 8) the receipts the client keeps beside their documents — the payments' (while Money is on) and the picks' (Choices) */
   const pids = projectRows.map((p) => p.id)
+  /* (REG-5452 — Yash's rule) a closed project's confirmed picks stay among its documents; the studio's own Choices switch still takes them all —
+     read apart when a home is closed (an all-closed visitor's look hides Choices for the closure alone) */
+  const choicesOn = closed.size ? !hiddenOf(await fetchPortalSections()).includes('choices') : !look.hidden.includes('choices')
   const [receipts, picks] = await Promise.all([
     pids.length && !look.hidden.includes('money') ? db.select({ id: projectPayments.id, projectId: projectPayments.projectId, number: projectPayments.receiptNumber, amountMinor: projectPayments.amountMinor, paidOn: projectPayments.paidOn, status: projectPayments.status })
       .from(projectPayments).where(and(inArray(projectPayments.projectId, pids), isNotNull(projectPayments.receiptNumber), inArray(projectPayments.status, ['confirmed', 'reversed']))).orderBy(desc(projectPayments.paidOn)) : Promise.resolve([]),
-    leadIds.some((id) => !closed.has(id)) && !look.hidden.includes('choices') ? portalSelectionReceipts(leadIds.filter((id) => !closed.has(id)), { answers: true }) : Promise.resolve([]),   // (parity map, TD-044) a no's receipt too · (REG-5442) never a closed project's
+    choicesOn ? portalSelectionReceipts(leadIds, { answers: true, closed }) : Promise.resolve([]),   // (parity map, TD-044) a no's receipt too · (REG-5452) a closed project's confirmed picks
   ])
   const homes: PortalHome[] = rows.map((r) => {
     const l = leadRows.find((x) => x.id === r.leadId)!

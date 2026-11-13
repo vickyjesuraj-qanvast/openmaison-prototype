@@ -282,5 +282,7 @@ add('pm2-s15', 'pending-modules/verify-pm2-s15.cjs', { args: ['$DB', '$L/shots',
 // (round 6 · fix10, item 8 — Yash's rule, Vicky's go, 2026-11-12 — REG-5442…5448) a deleted project keeps its money and documents on its client's portal:
 // the line, the tabs, every section it leaves going home, Payments and I have paid, Files and the file route, the bell, the no-login invoice / receipt links,
 // one number holding a live and a closed home, Restore; 1440 and 390 touch; + pd-pure.mts through tsx (puts back what it seeds on P-2026-005)
+// (2026-11-13, Vicky's "do everything as per Yash" — REG-5452…5456) no shared file stays, a confirmed pick's receipt does; the studio's bell, Files eye and
+// Client access panel on a deleted project (Aisha Rahman's P-2026-003 put in the trash, Tan Wei Ling's direct one)
 add('pd', 'portal-deleted-2026-11-12/verify-pd.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
 module.exports = P

@@ -5,7 +5,7 @@ import { PortalNotice } from '@/components/portal/portal-notice'
 import { PortalChoiceReceipt } from '@/components/portal/choices/portal-choice-receipt'
 import { loginPath, portalPath } from '@/lib/portal/model'
 import { fetchPortalData } from '@/lib/portal/home'
-import { forSection, portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5442) forSection: a closed project's home leaves this section
+import { portalGate, stampOpened } from '@/lib/portal/session'   // (REG-5452) the loader reads a closed project's home by its own rule
 import { fetchPortalSelectionReceipt } from '@/lib/projects/choice-receipt'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,10 @@ export default async function PortalChoiceReceiptPage({ params, searchParams }: 
   if (gate.kind === 'paused') return <PortalNotice look={gate.look} kind="paused" />
   if (gate.kind === 'out') redirect(loginPath(slug, portalPath(slug, sub)))
   await stampOpened(gate.visitor)
-  const [receipt, { needs }] = await Promise.all([fetchPortalSelectionReceipt(forSection(gate.visitor, 'choices'), selectionId), fetchPortalData(slug, gate.look, gate.visitor, gate.paused)])
-  if (!receipt) return <PortalNotice look={gate.look} kind="gone" back={{ href: portalPath(slug, 'choices'), label: 'Back to Choices' }} />
-  return <PortalChoiceReceipt look={gate.look} slug={slug} visitor={{ name: gate.visitor.name, preview: gate.visitor.preview, memberName: gate.visitor.memberName, frame: !!gate.visitor.frame }} paused={gate.paused} needs={needs} receipt={receipt} back={sp.from === 'files' ? 'files' : 'choices'} />
+  /* (REG-5452 — Yash's rule) a closed project's home keeps a confirmed pick's receipt as one of its documents: the rule is the loader's
+     (`decidedDocument('selection', …)`), and its page goes back to Files — where the client found it, Choices being gone for that home */
+  const [found, { needs }] = await Promise.all([fetchPortalSelectionReceipt(gate.visitor, selectionId), fetchPortalData(slug, gate.look, gate.visitor, gate.paused)])
+  const choicesGone = gate.look.hidden.includes('choices')
+  if (!found) return <PortalNotice look={gate.look} kind="gone" back={choicesGone ? { href: portalPath(slug, 'files'), label: 'Back to Files' } : { href: portalPath(slug, 'choices'), label: 'Back to Choices' }} />
+  return <PortalChoiceReceipt look={gate.look} slug={slug} visitor={{ name: gate.visitor.name, preview: gate.visitor.preview, memberName: gate.visitor.memberName, frame: !!gate.visitor.frame }} paused={gate.paused} needs={needs} receipt={found.receipt} back={found.closed || sp.from === 'files' ? 'files' : 'choices'} />
 }

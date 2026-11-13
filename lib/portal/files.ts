@@ -15,7 +15,8 @@ import { isClientFloorPlanFile } from '@/lib/projects/floor-plan'   // (gaps bui
 import { isClientTicketFile } from '@/lib/projects/tickets'   // (gaps build H)
 import { isClientMessageFile } from '@/lib/projects/messages'
 import type { PortalVisitor } from './session'
-import { CLOSED_FILE_KINDS, hiddenOf, homeHidden, type SectionKey } from './sections'
+import { CLOSED_FILE_KINDS, closedReachWords, hiddenOf, homeHidden, type SectionKey } from './sections'
+import { closedLeadIds } from './closed'   // (REG-5454) a project in Deleted projects
 import { sharedFileKind, type SharedFileKind } from './file-kinds'   // (REG-5442)
 import { fetchPortalSections } from './sections-queries'
 
@@ -76,12 +77,16 @@ export async function clientReachOf(leadId: string, rows: Pick<LeadFile, 'id' | 
   const out = new Map<string, ClientReach[]>()
   if (!rows.length) return out
   const add = (id: string, r: ClientReach) => { const list = out.get(id); if (!list) out.set(id, [r]); else if (!list.some((x) => x.why === r.why)) list.push(r) }
-  const [[lead], sections] = await Promise.all([db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)).limit(1), fetchPortalSections()])
+  const [[lead], sections, trashed] = await Promise.all([db.select({ name: leads.name }).from(leads).where(eq(leads.id, leadId)).limit(1), fetchPortalSections(), closedLeadIds([leadId])])
   const first = titleCaseName(lead?.name ?? '').split(/\s+/)[0] || 'The client'
-  const hidden = new Set<string>(hiddenOf(sections))
+  /* (REG-5454, 2026-11-13 — Yash's rule) the project is in Deleted projects: what it leaves on the client's portal is off here too, as a section the
+     studio switched off is — and of the files it shows, none reaches the client (`CLOSED_FILE_KINDS` is empty): each keeps its mark (Restore
+     brings it back) and says why, as a file on a switched-off Files page does. Their proof of payment stays (Payments). */
+  const closed = trashed.has(leadId)
+  const hidden = new Set<string>(homeHidden(hiddenOf(sections), closed))
   const byId = new Map(rows.map((r) => [r.id, r]))
   /* Files › Show to client — its own mark, or its folder's */
-  const off = hidden.has('files') ? ' — the portal’s Files page is switched off' : ''
+  const off = hidden.has('files') ? ' — the portal’s Files page is switched off' : closed && !CLOSED_FILE_KINDS.length ? closedReachWords(first) : ''
   for (const r of rows) {
     if (r.deletedAt) continue
     if (r.shownToClientAt) { add(r.id, { kind: 'shown', why: `Shown to ${first}${r.kind === 'folder' ? ', with everything in it' : ''}${off}` }); continue }
@@ -143,12 +148,13 @@ export async function portalFileFor(visitor: PortalVisitor, fileId: string): Pro
     .where(and(eq(leadFiles.id, fileId), inArray(leadFiles.leadId, leadIds), isNull(leadFiles.deletedAt), ne(leadFiles.kind, 'folder'))).limit(1)
   if (!f) return null
   const hidden0 = hiddenOf(await fetchPortalSections())   // (Projects round 9) a section switched off lets nothing of its own through
-  /* (REG-5442, 2026-11-12) a closed project's home keeps Payments and its documents: of the files shown, a contract, a quote, a variation order */
+  /* (REG-5442, 2026-11-12) a closed project's home keeps Payments and its documents — (REG-5452, Yash's rule) and no file the studio shared:
+     `CLOSED_FILE_KINDS` is empty, so the Files rule lets nothing of it through (its kind is read only when the list names some) */
   const shut = !!visitor.closed?.includes(f.leadId)
   const hidden = homeHidden(hidden0, shut)
   for (const rule of PORTAL_FILE_RULES) {
     if ((rule.section && hidden.includes(rule.section)) || !await rule(f)) continue
-    if (shut && rule.section === 'files' && !CLOSED_FILE_KINDS.includes(await sharedKindOf(f))) continue
+    if (shut && rule.section === 'files' && (!CLOSED_FILE_KINDS.length || !CLOSED_FILE_KINDS.includes(await sharedKindOf(f)))) continue
     return f
   }
   return null
