@@ -18,7 +18,7 @@ export type SectionRow<K extends string = SectionKey> = { key: K; label: string;
  * (P-09): ✕ · "Edit quote" over the number and Saved · Done — both ✕ and Done return to the Quote screen (every change has saved itself).
  * Edit lands here every time (Q-02). On a landscape tablet the list is the left pane and the open section the right; `current` marks it.
  */
-export function SectionList<K extends string = SectionKey>({ rows, number, savedLabel, current, onOpen, onDone, pane = false, inert = false, title = 'Edit quote', subtitle }: {
+export function SectionList<K extends string = SectionKey>({ rows, number, savedLabel, current, onOpen, onDone, pane = false, inert = false, title = 'Edit quote', subtitle, backLabel = 'Back to the quote' }: {
   rows: SectionRow<K>[]
   number: string
   savedLabel: string
@@ -28,6 +28,8 @@ export function SectionList<K extends string = SectionKey>({ rows, number, saved
   /** (Contracts on the move, P-02) The bar's words for another record — "Edit contract" over its title and Saved; the quote's by default. */
   title?: string
   subtitle?: string
+  /** (REG-5457, Vicky's round 6 calls 2026-11-17) ✕'s tooltip names where it goes — the quote's words by default, "Back to the contract" on a contract. */
+  backLabel?: string
   /** The landscape tablet's left pane (360): the open section sits beside it. */
   pane?: boolean
   /** A section screen covers it (a phone): nothing of it is read or reached until ← brings it back. */
@@ -36,7 +38,7 @@ export function SectionList<K extends string = SectionKey>({ rows, number, saved
   return (
     <div className={styles.layer} data-pane={pane || undefined} role="region" aria-label={title} data-om-surface="" data-testid="section-list" inert={inert}>
       <ScreenBar title={title} subtitle={subtitle ?? `${number} · ${savedLabel}`}
-                 leading={<Tooltip label="Back to the quote"><IconButton icon="close" label="Close" size={24} variant="bare" iconSize={24} iconFamily="outlined" onClick={onDone} data-testid="edit-close" /></Tooltip>}
+                 leading={<Tooltip label={backLabel}><IconButton icon="close" label="Close" size={24} variant="bare" iconSize={24} iconFamily="outlined" onClick={onDone} data-testid="edit-close" /></Tooltip>}
                  trailing={<span className={styles.done}><Button appearance="text" onPress={onDone} data-testid="edit-done">Done</Button></span>} />
       <ul className={styles.rows} data-kb-list="sections">
         {rows.map((r) => (

@@ -204,7 +204,7 @@ export function ContractPreview({ data, from, print, paper: paperAsked = false }
           {phone ? <div className={styles.foot} data-testid="preview-foot"><span className={header.anchor}>{primary}</span></div> : null}
           {/* (K3's pattern) the house viewer over the reflowed paper: the A4 fit to the width, pinch to zoom, Download in its bar */}
           {phone && !uploaded ? (
-            <PaperViewer open={viewerOpen} onClose={closeViewer} title="Paper" subtitle={contract.title} onDownload={download} onFit={onFit}>
+            <PaperViewer open={viewerOpen} onClose={closeViewer} title="Paper" subtitle={contract.title} onDownload={download} onFit={onFit} backLabel="Back to the contract">
               <div className={own.viewerDoc}>
                 <div data-page className={own.viewerPage} style={{ width: PAPER_W * zoom, height: natH * zoom }}>
                   <div ref={inner} className={own.viewerInner} style={{ width: PAPER_W, transform: `scale(${zoom})` }}>

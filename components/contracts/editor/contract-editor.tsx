@@ -759,7 +759,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
                                      files: { signed: data.signedFile ? { name: data.signedFile.name, href: fileHref(data.signedFile.fileId) } : null, pdf: pdf ? { name: pdf.name, href: fileHref(pdf.fileId) } : null }, activity: timeline }}
                             onEditSection={(k) => openSection(k, null, true)} signed={signedLock} />
             {/* (P-02) Edit is the section list, every time; a landscape tablet keeps it as the 300 pane */}
-            {editing ? <SectionList<ContractEditKey> rows={sectionRows} number={title.trim() || 'Untitled contract'} savedLabel={savedLabel(updatedAt, clock)} current={shownKey} onOpen={(k) => openSection(k)} onDone={doneEditing} pane={split} inert={mode === 'section' && !split}
+            {editing ? <SectionList<ContractEditKey> backLabel="Back to the contract" rows={sectionRows} number={title.trim() || 'Untitled contract'} savedLabel={savedLabel(updatedAt, clock)} current={shownKey} onOpen={(k) => openSection(k)} onDone={doneEditing} pane={split} inert={mode === 'section' && !split}
                                                      title="Edit contract" subtitle={`${title.trim() || 'Untitled contract'} · ${savedLabel(updatedAt, clock).replace(/^Saved/, 'saved')}`} /> : null}
             {uploaded ? pdfInputEl : null}
             {shownKey === 'details' ? (

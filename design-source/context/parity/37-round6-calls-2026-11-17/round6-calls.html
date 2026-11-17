@@ -1,0 +1,956 @@
+<title>Round 6 Calls</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Round 6's open calls for Vicky: one card each, what's built and the question, A recommended. Answers save to the page's store
+   (collection `answers`) for the build session to read. OpenMaison 2.0's tokens, as on the Cut 8 questions page. */
+:root {
+  --bg: #f5f4f9; --surface: #ffffff; --sunk: #faf9fc; --ink: #19171f; --ink-2: #55525f; --ink-3: #8a8794; --line: #e4e2ea; --line-2: #cfccd8;
+  --p: #5500ff; --p-l: #efe8ff; --p-ink: #4200c7; --on-p: #ffffff; --amber: #8a5800; --amber-l: #fdf3e2; --green: #2f7a43; --green-l: #e9f4ec;
+  --blue: #1f5fa8; --blue-l: #e7f0fa;
+  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121117; --surface: #1c1b22; --sunk: #17161c; --ink: #ecebf0; --ink-2: #b7b4c0; --ink-3: #8b8896; --line: #2f2d38; --line-2: #45424f;
+  --p: #a68bff; --p-l: #2a2150; --p-ink: #c9b9ff; --on-p: #120a2c; --amber: #f0b45a; --amber-l: #33270f; --green: #7fcf93; --green-l: #1b2e20;
+  --blue: #8cbcf0; --blue-l: #172638; color-scheme: dark }
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px)); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: 4px; }
+code { font: 12.5px var(--mono); color: var(--ink-3); overflow-wrap: anywhere; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; min-height: 60px; padding-block: 10px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 700; }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.meter { width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: var(--p); transition: width .3s; }
+.chips { display: flex; gap: 6px; margin-left: auto; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.chip { border: 1px solid var(--line-2); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; white-space: nowrap; min-height: 32px; }
+.chip[aria-pressed="true"] { border-color: var(--p); background: var(--p-l); color: var(--p-ink); }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 36px;
+  padding-block: 0 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+nav { position: sticky; top: calc(84px + env(safe-area-inset-top, 0px)); align-self: start; padding-top: 40px; display: grid; gap: 2px; }
+nav a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ink-2); text-decoration: none; font-size: 13.5px; }
+nav a:hover { background: var(--surface); color: var(--ink); } nav a span { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+main { min-width: 0; }
+.intro { padding: 40px 0 8px; max-width: 720px; }
+h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+.lede { color: var(--ink-2); font-size: 16px; margin: 0 0 16px; }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.box p { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); } .box p:last-of-type { margin-bottom: 12px; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tool { border: 1px solid var(--line-2); background: var(--surface); border-radius: 4px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+.tool.go { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.confirm { display: none; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; } .confirm.on { display: flex; }
+.notice { display: none; margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-l); color: var(--amber); font-size: 13.5px; } .notice.on { display: block; }
+.group { margin-top: 36px; }
+.group h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -.01em; }
+.gintro { margin: 0 0 6px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.q { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 14px; margin: 12px 0; }
+.q.done { box-shadow: inset 3px 0 0 var(--p); }
+.qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ink); color: var(--surface); font: 700 12px var(--f); display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.kind { font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 2px 7px; }
+.kind.decide { color: var(--p-ink); background: var(--p-l); }
+.kind.hold { color: var(--amber); background: var(--amber-l); }
+.kind.track { color: var(--blue); background: var(--blue-l); }
+.area { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.q h3 { font-size: 17px; line-height: 1.3; margin: 0 0 4px; text-wrap: balance; }
+.from { margin: 0 0 10px; font-size: 13px; color: var(--ink-3); }
+.now { margin: 0 0 10px; font-size: 14.5px; color: var(--ink-2); max-width: 70ch; }
+.ask { margin: 0; font-weight: 600; font-size: 15px; }
+.opts { display: grid; gap: 8px; margin: 14px 0 10px; }
+.opts.row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt { display: flex; align-items: flex-start; gap: 10px; text-align: left; width: 100%; border: 1px solid var(--line-2); background: var(--surface); border-radius: 8px; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.opt:hover { border-color: var(--ink-3); }
+.ol { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.ot { flex: 1; min-width: 0; font-size: 14.5px; }
+.recb { flex: none; font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-l); border-radius: 4px; padding: 2px 7px; align-self: center; }
+.opt[aria-checked="true"] { border-color: var(--p); background: var(--p-l); }
+.opt[aria-checked="true"] .ol { background: var(--p); border-color: var(--p); color: var(--on-p); }
+.opt.other .ot { color: var(--ink-2); }
+.note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.note textarea { flex: 1; min-width: 0; min-height: 36px; resize: vertical; padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); color: var(--ink); font: 14px/1.4 var(--f); }
+.saved { display: block; min-height: 18px; font-size: 12.5px; color: var(--green); margin-top: 4px; }
+.empty { display: none; margin: 12px 0; padding: 14px 18px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); font-size: 14px; }
+.empty.on { display: block; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 4px; } nav a { background: var(--surface); border: 1px solid var(--line); } .chips { margin-left: 0; } }
+@media (max-width: 640px) { h1 { font-size: 26px; } .meter { width: 80px; } .opts.row { grid-template-columns: minmax(0, 1fr); }
+  .wrap, .bar .in { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="bar"><div class="in">
+  <span class="brand">Round 6 calls</span>
+  <span class="prog"><span class="meter"><i id="meter"></i></span><span id="prog">0 answered</span></span>
+  <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-show="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-show="open" aria-pressed="false">Not answered</button>
+  </div>
+</div></div>
+<div class="wrap">
+  <nav aria-label="Groups" id="nav"></nav>
+  <main>
+    <div class="intro">
+      <h1>Round 6 calls waiting on you</h1>
+      <p class="lede">Everything in the prototype through Cut 11 is in Yash’s branches. These <span id="total">64</span> calls are what’s left on your side: six that keep something out of PLG until you decide, and the visible calls the fix12, fix13 and fix14 lanes kept for you. Those are built behind switches that are off and wait for your OK before they go on. The recommended answer is <b>A</b>. Where A differs from what’s built, I build it after you answer. Calls from before fix12 were settled by your 13 Nov “do everything as per Yash”.</p>
+      <div class="box">
+        <p>Pick <b>A</b>, <b>B</b> or <b>Something else</b> on each, and add a note if you like. Your answers save here and I read them from this page.</p>
+        <div class="tools">
+          <button type="button" class="tool" id="restBtn">Answer the rest as recommended</button>
+          <button type="button" class="tool" id="copyBtn">Copy my answers</button>
+          <span class="confirm" id="conf"><span id="confText"></span><button type="button" class="tool go" id="confGo">Mark them</button><button type="button" class="tool" id="confNo">Cancel</button></span>
+        </div>
+        <p class="notice" id="notice">Your answers can't be saved in this view. They stay in this browser; press <b>Copy my answers</b> and paste them to me in chat.</p>
+      </div>
+    </div>
+    <div id="body"></div>
+    <p class="empty" id="empty">Nothing here with this filter.</p>
+  </main>
+</div>
+<script>
+(() => {
+  // decide = your call (A recommended) · hold = keep or lift · track = a status, no recommendation
+  // decide = your call (A recommended) · hold = keep or lift · track = a check you run, no recommendation
+  const OPTS = {
+    decide: null, // per item: a, b
+    hold: [['keep', 'Keep on hold'], ['lift', 'Lift the hold: design it next']],
+    track: [['done', 'Done already'], ['later', 'Before each switch goes on'], ['skip', 'Skip it']],
+  }
+  const KIND = { decide: 'Your call', hold: 'On hold', track: 'Your check' }
+  const GROUPS = [
+   {
+    "id": "out",
+    "name": "Not ported until you decide",
+    "intro": "Each of these keeps a piece of the prototype out of PLG. Nothing is built for them yet: your answer starts the work, or settles that it stays out.",
+    "items": [
+     {
+      "id": "o-drift",
+      "kind": "decide",
+      "area": "AI Visualizer",
+      "title": "Words for a render that was repaired",
+      "from": "Not ported · w2-platform §11.5 (S20, REG-1911…1917)",
+      "now": "PLG already checks each restyle, transfer and furnish render against the photo and repairs it for free, but the screen says nothing about it. Your lines name the camera only (“The camera had moved from your photo — lined up again” and “… check it before you show it”), while PLG repairs six kinds of fault, such as a blocked door, a floating piece or the wrong size. Everything else is ready to build: “· lined up with your photo” on the ready snackbar, the line beside what changed in Present, and “Checking the room’s shape” in the progress steps.",
+      "ask": "What should a repaired, or an unrepaired, render say?",
+      "a": "One line for any fault: “Lined up with your photo again” when repaired, “Check it against your photo before you show it” when not",
+      "b": "A line for each of the six faults (you write them)"
+     },
+     {
+      "id": "o-listed",
+      "kind": "decide",
+      "area": "Company › Profile",
+      "title": "Listed on Qanvast",
+      "from": "Not ported · schema ask 596 · fix12-platform P1 (S37, REG-2057…2065)",
+      "now": "Your Profile card lets a studio apply to be listed on Qanvast and shows Qanvast’s answer. PLG has nowhere to keep the application (ask 596) and no Qanvast service to send it to, so nothing is ported.",
+      "ask": "What happens on PLG?",
+      "a": "Port your card as it is once Qanvast can take the application; Yash writes 596 then",
+      "b": "Leave it out of PLG"
+     },
+     {
+      "id": "o-paynow",
+      "kind": "decide",
+      "area": "Finance › Vendors",
+      "title": "A vendor’s PayNow",
+      "from": "Not ported · schema ask 604 · fix12-money",
+      "now": "A member’s PayNow is ported: Pay commission shows it to whoever pays. A vendor’s isn’t. Yash’s migration 571 left it out with the note “ask Vicky before adding a second bank-detail column”. Your Vendors keep a PayNow number and show it on Pay.",
+      "ask": "Add PayNow to a vendor on PLG?",
+      "a": "Yes: one PayNow field on the vendor, shown only to whoever records payments and never logged",
+      "b": "No: vendors keep PLG’s bank details only"
+     },
+     {
+      "id": "o-markup",
+      "kind": "decide",
+      "area": "Quote editor · Items",
+      "title": "Markups above 999.99%",
+      "from": "Not ported · schema ask C3",
+      "now": "PLG’s columns hold a markup up to 999.99%; your rule allows up to 10,000%. Today a bigger markup is kept as the line’s own amount, so the line still prices, and the section’s markup dialog says “A section’s markup holds up to 999.99%” (invented).",
+      "ask": "Widen the columns, or cap the markup?",
+      "a": "Widen: Yash widens the columns (a quick change, no rewrite) and the invented line goes",
+      "b": "Cap at 999.99% everywhere, the trades’ default markups too, and keep the invented line"
+     },
+     {
+      "id": "o-nudge",
+      "kind": "decide",
+      "area": "Free plan · the bell",
+      "title": "The Free plan’s upgrade nudge",
+      "from": "Not ported · schema ask A3 (S41b-4, REG-2135…2142)",
+      "now": "Your rule shows the upgrade offer as one quiet row in the Owner’s bell, with Not now and its Undo. PLG shows its own Free-plan modal. The bell row needs three new columns (ask A3) and isn’t ported. Whichever you pick, a moment gets one or the other, never both.",
+      "ask": "Which one on PLG?",
+      "a": "Your bell row, at the moments Yash’s modal uses today",
+      "b": "Keep PLG’s modal and leave the bell row out"
+     },
+     {
+      "id": "o-navigator",
+      "kind": "hold",
+      "area": "Compliance › Navigator",
+      "title": "The Navigator outside Singapore",
+      "from": "Your hold · fix12-portal E2 §1.5",
+      "now": "Your Navigator has Singapore’s list only, and countries beyond Singapore are on your hold. PLG’s Navigator keeps its own lists for Malaysia, the UAE, India and Egypt as they are today, so nothing is lost.",
+      "ask": "Keep the hold?"
+     }
+    ]
+   },
+   {
+    "id": "quotes",
+    "name": "Quotes",
+    "intro": "Built behind switches that are off (fix13 and fix14). Each card says what’s built today. Where A differs from that, I build A after you answer.",
+    "items": [
+     {
+      "id": "q-due-word",
+      "kind": "decide",
+      "area": "Payment schedule · phones and tablets",
+      "title": "“On approval” or “On signing”",
+      "from": "fix14 qd §6.4 · REG-2587",
+      "now": "Built: the payment card and its sheet say Due “On approval · On a date”, as REG-2587 and PLG’s desk (“On Approval”) do. Your later code says “On signing” (the calm build), which PLG’s desk never took.",
+      "ask": "Which word?",
+      "a": "“On approval”, as PLG’s desk says it",
+      "b": "“On signing”, changed on the desk and the sheet together"
+     },
+     {
+      "id": "q-fixed-word",
+      "kind": "decide",
+      "area": "Payment schedule · phones and tablets",
+      "title": "The word on a fixed row’s card",
+      "from": "fix14 qd §6.5",
+      "now": "Built: a row with a fixed amount reads “Fixed fee” where a share would show (your word for a fee). On PLG any row can be a fixed amount (Yash’s “Fix the amount”), not only the fee. Nothing prints differently.",
+      "ask": "Which word on the card?",
+      "a": "“Fixed amount”, since any row can be one",
+      "b": "“Fixed fee”, as built"
+     },
+     {
+      "id": "q-fee-first",
+      "kind": "decide",
+      "area": "Payment schedule · phones and tablets",
+      "title": "Fixing an amount on a phone",
+      "from": "fix14 qd §6.6 · Yash’s INV-133",
+      "now": "Built: the sheet carries PLG’s “Fix the amount” / “Use a percent” under its amount pair, with the same Undo as the desk, so a phone can do what the desk does. Your “Bill as % · S$” chips on the first card aren’t ported.",
+      "ask": "Which control?",
+      "a": "PLG’s two words, as on the desk",
+      "b": "Your “Bill as % · S$” chips on the first card"
+     },
+     {
+      "id": "q-due-time",
+      "kind": "decide",
+      "area": "Payment schedule · phones and tablets",
+      "title": "Due with a time",
+      "from": "fix14 qd §6.7",
+      "now": "Built: the sheet’s Due takes a date and a time, because PLG keeps a time on Due and the desk’s picker asks for one. Yours is a date only.",
+      "ask": "Date and time, or date only?",
+      "a": "Date and time, as PLG keeps it",
+      "b": "Date only"
+     },
+     {
+      "id": "q-1802",
+      "kind": "decide",
+      "area": "Create Quote › Upload a quote",
+      "title": "The note for members who don’t see costs",
+      "from": "fix14 qd §6.1 · REG-1802",
+      "now": "Built: members who see costs read your sentence. Members who don’t, and anyone while the check is still loading, read your prototype’s own short line, “Each amount comes in as the line’s price.” Your approval named the sentence for cost-seers only.",
+      "ask": "What do the others read?",
+      "a": "The short line",
+      "b": "Nothing"
+     },
+     {
+      "id": "q-comments",
+      "kind": "decide",
+      "area": "Quote editor · comments",
+      "title": "Comments after approval",
+      "from": "fix13 q1 · REG-3731",
+      "now": "On PLG an approved quote’s comment threads are read-only. Your rule says comments can still be added after approval. Make a task from a comment is offered on a locked quote too; it changes nothing on the quote.",
+      "ask": "Should comments stay open after approval?",
+      "a": "Yes, your rule: ask Yash to open them",
+      "b": "No: keep PLG’s read-only threads"
+     },
+     {
+      "id": "q-vo-days",
+      "kind": "decide",
+      "area": "Variation orders",
+      "title": "“Adds n days to the schedule”",
+      "from": "fix13 q1 · REG-1607",
+      "now": "PLG’s variation order paper prints no reason, so the line opens the VO’s table instead of its reason.",
+      "ask": "Keep it?",
+      "a": "Keep: it opens the VO’s table",
+      "b": "Ask Yash for a reason on the VO paper"
+     },
+     {
+      "id": "q-owner-admin",
+      "kind": "decide",
+      "area": "Settings › Quotes & pricing",
+      "title": "Who answers a payment-schedule ask",
+      "from": "fix13 q2 §4.2",
+      "now": "The card and its messages say “An Owner or an Admin” answers an ask to change a payment schedule. On PLG it is whoever may change the payment schedule in Roles & access: Owners and Admins, unless a studio changed its roles.",
+      "ask": "Which words?",
+      "a": "Words that follow the role: “Someone who may change the payment schedule answers it”",
+      "b": "Keep “An Owner or an Admin”"
+     },
+     {
+      "id": "q-countersign-chip",
+      "kind": "decide",
+      "area": "Quote editor · header",
+      "title": "No “To countersign” chip",
+      "from": "fix13 q2 §4.3",
+      "now": "Your quote shows “To countersign” beside its status. PLG’s editor header has no place for a status, so the bar under the header says the quote waits for the studio to sign.",
+      "ask": "Keep the bar alone?",
+      "a": "Yes",
+      "b": "Ask Yash for a status chip in the header"
+     },
+     {
+      "id": "q-no-rooms",
+      "kind": "decide",
+      "area": "Quote print",
+      "title": "Grouped by room, with no rooms",
+      "from": "fix13 q2 §4.5 · A2-13",
+      "now": "A quote grouped by room whose lines have no rooms prints its trade bands. Your rooms-first print would list every trade plainly, but a print can’t yet tell “no room” from “room not read”.",
+      "ask": "Keep the trade bands?",
+      "a": "Yes, until every print reads the room",
+      "b": "No: print every trade plainly now"
+     },
+     {
+      "id": "q-share-rows",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "PLG’s rows in Share",
+      "from": "fix13 qm §5",
+      "now": "⋮ › Share lists your rows first, then PLG’s: Copy preview link, Send to homeowner portal, Re-sync PDF. Nothing PLG does today is lost on a phone.",
+      "ask": "Keep PLG’s rows?",
+      "a": "Yes, after yours",
+      "b": "No: yours only (PLG’s stay on the desk)"
+     },
+     {
+      "id": "q-archive-rule",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "Delete and Archive",
+      "from": "fix13 qm §5",
+      "now": "The ⋮ follows PLG’s rule, the desk’s: Archive only once a quote is approved or later. Yours: Archive always, Delete unless it is confirmed or signed.",
+      "ask": "Whose rule?",
+      "a": "Yash’s, as on the desk",
+      "b": "Yours, on the phone and the desk"
+     },
+     {
+      "id": "q-remind",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "Remind",
+      "from": "fix13 qm §5",
+      "now": "Remind opens PLG’s WhatsApp draft (“just checking in”), the same nudge as the lists, not your “Send a reminder” dialog.",
+      "ask": "Keep PLG’s draft?",
+      "a": "Yes",
+      "b": "Your dialog"
+     },
+     {
+      "id": "q-sfs-line",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "A quote out for signature",
+      "from": "fix13 qm §5 · invented",
+      "now": "PLG has a state your quotes don’t: out for signature. The Next line reads “the agreement is with {client} for signature — a reminder goes on WhatsApp.” with Remind as its button. Invented, after REG-2601’s line.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "Drop the line and show Remind alone"
+     },
+     {
+      "id": "q-client-view",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "The client’s view on a phone",
+      "from": "fix13 qm §5",
+      "now": "PLG’s Client view drawer isn’t on the Quote screen. As in your K3, the Preview is the client’s view on the move: ⋮ › Look and “See it as printed”.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Bring PLG’s drawer onto the Quote screen"
+     },
+     {
+      "id": "q-comments-phone",
+      "kind": "decide",
+      "area": "Quote screen · phones and tablets",
+      "title": "Comments on a phone",
+      "from": "fix13 qm §5",
+      "now": "Comments opens the Items screen with PLG’s comments drawer. PLG keeps the drawer inside Items; yours belongs to the page.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Ask Yash for a page-level drawer"
+     },
+     {
+      "id": "q-approval-off",
+      "kind": "decide",
+      "area": "Quote approval",
+      "title": "Sending with approval turned off",
+      "from": "fix13 c1 §5.1 · REG-2302",
+      "now": "PLG keeps every new quote as a Draft whatever the approval setting. With approval off, the member’s own submit approves the quote as it sends, so Send never stops at a dead end. Your words.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Ask Yash to skip the Draft hold when approval is off"
+     }
+    ]
+   },
+   {
+    "id": "contracts",
+    "name": "Contracts",
+    "intro": "Built behind switches that are off (fix13). Where A differs from what’s built, I build A after you answer.",
+    "items": [
+     {
+      "id": "c-signed-copy",
+      "kind": "decide",
+      "area": "Contracts · countersign",
+      "title": "How the signed copy reaches the client",
+      "from": "fix13 c1 §5.2 · REG-3814",
+      "now": "After the studio countersigns, the signed copy goes out through the member’s own WhatsApp and mail apps, opened on the press (how PLG tells clients today). “Countersigned — the signed copy went to Vivien by WhatsApp and email” shows once they open. Your rule sends it from the server.",
+      "ask": "Keep it until PLG can send from the server?",
+      "a": "Yes",
+      "b": "Hold countersign until PLG sends from the server"
+     },
+     {
+      "id": "c-region",
+      "kind": "decide",
+      "area": "Contracts · send",
+      "title": "“The lead has no {region} number to use”",
+      "from": "fix13 c1 §5.3 · REG-4837",
+      "now": "Your “Singapore” in this line becomes the lead’s region. A Singapore lead reads exactly as before.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Say “mobile number” with no region"
+     },
+     {
+      "id": "c-files-words",
+      "kind": "decide",
+      "area": "Contracts · Files",
+      "title": "Where the signed copy is",
+      "from": "fix13 c2 §5.1 · invented",
+      "now": "Your words say the signed copy “is kept in Files › Contract & VOs”. PLG keeps no signed-copy file, so the Files screen and the Contract screen say “The signed page is the copy once it comes back signed — Download signed copy prints it.” An uploaded PDF’s row says “The PDF the client reads” and opens PLG’s file in a new tab.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "Shorter: “Download signed copy prints the signed page”"
+     },
+     {
+      "id": "c-expired",
+      "kind": "decide",
+      "area": "Signing links",
+      "title": "An expired link’s words",
+      "from": "fix13 c2 §5.2",
+      "now": "An expired signing link says “a new link opens from then” without the number of days, because the editor doesn’t read the studio’s window. The Send dialog does.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Read the window so the days show"
+     },
+     {
+      "id": "c-archived",
+      "kind": "decide",
+      "area": "Contract screen · phones and tablets",
+      "title": "An archived contract",
+      "from": "fix13 c2 §5.3",
+      "now": "PLG can archive a contract. On the Contract screen an archived one has no Edit, ⋮ › Unarchive in Archive’s place, and the Next line “This contract is archived — unarchive it to change it.” (the desk banner’s words).",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Hide archived contracts from the phone"
+     },
+     {
+      "id": "c-new-words",
+      "kind": "decide",
+      "area": "New contract",
+      "title": "The kinds of new contract",
+      "from": "fix13 c2 §5.4 · invented",
+      "now": "“A blank contract, not a template”, “A blank contract, written from the start”, “A PDF you already have”, “A PDF”. The first row is PLG’s “From Blank”, because PLG has no studio agreement to start from.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "Shorter: “Blank” and “PDF”"
+     },
+     {
+      "id": "c-back-word",
+      "kind": "decide",
+      "area": "Contract screen · phones and tablets",
+      "title": "“Back to the quote” on a contract",
+      "from": "fix13 c2 §5.5",
+      "now": "On a contract, the section list’s ✕ tooltip and the paper viewer’s ← both say “Back to the quote”. It is the shared pieces’ default, which your contract never changed. Kept as your prototype has it.",
+      "ask": "Fix it?",
+      "a": "Yes: “Back to the contract”, here and in the prototype",
+      "b": "Keep it as the prototype has it"
+     }
+    ]
+   },
+   {
+    "id": "leads",
+    "name": "Leads, the Dashboard and the website",
+    "intro": "Built behind switches that are off (fix12, fix13 and fix14). Where A differs from what’s built, I build A after you answer.",
+    "items": [
+     {
+      "id": "l-won-split",
+      "kind": "decide",
+      "area": "Move stage › Won",
+      "title": "Won’s split for an uploaded quote",
+      "from": "fix13 pl §5.2 · REG-1719 · REG-2899",
+      "now": "Built: on the desk, Won with an uploaded signed quote starts the payment milestones at 0% and the studio sets them (PLG’s rule today, your old REG-149). Your rule since 24 Oct starts them at the studio’s usual split.",
+      "ask": "Where should they start?",
+      "a": "Your rule: the studio’s usual split",
+      "b": "PLG’s 0%"
+     },
+     {
+      "id": "l-discard",
+      "kind": "decide",
+      "area": "New lead · Edit lead",
+      "title": "“Discard your changes?”",
+      "from": "fix14 lh §5.2 · REG-2701",
+      "now": "Built: the question asks only on the phone’s new-lead sheet. Your rule asks at every width, on Edit too, and on Cancel. Today the desk, a tablet and Edit close at once, as PLG does.",
+      "ask": "Where should it ask?",
+      "a": "Everywhere your rule says, behind the same switch",
+      "b": "The phone’s new-lead sheet only"
+     },
+     {
+      "id": "l-type16",
+      "kind": "decide",
+      "area": "Forms on touch screens",
+      "title": "Typing at 16px",
+      "from": "fix13 pl · REG-2700",
+      "now": "Built: boxes type at 16px in the phone’s new-lead sheet only, so an iPhone doesn’t zoom in. Your rule covers every form on a touch screen.",
+      "ask": "How far should it reach?",
+      "a": "Every touch form, behind a switch",
+      "b": "The new-lead sheet only"
+     },
+     {
+      "id": "l-suggested",
+      "kind": "decide",
+      "area": "New lead · phone",
+      "title": "No “Suggested” member",
+      "from": "fix13 pl · REG-612",
+      "now": "The phone’s new lead has no “Suggested: {name} · Assign {first}” line, because PLG has nothing that scores members for a lead.",
+      "ask": "Keep it out?",
+      "a": "Yes, until PLG can suggest a member",
+      "b": "Ask Yash for the scoring"
+     },
+     {
+      "id": "l-read-box",
+      "kind": "decide",
+      "area": "Move stage · Contacted",
+      "title": "Reading a screenshot",
+      "from": "fix13 pl §5.3 · REG-4122",
+      "now": "Only Contacted gets the drop-a-screenshot box on PLG; Met has no reader. The box takes text and PDF files as PLG’s Auto Fill does, but PLG reads pictures only, and the box’s line says so.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Take pictures only until PLG reads text and PDF"
+     },
+     {
+      "id": "l-phone-words",
+      "kind": "decide",
+      "area": "Phone numbers outside Singapore",
+      "title": "One sentence for a wrong number",
+      "from": "fix14 lp §6.1",
+      "now": "For a studio outside Singapore, the lead form uses PLG’s words (“Must be 9–10 digits”, “Must start with …”) while sign-in says “Enter a valid mobile number for {region}” (invented). Singapore keeps your words everywhere.",
+      "ask": "One sentence outside Singapore?",
+      "a": "Yes: “Enter a valid mobile number for {region}” on every phone box",
+      "b": "No: keep PLG’s words on forms"
+     },
+     {
+      "id": "l-meeting-figures",
+      "kind": "decide",
+      "area": "Maison AI",
+      "title": "The studio’s meeting figures",
+      "from": "fix13 pl §5.1 · invented",
+      "now": "When a member who may not see them asks Maison AI for the studio’s meeting figures, it says “Only an Owner or an Admin reads the studio’s meeting figures” in its reply.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "“Ask an Owner or an Admin for them”"
+     },
+     {
+      "id": "l-dash-row",
+      "kind": "decide",
+      "area": "Dashboard",
+      "title": "Where a Needs your attention row opens",
+      "from": "fix13 pl · REG-3416",
+      "now": "A row’s words open the record itself. Your calm-build rule opens the Dashboard’s Review pane, which PLG’s Dashboard doesn’t have.",
+      "ask": "Keep it?",
+      "a": "Yes, until PLG’s Dashboard has the pane",
+      "b": "Ask Yash for the Review pane"
+     },
+     {
+      "id": "l-onboarding",
+      "kind": "decide",
+      "area": "Website · pricing",
+      "title": "The Onboarding line on the plan cards",
+      "from": "fix14 lh §5.1 · A5-2",
+      "now": "Your plan cards end with “Onboarding: self-serve / guided / small-group & on demand”. PLG’s plan table has no onboarding row and its pricing page promises none, so the line is left out. It comes back when the table gains the row.",
+      "ask": "Keep it out?",
+      "a": "Yes",
+      "b": "Show your words on PLG’s cards"
+     },
+     {
+      "id": "l-maison-undo",
+      "kind": "decide",
+      "area": "Maison AI · a lead",
+      "title": "Undo in place of Open",
+      "from": "fix12 leads · review LOW",
+      "now": "When Maison AI adds a follow-up task on a lead, the snackbar “Task added — {title}” offers Undo; yours offered Open. The house snackbar holds one action. The task still opens from the Overview and the Tasks tab.",
+      "ask": "Which action?",
+      "a": "Undo",
+      "b": "Open"
+     }
+    ]
+   },
+   {
+    "id": "projects",
+    "name": "Projects, money and the client’s side",
+    "intro": "Built behind switches that are off (fix12, fix13 and fix14). Where A differs from what’s built, I build A after you answer.",
+    "items": [
+     {
+      "id": "p-mark-done",
+      "kind": "decide",
+      "area": "Schedule · Mark done",
+      "title": "Telling the client a milestone is done",
+      "from": "fix14 sa §4.1",
+      "now": "Mark done’s share tells the client nothing on PLG; Share changes does. Your prototype holds the client’s email for the Undo’s window, but PLG sends at once, so a notice from Mark done couldn’t be taken back by its Undo.",
+      "ask": "What should Mark done do?",
+      "a": "Stay quiet; Share changes tells the client",
+      "b": "Tell the client at once, even though Undo can’t take it back"
+     },
+     {
+      "id": "p-tasks-move",
+      "kind": "decide",
+      "area": "Schedule",
+      "title": "Tasks don’t move with their milestone",
+      "from": "fix14 sa §4.2",
+      "now": "Your schedule moves a milestone’s open tasks with it (“n open tasks moved with it”). PLG’s Gantt doesn’t, and the sentence says so.",
+      "ask": "Should they move?",
+      "a": "Yes: ask Yash to move them with the milestone",
+      "b": "No: keep PLG’s way"
+     },
+     {
+      "id": "p-answer-rule",
+      "kind": "decide",
+      "area": "Schedule · asks",
+      "title": "Who answers the schedule’s asks",
+      "from": "fix14 sa §4.3",
+      "now": "The refusal says “Only Owners and Admins answer the schedule’s asks”. On PLG an Admin answers only where a studio setting allows it, and PLG’s named approvers answer too, so the words are wrong for some studios.",
+      "ask": "Which words?",
+      "a": "Words that follow PLG’s rule: “Only the people who approve this project’s schedule answer its asks”",
+      "b": "Keep yours"
+     },
+     {
+      "id": "p-more-time",
+      "kind": "decide",
+      "area": "Schedule · asks",
+      "title": "Asking for more time",
+      "from": "fix14 sa §4.4",
+      "now": "The port says “You asked for {n} days more on {X}.” and “Choose a day after its last day”. Yours: “Asked for {n} days more on {X} — an Owner or an Admin answers it.” and “Choose a day after it ends now ({day})”.",
+      "ask": "Which words?",
+      "a": "Yours, with who answers per PLG’s rule",
+      "b": "The port’s"
+     },
+     {
+      "id": "p-gantt-409",
+      "kind": "decide",
+      "area": "Schedule · PLG’s Gantt",
+      "title": "When someone else changed the schedule",
+      "from": "fix14 sa §4.5 · also in For Yash",
+      "now": "When two people edit at once, PLG’s Gantt now re-reads and shows the other person’s change, but gives no message. Your Schedule says “The schedule was changed since you opened it — open it again to see the change”.",
+      "ask": "Add a message?",
+      "a": "Yes: your Schedule’s words as a toast (Yash’s screen, so his OK too)",
+      "b": "No: re-read quietly"
+     },
+     {
+      "id": "p-classic",
+      "kind": "decide",
+      "area": "Schedule",
+      "title": "“The classic Schedule view”",
+      "from": "fix12 projects §6–7 · invented",
+      "now": "PLG’s Gantt stays reachable from your Schedule: “Open the classic Schedule view”, with the help “Payments on milestones, rebalance, Finalize and comments — as they were”, and “← Schedule” to come back.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "Name it what it is: “Open the Gantt”"
+     },
+     {
+      "id": "p-uploaded-copy",
+      "kind": "decide",
+      "area": "Project Overview · Documents",
+      "title": "“Uploaded copy”",
+      "from": "fix13 po §6",
+      "now": "The Documents card says “Uploaded copy”. Your “Uploaded copy, in Files” isn’t true on PLG, where the copy is in Payments › Contract & VO.",
+      "ask": "Which words?",
+      "a": "“Uploaded copy”",
+      "b": "“Uploaded copy, in Payments”"
+     },
+     {
+      "id": "p-edit-details",
+      "kind": "decide",
+      "area": "Project",
+      "title": "Edit details",
+      "from": "fix13 po §6 · REG-1394",
+      "now": "Edit details stays PLG’s Details view, which holds fields your form doesn’t have.",
+      "ask": "Keep PLG’s view?",
+      "a": "Yes",
+      "b": "Port your form and give PLG’s extra fields a home in it"
+     },
+     {
+      "id": "p-info-card",
+      "kind": "decide",
+      "area": "Project Overview",
+      "title": "Project info at the top",
+      "from": "fix13 po §6",
+      "now": "The Project info card stays at the top of the side column, so on a desk the signed quote shows there, and the Documents card is on phones and tablets only, as you drew it.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Show the Documents card on the desk too"
+     },
+     {
+      "id": "p-moved-on",
+      "kind": "decide",
+      "area": "Money out",
+      "title": "“It has moved on since — …”",
+      "from": "fix14 mo §5.2 · invented",
+      "now": "Three refusals when someone else got there first: “It has moved on since — ask again”, “It has moved on since — it can’t be taken back now”, and, on a bill, “It has moved on since — open it again before you change it”.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "“Someone changed this just now — …”"
+     },
+     {
+      "id": "p-currency",
+      "kind": "decide",
+      "area": "Money out · advances",
+      "title": "The currency in an advance’s limit",
+      "from": "fix14 mo §5.3",
+      "now": "“An advance is more than S$0 and no more than the S$1,090.00 total” uses the studio’s own currency in place of your fixed “S$”.",
+      "ask": "Keep it?",
+      "a": "Yes: the studio’s currency",
+      "b": "Always S$"
+     },
+     {
+      "id": "p-bill-edit",
+      "kind": "decide",
+      "area": "Money out · bills",
+      "title": "Who can change a bill",
+      "from": "fix14 mo §5.4",
+      "now": "Changing a bill (behind its switch) is for the people who keep the books. Your rule also lets whoever recorded it change it, but PLG doesn’t keep who recorded a bill.",
+      "ask": "Who?",
+      "a": "The books only, until PLG keeps who recorded it",
+      "b": "Ask Yash to keep who recorded a bill, then add them"
+     },
+     {
+      "id": "p-receipt",
+      "kind": "decide",
+      "area": "Payments",
+      "title": "View receipt with Projects off",
+      "from": "fix13 mp §4.2 · A4-7",
+      "now": "With Projects off, View receipt opens PLG’s own receipt page in a new tab, as PLG’s Finance does today, not your receipt page.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Your receipt page"
+     },
+     {
+      "id": "p-ask-lines",
+      "kind": "decide",
+      "area": "Activity",
+      "title": "Client asks in Activity",
+      "from": "fix13 mp §4.3 · REG-1545",
+      "now": "An ask’s lines take PLG’s shape, who and a sentence, with no See Task or Open VO link and no Messages or Issues chip. A task or order that was deleted leaves no line, because PLG keeps no record of who made it. Your event log kept the line and its link.",
+      "ask": "Keep them?",
+      "a": "Yes, until Yash adds the activity record (ask 607)",
+      "b": "Hold the lines until then"
+     },
+     {
+      "id": "p-ask-busy",
+      "kind": "decide",
+      "area": "Client asks",
+      "title": "A second press while the task is being made",
+      "from": "fix14 lc §6.1 · invented",
+      "now": "Pressing Make a task again while the first press is still making it says “It’s being made — look again in a moment”.",
+      "ask": "Keep the words?",
+      "a": "Yes",
+      "b": "“Making the task — it’ll be here in a moment”"
+     },
+     {
+      "id": "p-undo-gone",
+      "kind": "decide",
+      "area": "Messages",
+      "title": "An Undo that can’t work any more",
+      "from": "fix14 lc §6.2 · A3-14",
+      "now": "An Undo that is too old, belongs to someone else, or names a member Messages no longer offers says “This can’t be undone any more”, the house words used on contractors. A second press says “They are back in it already”.",
+      "ask": "Keep it?",
+      "a": "Yes: the house words",
+      "b": "Say the reason in each case"
+     },
+     {
+      "id": "p-composer",
+      "kind": "decide",
+      "area": "Messages · client threads",
+      "title": "A member who can’t write in a client thread",
+      "from": "fix14 lc §6.3–6.4 · A3-17",
+      "now": "PLG lets only a conversation’s own people write in a client thread. A member outside it still sees the message box; a send or a pin answers “Only the people in this conversation write in it” in a snackbar. Team threads keep your rule.",
+      "ask": "What should they see?",
+      "a": "A note in the box’s place, as your M-4 does",
+      "b": "The box, with the snackbar on send"
+     },
+     {
+      "id": "p-portal-error",
+      "kind": "decide",
+      "area": "Client portal",
+      "title": "The portal’s failure notice",
+      "from": "fix14 lh §5.3 · A5-7",
+      "now": "When a portal page fails, it shows your root notice, which tells a member to “tell an Owner or an Admin”, on a client’s page. Your meeting link says “Please try again in a moment” to a client instead.",
+      "ask": "Which words for a client?",
+      "a": "“Please try again in a moment”",
+      "b": "Keep the root notice"
+     },
+     {
+      "id": "p-started",
+      "kind": "decide",
+      "area": "Project",
+      "title": "What “Project started” means",
+      "from": "fix13 pl §5.4 · REG-1616",
+      "now": "On PLG “Project started” is the project’s start date once it runs, not the day it went In progress.",
+      "ask": "Keep it?",
+      "a": "Yes: PLG’s start date",
+      "b": "The day it went In progress"
+     },
+     {
+      "id": "p-look-approve",
+      "kind": "decide",
+      "area": "Variation orders",
+      "title": "“Look and approve”",
+      "from": "fix13 pl §5.5 · REG-1044",
+      "now": "“Look and approve” opens Payments, where PLG’s own VO card answers. PLG has no 2.0 link for a client to confirm a VO.",
+      "ask": "Keep it?",
+      "a": "Yes",
+      "b": "Ask Yash for the VO confirm link"
+     }
+    ]
+   },
+   {
+    "id": "house",
+    "name": "Housekeeping",
+    "intro": "Three calls and one check that sit across the whole port.",
+    "items": [
+     {
+      "id": "h-lint",
+      "kind": "decide",
+      "area": "Design lint",
+      "title": "Five files held from the design lint",
+      "from": "fix12 cut10 §5",
+      "now": "The Plans dialog, Plan & AI credits, the contract editor, the contract paper and the signing page keep your exact type sizes, the typed signature’s serif and the Usage table’s head. Moving them to tokens would change what’s drawn, so they’re held on the lint’s list.",
+      "ask": "Keep them as drawn?",
+      "a": "Yes",
+      "b": "Move them to tokens (they change)"
+     },
+     {
+      "id": "h-invented",
+      "kind": "decide",
+      "area": "Words",
+      "title": "Invented words across round 6",
+      "from": "every lane’s “Invented copy” section",
+      "now": "Each lane listed the words it had to make up. None of them shows while its switch is off.",
+      "ask": "When do you read them?",
+      "a": "Per module, before its switch goes on: I list that module’s words then",
+      "b": "All at once now, on one page"
+     },
+     {
+      "id": "h-walk",
+      "kind": "track",
+      "area": "Yash’s preview",
+      "title": "Your check before a switch goes on",
+      "from": "each wave summary’s “For Vicky to check”",
+      "now": "Each wave summary lists what to look at on Yash’s preview, at 1440 and 390, before a module’s switch goes on."
+     },
+     {
+      "id": "h-her",
+      "kind": "decide",
+      "area": "Code comments",
+      "title": "About 344 comments say “her” for you",
+      "from": "fix14 §6",
+      "now": "The records were fixed on 16 Nov. The code comments in round 6’s files weren’t, so the change doesn’t clash with Yash’s open branches.",
+      "ask": "When?",
+      "a": "One comments-only commit after Yash merges his branches",
+      "b": "Now, on fix14"
+     }
+    ]
+   }
+  ]
+
+  const body = document.getElementById('body'), nav = document.getElementById('nav')
+  const all = []
+  let num = 0
+  for (const g of GROUPS) {
+    const sec = document.createElement('section'); sec.className = 'group'; sec.id = g.id
+    sec.innerHTML = `<h2>${g.name}</h2><p class="gintro">${g.intro}</p>`
+    for (const it of g.items) {
+      num++
+      const opts = it.kind === 'decide' ? [['A', it.a], ['B', it.b]] : OPTS[it.kind]
+      const rec = it.kind === 'decide' ? 'A' : it.kind === 'hold' ? 'keep' : ''
+      const el = document.createElement('article'); el.className = 'q'; el.dataset.id = it.id; el.dataset.kind = it.kind; el.dataset.rec = rec
+      const optHtml = opts.map(([v, t], i) => `<button type="button" class="opt" role="radio" aria-checked="false" data-v="${v}"><span class="ol">${it.kind === 'decide' ? v : i + 1}</span><span class="ot">${t}</span>${v === rec ? '<span class="recb">Recommended</span>' : ''}</button>`).join('')
+        + (it.kind === 'track' ? '' : `<button type="button" class="opt other" role="radio" aria-checked="false" data-v="other"><span class="ol">…</span><span class="ot">Something else (say it in the note)</span></button>`)
+      el.innerHTML = `<div class="qhead"><span class="n">${num}</span><span class="kind ${it.kind}">${KIND[it.kind]}</span><span class="area">${it.area}</span></div>
+        <h3>${it.title}</h3><p class="from">${it.from}</p><p class="now">${it.now}</p>${it.ask ? `<p class="ask">${it.ask}</p>` : ''}
+        <div class="opts${it.kind === 'track' ? ' row' : ''}" role="radiogroup" aria-label="${it.kind === 'track' ? 'Status' : 'Answer'}">${optHtml}</div>
+        <label class="note" for="note-${it.id}">Note <textarea id="note-${it.id}" rows="1" placeholder="Optional"></textarea></label><span class="saved" aria-live="polite"></span>`
+      sec.appendChild(el); all.push(el)
+    }
+    body.appendChild(sec)
+    const a = document.createElement('a'); a.href = `#${g.id}`; a.innerHTML = `${g.name}<span>${g.items.length}</span>`; nav.appendChild(a)
+  }
+  document.getElementById('total').textContent = String(all.length)
+
+  const ans = {}; let db = null; const LS = 'round6-calls-answers'
+  try { Object.assign(ans, JSON.parse(localStorage.getItem(LS) || '{}')) } catch {}
+  const keep = () => { try { localStorage.setItem(LS, JSON.stringify(ans)) } catch {} }
+  let show = 'all'
+  function paint() {
+    let n = 0, shown = 0
+    for (const el of all) {
+      const a = ans[el.dataset.id]; const done = !!(a && a.choice); if (done) n++
+      el.classList.toggle('done', done)
+      for (const b of el.querySelectorAll('.opt')) b.setAttribute('aria-checked', String(!!a && a.choice === b.dataset.v))
+      const ta = el.querySelector('textarea'); if (ta && document.activeElement !== ta) ta.value = (a && a.note) || ''
+      const k = el.dataset.kind
+      const vis = show === 'all' || (show === 'open' && !done) || (show === 'mine' && k !== 'track') || (show === 'track' && k === 'track')
+      el.hidden = !vis; if (vis) shown++
+    }
+    for (const sec of document.querySelectorAll('section.group')) sec.hidden = ![...sec.querySelectorAll('article.q')].some((el) => !el.hidden)
+    document.getElementById('empty').classList.toggle('on', shown === 0)
+    document.getElementById('prog').textContent = `${n} of ${all.length} answered`
+    document.getElementById('meter').style.width = `${(n / all.length) * 100}%`
+  }
+  async function save(id, patch, el) {
+    const now = { choice: '', note: '', ...(ans[id] || {}), ...patch, at: new Date().toISOString() }
+    ans[id] = now; keep(); paint()
+    const tag = el && el.querySelector('.saved')
+    if (!db) { if (tag) tag.textContent = 'Kept in this browser'; return }
+    try { await db.doc(`answers/${id}`).set(now); if (tag) { tag.textContent = 'Saved'; setTimeout(() => { tag.textContent = '' }, 1500) } } catch { if (tag) tag.textContent = 'Not saved. Try again, or use Copy my answers.' }
+  }
+  for (const el of all) {
+    const id = el.dataset.id
+    for (const b of el.querySelectorAll('.opt')) b.addEventListener('click', () => save(id, { choice: ans[id] && ans[id].choice === b.dataset.v ? '' : b.dataset.v }, el))
+    const ta = el.querySelector('textarea'); let t = 0
+    ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => save(id, { note: ta.value }, el), 900) })
+    ta.addEventListener('blur', () => { clearTimeout(t); if (((ans[id] && ans[id].note) || '') !== ta.value) save(id, { note: ta.value }, el) })
+  }
+  for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => { show = b.dataset.show; for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b)); paint() })
+  const conf = document.getElementById('conf')
+  const openRec = () => all.filter((el) => el.dataset.rec && !(ans[el.dataset.id] && ans[el.dataset.id].choice))
+  document.getElementById('restBtn').addEventListener('click', () => { const n = openRec().length; document.getElementById('confText').textContent = n ? `Mark ${n} unanswered ${n === 1 ? 'question' : 'questions'} as recommended?` : 'Every question is answered.'; document.getElementById('confGo').hidden = !n; conf.classList.add('on') })
+  document.getElementById('confNo').addEventListener('click', () => conf.classList.remove('on'))
+  document.getElementById('confGo').addEventListener('click', async () => { conf.classList.remove('on'); for (const el of openRec()) await save(el.dataset.id, { choice: el.dataset.rec }, el) })
+  document.getElementById('copyBtn').addEventListener('click', async (e) => {
+    const lines = all.map((el, i) => {
+      const a = ans[el.dataset.id] || {}; const t = el.querySelector('h3').textContent
+      const label = a.choice ? (a.choice === 'other' ? 'something else' : (el.querySelector(`.opt[data-v="${a.choice}"] .ot`) || {}).textContent + (a.choice === el.dataset.rec ? ' (recommended)' : '')) : 'not answered'
+      return `${i + 1}. [${el.dataset.id}] ${t}: ${label}${a.note ? ` — ${a.note}` : ''}`
+    })
+    const btn = e.currentTarget
+    try { await navigator.clipboard.writeText(lines.join('\n')); btn.textContent = 'Copied' } catch { btn.textContent = 'Couldn’t copy' }
+    setTimeout(() => { btn.textContent = 'Copy my answers' }, 1800)
+  })
+  paint()
+  const warn = () => document.getElementById('notice').classList.add('on')
+  const timer = setTimeout(() => { if (!db) warn() }, 10000)
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then((d) => { clearTimeout(timer); if (!d) { warn(); return } db = d
+      db.collection('answers').onSnapshot((snap) => { for (const doc of snap.docs) ans[doc.id] = doc.data(); keep(); paint() }, warn) }).catch(() => { clearTimeout(timer); warn() })
+  } else { clearTimeout(timer); warn() }
+})()
+</script>

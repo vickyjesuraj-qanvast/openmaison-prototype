@@ -1,0 +1,317 @@
+{
+ "c-archived": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:29.546Z"
+ },
+ "c-back-word": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:31.025Z"
+ },
+ "c-expired": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:29.154Z"
+ },
+ "c-files-words": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:28.698Z"
+ },
+ "c-new-words": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:30.587Z"
+ },
+ "c-region": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:28.279Z"
+ },
+ "c-signed-copy": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:27.886Z"
+ },
+ "h-her": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:46.177Z"
+ },
+ "h-invented": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:45.552Z"
+ },
+ "h-lint": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:45.105Z"
+ },
+ "l-dash-row": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:34.420Z"
+ },
+ "l-discard": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:31.858Z"
+ },
+ "l-maison-undo": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:35.218Z"
+ },
+ "l-meeting-figures": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:34.041Z"
+ },
+ "l-onboarding": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:34.814Z"
+ },
+ "l-phone-words": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:33.539Z"
+ },
+ "l-read-box": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:33.129Z"
+ },
+ "l-suggested": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:32.629Z"
+ },
+ "l-type16": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:32.238Z"
+ },
+ "l-won-split": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:31.463Z"
+ },
+ "o-drift": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:17.727Z"
+ },
+ "o-listed": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:18.286Z"
+ },
+ "o-markup": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:19.117Z"
+ },
+ "o-navigator": {
+  "choice": "keep",
+  "note": "",
+  "at": "2026-11-17T07:30:20.290Z"
+ },
+ "o-nudge": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:19.862Z"
+ },
+ "o-paynow": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:18.712Z"
+ },
+ "p-answer-rule": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:36.499Z"
+ },
+ "p-ask-busy": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:41.324Z"
+ },
+ "p-ask-lines": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:40.927Z"
+ },
+ "p-bill-edit": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:40.109Z"
+ },
+ "p-classic": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:37.694Z"
+ },
+ "p-composer": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:43.363Z"
+ },
+ "p-currency": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:39.690Z"
+ },
+ "p-edit-details": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:38.501Z"
+ },
+ "p-gantt-409": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:37.318Z"
+ },
+ "p-info-card": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:38.921Z"
+ },
+ "p-look-approve": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:44.700Z"
+ },
+ "p-mark-done": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:35.685Z"
+ },
+ "p-more-time": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:36.910Z"
+ },
+ "p-moved-on": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:39.300Z"
+ },
+ "p-portal-error": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:43.805Z"
+ },
+ "p-receipt": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:40.522Z"
+ },
+ "p-started": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:44.282Z"
+ },
+ "p-tasks-move": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:36.071Z"
+ },
+ "p-undo-gone": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:41.725Z"
+ },
+ "p-uploaded-copy": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:38.099Z"
+ },
+ "q-1802": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:22.299Z"
+ },
+ "q-approval-off": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:27.490Z"
+ },
+ "q-archive-rule": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:25.291Z"
+ },
+ "q-client-view": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:26.565Z"
+ },
+ "q-comments-phone": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:26.990Z"
+ },
+ "q-comments": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:22.715Z"
+ },
+ "q-countersign-chip": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:24.067Z"
+ },
+ "q-due-time": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:21.886Z"
+ },
+ "q-due-word": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:20.702Z"
+ },
+ "q-fee-first": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:21.483Z"
+ },
+ "q-fixed-word": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:21.079Z"
+ },
+ "q-no-rooms": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:24.462Z"
+ },
+ "q-owner-admin": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:23.577Z"
+ },
+ "q-remind": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:25.692Z"
+ },
+ "q-sfs-line": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:26.160Z"
+ },
+ "q-share-rows": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:24.876Z"
+ },
+ "q-vo-days": {
+  "choice": "A",
+  "note": "",
+  "at": "2026-11-17T07:30:23.127Z"
+ }
+}
