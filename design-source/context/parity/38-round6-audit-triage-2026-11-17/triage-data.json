@@ -1,0 +1,2362 @@
+{
+ "groups": [
+  {
+   "id": "move-quotes",
+   "name": "Phones and tablets: quotes and the client’s pages",
+   "items": [
+    {
+     "id": "T-Q-7",
+     "title": "On a phone, Preview opens the raw PDF, not your client's quote as cards with 'As printed' in the paper viewer",
+     "why": "No record defers K3: fix13-qm §5 only notes that it wasn't ported. Your Round 6 call q-client-view (A, keep) treats the Preview as the client's view on the move, reached from the Quote screen's ⋮ › Look and 'See it as printed'. Today both land on PLG's raw PDF on a phone. Most of the pieces are already in the port.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/quotes/editor/preview/quote-preview-page.tsx:54, :80-81, :217-223: a touch screen gets a link to the phone's own PDF viewer. There are no cards, no ?paper=1, no touch ⋮ and no Send ▾ foot. Ready to reuse: src/components/quotes/screen/document.tsx:22-65 (the Quote screen's client cards, read through GET /api/quotes/[id]/reading), src/components/om-client-quote/paper-viewer.tsx, and send/send-button.tsx.",
+     "size": "L",
+     "whose": "none",
+     "rows": 54,
+     "reg": [
+      "REG-2579",
+      "REG-2580",
+      "REG-2582"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Build the Preview on the move (K3) behind the Quote screen's switch?",
+     "a": "Yes, behind QUOTE_SCREEN_ON_THE_MOVE: the client's cards under one bar, Send ▾ in the foot, 'As printed' in the paper viewer, and a ⋮ with your rows followed by PLG's Share rows (as in q-share-rows). Download still opens the PDF, so nothing PLG does today is lost.",
+     "b": "Leave PLG's raw PDF on a phone. 'See it as printed' stays a door to it"
+    },
+    {
+     "id": "T-Q-8",
+     "title": "On a touch tablet, Preview opens the PDF outside the app, not the A4 at its printed size under one bar, and the editor's Client view isn't a way into it",
+     "why": "It's the same feature as the phone Preview item, at 768–1024. Your q-client-view answer settles the Quote screen side, where there's no Client view drawer. In the editor below 1025, though, Client view still opens PLG's drawer with a tiny A4 inside, where you drew a way into the Preview instead.",
+     "evidence": "r6-integ-read @ a82ecd34f: quote-preview-page.tsx:217-223: a coarse pointer gets the phone's own PDF viewer. There's no one-line bar and no centred 1:1 page. editor-header.tsx:229-232: Client view opens PLG's drawer at every width.",
+     "size": "M",
+     "whose": "none",
+     "rows": 14,
+     "reg": [
+      "REG-2581",
+      "REG-2584",
+      "REG-2586"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Build it together with the phone Preview?",
+     "a": "Yes, behind the same switch: the A4 at 1:1 and centred (PLG's PDF drawn by the view-only link's PDF viewer), a one-line bar with Download · ⋮ · Send ▾, and the editor's Client view below 1025 as a way into it",
+     "b": "Leave PLG's PDF viewer on a tablet"
+    },
+    {
+     "id": "T-Q-9",
+     "title": "On a phone or a tablet, 'What your client sees' shows the Columns as a list of switches, not one row of chips",
+     "why": "This was your bug fix. The 40px switch rows pushed Hidden items and Amounts below the fold. The drawer is already there, so only its rows change: 48 tall, 16 / 14 type, and the Columns as one line of chips. The desk keeps its switches.",
+     "evidence": "r6-integ-read @ a82ecd34f: quote-preview-page.tsx:235: below 1025 the drawer reuses the desk's switches, and there's no client-view-columns.",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-2583"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-10",
+     "title": "On a phone, Create Quote keeps the tiles two across: no 'Who is this quote for?' first, then no four rows",
+     "why": "No record. Every way PLG offers to start (template, blank, upload, Draft with Maison AI) stays. Only the phone's order and layout change. The fix also covers the template picker's row, where the name wraps under the +.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/om-leads/quotes/create-quote-modal.tsx:124 (only the modes rail · choose · upload · ai), :325 (the title), .module.css:99-101.",
+     "size": "M",
+     "whose": "none",
+     "rows": 17,
+     "reg": [
+      "REG-2570",
+      "REG-2571"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-12",
+     "title": "On a phone, Terms and Notes are a long open editor whose tools sit too close to tap, not one row that opens a full-screen editor",
+     "why": "No record. Your fix: one row reading '12 clauses · shown to the client', which opens a full-screen editor with tools 44 apart, and Done. Autosave works as it does today. The foot's start holds Writing help or PLG's Write with AI, depending on whether WRITING_HELP_TEXT is on.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/quotes/editor/text/text-section.tsx:79, :155: the phone keeps the inline rich editor. rich-editor.module.css:32-43. There's no text-row and no text-sheet-done.",
+     "size": "M",
+     "whose": "none",
+     "rows": 12,
+     "reg": [
+      "REG-2589"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-13",
+     "title": "On a tablet the Send ▾ menu runs off the right edge of the screen, and the page then scrolls sideways",
+     "why": "This is a defect in the shared Dropdown menu below 1025, and PLG has it live today: Send ▾ is 320 wide, under a Send button at x 557 on a 768 screen. Your fix measures the menu once before it's drawn and moves it back inside an 8px margin, which helps every menu built on it. Yash decides whether it ships behind a switch or as a plain fix.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/om-leads/dropdown.tsx:52-58: the menu only checks how far down it opens (--menu-top, REG-347), never whether it runs off the side (no --menu-shift).",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2596"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-14",
+     "title": "On a tablet held sideways, the Items table doesn't say which columns on screen never print",
+     "why": "The editor now knows which columns the template prints (behind ITEMS_CLIENT_BANDS), so the recorded reason is out of date. The one-line caption 'Cost · Markup — internal, never printed for the client' can go behind the same switch.",
+     "evidence": "r6-integ-read @ a82ecd34f: items-table.tsx has no internal-note caption. w2-quotes-items §52 recorded 'needs the template's client columns, which PLG's editor doesn't know', but fix12-tree has since added printedColumnsOf (src/lib/quotes/v2/items-bands.ts).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "C-15"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-7",
+     "title": "On a phone, the client's quote cards show a free line as “1 Lot × S$0.00 · S$0.00” instead of what the paper prints (FOC, Inclusive, nothing or 0.00)",
+     "why": "The cards should read a S$0 line the way the template prints it, so the phone and the PDF agree. Carry the template's zero choice on each card line (/confirm, /quote/<token>, the signing page's quote).",
+     "evidence": "src/app/confirm/[token]/_components/reading-cards.tsx:22-28 prints the qty × price line and the amount for every priced line; the template's choice (`zeroAmount`, src/lib/quotes/v2/template-lens/types.ts:199) is read by the print only.",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-4952",
+      "REG-4775"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-33",
+     "title": "Items held sideways: a section's name has no room in the narrow Item cell (the SECTION tag crowds it)",
+     "why": "One rule.",
+     "evidence": "src/components/quotes/editor/items/items-table.module.css (proto items-table.module.css:502's rule absent).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-2882"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-34",
+     "title": "At the desk (1280 / 1440), the quote Preview's Send ▾ menu opens rightwards off the screen and the page scrolls sideways",
+     "why": "A one-prop bug fix, at the desk. PLG's preview header may place Send differently, so confirm in a browser first.",
+     "evidence": "src/components/quotes/editor/preview/use-preview-send.tsx:108 renders <SendButton …> with the default `align='left'` (send/send-button.tsx:20); proto quote-preview.tsx:496 passes align=\"right\".",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-2879"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-38",
+     "title": "On /confirm and /quote, a line's photo doesn't open larger, and the phone cards show no photos",
+     "why": "Clients see photos on the paper but can't open one, and see none on a phone. The portal's photo viewer is already ported (fix14-lh.md:60).",
+     "evidence": "src/app/confirm/[token]/_components/reading-cards.tsx has no photos and no data-line-photo; w2-templates-book.md:402 listed tap to enlarge as not reached, and fix12-print didn't take it up",
+     "size": "M",
+     "whose": "none",
+     "rows": 7,
+     "reg": [
+      "REG-3602",
+      "REG-3603"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-42",
+     "title": "On /confirm, the phone's cards don't show “What changed”, the R tags or the removed lines",
+     "why": "The desk paper says what changed, but the phone cards don't. Build it behind the same switch.",
+     "evidence": "src/app/confirm/[token]/_components/reading-cards.tsx has no change marks; the paper's marks are built behind PRINT_REVISION_MARKS",
+     "size": "M",
+     "whose": "none",
+     "rows": 3,
+     "reg": [],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-13",
+     "title": "A line with no quantity shows no price on the client's pages either (/confirm and the client's phone cards), when the template prints none",
+     "why": "Your rule (NB-03): a client page never shows a price its paper doesn't print. The knob is off by default, so nothing changes until a studio turns it on, but then the client would see figures the PDF hides.",
+     "evidence": "The PDF honours the template's \"A line with no quantity prints no price\" (src/components/leads/quote-canva/blocks/pricing-table.tsx:2030-2033); the client projection and cards don't (src/lib/quotes/v2/client-quote.ts, src/app/confirm/[token]/_components/reading-cards.tsx). Audit line 2237 also lists the shot 5-sort-by-trade-1440, which belongs to the Sort by Trade item",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-5390",
+      "REG-5391"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-42",
+     "title": "The client's shared-design link doesn't tag each design with the studio's V number (V2, V4…)",
+     "why": "When the client says “I like the second one”, the studio needs the same number they see.",
+     "evidence": "src/components/om-visualizer/share/render-share-page.tsx (no `render-share-ref`).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-814"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "move-leads",
+   "name": "Phones and tablets: leads, tasks and the frame",
+   "items": [
+    {
+     "id": "T-LK-20",
+     "title": "Below 1024, PLG draws its own phone bar, dock and More sheet everywhere; your tablet rail (768–1024), phone chrome and safe-area pads aren't on PLG",
+     "why": "No product decision sits behind it. It is the frame of every page, legacy pages included, so it is the biggest visible gap on a phone or tablet; it also holds up the audit's deferred chrome rows in lane X (2688, 2691, 2705) and S16's Open to new leads in the You sheet (other lanes).",
+     "evidence": "src/app/(main)/client-layout.tsx:336 (rail hidden below lg); NAV_CHROME = width < 64rem (src/lib/om/breakpoint.ts:76; mobile-nav.module.css:8); docs/features/round6/outcomes/w1-house.md:47,150,186 (\"phone chrome stays PLG's\" — because the shell's mount wasn't that lane's file, not a product call). Pieces added since: Your profile and Sign out (mobile-nav.tsx:332-349), Messages · Issues rows (:217), More › Maison AI (w5-maison)",
+     "size": "L",
+     "whose": "vicky",
+     "rows": 0,
+     "reg": [
+      "REG-298",
+      "REG-300",
+      "REG-362",
+      "REG-2810…2829"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Below 1024, whose shell does PLG draw?",
+     "a": "Yours on 2.0 pages, behind a switch: the tablet rail at 768–1024, your phone bar, dock and More sheet at 767 and below, and the safe-area pads; PLG's chrome stays on its legacy pages",
+     "b": "PLG's chrome up to 1024, with your pieces added to it (counts in More's rows, the 44 avatar, safe areas)"
+    },
+    {
+     "id": "T-LK-21",
+     "title": "Tools › Quotes and Tools › Contracts show a blank page while they load; every other module's ghost has landed",
+     "why": "w1-house §4.10 kept module ghosts as PLG's only until each module's wave; the waves did the work except these two lists. Your rule: every screen ships its ghost.",
+     "evidence": "Landed with their modules: the leads listing (src/components/om-shell/skeleton.tsx, LISTING_GHOST_SIX), the lead's tabs (om-leads/detail/tab-ghosts), Tasks (om-shell/list-ghosts.tsx), the quote editor (quotes/editor/editor-skeleton), contracts, schedules, money papers. Left: list-ghosts.tsx:3-6 says to add QuotesListGhost / ContractsListGhost \"whichever task first builds those routes\" — both routes exist now; studio-quotes.tsx:275 renders nothing while loading",
+     "size": "S",
+     "whose": "none",
+     "rows": 0,
+     "reg": [
+      "REG-708",
+      "REG-74"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-1",
+     "title": "Assigning from a card's stage sheet: the sheet names the lead, and once a member is picked it goes straight on to Move to Contacted",
+     "why": "Nobody decided against it: the only record says it wasn't on the list. The one-trip Assign hangs off the sheet's next-move row (\"Move to Contacted — assign a member first · Assign\"), which the same record left out, so build the two together behind a switch; that also clears the two weakly-deferred rows at audit lines 1548 and 1568.",
+     "evidence": "src/components/om-leads/assign-popover.tsx:140 (the sheet's subtitle is the helper line, no lead name); src/components/om-leads/stage-dropdown.tsx has no next-move block; docs/features/round6/outcomes/fix12-leads.parts/listing.md:74-75 (\"isn't on PLG's StageDropdown and wasn't in the list\")",
+     "size": "M",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-2692",
+      "REG-2693"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-2",
+     "title": "On a phone or tablet, Add lead opens the new lead's own page, ready to call, with Back to the listing",
+     "why": "Its two siblings from the same proposal (P-08: the short new-lead sheet REG-2700 and \"Discard your changes?\" REG-2701) are already built behind LEAD_PHONE_NEW_LEAD; this third piece was simply never picked up. Same switch, a few lines; the desk keeps its snackbar.",
+     "evidence": "src/components/om-leads/workspace.tsx:1167-1176 (createLead, then a snackbar only — no navigation)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-2703"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-3",
+     "title": "On a phone or tablet, Edit details is a short list (Contact · Property · Budget & source · People), each row saying what it holds and opening its own screen",
+     "why": "Left for time, not by a decision. Your answer to l-discard (A: ask before discarding everywhere, Edit included, behind the same switch) already rides LEAD_PHONE_NEW_LEAD, so the short list belongs behind it too. Its invented words (Contact, Property, Budget & source, People, Needs a fix) go on that module's words list per your h-invented answer.",
+     "evidence": "src/components/om-leads/lead-form.tsx (one long form at every width); docs/features/round6/outcomes/w2-leads-core.md:291 lists \"the short form on touch\" as not done, with no reason",
+     "size": "M",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-2704"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-4",
+     "title": "The leads table on a touch tablet: five columns (Name · Stage · Last contact · Next follow-up · Members), Edit and ⋮ pinned at the right edge, one row with the phone under the name, remembered apart from the desk",
+     "why": "The only record (fix12-leads.parts/listing.md:84, \"PLG has no tablet column set\") states a fact, not a decision. Today a tablet user scrolls about 850px sideways to reach Edit and ⋮. Build on the leads table's own column model behind a switch; the desk stays as it is.",
+     "evidence": "src/components/om-leads/table.tsx:232-238 (REG-310's in-flow actions cell, 134 wide, scrolled away at the end of the row); no tablet column set; the house pieces exist (src/components/om-finance/money-out/money-form.ts:20-27 tabletHidden + a '.tablet' key) but the leads table runs on PLG's own column model",
+     "size": "M",
+     "whose": "none",
+     "rows": 14,
+     "reg": [
+      "REG-2697"
+     ],
+     "verdict": "build",
+     "merged": [
+      "T-KX-26"
+     ],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-5",
+     "title": "Import on a phone or upright tablet folds what matched and lists what lands; and at every width it says which rows won't import, before and after",
+     "why": "No record at all. REG-2707's lines are for every width, so the desk gains three sentences too; the server already skips a row with no name (ImportResult.skipped), so the words have their figures. Invented copy goes on the Leads words list.",
+     "evidence": "src/components/om-leads/import-wizard.tsx:351,417,600 (the desk's tables at every width; no \"How to prepare the file\" fold, no \"No lead name — won’t import\" line, no \"1 row skipped — no lead name (row 3)\" at the end)",
+     "size": "M",
+     "whose": "none",
+     "rows": 11,
+     "reg": [
+      "REG-2706",
+      "REG-2707"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-6",
+     "title": "Review imported leads: phone numbers print grouped (9123 4567), and on a phone or tablet the merge shows only the fields that differ, with Show all",
+     "why": "No record. Grouped phones are the house rule everywhere else (REG-456); the differs-only merge and the toolbar stepping away are the phone model of the same sheet.",
+     "evidence": "src/components/om-leads/review-sheet.tsx:202-203 (prints the raw 'Lead Phone Number'); no differs-only merge view",
+     "size": "S",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-2709"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-7",
+     "title": "Deleted Leads on a phone is a list of cards with Restore as each card's own button, nothing scrolling sideways",
+     "why": "No record. Restore already works (deleted-sheet.tsx:226), so this is the card layout only. Empty Trash under the head's ⋮ stays out: PLG can't purge (deleted-sheet.tsx:51, the separately deferred row at audit line 1579).",
+     "evidence": "src/components/om-leads/deleted-sheet.tsx:171 (always the 8-column role=\"table\")",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2710"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-8",
+     "title": "Return Lead on a lead past the 30 days opens on a notice first; \"Return it anyway\" goes on to the form",
+     "why": "Small, and the rule is already ported. One wrinkle: on PLG a return is the studio's own record with no Qanvast answer (decision D-1, docs/superpowers/plans/2026-09-25-om-ui-leads-round-org-chart-and-return.md:4), so your line \"it goes as a late return, and Qanvast decides\" isn't true there.",
+     "evidence": "src/components/om-leads/return/return-lead-wizard.tsx:171,239 (the window is worked out and printed in the rules line only); src/lib/om/leads/return-model.ts:36-41 (returnWindow already knows 'expired'); the wizard passes 0 returns used, so \"returned 2 times\" has no count yet",
+     "size": "S",
+     "whose": "vicky",
+     "rows": 3,
+     "reg": [
+      "REG-2711"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Show the notice on PLG, where a return is only the studio's own record?",
+     "a": "Yes, notice first, with its last sentence reworded for PLG (the return is recorded for the studio; nothing goes to Qanvast); the \"returned n times\" half waits for a count",
+     "b": "Leave it: PLG already prints \"Return period expired (30 days)\" in the form's rules line"
+    },
+    {
+     "id": "T-KX-20",
+     "title": "Leads › Filters on a phone held sideways: the window keeps 48px margins and its left rail can't scroll down to Date",
+     "why": "Ported before the 23 Oct responsive audit and never refreshed. Make it compose the house Filters modal, as Tasks' does.",
+     "evidence": "src/components/om-leads/filters-modal.module.css:2-9, :83 (a stale own copy: .overlay padding 48, panel max-height 100vh−96, no sideways rule, rail not a scroller). The house src/components/om/filters-modal.module.css:69-73 has both rules (Tasks' Filters composes it: MATCH).",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2824",
+      "REG-2893"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-21",
+     "title": "On a short screen (a phone held sideways), the listing's Assign card and a lead's stage menu run off the bottom",
+     "why": "Two one-line fixes: the card's cap reads the screen, the stage menu tells the cap where it sits.",
+     "evidence": "src/components/om-leads/assign-popover.module.css:10 (`max-height: 440px`; proto min(440px, 100dvh − 32px)); src/components/om-leads/stage-dropdown.tsx:107-109 places the menu without `--menu-top` (proto stage-dropdown.tsx:144 passes its placed top), so menus.module.css:74's cap falls back to 160px.",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-2836"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-23",
+     "title": "Deleted Leads and Deleted Files don't fit a 390-tall screen (their head goes off the top)",
+     "why": "Stale stylesheets from before the responsive audit.",
+     "evidence": "src/components/om-leads/deleted-sheet.module.css:22 (`min-height: 480px`; proto gives way under 576 tall); Deleted Files is PLG's own sheet (om-leads/files/lead-files.module.css:152) with no short-screen rule.",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-2836",
+      "REG-2888"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-24",
+     "title": "On a phone held sideways, Create New Lead, Edit Lead, Return Lead and Review imported leads open as desk windows instead of the phone's sheets",
+     "why": "His held call of 24 Oct: a phone held sideways is a phone. The Move stage window got it; these four forms didn't.",
+     "evidence": "src/components/om-leads/lead-form.tsx:26 (TABLET_DOWN; the phone sheet sits behind LEAD_PHONE_NEW_LEAD), lead-form.module.css, return/return-lead-wizard.module.css and review-sheet.module.css have no PHONE_SIDEWAYS rule. The Move stage window's step screens do (om-leads/log/use-move-layout.ts: MATCH).",
+     "size": "M",
+     "whose": "none",
+     "rows": 11,
+     "reg": [
+      "REG-2901",
+      "REG-2888"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-27",
+     "title": "A lead's and a project's info column under a finger: links 41 not 44, the Signed quote / Contract links have no 44, a member's name breaks mid-word on a tablet",
+     "why": "Stale stylesheet; three small rules.",
+     "evidence": "src/components/om-leads/detail/info-column.module.css:219-220 (`inset: -12px -4px` = 41; proto −14 = 45), no `.docLink` rule, :137 `overflow-wrap: anywhere` with no 768–1024 rule.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2835",
+      "REG-2883…2898"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-28",
+     "title": "Below 360 wide, the Notes composer's tools don't fold into one “+” with “Lists and files”",
+     "why": "On the smallest phones the composer's row overflows.",
+     "evidence": "src/components/om-leads/notes/lead-notes.tsx and lead-notes.module.css (no ≤359 rule, no “Lists and files” sheet).",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-2904"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-29",
+     "title": "On a notched phone, the review banner, the scope pill's To review row and the kanban sit on the home indicator",
+     "why": "Three small inset rules. PLG's shell frame isn't his (w1-house §8), so check the result on a real notched phone.",
+     "evidence": "src/components/om-leads/review-banner.module.css and om-leads/leads.module.css have no `env(safe-area-inset-bottom)` (proto app/leads/leads.module.css:23); no inset rule for the To review row.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2883…2898"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-30",
+     "title": "Company › Questionnaire: the Question bank card keeps its 24px padding on a phone (16 in his)",
+     "why": "One rule.",
+     "evidence": "src/components/om/company/questionnaire-view.module.css:4 (`padding: var(--om-spacing-6)`, no ≤767 rule).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-2855"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-40",
+     "title": "The /tasks loading ghost doesn't draw the three to-do chips where the page shows them",
+     "why": "A ghost that doesn't match its page jumps when the page lands (REG-708).",
+     "evidence": "src/components/om-shell/list-ghosts.tsx (TasksGhost, ported “trimmed”) over tab-ghosts' TasksTabGhost: no to-do chip bones. The audit counted the same line DEFERRED in responsive-all (line 2723, w1-house §8), but that record held module ghosts back for Wave 2, which has since ported TasksGhost.",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-817"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-5",
+     "title": "Contracts' Filters on a phone keeps the side rail instead of one sheet of chips",
+     "why": "The Contracts-on-the-move lane missed it. Build it behind CONTRACTS_ON_THE_MOVE, in the Quotes Filters' phone shape.",
+     "evidence": "src/components/om-leads/contracts/contracts-filters-modal.tsx:116 + .module.css:85-88 keep the rail at ≤767; REG-2639 wasn't on fix13-c2's list of owed rows (fix13-c2.md:6)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-2639"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-6",
+     "title": "Archived Contracts and Deleted Contracts aren't cards on a phone",
+     "why": "These rows need the card (title 16, the facts as named words that wrap, “Deleted by {name}”, the note at 14). Same lane gap as Filters; behind CONTRACTS_ON_THE_MOVE.",
+     "evidence": "src/components/om-leads/contracts/archived-contracts-sheet.tsx and deleted-contracts-sheet.module.css:35 have no phone card; not on fix13-c2's list",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-2640"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-28",
+     "title": "A project's page on a phone and an upright tablet: the header's action shows on every view, and the info column isn't in its phone form",
+     "why": "Both pieces are ported but not wired up. Your Round 6 answer p-info-card (A) is about the desk, so it still stands.",
+     "evidence": "src/components/om-projects/project-frame.tsx:263 never sets data-elsewhere (primaryTabOf in overview/upright.ts:16 is unused). src/components/om-leads/detail/info-column.tsx has no compactAt=\"upright\", and project-frame.tsx:289 passes none",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-4270…4292"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-29",
+     "title": "On a phone, the project Overview's Recent activity doesn't fold to one row with Show",
+     "why": "This was your 10 Oct call. The style is already there; only the toggle is missing.",
+     "evidence": "src/components/om-projects/project-overview.tsx:126 renders ActivityCard without the toggle; the .foldToggle style is kept (project-overview.module.css:115-118)",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-1558"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "touch",
+   "name": "Touch targets (44px under a finger)",
+   "items": [
+    {
+     "id": "T-KX-19",
+     "title": "Under a finger, 2.0's design-system buttons, links, search bars, segmented controls, radios, checkboxes and switches keep their drawn 24–36px target instead of 44",
+     "why": "This one block gives every 2.0 control a 44 target on touch without moving the layout. It can be ported the way TOUCH_INPUTS_16 was (desk byte-identical), but not verbatim: its bare-word selectors would also catch PLG's own buttons (see the summary).",
+     "evidence": "Proto app/globals.css:256-361 (same at 31ca1c68). Port: only the 16px typing rule (src/styles/om.css:204-215, TOUCH_INPUTS_16 off, fix15-fl); no touch overlay for `_link_`, `_button_`, `_searchBar_`, the segmented radiogroup or `label:has(input…)` in src/styles or src/app/globals.css. 19 ported stylesheets cite or reshape this overlay (e.g. om-leads/detail/info-column.module.css:215-216), so the gap is wider than these 4 rows.",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 4,
+     "reg": [
+      "REG-273",
+      "REG-344",
+      "REG-2816",
+      "REG-2600",
+      "REG-307"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Port the touch-target block to PLG behind its own switch?",
+     "a": "Yes: a new TOUCH_TARGETS_44 switch, set on <html> by the server like TOUCH_INPUTS_16, rules in om.css under (hover: none) inside a weightless :where(); the bare-word button selectors narrowed to 2.0's own stylesheets; off = today, the desk byte-identical either way",
+     "b": "No: leave it out and give each 2.0 stylesheet its own 44, one control at a time"
+    },
+    {
+     "id": "T-KX-25",
+     "title": "The Tags picker (task templates and a task) opens past the window's edge, its foot off the screen held sideways",
+     "why": "Stale stylesheet.",
+     "evidence": "src/components/om-leads/tasks/tag-picker.module.css (no sideways or short-screen rule); task-template-editor.tsx (no row count).",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2865",
+      "REG-2893"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-31",
+     "title": "Company › Templates › Quotes (cards): “Used by n quotes” has no 44 target on touch",
+     "why": "One rule, as the list view already has.",
+     "evidence": "src/components/om/library/quote-templates-gallery.module.css:28-37 (no `hover: none` rule); the list view has one (om/library/templates-table.module.css:81-87).",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-2864"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-32",
+     "title": "Quote template editor's top bar under a finger: the name and the zoom figure aren't 44, and on a notched phone Back sits in the housing",
+     "why": "One stylesheet, three rules.",
+     "evidence": "src/components/quotes/template-editor/editor-topbar.module.css:4 (no touch rule, no safe-area inset). The notch row's summary is audit line 2882.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2862"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-35",
+     "title": "On a phone held sideways, the house menu (the Visualizer's New ▾, the Contract screen's quote row) opens as a cramped popover, not the phone's bottom sheet",
+     "why": "PortalMenu already treats a sideways phone as a phone; the Dropdown doesn't. One line.",
+     "evidence": "src/components/om-leads/dropdown.tsx:48 (`const sheet = useSheetLayout()`, no PHONE_SIDEWAYS); proto components/leads/dropdown.tsx:48-49 adds it. The Contract screen is behind CONTRACTS_ON_THE_MOVE.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-2885"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-36",
+     "title": "Contracts table on a touch tablet: the title and client links have no 44 target (the Quotes table has it)",
+     "why": "Copy the Quotes table's rule to its twin.",
+     "evidence": "src/components/om-leads/quotes/quotes-table.module.css:200-203 has the rule; om-leads/contracts/contracts-table.module.css lacks it.",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-2868…2882"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-27",
+     "title": "On touch screens, ticks and switches don't keep a 44px target or line up at the sheet's edge",
+     "why": "The same global rule other lanes' kits check. Add it as one CSS rule under its own switch, as TOUCH_INPUTS_16 did for typing (your Round 6 answer l-type16, A).",
+     "evidence": "The prototype's rule (app/globals.css:255-277) isn't in src/styles/om.css; only the 16px typing rule was ported (:205-215)",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-273"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "editor",
+   "name": "Quote editor and Items",
+   "items": [
+    {
+     "id": "T-Q-3",
+     "title": "The template editor's Optional items choice doesn't say that optional lines always stay out of the totals",
+     "why": "It's one line of your words. It's true on PLG today, because no choice puts an optional line in the totals.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/quotes/template-editor/inspector.tsx:611: the 'Optional items' picture choices have no line under them. The prototype has 'Optional lines are always out of the totals.' at components/templates/editor/inspector.tsx:570.",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-4401"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-4",
+     "title": "Saving or clearing a section note gives no Undo",
+     "why": "Your rule is Undo on every remove. On PLG the note is one entry in the lead's quote settings, so Undo just writes the previous note back. If someone changed the note in the meantime, it says 'Couldn’t undo — the note changed since', as your REG-5085 does.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/quotes/editor/items/section-note-dialog.tsx:84-92: the snackbar has no action. :97: Clear saves the note empty, with no Undo. fix14 and fix15 don't touch it.",
+     "size": "S",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-5083",
+      "REG-5085"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-5",
+     "title": "A section's note mark always says 'Prints a note', even when the quote's template won't print it, and a locked row only says why on a mouse hover",
+     "why": "PLG's template settings already know whether the quote's template prints section notes (the Items block's Section notes switch) and whether it groups by trade or by room. So the mark, the Save and Clear snackbars and a tap on a phone or tablet can say 'Has a note — this template doesn’t print section notes' and the like. A locked row should show the lock's words in the row itself and in the house tooltip. Line 336 also covers the tablet's lock words.",
+     "evidence": "r6-integ-read @ a82ecd34f: item-row.tsx:575 and item-cards.tsx:182: the tooltip is fixed to 'Prints a note'. lib/quotes/v2/section-notes.ts:40-41: one save sentence and one clear sentence. items/table-menus.tsx:298: a locked row's reason is the browser's own hover tip, 'This quote is locked', so a tap says nothing.",
+     "size": "M",
+     "whose": "none",
+     "rows": 10,
+     "reg": [
+      "REG-5084",
+      "REG-5085",
+      "REG-5086"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-6",
+     "title": "A signed or confirmed quote's section notes can still be changed; the lock exists only on screen",
+     "why": "On PLG a section note belongs to the lead, and every quote on that lead shares it. That was the default answer to the open question in Yash's INV-115 design: keep it on the lead, no migration. The server can't lock a note for one signed quote without also freezing the note for the lead's other drafts and variation orders. Your prototype keeps a note per quote.",
+     "evidence": "r6-integ-read @ a82ecd34f: section-note-dialog.tsx:23-51: the note is saved into the lead's quote settings (leads.quote_metadata) through the lead's own save, which checks no quote lock. Audit security S11 (LOW).",
+     "size": "M",
+     "whose": "yash",
+     "rows": 2,
+     "reg": [
+      "REG-5086"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should PLG keep a section note per quote, so a signed quote's notes freeze and the server can refuse a change?",
+     "a": "Yes. Yash moves the note onto the quote (a key in the quote's items settings, quotes.items_prefs, which was his open question's other option). After that the server refuses a change on a locked quote.",
+     "b": "Keep notes on the lead. The on-screen lock is the only guard, so a signed quote's notes follow later edits made from other quotes on the same lead"
+    },
+    {
+     "id": "T-Q-11",
+     "title": "The quote lists have no Follow up column, so an empty cell has no 'Set a follow-up date'",
+     "why": "The recorded reason is out of date: the date column and a way to write it both exist now. The column could go behind QUOTE_LISTS_2, along with the tablet's fifth column (REG-2564). Its picker would save the date through the code that sending already uses, so the one follow-up task stays in step with the date.",
+     "evidence": "r6-integ-read @ a82ecd34f: quotes-table.tsx:13 records the column as 'not drawn (PLG holds no writer or no record)'. But quotes.due_at exists (scripts/migrations/458_quotes_due_at.sql), sending a quote writes it along with one LeadFollowUp task (lib/quotes/v2/lifecycle-server.ts:142-178), and the phone card already reads it (quote-card-words.ts:67, :97).",
+     "size": "M",
+     "whose": "yash",
+     "rows": 1,
+     "reg": [
+      "R-197",
+      "REG-470",
+      "REG-2564"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should PLG's quote lists get your Follow up column?",
+     "a": "Yes, behind QUOTE_LISTS_2: the column with your calendar add on empty cells, saving through the code sending already uses, so PLG's one follow-up task keeps the same date",
+     "b": "Leave it out. The follow-up date is still set only when a quote is sent"
+    },
+    {
+     "id": "T-KX-11",
+     "title": "Quote lists: no follow-up add on a Confirmed or Signed quote (“Set a reminder — a signed quote doesn't close it for you”)",
+     "why": "REG-4734 sits on the lists' Follow up column (REG-470), which the port left out for a reason that no longer holds. Building it means the column first, then the grey add on settled quotes.",
+     "evidence": "src/components/om-leads/quotes/quotes-table.tsx:13 leaves the whole Follow up column undrawn (“PLG holds no writer or no record”), but PLG now stores a quote's due date: src/app/api/quotes/[id]/transition/route.ts:633 (“Send follow-up (due_at + ONE LeadFollowUp task)”); lead-quotes.tsx:17's “no due_at column” note is stale.",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 4,
+     "reg": [
+      "REG-4734",
+      "REG-470"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Bring the Follow up column back to the quote lists on PLG?",
+     "a": "Yes: the column and its picker (REG-470), with the grey add and its reason on Confirmed and Signed quotes, behind QUOTE_LISTS_2",
+     "b": "No: lists keep no Follow up column; the send's “Follow up in” chip is the only way to set it"
+    },
+    {
+     "id": "T-KX-9",
+     "title": "Items table: a Discount or GST (%) cell that holds its default (0%, or the studio's rate) reads in black instead of the house grey",
+     "why": "His call c02-r175: the columns stay on, but a default value fades so the eye finds the lines with their own discount or rate.",
+     "evidence": "src/components/quotes/editor/items/item-row.tsx:351-369 (discount and GST cells, no muted state); only the optional price mutes (:434).",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-4730"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-10",
+     "title": "Items table: the Sum row adds quantities of different units together (sqft + lots) instead of “Mixed units” with each unit's sum in a tooltip",
+     "why": "A sum of 2,356 sqft and 5 Lot is a wrong number. His rule adds quantities only when they share a unit.",
+     "evidence": "No `unitSums` / “Mixed units” / “before discounts” anywhere in src/components/quotes (grep).",
+     "size": "S",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-4733"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-12",
+     "title": "New quote: each template tile doesn't lead with its payment split (“10/30/30/30 · v1 · used 20 Oct '26”)",
+     "why": "The split is what tells two similar templates apart when starting a quote.",
+     "evidence": "src/components/om-leads/quotes/create-quote-modal.tsx:454 shows `startsLine(t)` only (“Starts with n starter lines”). PLG templates carry their payment schedule as a default (components/quotes/template-editor/defaults-pane.tsx:56 `paymentPreset`), and `splitWord` exists (payments-section.tsx:66).",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-4735"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-13",
+     "title": "Round prices can't round the grand total (“Rounding · to S$10 +S$1.93” in the totals and on the print)",
+     "why": "It changes the quote's amount, so the payments split it, invoices bill it and PLG's PDF prints the Rounding line: the money path must agree everywhere, behind its own switch.",
+     "evidence": "src/components/quotes/editor/items/round-prices-dialog.tsx rounds each line only. The columns are there, unused: scripts/migrations/580_om_quote_lifecycle.sql:83-84 (`quotes.total_round_step_cents` · `total_round_mode`); w2-quotes-items.md:832 lists them as not yet used.",
+     "size": "M",
+     "whose": "none",
+     "rows": 7,
+     "reg": [
+      "REG-4743",
+      "REG-4744"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-14",
+     "title": "Price book dialog and Add Item list: a member who sees costs doesn't see each item's cost while picking",
+     "why": "A grey “Cost S$8.50” beside the price, only for who sees costs (the server must keep stripping costs for anyone else).",
+     "evidence": "src/components/quotes/editor/items/price-book-dialog.tsx shows price and unit only.",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "REG-4747"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-15",
+     "title": "A line's name prints with its extra spaces squeezed to one",
+     "why": "Studios line words up with spaces; his rule keeps a run of spaces at its width on the print and the client pages.",
+     "evidence": "src/lib/quotes/v2/template-lens/util.ts:93 (`htmlToPlain` turns every `&nbsp;` into a plain space, which the print then collapses).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-4748"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-16",
+     "title": "View by: Trade has no Vendor cell, so one contractor can't be set for a whole trade on a quote",
+     "why": "A pick fills Vendor on every line of the trade that has none (one Undo), and lines added later follow it. Internal only, never printed.",
+     "evidence": "No trade Vendor cell in the Items table. The column exists, unused: scripts/migrations/580_om_quote_lifecycle.sql:85 (`quotes.trade_vendors_json`); w2-quotes-items.md:832.",
+     "size": "M",
+     "whose": "none",
+     "rows": 8,
+     "reg": [
+      "REG-4749"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-17",
+     "title": "Save as template ignores the quote's “What your client sees” (hidden columns, the total only, Powered by OpenMaison)",
+     "why": "A template saved from a quote should print the way that quote did. Fold the client view into the saved design through the Canva lens, and give the template editor the two choices it needs (“The total only”, the Powered by line).",
+     "evidence": "src/lib/quotes/v2/template-picker-model.ts:91-102 (`buildSavedBody` copies the base template's body and only swaps the starter lines); save-as-template-dialog.tsx:115 says only “with this quote's design”.",
+     "size": "M",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-4772",
+      "REG-4773"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-18",
+     "title": "Kit colour menus don't end with “Add a colour to the kit…”; a Designer isn't told the kit's rule there",
+     "why": "The door is how a designer reaches the kit from where they need the colour, with the way back.",
+     "evidence": "The studio's own colours are built (src/components/om/company/brand-kit-view.tsx:407; template-lens/types.ts:43-45), but no menu offers the door (no “Add a colour to the kit” in src).",
+     "size": "S",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-4778",
+      "REG-4777"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-12",
+     "title": "Send together, and a contract's own Send, warn about quote lines still following rooms on typical measurements (desk and phone)",
+     "why": "The rule and its route exist; only the two contract send dialogs don't ask it. Build behind SEND_CHECKS_2 so the three sends agree.",
+     "evidence": "src/components/om-contracts/send/send-bundle-dialog.tsx:12-13 (\"not ported: … 'Before it goes''s typical-measurements note\", no reason); the rule is ported for the quote's own Send (src/lib/quotes/v2/send-checks.ts, src/app/api/quotes/[id]/send-checks/route.ts, behind SEND_CHECKS_2)",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-5350"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-14",
+     "title": "Drag-fill works on the Total (typing a Total is built) and runs down the Client qty column, with the Total's corner square clear of the row's ⋮",
+     "why": "The typed figures are there; only the fill handle's list of columns is short, so the \"filled\" snackbar and REG-5432's corner placement come with it.",
+     "evidence": "src/components/quotes/editor/items/item-row.tsx:294 (FILLABLE has neither 'total' nor 'clientQty'); typed Total and Profit are built (src/lib/quotes/v2/typed-figures.ts:80-109)",
+     "size": "S",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-5432",
+      "Cut 9 G2",
+      "Cut 9 Q-B"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-15",
+     "title": "Export Items carries the Optional figure in its own column right after Total",
+     "why": "An export that drops a figure the table shows. The same export also lacks Client qty (w2-quotes-items.md §11, REG-3887), so add both in one go.",
+     "evidence": "src/lib/quotes/v2/items-export.ts:16-31 (no Optional column); the Optional figure itself is built behind OPTIONAL_SHOWS_OWN_AMOUNT",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-5401"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-16",
+     "title": "Under View by: Trade, Sort by offers Trade and puts the trades A to Z (or Z to A), lines with no trade last, \"Sorted by Trade · A to Z\" — desk and phone",
+     "why": "Sorting as a view is built (Cut 8 K2); this is the Cut 9 follow-up that lets the trade buckets themselves sort. Nothing saved, kept per tab, as the rest of the sort.",
+     "evidence": "src/lib/quotes/v2/items-rb1.ts:87-90 (sortKeysFor still drops Trade under the trade view — the rule before Cut 9); no sortBuckets; docs/features/round6/outcomes/w2-quotes-items.md:958 lists it as not done, with no reason",
+     "size": "S",
+     "whose": "none",
+     "rows": 10,
+     "reg": [
+      "Cut 9 G5"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-17",
+     "title": "The design check catches colour tokens that don't exist, and the nine error lines that use one turn red again",
+     "why": "The rule is developer tooling, but the bug it finds is on screen: error messages in the quote editor that aren't red. Your h-lint answer (keep five files held) doesn't cover this. Yash adds the rule to PLG's check; the token fix is a visible change for you to see.",
+     "evidence": "scripts/design/rules.mjs has no unknown-token rule. --om-color-error-default is used in 8 stylesheets (quotes/editor: template-card, issuing-entity, save-as-template-dialog, ai/new-items-dialog, ai/maison-panel, ai/maison-message, text/text-section, items/packages-save-dialog) and --om-color-on-surface in quotes/trial/trial-notice; neither is defined in vendor/openmaison-tokens, so those lines draw in plain ink",
+     "size": "S",
+     "whose": "yash",
+     "rows": 6,
+     "reg": [
+      "REG-5380…5385"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-19",
+     "title": "The Items table's sections in Dane's look: no left bar, sub-sections on white, the fold before the name, 28 a level, the leading + opening the Add Item list, \"Add Section / Add Sub-section\", and the row rules fixed",
+     "why": "You approved Dane's round on 20 Oct; the port was taken from an older Items look and nothing records a choice to keep it. These three shots are DIFFERS, not MISSING, and the audit's soft list flags them.",
+     "evidence": "src/components/quotes/editor/items/items-table.module.css:168 (.groupBar, the 4px bar) and :171 (.fold margin-left:auto — the fold trails the name); tinted children kept (REG-440/457); the section foot rows are listed Not done in docs/features/round6/outcomes/w2-quotes-items.md §11 (S44I B-series)",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 3,
+     "reg": [
+      "REG-2525…2539"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Bring Dane's sections look to PLG's Items table?",
+     "a": "Yes, behind a switch, on the sections and sub-sections PLG has; the foot row's Price book · Paste lines come when the section foot rows (S44I) are built",
+     "b": "Keep PLG's band, bar and tint until the quote tree ports"
+    },
+    {
+     "id": "T-M-3",
+     "title": "The quote’s Activity says nothing when someone makes or stops a view-only link",
+     "why": "The link itself is built behind VIEW_ONLY_LINK_2 (off). Only its two Activity lines are missing, and the switch’s own notes say it can’t go on without them. The file is Yash’s quotes-v2 Activity.",
+     "evidence": "src/lib/quotes/view-link-switch.ts:24-26 lists these two lines as the first thing to do before Yash turns VIEW_ONLY_LINK_2 on. src/lib/quotes/v2/activity.ts:47-51: edit events already go into quote_status_history (action = edit.<kind>), so making or stopping a link is one more action there, with no migration.",
+     "size": "S",
+     "whose": "yash",
+     "rows": 3,
+     "reg": [
+      "REG-1684",
+      "REG-1685"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-6",
+     "title": "Maison AI in the quote editor doesn’t point out lines that sell below cost, sit under a 10% margin or have no price, and can’t set one markup on them",
+     "why": "Yash’s own hint slot takes rows worked out by rule from the lines, with no model call and no credits. The three hints fit there without touching his chat. Only members who see costs get them, and never on a locked quote. Typing “check the margins please” goes to PLG’s model (design P-2), so for that check (S10) the hint row is the answer, not a rule reader. Table row 871 also counts 2 of these rows.",
+     "evidence": "src/components/quotes/editor/ai/quote-ai-host.tsx:38-45 has a slot for rows worked out by rule (QuoteAiHint, REG-5285). quote-ai-mount.tsx:58 fills it only with the line-total-costs hint. The grid already knows Below cost (items/item-row.tsx:276) and already has Set a value (items/set-value-dialog.tsx).",
+     "size": "M",
+     "whose": "yash",
+     "rows": 10,
+     "reg": [
+      "REG-1707",
+      "REG-1787"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-33",
+     "title": "A revision's quantity change doesn't say “from the areas” when the line follows a room",
+     "why": "The words go on the studio's screen only, in the change mark's hint, behind the same switch.",
+     "evidence": "src/components/quotes/editor/items/line-change.ts has no fromAreas (PLG's older INV-081 marks; w2-quotes-items.md:43). The revise-follow itself is built behind REVISE_FOLLOWS_AREAS",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-3959",
+      "REG-3961"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-36",
+     "title": "When a part changes in a revision, its parent line isn't marked",
+     "why": "Mark the line as changed whenever one of its parts moved, as the prototype rolls a version up before comparing.",
+     "evidence": "src/components/quotes/editor/items/line-change-map.ts has no parent handling",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-3924"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-37",
+     "title": "The template editor's sample doesn't show both grades while Two grades is on",
+     "why": "The sample needs the studio's two grade names on its graded trade, so a studio can see how a two-grade quote prints.",
+     "evidence": "src/lib/quote-canva/sample-quote.ts carries no grades",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-4008"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-39",
+     "title": "The quote template editor has no “Find a part of the page”",
+     "why": "A search over the outline: find a part by its name or its words, Enter opens it, Escape clears it, and “Nothing on the page matches …” when there's no match.",
+     "evidence": "Nothing in src/components/quotes/template-editor; REG-3652 isn't cited or recorded anywhere in the port",
+     "size": "M",
+     "whose": "none",
+     "rows": 8,
+     "reg": [
+      "REG-3652"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-40",
+     "title": "A payment schedule for “quotes under S$X” is never applied to a quote",
+     "why": "Not a live bug: the setting stays hidden. What's missing is the apply step. A new quote should start on the rule's schedule, “New quotes start with” should list it, and crossing the line should move the schedule with a sentence and Undo.",
+     "evidence": "ruleSplitFor (src/lib/om/company/payment-split.ts:56) has no caller. The rule's card is hidden behind UNDER_RULE_LIVE (false, :14), so no studio can set it today. w2-templates-book.md:442 asked the quotes lane for this step",
+     "size": "M",
+     "whose": "none",
+     "rows": 8,
+     "reg": [
+      "REG-3684",
+      "REG-3685",
+      "REG-3686",
+      "REG-3687"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-41",
+     "title": "Export Items has no Client qty column",
+     "why": "PLG keeps the words (qty_text). Add the column to the export.",
+     "evidence": "src/lib/quotes/v2/items-export.ts:13-30 (no Client qty column)",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-3887"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-44",
+     "title": "The template editor has no “Items hidden from the client” option, and its sample has no hidden line",
+     "why": "Add the control (Left out · Shown without a price, with its hint), and give the sample a hidden line so the choice shows.",
+     "evidence": "PLG's template model has hiddenItems ('omit' | 'no-price', src/lib/quotes/v2/template-lens/types.ts:246), but inspector.tsx offers no control. PLG keeps the choice per quote in What your client sees (client-view-model.ts:53)",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-827"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "book",
+   "name": "Price book and folders",
+   "items": [
+    {
+     "id": "T-LK-9",
+     "title": "The pickers open on the library's folders: Choose a template (quote), the Price book's Items and Sections, the contract template picker and the task Choose Template",
+     "why": "The Price book's stated reason (\"no folder column\") went stale when migration 563 landed; the other three have no reason at all. Today a studio files templates into folders in Company and then finds them flattened into one long list when picking.",
+     "evidence": "The folder kit is ported and already used by the T&Cs picker (src/components/om/folders/use-folder-browse.ts, folder-pick-row.tsx; quotes/editor/text/templates-modal.tsx). Folders exist for every one of these libraries (src/app/api/library-folders/_shared.ts; migration 563 put folder_id on studio_price_book and studio_assemblies). No folders in: quotes/editor/template-picker-dialog.tsx, quotes/editor/items/price-book-dialog.tsx:32-35, items/packages-dialog.tsx, om-leads/contracts/contract-template-picker.tsx:31, om-leads/tasks/template-dialogs.tsx",
+     "size": "M",
+     "whose": "none",
+     "rows": 12,
+     "reg": [
+      "REG-664"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-15",
+     "title": "The Company panel's Price book row doesn't say how many items are waiting for approval",
+     "why": "The count exists now: the Price book's own to-do uses it (price-book-list.ts:24), and so does the Dashboard's proposal row. Those two places pass none of the panel's four counts (Templates, Plan asks and Finance too), so it's worth fixing all four together.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/om/company/company-popover.tsx:74 can show the count, but om-shell/app-rail.tsx:741 and mobile-nav.tsx:467 never pass it. w1-integration recorded 'nothing to pass yet'.",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-652"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-16",
+     "title": "A Price book item's History doesn't keep its approval, or its send-back and the note that came with it",
+     "why": "Yash's question Y7 from the 30 Oct audit is still open, and the History table can already hold these entries. Your words: 'Approved by Dane' and 'Sent back by Dane — {note}'.",
+     "evidence": "r6-integ-read @ a82ecd34f: the approve and reject routes under src/app/api/price-book/[id]/ write no History entry. The History table's change kind is free text with a free-form detail field (supabase/migrations/20260416000001_price_book_v3.sql:8-22), so no migration is needed.",
+     "size": "S",
+     "whose": "yash",
+     "rows": 2,
+     "reg": [
+      "REG-652"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-17",
+     "title": "Importing items with a trade the studio doesn't have yet drops the trade, so the item lands with none",
+     "why": "Your import adds the new trade. But on PLG, a member who can edit the Price book without being an Owner or an Admin can also import (the items arrive as proposals), and changing the trades list is a Settings rule. Audit security S2 also notes the server lets any member change the trades.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/price-book/price-book-gallery.tsx:510: categoryId = categories.find(...)?.id, so an unknown trade name is dropped (Yash's question Y5, still open).",
+     "size": "S",
+     "whose": "yash",
+     "rows": 2,
+     "reg": [
+      "REG-651",
+      "REG-654"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Who may add a new trade by importing?",
+     "a": "Only someone who may change Settings › Trades. For anyone else the item lands with no trade, and the preview says so (the words would be new: '{trade} isn’t a trade yet — an Owner or an Admin adds it')",
+     "b": "Anyone who may import adds it"
+    },
+    {
+     "id": "T-Q-18",
+     "title": "The import doesn't say it reads at most 500 rows before you pick a file",
+     "why": "It's one line of your words before reading. PLG's AI reader quietly stops at 500 rows, so the count after reading should say when rows were left out too.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/components/accounts/price-book-csv-dialog.tsx:386-435 has no words about a limit. The only cap is in the AI reader's instructions (src/app/api/price-book/parse/route.ts:66, 'Cap at 500 rows'), so a longer sheet is cut without a word.",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-654"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-19",
+     "title": "A proposed item's new sub-category joins its trade's list straight away, not when the item is approved, and Undo after Suggest leaves the names it added",
+     "why": "These are your rules (REG-5063 and REG-5067). On the server side, the route that adds a sub-category has no permission check (audit security S2), which is why a proposal's name gets in early. Gating it to the Settings › Trades rule and adding the name when the item is approved fixes both.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/lib/om/company/price-book-item.ts:193, :219 add the new name on any save, proposals included (price-book-item-adapter.ts:54). The approve route adds nothing. price-book-gallery.tsx:338-353: Undo puts the items back but leaves the names.",
+     "size": "S",
+     "whose": "yash",
+     "rows": 2,
+     "reg": [
+      "REG-5063",
+      "REG-5067"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-20",
+     "title": "Pasting a sheet with a Sub-category column, such as the Price book's own export, into Paste lines puts the sub-category in the line's trade",
+     "why": "This is a live bug in PLG's quote editor, because Company › Price book's export now includes a Sub-category column (src/lib/price-book/export-table.ts:5). Your fix reads Sub-category, Sub category, Subcategory, Sub-cat and Subcat as 'Skip this column'. It's one rule in one function.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/lib/quotes/v2/clipboard.ts:73, :77-83: 'sub category' ends in ' category', so the column is read as Category and the later of the two columns wins. There's no rule to skip it.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-5076"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-11",
+     "title": "Duplicating a Price book item keeps its volume tiers",
+     "why": "A copy that silently loses its tiers prices differently from the item it came from. Copy the tiers onto the new item right after it is made.",
+     "evidence": "Duplicate does exist (src/components/price-book/price-book-gallery.tsx:680-691, the audit missed it) but copies the item without its tiers, which live in their own table (price_book_pricing_tiers, read at src/app/api/studio-config/price-book/route.ts:95-114)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-5300…5313"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "contracts",
+   "name": "Contracts and signatures",
+   "items": [
+    {
+     "id": "T-KX-43",
+     "title": "A contract's Status menu can move an empty Draft to Sent to Client, skipping every check Send makes",
+     "why": "A data-integrity bug: a contract with no content or with a Draft quote can be recorded as sent. The check belongs on the server too.",
+     "evidence": "src/components/om-leads/contracts/lead-contracts.tsx:193-202 (`onStatus` → setContractStatus, no send check; proto lead-contracts.tsx:160-163 runs `sendBlock`); src/app/api/contracts/records/[id]/route.ts:197-198 stamps `sent_at` on any move to Sent to Client. Likely the same on Tools › Contracts (contracts-workspace.tsx:239 checks Signed only).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-660"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-1",
+     "title": "Contracts › Insert a field has no “GST reg. no.” chip",
+     "why": "PLG keeps the issuing company's GST registration number, so only the chip under Studio is missing. Today a contract can't print the GST number from 2.0's Insert a field. Build it behind the contracts module.",
+     "evidence": "src/lib/om/contracts/tokens.ts:10-14 (no studio.gst key); PLG already holds the number: src/lib/om/contracts/template-variables.ts:50 (company_gst_number); fix12-contracts.md:212 lists company_gst_number as a field with no chip",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-632"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-2",
+     "title": "A quote signed through a contract doesn't print who signed the contract",
+     "why": "When a client signs a 2.0 contract, the quote it carries prints the lead's name where the client signs, not the name the client typed. The fix sits in PLG's PDF pipeline, behind the contracts module.",
+     "evidence": "src/lib/om/contracts/sign-quote-through.ts signs the quote through PLG's finalize_signed_mirror; the print names a signer only from PLG's own e-sign request (src/lib/quote-canva/signed-quote-pdf.ts:213-220, client_name). Nothing reads contracts.signed_by",
+     "size": "M",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-632"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-3",
+     "title": "The lead's Activity never says “{client} opened the contract”",
+     "why": "The first open is recorded but never told on the lead's Activity. It needs one line beside the viewed_at stamp, behind the signing-links switch.",
+     "evidence": "src/app/api/sign/contract/[token]/route.ts:25-29 stamps viewed_at only; signing already writes its Activity line (api/sign/contract/[token]/submit/route.ts:166-167)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-633"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-4",
+     "title": "Send for signature doesn't say when the contract names no quote",
+     "why": "The “worth knowing” lines exist for Maison AI but not in the Send dialog's “Before it goes”. Reuse that rule there, together with its “inserted fields print empty” line.",
+     "evidence": "src/components/om-contracts/send/send-contract-dialog.tsx:125 (the notes hold only the refusal and the approval line); the same rule is already written for Maison AI in src/components/om-contracts/editor/contract-maison.tsx:48",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-634"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-41",
+     "title": "A lead's empty Contracts tab doesn't name the signed quote a contract would come from (“OM-10010 · S$49,840”)",
+     "why": "One line that tells the designer which quote the new contract will follow.",
+     "evidence": "src/components/om-leads/contracts/contracts-empty.tsx (no `names` line).",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-784"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-4",
+     "title": "When a member’s signature is saved but not allowed on documents, nothing says so: Signature Settings, Send’s checks and the quote’s Signature pane are all silent",
+     "why": "With the switch off, the studio box prints blank. A member who forgot the switch sees a blank box and no reason. The fix is three sentences on screens PLG already has, each behind its existing switch.",
+     "evidence": "The switch and what it does are built: your-profile-wire.ts:65-68 (it is PLG’s auto_apply) and your-profile-view.tsx:154-157. Missing: there is no ‘signature-consent-note’ in Signature Settings, lib/quotes/v2/send-checks.ts has no signature rule, and nothing in components/quotes renders ‘signature-off’ or “Turn it on”.",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-1696"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-5",
+     "title": "A signed quote doesn’t keep its signed total, and its banner doesn’t say “The client signed for S$…”",
+     "why": "Yash held this on purpose. Stamping the signed amount means changing PLG’s contract-value logic: about 60 places read a signed quote, plus invoices and margin, and that is the money path. Until then PLG refuses Revise on a Signed quote, so the project’s contract value can’t move anyway. Only the banner’s sentence is missing.",
+     "evidence": "src/components/quotes/editor/quote-bars/sent-banner.tsx:18-20. docs/features/round6/outcomes/w2-quotes-flow.md:250-256 (request 7, “held on purpose”) and w3-contracts.md:186: no sign path stamps signed_amount_cents.",
+     "size": "M",
+     "whose": "yash",
+     "rows": 3,
+     "reg": [
+      "REG-1697"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should the banner show “The client signed for S$…” now, read from the locked quote’s own total, or wait for request 7?",
+     "a": "Wait for request 7, so the sentence and the frozen value come from one record",
+     "b": "Show the sentence now from the quote’s own total. It is true while PLG keeps a Signed quote locked."
+    },
+    {
+     "id": "T-CPU-48",
+     "title": "A “signed” notice on a lead that's already Won doesn't open its Contracts tab with the row pulsed",
+     "why": "Build the landing (Contracts tab, the row brought into view and pulsed) together with the notice, once Yash adds the event.",
+     "evidence": "PLG's catalogue has no contract-signed notification (src/lib/om/contracts/automation-server.ts:25: “PLG's catalog has no such event (For Yash)”), so there's no notice to land",
+     "size": "-",
+     "whose": "yash",
+     "rows": 5,
+     "reg": [
+      "REG-887"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "defer"
+    }
+   ]
+  },
+  {
+   "id": "leads",
+   "name": "Leads, tasks and imports",
+   "items": [
+    {
+     "id": "T-LK-22",
+     "title": "Lead Import History: the page listing each import (\"27 Aug ’26 · 13 of 14 imported\") and its rows, reached from the Leads ⋮ and the import",
+     "why": "Round 4 handed you this question and it was never answered. The data is already written by every 2.0 import, so building the page is a read-only page plus its detail.",
+     "evidence": "src/components/om-leads/workspace.tsx:640-643 (the ⋮ row removed in round 4 because /leads/imports had no page: \"either build /leads/imports or drop the feature from the design\"); scripts/migrations/407_om_lead_imports.sql:17-27 (the imports table already keeps each import's file name and counts). The audit cites REG-751/752, which are the import's reader and its last step; the page itself is REG-52 · REG-390 · REG-2708",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 5,
+     "reg": [
+      "REG-52",
+      "REG-390",
+      "REG-2708",
+      "REG-2834"
+     ],
+     "verdict": "build",
+     "merged": [
+      "T-KX-38"
+     ],
+     "kind": "decide",
+     "ask": "Build Lead Import History on PLG, or drop it from the design?",
+     "a": "Build it behind the leads switch on the imports table, with the ⋮ row and the import's link back",
+     "b": "Drop it; imports stay findable only through Review imported leads"
+    },
+    {
+     "id": "T-M-12",
+     "title": "Open to new leads isn’t in the rail’s studio-block menu or the phone’s You sheet",
+     "why": "The records call this Not done (w1-house.md:186), and schema ask 597 says PLG has no column for it. But the column has existed since migration 20260402000001, and PLG’s own top bar switches it today. Under the new UI that top bar is hidden, so designers lose the one-press switch PLG gives them now (P-1). The fix is a menu row on routes that already exist. It also unblocks M2’s deferred row for S30 (Sign out as the last row under Open to new leads).",
+     "evidence": "app-rail.tsx:705-735 and mobile-nav.tsx:331-352 have no ‘you-accepting’ row. The record exists and is written today: studio_members.accepting_leads (supabase/migrations/20260402000001_lead_preferences.sql:1-3), PATCH /api/identity/members (route.ts:130), and setMyAccepting (your-profile-adapter.ts:65), used by /profile (your-profile-view.tsx:80-88, :253-254) and by Members (members-view.tsx:699, for anyone who takes leads, members-roles.ts:52). PLG’s own top bar has the Open / Closed switch (components/layout/topbar.tsx:132-136, :372-409), and that top bar is hidden under the new UI (app/(main)/client-layout.tsx:309).",
+     "size": "S",
+     "whose": "none",
+     "rows": 23,
+     "reg": [
+      "REG-1833"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Who sees the row?",
+     "a": "Whoever PLG can suggest for a lead, the rule Members already uses for its switch (takesLeads). Accounting never sees it.",
+     "b": "Designers only, as in PLG’s old top bar"
+    },
+    {
+     "id": "T-CPU-19",
+     "title": "The Tasks page has no All · Leads · Projects switch and no Group by project",
+     "why": "With the 2.0 screens on, a studio loses the filter and grouping it has in 1.0, which breaks P-1 (no live capability lost). Tasks already carry their project.",
+     "evidence": "src/components/om-leads/tasks/lead-tasks.tsx:1364 passes neither source nor group to TasksToolbar (the props exist, tasks-toolbar.tsx:48, 95). fix12-leads.md:53 parked it with the Milestone column. PLG's own 1.0 Tasks page has both today (src/app/(main)/tasks/page.tsx:37, 580)",
+     "size": "M",
+     "whose": "none",
+     "rows": 6,
+     "reg": [
+      "REG-1223"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-5",
+     "title": "The Tasks page's new-task row can't file a task under a project: its Lead menu lists leads only",
+     "why": "On PLG a project often has no lead, so a task for it can't be added from the rail's Tasks. Add his Projects group (name and number) under Leads, saving the project on the task.",
+     "evidence": "src/components/om-leads/tasks/tasks-table.tsx:404-412 (`LeadPickerCell`: “General (no lead)” + a Leads group only); fed by `studio.leads` (lead-tasks.tsx:1108; tasks-adapter.ts:311). PLG tasks already carry a project (tasks-adapter.ts:69 `projectId`).",
+     "size": "S",
+     "whose": "none",
+     "rows": 4,
+     "reg": [
+      "TD-027"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-37",
+     "title": "Moving a lead to Quote Sent with a quote picked doesn't mark that quote sent; the snackbar says only “Moved to Quote Sent”",
+     "why": "On PLG the move and the quote's own status drift apart: the lead says Quote Sent while its quote still says Approved. It writes a quote status, so it must go through PLG's own quote transition (approval rules hold).",
+     "evidence": "src/components/om-leads/detail/lead-detail-frame.tsx:952 (snackbar without the quote); the stage route (api/leads/mutations/[id]/status/route.ts) never touches the quote. No `stampQuoteSent` in src.",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 2,
+     "reg": [
+      "REG-740",
+      "REG-741"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should moving a lead to Quote Sent mark the picked quote sent on PLG?",
+     "a": "Yes, behind a switch, through PLG's own Mark as sent (only approved quotes, as PLG's step already lists): “Moved to Quote Sent · OM-… marked sent to the client”",
+     "b": "No: on PLG the move and the quote's status stay separate"
+    },
+    {
+     "id": "T-M-15",
+     "title": "A contact log whose next step is a visit doesn’t plan the meeting, and saving it doesn’t say “a meeting is planned for …”",
+     "why": "The audit counted the meeting itself as there, but it isn’t: on PLG an in-person next step becomes a Follow-up task. His rule plans a first consultation on the lead, and the reminder becomes the meeting’s reminder. It applies in three places: the Move stage window’s Contacted log, the log sheet and the Notes tab. Behind the meetings module.",
+     "evidence": "lib/om/leads/log-sheet-adapter.ts:119 and :128 always answer planned: null. The Notes tab’s save (om-leads/notes/lead-notes.tsx:324-336) only adds a Follow-up task. The words are ready (om-leads/log/log-plan.ts:169), and so is the route that plans a meeting (lib/om/meetings/meetings-server.ts:489 planMeeting).",
+     "size": "M",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-1859"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-23",
+     "title": "In the Move stage window, \"Saved to Notes & logs\" is a link to that log, and leaving the window with unsaved changes asks first",
+     "why": "An Urban Home ask you built on 2 Nov; every piece it needs is on PLG. Lane U's deferred row at audit line 4835 is the same feature.",
+     "evidence": "src/components/om-leads/move-stage/panels.tsx:189 still reads the older line \"This log is saved under Lead Details › Notes › Contact Log.\"; the receiving end exists (src/lib/om/leads/note-model.ts:116, ?open=log:met:<n>) and the house LeaveGuard is ported (src/components/om/company/leave-guard.tsx); w2-leads-phone.md:147,202 say only \"Not ported … none is on PLG's window\"",
+     "size": "S",
+     "whose": "none",
+     "rows": 0,
+     "reg": [
+      "REG-4130",
+      "REG-4131"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-8",
+     "title": "In the Return Lead wizard, the info button and Tips › View all still answer Coming soon",
+     "why": "Neither needs Qanvast. The policy dialog reads the same rules the wizard already shows, and View all lists 1.0’s other conversion tips. Table row 836 also counts the 12 appeal rows in T-M-7.",
+     "evidence": "om-leads/return/return-lead-wizard.tsx:227-228 (Information → comingSoon) and :352-358 (View all → comingSoon). The rules are already there: return-model.ts:46 RETURN_RULES_TEXT, shown today as the Rules tooltip.",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-1725"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should these two presses work on PLG?",
+     "a": "Yes: the policy dialog, built from the rules PLG shows today, and 1.0’s conversion tips",
+     "b": "No: leave them as Coming soon, with the rest of the Qanvast return"
+    },
+    {
+     "id": "T-M-9",
+     "title": "Settings › Notifications › Sent messages doesn’t show an invitation as “To a new member · An invitation to join”",
+     "why": "An emailed invitation is most likely in the list already, but it reads “The client”. Naming it correctly is one rule in the route’s words. Logging the text-message invitation as well would change PLG’s send path, which is Yash’s.",
+     "evidence": "src/app/api/invitations/send/route.ts:248-266 sends the email through PLG’s notifications (team.member_invited), and that logs a row. src/app/api/notifications/sent/route.ts:59 names any row with no member ‘The client’. The text message goes straight to Twilio (:233-238) and isn’t logged.",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-1781"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-39",
+     "title": "Questionnaire: an asked question doesn't wear “Asked · 12 Nov” on its card",
+     "why": "Needs one column on the lead's question row. Until then the summary card's single “asked on” line stands.",
+     "evidence": "src/components/om-leads/questionnaire/question-card.tsx draws no stamp; api/leads/[id]/send-questionnaire/route.ts:60-77 takes the asked ids but stores only one time for the whole ask (the summary card's “asked on”). No column holds a question's asked day; no schema ask names it.",
+     "size": "S",
+     "whose": "schema",
+     "rows": 2,
+     "reg": [
+      "REG-765"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Ask Yash for a per-question asked stamp?",
+     "a": "Yes: one nullable column on the lead's question row, stamped by Ask the client",
+     "b": "No: keep the one “asked on” line on the summary card"
+    },
+    {
+     "id": "T-CPU-32",
+     "title": "Won's payment split total stays green when it isn't 100% (it should turn red, “110 of 100%”)",
+     "why": "Your Round 6 answer l-won-split (A, start on the usual split) is built. The red tag isn't.",
+     "evidence": "src/components/om-leads/move-stage/panels.tsx:742 is always a green Tag showing the total; the phone checklist already says “n of 100% assigned” (:901)",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-4132"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "projects",
+   "name": "Projects and money",
+   "items": [
+    {
+     "id": "T-CPU-15",
+     "title": "A lead whose project is running can still be put on hold, lost or deleted",
+     "why": "Your words are written; the stage menu, the ⋮, the listing row, the bulk dialog and the server need the check. Today a Won lead can be lost or deleted under its running project.",
+     "evidence": "LEAD_HAS_PROJECT and leadsHaveProjects (src/lib/om/projects/handover-model.ts:46-51) have no caller. Only bulk park refuses (src/lib/om/leads/bulk-park.ts:61). The lead's ⋮ offers Delete (lead-detail-frame.tsx), and the status, close and archive routes don't check projects.lead_id. w2-leads-core.md:31 lists it missing, with no reason",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 8,
+     "reg": [],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "PLG allows this today. Refuse it on PLG too, behind a switch?",
+     "a": "Yes: your Q-27 rule, refused in the row (naming the project) and on the server",
+     "b": "Keep PLG's way until Yash confirms nothing relies on it"
+    },
+    {
+     "id": "T-CPU-18",
+     "title": "A request for more time on a milestone never shows in the Overview's Needs you (row, jump to the Schedule, Decline, Undo)",
+     "why": "It is answered on the Schedule but never reaches Needs you. Its words follow your Round 6 answers p-more-time and p-answer-rule (both A).",
+     "evidence": "src/lib/om/projects/detail.ts:261 hard-codes doneAsks: [], moreTime: []. The requests are PLG MilestoneApproval tasks, and the Schedule already answers them (fix12-projects.md:21: answerMoreTime · undoMoreTimeAnswer)",
+     "size": "M",
+     "whose": "none",
+     "rows": 5,
+     "reg": [
+      "REG-1212",
+      "REG-1504"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-14",
+     "title": "A client's payment proof never shows, and update photos link to a page that doesn't exist",
+     "why": "PLG keeps the client's proof (payment_proof_url), but 2.0's Payments never shows it, so the confirmer goes to the classic Finance view. Update photos point at a viewer PLG doesn't have.",
+     "evidence": "src/lib/om/finance/money-in/wire.ts:327 sets proof: null. src/components/om-projects/money/payments-section.tsx:87 and updates/update-card.tsx:56 link to /projects/<id>/files/<id>; only /projects/[projectId]/[tab] exists, so the link is a 404",
+     "size": "S",
+     "whose": "vicky",
+     "rows": 1,
+     "reg": [
+      "REG-1036"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "PLG has no project file viewer. Where should a proof or an update photo open?",
+     "a": "In the house photo viewer over the page (the portal's, already ported), from a short signed link",
+     "b": "Build a project file viewer page over PLG's project files (larger)"
+    },
+    {
+     "id": "T-CPU-26",
+     "title": "No way to put a member on the client portal's “Our team”",
+     "why": "Your control lives on the member's Public profile page, which was left out with Hangouts (design call 1; w2-leads-tabs.md:118). The columns are already there.",
+     "evidence": "src/lib/om/portal/about-server.ts:46-55 reads studio_members.portal_shown / portal_title (migration 560), but nothing writes them. PLG's hand-typed team cards still show (about-server.ts:68-77)",
+     "size": "S",
+     "whose": "vicky",
+     "rows": 1,
+     "reg": [
+      "REG-1324",
+      "REG-1982"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Where does a studio choose who is on Our team?",
+     "a": "On the member's row in Company › Members: “Show on the About page” and a job title (your H-Q22 dialog), without the Hangouts parts",
+     "b": "Only PLG's hand-typed team cards (Tools › Homeowner Portal)"
+    },
+    {
+     "id": "T-CPU-30",
+     "title": "Putting a project on hold doesn't tell its members, Owners and Admins, and Undo has nothing to take back",
+     "why": "It needs a project-stage notification type in PLG's catalogue: “{project}: In progress → On hold”, never sent to the person who moved it, and taken back by Undo.",
+     "evidence": "src/app/api/om-projects/[id]/hold/route.ts sends no notification; PLG's catalogue has no project-stage event (src/lib/om/notifications/events.ts:41-42 are lead-only words)",
+     "size": "M",
+     "whose": "yash",
+     "rows": 4,
+     "reg": [
+      "REG-1441"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-16",
+     "title": "Putting a project on hold doesn't send the client the “works are paused” email",
+     "why": "2.0 holds the email until the Undo runs out; PLG can't hold a client email. Your Round 6 answer on Mark done (p-mark-done, A: stay quiet rather than send what Undo can't take back) points the same way.",
+     "evidence": "The hold offers Tell {client} on WhatsApp only. w1-notify.md:79: “a client's mail held during an action's Undo — not ported: PLG's client mail goes at once”",
+     "size": "-",
+     "whose": "yash",
+     "rows": 1,
+     "reg": [
+      "REG-1169"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "As with Mark done: no automatic email until PLG can hold one for the Undo?",
+     "a": "Yes: the hold tells the client only through Tell on WhatsApp, for now",
+     "b": "Send the email at once, even though Undo can't take it back"
+    },
+    {
+     "id": "T-CPU-17",
+     "title": "An invoice ready to send doesn't ring the team's bell or raise the Projects listing's “Needs attention”",
+     "why": "The facts are already worked out. The listing needs to be fed them, and the bell needs a new PLG notification type.",
+     "evidence": "src/lib/om/finance/money-in/invoices-kinds.ts:181 readySentence and src/lib/om/projects/attention.ts:140 moneyAttention are never called; Finance › To do already lists the ready invoice (src/lib/om/finance/money-out-todo.ts:332)",
+     "size": "M",
+     "whose": "none",
+     "rows": 2,
+     "reg": [],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-24",
+     "title": "A vendor's requested changes and a PO waiting for approval never show in the project's Needs (or the listing)",
+     "why": "PLG records a vendor's change request (vendor_change_requested) and PO approvals. Neither reaches Needs you or the listing's Needs attention.",
+     "evidence": "src/lib/om/finance/money-in/money-needs.ts:24-28 lists cost-answered / cost-po-approve, but nothing produces them. needs-list.tsx:136-139's regions are empty. attention.ts:193-205 reads vendor_answer, but no loader writes vendorAnswers (detail-server.ts:306). w4-money-in.md:228 asked the money-out lane to restore these rows; it wasn't done",
+     "size": "M",
+     "whose": "none",
+     "rows": 3,
+     "reg": [],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-KX-1",
+     "title": "The Company item never says money is waiting for your OK: no red dot on the rail's Company, no “n approvals” on the Company panel's Finance row",
+     "why": "The panel was ported ready to show the count, but nothing feeds it, so an Owner or Admin can't see from the rail that bills or claims wait for them. One server count (the To approve rows, the waiting supplier bill included) feeds both the rail's dot and the panel's row.",
+     "evidence": "src/components/om-shell/app-rail.tsx:741 and mobile-nav.tsx:467 open CompanyPopover with no counts; company-popover.tsx:76 draws “n approvals” only when given `money`; the rail's badges (app-rail.tsx:245-251) have no Company entry. Finance › To do's To approve list exists to count from (src/lib/om/finance/money-out-todo-server.ts).",
+     "size": "S",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-3000"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-12",
+     "title": "The Projects listing has no Reports button after New project (or its square on a phone)",
+     "why": "Its report exists now. Show the button only where Reports › Projects is live: finance module on, for Owners, Admins and Managers.",
+     "evidence": "src/components/om-projects/projects-workspace.tsx:269 has only a comment (“waits for its report”); Company › Reports › Projects is now built behind the finance module (src/lib/om/company/sections.ts:138, components/om/company/reports/projects-report.tsx)",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-3495"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-20",
+     "title": "A PDF in Files shows a glyph, not its first page",
+     "why": "There is already a place to keep the picture (lead_files.thumb). Draw the first page once at upload, and later for PDFs that have none.",
+     "evidence": "Lead Files draws pictures only for HEIC files (w2-leads-tabs.parts/files-notes.md:101, 159); no PDF picture is made at upload",
+     "size": "M",
+     "whose": "none",
+     "rows": 3,
+     "reg": [
+      "REG-1227"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-21",
+     "title": "A .dwg file uploaded with no type stays typeless",
+     "why": "A drawing gets its type from its name, as 2.0 does.",
+     "evidence": "src/app/api/lead-files/records/route.ts:252 stores body.mimeType ?? null, with no fallback from the file's name",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-1226"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-22",
+     "title": "Files has no 8 MB limit on an upload",
+     "why": "PLG takes bigger files today, so refusing anything over 8 MB would take away something studios use (P-1).",
+     "evidence": "There is no size rule in src/components/om-leads/files/lead-files.tsx or the records route",
+     "size": "-",
+     "whose": "vicky",
+     "rows": 2,
+     "reg": [
+      "REG-1226"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Refuse files over 8 MB on PLG?",
+     "a": "No: keep PLG's limit. When storage refuses a file, say so in your words and keep nothing",
+     "b": "Yes: your 8 MB rule"
+    },
+    {
+     "id": "T-CPU-31",
+     "title": "Settings › Projects doesn't point to Roles & access › Who sees leads",
+     "why": "The line says who sees a project follows who sees its lead. That's only true once PROJECTS_FOLLOW_LEAD_VISIBILITY is on (D-1; while it's off, any member opens any project), so show it only then.",
+     "evidence": "PROJECTS_VISIBILITY_POINTER (src/lib/om/settings/copy.ts:89) is never shown",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-3566"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-34",
+     "title": "A project's info column doesn't show the home's rooms",
+     "why": "The reader and the route exist (GET /api/leads/[id]/home-rooms). The project only needs to pass its lead's rooms, read-only.",
+     "evidence": "InfoColumn draws HomeRooms when it is given the home (src/components/om-leads/detail/info-column.tsx:281, 355); src/components/om-projects/project-frame.tsx:289 passes none",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-3966"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-11",
+     "title": "When a payment template’s shares come to 105%, Maison AI doesn’t offer the fix (the last milestone takes the difference, with Undo)",
+     "why": "His fix lives in the Maison AI sheet of the payment template editor, one of his eight editor sheets. PLG kept its own dialog, which has no Maison AI but already refuses a split that doesn’t add up and says how far off it is.",
+     "evidence": "PLG edits a payment template in a dialog: om/company/payment-template-dialog.tsx:156 and :267-268 show “Total: 105% (must be 100%)” and refuse Save until it is 100%. EDITOR_MAISON_SHEETS covers only the Visualizer, contract and quote-template editors (lib/om/maison-ai/editor-sheets-switch.ts). w2-templates-book.md §S2.4 kept the dialog.",
+     "size": "S",
+     "whose": "vicky",
+     "rows": 3,
+     "reg": [
+      "REG-1787"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should PLG’s payment template dialog offer the fix itself?",
+     "a": "Not now. Keep PLG’s dialog, which refuses the save and says how far off it is, until payment templates get your editor page and its Maison AI sheet",
+     "b": "Yes. The total line offers “Make the last one 35%” with Undo (an invented placement)"
+    },
+    {
+     "id": "T-M-13",
+     "title": "A quote template waiting for approval isn’t a row in the Owner’s Needs your attention",
+     "why": "The row needs PLG to record a template’s submission (who, when and the note). That is schema ask C6, still open. The row comes with template approval.",
+     "evidence": "w5-dashboard.md:141 and dash-w4.md:110 leave it out because there is “nothing on PLG to read them from yet”. Template approval itself is a schema gap (w2-templates-book.md:396; schema ask C6, still open, schema-asks.md:53, :509).",
+     "size": "S",
+     "whose": "schema",
+     "rows": 1,
+     "reg": [
+      "REG-2004"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "defer"
+    },
+    {
+     "id": "T-M-14",
+     "title": "When the client says they’ll come, the studio isn’t told “Jonathan says they’ll be there”",
+     "why": "The client’s meeting link is off on PLG, so no answer can arrive. The line and its bell event wait for Yash to turn that link on.",
+     "evidence": "fix12-platform.md:29 (M2): no client can answer while MEETING_CLIENT_LINKS_LIVE is off, and that waits on Yash’s proxy lines. A meeting.answered event would be a new row in PLG’s notification list, asked of Yash in w3-meetings ‘For Yash’ 3.",
+     "size": "S",
+     "whose": "yash",
+     "rows": 1,
+     "reg": [
+      "REG-1866"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "defer"
+    },
+    {
+     "id": "T-KX-3",
+     "title": "Needs your attention has no row when a client asks for a change on their quote link",
+     "why": "PLG's ask-change route sends the ask but keeps no record of it on the quote, so there is nothing to list. Two columns are drafted as schema ask 632; once Yash lands them the row reads them.",
+     "evidence": "src/lib/om/dashboard/quote-signals-switch.ts:13 (“PLG stores no ask on the quote — ask-change writes nothing to it”); schema ask 632 (docs/features/round6/schema-asks.md:910-919: quotes.change_asked_at · change_asked_note); fix13-pl.md:40, :130-137.",
+     "size": "S",
+     "whose": "schema",
+     "rows": 1,
+     "reg": [
+      "REG-2943"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "defer"
+    }
+   ]
+  },
+  {
+   "id": "company",
+   "name": "Settings, Company, roles and AI credits",
+   "items": [
+    {
+     "id": "T-CPU-7",
+     "title": "Company › Profile has no About card (the client portal's About page) with its own Save",
+     "why": "The portal's About page is ported, but a 2.0 studio still writes it in 1.0's Tools › Homeowner Portal. PLG keeps one cover photo, not your six.",
+     "evidence": "No About card in the port. w1-settings.md:48 handed it to the portal lane, and w4-portal.md:65 kept PLG's Tools › Homeowner Portal as its editor. The portal's About reads PLG's settings.portal.aboutUs / studioProfile (src/lib/om/portal/about-server.ts:9-17)",
+     "size": "M",
+     "whose": "vicky",
+     "rows": 7,
+     "reg": [
+      "REG-1323",
+      "REG-3560"
+     ],
+     "verdict": "build",
+     "merged": [
+      "T-KX-8"
+     ],
+     "kind": "decide",
+     "ask": "Where does a studio write its About page on PLG?",
+     "a": "Your About card on Company › Profile (its own Save and Undo), writing PLG's own About keys with one cover photo; Tools › Homeowner Portal stays for the rest",
+     "b": "Leave it in PLG's Tools › Homeowner Portal until the portal module goes on"
+    },
+    {
+     "id": "T-CPU-8",
+     "title": "An Owner's row on Members doesn't say “Runs the studio”",
+     "why": "The whole role column is empty on PLG, not just this line. PLG has the facts (managerId, the tags).",
+     "evidence": "src/components/om/company/members-view.tsx:625 draws “Team: …” for Managers only; fix9-company.md:82 and :138 left the Reports-to column empty and listed “draw Reports to on the row from PLG's org chart” as open for you",
+     "size": "S",
+     "whose": "vicky",
+     "rows": 2,
+     "reg": [
+      "REG-3557",
+      "REG-1659"
+     ],
+     "verdict": "build",
+     "merged": [
+      "T-KX-6"
+     ],
+     "kind": "decide",
+     "ask": "Fill the role column on each member's row from PLG's org chart?",
+     "a": "Yes: Reports to for a Designer, a Manager's team, and “Runs the studio” · “Keeps the books” · “Looks after the leads” for the others",
+     "b": "Leave the column empty, as now"
+    },
+    {
+     "id": "T-CPU-9",
+     "title": "Buying credits from the out-of-credits moment says “1,000 AI credits added” without “— carrying on”",
+     "why": "Only the words differ. Add “— carrying on” when the top-up was opened from Buy and render.",
+     "evidence": "src/components/om-credits/topup-dialog.tsx:101 (snackbar text); the render does carry on after the purchase (onCompleted, :51-58; “Buy {n} and render”, :144)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-703"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-10",
+     "title": "Three AI-credit notifications are missing: the month's credits are in, a plan payment failed, a receipt for a purchase",
+     "why": "These need three new PLG notification types, fired from the monthly refresh and from Dodo's webhook. Dodo may already email its own receipt, so check before adding a second.",
+     "evidence": "src/lib/om/notifications/events.ts:99-105 and src/lib/notifications/events.ts:136-143 have the low, out, monthly-limit and ask events only; src/lib/om/credits/labels.ts:57 already words the month's refresh for Usage",
+     "size": "M",
+     "whose": "yash",
+     "rows": 1,
+     "reg": [
+      "REG-703"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Which of the three on PLG?",
+     "a": "All three in the bell; the receipt by email only if Dodo doesn't already send one",
+     "b": "Only the month's credits and the failed payment"
+    },
+    {
+     "id": "T-CPU-11",
+     "title": "Who may do what has no AI credits rows (buy credits, set members' limits, change the plan, see usage)",
+     "why": "PLG has real rules for each row, so the table can show them without saying anything the app doesn't do (the port's own rule for that table).",
+     "evidence": "src/lib/om/settings/permissions.ts:23 declares the area with no rows; PLG gates Buy and Change plan on settings.editStudio (src/lib/billing/actor-permissions.ts:44-75) and the credit pool on resolveTrustedActor",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-703",
+      "REG-645"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-43",
+     "title": "Who may do what has no “Countersign a quote or contract the client signed” row",
+     "why": "Draw the row from the real rule, linked to When the studio signs, behind CONTRACT_COUNTERSIGN_LIVE.",
+     "evidence": "src/lib/om/settings/permissions.ts has no countersign row; the rule exists (src/lib/om/contracts/countersign.ts:50 mayCountersign, from the When the studio signs card)",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-3829"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-45",
+     "title": "Your own Role box on Members doesn't say how ownership passes",
+     "why": "Words only. An Owner reads “make another member an Owner, then they can change your role”; an Admin reads “Nobody changes their own role”.",
+     "evidence": "src/components/om/company/members-view.tsx (a re-skin of PLG's team settings) has no tip on your own row; the rule is said only in the page's help (src/lib/om/company/copy.ts:30)",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-847"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "search",
+   "name": "⌘K",
+   "items": [
+    {
+     "id": "T-M-1",
+     "title": "⌘K has no Go to rows for Your signature or for 1.0’s names (Lost leads, Deleted leads, Completed projects, Deleted projects, Complete handover, Choices). “approvals” doesn’t lead to the Dashboard, and “usage” doesn’t lead to Plan & AI credits › Usage",
+     "why": "Each fix is one data row (or a few words), gated like the rows beside it. Project rows show only while Projects is on, and Accounting and Marketing are never offered them. One of the pure checks already passes: “tickets” finds Issues while the Issues module is on (global-search.tsx:125). The fourth pure check, the Start a meeting row, is covered by T-M-2.",
+     "evidence": "src/lib/om/search-pages.ts:44-63: SETTING_PAGES has Your profile (its words include ‘signature’, but it lands on the top of the page) and Designers’ signatures, and no Your signature row. Your profile already lands on #signature (your-profile-view.tsx:90, :192). global-search.tsx:153-166 PAGE_DEFS has no Lost leads, Deleted leads, Completed projects, Deleted projects, Complete handover or Choices row, and its Dashboard row (:155) has no words. search-pages.ts:79: the co-plan row (/company/plan, which IS Plan & AI credits › Usage, app/(main)/company/plan/page.tsx:11) is titled Plan & billing and has no ‘usage’ word, so ‘usage’ finds Settings’ Usage & credits (:56). Every target exists: listing-url.ts:43 (?scope=lost), om-projects/scopes.ts:34 (completed), om-leads/deleted-sheet.tsx, om-projects/deleted-projects-sheet.tsx, om-projects/choices/.",
+     "size": "S",
+     "whose": "none",
+     "rows": 10,
+     "reg": [
+      "REG-1680",
+      "REG-2479",
+      "REG-2481"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-2",
+     "title": "⌘K’s Create group has no “Add a member” and no “Start a meeting”",
+     "why": "Add a member is for Owners and Admins (the Members page’s own access). It lands on Members with Add member open. At the seat limit it lands on whatever Members offers there instead (PLG’s seat options, members-view.tsx:322-340). Start a meeting shows only while the meetings module is on. The port’s Create rows can press a page’s create button but can’t pick a row in its menu, so this one needs his ‘pick’ field.",
+     "evidence": "search-pages.ts:108-116 CREATE has New lead, Create quote, New task, New design and Upload a quote. global-search.tsx:128-133 adds New issue and New message, each behind its module, and :286 gates every Create row by its page’s access. members-view.tsx:328: Add member is a plain Button, with no data-kb=\"create\" and no ?new=1. om-meetings/meetings-toolbar.tsx:88-96: New meeting ▾ carries data-kb=\"create\" and its menu has “Start a meeting now”.",
+     "size": "S",
+     "whose": "none",
+     "rows": 9,
+     "reg": [
+      "REG-2237",
+      "REG-2480"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-LK-10",
+     "title": "⌘K finds quotes (↵ opens the quote) and Price book items (↵ opens the item)",
+     "why": "Round 4 left them out because those modules weren't ported; both are now. Quotes must pass Who sees leads, Price book items who sees costs and what a member may pick. Other lanes assert more missing ⌘K rows (the audit's cluster 6), so one ⌘K item across lanes would serve you better.",
+     "evidence": "src/app/api/search/global/route.ts:87-90 (SEARCH_KINDS has neither); src/components/om-shell/global-search.tsx header (round-4 O1: \"her kinds minus Quotes/Quote X-Ray/Templates/Price book — excluded modules this round\")",
+     "size": "M",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-709"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-13",
+     "title": "⌘K doesn't find the Client portal page or Company › Reports",
+     "why": "Add two page rows, each shown only while its module is on. Other lanes' ⌘K gaps are the same family.",
+     "evidence": "src/lib/om/search-pages.ts:66-99 has no /company/portal or /company/reports rows; both pages exist (src/app/(main)/company/portal, /reports); w4-portal §9.7 lists the portal row as not done, with no reason",
+     "size": "S",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-1361"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-25",
+     "title": "⌘K can't find a vendor and its POs, or a credit note by its number",
+     "why": "Extend the money-number search to credit notes, and add vendors and POs, under the same switch.",
+     "evidence": "src/lib/om/search-money-server.ts (behind OM_SEARCH_MONEY_NUMBERS) finds invoices and receipts only; fix12-money.md:91 built Finance's page rows only",
+     "size": "M",
+     "whose": "none",
+     "rows": 2,
+     "reg": [
+      "REG-1115"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-CPU-35",
+     "title": "⌘K doesn't find a lead by its rooms (“vivien areas”)",
+     "why": "Add the rooms to the lead's search words, under Who sees leads as the rest of the search is.",
+     "evidence": "src/app/api/search/global/route.ts doesn't read lead_rooms or the area words",
+     "size": "S",
+     "whose": "none",
+     "rows": 1,
+     "reg": [
+      "REG-3968"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    }
+   ]
+  },
+  {
+   "id": "ai-xray",
+   "name": "Writing help and the X-Ray",
+   "items": [
+    {
+     "id": "T-M-16",
+     "title": "Write with AI isn’t in a line’s Description dialog",
+     "why": "It is the same Writing help, on PLG’s model (design P-2), in the Description dialog’s foot. When the line comes from the Price book it offers “Use the Price book’s words”. The model gets the words only, never the line’s cost or markup.",
+     "evidence": "useWritingHelp is used only on Terms and Notes (quotes/editor/text/text-section.tsx:153) and on the send dialog’s message (send/send-composer.tsx). quotes/editor/items/description-dialog.tsx has none. w2-quotes-flow.md:444 already asked for it (request 9).",
+     "size": "S",
+     "whose": "none",
+     "rows": 8,
+     "reg": [
+      "REG-1968"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-17",
+     "title": "Write with AI isn’t in the contract editor, for one clause or the whole contract",
+     "why": "His button sits in the formatting bar. It acts on the clause the cursor is in, or on the whole contract. Rewrite brings back the template’s wording, and a signed contract offers no writing help. The hard part is that a model’s rewrite must keep every field chip and signature field, so the proposal should refuse any version that drops one.",
+     "evidence": "w3-contracts.md:148 lists “no Write with AI / Maison AI” as a contract-editor deviation (Q10) and gives no reason. fix12-contracts.md:216 says “Not built”. om-contracts/editor/doc-toolbar.tsx has no Write with AI button.",
+     "size": "M",
+     "whose": "none",
+     "rows": 13,
+     "reg": [
+      "REG-1969"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-M-18",
+     "title": "Write with AI isn’t on contract templates, T&Cs templates, the quote template’s cover note or a Price book item’s description",
+     "why": "This is the same proposal-first help, on PLG’s model, in four more places. Add what’s missing reads the template’s topics, and [fields] stay fields. It reuses the Terms/Notes route’s proposal mode, with new kinds.",
+     "evidence": "WritingKind is only “terms” · “notes” · “message” (lib/quotes/v2/writing.ts:12), and no template editor or Price book dialog uses useWritingHelp.",
+     "size": "M",
+     "whose": "none",
+     "rows": 9,
+     "reg": [
+      "REG-1965",
+      "REG-1967",
+      "REG-1969"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "row"
+    },
+    {
+     "id": "T-Q-2",
+     "title": "Any member can delete anyone's X-Ray reading, for good",
+     "why": "Your rule (REG-641 Q-20) is that only the reading's maker, an Owner or an Admin can delete it. Q12 keeps PLG's X-Ray and its hard delete, so the soft delete and the Deleted comparisons sheet stay deferred. Who may delete is an access rule, not part of the X-Ray's look, so Q12 doesn't settle it.",
+     "evidence": "r6-integ-read @ a82ecd34f: src/app/api/quote-xrays/[id]/route.ts:216-245 — DELETE checks only the studio, then hard-deletes. Nothing stops it on screen either.",
+     "size": "S",
+     "whose": "yash",
+     "rows": 3,
+     "reg": [
+      "REG-641"
+     ],
+     "verdict": "build",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Should PLG's X-Ray, which you're keeping, follow your rule on who may delete a reading?",
+     "a": "Yes. The maker, an Owner or an Admin deletes. For anyone else the Delete row stays visible but can't be pressed, and says why. The server refuses too.",
+     "b": "Keep PLG's rule: any member can delete any reading"
+    },
+    {
+     "id": "T-LK-25",
+     "title": "Quote X-Ray on PLG keeps PLG's own screens and engine; your X-Ray screens aren't ported",
+     "why": "A recorded call by Yash, but your Round 6 Calls page didn't carry it, so you never answered it.",
+     "evidence": "docs/superpowers/specs/2026-10-19-vicky-round-6/design.md:193 (Yash's call Q12: \"keep PLG's own. Port only her UI deltas, if cheap\"); no record of any delta ported; the kept X-Ray's reads ignore Who sees leads (audit security S5)",
+     "size": "L",
+     "whose": "yash",
+     "rows": 0,
+     "reg": [
+      "REG-529",
+      "REG-636…642"
+     ],
+     "verdict": "defer",
+     "merged": [],
+     "kind": "decide",
+     "ask": "Keep PLG's X-Ray screens through round 6 (Yash's Q12)?",
+     "a": "Yes for round 6; port your screens onto PLG's engine in a later round, after its reads honour Who sees leads",
+     "b": "Port your X-Ray screens now, on PLG's engine"
+    }
+   ]
+  }
+ ],
+ "nocall": [
+  {
+   "id": "T-M-10",
+   "why": "Built after all",
+   "title": "Maison AI’s “Attach a client review” on a lead",
+   "note": "The audit missed it. Table row 871 covers all of S10 block 6. Its other 5 MISSING rows are in T-M-6 (the margins, 2) and T-M-11 (the payment split, 3)."
+  },
+  {
+   "id": "T-KX-22",
+   "why": "Built after all",
+   "title": "/tasks: the scope menu ends inside the screen held sideways, its last row reachable",
+   "note": "PLG's own fix for its phone dock (REG-347, widened to its phone chrome's range) already does what the sideways rule does. Worth one look in a browser at 844×390."
+  },
+  {
+   "id": "T-CPU-46",
+   "why": "Built after all",
+   "title": "Brand kit: the note on what the default template sets for itself",
+   "note": "It's there after all; only the words are the older sentence (“… sets …, so changing those here doesn't show on it”). The calm build's “When it prints, … keeps …” (4-35) is a one-line change if you want it."
+  },
+  {
+   "id": "T-M-7",
+   "why": "Not for PLG (a recorded decision)",
+   "title": "Appealing a rejected return, and taking a file off a return Qanvast hasn’t read yet (plus the appeal sheet at 390)",
+   "note": "An appeal answers Qanvast’s rejection. A file comes off a return only while Qanvast hasn’t read it yet. On PLG a return never reaches Qanvast, so it is never rejected and never read, and neither action has anything to act on. The audit’s “not ported, no reason” misses that the reason is recorded in the code (D-1) and in design.md, not in the outcomes it read. The appeal comes back with the Qanvast line (deployment/qanvast reads Qanvast’s return answer)."
+  },
+  {
+   "id": "T-LK-24",
+   "why": "Not for PLG (a recorded decision)",
+   "title": "Appealing a rejected return to Qanvast (the banner, Qanvast's reply, Send appeal)",
+   "note": "An appeal needs Qanvast to receive it and answer, which only exists on the Qanvast line; it is the same kind of call as Yash's #1 (Hangouts, Ops Studios, Lead credits stay Qanvast-line). Noted here so the soft list is closed; M1's item decides."
+  },
+  {
+   "id": "T-KX-2",
+   "why": "Not for PLG (a recorded decision)",
+   "title": "Qanvast Ops › Studios: a studio's row and usage, turning its client portal off (“Closed by OpenMaison”) and pausing its messages, with Undo",
+   "note": "Yash recorded this tab as out of PLG's scope; the audit missed the record. On PLG the platform's own admin (/admin/studios) is where OpenMaison's team turns a studio's portal off. REG-3007's “Tickets raised” word only lives on this tab here."
+  },
+  {
+   "id": "T-KX-4",
+   "why": "Not for PLG (a recorded decision)",
+   "title": "A schedule shared with the client rings the studio — Owners, Admins and the project's members, never whoever shared it",
+   "note": "Built, PLG's way: the share rings through PLG's notification settings rather than his fixed list, and PLG's rule includes the sharer on purpose."
+  },
+  {
+   "id": "T-CPU-47",
+   "why": "Not for PLG (a recorded decision)",
+   "title": "X-Ray rows: coloured status chips, “Paired by you”, the coloured side",
+   "note": "The rows these chips sit on don't exist in PLG's X-Ray."
+  },
+  {
+   "id": "T-Q-1",
+   "why": "Covered by Yash’s live fixes (hotfixes 12–14)",
+   "title": "A member can see X-Ray readings, and the quote totals behind them, on leads she isn't allowed to open",
+   "note": "Q12 keeps PLG's own X-Ray, but Who sees leads applies across the whole studio, and every other quote route already applies it live. Under the rule, her Recent list loses the hidden leads' readings, and opening one by its address shows not found. This is audit security S5 (MED)."
+  },
+  {
+   "id": "T-CPU-23",
+   "why": "Covered by Yash’s live fixes (hotfixes 12–14)",
+   "title": "Any member can download any lead's file by its link, outside Who sees leads",
+   "note": "This is a live security hole, older than round 6. Fix it live, not behind a switch: check the lead's scope, and download anything that isn't a picture or a PDF rather than opening it in the browser."
+  },
+  {
+   "id": "T-LK-18",
+   "why": "Covered by Yash’s live fixes (hotfixes 12–14)",
+   "title": "Who sees leads guards every write on a lead, on the server: a member can't add a task, comment, tag, approve, or answer a question on a lead they can't open",
+   "note": "A security gap from before round 6 (the audit's S3 and S4 are the same finding). It shouldn't wait behind a switch; the only visible part is the refusal sentence, which is already your words (\"This lead isn't one you can open\")."
+  }
+ ]
+}
