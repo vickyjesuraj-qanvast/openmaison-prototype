@@ -13,6 +13,7 @@ import { AskMenu } from '@/components/projects/threads/ask-menu'
 import { displayDate, displayDateTime } from '@/lib/format'
 import { COMMENT_MAX, LAYERS, PHOTOS_MAX, SIDE_LABEL, TOOL_ICON, layerOf, type MarkView, type Side } from '@/lib/projects/floor-plan-model'
 import styles from './floor-plan.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (gaps build G, G-Q8 · G-Q9 · G-Q10) A mark in the rail — closed, one line of what it is, who drew it, its words and its thread's count (1.0
@@ -155,7 +156,7 @@ export function MarkCard({ m, name, open, studio, mayAct, money, busy, actions }
             </div>
           ) : null}
           {studio && (m.task || m.variation) ? (
-            <p className={styles.markLine}>{[m.task ? `Task: ${m.task.title}${m.task.done ? ' (done)' : ''}` : null, m.variation ? `Variation order ${m.variation.number} · ${m.variation.status}` : null].filter(Boolean).join(' · ')}</p>
+            <p className={styles.markLine}>{[m.task ? `${wordsFor('todo').One}: ${m.task.title}${m.task.done ? ' (done)' : ''}` : null, m.variation ? `Variation order ${m.variation.number} · ${m.variation.status}` : null].filter(Boolean).join(' · ')}</p>
           ) : null}
         </div>
       ) : null}

@@ -54,6 +54,7 @@ import styles from './lead-tasks.module.css'
 import { useSignedInRole } from '@/components/shell/access-gate'   // (S43E W6-02)
 import { opensPath } from '@/lib/settings/roles'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 type Anchored = { el: HTMLElement; top: number; left: number } | null
 /* Anchored popovers are fixed-position: the clamp keeps the surface on screen, so it must reserve THAT popover's own
@@ -127,6 +128,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
   notice?: ReactNode }) {
   const studio = leadId === null
   const base = baseProp ?? `/leads/${leadId}`
+  const T = wordsFor('todo')
   const router = useRouter()
   /* (REG-538) Manage Templates lands on Company › Templates › Tasks, which comes back here. */
   const manageTemplates = () => router.push(withFrom('/company/templates/tasks', studio ? '/tasks' : `${base}/tasks`))
@@ -216,7 +218,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
      keeps the list's own order */
   const byProject = studio && (grouped || source === 'projects')
   const groupOf = (t: TaskRow) => (t.lead?.project ? { key: `p:${t.lead.project.id}`, label: `${t.lead.project.number} · ${t.lead.project.name}`, href: `/projects/${t.lead.project.id}/tasks` }
-    : t.lead ? { key: 'leads', label: 'Leads', href: null } : { key: 'studio', label: 'General tasks', href: null })   /* (the calm UI build 2026-10-27, 1-16) the scope's word */
+    : t.lead ? { key: 'leads', label: 'Leads', href: null } : { key: 'studio', label: `General ${T.many}`, href: null })   /* (the calm UI build 2026-10-27, 1-16) the scope's word */
   const rank = (t: TaskRow) => (t.lead?.project ? `0${t.lead.project.number}` : t.lead ? '1' : '2')
   const visible = useMemo(() => {
     const ordered = byProject ? [...matched].sort((a, b) => rank(a).localeCompare(rank(b), undefined, { numeric: true })) : matched
@@ -284,7 +286,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       if ('error' in r) { if (v) return r.error; snackbar({ message: `Couldn’t take them off — ${r.error.replace(/^./, (c) => c.toLowerCase())}` }); return null }
       setOutsideFor(null)
       const was = r.undo.was
-      const words = !v ? `${was?.name ?? 'They'} taken off the task` : was ? `${v.name} saved on the task` : `${v.name} added to the task`
+      const words = !v ? `${was?.name ?? 'They'} taken off the ${T.one}` : was ? `${v.name} saved on the ${T.one}` : `${v.name} added to the ${T.one}`
       if (r.undo.eventId || !v) snackbar({ message: words, actionLabel: 'Undo', onAction: () => { void run('undo the change', () => undoTaskOutside(r.undo), 'Undone') } })
       return null
     } catch { return 'Couldn’t save — please try again' }
@@ -323,13 +325,13 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
      at a time — a double click cannot toggle it twice (RACE-05). */
   const setDone = async (ids: string[], done: boolean) => {
     let res: Awaited<ReturnType<typeof setTasksDone>> = { changed: [], eventIds: [], stamps: [] }
-    const ok = await run(done ? (ids.length === 1 ? 'complete the task' : 'complete the tasks') : 'reopen the task', async () => { res = await setTasksDone(ids, done) }, undefined, { guard: `done:${ids.join(',')}` })
+    const ok = await run(done ? (ids.length === 1 ? `complete the ${T.one}` : `complete the ${T.many}`) : `reopen the ${T.one}`, async () => { res = await setTasksDone(ids, done) }, undefined, { guard: `done:${ids.join(',')}` })
     if (!ok) return
     const n = res.changed.length
-    if (!n) { snackbar({ message: ids.length === 1 ? (done ? 'The task is already completed' : 'The task is already open') : 'The selected tasks are already completed' }); return }
-    const words = (d: boolean) => (n === 1 ? `Task ${d ? 'completed' : 'reopened'}` : `${n} tasks ${d ? 'completed' : 'reopened'}`)
+    if (!n) { snackbar({ message: ids.length === 1 ? (done ? `The ${T.one} is already completed` : `The ${T.one} is already open`) : `The selected ${T.many} are already completed` }); return }
+    const words = (d: boolean) => (n === 1 ? `${T.One} ${d ? 'completed' : 'reopened'}` : `${countOf(n, 'todo')} ${d ? 'completed' : 'reopened'}`)
     const back = res
-    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? 'reopen the task' : 'complete the task', () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
+    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
   }
   const toggleDone = (task: TaskRow) => setDone([task.id], !task.done)
   const openAssign = (task: TaskRow, anchor: HTMLElement) => setAssign((a) => (a?.el === anchor ? null : { taskId: task.id, ...assignPos(anchor) }))
@@ -341,11 +343,11 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     if (!ids.length || !memberIds.length) return
     void (async () => {
       let res: Awaited<ReturnType<typeof addTaskAssignees>> = { added: [], eventIds: [], stamps: [] }
-      const ok = await run('assign the tasks', async () => { res = await addTaskAssignees(ids, memberIds) })
+      const ok = await run(`assign the ${T.many}`, async () => { res = await addTaskAssignees(ids, memberIds) })
       if (!ok) return
       const who = memberIds.map((id) => team.find((m) => m.id === id)?.name ?? 'A member')
       const names = who.length === 1 ? who[0]! : who.length === 2 ? `${who[0]} and ${who[1]}` : `${who.length} members`
-      const tasksWord = ids.length === 1 ? 'the task' : `${ids.length} tasks`
+      const tasksWord = ids.length === 1 ? `the ${T.one}` : countOf(ids.length, 'todo')
       if (!res.added.length) { snackbar({ message: `${names} ${who.length === 1 ? 'is' : 'are'} already on ${tasksWord}` }); return }
       const back = res
       setSelected(new Set())
@@ -358,7 +360,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     if (action === 'complete') void setDone([task.id], true)
     if (action === 'rename') { if (phone) { open(task); setFocusName((n) => n + 1) } else setRenaming(task.id) }   /* (L4) a phone renames in the task itself — the name field, selected */
     if (action === 'template') setSaveTemplateFor([task.id])
-    if (action === 'duplicate') void run('duplicate the task', () => duplicateTasks([task.id]), 'Task duplicated')
+    if (action === 'duplicate') void run(`duplicate the ${T.one}`, () => duplicateTasks([task.id]), `${T.One} duplicated`)
     if (action === 'delete') setDeleting({ ids: [task.id], all: false })
     if (action === 'send-outside') sendOutside(task)
   }
@@ -393,7 +395,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
     : [...bulkFirst,
         { label: 'Save as a template', onClick: () => setSaveTemplateFor(selectedIds) },
         // The noun follows the count, as the attach snackbar below already does — one ticked row read "1 tasks duplicated".
-        { label: 'Duplicate', onClick: () => { setSelected(new Set()); void run('duplicate the tasks', () => duplicateTasks(selectedIds), `${selectedIds.length === 1 ? '1 task' : `${selectedIds.length} tasks`} duplicated`) } },
+        { label: 'Duplicate', onClick: () => { setSelected(new Set()); void run(`duplicate the ${T.many}`, () => duplicateTasks(selectedIds), `${countOf(selectedIds.length, 'todo')} duplicated`) } },
         { label: 'Delete', tone: 'danger' as const, onClick: () => setDeleting({ ids: selectedIds, all: false }) },
       ]
 
@@ -428,12 +430,12 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
         /* No tasks yet → the sibling tabs' empty card (T9); the inline add row takes over as soon as one starts. */
         <TasksEmpty onCreate={startAdd} onTemplate={() => setChooseTemplate(true)} quiet={!studio} />
       ) : nothingMatches && !adding ? (
-        <TabSearchEmpty noun="tasks" searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS) }} />
+        <TabSearchEmpty noun={T.many} searching={query.trim() !== ''} onClearAll={() => { setQuery(''); setFilters(EMPTY_TASK_FILTERS) }} />
       ) : (
         <TasksTable columns={columnPrefs.columns} onReorder={columnPrefs.reorder}
           sort={headSort} onSort={onHeadSort}   /* (pending modules S05) */
           leadPicker={studio ? { leads: data.leads ?? [], value: addLead, onChange: setAddLead } : undefined}
-          milestonePicker={milestones.length ? { options: milestones, onPick: (t, id) => { void run(id ? 'put the task in the milestone' : 'take the task out of its milestone', () => setTaskMilestone(t.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}
+          milestonePicker={milestones.length ? { options: milestones, onPick: (t, id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(t.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}
           tasks={visible} now={now}
           selected={selected} onSelect={setSelected}
           unseen={unseen}
@@ -441,7 +443,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
           adding={adding}
           /* Saving keeps the row open, empty and focused for the next task — entry chains until Esc / Cancel
              (user 2026-09-01, REG-257: "user can just keep adding tasks one after the other"). */
-          onAddSubmit={(title) => { if (title.trim()) { const members = addMembers; let id = ''; void run('add the task', async () => { id = await createTask(addLeadId, title.trim(), { assignees: members }) }, 'Task added').then((ok) => { if (ok && id) addedHere(id) }); setAddRun((n) => n + 1) } else stopAdd() }}
+          onAddSubmit={(title) => { if (title.trim()) { const members = addMembers; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title.trim(), { assignees: members }) }, `${T.One} added`).then((ok) => { if (ok && id) addedHere(id) }); setAddRun((n) => n + 1) } else stopAdd() }}
           pulse={pulse}   /* (Dane UAT 11.02) the task just added: into view, one pulse */
           groupOf={byProject ? (t) => ({ ...groupOf(t), href: groupOf(t).href ? withFrom(groupOf(t).href!, '/tasks') : null }) : undefined}   /* (gaps build, package C — 16) */
           addKey={addRun}
@@ -451,7 +453,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
           onAddAssign={openAddAssign}
           renaming={renaming}
           onRenameInPanel={(task) => { open(task); setFocusName((n) => n + 1) }}   /* (T6) a double-click: the panel, its Task name selected */
-          onRenameSubmit={(id, title) => { setRenaming(null); if (title.trim()) void run('rename the task', () => updateTask(id, { title: title.trim() }), 'Task updated') }}   /* (REG-329) the inline rename confirms as the panel does (REG-326) */
+          onRenameSubmit={(id, title) => { setRenaming(null); if (title.trim()) void run(`rename the ${T.one}`, () => updateTask(id, { title: title.trim() }), `${T.One} updated`) }}   /* (REG-329) the inline rename confirms as the panel does (REG-326) */
           onRenameCancel={() => setRenaming(null)}
           onOpen={(task) => open(task)}   /* (UX audit 2026-09-30, T6) a title click opens the panel — it used to start a rename */
           onOpenComments={(task) => { setOpenId(task.id); setPanelView('comments') }}
@@ -469,7 +471,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
               onAssign={openAddAssign}
               lead={studio ? <LeadPickerCell size="m" picker={{ leads: data.leads ?? [], value: addLead, onChange: setAddLead }} /> : undefined}
               onIdle={stopAdd}
-              onSubmit={(title, dueAt) => { const members = addMembers; let id = ''; void run('add the task', async () => { id = await createTask(addLeadId, title, { assignees: members, dueAt }) }, dueAt ? `Task added · due ${displayDue(dueAt)}` : 'Task added').then((ok) => { if (ok && id) addedHere(id) }) }} />
+              onSubmit={(title, dueAt) => { const members = addMembers; let id = ''; void run(`add the ${T.one}`, async () => { id = await createTask(addLeadId, title, { assignees: members, dueAt }) }, dueAt ? `${T.One} added · due ${displayDue(dueAt)}` : `${T.One} added`).then((ok) => { if (ok && id) addedHere(id) }) }} />
           ) : undefined}
         />
       )}
@@ -478,7 +480,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       <PortalMenu open={bulkMore && selected.size > 0} anchor={bulkMoreAnchor} onClose={() => setBulkMore(false)} role="menu" width={MENU_WIDTH.standard} sheetTitle={`${selected.size} selected`}>
         <div data-testid="tasks-bulk-more">
           {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSaveTemplateFor(selectedIds) }}>Save as a template</DropdownItem>}
-          {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSelected(new Set()); void run('duplicate the tasks', () => duplicateTasks(selectedIds), `${selectedIds.length === 1 ? '1 task' : `${selectedIds.length} tasks`} duplicated`) }}>Duplicate</DropdownItem>}
+          {allTasks ? null : <DropdownItem onSelect={() => { setBulkMore(false); setSelected(new Set()); void run(`duplicate the ${T.many}`, () => duplicateTasks(selectedIds), `${countOf(selectedIds.length, 'todo')} duplicated`) }}>Duplicate</DropdownItem>}
           <DropdownItem tone="danger" onSelect={() => { setBulkMore(false); setDeleting({ ids: selectedIds, all: allTasks }) }}>{allTasks ? 'Delete all' : 'Delete'}</DropdownItem>
         </div>
       </PortalMenu>
@@ -491,13 +493,13 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
           onComments={() => setPanelView('comments')}
           onAttach={() => setAttachFor(openTask.id)}
           onMenu={(action) => (action === 'template' ? setSaveTemplateFor([openTask.id]) : setDeleting({ ids: [openTask.id], all: false }))}
-          onChange={(patch) => run('save the task', () => updateTask(openTask.id, patch), { message: 'Task updated', key: `task-saved-${openTask.id}` })}   /* (REG-326) the blur-saved fields confirm, as Members do; (Dane UAT 5.05) one line for a run of picks — the day, the hour, the minute — not a stack */
+          onChange={(patch) => run(`save the ${T.one}`, () => updateTask(openTask.id, patch), { message: `${T.One} updated`, key: `task-saved-${openTask.id}` })}   /* (REG-326) the blur-saved fields confirm, as Members do; (Dane UAT 5.05) one line for a run of picks — the day, the hour, the minute — not a stack */
           onAssign={(anchor) => openAssign(openTask, anchor)}
           onTags={(tagIds) => { void run('update the tags', () => setTaskTags(openTask.id, tagIds), 'Tags updated') }}
           onCreateTag={(name) => { void createAndTag(openTask, name) }}
           onManageTags={() => setManageTags(true)}
           onToggleDone={() => { void toggleDone(openTask) }}
-          milestones={milestones.length ? { options: milestones, onPick: (id) => { void run(id ? 'put the task in the milestone' : 'take the task out of its milestone', () => setTaskMilestone(openTask.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}   /* (fix-A, A-17) */
+          milestones={milestones.length ? { options: milestones, onPick: (id) => { void run(id ? `put the ${T.one} in the milestone` : `take the ${T.one} out of its milestone`, () => setTaskMilestone(openTask.id, id), id ? `Moved into ${milestones.find((m) => m.id === id)?.title ?? 'the milestone'}` : 'Taken out of its milestone', { refresh: true }) } } : undefined}   /* (fix-A, A-17) */
           outside={{ onAdd: () => setOutsideFor(openTask.id), onEdit: () => setOutsideFor(openTask.id), onSend: () => sendOutside(openTask), onRemove: () => { void saveOutside(openTask, null) } }}   /* (gaps build, package C — M-03) */
           onDetach={(fileId) => { void run('remove the file', () => detachFile(openTask.id, fileId), 'File removed') }}
         />
@@ -575,7 +577,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       />
       <ConfirmDialog
         open={!!deletingTag} title="Delete tag" confirmLabel="Yes" cancelLabel="No"
-        message="Are you sure you want to delete this tag? It will be removed from every task. This action cannot be undone."
+        message={`Are you sure you want to delete this tag? It will be removed from every ${T.one}. This action cannot be undone.`}
         onCancel={() => setDeletingTag(null)}
         onConfirm={() => { const id = deletingTag; setDeletingTag(null); if (id) void run('delete the tag', () => deleteTag(id), 'Tag deleted', REFRESH) }}
       />
@@ -602,7 +604,7 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       />
       <ChooseTemplateDialog
         open={chooseTemplate} templates={templates} folders={data.templateFolders}
-        onSelect={(id) => { setChooseTemplate(false); void run('apply the template', async () => { const n = await applyTemplate(studio ? null : leadId, id); snackbar({ message: `${n} ${n === 1 ? 'task' : 'tasks'} added from the template` }) }) }}
+        onSelect={(id) => { setChooseTemplate(false); void run('apply the template', async () => { const n = await applyTemplate(studio ? null : leadId, id); snackbar({ message: `${countOf(n, 'todo')} added from the template` }) }) }}
         onManage={() => { setChooseTemplate(false); manageTemplates() }}
         onClose={() => setChooseTemplate(false)}
       />
@@ -614,16 +616,16 @@ export function LeadTasks({ leadId, data, header, base: baseProp, views, notice 
       <DeleteTasksDialog
         open={!!deleting} all={!!deleting?.all} count={deleting?.ids.length ?? 1}
         onNo={() => setDeleting(null)}
-        onYes={() => { const d = deleting; setDeleting(null); if (!d) return; setSelected(new Set()); if (d.ids.includes(openId ?? '')) setOpenId(null); void run('delete', () => deleteTasks(d.ids), d.ids.length === 1 ? 'Task deleted' : `${d.ids.length} tasks deleted`) }}
+        onYes={() => { const d = deleting; setDeleting(null); if (!d) return; setSelected(new Set()); if (d.ids.includes(openId ?? '')) setOpenId(null); void run('delete', () => deleteTasks(d.ids), d.ids.length === 1 ? `${T.One} deleted` : `${countOf(d.ids.length, 'todo')} deleted`) }}
       />
       <OutsideDialog open={!!outsideTask} value={outsideTask ? outsideOf(outsideTask) : null} recent={recent} nested={!!openId}
                      onClose={() => setOutsideFor(null)} onSave={(v) => (outsideTask ? saveOutside(outsideTask, v) : Promise.resolve(null))}
                      onRemove={outsideTask && outsideOf(outsideTask) ? () => { const t = outsideTask; void saveOutside(t, null) } : undefined} />
       <ExportDialog
-        open={exportOpen} now={now} title="Export tasks"
+        open={exportOpen} now={now} title={`Export ${T.many}`}
         download={(format) => downloadTasks(tasks, format, new Date(now))}
         onClose={() => setExportOpen(false)}
-        onDone={(name, format) => snackbar({ message: `Exported ${tasks.length} tasks as ${format} · ${name}` })}
+        onDone={(name, format) => snackbar({ message: `Exported ${countOf(tasks.length, 'todo')} as ${format} · ${name}` })}
       />
     </div>
     </>

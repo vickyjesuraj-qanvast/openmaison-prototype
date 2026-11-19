@@ -20,6 +20,8 @@ import { JourneyProvider } from '@/components/leads/journey-context'   // (lead 
 import { seesCost } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1) the editors' ghosts draw cost only for who sees it
 import { RoleTableInstall } from '@/lib/settings/role-install'   // (the pending calls build 2026-11-03, card p1-b1)
 import { loadRoleTable } from '@/lib/settings/role-table'
+import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG-5460…)
+import { MenuInstall } from '@/components/shell/menu-install'
 
 /** The editor surface (`/quotes/[quoteId]`, route group `(editor)`): no rail, no page header — see layout.module.css.
  *  The studio-wide list at `/quotes` lives in the shell (app/quotes, REG-422).
@@ -29,10 +31,11 @@ import { loadRoleTable } from '@/lib/settings/role-table'
  *  ⌘S says the editor has saved. Nothing here draws until a key or a press opens it. */
 export default async function EditorLayout({ children }: { children: ReactNode }) {
   await requireStudioSignIn()   // (pending modules S30) the editors are the studio's, as the shell's pages are
-  const [credits, team, viewer, propertyTypes, roleTable, leadStages] = await Promise.all([fetchCreditsChrome().catch(() => null), fetchSessionTeam().catch(() => []), fetchViewer().catch(() => null), fetchPropertyTypes().then((r) => r.types).catch(() => null), loadRoleTable().catch(() => null), fetchLeadStages().then((r) => r.custom).catch(() => null)])   // (lead stages 2026-11-04) the studio's journey   // (p1-b1) the studio's roles table
+  const [credits, team, viewer, propertyTypes, roleTable, leadStages, menu] = await Promise.all([fetchCreditsChrome().catch(() => null), fetchSessionTeam().catch(() => []), fetchViewer().catch(() => null), fetchPropertyTypes().then((r) => r.types).catch(() => null), loadRoleTable().catch(() => null), fetchLeadStages().then((r) => r.custom).catch(() => null), loadMenu().catch(() => null)])   // (the menu, 2026-11-19) the studio's menu   // (lead stages 2026-11-04) the studio's journey   // (p1-b1) the studio's roles table
   return (
     <SnackbarProvider>
       <RoleTableInstall table={roleTable} />
+      <MenuInstall menu={menu} />
       <PropertyTypesProvider types={propertyTypes ?? []}>
       <JourneyProvider custom={leadStages}>
       {/* (parity map, PR-022) Accounting opens a quote's Preview and the money papers here — every editor else is the house gate */}
@@ -40,7 +43,7 @@ export default async function EditorLayout({ children }: { children: ReactNode }
       <div className={styles.surface}><GhostSeed shapes={{ ...creditsSeed(credits?.summary), 'role.costs': viewer ? seesCost(viewer) : true }}><AccessGuard role={team.find((m) => m.isYou)?.role ?? null}>{children}</AccessGuard></GhostSeed></div>
       <CreditsHost chrome={credits} />
       <NotificationsPanel />
-      <GlobalSearch member={!runsStudio(team.find((m) => m.isYou)?.role ?? '')} accounting={isAccounting(team.find((m) => m.isYou)?.role)} marketing={isMarketing(team.find((m) => m.isYou)?.role)} owner={team.find((m) => m.isYou)?.role === 'Owner'} />
+      <GlobalSearch role={team.find((m) => m.isYou)?.role ?? null} member={!runsStudio(team.find((m) => m.isYou)?.role ?? '')} accounting={isAccounting(team.find((m) => m.isYou)?.role)} marketing={isMarketing(team.find((m) => m.isYou)?.role)} owner={team.find((m) => m.isYou)?.role === 'Owner'} />
       <ShortcutsLayer editor />
       </JourneyProvider>
       </PropertyTypesProvider>

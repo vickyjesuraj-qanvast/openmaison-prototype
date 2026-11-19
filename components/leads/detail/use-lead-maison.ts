@@ -20,6 +20,7 @@ import { setFollowUp } from '@/app/leads/actions'
 import { pastQuotes, quoteTrims, similarProjects } from '@/app/leads/maison-actions'
 import { ON_DESK } from '@/lib/settings/roles'   // (S44O — C6)
 import { lateMilestones, nextStepTask } from '@/app/projects/maison-actions'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (parity P-33 · Q-02, the owner's pick 2026-10-08: "Maison AI acts on the lead side too") What the lead brief's buttons and the lead page's
@@ -85,20 +86,21 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
     const dl: DraftLead = { name: lead.name, propertyType: pt, stage: lead.stage, quoteNumber: quote?.number ?? null,
       meeting: lastMeet ? { at: lastMeet.when ? parseInputDateTime(lastMeet.when) : null, where: lastMeet.where ?? null } : null }
     const members = lead.assignees.length ? lead.assignees.map((m) => (m.isYou ? 'You' : m.name)).join(', ') : 'You'   // setFollowUp: the lead's members, else you
+    const T = wordsFor('todo')
 
     /* ── propose: a follow-up task for the lead's members (setFollowUp — the LEAD STAGES card's own action) ── */
     const task = (title: string, due: () => Date, why: string): MaisonSuggestion => ({ label, propose: async (): Promise<MaisonProposal> => {
       const at = due()
       return {
-        title, text: why, confirm: 'Add the task',
+        title, text: why, confirm: `Add the ${T.one}`,
         lines: [`For ${members}`, `Due ${displayDue(at)}`],
         run: async () => {
           try {
             const id = await setFollowUp(lead.id, { title, dueAt: at.toISOString() })
-            snackbar({ key: 'maison-task', message: `Task added — ${title}`, actionLabel: 'Open', onAction: () => doors.openTask(id) })   // the project's words (use-project-maison.ts)
+            snackbar({ key: 'maison-task', message: `${T.One} added — ${title}`, actionLabel: 'Open', onAction: () => doors.openTask(id) })   // the project's words (use-project-maison.ts)
             router.refresh()
             return true
-          } catch (e) { snackbar({ message: couldnt('add the task', refusalOf(e)) }); return false }
+          } catch (e) { snackbar({ message: couldnt(`add the ${T.one}`, refusalOf(e)) }); return false }
         },
       }
     } })
@@ -146,14 +148,14 @@ export function useLeadMaison(o: LeadMaisonInput): (label: string) => MaisonSugg
 
       /* proposals — a task */
       case 'Book the first meeting':   // (the calm UI build 2026-10-27 — W-487) was "Auto-schedule first meet"
-      case 'Auto-schedule first meet': return task(`Book the first meeting with ${first}`, () => dueIn(1), `A task to agree the first meeting with ${first} — it shows as the lead’s next follow-up.`)
-      case 'Plan site visit': return task(`Site visit — ${lead.propertyAddress ?? pt}`, () => workday(dueIn(3)), `A task to visit the ${pt} with ${first}${lead.propertyAddress ? ` at ${lead.propertyAddress}` : ''}.`)
-      case 'Schedule check-in': return task(`Check in with ${first}`, () => workday(dueIn(3)), `A task to check in with ${first} while the quote is prepared.`)
-      case 'Schedule a call': return task(`Call ${first} about ${quote?.number ?? 'the quote'}`, () => workday(dueIn(1)), `A task to call ${first} and ask what would make the quote a yes.`)
+      case 'Auto-schedule first meet': return task(`Book the first meeting with ${first}`, () => dueIn(1), `${T.A} to agree the first meeting with ${first} — it shows as the lead’s next follow-up.`)
+      case 'Plan site visit': return task(`Site visit — ${lead.propertyAddress ?? pt}`, () => workday(dueIn(3)), `${T.A} to visit the ${pt} with ${first}${lead.propertyAddress ? ` at ${lead.propertyAddress}` : ''}.`)
+      case 'Schedule check-in': return task(`Check in with ${first}`, () => workday(dueIn(3)), `${T.A} to check in with ${first} while the quote is prepared.`)
+      case 'Schedule a call': return task(`Call ${first} about ${quote?.number ?? 'the quote'}`, () => workday(dueIn(1)), `${T.A} to call ${first} and ask what would make the quote a yes.`)
       case 'Remind me in 6 months':   // (the calm UI build — W-613) was "Set a 6-month revisit"
-      case 'Set a 6-month revisit': return task(`Revisit ${first}`, () => dueIn(0, 6), `A task six months from now to see whether ${first}’s plans have changed.`)
-      case 'Remind me in a year': return task(`Check in with ${first}`, () => dueIn(0, 12), `A task a year from now to say hello — lost leads who part on good terms come back or refer friends.`)   // (pending modules S10) *(invented copy)*
-      case 'Create project checklist': return task(`Prepare the project handover for ${first}`, () => workday(dueIn(2)), 'A task to confirm the milestone schedule and the site start date with the project team.')
+      case 'Set a 6-month revisit': return task(`Revisit ${first}`, () => dueIn(0, 6), `${T.A} six months from now to see whether ${first}’s plans have changed.`)
+      case 'Remind me in a year': return task(`Check in with ${first}`, () => dueIn(0, 12), `${T.A} a year from now to say hello — lost leads who part on good terms come back or refer friends.`)   // (pending modules S10) *(invented copy)*
+      case 'Create project checklist': return task(`Prepare the project handover for ${first}`, () => workday(dueIn(2)), `${T.A} to confirm the milestone schedule and the site start date with the project team.`)
 
       /* proposals — a WhatsApp message (pending modules S10: the words live in lib/maison-ai/drafts.ts — the Ask box drafts the same ones) */
       case 'Draft intro WhatsApp': return whatsapp(() => DRAFTS.intro(dl, me))

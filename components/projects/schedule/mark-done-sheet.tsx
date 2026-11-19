@@ -12,6 +12,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { Line, Slot } from '@/components/shell/ghost-kit'
 import { Dropzone } from '@/components/leads/move-stage/fields'
 import { refusalOf, useRun } from '@/components/leads/tasks/use-run'
+import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { landedName, uploadablePicture } from '@/components/leads/files/upload-picture'
 import { inputDate, parseInputDate } from '@/lib/format'
 import { money2 } from '@/lib/quotes/math'
@@ -194,7 +195,7 @@ export function MarkDoneSheet({ milestoneId, open, nested = false, onClose, onDo
                   {`Bring ${shortTitle(data.followers[0]!.title)}${data.followers.length > 1 ? ` and ${data.followers.length - 1} more` : ''} forward to start sooner`}
                 </Checkbox>
               ) : null}
-              {ms.tasksOpen > 0 ? <p className={m.line}>{`${ms.tasksOpen} of ${plural(ms.tasksTotal, 'task')} inside ${ms.tasksOpen === 1 ? 'is' : 'are'} still open. They stay open.`}</p> : null}
+              {ms.tasksOpen > 0 ? <p className={m.line}>{`${ms.tasksOpen} of ${countOf(ms.tasksTotal, 'todo')} inside ${ms.tasksOpen === 1 ? 'is' : 'are'} still open. They stay open.`}</p> : null}
             </section>
 
             <section className={m.region} aria-label={`Tell ${first}`} data-testid="done-sheet-tell">

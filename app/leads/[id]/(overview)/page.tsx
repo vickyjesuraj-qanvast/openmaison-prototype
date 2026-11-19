@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { readFrom, withQuery } from '@/lib/nav'
 import { notFound, redirect } from 'next/navigation'
+import { leadOpenSlug, opensPlainly } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
+import { arrivesFromOutside } from '@/lib/menu/tabs-server'
+import { fetchViewer } from '@/lib/leads/visibility'
+import { liveProjectOf } from '@/lib/leads/detail'
 import { directProjectOf } from '@/lib/projects/queries'
 import { fetchLeadDetail } from '@/lib/leads/detail'
 import { fetchLeadTasks } from '@/lib/leads/tasks'
@@ -28,6 +32,13 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const direct = await directProjectOf(id)
   if (direct) redirect(withQuery(`/projects/${direct}`, sp))   // (fix-A, A-08) with its query
   if (await refusesPath(`/leads/${id}`)) return <AccessGate section="Leads" />   // (parity map, PR-022) a lead is never Accounting's; a direct client's project (above) lands on its Money
+  /* (the menu's tabs, REG-5470) a lead opens on the tab the studio chose for the role (Settings › Menu) — only when nothing else is asked of the
+     Overview (`?move=`, `?edit=1` stay here); a Won lead whose project carries that tab on stays on its Overview */
+  if (opensPlainly(sp) && await arrivesFromOutside(`/leads/${id}`)) {
+    const [viewer, live] = await Promise.all([fetchViewer(), liveProjectOf(id)])
+    const slug = leadOpenSlug(viewer.role, !!live)
+    if (slug) redirect(withQuery(`/leads/${id}/${slug}`, sp))
+  }
   /* (Dane's UAT 5.05) The tasks as the Tasks tab loads them, read beside the frame: a task pressed here opens in that tab's panel over the
      Overview. Both loaders run together (REG-286's rule); the tasks loader answers an empty set for an id that is not a lead. */
   const [detail, tasks] = await Promise.all([fetchLeadDetail(id), fetchLeadTasks(id)])

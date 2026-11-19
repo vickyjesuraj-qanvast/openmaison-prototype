@@ -46,6 +46,7 @@ import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { parsePreferences, summarisePreferences, type LeadPreferences } from '@/lib/company/preferences'
 import { MEMBER_WORDS, MEMBERS_HELP, MEMBERS_LINKS, MEMBERS_READ_ONLY } from '@/lib/company/copy'   // (pending modules S17) the words the ghost reads too
 import { landlineOnlyKey } from '@/lib/auth/model'   // (S44O — row 344) a member's only sign-in key is a mobile
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import styles from './members-view.module.css'
 
 /* (the calm UI build 2026-10-27 — W-057) a Designer with no Manager: the select's value, said as a studio says it (the stored value is null) */
@@ -61,6 +62,7 @@ const listNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${
  * assign and who sees which leads follow from here (Settings › Leads › Who sees leads).
  */
 export function MembersView({ data, from, roles }: { data: MembersData; from?: string; /** (p1-b1) the studio's roles table for the Role box */ roles?: MemberRolesData }) {
+  const T = wordsFor('todo')
   const router = useRouter()
   const snackbar = useSnackbar()
   const [rows, setRows] = useState<MemberRow[]>(data.members)
@@ -224,7 +226,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
     /* (sweep S4 #6) what the deactivation lets go is named before it is confirmed — their team, the backup approver's seat */
     const team = m.role === 'Manager' ? active.filter((x) => x.managerId === m.id).map((x) => x.name) : []
     const lets = [team.length ? `${listNames(team)} will report to nobody` : '', data.backupApproverIds.includes(m.id) ? 'they stop being the backup approver for quotes' : ''].filter(Boolean).join(', and ')
-    return `${m.name} leaves every picker and stops getting new leads. ${work ? `Their ${work} ${one ? 'stays' : 'stay'} with them — reassign ${one ? 'it' : 'them'} from the listing.` : 'Nothing open is on their name.'}${lets ? ` ${lets.charAt(0).toUpperCase()}${lets.slice(1)}; Undo gives ${team.length + (data.backupApproverIds.includes(m.id) ? 1 : 0) === 1 ? 'it' : 'them'} back.` : ''} Their notes, tasks and history stay as they are; Reactivate brings them back.`
+    return `${m.name} leaves every picker and stops getting new leads. ${work ? `Their ${work} ${one ? 'stays' : 'stay'} with them — reassign ${one ? 'it' : 'them'} from the listing.` : 'Nothing open is on their name.'}${lets ? ` ${lets.charAt(0).toUpperCase()}${lets.slice(1)}; Undo gives ${team.length + (data.backupApproverIds.includes(m.id) ? 1 : 0) === 1 ? 'it' : 'them'} back.` : ''} Their notes, ${T.many} and history stay as they are; Reactivate brings them back.`
   }
   /* (pending modules S01 — his "build all of them" 2026-10-11) Edit details: an Owner or an Admin fixes another member's name, email, phone and
      photo (an Owner's, only an Owner) — Add member's fields and checks, and (1.0) never another member's name, email or phone. Your own are on
@@ -487,7 +489,7 @@ export function MembersView({ data, from, roles }: { data: MembersData; from?: s
           <section className={styles.card} aria-labelledby="members-inactive" data-testid="members-inactive">
             <div className={styles.cardHead}>
               <h2 id="members-inactive" className={styles.cardTitle}>Deactivated</h2>
-              <p className={styles.cardHelp}>Out of every picker and every team. Their leads, quotes, notes and tasks still carry their name.</p>
+              <p className={styles.cardHelp}>Out of every picker and every team. Their leads, quotes, notes and {T.many} still carry their name.</p>
             </div>
             <ul className={styles.list} aria-label="Deactivated members">
               {inactive.map((m) => {

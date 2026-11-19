@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ds'
 import { Dropdown, DropdownItem } from '@/components/leads/dropdown'
@@ -97,11 +98,11 @@ export function QuotesToolbar({ query, onQuery, searchPlaceholder = 'Search', on
         {/* (REG-354) ≤767 the canvas' toolbar is one row of glyphs, so the labelled primary is its icon — (K4) and on a touch tablet. */}
         {/* (the calm UI build 2026-10-27, 1-11 · W-011) one create verb: New quote */}
         {createInHeader && !sheet ? null : folded ? (
-          <Tooltip label="New quote" shortcut="create">
-            <IconButton icon="add" label="New quote" variant="primary" onClick={onCreate} data-kb="create" />
+          <Tooltip label={`New ${wordsFor('quotes').one}`} shortcut="create">
+            <IconButton icon="add" label={`New ${wordsFor('quotes').one}`} variant="primary" onClick={onCreate} data-kb="create" />
           </Tooltip>
         ) : (
-          <Button variant="primary" appearance="outlined" onPress={onCreate} data-kb="create">New quote</Button>
+          <Button variant="primary" appearance="outlined" onPress={onCreate} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>
         )}
         <ToolbarSearch query={query} onQuery={onQuery} placeholder={searchPlaceholder} label="Search quotes" />
         <span className={styles.filterWrap}>

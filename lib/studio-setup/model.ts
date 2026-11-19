@@ -13,6 +13,8 @@
  * the settings key `studio_setup`. Pure and client-safe — the server reads the facts (lib/studio-setup/queries.ts), the card draws the rows.
  */
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
+
 export const SETUP_KEY = 'studio_setup'
 
 /** The studio's set-up record: when the list was first seen with a step open, when it was first seen with every step done (after which it never
@@ -204,7 +206,7 @@ export function welcomeFor(o: { name: string; role: string; studio: string; setu
   return {
     title,
     /* (S42 audit A-19) a member just invited is on no lead yet — the welcome says what will come, not what isn't there */
-    body: `${by ? `${by} invited you to ${o.studio}’s team.` : `You’re on ${o.studio}’s team.`} ${o.noLeads ? 'Your leads, tasks and the studio’s messages land here as you’re added to them.' : 'Start with the leads you’re on — your tasks and the studio’s messages are beside them.'} Your photo and signature go in Your profile; they print on the quotes you prepare.`,
+    body: `${by ? `${by} invited you to ${o.studio}’s team.` : `You’re on ${o.studio}’s team.`} ${o.noLeads ? `Your leads, ${wordsFor('todo').many} and the studio’s messages land here as you’re added to them.` : `Start with the leads you’re on — your ${wordsFor('todo').many} and the studio’s messages are beside them.`} Your photo and signature go in Your profile; they print on the quotes you prepare.`,
     action: { label: 'See my leads', href: '/leads' },
   }
 }

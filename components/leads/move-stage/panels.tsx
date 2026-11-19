@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Checkbox, Tag } from '@/components/ds'
@@ -245,7 +246,7 @@ function LogCard({
           <div className={fieldStyles.sectionHead}>
             {/* (pending modules S05) asked for by the studio (never once the client said they're not interested): its heading loses "(optional)" */}
             <span className={fieldStyles.sectionLabel}>{askNextStep && log.outcome !== 'Not interested' ? SCHEDULE.heading.replace(/\s*\(optional\)$/, '') : SCHEDULE.heading}</span>
-            <span className={fieldStyles.sectionHelper}>{askNextStep && log.outcome !== 'Not interested' ? 'Your studio asks for the next call or meeting — a task will remind you.' : SCHEDULE.helper}</span>
+            <span className={fieldStyles.sectionHelper}>{askNextStep && log.outcome !== 'Not interested' ? `Your studio asks for the next call or meeting — ${wordsFor('todo').a} will remind you.` : SCHEDULE.helper}</span>
           </div>
           <div className={styles.fieldPair}>
             <DateTimeField label="Date and time" value={readOnly ? shownWhen(log.nextStepWhen) : log.nextStepWhen} today={today} required={askNextStep && log.outcome !== 'Not interested'}
@@ -537,7 +538,7 @@ function SystemEmpty({ noun, onCreate }: { noun: 'quotes' | 'contracts'; onCreat
       <span>No system generated {noun}.</span>
       {onCreate && !ro ? (
         <button type="button" className={fieldStyles.link} onClick={onCreate}>
-          {noun === 'quotes' ? 'New quote' : 'New contract'}
+          {noun === 'quotes' ? `New ${wordsFor('quotes').one}` : 'New contract'}
           <Icon name="chevron_right" size={20} />
         </button>
       ) : null}

@@ -12,6 +12,7 @@ import { complianceKindOf, itemsFor, phaseLabel, phaseOfStage } from '@/lib/comp
 import { answersOf } from '@/lib/compliance/queries'
 import { createTask } from '@/app/leads/tasks-actions'
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /*
  * (gaps build I, I-Q16 · I-Q17 — 1.0's mAIson bot acted on projects, J-228; its role rule J-159) What Maison AI reads and does on Projects —
@@ -74,7 +75,7 @@ export async function addNextStepTask(projectId: string, input: { title: string;
   const team = (await db.select({ id: leadAssignees.memberId }).from(leadAssignees).where(eq(leadAssignees.leadId, p.leadId))).map((r) => r.id)
   if (!mayChangeProject(viewer, team, 'project-change')) return { error: projectRule(viewer, 'project-change') }
   const title = (input?.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)
-  if (!title) return { error: 'Give the task a title' }
+  if (!title) return { error: `Give the ${wordsFor('todo').one} a title` }
   const due = typeof input.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.due) ? new Date(`${input.due}T10:00:00`) : null
   const id = await createTask(p.leadId, title, { dueAt: due, assignLeadMembers: true, description: 'Added by Maison AI from the schedule.' })
   return { id, leadId: p.leadId }

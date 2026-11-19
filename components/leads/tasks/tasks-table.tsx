@@ -29,6 +29,7 @@ import { OutsideBadge } from './outside-person'   // (gaps build, package C — 
 import { outsideOf } from '@/lib/leads/outside'
 import styles from './tasks-table.module.css'
 import { BLANK_TASK_TITLE } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 const NO_HOVER = '(hover: none)'
 export type TaskRowAction = 'complete' | 'rename' | 'template' | 'duplicate' | 'delete' | 'send-outside'   // (gaps build, package C — M-03)
@@ -213,7 +214,7 @@ export function TasksTable({
     const milestoneOf = (t: TaskRow) => (milestonePicker && t.milestoneId ? milestonePicker.options.find((m) => m.id === t.milestoneId)?.title ?? null : null)
     return (
       <div className={styles.phoneList} ref={tableEl} data-kb-list="task" data-testid="task-cards" data-select-mode={selectMode || undefined}>
-        <div className={cardStyles.list} role="list" aria-label="Tasks">
+        <div className={cardStyles.list} role="list" aria-label={wordsFor('todo').Many}>
           {tasks.map((task, idx) => {
             const head = groupOf && (idx === 0 || groupOf(tasks[idx - 1]!).key !== groupOf(task).key) ? { ...groupOf(task), n: tasks.filter((t) => groupOf(t).key === groupOf(task).key).length } : null
             return (
@@ -229,21 +230,21 @@ export function TasksTable({
         </div>
         {composer ?? (
           <div className={styles.foot}>
-            <Link variant="primary" iconStart={<Icon name="add" size={20} />} onPress={() => onAddClick?.()}>New task</Link>
+            <Link variant="primary" iconStart={<Icon name="add" size={20} />} onPress={() => onAddClick?.()}>{`New ${wordsFor('todo').one}`}</Link>
           </div>
         )}
       </div>
     )
   }
   return (
-    <div className={styles.card} role="table" data-drag-root="" aria-label="Tasks" data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
+    <div className={styles.card} role="table" data-drag-root="" aria-label={wordsFor('todo').Many} data-kb-list="task" data-cols="lead-tasks" data-touch-tablet={touchTablet || undefined} style={{ ...(colVars ?? {}), '--table-min': `${floor}px` } as React.CSSProperties}>
     <div ref={frame} className={styles.scroller} data-overflow={overflowing || undefined}
          onScroll={(e) => { const el = e.currentTarget; el.toggleAttribute('data-scrolled', el.scrollLeft > 0); el.toggleAttribute('data-at-end', el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) }}>
     <div className={styles.table} ref={tableEl}>
       {/* Head row — selection head = a real select-all checkbox (check_box_outline_blank 24/Light in the mock). */}
       <div ref={headRow} className={styles.head} role="row">
         <div className={`${styles.hCell} ${styles.colSel} ${styles.pin}`} role="columnheader" data-col="sel" data-kb-select-all data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-          <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && tasks.some((t) => selected.has(t.id))} isDisabled={tasks.length === 0} onChange={toggleAll} aria-label="Select all tasks" />
+          <Checkbox isSelected={allSelected} isIndeterminate={!allSelected && tasks.some((t) => selected.has(t.id))} isDisabled={tasks.length === 0} onChange={toggleAll} aria-label={`Select all ${wordsFor('todo').many}`} />
         </div>
         {columns.map((c) => {
           const sorted = sort?.key === c.key ? sort : null
@@ -304,7 +305,7 @@ export function TasksTable({
       {composer ?? (
       <div className={styles.foot} data-floating={floating || undefined} data-testid="task-foot-add">
         <Link variant="primary" iconStart={<Icon name="add" size={20} />} onPress={() => onAddClick?.()}>
-          New task
+          {`New ${wordsFor('todo').one}`}
         </Link>
       </div>
       )}
@@ -324,7 +325,7 @@ function TaskRowFrag({ head, children }: { head: (TaskGroup & { n: number }) | n
         <div className={styles.groupRow} role="row" data-testid="task-group">
           <span className={styles.groupInner} role="cell">
             <span className={styles.groupLabel}>{head.label}</span>
-            <span className={styles.groupCount}>{`${head.n} ${head.n === 1 ? 'task' : 'tasks'}`}</span>
+            <span className={styles.groupCount}>{countOf(head.n, 'todo')}</span>
             {head.href ? <NextLink href={head.href} className={styles.groupLink} data-testid="task-group-link">Go to project</NextLink> : null}
           </span>
         </div>
@@ -391,7 +392,7 @@ function TitleField({ initial, onSubmit, onCancel, closeOnBlur = false, blankAs 
         onKeyDown={onKeyDown}
         onBlur={onBlur}
         autoFocus
-        aria-label="Task title"
+        aria-label={`${wordsFor('todo').One} title`}
         placeholder={blankAs}
       />
       {/* (REG-472) The pair floats just under the box's right end, outside it, as the Payment Schedule cell draws it (owner 2026-09-16:
@@ -444,7 +445,7 @@ export function LeadPickerCell({ picker, size = 's' }: { picker: LeadPicker
     <span className={styles.menuWrap} ref={anchor} data-testid="task-add-lead">
       {/* (the calm UI build 2026-10-27, 1-16) "General" — a task on no lead or project, the scope pill's General tasks (was "Studio");
           (Dane's Tasks review, merged 2026-10-28 — change 7) `size` — the phone's quick add / New task sheet draws it at its chips' size */}
-      <SelectTrigger size={size} label="Lead for the new task" value={current?.name ?? 'General'} open={open} onClick={() => setOpen((o) => !o)} />
+      <SelectTrigger size={size} label={`Lead for the new ${wordsFor('todo').one}`} value={current?.name ?? 'General'} open={open} onClick={() => setOpen((o) => !o)} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={projectsOnly.length ? MENU_WIDTH.wide : MENU_WIDTH.standard} role="menu" sheetTitle={projectsOnly.length ? 'Lead or project' : 'Lead'}>
         <DropdownItem role="menuitemradio" checked={!picker.value} onSelect={() => { setOpen(false); picker.onChange(null) }}>General (no lead)</DropdownItem>
         {projectsOnly.length && leadsOnly.length ? <DropdownLabel>Leads</DropdownLabel> : null}
@@ -466,7 +467,7 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
        cells hold real values. The phone's stylesheet needs to tell the two apart (REG-403). */
     <div className={styles.row} role="row" data-unseen="" data-add="">
       <div className={`${styles.cell} ${styles.colSel} ${styles.pin}`} role="cell" data-col="sel" data-pin-edge={L.edge('sel') || undefined} style={L.style('sel')}>
-        <Checkbox isSelected={false} isDisabled aria-label="Select new task" />
+        <Checkbox isSelected={false} isDisabled aria-label={`Select new ${wordsFor('todo').one}`} />
       </div>
       <div className={`${styles.cell} ${styles.colTitle} ${L.pinned('title') ? styles.pin : ''}`} role="cell" data-col="title" data-pin-edge={L.edge('title') || undefined} style={L.style('title')} data-editing="">
         <TitleField initial="" onSubmit={onSubmit} onCancel={onCancel} closeOnBlur blankAs={BLANK_TASK_TITLE} />
@@ -492,15 +493,15 @@ function AddRow({ onSubmit, onCancel, L, leadPicker, members, onAssign, mileston
               {members.length > 2 ? <span className={styles.plusBox}>+{members.length - 2}</span> : null}
             </span>
             <Tooltip label="Assign members">
-              <IconButton icon="person_add" label="Members of the new task" size={24} onClick={(e) => onAssign(e.currentTarget)} />
+              <IconButton icon="person_add" variant="primary" label={`Members of the new ${wordsFor('todo').one}`} size={24} onClick={(e) => onAssign(e.currentTarget)} />
             </Tooltip>
           </>
         ) : onAssign ? (
           <Tooltip label="Assign members">
-            <IconButton icon="person_add" label="Members of the new task" size={24} onClick={(e) => onAssign(e.currentTarget)} />
+            <IconButton icon="person_add" variant="primary" label={`Members of the new ${wordsFor('todo').one}`} size={24} onClick={(e) => onAssign(e.currentTarget)} />
           </Tooltip>
         ) : (
-          <IconButton icon="person_add" label="Members of the new task" size={24} className={styles.inert} tabIndex={-1} aria-disabled />
+          <IconButton icon="person_add" variant="primary" label={`Members of the new ${wordsFor('todo').one}`} size={24} className={styles.inert} tabIndex={-1} aria-disabled />
         )}
       </div>
       {/* The creator is stamped on save; until then the cell reads as unset, the panel's own "—". */}
@@ -680,7 +681,7 @@ function TaskRowView({
       <div className={`${styles.cell} ${styles.colMember} ${L.pinned('assignees') ? styles.pin : ''}`} role="cell" data-col="assignees" data-pin-edge={L.edge('assignees') || undefined} style={L.style('assignees')} data-inert={inert}>
         {task.assignees.length === 0 && !outside ? (
           <Tooltip label="Assign members">
-            <IconButton icon="person_add" label={`Assign members to ${task.title}`} size={24} onClick={(e) => onAssign(task, e.currentTarget)} data-testid="task-row-assign" />
+            <IconButton icon="person_add" variant="primary" label={`Assign members to ${task.title}`} size={24} onClick={(e) => onAssign(task, e.currentTarget)} data-testid="task-row-assign" />
           </Tooltip>
         ) : (
           <>
@@ -691,7 +692,7 @@ function TaskRowView({
               {task.assignees.length > (outside ? 1 : 2) ? <span className={styles.plusBox}>+{task.assignees.length - (outside ? 1 : 2)}</span> : null}
             </span>
             <Tooltip label="Assign members">
-              <IconButton icon="person_add" label={`Assign members to ${task.title}`} size={24}
+              <IconButton icon="person_add" variant="primary" label={`Assign members to ${task.title}`} size={24}
                           onClick={(e) => onAssign(task, e.currentTarget)} />
             </Tooltip>
           </>
@@ -767,7 +768,7 @@ function TaskRowView({
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={menuOpen}>
-                <IconButton icon="more_vert" label={`More actions for ${task.title}`} className={styles.rowKebab}
+                <IconButton icon="more_vert" variant="primary" label={`More actions for ${task.title}`} className={styles.rowKebab}
                             aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenuToggle} />
               </Tooltip>
             </span>
@@ -779,7 +780,7 @@ function TaskRowView({
               {/* (the calm UI build 2026-10-27, 1-07) the tags picker from the row, wherever the Tags column stands — or rests in Column settings */}
               <DropdownItem onSelect={() => { onMenuClose(); const el = tagsCell.current; if (el && el.getClientRects().length) onAddTags(task, el); else onEdit(task) }} testId="task-row-tags">{task.tags.length ? 'Edit tags' : 'Add tags'}</DropdownItem>
               {/* (gaps build, package C — M-03) the task to its outside person, drafted on WhatsApp */}
-              {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the task for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
+              {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the ${wordsFor('todo').one} for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
               <DropdownItem onSelect={pick('template')}>Save as a template</DropdownItem>
               <DropdownItem onSelect={pick('duplicate')}>Duplicate</DropdownItem>
               <DropdownItem tone="danger" onSelect={pick('delete')}>Delete</DropdownItem>

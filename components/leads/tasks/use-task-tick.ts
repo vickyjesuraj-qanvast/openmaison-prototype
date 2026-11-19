@@ -5,6 +5,7 @@ import { useSnackbar } from '@/components/om/snackbar'
 import { setTasksDone, undoTasksDone } from '@/app/leads/tasks-actions'
 import { completeTask } from '@/app/leads/actions'
 import { couldnt, refusalOf } from './use-run'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (UAT round 2026-11-02 — row 388, Urban Home: "clicking the check circle again does not toggle it back to an open state"; see also 389) ONE tick
@@ -20,15 +21,16 @@ export function useTaskTick(o: { refresh?: () => void } = {}) {
   const snackbar = useSnackbar()
   const reread = o.refresh
   return useCallback(async (taskId: string, done: boolean): Promise<boolean> => {
-    const what = (d: boolean) => (d ? 'complete the task' : 'reopen the task')
+    const T = wordsFor('todo')
+    const what = (d: boolean) => (d ? `complete the ${T.one}` : `reopen the ${T.one}`)
     let res: Awaited<ReturnType<typeof setTasksDone>>
     try { res = done ? await completeTask(taskId) : await setTasksDone([taskId], false) } catch (e) { snackbar({ message: couldnt(what(done), refusalOf(e)) }); return false }
     const again = () => { reread?.() }
     again()
-    if (!res.changed.length) { snackbar({ message: done ? 'The task is already completed' : 'The task is already open' }); return true }   // the Tasks tab's words
+    if (!res.changed.length) { snackbar({ message: done ? `The ${T.one} is already completed` : `The ${T.one} is already open` }); return true }   // the Tasks tab's words
     const back = res
     snackbar({
-      message: done ? 'Task completed' : 'Task reopened',
+      message: done ? `${T.One} completed` : `${T.One} reopened`,
       actionLabel: 'Undo',
       onAction: () => {
         void undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps })

@@ -81,6 +81,7 @@ import { useRememberContractPdf } from './contract-route-ghost'   // (S42 B-17)
 import { docParts, proposeWriting, type WritingAction } from '@/lib/writing/propose'
 import { AutomationDialog, AutomationPopover, AutomationRows, MarkSignedDialog, RecipientDialog, SaveTemplateDialog, SendContractDialog } from './dialogs'
 import { useTypicalNote } from '../use-typical-note'   // (Cut 9 2026-11-07 — Dane's Q-05)
+import { wordsFor } from '@/lib/menu/model'
 import quoteStyles from '@/components/quotes/editor/quote-editor.module.css'
 import styles from './contract-editor.module.css'
 
@@ -485,7 +486,8 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
   const placed = useMemo(() => signFieldsIn(docHtml), [docHtml])
   const fieldsLine = uploaded ? 'Signed on the page itself' : placed.length ? signsLine(placed)! : 'No client signature field yet'
   const gatesLine = [gates.requiresScroll && !uploaded ? 'Read to the end' : null, gates.requiresAccept ? 'Tick to accept' : null].filter(Boolean).join(' · ') || 'No rules before signing'
-  const autoLine = [auto.reminders ? 'Follow-up task 3 days after sending' : null, auto.thankYou ? 'Thank-you task when signed' : null].filter(Boolean).join(' · ') || 'Off'
+  const T = wordsFor('todo')
+  const autoLine = [auto.reminders ? `Follow-up ${T.one} 3 days after sending` : null, auto.thankYou ? `Thank-you ${T.one} when signed` : null].filter(Boolean).join(' · ') || 'Off'
   const here = `/contracts/${contract.id}`
   const fileHref = (fileId: string) => withFrom(`/leads/${lead.id}/files/${fileId}`, here)
   const filesLine = data.signedFile ? `Signed copy · ${data.signedFile.name}` : pdf ? pdf.name : status === 'Signed' ? 'The signed page is the copy' : 'Nothing kept yet'
@@ -809,7 +811,7 @@ export function ContractEditor({ data, from }: { data: ContractEditorData; from?
             {shownKey === 'automation' ? (
               <SectionScreen title="Reminders" subtitle={autoLine} onBack={backToList} backLabel={direct ? 'Back to the contract' : 'Back to the sections'} testId="automation-screen">
                 <div className={screenStyles.rowList} data-testid="automation-rows"><AutomationRows reminders={auto.reminders} thankYou={auto.thankYou} onChange={changeAuto} /></div>
-                <p className={screenStyles.note}>Each is a task on the lead: a follow-up three days after sending (closed once it’s signed), and one on the signing day to thank the client.</p>
+                <p className={screenStyles.note}>Each is {T.a} on the lead: a follow-up three days after sending (closed once it’s signed), and one on the signing day to thank the client.</p>
               </SectionScreen>
             ) : null}
             {shownKey === 'files' ? (

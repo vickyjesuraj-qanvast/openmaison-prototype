@@ -65,7 +65,7 @@ function CrewMenu({ j, name, mayChange, mayCheck, phone, onAct }: { j: CrewJob; 
   const fromMilestone = j.milestone?.status === 'done'
   return (
     <span ref={anchor}>
-      <Tooltip label="More for this contractor" disabled={open}><IconButton icon="more_vert" label={`More for ${name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="crew-menu" /></Tooltip>
+      <Tooltip label="More for this contractor" disabled={open}><IconButton icon="more_vert" variant="primary" label={`More for ${name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="crew-menu" /></Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={name}>
         {mayChange ? CREW_STATUSES.map((s) => (
           <DropdownItem key={s} role="menuitemradio" checked={j.state === s} disabled={fromMilestone && s !== 'done'} help={fromMilestone && s !== 'done' ? `${j.milestone?.title} is done` : undefined}

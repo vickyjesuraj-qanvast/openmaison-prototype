@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { opensPlainly, projectOpenSlug } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
+import { arrivesFromOutside } from '@/lib/menu/tabs-server'
 import { notFound, redirect } from 'next/navigation'
 import { isDeletedProject } from '@/lib/projects/handover'
 import { readFrom } from '@/lib/nav'
@@ -26,5 +28,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const d = await fetchProjectDetail(id)
   if (!d) { if (await isDeletedProject(id)) redirect(`/projects?deleted=${encodeURIComponent(id)}`); notFound() }   // (Projects round 7) a deleted project's address lands on the listing — (fix-E, E-28) which says where it is
   if (isAccounting(d.viewer.role)) redirect(withQuery(projectHref(id, 'money'), sp))   // (parity map, PR-022 · FR-040) Accounting opens a project on its Money
+  /* (the menu's tabs, REG-5470) a project opens on the tab the studio chose for the role (Settings › Menu) — only when nothing else is asked of
+     the Overview (`?created=1`, `?edit=1` stay here) */
+  if (opensPlainly(sp) && await arrivesFromOutside(projectHref(id))) { const slug = projectOpenSlug(d.viewer.role); if (slug) redirect(withQuery(projectHref(id, slug), sp)) }
   return <ProjectFrame d={d} tab="" origin={readFrom(sp.from)} />
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -128,7 +129,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
             </span>
           ) : null}
           {/* (the calm UI build 2026-10-27, 3-12 · 1-11 · T-03) "New issue", outlined — a tab body's create; the page's one filled button is the header's */}
-          {data.mayChange && data.tickets.length ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="new-ticket">New issue</Button> : null}
+          {data.mayChange && data.tickets.length ? <Button variant="secondary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={() => setAdding(true)} data-testid="new-ticket">{`New ${wordsFor('issues').one}`}</Button> : null}
         </div>
       </div>
       {data.tickets.length ? (
@@ -147,7 +148,7 @@ export function ProjectTickets({ data, views }: { data: ProjectTicketsData; /** 
       ) : (
         <EmptyState icon="handyman" testId="tickets-empty" title="No issues yet"
                     help={`When ${first} reports a problem on their page — a leak, a scratch, a door that sticks — it lands here with their photos, and you answer it here. You can add one for them too.`}
-                    primary={data.mayChange ? { label: 'New issue', icon: 'add', onPress: () => setAdding(true) } : null} />
+                    primary={data.mayChange ? { label: `New ${wordsFor('issues').one}`, icon: 'add', onPress: () => setAdding(true) } : null} />
       )}
       {shown ? (
         <TicketDrawer open={!!open} ticket={shown} lines={data.threads[shown.id] ?? []} team={data.team} mayChange={data.mayChange} me={data.me} now={data.now}

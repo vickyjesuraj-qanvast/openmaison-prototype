@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ds'
 import { Icon } from '@/components/om/icon'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import styles from './tasks-empty.module.css'
 
 /**
@@ -13,18 +14,19 @@ import styles from './tasks-empty.module.css'
  * filled button (2-04, T-03): the card's add is outlined there; the rail's Tasks page, whose header steps back while it is empty, keeps it filled.
  */
 export function TasksEmpty({ onCreate, onTemplate, quiet = false }: { onCreate: () => void; onTemplate: () => void; quiet?: boolean }) {
+  const T = wordsFor('todo')
   return (
     <div className={styles.card} data-testid="tasks-empty">
       <div className={styles.inner}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/figma-assets/empty-tasks.svg" width={180} height={138} alt="" className={styles.art} />
         <div className={styles.texts}>
-          <p className={styles.title}>No tasks yet</p>
+          <p className={styles.title}>{`No ${T.many} yet`}</p>
           <p className={styles.body}>Stay organised — track, prioritise, and complete everything from one place.</p>
         </div>
         <div className={styles.buttons}>
           <Button variant="secondary" appearance="outlined" onPress={onTemplate}>From a template</Button>
-          <Button variant="primary" appearance={quiet ? 'outlined' : 'filled'} iconStart={<Icon name="add" size={20} />} onPress={onCreate} data-kb="create" data-kb-label="Add a task">Add a task</Button>   {/* (REG-735) C, while New task steps back */}
+          <Button variant="primary" appearance={quiet ? 'outlined' : 'filled'} iconStart={<Icon name="add" size={20} />} onPress={onCreate} data-kb="create" data-kb-label={`Add ${T.a}`}>{`Add ${T.a}`}</Button>   {/* (REG-735) C, while New task steps back */}
         </div>
       </div>
     </div>

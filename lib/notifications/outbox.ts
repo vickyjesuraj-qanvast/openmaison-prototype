@@ -1,3 +1,4 @@
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469)
 /* (gaps build E, item 5) Settings › Notifications › Sent messages — the outbox's rows as the log reads them. Pure and client-safe. */
 
 import { renderTemplate, type EventKey } from '@/lib/notifications/model'
@@ -72,12 +73,13 @@ export type Notice = { title: string; body?: string | null; href?: string | null
  */
 export function compose(channel: SentChannel, words: { subject: string; body: string }, fields: Record<string, string>, n: Notice, member: string): { subject: string | null; body: string } {
   const all: Record<string, string> = { ...fields, '{member}': member }
-  const subject = channel === 'email' ? renderTemplate(words.subject, all) : null
-  const body = renderTemplate(words.body, all)
+  /* (Call it…, REG-5469) the template's own words in the studio's — before the fields go in, so a client's or a member's words are never touched */
+  const subject = channel === 'email' ? renderTemplate(inStudioWords(words.subject), all) : null
+  const body = renderTemplate(inStudioWords(words.body), all)
   if (!/\{[a-z_]+\}/.test(`${subject ?? ''} ${body}`)) return { subject, body }
-  const line = n.body ? `${n.title} — ${n.body}` : n.title
+  const line = n.body ? `${inStudioWords(n.title)} — ${inStudioWords(n.body)}` : inStudioWords(n.title)
   return channel === 'email'
-    ? { subject: n.title, body: `Hi ${member},\n\n${line}\n\nOpen it: ${all['{link}']}\n\n${all['{studio}']}` }
+    ? { subject: inStudioWords(n.title), body: `Hi ${member},\n\n${line}\n\nOpen it: ${all['{link}']}\n\n${all['{studio}']}` }
     : { subject: null, body: `${line}: ${all['{link}']}` }
 }
 

@@ -26,6 +26,7 @@ import { ClientAccessPanel } from '@/components/portal/client-access-panel'
 import { ConversationDetails } from './conversation-details'
 import tstyles from '../threads/thread.module.css'
 import styles from './messages.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (Projects on the move 2026-11-02, P-15 — PM-22: on a phone the conversation was a card in the page, its composer after the thread and under the
@@ -144,10 +145,10 @@ export function Conversation({ data: initial, onRead, headStart, onLeft, onStart
     setBusyAsk(i.id)
     try {
       const r = await messageToTask(i.id)
-      if ('error' in r) { snackbar({ message: couldnt('make the task', refusalOf(r.error)) }); return }
+      if ('error' in r) { snackbar({ message: couldnt(`make the ${wordsFor('todo').one}`, refusalOf(r.error)) }); return }
       setLinks(i.id, { task: { id: r.taskId, title: r.title, done: false } })
-      snackbar({ message: `Task added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${pid}/tasks?open=${encodeURIComponent(r.taskId)}`, hereNow())) })
-    } catch { snackbar({ message: couldnt('make the task') }) } finally { setBusyAsk(null) }
+      snackbar({ message: `${wordsFor('todo').One} added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${pid}/tasks?open=${encodeURIComponent(r.taskId)}`, hereNow())) })
+    } catch { snackbar({ message: couldnt(`make the ${wordsFor('todo').one}`) }) } finally { setBusyAsk(null) }
   }
   const toVariation = async (i: ThreadItem) => {
     const have = linksOf(i.id).vo

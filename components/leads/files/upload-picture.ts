@@ -4,6 +4,7 @@ import { uploadFileRecord } from '@/app/leads/files-actions'
 import { FILE_UPLOAD_MAX, fileKindOf, tooBigLine } from '@/lib/leads/file-model'
 import { pdfFirstPage, readAsDataUrl, videoFirstFrame } from './file-pictures'
 import type { UploadAnswer } from '@/components/leads/tasks/attach-files-modal'
+import { wordsFor } from '@/lib/menu/model'
 
 /**
  * (audit 2026-09-26, F205 — the Files half) The picture an upload carries, sized to land. A server action's body stops at 12 MB
@@ -68,7 +69,7 @@ export const landedName = (name: string, img: string | null) =>
  * picture the browser can't redraw (a HEIC on Chrome) goes up as it is, its own bytes kept, instead of the stand-in it used to become.
  */
 export async function uploadPicked(leadId: string | null, file: File, parentId: string | null = null, o: { /** (UAT round 2026-11-02, row 639) the client sees it too */ shown?: boolean } = {}): Promise<UploadAnswer> {
-  if (!leadId) return { error: 'A studio task has no lead’s Files to keep the upload in' }
+  if (!leadId) return { error: `A studio ${wordsFor('todo').one} has no lead’s Files to keep the upload in` }
   const shown = o.shown === true ? { shown: true } : {}
   const img = file.type.startsWith('image/') || looksHeic(file) ? await uploadablePicture(file) : null
   /* (pending modules S20 — the AI Visualizer's HEIC line, "the iPhone default") a HEIC this browser can't draw keeps its own bytes, as before,

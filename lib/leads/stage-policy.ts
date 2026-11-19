@@ -4,6 +4,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import type { StageMovement } from '@/lib/settings/types'
 import { carriesLeadTab } from '@/lib/projects/tabs'   // (one-home N-10)
 import { isMarketing } from '@/lib/settings/roles'   // (S44O — call C6)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) a tab follows its place's word
 
 /**
  * Stage movement policy (Settings › Leads, REG-111 … REG-132) as pure helpers, shared by the listing and the
@@ -226,8 +227,8 @@ export const isCompletedFor = (lead: Pick<LeadRow, 'stage' | 'resumeStage'>, sta
 /** Lead Details tabs (858:24784) — Overview is the lead's home; the rest arrive with their own mocks. */
 export const DETAIL_TABS = [
   { label: 'Overview', slug: '' },
-  { label: 'Tasks', slug: 'tasks' },
-  { label: 'Quotes', slug: 'quotes' },
+  { get label() { return wordsFor('todo').place }, slug: 'tasks' },   // (the menu, 2026-11-19 — REG-5460 · Call it…) the studio's word for the place; the slug stays
+  { get label() { return wordsFor('quotes').place }, slug: 'quotes' },   // (Call it…, REG-5469)
   { label: 'Contracts', slug: 'contracts' },
   { label: 'Files', slug: 'files' },
   { label: 'Notes & logs', slug: 'notes' },   // (REG-550) the tab names the logs it holds (tester feedback 2026-09-15) · (the calm UI build 2026-10-27 — W-282) sentence case

@@ -31,6 +31,7 @@ import { journeyOf } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 import { fetchLeadStages } from '@/lib/settings/queries'
 import { publishedSiteUpdateRows } from './updates'
 import { seesTeam } from './model'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import type { DashCtx } from './context'
 import { HEALTH_WORD, aheadWords, byHealth, healthOf, pastWords } from './health'
 import {
@@ -74,7 +75,7 @@ async function placesOf(tasks: LeadTask[]): Promise<Map<string, { where: string;
   const lead = new Map(ls.map((l) => [l.id, l])), project = new Map(ps.map((p) => [p.leadId, p.name]))
   return new Map(tasks.map((t) => {
     const l = t.leadId ? lead.get(t.leadId) : undefined
-    return [t.id, { where: t.leadId ? project.get(t.leadId) ?? (l ? titleCaseName(l.name) : '') : 'Studio task', phone: l?.phone ?? null, name: l ? titleCaseName(l.name) : null }]
+    return [t.id, { where: t.leadId ? project.get(t.leadId) ?? (l ? titleCaseName(l.name) : '') : `Studio ${wordsFor('todo').one}`, phone: l?.phone ?? null, name: l ? titleCaseName(l.name) : null }]
   }))
 }
 

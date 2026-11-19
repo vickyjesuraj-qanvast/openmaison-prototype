@@ -1,12 +1,13 @@
 import type { LeadRow } from '@/lib/leads/queries'
 import { isOverdue, startOfDay } from '@/lib/format'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** Filters modal model (780:94580) — Sort · Property type · Source · Assignees · Date. */
 export type DatePreset = 'today' | '7d' | '30d' | 'month' | 'custom'   // (REG-610, parity L-27) 'month' = 1.0's "This month"
 /** (REG-608, parity L-22) 1.0's quick filters, minus Hot (no temperature, Q-10) and Needs attention (no 2.0 meaning); every ticked one must hold. */
 export type QuickFilter = 'overdue' | 'unassigned' | 'unseen' | 'untouched'
 export const QUICK_FILTERS: { key: QuickFilter; label: string; help: string }[] = [
-  { key: 'overdue', label: 'Overdue follow-ups', help: 'An open task past its due date (not On Hold or Lost, and not yet a project)' },
+  { key: 'overdue', label: 'Overdue follow-ups', get help() { return `An open ${wordsFor('todo').one} past its due date (not On Hold or Lost, and not yet a project)` } },
   { key: 'unassigned', label: 'Unassigned', help: 'No member yet (not Lost)' },
   { key: 'unseen', label: 'Not opened yet', help: 'Nobody has opened it' },   // (the calm UI build 2026-10-27 — W-418) not software's "Unseen"
   /* (UAT round 2026-11-02 — row 458, Urban Home: "all 2000+ leads are appearing under New") a migrated backlog in one press, for the bulk bar's

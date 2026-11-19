@@ -7,6 +7,7 @@ import { TextField } from '@/components/om/text-field'
 import { DateTimeField } from '@/components/om/date-field'
 import { MSG } from '@/lib/forms'
 import { parseInputDateTime } from '@/lib/format'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import styles from '@/components/leads/move-stage/wizard.module.css'
 
 /**
@@ -34,14 +35,15 @@ export function FollowUpDialog({ open, leadName, today, onClose, onSave }: {
   const errors = { when: !when ? MSG.required : !due ? MSG.dateTime : undefined, title: !title.trim() ? MSG.required : undefined }
   const invalid = Object.values(errors).some(Boolean)
   const save = () => { if (invalid || !due) { setShowErrors(true); return } onSave({ title: title.trim(), dueAt: due }) }
+  const T = wordsFor('todo')
   return (
     <Dialog open={open} onClose={onClose} title="Set a follow-up" width={400} size="form"
             subtitle={<span className={styles.subtitle}>{leadName}</span>}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
                      <Button onPress={save}>Save</Button></>}>
       <DateTimeField label="When" required value={when} onChange={setWhen} today={today} error={showErrors ? errors.when : undefined} />
-      <TextField label="Task" required value={title} onChange={setTitle} maxLength={120} trailingIcon={null} error={showErrors ? errors.title : undefined} />
-      <span className={styles.helper}>A Follow-up task for the lead’s members; the bell raises it 30 minutes before.</span>
+      <TextField label={T.One} required value={title} onChange={setTitle} maxLength={120} trailingIcon={null} error={showErrors ? errors.title : undefined} />
+      <span className={styles.helper}>{`A Follow-up ${T.one} for the lead’s members; the bell raises it 30 minutes before.`}</span>
     </Dialog>
   )
 }

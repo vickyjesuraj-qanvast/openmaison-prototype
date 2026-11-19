@@ -17,6 +17,7 @@ import type { ActivityGroup, LeadActivityData } from '@/lib/leads/activity'
 import { activityGlyph } from '@/lib/leads/activity-glyph'
 import { Timeline, TimelineGlyph, TimelineItem } from '@/components/om/timeline'
 import styles from './lead-activity.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /** (Leads on the move, L4 — C-12) A phone's or a tablet's first screenful of the feed; Show older adds as many again. */
 const PAGE = 20
@@ -58,7 +59,7 @@ function DayRow({ event: e, time }: { event: ActivityEvent; time: string }) {
     toolbar's "Show: All ▾" pill (the house ScopePill over PortalMenu, as the galleries' "Status: All ▾"), each row with its count. */
 type Show = 'all' | ActivityGroup
 const SHOW: { value: Show; label: string }[] = [
-  { value: 'all', label: 'All' }, { value: 'tasks', label: 'Tasks' }, { value: 'files', label: 'Files' }, { value: 'notes', label: 'Notes' },
+  { value: 'all', label: 'All' }, { value: 'tasks', get label() { return wordsFor('todo').Many } }, { value: 'files', label: 'Files' }, { value: 'notes', label: 'Notes' },
   { value: 'quotes', label: 'Quotes' },   // (the calm UI build 2026-10-27 — 2-50) the quotes', contracts' and Quote X-Ray's lines had no chip of their own
   { value: 'stage', label: 'Stage' },
 ]
@@ -125,7 +126,7 @@ export function LeadActivity({ data, chips = SHOW, views }: { data: LeadActivity
         {/* (REG-729) The house toolbar search (the rail's search tile and "/" still reach it). (REG-275) The box matches the sentence
             each row prints, so what a reader actually types is a person, a task or a file name — the placeholder says so. */}
         <div className={styles.actions}>
-          <ToolbarSearch query={query} onQuery={setQuery} placeholder="Search people, tasks, files…" label="Search activities" />
+          <ToolbarSearch query={query} onQuery={setQuery} placeholder={`Search people, ${wordsFor('todo').many}, files…`} label="Search activities" />
         </div>
       </div>
       {/* (REG-728) a kinds list: the width scale's 240; a bottom sheet on a phone */}

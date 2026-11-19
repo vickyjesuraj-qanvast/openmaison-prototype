@@ -46,6 +46,7 @@ import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
 import { ReadOnlyScope } from '@/components/om/read-only'
 import { ConnectionWords } from '@/components/om/connection-words'
+import { wordsFor } from '@/lib/menu/model'
 
 const SUGGESTED = 'Prepare sample designs and floor plan illustrations for the client'
 
@@ -629,7 +630,7 @@ export function MoveStageWizard({
         /* (UX audit 2026-09-30, L10 — supersedes REG-148's Cancel) ✕ / Esc go back to the log, nothing moved; the footer's
            "Move without tasks" says what it does — the stage details are valid, the move completes with no tasks. */
         onClose={() => setSuggestOpen(false)}
-        onSkip={() => finishWithTasks([])} skipLabel="Move without tasks"
+        onSkip={() => finishWithTasks([])} skipLabel={`Move without ${wordsFor('todo').many}`}
         onSave={() => finishWithTasks([autoAddedTask, ...Array.from(pickedTasks)].filter(Boolean))}
         autoAdded={autoAddedTask}
         suggestions={[SUGGESTED]}

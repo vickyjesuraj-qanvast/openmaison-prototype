@@ -6,6 +6,7 @@ import { PortalMenu } from '@/components/om/portal-menu'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { startOfDay } from '@/lib/format'
 import styles from './quote-send.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /** (UX audit Q11) How long after the send the follow-up falls — 0 = none. Three days is Maison AI's "check in on day 3". */
 export const FOLLOW_UPS: { days: number; label: string }[] = [
@@ -27,7 +28,7 @@ export function FollowUpChip({ days, onChange, noun = 'quote' }: { days: number;
   return (
     <div className={styles.followUp} data-testid="follow-up-chip">
       <ScopePill ref={anchor} icon="event" label={pick.days ? `Follow up in ${pick.label}` : 'No follow-up'} open={open} onClick={() => setOpen((o) => !o)} />
-      <span className={styles.followHelp}>{pick.days ? 'Adds a follow-up task for you on that day' : `The ${noun}’s follow-up date stays as it is`}</span>
+      <span className={styles.followHelp}>{pick.days ? `Adds a follow-up ${wordsFor('todo').one} for you on that day` : `The ${noun}’s follow-up date stays as it is`}</span>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="left" width={MENU_WIDTH.standard} role="menu" sheetTitle="Follow up in">
         {FOLLOW_UPS.map((f) => (
           <DropdownItem key={f.days} role="menuitemradio" checked={f.days === pick.days} onSelect={() => { setOpen(false); onChange(f.days) }}>{f.label}</DropdownItem>

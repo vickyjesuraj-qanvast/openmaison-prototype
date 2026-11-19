@@ -9,6 +9,7 @@ import type { ProjectStage } from './model'
 import { calendarDaysBetween, dayWords } from '@/lib/format'
 import { UPDATE_GAP_DAYS } from './updates-model'
 import { COLLECTION_TRAIL_POINTS, READY_GRACE_DAYS, collectionTrail, readyDays } from './invoices-kinds'   // (gaps build B, item 8)
+import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /** How long a project may sit in Setting up, with Getting started items open, before it is raised (invented threshold, REG-914). */
 export const SETUP_GRACE_DAYS = 7
@@ -57,7 +58,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const WAIT_GRACE_DAYS = 3
 
 export const ATTENTION_REASONS: AttentionReason[] = [
-  { key: 'tasks_overdue', weight: 30, reason: (f) => (f.overdueTasks > 0 ? `${plural(f.overdueTasks, 'task')} overdue` : null) },
+  { key: 'tasks_overdue', weight: 30, reason: (f) => (f.overdueTasks > 0 ? `${countOf(f.overdueTasks, 'todo')} overdue` : null) },
   {
     key: 'setup_stalled', weight: 20,
     reason: (f, now) => {

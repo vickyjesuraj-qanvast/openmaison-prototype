@@ -8,6 +8,7 @@
  * INVENTED COPY (staged as REG-D4.*): every question below, the field's words, the context chips' names.
  */
 import { isAccounting, isMarketing, runsStudio } from '@/lib/settings/roles'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /** A suggestion above the field: its words, its glyph and the question it asks (the words a member would type). */
 export type DockChip = { key: string; label: string; icon: string; ask: string }
@@ -51,7 +52,7 @@ export const Q = {
   attention: 'Which leads need attention?',
   overdue: 'What is overdue?',
   starts: 'What starts this week?',
-  tasks: 'What are my tasks today?',
+  get tasks() { return `What are my ${wordsFor('todo').many} today?` },   // (Call it…, REG-5469) read when asked — Maison AI reads "tasks" and "to-dos" alike
   nextMeeting: 'Prepare me for my next meeting',
   meetings: 'What meetings do I have this week?',
   quotesWaiting: 'Quotes waiting on the client',

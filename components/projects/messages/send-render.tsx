@@ -15,7 +15,7 @@ import { withFrom } from '@/lib/nav'
 import styles from './messages.module.css'
 
 /**
- * (parity map 2026-10-10, TD-122 — 1.0's AI Visualizer › full view › Send to Chat) **Send to Messages** on the AI Visualizer's canvas bar: a
+ * (parity map 2026-10-10, TD-122 — 1.0's AI Visualizer › full view › Send to Chat) **Send to Chat** on the AI Visualizer's canvas bar: a
  * version of a design whose lead is a live project goes into the project's Messages — the client's conversation or the team's (house Chips),
  * with a line of text, the render filed once in Files › Renders and attached as the message's photo — and the conversation opens at it.
  * The press is only there when it applies: a design on a project whose conversations the viewer may write in, a version in view (never the
@@ -44,18 +44,18 @@ export function SendToMessages({ leadId, version }: { leadId: string | null; ver
     setBusy(true)
     try {
       const r = await sendRenderToMessages(target.projectId, { channel, body, jobId: version.jobId, variantId: version.variantId })
-      if ('error' in r) { snackbar({ message: couldnt('send it to Messages', refusalOf(r.error)) }); return }
+      if ('error' in r) { snackbar({ message: couldnt('send it to Chat', refusalOf(r.error)) }); return }
       setOpen(false)
       snackbar({ message: channel === 'team' ? `V${version.n} sent to the team on ${target.projectName}` : `V${version.n} sent to ${first} — it’s on their page` })
       const here = `${pathname}${params.toString() ? `?${params.toString()}` : ''}`
       router.push(withFrom(r.href, here))
-    } catch { snackbar({ message: couldnt('send it to Messages') }) } finally { setBusy(false) }
+    } catch { snackbar({ message: couldnt('send it to Chat') }) } finally { setBusy(false) }
   }
   return (
     <>
-      <Tooltip label="Send to Messages"><IconButton icon="send" label="Send to Messages" size={36} variant="bare" iconSize={20} iconWeight={300} onClick={start} data-testid="viz-send-messages" /></Tooltip>
+      <Tooltip label="Send to Chat"><IconButton icon="send" label="Send to Chat" size={36} variant="bare" iconSize={20} iconWeight={300} onClick={start} data-testid="viz-send-messages" /></Tooltip>
       {/* `portal`: the press sits in the stage's canvas bar, whose transformed box would trap the dialog under the photo (REG-444's case) */}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Send to Messages" subtitle={`${target.projectName} — the render goes with your line, and Files › Renders keeps it.`} size="modal" width={600} portal
+      <Dialog open={open} onClose={() => setOpen(false)} title="Send to Chat" subtitle={`${target.projectName} — the render goes with your line, and Files › Renders keeps it.`} size="modal" width={600} portal
               footer={<><Button variant="secondary" appearance="outlined" onPress={() => setOpen(false)}>Cancel</Button><Button onPress={() => { void send() }} isDisabled={busy} data-testid="viz-send-messages-send">{busy ? 'Sending…' : 'Send'}</Button></>}>
         <div className={styles.sendRender} data-testid="viz-send-messages-dialog">
           <Chips label="To" value={channel} onChange={(v) => setChannel(v === 'team' ? 'team' : 'client')} testId="viz-send-messages-channel"

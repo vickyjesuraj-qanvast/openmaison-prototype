@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { usePlanLock } from '@/components/credits/credits-client'
 import { useRememberShape } from '@/lib/ghost-shape'
 import { copyText } from '@/lib/clipboard'
@@ -190,7 +191,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
     <PageReveal skeleton={<QuotesListGhost />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         {/* (the calm UI build 2026-10-27, 1-11 · 1-30) the L1 header's one filled button — the toolbar keeps it on a phone only */}
-        <PageHeader title="Quotes" actions={phone || quotes.length === 0 ? undefined : <Button onPress={() => setCreateOpen(true)} data-kb="create">New quote</Button>} />
+        <PageHeader title={wordsFor('quotes').place} actions={phone || quotes.length === 0 ? undefined : <Button onPress={() => setCreateOpen(true)} data-kb="create">{`New ${wordsFor('quotes').one}`}</Button>} />
         <div className={styles.frame}>
           <QuotesToolbar createInHeader onColumns={phone ? undefined : () => setColumnsOpen(true)} bare={quotes.length === 0} query={query} onQuery={setQuery} searchPlaceholder="Search title, number, client…" onCreate={() => setCreateOpen(true)} onFilter={() => setFiltersOpen(true)} filterCount={filterCount}
                          todos={QUOTE_TODOS.map((t) => ({ key: t.key, label: QUOTE_TODO_LABEL[t.key](todoCounts[t.key]), count: todoCounts[t.key], icon: t.icon, selected: quick === t.key, onClick: () => setQuick((q) => (q === t.key ? '' : t.key)) }))}
@@ -223,7 +224,7 @@ export function QuotesWorkspace({ data, newTemplateId, templateId, todo }: { dat
                             onDeleteForever={async (ids) => { const r = await orThrow(deleteQuotesForever(ids)); snackbar({ message: r.deleted ? 'Quote deleted forever' : 'The quote stays — a contract reads it, or someone else created it' }) }}
                             onEmptyTrash={async () => { const r = await orThrow(emptyQuoteTrash(null)); snackbar({ message: `${r.deleted} ${r.deleted === 1 ? 'quote' : 'quotes'} deleted forever${r.refused ? ` — ${r.refused} kept` : ''}` }) }} />
         <DatePicker open={!!dueFor} anchorRef={dueAnchor} anchorKey={dueFor?.quoteId ?? ''} value={dueQuote?.dueAt ?? null} today={new Date(now)} label="Due date"
-                    onSelect={(date) => { const q = dueQuote; setDueFor(null); if (q) void run('set the due date', () => setQuoteDue(q.id, date), date ? { message: 'Due date set — follow-up task added', actionLabel: 'View', onAction: () => router.push(withFrom(`/leads/${q.leadId}/tasks`, '/quotes')) } : 'Due date cleared') }} onClose={() => setDueFor(null)} />
+                    onSelect={(date) => { const q = dueQuote; setDueFor(null); if (q) void run('set the due date', () => setQuoteDue(q.id, date), date ? { message: `Due date set — follow-up ${wordsFor('todo').one} added`, actionLabel: 'View', onAction: () => router.push(withFrom(`/leads/${q.leadId}/tasks`, '/quotes')) } : 'Due date cleared') }} onClose={() => setDueFor(null)} />
         <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />
         <QuotesFiltersModal open={filtersOpen} value={filters} now={now} approval={approval} onApply={setFilters}   /* (REG-464) live — the modal closes on Done */ onClose={() => setFiltersOpen(false)}
                             headSort={headSort ? ({ status: 'Status', total: 'Total', due: 'Due', created: 'Created', sent: 'Sent to client', valid: 'Valid until', updated: 'Updated', approval: 'Approval Date' } as const)[headSort.key] : null} onClearHead={() => setHeadSort(null)} />

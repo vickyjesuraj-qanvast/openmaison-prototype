@@ -41,6 +41,7 @@ import { AttachmentsColumn } from './attachments-column'
 import { DeleteNoteDialog } from './delete-dialog'
 import { LogSheet, type LogAskIn } from '@/components/leads/log/log-sheet'   // (Leads on the move, L2 — P-03 · C-21)
 import styles from './lead-notes.module.css'
+import { countOf, wordsFor } from '@/lib/menu/model'
 
 /** (Leads on the move, L2 — P-03) Read at the press: a phone, or a tablet held upright — where New › Contact Log is the log sheet. */
 const logOnTheMove = () => typeof window !== 'undefined' && (window.matchMedia('(max-width: 767px)').matches || window.matchMedia(TABLET_UPRIGHT).matches)
@@ -366,7 +367,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
   const keepFrom = (href: string) => (origin ? withFrom(href, origin) : href)
   const logSaved = (id: string, d?: NoteDraft) => (stage === 'New'
     ? { message: logSavedWords(d), actionLabel: 'Move to Contacted', onAction: () => router.push(keepFrom(moveStageHref(leadId, 'contacted', { log: id }))) }
-    : { message: logSavedWords(d), actionLabel: 'Add tasks', onAction: () => router.push(keepFrom(`${base}/tasks?add=1`)) })
+    : { message: logSavedWords(d), actionLabel: `Add ${wordsFor('todo').many}`, onAction: () => router.push(keepFrom(`${base}/tasks?add=1`)) })
   /* (UX audit 2026-09-30, T1 — supersedes REG-149's stand-in here) Attach files › a picked file goes through the Files tab's own upload
      (`uploadFile`, REG-684: an image keeps its picture) and hands its real id back, so the modal ticks it and the log / note saves with a
      file that exists. A refused upload says so and the modal's row reads Failed. */
@@ -430,10 +431,10 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
     const picked = SUGGESTIONS.filter((s) => t.picked.has(s))
     const n = picked.length + (t.autoAdded ? 1 : 0)
     /* (REG-608) The reminder is a dated Follow-up for the lead's members — 1.0's follow-up task; the suggestions stay plain. */
-    void run('add the tasks', async () => {
+    void run(`add the ${wordsFor('todo').many}`, async () => {
       if (t.autoAdded) await createTask(leadId, t.autoAdded, { kind: 'Follow-up', dueAt: parseInputDateTime(t.when), assignLeadMembers: true })
       for (const title of picked) await createTask(leadId, title)
-    }, n === 1 ? '1 task added' : `${n} tasks added`)
+    }, `${countOf(n, 'todo')} added`)
   }
 
   /* ── the selected item ── */
@@ -859,7 +860,7 @@ export function LeadNotes({ leadId, data, stage = null, base: baseIn, noun = 'le
           the 64px modal header (20/Bold + rule, 779:26016), body p24; Add tasks with 14/Semi Bold group labels, leading boxes and the rule. */}
       <AutoFillDialog open={!!autoFillFor} title="Auto fill" width={600} variant="notes" layered={sheetLayout} onClose={() => setAutoFillFor(null)} onUpload={autoFill} />   {/* (S43B · F1-01) reads the file */}
       <SuggestedTasksDialog
-        open={!!tasksFor} title="Add tasks" width={600} variant="notes"
+        open={!!tasksFor} title={`Add ${wordsFor('todo').many}`} width={600} variant="notes"
         autoAdded={tasksFor?.autoAdded ?? ''}
         suggestions={SUGGESTIONS}
         picked={tasksFor?.picked ?? new Set<string>()}

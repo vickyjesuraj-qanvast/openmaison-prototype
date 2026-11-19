@@ -1,4 +1,5 @@
 'use client'
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469)
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -114,7 +115,7 @@ export function YourNotifications({ data, hasEmail }: { data: YourNotices; hasEm
       <div className={styles.noticeBlock} data-testid="notices-email">
         <h3 className={styles.noticeHead}>{NOTICES_CARD.emails}</h3>
         <Chips label="How your emails come" options={EMAIL_MODES.map((o) => ({ ...o, disabled: o.value === 'daily' && !hasEmail && mode !== 'daily' }))} value={mode} onChange={(v) => { void pickMode(v) }} testId="notices-email-mode" />
-        <p className={profile.cardHelp} data-testid="notices-email-help">{EMAIL_MODE_HELP[mode]}</p>
+        <p className={profile.cardHelp} data-testid="notices-email-help">{inStudioWords(EMAIL_MODE_HELP[mode])}</p>
         {!hasEmail ? <p className={profile.cardHelp} data-testid="notices-no-email">{NO_EMAIL_LINE}</p> : null}
         {mode === 'daily' && hasEmail ? (
           <span className={styles.summaryLine}>
@@ -147,14 +148,14 @@ export function YourNotifications({ data, hasEmail }: { data: YourNotices; hasEm
             if (!list.length) return null
             return (
               <section key={a.key} className={styles.muteArea} aria-labelledby={`notices-area-${a.key}`} data-testid={`notices-area-${a.key}`}>
-                <h3 id={`notices-area-${a.key}`} className={styles.muteAreaHead}>{a.label}</h3>
+                <h3 id={`notices-area-${a.key}`} className={styles.muteAreaHead}>{inStudioWords(a.label)}</h3>
                 {list.map((e) => {
                   const reaches = !e.studioOff && !muted.includes(e.key)
                   return (
                     <label key={e.key} className={styles.muteRow} data-testid={`notice-${e.key}`} data-off={e.studioOff || undefined}>
                       <Icon name={e.icon} size={20} weight={300} className={styles.muteIcon} />
                       <span className={styles.muteText}>
-                        <span className={styles.muteLabel}>{e.label}</span>
+                        <span className={styles.muteLabel}>{inStudioWords(e.label)}</span>
                         <span className={profile.cardHelp}>{e.studioOff ? MUTE_DIALOG.studioOff : e.help}</span>
                       </span>
                       <Switch size="sm" isSelected={reaches} isDisabled={e.studioOff || moving === e.key} onChange={(on: boolean) => { void toggle(e.key, on) }} aria-label={`${e.label} — reaches you`} />

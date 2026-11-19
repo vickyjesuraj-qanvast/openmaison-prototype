@@ -10,6 +10,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { digitsOnly, displayDate, phoneLocal, phoneTyped } from '@/lib/format'
 import { OUTSIDE_ICON, OUTSIDE_KINDS, OUTSIDE_LABEL, OUTSIDE_NAME_MAX, outsideErrors, outsideKey, outsideLine, type Outside, type OutsideKind } from '@/lib/leads/outside'
 import styles from './outside-person.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (gaps build, package C — M-03) Someone outside the studio on a task — the pieces every surface draws them with: the badge that stands beside
@@ -73,6 +74,7 @@ export function OutsideDialog({ open, value, recent, onClose, onSave, onRemove, 
   /* (parity map, TD-019) only for someone new on the task — the same person saved again never asks twice */
   const newPerson = !value || outsideKey({ name: name.trim(), phone: phone || null }) !== outsideKey(value)
   const errors = outsideErrors({ name, phone })
+  const T = wordsFor('todo')
   const save = async () => {
     setTried(true)
     if (errors.name || errors.phone || busy) return
@@ -84,16 +86,16 @@ export function OutsideDialog({ open, value, recent, onClose, onSave, onRemove, 
   return (
     <Dialog open={open} onClose={onClose} title={value ? 'Outside person' : 'Add someone outside the studio'} width={400} size="form" closeOnScrim={false} nested={nested}
             footer={<>
-              {value && onRemove ? <FootStart><Button appearance="text" onPress={onRemove} data-testid="outside-remove">Remove from the task</Button></FootStart> : null}
+              {value && onRemove ? <FootStart><Button appearance="text" onPress={onRemove} data-testid="outside-remove">{`Remove from the ${T.one}`}</Button></FootStart> : null}
               <Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button>
               <Button onPress={() => { void save() }} isDisabled={busy} data-testid="outside-save">{value ? 'Save' : 'Add'}</Button>
             </>}>
       <form className={styles.form} onSubmit={(e) => { e.preventDefault(); void save() }} noValidate data-testid="outside-dialog">
-        <p className={styles.lede}>A vendor or a contractor — no sign-in. Send them the task on WhatsApp from the task.</p>   {/* (the calm UI build 2026-10-27, 1-23 · W-103) Finance's words */}
+        <p className={styles.lede}>{`A vendor or a contractor — no sign-in. Send them the ${T.one} on WhatsApp from the ${T.one}.`}</p>   {/* (the calm UI build 2026-10-27, 1-23 · W-103) Finance's words */}
         {!value && others.length ? (
           <div className={styles.recent}>
-            <span className={styles.caption}>On other tasks</span>
-            <Chips label="On other tasks" value={null} options={others.map((r) => ({ value: outsideKey(r), label: r.phone ? `${r.name} · ${phoneLocal(r.phone)}` : r.name }))}
+            <span className={styles.caption}>{`On other ${T.many}`}</span>
+            <Chips label={`On other ${T.many}`} value={null} options={others.map((r) => ({ value: outsideKey(r), label: r.phone ? `${r.name} · ${phoneLocal(r.phone)}` : r.name }))}
                    onChange={(k) => { const r = others.find((x) => outsideKey(x) === k); if (r) { setName(r.name); setPhone(r.phone ?? ''); setKind(r.kind) } }} />
           </div>
         ) : null}
@@ -101,12 +103,12 @@ export function OutsideDialog({ open, value, recent, onClose, onSave, onRemove, 
         <TextField label="Name" value={name} onChange={(v) => { setName(v.slice(0, OUTSIDE_NAME_MAX)); setServer(null) }} maxLength={OUTSIDE_NAME_MAX} autoFocus={!value} autoComplete="off" required
                    error={tried ? errors.name : undefined} helper={kind === 'supplier' ? 'The person or the company — Hafary, Ah Seng Glass' : 'The person or the crew — Ah Seng (tiler)'} />
         <TextField label="Mobile number" value={phoneTyped(phone)} onChange={(v) => { setPhone(digitsOnly(v).slice(0, 8)); setServer(null) }} type="tel" inputMode="tel" numeric="digits" autoComplete="off" required
-                   error={(tried ? errors.phone : undefined) ?? server ?? undefined} helper="WhatsApp opens on this number when you send them the task." />
+                   error={(tried ? errors.phone : undefined) ?? server ?? undefined} helper={`WhatsApp opens on this number when you send them the ${T.one}.`} />
         {newPerson ? (
           /* (parity map, TD-019) (invented copy) */
           <div className={styles.ask} data-testid="outside-ask-invite">
             <Checkbox isSelected={askInvite} onChange={(on: boolean) => setAskInvite(on)}>Ask an Owner to add them to the studio</Checkbox>
-            <span className={styles.askHelp}>{askInvite ? `The Owners get a task to add ${name.trim() || 'them'}, with this number.` : 'For someone who should sign in and see their tasks.'}</span>
+            <span className={styles.askHelp}>{askInvite ? `The Owners get ${T.a} to add ${name.trim() || 'them'}, with this number.` : `For someone who should sign in and see their ${T.many}.`}</span>
           </div>
         ) : null}
         <button type="submit" hidden aria-hidden tabIndex={-1} />

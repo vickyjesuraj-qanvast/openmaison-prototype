@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { Bone, GhostSheet } from './skeleton'
 import { GhostTable, GhostTabs, GhostToolbar, Line, Slot, Words, cycle } from './ghost-kit'
 import { leadTabs } from '@/lib/leads/stage-policy'
@@ -222,7 +223,7 @@ function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (
           {onProject ? null : (
             <div data-card="my-work">
               <section className={card.card}>
-                <CardHead title="Open tasks" meta={78} />
+                <CardHead title={`Open ${wordsFor('todo').many}`} meta={78} />
                 <div className={mw.groupLabel} data-tone="red"><Line w={72} lh={20} h={12} /></div>
                 <div className={mw.list}>
                   {[176, 132, 204].map((w, i) => (
@@ -238,7 +239,7 @@ function OverviewGhost({ onProject, quotes = true }: { onProject: boolean; /** (
           )}
           {quotes ? <div data-card="quotes">
             <section className={card.card}>
-              <CardHead title="Quotes" />
+              <CardHead title={wordsFor('quotes').place} />
               <div className={qc.body}>
                 <div className={qc.group}>
                   <div className={qc.amountRow}>

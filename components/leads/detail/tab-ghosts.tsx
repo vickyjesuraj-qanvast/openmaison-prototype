@@ -24,6 +24,7 @@ import tasksTable from '@/components/leads/tasks/tasks-table.module.css'   // (L
 import taskCard from '@/components/leads/tasks/task-card.module.css'
 import quick from '@/components/leads/tasks/quick-add.module.css'
 import meetingsTable from '@/components/meetings/meetings-table.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (REG-708) The lead's tabs, each its own ghost body under the lead's frame (DetailSkeleton): the tab's toolbar on the tab's own classes (its
@@ -58,7 +59,7 @@ export function TasksTabGhost({ studio = false, rows = 5, title, sources = true 
            (Dane's Tasks review, merged 2026-10-28 — change 4) the chips' row is `data-spelled` as the page's is on a phone and a touch tablet: one
            row that swipes, at the chips' word widths (tasks-toolbar.module.css `.todoGhost`) */
         <div className={tasksBar.bar} data-sources={sources || undefined}><span className={tasksBar.scopeWrap}><Slot kind="btn" w={145} />{sources ? <Slot kind="btn" w={208} desk className={tasksBar.sourceGhost} /> : null}<span className={tasksBar.todos} data-spelled>{TODO_W.map((w, i) => <Slot key={i} kind="btn" w={w} className={tasksBar.todoGhost} />)}</span></span><span style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /></span></div>
-      ) : <Bar bar={tasksBar.bar} title={tasksBar.title} words="All tasks" head={title}><Slot kind="btnFold" w={119} /><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>}
+      ) : <Bar bar={tasksBar.bar} title={tasksBar.title} words={`All ${wordsFor('todo').many}`} head={title}><Slot kind="btnFold" w={119} /><Slot kind="search" /><Slot kind="icon" /><Slot kind="icon" desk /><Slot kind="icon" /></Bar>}
       {/* (the restore 2026-10-31 — R-90 · R-91 · R-92; the foot "+ New task" row back, Vicky 2026-10-29) every column at a desk again: Creator,
           Status and Tags on the lead's tab, a project's and /tasks */}
       <GhostTable className={tasksTable.ghostDesk} head={56} row={48} rows={rows} foot={53} cols={[
@@ -336,7 +337,7 @@ function MeetingsFirstGhost() {
 /** (UX audit build · REG-737) A list tab with nothing in it: its toolbar's title and ⋮ only (the create twin, search and Filters step back),
     then the tab's empty card — what the tab opens on while it holds nothing (lib/ghost-shape.tsx says which). */
 const FIRST: Record<string, { words: string; buttons: number[]; /** the card's buttons stack on a phone */ stack?: boolean }> = {
-  tasks: { words: 'All tasks', buttons: [132, 110] },   // (the calm UI build) From a template · Add a task
+  tasks: { get words() { return `All ${wordsFor('todo').many}` }, buttons: [132, 110] },   // (the calm UI build) From a template · Add a task
   quotes: { words: 'All quotes', buttons: [122, 132, 118], stack: true },   // (S46A — M4) From Scratch · From Template · Upload a quote
   contracts: { words: 'All contracts', buttons: [210, 132], stack: true },
   files: { words: 'All files', buttons: [128, 112] },   // (the calm UI build) Upload files · Create folder

@@ -13,6 +13,7 @@ import { HelpLink } from '@/components/company/help-link'
 import s from '@/app/settings/settings.module.css'
 import u from '../updates/update-review-setting.module.css'
 import w from './workload.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const COUNTS = Array.from({ length: CAPACITY_MAX - CAPACITY_MIN + 1 }, (_, i) => `${i + CAPACITY_MIN} ${i + CAPACITY_MIN === 1 ? 'project' : 'projects'}`)
 
@@ -23,6 +24,7 @@ const COUNTS = Array.from({ length: CAPACITY_MAX - CAPACITY_MIN + 1 }, (_, i) =>
  * default. Each saves as it is changed, with Undo; a refusal puts it back and says why. Owners and Admins change them; everyone else reads.
  */
 export function WorkloadComplianceSettings({ capacity, starterTasks, canManage }: { capacity: number; starterTasks: boolean; canManage: boolean }) {
+  const T = wordsFor('todo')
   const snackbar = useSnackbar()
   const [cap, setCap] = useState(capacity)
   const [seenCap, setSeenCap] = useState(capacity)
@@ -48,11 +50,11 @@ export function WorkloadComplianceSettings({ capacity, starterTasks, canManage }
     try {
       const r = await setStarterTasks({ on: next })
       if ('error' in r) { setOn(!next); snackbar({ message: couldnt('change the rule', refusalOf(r.error)) }); return }
-      if (!undo) snackbar({ key: 'compliance-starter', message: next ? 'New projects now start with their compliance tasks' : 'New projects now start with no compliance tasks', actionLabel: 'Undo', onAction: () => { void toggle(!next, true) } })
+      if (!undo) snackbar({ key: 'compliance-starter', message: next ? `New projects now start with their compliance ${T.many}` : `New projects now start with no compliance ${T.many}`, actionLabel: 'Undo', onAction: () => { void toggle(!next, true) } })
     } catch (e) { setOn(!next); snackbar({ message: couldnt('change the rule', refusalOf(e)) }) }
     finally { setBusy(false) }
   }
-  const label = 'Start each project with its compliance tasks'
+  const label = `Start each project with its compliance ${T.many}`
   return (
     <>
       <div className={s.setting} id="workload-settings" data-testid="workload-settings">
@@ -71,14 +73,14 @@ export function WorkloadComplianceSettings({ capacity, starterTasks, canManage }
           <span className={s.settingTitle}>Compliance</span>
           <span className={s.settingHelp}>Each project’s Compliance tab lists Singapore’s rules for its kind of home — HDB flats, condos and landed homes — phase by phase.</span>
         </div>
-        <div className={`${s.eventTable} ${u.table}`} role="table" aria-label="Compliance tasks" data-card-table="">
+        <div className={`${s.eventTable} ${u.table}`} role="table" aria-label={`Compliance ${T.many}`} data-card-table="">
           <div className={s.eventHead} role="row">
             <span role="columnheader">Rule</span><span role="columnheader">Who gets them</span><span role="columnheader" className={s.eventCol}>On</span>
           </div>
           <div className={s.eventRow} role="row" data-testid="compliance-starter-row">
             <span role="cell" className={s.eventName}>
               <Icon name="verified_user" size={20} weight={300} />
-              <span><span>{label}</span><span className={s.eventHelp}>Up to ten tasks a new project needs first — the permit, the licensed workers, the neighbours’ notice — each tied to its item on the Compliance tab, so ticking one ticks the other.</span></span>
+              <span><span>{label}</span><span className={s.eventHelp}>Up to ten {T.many} a new project needs first — the permit, the licensed workers, the neighbours’ notice — each tied to its item on the Compliance tab, so ticking one ticks the other.</span></span>
             </span>
             <span role="cell" className={s.eventWho} data-label="Who gets them">The project’s team</span>
             <span role="cell" className={s.eventCol} data-label="On">

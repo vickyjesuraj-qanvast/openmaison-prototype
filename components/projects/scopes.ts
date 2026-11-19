@@ -1,4 +1,5 @@
 import type { ProjectRow } from '@/lib/projects/model'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (REG-924 · REG-926) The listing's scopes — what the scope pill picks and the tiles press, kept in the address (`?scope=`). The stage scopes
@@ -23,7 +24,7 @@ export const SCOPES: { key: ProjectScope; label: string; group: ScopeGroup; help
   { key: 'all', label: 'All projects', group: 'top', test: () => true },
   /* (parity P-20) the lead's Mine: a project the viewer is a member of (its lead's members, `lead_assignees`) */
   { key: 'mine', label: 'Mine', group: 'top', test: (r, { me }) => !!me && r.team.some((m) => m.id === me) },
-  { key: 'attention', label: 'Needs your attention', group: 'todo', help: 'Overdue tasks, milestones, choices or payments; a client who says something is not right; a long wait; no recent update; a set-up that stalled',   /* (REG-1058) every reason it counts (lib/projects/attention.ts) */ test: (r) => r.attention.length > 0 },
+  { key: 'attention', label: 'Needs your attention', group: 'todo', get help() { return `Overdue ${wordsFor('todo').many}, milestones, choices or payments; a client who says something is not right; a long wait; no recent update; a set-up that stalled` },   /* (REG-1058) every reason it counts (lib/projects/attention.ts) */ test: (r) => r.attention.length > 0 },
   { key: 'waiting', label: 'Waiting on client', group: 'todo', help: 'A quote, contract, variation order, invoice, payment or choice for them to answer; questions, designs or the portal invite not opened; a milestone that waits on them',   /* (REG-1058) every line it counts */ test: (r) => r.waitingOn.length > 0 },
   { key: 'month', label: 'Completing this month', group: 'todo', help: 'The target end falls this month', test: (r, { now }) => completingThisMonth(r, now) },
   /* (REG-956 · Projects rounds 5 · 6 · 7) · (simplify S-20, a deliberate change) every kind an Owner or an Admin approves on a project — the

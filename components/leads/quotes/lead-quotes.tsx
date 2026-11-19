@@ -43,6 +43,7 @@ import { confirmKeyOf, confirmLink } from '@/lib/quotes/confirm'
 import { firstName } from '@/lib/contracts/model'
 import styles from './lead-quotes.module.css'
 import { orThrow } from '@/lib/company/template-rules'   // (S45C) a refused action's rule becomes the caller's "Couldn’t …"
+import { wordsFor } from '@/lib/menu/model'
 
 /**
  * Lead Details › Quotes (910-36240): the tab's state — toolbar, table or empty state, selection + bulk bar, status
@@ -214,7 +215,7 @@ export function LeadQuotes({ leadId, leadName, data, approval, canApprove = true
         value={dueQuote?.dueAt ?? null}
         today={new Date(now)}
         label="Due date"
-        onSelect={(date) => { const q = dueQuote; setDueFor(null); if (q) void run('set the due date', () => setQuoteDue(q.id, date), date ? { message: 'Due date set — follow-up task added', actionLabel: 'View', onAction: () => router.push(withFrom(`/leads/${leadId}/tasks`, here)) } : 'Due date cleared') }}   /* (REG-329) as the Tasks due picker */
+        onSelect={(date) => { const q = dueQuote; setDueFor(null); if (q) void run('set the due date', () => setQuoteDue(q.id, date), date ? { message: `Due date set — follow-up ${wordsFor('todo').one} added`, actionLabel: 'View', onAction: () => router.push(withFrom(`/leads/${leadId}/tasks`, here)) } : 'Due date cleared') }}   /* (REG-329) as the Tasks due picker */
         onClose={() => setDueFor(null)}
       />
       <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columnPrefs.all} onSave={columnPrefs.save} onReset={columnPrefs.reset} />

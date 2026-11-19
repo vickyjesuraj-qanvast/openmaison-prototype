@@ -7,6 +7,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import type { AskLinks } from '@/lib/projects/client-asks-model'
 import styles from './thread.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (simplify S-22, his "build everything" 2026-10-09) The client asks — one piece for every client message, ticket and floor-plan mark: a ⋮
@@ -41,7 +42,7 @@ export function AskMenu({ label, links, money = false, busy = false, onReply, on
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={label}>
         {onReply ? <DropdownItem onSelect={() => go(onReply)}><span data-testid={ids.reply ?? 'ask-reply'}>Reply</span></DropdownItem> : null}
-        {onTask ? <DropdownItem onSelect={() => go(onTask)}><span data-testid={ids.task ?? 'ask-task'}>{links.task ? 'Open the task' : 'Make a task'}</span></DropdownItem> : null}
+        {onTask ? <DropdownItem onSelect={() => go(onTask)}><span data-testid={ids.task ?? 'ask-task'}>{links.task ? `Open the ${wordsFor('todo').one}` : `Make ${wordsFor('todo').a}`}</span></DropdownItem> : null}
         {showVo ? <DropdownItem onSelect={() => go(onVariation)}><span data-testid={ids.vo ?? 'ask-vo'}>{links.vo ? `Open ${links.vo.number}` : 'Raise a variation order'}</span></DropdownItem> : null}
       </PortalMenu>
     </span>

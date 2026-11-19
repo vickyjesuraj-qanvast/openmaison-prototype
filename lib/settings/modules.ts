@@ -12,6 +12,9 @@ export const SETTINGS_MODULES = [
      (and, while a studio is new, Set up your studio). "Studio" stays the Company panel's group (REG-484, his pick) and the plan's name. The
      key and the address stay `studio`, so every link to it keeps working. */
   { key: 'studio', label: 'Roles & access', live: true },
+  /* (the menu, 2026-11-19 — REG-5460…, Vicky's call on Urban Home's feedback) the menu each role sees, its order and lines, each role's home page —
+     its own tab after Roles & access, which keeps who sees leads and costs and what each role may do */
+  { key: 'menu', label: 'Menu', live: true },
   { key: 'leads', label: 'Lead management', live: true },
   /* (pending modules S23 — Meetings and the Meeting Co-Pilot, his "build all of them" 2026-10-11) the co-pilot's playbook — 1.0's Accounts ›
      AI & Copilot group (Copilot Tuning · Objection Responses · Meeting Checklists · Competitor List) and its session switches — right after the
@@ -22,10 +25,10 @@ export const SETTINGS_MODULES = [
   { key: 'finance', label: 'Finance', live: true },   // (gaps build F1) live with money out: Settings › Finance › Costs · (simplify S-15) every money rule's one home
   { key: 'notifications', label: 'Studio notifications', live: true },   // (the calm UI build 2026-10-27 — B1's request, 1-41) the studio's, apart from Your profile › Your notifications; the key and `?section=notifications` stay
 ] as const
-export type SettingsModule = 'studio' | 'leads' | 'meetings' | 'projects' | 'quotes' | 'notifications' | 'finance'
+export type SettingsModule = 'studio' | 'menu' | 'leads' | 'meetings' | 'projects' | 'quotes' | 'notifications' | 'finance'
 export const settingsHref = (key: string) => `/settings?section=${key}`
 /** The module a `?section=` opens; Studio when none (1.0's Accounts opened on its Studio group). */
-export const parseSettingsModule = (v: string | undefined): SettingsModule => (v === 'leads' || v === 'meetings' || v === 'projects' || v === 'quotes' || v === 'notifications' || v === 'finance' ? v : 'studio')
+export const parseSettingsModule = (v: string | undefined): SettingsModule => (v === 'menu' || v === 'leads' || v === 'meetings' || v === 'projects' || v === 'quotes' || v === 'notifications' || v === 'finance' ? v : 'studio')
 
 /**
  * (pending modules S17 — consistency leftovers) Each module's *Kept in Company:* links — the Company pages that hold the module's records
@@ -40,6 +43,7 @@ export const MODULE_LINKS: Record<SettingsModule, readonly ModuleLink[]> = {
   /* (REG-1360) Finance is a Company section — its records are kept in Company · (simplify S-15) Profile and Payment schedules join them */
   finance: [{ label: 'Profile', icon: 'store', path: '/company/profile', hash: 'entities' }, { label: 'Payment schedules', icon: 'payments', path: '/company/templates/payments' },
     { label: 'Vendors', icon: 'storefront', path: '/company/finance/vendors' }, { label: 'Commission', icon: 'workspace_premium', path: '/company/finance/commissions' }],
+  menu: [{ label: 'Members', icon: 'group', path: '/company/members' }],   // (the menu, 2026-11-19) who holds which role
   meetings: [],   // (pending modules S23) its records are the module's own — no Company page holds them
   notifications: [],
 }

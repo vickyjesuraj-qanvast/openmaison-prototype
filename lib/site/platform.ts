@@ -55,7 +55,7 @@ export const PILLARS: Record<PillarId, Pillar> = {
   operations: {
     id: 'operations', index: '01', eyebrow: 'PILLAR 01 · CLIENTS & PROJECTS', name: 'Clients & Projects',
     promise: 'Every client. Every project. One workspace.',
-    blurb: 'Leads from every source automatically appear in your workspace. Tasks, chats, and project details stay together, so you never miss a thing.',
+    blurb: 'Leads from every source automatically appear in your workspace. To-dos, chats, and project details stay together, so you never miss a thing.',
   },
 }
 /** 1.0's order: Clients & Projects, Finance, Design Meetings. */
@@ -253,12 +253,12 @@ export const MODULES: PlatformModule[] = [
     steps: [
       { title: 'Ask naturally.', desc: 'Ask questions like “What’s our revenue this quarter?” in plain English.' },
       { title: 'Get the answer.', desc: 'Maison AI answers from your studio’s records across leads, projects and finance.' },
-      { title: 'Say yes to the next step.', desc: 'It drafts messages, adds tasks and records, and asks you to confirm each one, all from the same conversation.' },
+      { title: 'Say yes to the next step.', desc: 'It drafts messages, adds to-dos and records, and asks you to confirm each one, all from the same conversation.' },
     ],
     capabilitiesHeading: 'Everything your AI analyst can do.',
     capabilities: [
       { title: 'Cross-team intelligence', desc: 'Can connect the dots between data from leads, projects and finance to answer with full context.', icon: 'layers', image: IMG('maison-bot/cross-intel.jpg') },
-      { title: 'Get work done', desc: 'Beyond answers, it drafts messages, adds tasks and updates records — each offered for you to confirm.', icon: 'task_alt', image: IMG('maison-bot/actions.jpg') },
+      { title: 'Get work done', desc: 'Beyond answers, it drafts messages, adds to-dos and updates records — each offered for you to confirm.', icon: 'task_alt', image: IMG('maison-bot/actions.jpg') },
     ],
     whyHeading: WHY.heading, whyBody: WHY.body,
     relatedHeading: RELATED, relatedDescription: 'Explore other OpenMaison features that turn leads into successful projects.',
@@ -356,6 +356,6 @@ export const MODULE_FAQS: Record<ModuleSlug, { q: string; a: string }[]> = {
     { q: 'What do I leave the meeting with?', a: 'A shadow quote estimate and a deal score, ready the moment you wrap up.' },
   ],
   'maison-ai': [
-    { q: 'Is this just a chatbot?', a: 'No. It reads across your leads, projects and finances to answer with real data, and it offers actions like creating a task or drafting a follow-up for you to confirm.' },
+    { q: 'Is this just a chatbot?', a: 'No. It reads across your leads, projects and finances to answer with real data, and it offers actions like creating a to-do or drafting a follow-up for you to confirm.' },
   ],
 }

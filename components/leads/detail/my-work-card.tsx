@@ -8,6 +8,7 @@ import { Tooltip } from '@/components/om/tooltip'
 import type { LeadTask } from '@/lib/db/schema'
 import { displayDayMonth, displayDue, displayTime, hasTime, isDueToday, isOverdue, overdueWords } from '@/lib/format'
 import { Card, CardEmpty, CardRule } from './card'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import styles from './my-work-card.module.css'
 
 /**
@@ -52,8 +53,9 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
   /* (the Dashboard redesigned, 2026-10-26 — P-13, his Build mark: "Needs attention" means one thing — a project's health, REG-914) the head
      names what it counts, the overdue tasks: "1 task overdue" (the mock's "2 tasks need attention", 858:24989, reversed) */
   const late = overdue.length
+  const T = wordsFor('todo')
   const metaRight = late > 0
-    ? `${late} ${late === 1 ? 'task' : 'tasks'} overdue`
+    ? `${countOf(late, 'todo')} overdue`
     : undefined
 
   /* (the calm UI build 2026-10-27, 2-28 · W-269) "Open tasks": the card lists every open task on the record, not the viewer's (it read "MY TASKS"
@@ -63,7 +65,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
      ("Stay organised — …", 858:24171) are back. */
   return (
     <Card
-      title="Open tasks"
+      title={`Open ${T.many}`}
       headGap={8}
       meta={(
         <span className={styles.headMeta} data-testid="my-work-date">
@@ -73,7 +75,7 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
       )}
       metaRight={metaRight}
       onOpen={onOpenTab}
-      openLabel="Open the tasks"
+      openLabel={`Open the ${T.many}`}
       testId="my-work"
     >
       {open.length === 0 && quietEmpty ? quietEmpty : open.length === 0 ? (
@@ -81,12 +83,12 @@ export function MyWorkCard({ tasks, now, onCreate, onComplete, onOpenTask, onOpe
           illustration="/figma-assets/empty-tasks.svg"
           width={140}
           height={107}
-          title="No tasks yet"
+          title={`No ${T.many} yet`}
           body="Stay organised — track, prioritise, and complete everything from one place."
           gap={20}
           actions={(
             <Button variant="primary" appearance="outlined" iconStart={<Icon name="add" size={20} />} onPress={(e) => onCreate(e.target as HTMLElement)}>
-              Add a task
+              {`Add ${T.a}`}
             </Button>
           )}
         />
@@ -187,7 +189,7 @@ function TaskRow({ task, group, now, onComplete, onOpenTask, where }: {
           ) : null}
         </span>
       </div>
-      <Tooltip label="Task details">
+      <Tooltip label={`${wordsFor('todo').One} details`}>
         <button type="button" className={styles.chev} aria-label={`Open "${task.title}"`} onClick={() => onOpenTask(task)}>
           <Icon name="keyboard_arrow_right" size={20} />
         </button>

@@ -1,4 +1,5 @@
 'use client'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 
 import { openPlanLock, useCredits } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
@@ -46,6 +47,8 @@ const write = (s: QuickLinksState) => {
 const serverSnapshot = (): QuickLinksState => 'collapsed'
 
 type Link = { icon: string; label: string; kind: 'task' | 'quote' | 'callLog' | 'note' | 'other'
+  /** (the menu's tabs, REG-5470) the tab its record lives on — a tab the studio's menu closes for the role closes this door too */
+  tab?: string
   /** (pending modules S19 — 1.0's plan gating) the Pro feature the link starts: on Free it wears the Pro tag and its press opens the lock card */
   pro?: ProFeature }
 /**
@@ -54,13 +57,13 @@ type Link = { icon: string; label: string; kind: 'task' | 'quote' | 'callLog' | 
  * and the collapsed glyph strip, so the two can never disagree.
  */
 const LINKS: Link[] = [
-  { icon: 'task_alt', label: 'Task', kind: 'task' },
-  { icon: 'docs', label: 'Quote', kind: 'quote' },
-  { icon: 'contract', label: 'Contract', kind: 'other' },   /* (REG-534) a new contract on this lead, straight into the editor */
-  { icon: 'sticky_note_2', label: 'Note', kind: 'note' },
-  { icon: 'call_log', label: 'Contact log', kind: 'callLog' },   /* REG-279: the record it creates is a Contact log everywhere else (REG-278) */
+  { icon: 'task_alt', get label() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },   // (the menu · Call it…, REG-5469) the studio's words
+  { icon: 'docs', get label() { return wordsFor('quotes').One }, kind: 'quote', tab: 'quotes' },
+  { icon: 'contract', label: 'Contract', kind: 'other', tab: 'contracts' },   /* (REG-534) a new contract on this lead, straight into the editor */
+  { icon: 'sticky_note_2', label: 'Note', kind: 'note', tab: 'notes' },
+  { icon: 'call_log', label: 'Contact log', kind: 'callLog', tab: 'notes' },   /* REG-279: the record it creates is a Contact log everywhere else (REG-278) */
   /* (pending modules S23 — REG-552's hold lifted for this card) Meeting, where the mock drew it (`event`): plan one on the Meetings tab */
-  { icon: 'event', label: 'Meeting', kind: 'other' },
+  { icon: 'event', label: 'Meeting', kind: 'other', tab: 'meetings' },
   { icon: 'wand_shine', label: 'AI Visualizer', kind: 'other' },   /* (REG-673, Q-01) one spelling everywhere — the product's name */
   { icon: 'scan', label: 'Quote X-Ray', kind: 'other', pro: 'quote_xray' },
   /* (one-home N-04) live: the lead's way into the 3D Space Planner — the Tools tile's name and glyph (components/shell/tools-popover.tsx) */
@@ -73,12 +76,12 @@ const LINKS: Link[] = [
  * shared links; an update's and a variation order's are the ones their Activity lines wear (lib/leads/activity.ts).
  */
 const PROJECT_LINKS: Link[] = [
-  { icon: 'task_alt', label: 'Task', kind: 'task' },
-  { icon: 'sticky_note_2', label: 'Note', kind: 'note' },
-  { icon: 'call_log', label: 'Contact log', kind: 'callLog' },
-  { icon: 'event', label: 'Meeting', kind: 'other' },   // (pending modules S23) a site meeting, on Client › Meetings
-  { icon: 'photo_camera', label: 'Update', kind: 'other' },
-  { icon: 'request_quote', label: 'Variation order', kind: 'other' },
+  { icon: 'task_alt', get label() { return wordsFor('todo').One }, kind: 'task', tab: 'tasks' },
+  { icon: 'sticky_note_2', label: 'Note', kind: 'note', tab: 'notes' },
+  { icon: 'call_log', label: 'Contact log', kind: 'callLog', tab: 'notes' },
+  { icon: 'event', label: 'Meeting', kind: 'other', tab: 'meetings' },   // (pending modules S23) a site meeting, on Client › Meetings
+  { icon: 'photo_camera', label: 'Update', kind: 'other', tab: 'updates' },
+  { icon: 'request_quote', label: 'Variation order', kind: 'other', tab: 'money' },
   { icon: 'wand_shine', label: 'AI Visualizer', kind: 'other' },
   { icon: 'space_dashboard', label: '3D Space Planner', kind: 'other' },
 ]
@@ -98,6 +101,8 @@ export type QuickLinksHandlers = {
   /** "Note" → the Notes tab's new-note path (931-44865); absent, the link answers like the other inert ones (onOther). */
   onNote?: () => void
   onOther: (label: string) => void
+  /** (the menu's tabs, REG-5470) whether the viewer opens a tab of the record (by slug) — a link to a closed tab leaves the strip */
+  tabOpen?: (slug: string) => boolean
 }
 /** (S44O — call C6) Marketing's lead links: the lead's own records, in the strip's order. */
 const DESK_LINKS: Link[] = LINKS.filter((l) => l.kind === 'task' || l.kind === 'note' || l.kind === 'callLog')
@@ -125,7 +130,7 @@ export function QuickLinkItems({ onPicked, ...h }: QuickLinksHandlers & { onPick
   return (
     <>
       <DropdownLabel>Create</DropdownLabel>
-      {linksOf(h.set ?? 'lead').map((link) => (
+      {linksOf(h.set ?? 'lead').filter((l) => !l.tab || !h.tabOpen || h.tabOpen(l.tab)).map((link) => (
         <DropdownItem key={link.label} disabled={link.label === h.busy} meta={link.pro && locked.includes(link.pro) ? <ProTag /> : undefined} onSelect={() => { onPicked?.(); fireLink(link, h, locked) }}>{link.label}</DropdownItem>
       ))}
       <DropdownDivider />
@@ -144,7 +149,7 @@ export function QuickLinks(h: QuickLinksHandlers) {
   const locked = useMediaQuery(TABLET_DOWN)
   const expanded = state === 'expanded' && !locked
   const toggle = () => write(expanded ? 'collapsed' : 'expanded')
-  const links = linksOf(set)
+  const links = linksOf(set).filter((l) => !l.tab || !h.tabOpen || h.tabOpen(l.tab))   // (the menu's tabs, REG-5470)
   const lockedOn = useCredits(null)?.locked ?? []
   const isLocked = (link: Link) => !!link.pro && lockedOn.includes(link.pro)
 

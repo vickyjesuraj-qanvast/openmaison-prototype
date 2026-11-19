@@ -26,13 +26,14 @@ import type { Hold } from './hold'
 import { holdSince, resumeLine } from './hold'
 import type { ProjectStage } from './model'
 import { dateOfDay, dayOf } from './schedule-model'
+import { wordsFor } from '@/lib/menu/model'
 
 /** The suggestions a brief's buttons name — their labels ARE the suggestions' (the sheet resolves a press by its words). */
 export const BRIEF_ACTIONS = {
   setup: 'What is still to set up?',
   attention: 'What needs attention?',
   overdue: 'What is overdue on this project?',   // (parity P-34) "overdue" for a milestone past its day now
-  task: 'Add a task for the next step',
+  get task() { return `Add ${wordsFor('todo').a} for the next step` },   // (Call it…, REG-5469) read when the button is drawn and pressed
   update: 'Draft an update about this week',
   compliance: 'What compliance is still to do?',
   summary: 'Summarise the project',

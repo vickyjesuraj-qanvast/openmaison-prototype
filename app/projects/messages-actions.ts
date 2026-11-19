@@ -18,6 +18,7 @@ import { notify } from '@/lib/notifications/emit'
 import { makeAskTask, raiseAskVariation } from '@/lib/projects/client-asks'   // (simplify S-22)
 import { saveVersionToFiles } from '@/app/visualizer/actions'   // (parity map, TD-122) a render files once in Files › Renders
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /*
  * (gaps build H — H-Q11…H-Q15) The team's side of a project's conversation. Whoever sees the project reads it; the project's team, their
@@ -210,8 +211,8 @@ export async function restoreMessage(messageId: string): Promise<{ ok: true } | 
 async function forClientMessage(messageId: string) {
   const [m] = await db.select().from(projectMessages).where(eq(projectMessages.id, String(messageId ?? ''))).limit(1)
   if (!m || m.deletedAt) return { error: MSG_GONE }
-  if (m.authorKind !== 'client') return { error: 'Only a client’s message makes a task or a variation order here' }
-  if (m.channel === 'team') return { error: 'Only a client’s message makes a task or a variation order here' }
+  if (m.authorKind !== 'client') return { error: `Only a client’s message makes ${wordsFor('todo').a} or a variation order here` }
+  if (m.channel === 'team') return { error: `Only a client’s message makes ${wordsFor('todo').a} or a variation order here` }
   const c = await forProject(m.projectId); if (isRefusal(c)) return c
   if (!c.mayWrite) return { error: CHANGE_RULE }
   const p = c.p!

@@ -8,6 +8,7 @@
 import { PROPERTY_TYPES, SOURCES } from '@/lib/leads/enums'
 import type { MoveStep } from '@/lib/leads/move-link'
 import { liveStudioStages } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469)
 
 export type IntentId =
   | 'late' | 'next' | 'milestone'
@@ -87,7 +88,7 @@ const INTENTS: IntentDef[] = [
   { id: 'move_lead', words: [W(/\b(move|mark|put|set|change|shift|bring|take)\b[^.?!]{0,60}\b(to|as|on|into)\s+(contacted|met|quote sent|won|on hold|hold|lost)\b/, 7), W(/\bmark(ed)?\b[^.?!]{0,40}\b(won|lost)\b/, 7), W(/\bput\b[^.?!]{0,40}\bon hold\b/, 7)] },
   /* (pending modules S10) the changes Maison AI proposes behind one confirm — they outweigh the questions their words also hold */
   { id: 'stop_repeat', words: [W(/\b(stop|cancel|end|pause|halt)\b[^.?!]{0,30}\b(repeat(s|ing)?|recurring|rent|subscriptions?|retainer|monthly|weekly|yearly)\b/, 8)] },
-  { id: 'task_done', words: [W(/\b(mark|tick|set|check)\b[^.?!]{0,60}\b(done|complete|completed|finished)\b/, 7), W(/\b(i'?ve |i have )?(done|finished|completed)\b[^.?!]{0,10}\bthe\b[^.?!]{0,40}\btask\b/, 7)], unless: /\bmilestones?\b/ },
+  { id: 'task_done', words: [W(/\b(mark|tick|set|check)\b[^.?!]{0,60}\b(done|complete|completed|finished)\b/, 7), W(/\b(i'?ve |i have )?(done|finished|completed)\b[^.?!]{0,10}\bthe\b[^.?!]{0,40}\b(task|to-?do)\b/, 7)], unless: /\bmilestones?\b/ },   // (Call it…, REG-5469) both words
   /* (the Dashboard redesigned 2026-10-26, lane D4) a client nudged about a quote or a variation order waiting on them — "Remind Ryan about VO-2",
      "nudge Aisha on OM-10009" — never "remind me" (the member's own task, below) */
   { id: 'remind_client', words: [W(/\b(remind|nudge|chase)\b(?!\s+(me|us|myself)\b)/, 6), W(/\b(om|vo)-?\s?\d+\b|\b(quotes?|variation orders?|vos?)\b/, 3)], unless: /\bremind (me|us|myself)\b|\b(invoices?|inv-?\s?\d+|payments?)\b|^(?!.*\b(remind|nudge|chase)\b)/ },   // the verb is what asks it: "the quote for Ryan" is the quotes' question
@@ -144,7 +145,7 @@ const INTENTS: IntentDef[] = [
   /* (pending modules S23) before "my_tasks" and "next": a meeting named wins */
   { id: 'next_meeting', words: [W(/\b(prepare|prep|brief|ready|get me ready)\b[^.?!]{0,40}\bmeeting\b/, 8), W(/\b(prepare|prep) me\b/, 8), W(/\bnext meeting\b/, 7), W(/\bmeeting (prep|brief)\b/, 7)] },   // (the Dashboard redesigned 2026-10-26, lane D4) "prepare me for 2 PM with Kelvin" — the docked field's suggestion
   { id: 'meetings', words: [W(/\bmeetings?\b/, 4), W(/\b(this week|today|tomorrow|upcoming|coming up|planned|booked)\b/, 1), W(/\bbriefs?\b[^.?!]{0,30}\b(save|saved|waiting|to save)\b/, 6)] },
-  { id: 'my_tasks', words: [W(/\b(my|i|me)\b[^.?!]{0,30}\btasks?\b/, 5), W(/\btasks?\b/, 3), W(/\b(today|overdue|late|due|this week|tomorrow)\b/, 1), W(/\bto-?do list\b|\bmy to-?dos?\b/, 3),
+  { id: 'my_tasks', words: [W(/\b(my|i|me)\b[^.?!]{0,30}\b(tasks?|to-?dos?)\b/, 5), W(/\b(tasks?|to-?dos?)\b/, 3), W(/\b(today|overdue|late|due|this week|tomorrow)\b/, 1), W(/\bto-?do list\b|\bmy to-?dos?\b/, 3),   // (Call it…, REG-5469) "tasks" and "to-dos" alike
     W(/\b(what do i|what should i|what have i got|what'?s on|what is on)\b[^.?!]{0,30}\b(today|tomorrow|this week|to do)\b/, 5)] },
   { id: 'leads_attention', words: [W(/\bleads?\b[^.?!]{0,40}\b(need(s|ing)?|attention|follow(ed)?[- ]?up|chase|waiting|stuck|cold|untouched|no contact|not contacted|unassigned|no (member|owner|one)|unseen|new)\b|\b(need(s|ing)?|attention|follow[- ]?up|chase|untouched|unassigned|unseen|new)\b[^.?!]{0,40}\bleads?\b/, 5),
     W(/\b(which|how many|show|list|any|summar\w*|this week|today)\b/, 2), W(/\b(unassigned|unseen|not contacted|no contact yet)\b/, 3)] },
@@ -394,15 +395,16 @@ export function askChips(o: { money: boolean; project: boolean; milestone: boole
   /** (pending modules S41b-1) sees the books' profit and margin — else no P&L or margins chip */ profit?: boolean }): string[] {
   const leads = o.leads ?? true
   const profit = o.profit !== false
-  if (o.desk) return ['My tasks today', 'Which leads need attention?', 'Add a lead', 'The rules for an HDB flat']   // (S44O — call C6) the lead desk's
+  const mine = `My ${wordsFor('todo').many} today`   // (Call it…, REG-5469) the studio's word — the my_tasks words read both
+  if (o.desk) return [mine, 'Which leads need attention?', 'Add a lead', 'The rules for an HDB flat']   // (S44O — call C6) the lead desk's
   if (!leads) return [   // (pending modules S10) Accounting opens the books, never the leads or the projects' schedules
-    'My tasks today',
+    mine,
     'Who owes the studio money?', 'What does the studio owe?', 'GST this quarter', 'Cash flow', ...(profit ? ['Profit and loss this year'] : []), 'Expenses that repeat', 'Commission this year',
   ]
   return [
     ...(o.milestone ? ['What does this milestone wait on?'] : []),
     'What is overdue?',
-    'My tasks today',   // (pending modules S10)
+    mine,   // (pending modules S10)
     'Which leads need attention?',
     'Quotes waiting for approval',
     'What starts this week?',

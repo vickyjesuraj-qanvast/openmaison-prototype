@@ -11,7 +11,7 @@ import {
   APPROVAL_RULES, COST_APPROVALS_WORDS, DOCUMENT_NUMBERS_HELP, EVENTS_CARD, EVENTS_PERSONAL, FEE_FIRST_WORDS, FINANCE_GROUP_LABELS, VO_BILLING_WORDS, FINANCE_PROFILE_POINTER, HOW_LEADS_MOVE_NOTE, INVOICES_HELP,
   INVOICE_APPROVAL_POINTER, LEAD_SOURCES_HELP, LEAD_STAGES_HELP, NOTIFICATIONS_HELP, OWNER_APPROVALS_HELP, OWNER_APPROVALS_TITLE, PROJECTS_MONEY_POINTER, PROJECTS_VISIBILITY_POINTER, ROLES_TITLE, WORDING_WORDS,
   PAYMENT_TERMS_HELPER, PROJECT_NUMBERS_HELP, PROJECT_NUMBER_HELPERS, STAGE_ASK_WORDS, STAGE_RECORDS, STUDIO_STAGE_RECORD, STUDIO_STAGES_LINE, UNTOUCHED_HELP, UPDATE_REVIEW_WORDS, WHO_MAY_HELP, WHO_SEES_LEADS_MORE,
-  financeModuleHelp, leadsModuleHelp, linkedText, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
+  financeModuleHelp, leadsModuleHelp, linkedText, MENU_CARDS, MENU_DOOR, menuModuleHelp, projectsModuleHelp, quotesModuleHelp, studioHelp, type Linked,
   MEETINGS_WORDS, MEETING_CARDS, checklistWordsLine, meetingsModuleHelp, weightsTotalLine,
 } from '@/lib/settings/copy'
 import { AIMS, DIMENSIONS, FEATURES } from '@/lib/meetings/model'   // (pending modules S23) the Meetings module's rows and fields
@@ -37,6 +37,9 @@ import stagesCard from './lead-stages-card.module.css'   // (pending modules S05
 import { useSeedFlag, useSeedStudio, useViewerShape } from '@/lib/ghost-shape'   // (parity map, FB-114) · (pending modules S31) the studio's name, a studio of one
 import { SETUP_GROUPS, SETUP_ITEMS } from '@/lib/studio-setup/model'   // (pending modules S08)
 import ov from '@/components/projects/project-overview.module.css'
+import menuCss from './menu-settings.module.css'   // (the menu, 2026-11-19 — REG-5460…)
+import { leadTabRows, projectTabRows } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
+import { DEFAULT_STATE, MENU_ROLE_ROWS, PLACES, ROLE_PLURAL, TICKED_ROLES, isLineKey, menuHome } from '@/lib/menu/model'
 import setupCard from './studio-setup-card.module.css'
 import note from '@/components/company/read-only-note.module.css'   // (pending modules S14) the read-only line
 import costCard from './cost-visibility-card.module.css'   // (pending modules S41b-1)
@@ -55,10 +58,11 @@ import { COST_ROLES, COST_ROLE_HELP, MARKETING_COST_HELP, COST_VISIBILITY_HELP, 
  */
 /* (the restore 2026-10-31, R-292…R-295) a module's head is its title, its help, the *Kept in Company:* links, the Your profile line and, for a
    module that sets them, its pointers — as ModuleHead draws them again; (the calm UI build, 5-05) Notifications' head keeps its Sent messages door */
-type Head = { title: string; help: string; pointers?: readonly (string | Linked)[]; nested?: boolean; door?: string }
+type Head = { title: string; help: string; pointers?: readonly (string | Linked)[]; nested?: boolean; door?: string; /** (the menu, 2026-11-19) a help line right under the help — Roles & access' door to Settings › Menu */ under?: string }
 /* (pending modules S31) the open studio's name, as the help lines print it (the app shell's seed — the demo's "Demo Studio" in its base) */
 const headsFor = (STUDIO: string): Record<SettingsModule, Head> => ({
-  studio: { title: 'Roles & access', help: studioHelp(STUDIO) },   /* (one-home N-06) · (pending modules S14) the module's name and help */
+  studio: { title: 'Roles & access', help: studioHelp(STUDIO), under: linkedText(MENU_DOOR) },   /* (one-home N-06) · (pending modules S14) the module's name and help */
+  menu: { title: 'Menu', help: menuModuleHelp(STUDIO) },   /* (the menu, 2026-11-19 — REG-5460…) */
   /* (pending modules S14) the pointer to Who sees leads' one home — the page sets it under the head, in the head's own block */
   leads: { title: 'Lead management', help: leadsModuleHelp(STUDIO), nested: true, pointers: [`${VISIBILITY_POINTER} Roles & access › Who sees leads.`] },
   meetings: { title: 'Meetings', help: meetingsModuleHelp(STUDIO) },   /* (pending modules S23) */
@@ -141,6 +145,7 @@ function ModuleHeadGhost({ head, links, readOnly }: { head: Head; links: readonl
     <div className={styles.sectionHead}>
       <Words as="h2" className={styles.sectionTitle}>{head.title}</Words>
       <Words as="p" className={styles.sectionHelp}>{head.help}</Words>
+      {head.under ? <Words className={styles.settingHelp}>{head.under}</Words> : null}
       {head.door ? <Words className={styles.headDoor}>{head.door}</Words> : null}
       {/* (pending modules S14 — found on the way) the one read-only line every module draws under its title for whoever may only read it
           (ModuleHead `readOnly`) — the ghost drew none, so a Designer's page moved down on reveal */}
@@ -173,7 +178,7 @@ export function SettingsGhost() {
       <section className={styles.panel}>
         <ModuleHeadGhost head={headsFor(studioName)[open]} links={links} readOnly={!runs && !desk} />
         {open === 'studio' && (setupFirst || (runs && params.get('setup') === '1')) ? <SetupGhost /> : null}
-        {open === 'studio' ? <StudioCards /> : open === 'leads' ? <LeadsCards runs={runs || desk} /> : open === 'meetings' ? <MeetingsCards runs={runs} /> : open === 'projects' ? <ProjectsCards runs={runs} /> : open === 'finance' ? <FinanceCards runs={runs} keeper={keeper} /> : open === 'quotes' ? (
+        {open === 'studio' ? <StudioCards /> : open === 'menu' ? <MenuCards runs={runs} /> : open === 'leads' ? <LeadsCards runs={runs || desk} /> : open === 'meetings' ? <MeetingsCards runs={runs} /> : open === 'projects' ? <ProjectsCards runs={runs} /> : open === 'finance' ? <FinanceCards runs={runs} keeper={keeper} /> : open === 'quotes' ? (
           <>
             <Setting title="Quote approval" help="Whether a quote is reviewed inside the studio before it goes to the client. This sets the stages a quote moves through.">
               <Choices options={QUOTE_APPROVAL_OPTIONS} />
@@ -195,11 +200,79 @@ export function SettingsGhost() {
   )
 }
 
+/** (the menu, 2026-11-19 — REG-5460…) Settings › Menu: Home page (a row per role, the Dashboard's switch), then the menu's table — OpenMaison's
+    menu, its places in order with their lines — beside See it as. The page's own words and rows. */
+function MenuCards({ runs }: { runs: boolean }) {
+  const s = DEFAULT_STATE
+  return (
+    <>
+      <Setting title={MENU_CARDS.home.title} help={MENU_CARDS.home.help}>
+        <div className={`${styles.eventTable} ${menuCss.homes}`}>
+          <div className={`${styles.eventHead} ${menuCss.homeTrack}`}><Words>Role</Words><Words>Lands on</Words><Words>A lead opens on</Words><Words>A project opens on</Words></div>
+          {(['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting'] as const).map((r) => (
+            <div key={r} className={`${styles.eventRow} ${menuCss.homeTrack}`}>
+              <EventName icon={false} label={`${ROLE_PLURAL[r]} · 1`} help={r === 'Marketing' ? 'From the pages their work opens' : r === 'Accounting' ? 'Set by OpenMaison: Accounting works in the books' : undefined} />
+              {r === 'Accounting' ? <Words className={menuCss.fixedHome}>Dashboard</Words> : <GhostField say={Object.values(PLACES).find((p) => p.href === menuHome(r, s))?.label ?? 'Leads'} />}
+              {r === 'Accounting' ? <Words className={menuCss.fixedHome}>—</Words> : <GhostField say="Overview" />}
+              {r === 'Accounting' ? <Words className={menuCss.fixedHome}>Payments</Words> : r === 'Marketing' ? <Words className={menuCss.fixedHome}>—</Words> : <GhostField say="Overview" />}
+            </div>
+          ))}
+        </div>
+        <SwitchWords label={MENU_CARDS.dashboard.label} help="· The studio has a project, so the Dashboard is in." />
+      </Setting>
+      <Setting title={MENU_CARDS.menu.title} help={MENU_CARDS.menu.help}>
+        <div className={menuCss.layout}>
+          <div className={menuCss.main}>
+            {runs ? <div className={menuCss.bar}><GhostTextButton label="Add a line" icon /><GhostTextButton label="Put back OpenMaison’s menu" /></div> : null}
+            <div className={`${styles.eventTable} ${menuCss.table}`}>
+              <div className={`${styles.eventHead} ${menuCss.track}`}><Words>Place</Words><span className={styles.eventCol}><Words>Owners · 1</Words></span>{TICKED_ROLES.map((r) => <span key={r} className={styles.eventCol}><Words>{`${ROLE_PLURAL[r]} · 1`}</Words></span>)}<span /></div>
+              <div className={menuCss.caption}><Words>Top of the menu</Words></div>
+              {s.config.top.map((k) => (
+                <div key={k} className={`${styles.eventRow} ${menuCss.track} ${isLineKey(k) ? menuCss.lineRow : ''}`}>
+                  <span className={`${styles.eventName} ${menuCss.place}`}><Bone w={20} h={20} r={4} /><Bone w={20} h={20} r={4} /><Words>{isLineKey(k) ? 'Line' : PLACES[k].label}</Words></span>
+                  {isLineKey(k) ? <span className={menuCss.lineFill} /> : <>{['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}</>}
+                  <span className={menuCss.actions}><Bone w={20} h={20} r={4} /></span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className={menuCss.preview}><Words className={menuCss.previewTitle}>{MENU_CARDS.preview.title}</Words><GhostChips labels={['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting']} /><div className={menuCss.rail} /></div>
+        </div>
+      </Setting>
+      {/* (the menu's tabs, REG-5470) a project's tabs, then the lead's folded caption */}
+      <Setting title={MENU_CARDS.tabs.title} help={MENU_CARDS.tabs.help}>
+        <div className={`${styles.eventTable} ${menuCss.table}`}>
+          <div className={`${styles.eventHead} ${menuCss.tabTrack}`}><Words>Tab</Words>{['Owners · 1', ...TICKED_ROLES.map((r) => `${ROLE_PLURAL[r]} · 1`)].map((r) => <span key={r} className={styles.eventCol}><Words>{r}</Words></span>)}</div>
+          <div className={menuCss.caption}><Words>A project’s tabs</Words></div>
+          {['Overview', ...projectTabRows().map((t) => t.label)].map((label) => (
+            <div key={label} className={`${styles.eventRow} ${menuCss.tabTrack}`}>
+              <EventName icon={false} label={label} />
+              {['Owners', ...TICKED_ROLES.map((r) => ROLE_PLURAL[r])].map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}
+            </div>
+          ))}
+          <div className={menuCss.caption}><span className={own.fold}><Bone w={20} h={20} r={4} /><Words>A lead’s tabs</Words><Words className={own.count}>{`· ${leadTabRows().length + 1} tabs`}</Words></span></div>
+        </div>
+        <Words className={styles.settingHelp}>{MENU_CARDS.tabsFixed}</Words>
+      </Setting>
+      <Setting title={MENU_CARDS.reports.title} help={MENU_CARDS.reports.readHelp}>
+        <div className={`${styles.eventTable} ${styles.roleTable} ${own.roles}`}>
+          <div className={styles.eventHead}><Bone w={36} h={10} />{ROLE_COLUMNS.map((r) => <span key={r} className={styles.eventCol}><Words>{`${r} · 1`}</Words></span>)}</div>
+          <div>
+            {['See Company › Reports › Leads', 'See the Workload view and Company › Reports › Projects'].map((a) => (
+              <div key={a} className={styles.eventRow}><EventName icon={false} label={a} />{ROLE_COLUMNS.map((r) => <span key={r} {...labelled(styles.eventCol, r)}><Bone w={20} h={20} r={4} /></span>)}</div>
+            ))}
+          </div>
+        </div>
+      </Setting>
+    </>
+  )
+}
+
 /** (pending modules S14) Roles & access: Who sees leads (its one home now), then Who may do what — every rule the app checks, grouped by area
     (parity P-38), each role's answer labelled in its row on a phone. The rows are the page's own (`permissionRows` at the studio's defaults). */
 function StudioCards() {
   const owner = useViewerShape('role.owner')   // (pending modules S41b-1)
-  const groups = permissionGroups(permissionRows({ visibility: DEFAULT_LEAD_VISIBILITY, quoteApproval: DEFAULT_QUOTE_APPROVAL, templateApproval: DEFAULT_TEMPLATE_APPROVAL, paymentLock: DEFAULT_QUOTE_RULES.paymentLock }))   // the studio's defaults
+  const groups = permissionGroups(permissionRows({ visibility: DEFAULT_LEAD_VISIBILITY, quoteApproval: DEFAULT_QUOTE_APPROVAL, templateApproval: DEFAULT_TEMPLATE_APPROVAL, paymentLock: DEFAULT_QUOTE_RULES.paymentLock }).filter((r) => !(MENU_ROLE_ROWS as readonly string[]).includes(r.key)))   // the studio's defaults · (REG-5471) less the two rows on Settings › Menu
   return (
     <>
       <Setting title="Who sees leads" help={`${VISIBILITY_HELP}${linkedText(WHO_SEES_LEADS_MORE)}`}>

@@ -1,4 +1,5 @@
 'use client'
+import { opensProjectView } from '@/lib/settings/roles'   // (the menu's tabs, REG-5470)
 
 import { useRouter } from 'next/navigation'
 import { activityGlyph } from '@/lib/leads/activity-glyph'   // (Activity by date, 2026-10-24) the card's rows lead with the tab's own glyph
@@ -126,7 +127,9 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
   /* (parity P-04 · A-06) the lead Overview's MY TASKS — (simplify S-01) a completed project's only while tasks are open: no Create New Task on a
      finished job */
   const openTasks = rec.lead.tasks.some((t) => !t.done)
-  const myWork = !completed || openTasks ? (
+  /* (the menu's tabs, REG-5470) a card is a door to its tab: a tab the studio's menu closes for this role takes its card with it */
+  const shut = (slug: string) => !opensProjectView(d.viewer.role, slug)
+  const myWork = (!completed || openTasks) && !shut('tasks') ? (
     <div data-card="my-work">
       <MyWorkCard tasks={rec.lead.tasks} now={now}
                   onCreate={() => router.push(href('tasks', 'new=1'))}   /* the Tasks tab, its add row open — the Create strip's Task */
@@ -157,17 +160,17 @@ export function ProjectOverview({ d, href, onSetup, onOpenTab, onVisualizer, onH
         <div className={`${styles.column} ${styles.act}`}>
           <NeedsCard rows={d.needs} hold={hold} settingUp={settingUp} setupDays={setupDays} h={h} />
           {myWork}
-          <WithClientCard d={d} onInvite={() => onSetup('invite')} onAsk={() => setAskOpen(true)} onPost={() => router.push(href('updates', 'compose=1'))}
-                          onOpenTab={onOpenTab} onOpenItem={pressOf} link={link} inviteInNeeds={d.needs.some((r) => r.kind === 'setup-portal')} />
-          {showComingUp ? <ComingUpCard items={d.comingUp} link={link} onOpen={() => onOpenTab('schedule')} /> : null}
+          {shut('updates') ? null : <WithClientCard d={d} onInvite={() => onSetup('invite')} onAsk={() => setAskOpen(true)} onPost={() => router.push(href('updates', 'compose=1'))}
+                          onOpenTab={onOpenTab} onOpenItem={pressOf} link={link} inviteInNeeds={d.needs.some((r) => r.kind === 'setup-portal')} />}
+          {showComingUp && !shut('schedule') ? <ComingUpCard items={d.comingUp} link={link} onOpen={() => onOpenTab('schedule')} /> : null}
         </div>
         <div className={`${styles.column} ${styles.glance}`}>
           <ProgressCard d={d} onStep={onStep} onSetup={onSetup} onOpenSchedule={() => onOpenTab('schedule')} />
           {/* (Contracts on the move, C4 — P-11 · C-23) the signed quote and the contract where a designer on site looks — drawn ≤1024 only (the desk's
               info column carries them as Project info rows) */}
           <DocumentsCard rows={projectDocumentRows(d, { from: here, fileHref: (id) => href(`files/${id}`) })} />
-          {completed && closing ? closing : <MoneyCard d={d} h={h} onOpenMoney={() => onOpenTab('money')} stageHref={(id) => href('money', id ? `open=${encodeURIComponent(id)}` : undefined)} onChangeValue={() => onSetup('value')} />}
-          <div data-card="recent-activity" className={styles.activityFold} data-folded={activityOpen ? undefined : ''}><ActivityCard items={d.activity.slice(0, 3).map((e) => ({ at: e.at, text: e.text, icon: activityGlyph(e) }))} now={now} onOpenTab={() => onOpenTab('activity')} headExtra={activityToggle} /></div>
+          {completed && closing ? closing : shut('money') ? null : <MoneyCard d={d} h={h} onOpenMoney={() => onOpenTab('money')} stageHref={(id) => href('money', id ? `open=${encodeURIComponent(id)}` : undefined)} onChangeValue={() => onSetup('value')} />}
+          {shut('activity') ? null : <div data-card="recent-activity" className={styles.activityFold} data-folded={activityOpen ? undefined : ''}><ActivityCard items={d.activity.slice(0, 3).map((e) => ({ at: e.at, text: e.text, icon: activityGlyph(e) }))} now={now} onOpenTab={() => onOpenTab('activity')} headExtra={activityToggle} /></div>}
         </div>
       </div>
       {/* (simplify round 2, S-20 · P2 §6.7) Send back / Decline answered in place — the tabs' own dialogs */}

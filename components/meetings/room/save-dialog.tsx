@@ -8,6 +8,7 @@ import { displayDue, groupDigits, moneyCard } from '@/lib/format'
 import { KEY_COLLECTION_OPTIONS, STYLE_OPTIONS } from '@/lib/leads/enums'
 import type { MeetingBrief } from '@/lib/meetings/model'
 import styles from './room.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 export type SaveLead = { propertyType: string; areaSqft: number | null; budgetMinor: number; style: string | null; keyCollection: string | null }
 export type SavePlan = { fields: { propertyType?: string; areaSqft?: number; budgetMinor?: number; style?: string; keyCollection?: string }; followUp: { title: string; dueAt: number } | null; tasks: string[] }
@@ -52,6 +53,7 @@ export function SaveToLeadDialog({ open, onClose, onSave, brief, lead, client, n
   const [shown, setShown] = useState(open)
   if (open !== shown) { setShown(open); if (open) { setPicked(new Set(fields.map((f) => f.key))); setFollow(!existingFollowUp); setTitle(`Follow up: ${firstStep}`); setSteps(new Set()) } }
   const due = followUpDue(now)
+  const T = wordsFor('todo')
   const others = brief.actions.slice(1)
   const count = picked.size + (follow ? 1 : 0) + steps.size
   const save = async () => {
@@ -74,13 +76,13 @@ export function SaveToLeadDialog({ open, onClose, onSave, brief, lead, client, n
         </div>
         <div className={styles.group}>
           <span className={styles.groupLabel}>Follow-up</span>
-          <div className={styles.checkRow}><Checkbox isSelected={follow} onChange={(on: boolean) => setFollow(on)} data-testid="save-follow">Add a follow-up task — {displayDue(new Date(due))}</Checkbox></div>
-          {follow ? <TextField label="The task" value={title} onChange={setTitle} maxLength={200} /> : null}
+          <div className={styles.checkRow}><Checkbox isSelected={follow} onChange={(on: boolean) => setFollow(on)} data-testid="save-follow">Add a follow-up {T.one} — {displayDue(new Date(due))}</Checkbox></div>
+          {follow ? <TextField label={`The ${T.one}`} value={title} onChange={setTitle} maxLength={200} /> : null}
           {existingFollowUp ? <p className={styles.note} data-testid="save-follow-exists">{client} has a follow-up already: “{existingFollowUp.title}”{existingFollowUp.dueAt ? ` · ${displayDue(new Date(existingFollowUp.dueAt))}` : ''}.</p> : null}
         </div>
         {others.length ? (
           <div className={styles.group}>
-            <span className={styles.groupLabel}>The next steps as tasks</span>
+            <span className={styles.groupLabel}>The next steps as {T.many}</span>
             {others.map((a) => (
               <div key={a} className={styles.checkRow}><Checkbox isSelected={steps.has(a)} onChange={(on: boolean) => setSteps((s) => { const n = new Set(s); if (on) n.add(a); else n.delete(a); return n })}>{a}</Checkbox></div>
             ))}

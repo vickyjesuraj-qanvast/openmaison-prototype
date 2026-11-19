@@ -29,7 +29,7 @@ const touch = () => revalidatePath('/chat')
 
 async function me(): Promise<{ id: string; name: string; role: string } | Refusal> {
   const viewer = await fetchViewer()
-  if (!opensWorkspace(viewer.role)) return { error: `Messages are for the studio’s members — ${roleScope(viewer.role)}` }   // (S45C) the role's own words — Marketing's were Accounting's
+  if (!opensWorkspace(viewer.role)) return { error: `Chat is for the studio’s members — ${roleScope(viewer.role)}` }   // (S45C) the role's own words — Marketing's were Accounting's
   const all = await chatMembers()
   const m = all.find((x) => x.id === viewer.id)
   return { id: viewer.id, name: m?.name ?? 'Someone', role: viewer.role }
@@ -87,7 +87,7 @@ export async function createGroupChat(input: { name: string; memberIds: string[]
   await db.insert(conversationParticipants).values([who.id, ...picked.map((p) => p.id)].map((m) => ({ conversationId: id, memberId: m, addedBy: who.id, addedAt: now, removedAt: null, removedBy: null })))
   await line(id, who, 'created', { names: picked.map((p) => nameOf(p.name)) }, now)
   const key = conversationKey('chat', id)
-  await notify('member_message', picked.map((p) => p.id), { title: `${who.name} added you to “${name}”`, body: `A group with ${picked.length} ${picked.length === 1 ? 'other' : 'others'} — in Messages`, href: `/chat?open=${encodeURIComponent(key)}`, leadId: null, actorId: who.id })
+  await notify('member_message', picked.map((p) => p.id), { title: `${who.name} added you to “${name}”`, body: `A group with ${picked.length} ${picked.length === 1 ? 'other' : 'others'} — in Chat`, href: `/chat?open=${encodeURIComponent(key)}`, leadId: null, actorId: who.id })
   touch()
   return { key }
 }

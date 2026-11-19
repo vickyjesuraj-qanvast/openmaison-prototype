@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ds'
@@ -120,16 +121,16 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
   const openCount = data.tickets.filter((t) => scopeOf(t, 'open')).length
   useEffect(() => { if (openCount) setCountPref(STUDIO_TICKETS_COUNT_KEY, openCount) }, [openCount])
   const newButton = raise && !first ? (sheet ? (
-    <Tooltip label="New issue" shortcut="create"><IconButton icon="add" label="New issue" variant="filled" onClick={() => startNew()} data-kb="create" data-kb-label="New issue" data-testid="studio-new-ticket" /></Tooltip>
+    <Tooltip label={`New ${wordsFor('issues').one}`} shortcut="create"><IconButton icon="add" label={`New ${wordsFor('issues').one}`} variant="filled" onClick={() => startNew()} data-kb="create" data-kb-label={`New ${wordsFor('issues').one}`} data-testid="studio-new-ticket" /></Tooltip>
   ) : (
-    <span data-kb="create" data-kb-label="New issue"><Button iconStart={<Icon name="add" size={20} />} onPress={() => startNew()} data-testid="studio-new-ticket">New issue</Button></span>
+    <span data-kb="create" data-kb-label={`New ${wordsFor('issues').one}`}><Button iconStart={<Icon name="add" size={20} />} onPress={() => startNew()} data-testid="studio-new-ticket">{`New ${wordsFor('issues').one}`}</Button></span>
   )) : null
   return (
     <PageReveal skeleton={<GhostShape first={first}><StudioTicketsGhost raise={!!raise} /></GhostShape>}>
       <div className={pageStyles.body} data-testid="studio-tickets">
         {/* (S46 — REG-2524) a rail place of its own, as Tasks is: the L1 header, its New ticket in the actions */}
         {/* (the calm UI build 2026-10-27, 3-37 · 1-10 · T-01) "Issues" on screen, the client's word — /tickets, its testids and ⌘K's old words stay */}
-        <PageHeader title="Issues" actions={newButton} />
+        <PageHeader title={wordsFor('issues').place} actions={newButton} />
         <div className={pageStyles.content}>
           {data.tickets.length ? (
             <div className={styles.tab}>
@@ -158,7 +159,7 @@ export function StudioTickets({ data, from }: { data: StudioTicketsData; from?: 
           ) : (
             <EmptyState icon="handyman" testId="studio-tickets-empty" title="No issues yet"
                         help={`When a client reports a problem on their page — a leak, a scratch, a door that sticks — it lands on the project’s Issues and here, with their photos.${raise ? ' You can add one for them too.' : ''}`}
-                        primary={raise ? { label: 'New issue', icon: 'add', onPress: () => startNew(), testId: 'studio-new-ticket' } : null} />
+                        primary={raise ? { label: `New ${wordsFor('issues').one}`, icon: 'add', onPress: () => startNew(), testId: 'studio-new-ticket' } : null} />
           )}
         </div>
         <TicketsFiltersModal open={filtering} people={people} value={filters} onApply={applyFilters} onClose={() => setFiltering(false)} />

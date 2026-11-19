@@ -35,6 +35,7 @@ import { calendarDay, displayDate } from '@/lib/format'
 import { shortDay } from '@/lib/portal/model'
 import { BLANK } from '@/lib/leads/row-text'
 import type { ChartSpec } from '@/lib/market-insights/markdown'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 export { RANGES, DEFAULT_RANGE, rangeLabel, readRange, rangeParam }
 export type HealthRange = Range
@@ -86,7 +87,7 @@ export const GROUPS: readonly { key: TileGroup['key']; title: string; help: stri
   { key: 'work', title: 'New work', help: 'What came in and what went out to clients', tiles: [
     { key: 'leads', label: 'Leads added' }, { key: 'projects', label: 'Projects started' }, { key: 'quotes', label: 'Quotes sent' }, { key: 'invoices', label: 'Invoices sent' }] },
   { key: 'done', title: 'Work done', help: 'What the team finished', tiles: [
-    { key: 'tasks', label: 'Tasks done' }, { key: 'tickets', label: 'Issues resolved' }, { key: 'updates', label: 'Site updates' }, { key: 'chats', label: 'Qanvast Hangout chats' }] },
+    { key: 'tasks', get label() { return `${wordsFor('todo').Many} done` } }, { key: 'tickets', label: 'Issues resolved' }, { key: 'updates', label: 'Site updates' }, { key: 'chats', label: 'Qanvast Hangout chats' }] },
   { key: 'clients', title: 'Your clients', help: 'What clients did on their portal', tiles: [
     { key: 'portalSignIns', label: 'Portal sign-ins' }, { key: 'issues', label: 'Issues raised' }, { key: 'messages', label: 'Messages' }, { key: 'choices', label: 'Choices made' }] },
 ]
@@ -262,7 +263,9 @@ export function lastActiveWords(at: number | null, now: number): string {
 }
 
 /** (invented copy) The page's caption, the foot note and the empty lines. */
-export const FOOT_NOTE = 'Counted from the studio’s own records — a lead moved, a note written, a task ticked, a quote or a message sent, a sign-in. “Up from” and “Down from” compare with the same span just before. OpenMaison doesn’t track the pages people open.'
+/* (Call it…, REG-5469) the foot note in the studio's word — read when the page draws it; `FOOT_NOTE` keeps OpenMaison's for the ghost's bars */
+export const footNote = (): string => `Counted from the studio’s own records — a lead moved, a note written, ${wordsFor('todo').a} ticked, a quote or a message sent, a sign-in. “Up from” and “Down from” compare with the same span just before. OpenMaison doesn’t track the pages people open.`
+export const FOOT_NOTE = footNote()
 export const MEMBERS_HELP = 'What each person did in this range, as the records name them'
 export const TREND_EMPTY = 'Nothing happened in this range'
 /** The bar's caption — what the range filters on, the house reports' grammar ("Filtering on lead created date · …") */
@@ -284,7 +287,7 @@ export function healthSheet(r: HealthReport, now: number): { head: string[]; bod
     r.trend.labels.forEach((l, i) => body.push([l, ...r.trend!.series.map((s) => String(s.values[i] ?? 0))]))
     body.push([])
   }
-  body.push(['By member'], ['Member', 'Role', 'Last active', 'Days active', 'Sign-ins', 'AI uses', 'Quotes sent', 'Tasks done', 'Site updates'])   // (the calm UI build 2026-10-27, T-01 · 5-41) the export's words, as the page's
+  body.push(['By member'], ['Member', 'Role', 'Last active', 'Days active', 'Sign-ins', 'AI uses', 'Quotes sent', `${wordsFor('todo').Many} done`, 'Site updates'])   // (the calm UI build 2026-10-27, T-01 · 5-41) the export's words, as the page's
   for (const m of r.members) body.push([m.name, m.role, lastActiveWords(m.lastActive, now), String(m.days), String(m.signIns), String(m.aiRuns), String(m.quotesSent), String(m.tasksDone), String(m.updates)])
   return { head: [`Studio health · ${rangeLabel(r.range)} · ${r.active} of ${plural(r.total, 'member')} active`], body }
 }

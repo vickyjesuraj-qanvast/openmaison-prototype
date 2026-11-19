@@ -12,6 +12,7 @@ import { dayLabel } from '@/lib/projects/schedule-model'
 import type { QuoteTaskGroup, TaskSuggestion } from '@/lib/projects/task-suggestions'
 import m from './moment.module.css'
 import s from './suggest-tasks.module.css'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (parity map, SC-056 · TD-023 — his "build everything that's in 1.0" 2026-10-10; 1.0's "Suggest from quote", E-188) A milestone's suggested
@@ -30,6 +31,7 @@ export function SuggestTasksDialog({ open, title, suggestions, nested = false, o
   /** Resolves true once the ticked tasks are added. */
   onAdd: (titles: string[]) => Promise<boolean>
 }) {
+  const T = wordsFor('todo')
   const [ticked, setTicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [was, setWas] = useState(false)
@@ -44,14 +46,14 @@ export function SuggestTasksDialog({ open, title, suggestions, nested = false, o
     if (ok) onClose()
   }
   return (
-    <Dialog open={open} onClose={onClose} title="Suggest tasks" subtitle={title} width={600} size="form" nested={nested}
+    <Dialog open={open} onClose={onClose} title={`Suggest ${T.many}`} subtitle={title} width={600} size="form" nested={nested}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
-                     <Button onPress={() => { void add() }} isDisabled={busy || !ticked.length} data-testid="suggest-add">{busy ? 'Adding…' : ticked.length ? `Add ${ticked.length} ${ticked.length === 1 ? 'task' : 'tasks'}` : 'Add tasks'}</Button></>}>
+                     <Button onPress={() => { void add() }} isDisabled={busy || !ticked.length} data-testid="suggest-add">{busy ? 'Adding…' : ticked.length ? `Add ${countOf(ticked.length, 'todo')}` : `Add ${T.many}`}</Button></>}>
       <div className={m.sheet} data-testid="suggest-dialog">
         {suggestions.length ? (
           <>
-            <p className={m.line}>From the signed quote’s lines for this stage, then what it usually needs. Tick the ones to add — each becomes a task in this milestone, due on its last day.</p>
-            <ul className={s.list} aria-label="Suggested tasks">
+            <p className={m.line}>From the signed quote’s lines for this stage, then what it usually needs. Tick the ones to add — each becomes {T.a} in this milestone, due on its last day.</p>
+            <ul className={s.list} aria-label={`Suggested ${T.many}`}>
               {suggestions.map((x) => (
                 <li key={x.key} className={s.item} data-testid="suggest-row" data-source={x.source}>
                   <Checkbox isSelected={ticked.includes(x.key)} onChange={(on: boolean) => toggle(x.key, on)}>{x.title}</Checkbox>
@@ -60,7 +62,7 @@ export function SuggestTasksDialog({ open, title, suggestions, nested = false, o
               ))}
             </ul>
           </>
-        ) : <p className={m.line} data-testid="suggest-empty">{`Nothing to suggest for ${title} — its name says no stage of the work, and its tasks already cover what it needs. Add a task by hand instead.`}</p>}
+        ) : <p className={m.line} data-testid="suggest-empty">{`Nothing to suggest for ${title} — its name says no stage of the work, and its ${T.many} already cover what it needs. Add ${T.a} by hand instead.`}</p>}
       </div>
     </Dialog>
   )
@@ -74,6 +76,7 @@ export function SuggestTasksDialog({ open, title, suggestions, nested = false, o
  * INVENTED COPY: the lede, the rows' second line, "Tick all", the empty line.
  */
 export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; projectId: string | null; onClose: () => void }) {
+  const T = wordsFor('todo')
   const router = useRouter()
   const snackbar = useSnackbar()
   const { run } = useRun()
@@ -98,24 +101,24 @@ export function QuoteTasksDialog({ open, projectId, onClose }: { open: boolean; 
     setBusy(true)
     let undo: SuggestedUndo | null = null
     let sentence = ''
-    const ok = await run('add the tasks', async () => { const r = await addQuoteTasks(projectId, { tasks }); if ('error' in r) return r; undo = r.undo; sentence = r.sentence })
+    const ok = await run(`add the ${T.many}`, async () => { const r = await addQuoteTasks(projectId, { tasks }); if ('error' in r) return r; undo = r.undo; sentence = r.sentence })
     setBusy(false)
     const u = undo as SuggestedUndo | null
     if (!ok || !u) return
     onClose()
     router.refresh()
-    snackbar({ message: sentence, actionLabel: 'Undo', onAction: () => { void run('take the tasks back', () => undoSuggestedTasks(u), 'The tasks are taken back', { refresh: true }) } })
+    snackbar({ message: sentence, actionLabel: 'Undo', onAction: () => { void run(`take the ${T.many} back`, () => undoSuggestedTasks(u), `The ${T.many} are taken back`, { refresh: true }) } })
   }
   const due = (day: number | null) => (day === null ? '' : ` · due ${dayLabel(day)}`)
   return (
-    <Dialog open={open} onClose={onClose} title="Suggest tasks from the quote" subtitle={data?.quote?.number} width={600} size="form"
+    <Dialog open={open} onClose={onClose} title={`Suggest ${T.many} from the quote`} subtitle={data?.quote?.number} width={600} size="form"
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button>
-                     <Button onPress={() => { void add() }} isDisabled={busy || !ticked.length} data-testid="quote-tasks-add">{busy ? 'Adding…' : ticked.length ? `Add ${ticked.length} ${ticked.length === 1 ? 'task' : 'tasks'}` : 'Add tasks'}</Button></>}>
+                     <Button onPress={() => { void add() }} isDisabled={busy || !ticked.length} data-testid="quote-tasks-add">{busy ? 'Adding…' : ticked.length ? `Add ${countOf(ticked.length, 'todo')}` : `Add ${T.many}`}</Button></>}>
       <div className={m.sheet} data-testid="quote-tasks-dialog">
         {failed !== null ? <p className={m.line} role="status">{failed || 'Couldn’t read the quote'} — <button type="button" className={m.inline} onClick={() => { setFailed(null); setTick((t) => t + 1) }}>try again</button></p>
           : !data ? <div aria-hidden className={m.region}><Line w="80%" lh={20} h={12} />{[200, 240, 180, 220].map((w, i) => <span key={i} className={s.item}><Slot kind="check" /><Line w={w} lh={18} h={12} /></span>)}</div>
-          : !data.quote ? <p className={m.line} data-testid="quote-tasks-empty">This project has no signed quote to suggest from — add tasks by hand, or from a template.</p>
-          : !rows.length ? <p className={m.line} data-testid="quote-tasks-empty">{`Every line of ${data.quote.number} is a task already.`}</p>
+          : !data.quote ? <p className={m.line} data-testid="quote-tasks-empty">This project has no signed quote to suggest from — add {T.many} by hand, or from a template.</p>
+          : !rows.length ? <p className={m.line} data-testid="quote-tasks-empty">{`Every line of ${data.quote.number} is ${T.a} already.`}</p>
           : (
             <>
               <p className={m.line}>{`${data.quote.number}’s lines, by its sections. Tick the ones to add — each goes into the milestone its trade belongs to, due on its last day.`}</p>

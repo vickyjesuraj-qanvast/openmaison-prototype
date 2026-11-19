@@ -5,14 +5,16 @@ import { TaskTemplateEditor } from '@/components/company/templates/editors/task-
 import { readFrom } from '@/lib/nav'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
+import { wordsFor } from '@/lib/menu/model'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ templateId: string }> }): Promise<Metadata> {
   const { templateId } = await params
-  if (await refusesPath(`/templates/tasks/${templateId}`)) return { title: 'Task template' }   // (S44Z) no record's name in a tab that is not theirs
+  if (await refusesPath(`/templates/tasks/${templateId}`)) return { title: `${wordsFor('todo').One} template` }   // (S44Z) no record's name in a tab that is not theirs
   const data = await fetchTaskTemplateEditor(templateId)
-  return { title: data ? `${data.template.name} · Task template` : 'Task template' }
+  const kind = `${wordsFor('todo').One} template`   // (Call it…, REG-5469) in the studio's word
+  return { title: data ? `${data.template.name} · ${kind}` : kind }
 }
 
 /** The task template editor (REG-538): the library editor in the rail-less group; a missing or deleted template is a 404. */

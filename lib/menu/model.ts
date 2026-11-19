@@ -1,0 +1,451 @@
+/**
+ * (the menu, 2026-11-19 — REG-5460…, Urban Home's feedback: report https://claude.ai/artifact/Wa2PSFALJcUKSJ3Z7Y2XLw, tab "1 · The menu", Vicky's
+ * calls of 18–19 Nov) **The menu, one model for every place that draws or obeys it** — the rail, the phone's dock and More sheet, the shell's
+ * gate (`opensPath`), the app's front door (`homeOfRole`), ⌘K and the G then … keys. Pure and client-safe; the studio's own choices are one
+ * settings value (`MENU_KEY`) read once a request (lib/menu/queries.ts) and installed for the browser too (components/shell/menu-install.tsx),
+ * as the roles table is.
+ *
+ * Decided (the report's "The menu, as decided"):
+ *   · B2 — the work first (Leads · Quotes · Projects · To-do), a line, keeping an eye on it (Dashboard · Contractors · Issues), a line, running the
+ *     studio (Company › · Marketplace · Qanvast Ops); the foot as today (AI credits · Tools › · Messages · Notifications · Settings); OpenMaison's
+ *     logo on top and the studio block at the foot, as today; 2.0's red dots; groups split by lines, a line only between groups a role sees.
+ *   · Leads first; the Dashboard off by default and in with the studio's first project; Contractors a place a studio turns on (a door to Projects ›
+ *     Workload › Contractors), its dot only when something there waits on the member.
+ *   · Settings › Menu (Owners and Admins): who sees each place (Owners see everything; Marketing and Accounting keep the app's own reach), the order
+ *     and the lines, each role's home page, a place's dot, hide for everyone. Hiding a place closes its page for that role, never its records.
+ *   · No AI credits slot for Designers by default.
+ * Defaults keep today's reach for every role but the Designer's (Vicky's B2) — and keep Company and Messages for Designers, whose own work lives
+ * there (Price book proposals and personal items, their commission; a lead's client conversation): Urban Home turns those off for themselves.
+ */
+
+export const MENU_KEY = 'menu'
+
+export const MENU_ROLES = ['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting'] as const
+export type MenuRole = (typeof MENU_ROLES)[number]
+/** The roles a studio ticks; Owners see everything that's on, Marketing and Accounting keep the app's own reach. */
+export const TICKED_ROLES = ['Admin', 'Manager', 'Designer'] as const
+export type TickedRole = (typeof TICKED_ROLES)[number]
+export const isTicked = (r: MenuRole): r is TickedRole => (TICKED_ROLES as readonly string[]).includes(r)
+/** A member's role as the menu reads it — a studio role stands on its built-in one; anything unknown reads as a Designer (the narrowest ticked). */
+export const menuRoleOf = (role: string | null | undefined): MenuRole => ((MENU_ROLES as readonly string[]).includes(role ?? '') ? (role as MenuRole) : 'Designer')
+
+export const PLACE_KEYS = ['leads', 'quotes', 'projects', 'todo', 'dashboard', 'contractors', 'issues', 'company', 'marketplace', 'qanvast-ops', 'credits', 'tools', 'messages', 'notifications', 'settings'] as const
+export type PlaceKey = (typeof PLACE_KEYS)[number]
+export const isPlaceKey = (v: unknown): v is PlaceKey => typeof v === 'string' && (PLACE_KEYS as readonly string[]).includes(v)
+
+export type Place = {
+  key: PlaceKey
+  label: string
+  icon: string
+  /** Where it goes; Company and Tools open their panels instead */
+  href?: string
+  panel?: '/company' | 'tools'
+  /** Top of the menu, or its foot */
+  zone: 'top' | 'foot'
+  /** Always there for every role (the bell, Settings) */
+  fixed?: boolean
+  /** The ticked roles' defaults (Owners: always) */
+  defaults: Record<TickedRole, boolean>
+  /** Off for the whole studio until it's turned on (Contractors) — the Dashboard follows its own switch */
+  offByDefault?: boolean
+  /** The badge key in `railBadges` its dot reads */
+  badge?: string
+  /** A plain line under its name on Settings › Menu */
+  help?: string
+}
+
+/* ── Call it… (Vicky 19 Nov: names from a short list written everywhere — no free-text rename, tabs follow their place) ── */
+
+/** A place's name in every form the app writes it in. */
+export type Noun = {
+  key: string
+  /** the menu's name, the page's title */
+  place: string
+  one: string; many: string; One: string; Many: string
+  /** with its article: "a to-do", "an issue" */
+  a: string; A: string
+}
+const noun = (key: string, place: string, one: string, many: string, a: string): Noun =>
+  ({ key, place, one, many, One: one[0]!.toUpperCase() + one.slice(1), Many: many[0]!.toUpperCase() + many.slice(1), a, A: a[0]!.toUpperCase() + a.slice(1) })
+/** The places a studio may call by another of OpenMaison's words, the first being OpenMaison's own. *(invented copy: the pairs are the words
+    2.0 and 1.0 have used — Quotations is Urban Home's, Tasks 2.0's until 19 Nov, Tickets 2.0's until the calm build)* */
+export const NAME_CHOICES = {
+  quotes: [noun('quote', 'Quotes', 'quote', 'quotes', 'a quote'), noun('quotation', 'Quotations', 'quotation', 'quotations', 'a quotation')],
+  todo: [noun('todo', 'To-dos', 'to-do', 'to-dos', 'a to-do'), noun('task', 'Tasks', 'task', 'tasks', 'a task')],   // (REG-5478, Vicky 19 Nov) the place is "To-dos"
+  issues: [noun('issue', 'Issues', 'issue', 'issues', 'an issue'), noun('ticket', 'Tickets', 'ticket', 'tickets', 'a ticket')],
+} as const satisfies Record<string, readonly Noun[]>
+export type NamedPlace = keyof typeof NAME_CHOICES
+export const isNamed = (k: string): k is NamedPlace => k in NAME_CHOICES
+/** Every word a place has gone by — ⌘K finds a place by any of them. */
+export const allWords = (k: NamedPlace): string => NAME_CHOICES[k].flatMap((n) => [n.one, n.many, n.place]).join(' ')
+
+const ALL: Record<TickedRole, boolean> = { Admin: true, Manager: true, Designer: true }
+const NOT_DESIGNER: Record<TickedRole, boolean> = { Admin: true, Manager: true, Designer: false }
+
+export const CONTRACTORS_HREF = '/projects?view=workload&of=contractors'
+
+export const PLACES: Record<PlaceKey, Place> = {
+  leads: { key: 'leads', label: 'Leads', icon: 'people_alt', href: '/leads', zone: 'top', defaults: ALL, badge: '/leads' },
+  quotes: { key: 'quotes', get label() { return wordsFor('quotes').place }, icon: 'request_quote', href: '/quotes', zone: 'top', defaults: ALL, badge: 'tools', get help() { return `Every ${wordsFor('quotes').one} on the leads a member sees` } },
+  projects: { key: 'projects', label: 'Projects', icon: 'business_center', href: '/projects', zone: 'top', defaults: ALL, badge: '/projects' },
+  todo: { key: 'todo', get label() { return wordsFor('todo').place }, icon: 'task_alt', href: '/tasks', zone: 'top', defaults: ALL, badge: '/tasks' },
+  dashboard: { key: 'dashboard', label: 'Dashboard', icon: 'dashboard', href: '/dashboard', zone: 'top', defaults: ALL },
+  contractors: { key: 'contractors', label: 'Contractors', icon: 'home_repair_service', href: CONTRACTORS_HREF, zone: 'top', defaults: NOT_DESIGNER, offByDefault: true, badge: 'contractors', help: 'Projects › Workload › Contractors, on the menu' },
+  issues: { key: 'issues', get label() { return wordsFor('issues').place }, icon: 'handyman', href: '/tickets', zone: 'top', defaults: NOT_DESIGNER, badge: '/tickets' },
+  company: { key: 'company', label: 'Company', icon: 'domain', panel: '/company', zone: 'top', defaults: ALL, badge: '/company', help: 'Designers keep it: their Price book items and commission' },
+  marketplace: { key: 'marketplace', label: 'Marketplace', icon: 'storefront', href: '/marketplace', zone: 'top', defaults: NOT_DESIGNER },
+  'qanvast-ops': { key: 'qanvast-ops', label: 'Qanvast Ops', icon: 'account_balance', href: '/qanvast-ops', zone: 'top', defaults: NOT_DESIGNER },
+  credits: { key: 'credits', label: 'AI credits', icon: 'diamond', zone: 'foot', defaults: NOT_DESIGNER, help: 'Hidden for Designers by default' },
+  tools: { key: 'tools', label: 'Tools', icon: 'apps', panel: 'tools', zone: 'foot', defaults: ALL },
+  messages: { key: 'messages', label: 'Chat', icon: 'chat',   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
+                href: '/chat', zone: 'foot', defaults: ALL, badge: '/chat', help: 'Designers keep it: a lead’s client conversation' },
+  notifications: { key: 'notifications', label: 'Notifications', icon: 'notifications', zone: 'foot', fixed: true, defaults: ALL, badge: 'notifications', help: 'Always there' },
+  settings: { key: 'settings', label: 'Settings', icon: 'settings', href: '/settings', zone: 'foot', fixed: true, defaults: ALL, help: 'In the studio menu, above Sign out' },   // (REG-5476)
+}
+
+/** A line between groups, in the top zone's order. */
+export type LineKey = `line:${string}`
+export const isLineKey = (v: unknown): v is LineKey => typeof v === 'string' && /^line:[a-z0-9-]{1,24}$/.test(v)
+export type Slot = PlaceKey | LineKey
+
+export const DEFAULT_TOP: readonly Slot[] = ['leads', 'quotes', 'projects', 'todo', 'line:1', 'dashboard', 'contractors', 'issues', 'line:2', 'company', 'marketplace', 'qanvast-ops']
+export const DEFAULT_FOOT: readonly PlaceKey[] = ['credits', 'tools', 'messages', 'notifications', 'settings']
+
+/** The studio's choices — only what differs from OpenMaison's menu is stored. */
+export type MenuConfig = {
+  top: Slot[]
+  foot: PlaceKey[]
+  /** who sees a place, per ticked role, where it differs from the default */
+  roles: Partial<Record<PlaceKey, Partial<Record<TickedRole, boolean>>>>
+  /** a place turned on or off for the whole studio (unset = the default: on; Contractors off; the Dashboard by its switch) */
+  on: Partial<Record<PlaceKey, boolean>>
+  /** the Dashboard comes in with the studio's first project */
+  dashboardAuto: boolean
+  /** each role's home page, where it differs from the default */
+  homes: Partial<Record<MenuRole, PlaceKey>>
+  /** places whose dot the studio turned off */
+  noDot: PlaceKey[]
+  /** what the studio calls a place, where it chose another of OpenMaison's words (Call it…) */
+  names: Partial<Record<NamedPlace, string>>
+  /** a lead's and a project's tabs: who sees each, where it differs from the default (every role sees every tab) */
+  tabs: { lead: Partial<Record<LeadTabKey, Partial<Record<TickedRole, boolean>>>>; project: Partial<Record<ProjectTabKey, Partial<Record<TickedRole, boolean>>>> }
+  /** the tab a lead and a project open on for a role, where it isn't the Overview */
+  opensOn: { lead: Partial<Record<MenuRole, LeadTabKey>>; project: Partial<Record<MenuRole, ProjectTabKey>> }
+}
+
+/* ── A lead's and a project's tabs per role (Vicky 19 Nov, way A: Settings › Menu holds which places AND which tabs each role sees) ── */
+
+/** A lead's tabs after its Overview, by slug (lib/leads/stage-policy.ts DETAIL_TABS) — the Overview is always there. */
+export const LEAD_TAB_KEYS = ['tasks', 'quotes', 'contracts', 'files', 'notes', 'meetings', 'questionnaire', 'activity'] as const
+export type LeadTabKey = (typeof LEAD_TAB_KEYS)[number]
+/** A project's tabs after its Overview, by group (lib/projects/tabs.ts PROJECT_TAB_GROUPS) — a group's views follow it. */
+export const PROJECT_TAB_KEYS = ['tasks', 'schedule', 'client', 'design', 'money', 'files'] as const
+export type ProjectTabKey = (typeof PROJECT_TAB_KEYS)[number]
+/** Each project view's tab (the strip's groups) — kept in step with PROJECT_TAB_GROUPS (lib/menu/tabs.ts checks it). */
+export const PROJECT_VIEW_TAB: Record<string, ProjectTabKey> = {
+  tasks: 'tasks', compliance: 'tasks', schedule: 'schedule', updates: 'client', messages: 'client', tickets: 'client', meetings: 'client', questionnaire: 'client',
+  choices: 'design', 'floor-plan': 'design', designs: 'design', money: 'money', files: 'files', notes: 'files', activity: 'files',
+}
+export type TabKind = 'lead' | 'project'
+/** (REG-5471) The two rows of Roles & access' What each role can do that are about places — kept on Settings › Menu now, enforced as before. */
+export const MENU_ROLE_ROWS = ['insights', 'project-workload'] as const
+const isLeadTab = (v: unknown): v is LeadTabKey => typeof v === 'string' && (LEAD_TAB_KEYS as readonly string[]).includes(v)
+const isProjectTab = (v: unknown): v is ProjectTabKey => typeof v === 'string' && (PROJECT_TAB_KEYS as readonly string[]).includes(v)
+
+export const DEFAULT_MENU: MenuConfig = { top: [...DEFAULT_TOP], foot: [...DEFAULT_FOOT], roles: {}, on: {}, dashboardAuto: true, homes: {}, noDot: [], names: {}, tabs: { lead: {}, project: {} }, opensOn: { lead: {}, project: {} } }
+
+/** Facts about the studio the menu reads: whether it has a project yet (the Dashboard's switch). */
+export type MenuFacts = { hasProject: boolean }
+export type MenuState = { config: MenuConfig; facts: MenuFacts }
+export const DEFAULT_STATE: MenuState = { config: DEFAULT_MENU, facts: { hasProject: true } }
+
+/** A place can move between the top and the foot — not the AI credits slot (it is drawn for the foot) and not the bell or Settings. */
+export const movable = (k: PlaceKey): boolean => !PLACES[k].fixed && k !== 'credits'
+/** At most this many lines on the menu. */
+export const MAX_LINES = 6
+
+/** Read a stored value: anything unknown is dropped, every place appears exactly once (a missing one returns at its default spot), the bell and
+    Settings close the foot in their own order. */
+export function parseMenu(v: unknown): MenuConfig {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const seen = new Set<string>()
+  const top: Slot[] = []
+  for (const s of Array.isArray(o.top) ? o.top : DEFAULT_TOP) {   // nothing stored yet: OpenMaison's order, its lines included
+    if (((isPlaceKey(s) && (PLACES[s].zone === 'top' || movable(s))) || (isLineKey(s) && top.filter(isLineKey).length < MAX_LINES)) && !seen.has(s)) { seen.add(s); top.push(s) }
+  }
+  const foot: PlaceKey[] = []
+  for (const s of Array.isArray(o.foot) ? o.foot : DEFAULT_FOOT) if (isPlaceKey(s) && !PLACES[s].fixed && (PLACES[s].zone === 'foot' || movable(s)) && !seen.has(s)) { seen.add(s); foot.push(s) }
+  for (const k of DEFAULT_TOP) if (isPlaceKey(k) && !seen.has(k)) { top.splice(Math.min(DEFAULT_TOP.indexOf(k), top.length), 0, k); seen.add(k) }
+  for (const k of DEFAULT_FOOT) if (!seen.has(k) && !PLACES[k].fixed) { foot.splice(Math.min(DEFAULT_FOOT.indexOf(k), foot.length), 0, k); seen.add(k) }
+  for (const k of DEFAULT_FOOT) if (PLACES[k].fixed) foot.push(k)
+  const roles: MenuConfig['roles'] = {}
+  const ro = (o.roles && typeof o.roles === 'object' ? o.roles : {}) as Record<string, unknown>
+  for (const [k, r] of Object.entries(ro)) {
+    if (!isPlaceKey(k) || PLACES[k].fixed || !r || typeof r !== 'object') continue
+    for (const t of TICKED_ROLES) { const b = (r as Record<string, unknown>)[t]; if (typeof b === 'boolean' && b !== PLACES[k].defaults[t]) (roles[k] ??= {})[t] = b }
+  }
+  const on: MenuConfig['on'] = {}
+  const oo = (o.on && typeof o.on === 'object' ? o.on : {}) as Record<string, unknown>
+  for (const [k, b] of Object.entries(oo)) if (isPlaceKey(k) && !PLACES[k].fixed && typeof b === 'boolean') on[k] = b
+  const homes: MenuConfig['homes'] = {}
+  const ho = (o.homes && typeof o.homes === 'object' ? o.homes : {}) as Record<string, unknown>
+  for (const [r, k] of Object.entries(ho)) if ((MENU_ROLES as readonly string[]).includes(r) && isPlaceKey(k) && homeable(k)) homes[r as MenuRole] = k
+  const noDot = (Array.isArray(o.noDot) ? o.noDot : []).filter((k): k is PlaceKey => isPlaceKey(k) && !!PLACES[k].badge)
+  const names: MenuConfig['names'] = {}
+  const no = (o.names && typeof o.names === 'object' ? o.names : {}) as Record<string, unknown>
+  for (const [k, v] of Object.entries(no)) if (isNamed(k) && typeof v === 'string' && v !== NAME_CHOICES[k][0].key && NAME_CHOICES[k].some((n) => n.key === v)) names[k] = v
+  const tabs: MenuConfig['tabs'] = { lead: {}, project: {} }
+  const to = (o.tabs && typeof o.tabs === 'object' ? o.tabs : {}) as Record<string, unknown>
+  for (const kind of ['lead', 'project'] as const) {
+    const t = (to[kind] && typeof to[kind] === 'object' ? to[kind] : {}) as Record<string, unknown>
+    for (const [k, r] of Object.entries(t)) {
+      if (!(kind === 'lead' ? isLeadTab(k) : isProjectTab(k)) || !r || typeof r !== 'object') continue
+      for (const role of TICKED_ROLES) { const b = (r as Record<string, unknown>)[role]; if (b === false) ((tabs[kind] as Record<string, Partial<Record<TickedRole, boolean>>>)[k] ??= {})[role] = false }
+    }
+  }
+  const opensOn: MenuConfig['opensOn'] = { lead: {}, project: {} }
+  const oo2 = (o.opensOn && typeof o.opensOn === 'object' ? o.opensOn : {}) as Record<string, unknown>
+  for (const kind of ['lead', 'project'] as const) {
+    const t = (oo2[kind] && typeof oo2[kind] === 'object' ? oo2[kind] : {}) as Record<string, unknown>
+    for (const [r, k] of Object.entries(t)) if ((MENU_ROLES as readonly string[]).includes(r) && (kind === 'lead' ? isLeadTab(k) : isProjectTab(k))) (opensOn[kind] as Record<string, string>)[r] = k as string
+  }
+  return { top, foot, roles, on, dashboardAuto: o.dashboardAuto === false ? false : true, homes, noDot: [...new Set(noDot)], names, tabs, opensOn }
+}
+
+/** A place can be a home page when it is a page (not a panel, not the bell or the credits slot). */
+export const homeable = (k: PlaceKey): boolean => !!PLACES[k].href && k !== 'contractors'
+
+/** Whether a place is on for the whole studio. */
+export function placeOn(s: MenuState, k: PlaceKey): boolean {
+  const p = PLACES[k]
+  if (p.fixed) return true
+  const set = s.config.on[k]
+  if (typeof set === 'boolean') return set
+  if (k === 'dashboard') return s.config.dashboardAuto && s.facts.hasProject
+  return !p.offByDefault
+}
+
+/** The ticked roles' answer for a place, before the studio's on/off (Owners: always yes). */
+export function roleTick(s: MenuState, k: PlaceKey, r: TickedRole): boolean {
+  const set = s.config.roles[k]?.[r]
+  return typeof set === 'boolean' ? set : PLACES[k].defaults[r]
+}
+
+/**
+ * Whether the menu lets this role see a place. Marketing and Accounting are answered by the app's own reach (lib/settings/roles.ts `opensPath`)
+ * on top of this — here they only lose what the studio turned off for everyone.
+ */
+export function placeShows(s: MenuState, k: PlaceKey, role: string | null | undefined): boolean {
+  const p = PLACES[k]
+  if (p.fixed) return true
+  if (!placeOn(s, k)) return false
+  const r = menuRoleOf(role)
+  if (r === 'Owner' || r === 'Marketing' || r === 'Accounting') return true
+  return roleTick(s, k, r)
+}
+
+/** A row of the drawn menu: a place, or a line between two groups that both have something for this role. */
+export type MenuRow = { kind: 'place'; place: Place } | { kind: 'line'; key: LineKey }
+
+/** The top zone as a role sees it: its places in order, a line only between two groups the role sees something in. */
+export function menuRows(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): MenuRow[] {
+  const out: MenuRow[] = []
+  let pendingLine: LineKey | null = null
+  for (const slot of s.config.top) {
+    if (isLineKey(slot)) { if (out.length) pendingLine = slot; continue }
+    const p = PLACES[slot]
+    if (!placeShows(s, slot, role) || !opens(p)) continue
+    if (pendingLine) { out.push({ kind: 'line', key: pendingLine }); pendingLine = null }
+    out.push({ kind: 'place', place: p })
+  }
+  return out
+}
+/** (REG-5476, Vicky 19 Nov: "move Settings inside the studio just above the sign out") places drawn in the studio block's menu, not the rail's foot */
+export const IN_STUDIO_MENU: readonly PlaceKey[] = ['settings']
+/** The foot as a role sees it, in order — Settings sits in the studio menu instead. */
+export function footPlaces(s: MenuState, role: string | null | undefined, opens: (p: Place) => boolean = () => true): Place[] {
+  return s.config.foot.filter((k) => !IN_STUDIO_MENU.includes(k) && placeShows(s, k, role)).map((k) => PLACES[k]).filter(opens)
+}
+
+/** The place a page belongs to — only a place's own page: a list or a hub, never a record opened from it. */
+export function placeOfPath(path: string): PlaceKey | null {
+  const p = path.split('?')[0]!.split('#')[0]!.replace(/\/+$/, '') || '/'
+  if (p === '/leads') return 'leads'
+  if (p === '/quotes') return 'quotes'
+  if (p === '/projects') return 'projects'
+  if (p === '/tasks') return 'todo'
+  if (p === '/dashboard') return 'dashboard'
+  if (p === '/tickets') return 'issues'
+  if (p === '/chat' || p.startsWith('/chat/')) return 'messages'
+  if (p === '/marketplace' || p.startsWith('/marketplace/')) return 'marketplace'
+  if (p === '/qanvast-ops' || p.startsWith('/qanvast-ops/')) return 'qanvast-ops'
+  /* Company's sections — but a member's own commission, which is theirs whatever the menu shows */
+  if ((p === '/company' || p.startsWith('/company/')) && !/^\/company\/finance\/commission(\/|$)/.test(p)) return 'company'
+  return null
+}
+
+/** The address a place's own page lives at (a panel has none). */
+export const placeHref = (k: PlaceKey): string | null => PLACES[k].href ?? null
+
+/* ── installed state: the server puts the studio's menu in place for each request (lib/menu/queries.ts), the browser at the shell's render ── */
+let installed: MenuState = DEFAULT_STATE
+export function installMenu(s: MenuState | null | undefined): void { installed = s ?? DEFAULT_STATE }
+export const currentMenu = (): MenuState => installed
+
+/** What the studio calls a place, in every form — read wherever the place is named: the menu, its page, a lead's and a project's tab, buttons,
+    ⌘K and the bell. OpenMaison's own word until the studio chooses another. */
+export function wordsFor(k: NamedPlace, s: MenuState = installed): Noun {
+  const set = s.config.names?.[k]
+  return NAME_CHOICES[k].find((n) => n.key === set) ?? NAME_CHOICES[k][0]
+}
+/** "1 to-do" · "3 to-dos" — in the studio's word. */
+export const countOf = (n: number, k: NamedPlace, s: MenuState = installed): string => { const w = wordsFor(k, s); return `${n} ${n === 1 ? w.one : w.many}` }
+
+/** Whether the studio's menu lets this role open an address — a hidden place's own page is closed (Owners: only what's off for everyone). */
+export function menuOpens(role: string | null | undefined, path: string, s: MenuState = installed): boolean {
+  const k = placeOfPath(path)
+  if (k) return placeShows(s, k, role)
+  const t = tabOfPath(path)   // a lead's or a project's tab the studio's menu closes for the role
+  return t ? tabShows(s, t.kind, t.key, role) : true
+}
+
+/** Where a role lands: the studio's choice if the role sees it, else the Dashboard for Owners and Admins when it's on, else Leads, else the first place it sees. */
+export function menuHome(role: string | null | undefined, s: MenuState = installed): string {
+  const r = menuRoleOf(role)
+  const set = s.config.homes[r]
+  if (set && homeable(set) && placeShows(s, set, role)) return PLACES[set].href!
+  if ((r === 'Owner' || r === 'Admin') && placeShows(s, 'dashboard', role)) return '/dashboard'
+  if (placeShows(s, 'leads', role)) return '/leads'
+  const first = s.config.top.find((k): k is PlaceKey => isPlaceKey(k) && homeable(k) && placeShows(s, k, role))
+  return first ? PLACES[first].href! : '/tasks'
+}
+
+/** Whether a place wears its dot (the studio may turn a place's dot off). */
+export const dotOn = (s: MenuState, k: PlaceKey): boolean => !s.config.noDot.includes(k)
+
+/** Whether a role sees a lead's or a project's tab. Owners see every tab; Marketing and Accounting keep the app's own reach (`opensPath`,
+    `opensProjectView`); the Overview is always there. */
+export function tabShows(s: MenuState, kind: TabKind, key: string, role: string | null | undefined): boolean {
+  const r = menuRoleOf(role)
+  if (!key || r === 'Owner' || r === 'Marketing' || r === 'Accounting') return true
+  const set = (s.config.tabs?.[kind] as Record<string, Partial<Record<TickedRole, boolean>>> | undefined)?.[key]?.[r]
+  return set !== false
+}
+/** Whether a role sees a project's view (by its slug — '' is the Overview): its tab's answer. */
+export const projectViewShows = (s: MenuState, slug: string, role: string | null | undefined): boolean => tabShows(s, 'project', PROJECT_VIEW_TAB[slug] ?? '', role)
+/** The tab a role opens a lead or a project on: the studio's choice while the role sees it, else the Overview (''). */
+export function opensOnFor(s: MenuState, kind: TabKind, role: string | null | undefined): string {
+  const k = (s.config.opensOn?.[kind] as Record<string, string> | undefined)?.[menuRoleOf(role)]
+  return k && tabShows(s, kind, k, role) ? k : ''
+}
+/** A record's tab address the menu closes for a role — a lead's `/leads/<id>/<tab>` or a project's `/projects/<id>/<view>` page itself, never
+    a record inside it (a file, a meeting). Null when the address is not a tab page. */
+export function tabOfPath(path: string): { kind: TabKind; key: string } | null {
+  const p = path.split('?')[0]!.split('#')[0]!.replace(/\/+$/, '')
+  const lead = /^\/leads\/[^/]+\/([^/]+)$/.exec(p)
+  if (lead && isLeadTab(lead[1])) return { kind: 'lead', key: lead[1] }
+  const proj = /^\/projects\/[^/]+\/([^/]+)$/.exec(p)
+  if (proj && PROJECT_VIEW_TAB[proj[1]!]) return { kind: 'project', key: PROJECT_VIEW_TAB[proj[1]!]! }
+  return null
+}
+
+export function withTab(c: MenuConfig, kind: TabKind, key: string, r: TickedRole, v: boolean): MenuConfig {
+  const t = { ...(c.tabs[kind] as Record<string, Partial<Record<TickedRole, boolean>>>) }
+  const row = { ...(t[key] ?? {}) }
+  if (v) delete row[r]; else row[r] = false
+  if (Object.keys(row).length) t[key] = row; else delete t[key]
+  return { ...c, tabs: { ...c.tabs, [kind]: t } }
+}
+export function withOpensOn(c: MenuConfig, kind: TabKind, r: MenuRole, key: string | null): MenuConfig {
+  const o = { ...(c.opensOn[kind] as Record<string, string>) }
+  if (key) o[r] = key; else delete o[r]
+  return { ...c, opensOn: { ...c.opensOn, [kind]: o } }
+}
+
+/* ── Settings › Menu: one change at a time, each a new config (pure) — the page shows it at once and the server checks it again ── */
+
+export const ROLE_PLURAL: Record<MenuRole, string> = { Owner: 'Owners', Admin: 'Admins', Manager: 'Managers', Designer: 'Designers', Marketing: 'Marketing', Accounting: 'Accounting' }
+
+/** Tick or untick a place for a role — only what differs from OpenMaison's menu is kept. */
+export function withTick(c: MenuConfig, k: PlaceKey, r: TickedRole, v: boolean): MenuConfig {
+  const roles = { ...c.roles, [k]: { ...(c.roles[k] ?? {}) } }
+  if (v === PLACES[k].defaults[r]) delete roles[k]![r]; else roles[k]![r] = v
+  if (!Object.keys(roles[k]!).length) delete roles[k]
+  return { ...c, roles }
+}
+/** Turn a place on or off for the whole studio. The Dashboard's "on" overrides its switch; a place back at its default keeps nothing. */
+export function withOn(c: MenuConfig, k: PlaceKey, v: boolean): MenuConfig {
+  const on = { ...c.on }
+  if (k !== 'dashboard' && v === !PLACES[k].offByDefault) delete on[k]; else on[k] = v
+  return { ...c, on }
+}
+/** The Dashboard's switch: it comes in with the studio's first project — and a choice already made for it gives way to the switch. */
+export function withDashboardAuto(c: MenuConfig, v: boolean): MenuConfig {
+  const on = { ...c.on }; delete on.dashboard
+  return { ...c, on, dashboardAuto: v }
+}
+export function withHome(c: MenuConfig, r: MenuRole, k: PlaceKey | null): MenuConfig {
+  const homes = { ...c.homes }
+  if (k) homes[r] = k; else delete homes[r]
+  return { ...c, homes }
+}
+export function withDot(c: MenuConfig, k: PlaceKey, v: boolean): MenuConfig {
+  return { ...c, noDot: v ? c.noDot.filter((x) => x !== k) : [...new Set([...c.noDot, k])] }
+}
+/** A zone's new order (a drag): the slots given, in that order — the bell and Settings stay last at the foot. */
+export function withOrder(c: MenuConfig, zone: 'top' | 'foot', slots: readonly Slot[]): MenuConfig {
+  if (zone === 'top') return { ...c, top: slots.filter((s) => c.top.includes(s)) }
+  const moved = slots.filter((s): s is PlaceKey => isPlaceKey(s) && c.foot.includes(s) && !PLACES[s].fixed)
+  return { ...c, foot: [...moved, ...c.foot.filter((k) => PLACES[k].fixed)] }
+}
+/** Move a place to the other zone — to the end of the top, or to the foot just above the bell. */
+export function withZone(c: MenuConfig, k: PlaceKey, zone: 'top' | 'foot'): MenuConfig {
+  if (!movable(k)) return c
+  const top = c.top.filter((s) => s !== k)
+  const foot = c.foot.filter((s) => s !== k)
+  if (zone === 'top') return { ...c, top: [...top, k], foot }
+  const at = foot.findIndex((s) => PLACES[s].fixed)
+  return { ...c, top, foot: at < 0 ? [...foot, k] : [...foot.slice(0, at), k, ...foot.slice(at)] }
+}
+export const lineCount = (c: MenuConfig): number => c.top.filter(isLineKey).length
+/** A new line at the end of the top, ready to be dragged into place. */
+export function withLine(c: MenuConfig): MenuConfig {
+  if (lineCount(c) >= MAX_LINES) return c
+  let n = 1
+  while (c.top.includes(`line:${n}`)) n++
+  return { ...c, top: [...c.top, `line:${n}` as LineKey] }
+}
+export const withoutLine = (c: MenuConfig, key: LineKey): MenuConfig => ({ ...c, top: c.top.filter((s) => s !== key) })
+/** Call it…: one of OpenMaison's words for a place — its first is OpenMaison's own, and keeps nothing. */
+export function withName(c: MenuConfig, k: NamedPlace, key: string): MenuConfig {
+  const names = { ...c.names }
+  if (key === NAME_CHOICES[k][0].key || !NAME_CHOICES[k].some((n) => n.key === key)) delete names[k]; else names[k] = key
+  return { ...c, names }
+}
+
+/** Whether the studio's menu is OpenMaison's own. */
+export const isDefaultMenu = (c: MenuConfig): boolean => JSON.stringify(parseMenu(c)) === JSON.stringify(parseMenu(DEFAULT_MENU))
+export const sameMenu = (a: MenuConfig, b: MenuConfig): boolean => JSON.stringify(parseMenu(a)) === JSON.stringify(parseMenu(b))
+
+/** The places a role may land on: pages it sees. `opens` answers the app's own reach (Marketing's and Accounting's). */
+export function homeChoices(s: MenuState, role: MenuRole, opens: (path: string) => boolean = () => true): PlaceKey[] {
+  return [...s.config.top, ...s.config.foot].filter((k): k is PlaceKey => isPlaceKey(k) && homeable(k) && placeShows(s, k, role) && opens(PLACES[k].href!))
+}
+
+/**
+ * Why a new menu can't be saved, or null: a home page chosen for a role is one it no longer sees ("a role can't lose its home page"), or a role
+ * would have no page at all. Owners always see everything that's on, so the studio can't turn off every page either.
+ */
+export function menuRefusal(c: MenuConfig, facts: MenuFacts): string | null {
+  const s: MenuState = { config: c, facts }
+  for (const r of ['Owner', ...TICKED_ROLES] as MenuRole[]) {
+    const home = c.homes[r]
+    if (home && !placeShows(s, home, r)) return `${PLACES[home].label} is the ${ROLE_PLURAL[r]}’ home page — choose another home page for them first`
+    if (!homeChoices(s, r).length) return r === 'Owner' ? 'The menu needs at least one page' : `${ROLE_PLURAL[r]} would have no page on the menu — keep one for them`
+    for (const kind of ['lead', 'project'] as const) {
+      const on = (c.opensOn[kind] as Record<string, string>)[r]
+      if (on && !tabShows(s, kind, on, r)) return `${ROLE_PLURAL[r]}’ ${kind === 'lead' ? 'leads' : 'projects'} open on that tab — choose another tab for them to open on first`
+    }
+  }
+  return null
+}

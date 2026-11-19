@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Button } from '@/components/ds'
 import type { Quote } from '@/lib/db/schema'
@@ -102,7 +103,7 @@ export function QuoteCard({ quote, approval, client = null, onOpenTab, onFromScr
     : (stepIdx + 1) / steps.length
 
   return (
-    <Card title="Quotes" headGap={12} onOpen={onOpenTab} openLabel="Open quotes" testId="quotes">
+    <Card title={wordsFor('quotes').place} headGap={12} onOpen={onOpenTab} openLabel={`Open ${wordsFor('quotes').many}`} testId="quotes">
       {quote ? (
         <div className={styles.body}>
           <div className={styles.group}>

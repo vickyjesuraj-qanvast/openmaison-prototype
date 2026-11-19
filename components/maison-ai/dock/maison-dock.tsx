@@ -26,6 +26,7 @@ import { DockComposer } from './dock-composer'
 import { DockEntryView, failedAnswer, type DockEntry } from './dock-entry'
 import { requestAbout, setDockPresent, setDockShrunk, useAboutRequest, useDockShrunk } from './dock-store'
 import styles from './maison-dock.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /** A conversation keeps its last three questions (brief § D4 "a thread of the last three"); Recent keeps the rest. */
 const KEEP = 3
@@ -510,7 +511,7 @@ export function MaisonDock({ data }: { data: DockData }) {
               {thread(true)}
               <div className={styles.sheetClear}><Button variant="secondary" appearance="text" onPress={clear} data-testid="dock-clear">Clear the answers</Button></div>
             </>
-          ) : <p className={styles.welcome}>Ask about leads, tasks, quotes, schedules and money — Maison AI answers from the studio’s records, and shows you any change before it happens.</p>}
+          ) : <p className={styles.welcome}>Ask about leads, {wordsFor('todo').many}, quotes, schedules and money — Maison AI answers from the studio’s records, and shows you any change before it happens.</p>}
         </div>
       </Sheet>
       {reset.dialog}
@@ -548,7 +549,7 @@ function PlusMenu({ place, tools, onOpen, onReset, onOpenChange }: { place: 'doc
             <DropdownDivider />
           </>
         ) : null}
-        <DropdownItem onSelect={() => { setOpen(false); onReset() }} help="Prototype only — leads, tasks and settings go back to the base state">Reset prototype to base</DropdownItem>
+        <DropdownItem onSelect={() => { setOpen(false); onReset() }} help={`Prototype only — leads, ${wordsFor('todo').many} and settings go back to the base state`}>Reset prototype to base</DropdownItem>
       </PortalMenu>
     </span>
   )

@@ -15,6 +15,7 @@ import { displayDate, displayDateTime, phoneDigits, phoneLocal } from '@/lib/for
 import { quoteStatusLabel } from '@/lib/quotes/status-words'   // (the calm UI build 2026-10-27, T-01) a quote's state in the one set of words
 import qs from '@/components/quotes/screen/quote-screen.module.css'
 import styles from './contract-screen.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /** The Contract screen's ⋮: every desk action, grouped Look · Change · Share · Export (B-22). */
 export type ContractMenuAction = 'preview' | 'record' | 'signedCopy' | 'markSigned' | 'stop' | 'recipient' | 'automation' | 'copy' | 'template' | 'duplicate' | 'pdf' | 'print' | 'archive' | 'delete'
@@ -196,7 +197,7 @@ export function ContractScreen({
             </ul>
             {editLink('gates', 'Edit the rules')}
           </Fold>
-          <Fold title="Reminders" meta={[folds.automation.reminders ? 'Follow-up task 3 days after sending' : null, folds.automation.thankYou ? 'Thank-you task when signed' : null].filter(Boolean).join(' · ') || 'Off'} testId="fold-automation">
+          <Fold title="Reminders" meta={[folds.automation.reminders ? `Follow-up ${wordsFor('todo').one} 3 days after sending` : null, folds.automation.thankYou ? `Thank-you ${wordsFor('todo').one} when signed` : null].filter(Boolean).join(' · ') || 'Off'} testId="fold-automation">
             <ul className={styles.foldRows}>
               <li className={styles.foldRow}><span>Remind me to follow up</span><span className={styles.foldRowMeta} data-on={folds.automation.reminders ? '' : undefined}>{folds.automation.reminders ? 'on' : 'off'}</span></li>
               <li className={styles.foldRow}><span>Remind me to thank the client</span><span className={styles.foldRowMeta} data-on={folds.automation.thankYou ? '' : undefined}>{folds.automation.thankYou ? 'on' : 'off'}</span></li>

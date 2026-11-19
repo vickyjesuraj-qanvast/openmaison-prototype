@@ -36,6 +36,7 @@ import type { MeetingStep } from '@/lib/meetings/next-step'
 import type { MeetingLog } from '@/lib/leads/stage-data'
 import { placeWords, whenWords } from '@/lib/meetings/words'
 import { workspaceRefusal, offWorkspace } from '@/lib/settings/desk'   // (S45C) the workspace's role rule
+import { wordsFor } from '@/lib/menu/model'
 
 /*
  * (pending modules S23 — Meetings and the Meeting Co-Pilot) The studio's meeting actions. Every refusal answers `{ error: <the rule> }` in the
@@ -125,7 +126,7 @@ export async function planMeeting(o: PlanInput): Promise<{ id: string; taskId: s
       await tx.insert(taskAssignees).values(memberIds.map((memberId) => ({ taskId: taskId!, memberId })))
     }
   })
-  if (taskId) await notify('task_assigned', memberIds, { title: `New task: ${reminderTitle(plan.aim, lead.name)}`, body: `On ${titleCaseName(lead.name)} · ${whenWords(plan.startsAt.getTime())}`, href: `/meetings/${id}`, leadId: o.leadId })
+  if (taskId) await notify('task_assigned', memberIds, { title: `New ${wordsFor('todo').one}: ${reminderTitle(plan.aim, lead.name)}`, body: `On ${titleCaseName(lead.name)} · ${whenWords(plan.startsAt.getTime())}`, href: `/meetings/${id}`, leadId: o.leadId })
   revalidateMeeting(o.leadId, id)
   return { id, taskId }
 }

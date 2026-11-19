@@ -3,6 +3,7 @@ import { GhostField, Line, Slot, Words, cycle } from '@/components/shell/ghost-k
 import { EditorHeadGhost } from '@/components/shell/editor-head-ghost'
 import page from '@/components/contracts/editor/contract-editor.module.css'
 import styles from './library-editor.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /**
  * (REG-708) The template libraries' editors' ghost — Tasks, T&Cs & Notes, Payments — which drew the quote editor's (its tab strip and
@@ -12,7 +13,7 @@ import styles from './library-editor.module.css'
  * the same one.
  */
 const CARD = {
-  tasks: { title: 'Steps', help: 'Use Template adds these to a lead as open tasks, in this order.' },
+  tasks: { title: 'Steps', get help() { return `Use Template adds these to a lead as open ${wordsFor('todo').many}, in this order.` } },   // (Call it…, REG-5469) read when drawn
   terms: { title: 'Text', help: 'Tokens fill in from the quote when a studio adds this to one.' },
   payments: { title: 'Payments', help: 'Shares of the quote’s total. The first is due on signing; the rest are estimated across the renovation.' },
 } as const

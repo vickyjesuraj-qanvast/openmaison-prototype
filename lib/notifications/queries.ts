@@ -245,6 +245,7 @@ const NOT_A_RECORD = new Set(['insights', 'new'])
 const recordOf = (href: string) => { const m = RECORD_HREF.exec(href); return m && m[2] && !NOT_A_RECORD.has(m[2]) ? { kind: m[1]!, id: m[2] } : null }
 async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | null>, memberId: string): Promise<void> {
   await closeDeletedProjectDoors(rows, leadOf)   // (REG-5453)
+  await closeMenuDoors(rows, memberId)   // (the menu's tabs, REG-5470)
   const aimed = rows.flatMap((r) => { const m = !r.act && !r.closed && r.href ? recordOf(r.href) : null; return m ? [{ r, ...m }] : [] })
   if (!aimed.length) return
   const { quotes, contracts } = await import('@/lib/db/schema')
@@ -283,6 +284,16 @@ async function closeUnreachable(rows: FeedRow[], leadOf: Map<string, string | nu
     } else closed = sees(leadOf.get(r.id)) ? undefined : 'reach'   // a meeting, a design, a layout: their pages ask the record's lead
     if (closed) { r.closed = closed; r.href = null }
   }
+}
+
+/* (the menu, REG-5462 · its tabs, REG-5470 — Vicky 19 Nov: "a link sent to someone never ends in a refusal") A row whose page the studio's menu
+   closes for this member — a place hidden from their role, a lead's or a project's tab — opens nothing and says so, as a row out of reach does. */
+async function closeMenuDoors(rows: FeedRow[], memberId: string): Promise<void> {
+  if (!rows.some((r) => r.href && !r.closed && !r.act)) return
+  const { viewerOfMember } = await import('@/lib/leads/visibility')
+  const [viewer] = await Promise.all([viewerOfMember(memberId), (await import('@/lib/menu/queries')).loadMenu()])
+  const { menuOpens } = await import('@/lib/menu/model')
+  for (const r of rows) if (r.href && !r.closed && !r.act && !menuOpens(viewer.role, r.href)) { r.closed = 'reach'; r.href = null }
 }
 
 /* (REG-5453, 2026-11-13 — Yash's rule, Vicky's "as per Yash") A row about a project in Deleted projects whose door is not one of the records above

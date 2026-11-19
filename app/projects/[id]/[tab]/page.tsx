@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { projectOpenSlug } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
 import { notFound, redirect } from 'next/navigation'
 import { isDeletedProject } from '@/lib/projects/handover'
 import { readFrom, withFrom } from '@/lib/nav'
@@ -41,7 +42,9 @@ import { ProjectDesigns } from '@/components/projects/designs/project-designs'
 import { ProjectViews } from '@/components/projects/project-views'
 import { fetchLeadMeetings } from '@/lib/meetings/queries'   // (pending modules S23)
 import { LeadMeetings } from '@/components/meetings/lead-meetings'
-import { refusesPath, refusesWorkspace } from '@/lib/leads/visibility'
+import { fetchViewer, refusesPath, refusesWorkspace } from '@/lib/leads/visibility'
+import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
+import { menuOpens } from '@/lib/menu/model'
 import { opensProjectView } from '@/lib/settings/roles'
 import { AccessGate, ProjectViewGate } from '@/components/shell/access-gate'
 
@@ -67,6 +70,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ProjectTabPage({ params, searchParams }: { params: Promise<{ id: string; tab: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id, tab }, sp] = await Promise.all([params, searchParams])
   if (!isProjectTab(tab)) notFound()
+  /* (the menu's tabs, REG-5470) a tab the studio's menu closes for this role never ends in a refusal: the project opens where the role's does */
+  { await loadMenu(); const viewer = await fetchViewer(); if (!menuOpens(viewer.role, `/projects/${id}/${tab}`)) { const to = projectOpenSlug(viewer.role); redirect(withFrom(to ? `/projects/${id}/${to}` : `/projects/${id}`, readFrom(sp.from) ?? '')) } }
   if (await refusesPath(`/projects/${id}/${tab}`)) return <AccessGate section="Projects" />   // (S44O — call C6) a project is never Marketing's — before a record is read
   const origin = readFrom(sp.from)
   const leadId = await projectLeadId(id)

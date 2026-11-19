@@ -17,6 +17,7 @@ import { TASK_SCOPE_LABEL, TASK_SCOPES_IN_PILL, TASK_SOURCE_IN, TASK_SOURCE_LABE
 import { DropdownDivider } from '@/components/leads/dropdown'
 import { SegmentedButton, SegmentedButtonItem } from '@/components/ds'
 import styles from './tasks-toolbar.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 export type TasksMenuAction = 'saveAll' | 'manage' | 'export' | 'deleteAll'
 export type TasksToolbarProps = {
@@ -59,6 +60,7 @@ export type TasksToolbarProps = {
 export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' | 'template') => void; header?: boolean }) {
   const [open, setOpen] = useState(false)
   const sheet = useSheetLayout()
+  const T = wordsFor('todo')
   const pick = (fn: () => void) => () => { setOpen(false); fn() }
   /* (parity map, TD-022 — P-E) on a project's Tasks, a third way in: Suggest tasks from the quote — offered only once the project has a signed
      quote with lines to suggest from (read once, quietly; nothing shows while it reads or when it can't) */
@@ -76,26 +78,26 @@ export function AddTaskButton({ onAdd, header = false }: { onAdd: (kind: 'new' |
   return (
     <span className={styles.menuWrap}>
       {sheet ? (
-        <Tooltip label="New task" disabled={open} shortcut="create">
-          <IconButton icon="add" label="New task" variant={header ? 'filled' : 'primary'} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New task" onClick={() => setOpen((o) => !o)} />
+        <Tooltip label={`New ${T.one}`} disabled={open} shortcut="create">
+          <IconButton icon="add" label={`New ${T.one}`} variant={header ? 'filled' : 'primary'} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label={`New ${T.one}`} onClick={() => setOpen((o) => !o)} />
         </Tooltip>
       ) : header ? (
-        <Button iconStart={<Icon name="add" size={20} />} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New task" onPress={() => setOpen((o) => !o)}>New task</Button>
+        <Button iconStart={<Icon name="add" size={20} />} aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label={`New ${T.one}`} onPress={() => setOpen((o) => !o)}>{`New ${T.one}`}</Button>
       ) : (
         /* (Leads on the move, L4 — C-02) no overlay of ours: the DS button keeps its own box, the icon buttons the house 44 */
         <Button
           variant="primary" appearance="outlined"
           iconEnd={<span className={styles.chev} data-open={open || undefined}><Icon name="keyboard_arrow_down" size={20} /></span>}
-          aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label="New task"
+          aria-haspopup="menu" aria-expanded={open} data-kb="create" data-kb-label={`New ${T.one}`}
           onPress={() => setOpen((o) => !o)}
         >
-          New task
+          {`New ${T.one}`}
         </Button>
       )}
-      <Dropdown open={open} onClose={() => setOpen(false)} align={header ? 'right' : 'left'} sheetTitle="New task">
-        <DropdownItem onSelect={pick(() => onAdd('new'))}>Blank task</DropdownItem>
+      <Dropdown open={open} onClose={() => setOpen(false)} align={header ? 'right' : 'left'} sheetTitle={`New ${T.one}`}>
+        <DropdownItem onSelect={pick(() => onAdd('new'))}>{`Blank ${T.one}`}</DropdownItem>
         <DropdownItem onSelect={pick(() => onAdd('template'))}>From a template</DropdownItem>
-        {projectId && fromQuote ? <DropdownItem onSelect={pick(() => setQuoteOpen(true))} help="The signed quote’s lines, by section">Suggest tasks from the quote</DropdownItem> : null}
+        {projectId && fromQuote ? <DropdownItem onSelect={pick(() => setQuoteOpen(true))} help="The signed quote’s lines, by section">{`Suggest ${T.many} from the quote`}</DropdownItem> : null}
       </Dropdown>
       {projectId ? <QuoteTasksDialog open={quoteOpen} projectId={projectId} onClose={() => setQuoteOpen(false)} /> : null}
     </span>
@@ -113,7 +115,7 @@ export function TasksMoreButton({ onMenu, group, deleteAll = true }: { onMenu: (
       <Tooltip label="More options" disabled={open}>
         <IconButton icon="more_vert" label="More options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       </Tooltip>
-      <Dropdown open={open} onClose={() => setOpen(false)} align="right" sheetTitle="All tasks">
+      <Dropdown open={open} onClose={() => setOpen(false)} align="right" sheetTitle={`All ${wordsFor('todo').many}`}>
         <DropdownItem onSelect={pick(() => onMenu('saveAll'))}>Save as a template</DropdownItem>
         <DropdownItem onSelect={pick(() => onMenu('manage'))}>Templates</DropdownItem>
         <DropdownItem onSelect={pick(() => onMenu('export'))}>Export all…</DropdownItem>
@@ -212,7 +214,7 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
             ))}
             {/* (gaps build, package C — 16) on a phone the toolbar is one row: whose tasks rides in this sheet — Leads and projects · Leads ·
                 Projects (the restore 2026-10-31, R-89: at a desk and a tablet it is the segment beside the pill again, not this menu's group) */}
-            {sheet && source ? <><DropdownDivider /><div role="group" aria-label="Whose tasks">{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
+            {sheet && source ? <><DropdownDivider /><div role="group" aria-label={`Whose ${wordsFor('todo').many}`}>{(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => (
               <DropdownItem key={`src-${k}`} role="menuitemradio" checked={source.value === k} onSelect={pick(() => source.onChange(k))}>{k === 'all' ? 'Leads and projects' : TASK_SOURCE_LABEL[k]}</DropdownItem>
             ))}</div></> : null}
           </Dropdown>
@@ -229,7 +231,7 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
               tablet, 8 after it (Dane's Tasks review, change 1) */}
           {source && !sheet ? (
             <span className={styles.source} data-testid="task-source">
-              <SegmentedButton aria-label="Whose tasks" selectedKeys={[source.value]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'all' || k === 'leads' || k === 'projects') source.onChange(k) }}>
+              <SegmentedButton aria-label={`Whose ${wordsFor('todo').many}`} selectedKeys={[source.value]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === 'all' || k === 'leads' || k === 'projects') source.onChange(k) }}>
                 {(Object.keys(TASK_SOURCE_LABEL) as TaskSource[]).map((k) => <SegmentedButtonItem key={k} id={k}>{TASK_SOURCE_LABEL[k]}</SegmentedButtonItem>)}
               </SegmentedButton>
             </span>
@@ -246,11 +248,11 @@ export function TasksToolbar({ query, onQuery, onAdd, onFilter, onColumns, filte
             </span>
           ) : null}
         </span>
-      ) : (views ?? <h2 className={styles.title}>All tasks</h2>)}
+      ) : (views ?? <h2 className={styles.title}>{`All ${wordsFor('todo').many}`}</h2>)}
       <div className={styles.actions} ref={actionsRef}>
         {bare ? null : (<>
         {inHeader ? null : <AddTaskButton onAdd={onAdd} />}
-        <ToolbarSearch query={query} onQuery={onQuery} placeholder={searchPlaceholder ?? 'Search title, member, tag…'} label="Search tasks" />
+        <ToolbarSearch query={query} onQuery={onQuery} placeholder={searchPlaceholder ?? 'Search title, member, tag…'} label={`Search ${wordsFor('todo').many}`} />
         <span className={styles.filterWrap}>
           <Tooltip label="Filters" shortcut="filters">
             <IconButton icon="filter_list" data-kb="filters" data-kb-label="Filters" label={filterCount ? `Filters (${filterCount} active)` : 'Filters'}

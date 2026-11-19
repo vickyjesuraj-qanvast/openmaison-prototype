@@ -4,6 +4,7 @@ import { Button } from '@/components/ds'
 import { Dialog } from '@/components/om/dialog'
 import { RETURN_REASONS, RETURN_RULES, type ReturnField } from '@/lib/leads/return-model'
 import styles from './return-policy-dialog.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /** What each of a reason's fields asks the studio for, in the wizard's own words. */
 const ASKS: Partial<Record<ReturnField, string>> = {
@@ -47,7 +48,7 @@ export function ReturnPolicyDialog({ open, onClose }: { open: boolean; onClose: 
         <section className={styles.block} aria-label="After you send it">
           <h3 className={styles.title}>After you send it</h3>
           <ul className={styles.list}>
-            <li>The lead is marked Lost and a task reminds you to answer Qanvast.</li>
+            <li>The lead is marked Lost and {wordsFor('todo').a} reminds you to answer Qanvast.</li>
             <li>Qanvast replies on the lead. An approved return refunds the lead’s credits.</li>
             <li>A rejected return can be appealed with more documents or information, within the days Qanvast’s reply gives.</li>
           </ul>

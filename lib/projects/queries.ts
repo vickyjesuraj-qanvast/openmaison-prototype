@@ -1,3 +1,4 @@
+import { opensProjectView } from '@/lib/settings/roles'   // (the menu's tabs, REG-5470)
 import 'server-only'   // libSQL never reaches the browser: every client import of this module is `import type`
 import { fetchHomeAreas } from '@/lib/areas/queries'   // (UAT round 2026-11-01, wave B — item 2)
 import type { HomeAreas } from '@/lib/areas/model'
@@ -614,7 +615,9 @@ async function fetchProjectDetailUncached(projectId: string): Promise<ProjectDet
     /* (S45B · H-UHD-2) work starting this week with no contractor of its trade */
     crewGaps: may['crew-assign'] && stage === 'in_progress' && !hold ? await (await import('./contractors')).crewGapsOf(p.id, live, today) : [],
   }
-  const needs = needsOf(nf, moneyRows)
+  /* (the menu's tabs, REG-5470) a row fixed on a tab the studio's menu closes for this viewer leaves their Needs you — the Owners and Admins who
+     open it still see it there, so nothing waiting goes missing */
+  const needs = needsOf(nf, moneyRows).filter((r) => !r.tab || opensProjectView(viewer.role, r.tab))
   const asksWaiting = !!sf?.asks?.share && !sharesNow   // a Designer's share ask already waits: the old registry offers no second Share
   /* (S-02) the header's one filled action is the top row's; with nothing waiting, the stage's registry (REG-917) — its money and share entries
      are Needs you rows now, so the fallback never names them */

@@ -21,6 +21,7 @@ import { DropdownItem, MENU_WIDTH } from '@/components/leads/dropdown'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'
 import { useScrollLock } from '@/components/om/use-scroll-lock'
 import { useDialogFocus, useEscapeLayer } from '@/components/om/surface'
+import { wordsFor } from '@/lib/menu/model'
 
 type Key = 'name' | 'stage' | 'source' | 'budget' | 'propertyType' | 'created' | 'deleted'
 const COLS: { key: Key; label: string; width: number }[] = [
@@ -319,7 +320,7 @@ export function DeletedLeadsSheet({
                   setConfirm(null)
                 }}>Delete forever</DangerButton>
               </>}>
-        <span className={styles.confirmText}>{foreverGo ? `This can’t be undone. ${foreverGo > 1 ? 'The leads and their tasks' : 'The lead and its tasks'} will be removed permanently.` : null}{stayLine(foreverList) ? <>{foreverGo ? ' ' : ''}<span data-testid="forever-stays">{stayLine(foreverList)}</span></> : null}</span>
+        <span className={styles.confirmText}>{foreverGo ? `This can’t be undone. ${foreverGo > 1 ? `The leads and their ${wordsFor('todo').many}` : `The lead and its ${wordsFor('todo').many}`} will be removed permanently.` : null}{stayLine(foreverList) ? <>{foreverGo ? ' ' : ''}<span data-testid="forever-stays">{stayLine(foreverList)}</span></> : null}</span>
       </Dialog>
 
       <Dialog nested open={confirm?.kind === 'empty'} onClose={() => setConfirm(null)} width={400}

@@ -25,6 +25,7 @@ import { EscalateDialog, ResolveDialog } from './ticket-dialogs'
 import { ReadOnlyNote } from '@/components/company/read-only-note'
 import { mayTakeTicket } from '@/lib/projects/policy'
 import styles from './tickets.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /** "Your turn" · "Benjamin’s turn" — whose word is next on a live ticket (the studio's side). (the calm UI build 2026-10-27, 1-22 · W-427: was
     "Waiting on you" · "Waiting on Benjamin", which read under the avatar of the member who looks after it as if they were the one waiting) */
@@ -142,11 +143,11 @@ export function TicketDrawer({ open = true, ticket: t, lines, team, mayChange, m
   const toTask = async () => {
     if (links.task) { router.push(withFrom(`/projects/${t.projectId}/tasks?open=${encodeURIComponent(links.task.id)}`, pathname)); return }
     setAsking(true)
-    const r = await run('make the task', ticketToTask(t.id))
+    const r = await run(`make the ${wordsFor('todo').one}`, ticketToTask(t.id))
     setAsking(false)
     if (!r) return
     setMade({ id: t.id, links: { ...(made?.id === t.id ? made.links : {}), task: { id: r.taskId, title: r.title, done: false } } })
-    snackbar({ message: `Task added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${t.projectId}/tasks?open=${encodeURIComponent(r.taskId)}`, pathname)) })
+    snackbar({ message: `${wordsFor('todo').One} added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${t.projectId}/tasks?open=${encodeURIComponent(r.taskId)}`, pathname)) })
     onChanged()
   }
   const toVariation = async () => {

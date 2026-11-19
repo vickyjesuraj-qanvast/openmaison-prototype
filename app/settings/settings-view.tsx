@@ -54,6 +54,8 @@ import { TRADE_NAME_MAX, tradeNameCount, tradeNameLimit } from '@/lib/quotes/tra
 import type { ExpenseCategoriesData } from '@/components/finance/expense-categories-settings'
 import { ACCOUNTING, MARKETING, opensPath } from '@/lib/settings/roles'   // (pending modules S06) Accounting's Settings is Finance alone
 import { ModuleHead } from './module-head'
+import { MenuSettings } from './menu-settings'   // (the menu, 2026-11-19 — REG-5460…)
+import type { StudioRules } from '@/lib/settings/permissions'
 import { UnitsCard } from './units-card'   // (S44I — M9)
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { TRADES_FULL, TRADES_MAX, keptWords, listedAs, listedMatch, mergeMessage, mergeTitle, mergedLine, type TradeMergeUndo, type TradeUsage } from '@/lib/settings/trades'   // (S44P, M14)
@@ -85,12 +87,14 @@ import { MeetingsSettings } from './meetings-settings'   // (pending modules S23
 import type { MeetingsSettingsData } from './meetings-actions'
 import styles from './settings.module.css'
 
-export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false }: {
+export function SettingsView({ leadStages, stageMovement, quoteApproval, templateApproval, numbering, trades, tradesManaged, tradeNotes = {}, tradeNoteColors, tradeMarkups, tradeSubs, units = [], unitsManaged = false, meName, section = 'studio', from, rules, team, leadSources, sourcesManaged, sourceCounts, propertyTypes, leadVisibility, studioName, notificationRules, messageTemplates, leadReasons, reasonsManaged, reasonCounts, canManage, customFields, studio, quoteNumbers, newQuoteDefaults, projectNumbering, projectNumbers, projectUpdateReview = true, projectInvoices, projectEnding, projectStart = 'quote', projectUpdateReviewers = [], projectCosts, booksSettings, projectTickets, clientMessages, projectsI, contractRules, countersignRule, onlyBooks = false, onlyLeads = false, setup = null, meetings = null, costVisibility = DEFAULT_COST_VISIBILITY, twoGrades, roleTable, editsRoles = false, menu }: {
   /** (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
   twoGrades?: TwoGradesRule
   /** (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — Roles & access › What each role can do edits it for an Owner */
   roleTable?: import('@/lib/settings/role-resolve').RoleTable
   editsRoles?: boolean
+  /** (the menu, 2026-11-19 — REG-5460…) Settings › Menu — the studio's menu, read when the module is open */
+  menu?: import('@/lib/menu/model').MenuState
   /** (REG-645, settings parity Q-01 · Q-02) The open module (`?section=`) and where the page was opened from (`?from=`, Back). */
   section?: SettingsModule; from?: string
   /** (pending modules S08) Settings › Studio's Set up your studio list for this member — null when it does not show for them */
@@ -545,6 +549,8 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
                           counts={Object.fromEntries(['Owner', 'Admin', 'Manager', 'Designer', 'Marketing', 'Accounting'].map((r) => [r, team.filter((m) => m.isActive !== false && m.role === r).length]))} />
     </ReadOnlyScope>
   )
+  /* the studio's rules as Who may do what reads them — Roles & access, and (the menu, REG-5471) the two place rows on Settings › Menu */
+  const studioRules: StudioRules = { visibility: vis, quoteApproval: approval, quoteApprover: rulesState.approver /* (UAT round 2026-11-01, item 7) */, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis, countersign: countersignRule ?? DEFAULT_COUNTERSIGN_RULE }
   const tabs = SETTINGS_MODULES.map((m) => ({ label: m.label, href: settingsHref(m.key), soon: !m.live }))
   return (
     <CompanyShell title="Settings" tabs={onlyBooks || onlyLeads ? undefined : tabs} activeHref={settingsHref(section)} from={from} crumb="Settings" skeleton={<SettingsGhost />} onSoon={comingSoon}>
@@ -552,7 +558,9 @@ export function SettingsView({ leadStages, stageMovement, quoteApproval, templat
           {section === 'studio' ? (
             <StudioSettings studioName={short} team={team} backupName={backupNames.length ? (backupNames.length > 1 ? `${backupNames.slice(0, -1).join(', ')} and ${backupNames[backupNames.length - 1]}` : backupNames[0]!) : null} visibility={whoSeesLeads} costs={costCard} readOnly={readOnly} roleTable={roleTable} editsRoles={editsRoles}
                             setup={setup ? <StudioSetupCard data={setup} setFor={{ invoice: documentNumbers ? nextDocNumber(documentNumbers.numbering.invoice, documentNumbers.numbers.invoice, today) : null, stages: mode, approval }} /> : null}
-                            rules={{ visibility: vis, quoteApproval: approval, quoteApprover: rulesState.approver /* (UAT round 2026-11-01, item 7) */, templateApproval: tApproval, paymentLock: rulesState.paymentLock, invoiceApproval: projectInvoices?.rules.approval, updateReview: projectUpdateReview, handoverReview: projectEnding?.handoverReview, paymentConfirmer: projectInvoices?.payments?.rules.confirmer, completionApproval: projectEnding?.schedule?.rules.completionApproval, shareApproval: projectEnding?.schedule?.rules.shareApproval, poApproval: projectCosts?.rules.poApproval, expenseApproval: projectCosts?.rules.expenseApproval, costVisibility: costVis, countersign: countersignRule ?? DEFAULT_COUNTERSIGN_RULE }} />
+                            rules={studioRules} />
+          ) : section === 'menu' && menu ? (   /* (the menu, 2026-11-19 — REG-5460…) the menu each role sees, its order and lines, each role's home page */
+            <MenuSettings state={menu} team={team} canManage={canManage} studio={short} roleTable={roleTable} editsRoles={editsRoles} rules={studioRules} />
           ) : section === 'projects' ? (
             /* (simplify S-20) the module opens on every approval together; (S-15) its money cards went to Finance */
             <ProjectsSettings numbering={projectNumbering} numbers={projectNumbers} studio={short} canManage={canManage} ending={projectEnding} tickets={projectTickets} gapsI={projectsI} startsWhen={projectStart}

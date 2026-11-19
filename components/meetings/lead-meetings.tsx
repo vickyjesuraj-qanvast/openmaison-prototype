@@ -31,6 +31,7 @@ import { MeetingsToolbar, NewMeetingMenu, type MeetingTodo, type NewMeetingKind 
 import { PlanDialog, whenOf, type PlanValue } from './plan-dialog'
 import { WriteUpDialog, type WriteUpValue } from './write-up-dialog'
 import styles from './meetings.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 export type MeetingsLead = { id: string; name: string; phone: string; email: string | null; stage: string; propertyType: string; propertyAddress: string | null; reachedMet: boolean }
 
@@ -147,7 +148,7 @@ export function LeadMeetings({ leadId, lead, leads, rows, team, viewer, mayChang
       const r = await planMeeting({ leadId: l!.id, aim: v.aim, aimNote: v.aimNote, whereKind: v.whereKind, place: v.place, startsAt: at.getTime(), lengthMin: v.lengthMin, memberIds: v.memberIds, remind: v.remind })
       if ('error' in r) { fail('plan the meeting', refusalOf(r.error)); return false }
       const row: MeetingRow = { id: r.id, fromLog: false, leadId: l!.id, leadName: l!.name, projectId: null, aim: v.aim, title: '', whereKind: v.whereKind, place: v.place || null, startsAt: at.getTime(), endsAt: null, status: 'planned', memberIds: v.memberIds, briefAt: null, briefSavedAt: null, score: null, source: null, notes: false, sharedAt: null, clientAnswer: null, createdBy: viewer.id, log: null }
-      snackbar({ message: `Meeting planned for ${displayDue(at)}${r.taskId ? ' — a reminder task is on it' : ''}`, actionLabel: 'Send the invitation', onAction: () => { void openInvite(row) } })
+      snackbar({ message: `Meeting planned for ${displayDue(at)}${r.taskId ? ` — a reminder ${wordsFor('todo').one} is on it` : ''}`, actionLabel: 'Send the invitation', onAction: () => { void openInvite(row) } })
       refresh(); return true
     } catch { fail(editing ? 'change the plan' : 'plan the meeting'); return false } finally { setBusy(false) }
   }

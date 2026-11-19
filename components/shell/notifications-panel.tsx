@@ -1,4 +1,5 @@
 'use client'
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469)
 
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -296,7 +297,7 @@ export function NotificationsPanel() {
           <div className={styles.emptyState}>
             <span className={styles.emptyGlyph}><Icon name="notifications" size={40} weight={300} /></span>
             <span className={styles.emptyTitle}>Nothing to catch up on</span>
-            <span className={styles.emptyHelp}>New leads, assignments, stage changes, tasks, approvals, confirmations, signatures and the follow-ups due land here.</span>
+            <span className={styles.emptyHelp}>{inStudioWords('New leads, assignments, stage changes, tasks, approvals, confirmations, signatures and the follow-ups due land here.')}</span>
           </div>
         ) : (
           /* (UX audit V8) two groups: the notices (what the badge counts) and what is due (work that stays until it's done, out of the count), each newest first */
@@ -314,8 +315,9 @@ export function NotificationsPanel() {
                         <button type="button" className={styles.rowBtn} onClick={() => openRow(r)}>
                           <span className={styles.glyph} data-kind={r.kind}><Icon name={def?.icon ?? ((r.kind as string) === 'shortcuts_ready' ? 'keyboard' : 'notifications')} size={20} weight={300} /></span>
                           <span className={styles.text}>
-                            <span className={styles.title}>{r.title}</span>
-                            {r.body ? <span className={styles.sub}>{r.body}</span> : null}
+                            {/* (Call it…, REG-5469) the row in the studio's words — a derived reminder's title is its record's own name */}
+                            <span className={styles.title}>{r.derived ? r.title : inStudioWords(r.title)}</span>
+                            {r.body ? <span className={styles.sub}>{inStudioWords(r.body)}</span> : null}
                             {/* (the restore 2026-10-31 — R-10) what else it went by is the row's own words again (the calm UI build had put it in the time's
                                 tooltip, which a finger never opens) — (pending modules S18) its email waits for the member's summary */}
                             <span className={styles.meta}>{when}{sent.length ? ` · also by ${sent.join(' and ')}` : ''}{r.summary ? ' · in your daily summary' : ''}{r.closed === 'gone' ? ' · it was deleted' : r.closed ? ' · it’s not yours to open now' : ''}</span>

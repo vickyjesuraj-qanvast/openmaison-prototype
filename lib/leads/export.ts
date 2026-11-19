@@ -1,6 +1,7 @@
 import type { LeadRow } from '@/lib/leads/queries'
 import { commercialOf } from '@/lib/leads/enums'   // (S42 B-05)
 import { displayDate, displayDateTimeDot, inputDate, money, phoneDisplay } from '@/lib/format'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * "Export all as…" (784:113420 pattern): the listing's leads as a real file the browser downloads.
@@ -32,7 +33,7 @@ export const EXPORT_COLUMNS: ExportColumn[] = [
   { key: 'areaSqft', label: 'Area size (sq ft)', value: (r) => (r.areaSqft ? String(r.areaSqft) : '') },
   { key: 'keyCollection', label: 'Key collection', value: (r) => r.keyCollection ?? '' },
   { key: 'startDate', label: 'Estimated start date', value: (r) => (r.estimatedStartDate ? inputDate(r.estimatedStartDate) : '') },
-  { key: 'openTasks', label: 'Open tasks', value: (r) => String(r.tasks.filter((t) => !t.done).length) },
+  { key: 'openTasks', get label() { return `Open ${wordsFor('todo').many}` }, value: (r) => String(r.tasks.filter((t) => !t.done).length) },
   { key: 'nextFollowUp', label: 'Next follow-up', value: (r) => { const t = nextDue(r); return t?.dueAt ? `${displayDateTimeDot(t.dueAt)} · ${t.title}` : '' } },
   { key: 'lastContact', label: 'Last contact', value: (r) => (r.lastContact ? [displayDateTimeDot(r.lastContact.at), r.lastContact.channel, r.lastContact.outcome].filter(Boolean).join(' · ') : '') },
   { key: 'onHold', label: 'On hold till', value: (r) => (r.onHoldFollowUp ? displayDate(new Date(r.onHoldFollowUp)) : '') },
@@ -141,7 +142,8 @@ export function downloadTasks(tasks: { title: string; assignees: { name: string 
   const head = ['Title', 'Members', 'Outside person', 'Due date', 'Status', 'Tags', 'Created']   /* REG-290 */
   const outside = (t: (typeof tasks)[number]) => (t.externalName ? `${t.externalName}${t.externalKind ? ` (${t.externalKind === 'supplier' ? 'Vendor' : 'Contractor'})` : ''}${t.externalPhone ? ` ${phoneDisplay(t.externalPhone)}` : ''}` : '')
   const body = tasks.map((t) => [t.title, t.assignees.map((m) => m.name).join(', '), outside(t), t.dueAt ? displayDate(t.dueAt) : '', t.done ? 'Completed' : 'Open', t.tags.map((g) => g.name).join(', '), displayDate(t.createdAt)])
-  return downloadBlob(buildTable('OpenMaison — Tasks', head, body, format), `openmaison-tasks-${now.toISOString().slice(0, 10)}.${format.toLowerCase()}`)
+  const T = wordsFor('todo')   // (Call it…, REG-5469) the title, its sheet's tab and the file name in the studio's word
+  return downloadBlob(buildTable(`OpenMaison — ${T.Many}`, head, body, format), `openmaison-${T.many}-${now.toISOString().slice(0, 10)}.${format.toLowerCase()}`)
 }
 
 /** Hands the browser a Blob to save under `name` — shared with the Files tab's Download (931:40131). */

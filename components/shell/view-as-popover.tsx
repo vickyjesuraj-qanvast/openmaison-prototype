@@ -255,6 +255,12 @@ export function ViewAsPopover({ open, anchor, onClose, onBack, team, profile = f
             <span className={styles.switchMark} inert aria-hidden><Switch size="sm" isSelected={openToLeads} aria-label="Open to new leads" /></span>
           </div>
         ) : null}
+        {/* (the menu, 2026-11-19 — REG-5476, Vicky: "move Settings inside the studio just above the sign out") the studio's rules, from the block's
+            menu — the rail's foot and the phone's More no longer carry them */}
+        <Link href="/settings" role="menuitem" className={panel.row} aria-current={pathname.startsWith('/settings') ? 'page' : undefined} onClick={onClose} data-testid="open-settings">
+          <span className={panel.glyph}><Icon name="settings" size={20} weight={300} /></span>
+          <span className={panel.text}><span className={panel.label}>Settings</span></span>
+        </Link>
         {/* (pending modules S30) Sign out — the last of you, under Your profile (and Open to new leads) */}
         <button type="button" role="menuitem" className={panel.row} onClick={leave} disabled={leaving} data-testid="sign-out">
           <span className={panel.glyph}><Icon name="logout" size={20} weight={300} /></span>

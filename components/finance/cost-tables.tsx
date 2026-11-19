@@ -46,7 +46,7 @@ export function RowMenu({ label, title, items }: { label: string; title: string;
   if (!items.length) return null
   return (
     <span ref={anchor}>
-      <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
+      <Tooltip label="More actions" disabled={open}><IconButton icon="more_vert" variant="primary" label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} /></Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={title}>
         {items.map((a) => {
           const item = <DropdownItem key={a.label} onSelect={() => { setOpen(false); a.run() }} tone={a.tone} help={a.help} disabled={a.disabled} title={a.disabled ? a.help : undefined}>{a.label}</DropdownItem>

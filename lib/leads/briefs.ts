@@ -20,6 +20,7 @@
 import { dayWords, displayDate, moneyCompact } from '@/lib/format'
 import { milestoneOf } from './journey'   // (lead stages 2026-11-04)
 import { NO_FIGURES, type BriefFigures } from './brief-figures'   // (the pending pass 2026-11-03, PL item 1)
+import { wordsFor } from '@/lib/menu/model'
 
 export type Brief = {
   /** The filled yellow tag in the card head ("Fresh lead · respond fast"). */
@@ -258,7 +259,7 @@ export function briefsFor(stage: string, lead: BriefLead): Brief[] {
           tag: 'The project',
           text: [
             { t: `Project ${lead.project.number} ${PROJECT_STAGE_WORDS[lead.project.stage ?? ''] ?? 'carries the work on'}. ` },
-            { t: 'Its schedule, money, tasks, files and notes live on the project:', bold: true },   // (one-home N-10) the lead's carried tabs are the project's now
+            { t: `Its schedule, money, ${wordsFor('todo').many}, files and notes live on the project:`, bold: true },   // (one-home N-10) the lead's carried tabs are the project's now
             { t: ' this lead keeps its quotes and contracts.' },
           ],
           actions: [OPEN_PROJECT, 'Summarise the project'],

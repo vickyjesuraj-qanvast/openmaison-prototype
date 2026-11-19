@@ -1,6 +1,7 @@
 import { COMPANY_GROUPS, TEMPLATE_KINDS } from '@/lib/company/sections'
 import { SETTINGS_MODULES, settingsHref } from '@/lib/settings/modules'
 import { opensPath } from '@/lib/settings/roles'
+import { allWords, menuOpens, wordsFor } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import { liveStudioStages, slugOfStage } from '@/lib/leads/journey'   // (lead stages 2026-11-04)
 
 /**
@@ -66,10 +67,10 @@ export const scopeOf = (kind: SearchKind): SearchScope => SCOPES.find((s) => (s.
 
 /** Each group's heading and the order the groups read in. */
 export const KIND_LABEL: Record<SearchKind, string> = {
-  lead: 'Leads', project: 'Projects', quote: 'Quotes', xray: 'Quote X-Ray', contract: 'Contracts', task: 'Tasks', note: 'Notes & logs', file: 'Files',
+  lead: 'Leads', project: 'Projects', get quote() { return wordsFor('quotes').Many }, xray: 'Quote X-Ray', contract: 'Contracts', get task() { return wordsFor('todo').Many }, note: 'Notes & logs', file: 'Files',   // (Call it…, REG-5469) the studio's words
   design: 'AI Visualizer', template: 'Templates', book: 'Price book', material: 'Materials', member: 'Members', page: 'Go to', create: 'Create',   // (the calm UI build 2026-10-27, T-01) Members
   finance: 'Finance',   // (gaps build F1)
-  ticket: 'Issues',   // (gaps build H) — (the calm UI build 2026-10-27, 1-10) the client's word, the rail's
+  get ticket() { return wordsFor('issues').Many },   // (Call it…, REG-5469) · (gaps build H) — (the calm UI build 2026-10-27, 1-10) the client's word, the rail's
   layout: '3D Space Planner',   // (gaps build J)
   message: 'Messages',   // (parity map, UC-069)
   meeting: 'Meetings',   // (pending modules S23)
@@ -198,6 +199,7 @@ const TEMPLATE_WORDS: Record<string, string> = {
 }
 const MODULE_WORDS: Record<string, string> = {
   studio: 'accounts setup account setup accounts roles & permissions permissions access',
+  menu: 'sidebar side bar navigation nav rail home page landing page places reorder rename hide show',   // (the menu, 2026-11-19)
   leads: 'lead settings',
   meetings: 'copilot settings co-pilot',
   projects: 'project types project settings',
@@ -296,9 +298,9 @@ export const PAGES: SearchPage[] = [
   { id: 'dashboard', title: 'Dashboard', sub: 'What needs your attention, what’s next and where the studio stands', icon: 'dashboard', href: '/dashboard', words: 'home today overview summary needs you needs your attention what needs me studio pulse key numbers start front approve approvals approval waiting for me to approve', answers: ['approvals'] },   // (the calm UI build 2026-10-27) its old names among the words   // (S46A — L-2) 1.0's Tasks › Approvals gather here — first, even beside Settings' "Approvals" card (calm-build regression fix F)
   { id: 'leads', title: 'Leads', sub: 'Every lead in the studio', icon: 'people_alt', href: '/leads', words: 'kanban board table list' },   // (S46A) 1.0's two views
   { id: 'projects', title: 'Projects', sub: 'Every project in the studio', icon: 'business_center', href: '/projects', words: 'project jobs work site handover' },   // (REG-922)
-  { id: 'tasks', title: 'Tasks', sub: 'Every task, a lead’s or the studio’s', icon: 'task_alt', href: '/tasks', words: 'overdue due today my tasks' },
+  { id: 'tasks', get title() { return wordsFor('todo').place }, get sub() { return `Every ${wordsFor('todo').one}, a lead’s or the studio’s` }, icon: 'task_alt', href: '/tasks', words: `${allWords('todo')} todo overdue due today my tasks my to-dos` },   // (the menu, 2026-11-19 — REG-5460…) "To-do"; ⌘K still finds "tasks"
   /* (one-home N-08) the rail's Messages — every conversation with a client (the `/chat` address); "messages" finds it before Message wording */
-  { id: 'messages', title: 'Messages', sub: 'Every conversation — clients, the team, groups', icon: 'chat', href: '/chat', words: 'chat chats conversation conversations inbox client clients reply unread team group groups direct member members everyone' },   // (pending modules S26) the studio's own conversations joined it
+  { id: 'messages', title: 'Chat', sub: 'Every conversation — clients, the team, groups', icon: 'chat', href: '/chat', words: 'messages message inbox chat chats conversation conversations inbox client clients reply unread team group groups direct member members everyone' },   // (pending modules S26) the studio's own conversations joined it
   { id: 'insights', title: 'Lead reports', sub: 'Company › Reports · turnaround by member', icon: 'trending_up', href: '/company/reports/leads', words: 'insights report turnaround response outreach performance response time tat' },   // (REG-1361) was Leads › Insights
   /* (pending modules S45A — H-UHD-1) Reports › Leads' second report — Owners and Admins, as the report */
   { id: 'sales-report', title: 'Sales report', sub: 'Company › Reports › Leads · wins by member, source and month, the pipeline, leads going quiet', icon: 'trending_up', href: '/company/reports/leads?report=sales', words: 'sales report conversion won value revenue funnel source sources pipeline forecast quiet stalled aging scorecard', runners: true },
@@ -313,7 +315,7 @@ export const PAGES: SearchPage[] = [
   { id: 'qanvast-reviews', title: 'Reviews', sub: 'Qanvast Ops · your Qanvast reviews, replies, ranking and homeowners’ feedback', icon: 'star', href: '/qanvast-ops/reviews', words: 'review reviews rating ratings stars reply respond rank ranking rankings feedback supertrust request reviews qanvast', runners: true },   // (S42E, call E·2) Owners and Admins
   { id: 'qanvast-request-reviews', title: 'Request reviews', sub: 'Qanvast Ops › Reviews · ask finished projects’ clients for a review on WhatsApp', icon: 'send', href: '/qanvast-ops/reviews?request=1', words: 'ask for a review request review reviews whatsapp homeowners clients qanvast', runners: true },
   { id: 'public-profile', title: 'Your public profile', sub: 'Your card and your work — what clients read about you', icon: 'badge', href: '/profile#public', words: 'public profile portfolio work card bio years experience specialisation specialisations about team photos' },
-  { id: 'quotes', title: 'Quotes', sub: 'Every quote in the studio', icon: 'request_quote', href: '/quotes', words: 'quotation quotations upload import existing pdf excel spreadsheet archived quotes deleted quotes tools sent to client sent for approval waiting on client with client waiting for approval sent it another way mark as sent' },   // (the calm UI build 2026-10-27, T-01 · 4-21 · 4-22) the old status words still find the list   // (the calm UI build 2026-10-27, 1-37) the place, not the rail group   // (S46A — T-1) where Upload a quote lives, and Tools › Quotes' ⋮ — "digitizer" itself is Create › Upload a quote's, so the tool answers first
+  { id: 'quotes', get title() { return wordsFor('quotes').place }, get sub() { return `Every ${wordsFor('quotes').one} in the studio` }, icon: 'request_quote', href: '/quotes', words: 'quotation quotations upload import existing pdf excel spreadsheet archived quotes deleted quotes tools sent to client sent for approval waiting on client with client waiting for approval sent it another way mark as sent' },   // (the calm UI build 2026-10-27, T-01 · 4-21 · 4-22) the old status words still find the list   // (the calm UI build 2026-10-27, 1-37) the place, not the rail group   // (S46A — T-1) where Upload a quote lives, and Tools › Quotes' ⋮ — "digitizer" itself is Create › Upload a quote's, so the tool answers first
   { id: 'xray', title: 'Quote X-Ray', sub: 'Tools · compare a quote with another studio’s', icon: 'scan', href: '/quote-x-ray', words: 'xray x-ray compare comparison competitor beat this quote' },   // (S46A — T-7)
   { id: 'contracts', title: 'Contracts', sub: 'Every contract in the studio', icon: 'contract', href: '/contracts', words: 'agreement agreements sign signing archived contracts deleted contracts tools' },
   /* (pending modules S23) (invented copy) */
@@ -330,7 +332,7 @@ export const PAGES: SearchPage[] = [
   { id: 'planner', title: '3D Space Planner', sub: 'Tools · every 3D layout', icon: 'space_dashboard', href: '/planner', words: '3d layout floor plan furniture room planner space 3d space planner isometric floorplan' },   // (gaps build J) · (S46A — N-4) 1.0's hyphenated "3D Space Planner" (read as 3d by `termsOf`)
   /* (S46A — the findability audit's N-1 · M1, his "fix everything" 2026-10-19) (invented copy) 1.0's Escalations: Projects › Tickets, every
      ticket on the projects you see — (S46 — REG-2524) a rail place of its own, /tickets, as Tasks is; here it is found by every word 1.0 called it */
-  { id: 'tickets', title: 'Issues', sub: 'Every issue on the projects you see — defects and what clients raise', icon: 'handyman', href: '/tickets', words: 'escalations escalation escalate issues issue defects defect complaints complaint support support ticket tickets snag snags raise flag' },   // (the calm UI build 2026-10-27, 1-10) "Issues" on screen; "tickets" still finds it
+  { id: 'tickets', get title() { return wordsFor('issues').place }, get sub() { return `Every ${wordsFor('issues').one} on the projects you see — defects and what clients raise` }, icon: 'handyman', href: '/tickets', words: 'escalations escalation escalate issues issue defects defect complaints complaint support support ticket tickets snag snags raise flag' },   // (the calm UI build 2026-10-27, 1-10) "Issues" on screen; "tickets" still finds it
   /* (S46A — L-1 · P-3) (invented copy) where 1.0's archived and deleted records are: a lead that ended (1.0's archived leads came in as Lost),
      a project handed over (1.0's archived projects are Completed), and the two Deleted sheets in the listings' ⋮ */
   { id: 'lost-leads', title: 'Lost leads', sub: 'Leads · every lead that ended, with its reason — resume one from its stage', icon: 'people_alt', href: '/leads?scope=lost', words: 'lost archived archive archived leads revive closed dead dropped' },
@@ -364,7 +366,7 @@ export const PAGES: SearchPage[] = [
   { id: 'finance-accounting', title: 'Xero', sub: 'Company › Finance · the books pushed to Xero', icon: 'account_balance', href: '/company/finance/accounting', words: 'xero accounting sync books bookkeeper mapping tax code' },
   ...COMPANY_GROUPS.flatMap((g) => g.items.filter((s) => s.href).map((s) => ({ id: `company-${s.key}`, title: s.label, sub: `Company · ${s.help}`, icon: s.icon, href: s.href!, words: COMPANY_WORDS[s.key] }))),
   /* Templates' own tabs (Quotes is Company's Templates row above) */
-  ...TEMPLATE_KINDS.filter((k) => k.key !== 'quotes').map((k) => ({ id: `templates-${k.key}`, title: k.title, sub: `Company › Templates · ${k.help}`, icon: k.icon, href: k.href, words: `${k.label} ${TEMPLATE_WORDS[k.key] ?? ''}`.trim() })),   // (one-home N-14) found by its tab's name too: "payment schedules"
+  ...TEMPLATE_KINDS.filter((k) => k.key !== 'quotes').map((k) => ({ id: `templates-${k.key}`, get title() { return k.title }, get sub() { return `Company › Templates · ${k.help}` }, icon: k.icon, href: k.href, words: `${k.label} ${TEMPLATE_WORDS[k.key] ?? ''} ${k.key === 'tasks' ? allWords('todo') : ''}`.trim() })),   // (Call it…, REG-5469) read when shown, so the studio's word follows   // (one-home N-14) found by its tab's name too: "payment schedules"
   ...SETTINGS_MODULES.filter((m) => m.live).map((m) => ({ id: `settings-${m.key}`, title: m.label, sub: 'Settings', icon: 'settings', href: settingsHref(m.key), words: MODULE_WORDS[m.key] })),
   /* (REG-715, Q-03) not a page: the ? panel, opened over the page you are on (`#shortcuts`, global-search.tsx) */
   { id: 'shortcuts', title: 'Keyboard shortcuts', sub: 'Keys for this page and every other', icon: 'keyboard', href: '#shortcuts' },
@@ -405,7 +407,7 @@ export const PAGES: SearchPage[] = [
   { id: 'compliance', title: 'Compliance Navigator', sub: 'Tools · the studio’s registrations and Singapore’s rules by home', icon: 'verified_user', href: '/compliance', words: 'compliance hdb drc casetrust bizsafe bca acra permit rules regulations mcst ura lew' },
   settingCard('projects', 'workload', 'Workload', 'Projects · projects one person can run at once', 'workload-settings', 'capacity workload default'),
   { id: 'members-capacity', title: 'Projects at once', sub: 'Company › Members · how many projects each person can run', icon: 'group', href: '/company/members', words: 'capacity workload projects at once member' },   // (one-home N-17) a member's capacity lives on Members
-  settingCard('projects', 'compliance', 'Compliance tasks', 'Projects · start each project with its compliance tasks', 'compliance-settings', 'compliance starter tasks permit'),
+  { ...settingCard('projects', 'compliance', '', '', 'compliance-settings', `compliance starter permit ${allWords('todo')}`), get title() { return `Compliance ${wordsFor('todo').many}` }, get sub() { return `Settings › Projects · start each project with its compliance ${wordsFor('todo').many}` } },   // (Call it…, REG-5469) the card's own words
 ]
 /** The pages shown before anything is typed. */
 export const JUMP_TO = ['leads', 'projects', 'tasks', 'quotes', 'contracts', 'visualizer', 'company-templates', 'settings-studio', 'shortcuts']
@@ -427,8 +429,8 @@ const studioStagePages = (): SearchPage[] => liveStudioStages().map((c) => ({
   id: `stage-${slugOfStage(c.name)}`, title: `${c.name} leads`, sub: `Leads · every lead in ${c.name}, one of your own stages`, icon: 'people_alt',
   href: `/leads?scope=${slugOfStage(c.name)}`, words: `${c.name} stage stages pipeline`,
 }))
-export function pageHits(query: string, o: { accounting?: boolean; /** (S44O — C6) a Marketing member */ marketing?: boolean; /** (pending modules S08) a Manager or a Designer */ member?: boolean; /** (pending modules S41b-5) the studio's Owner */ owner?: boolean } = {}): SearchHit[] {
-  return [...PAGES, ...studioStagePages()].filter((p) => (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner)).flatMap((p) => {
+export function pageHits(query: string, o: { /** (the menu, 2026-11-19 — REG-5460…) the member's role: a place the studio's menu closes to them isn't offered */ role?: string | null; accounting?: boolean; /** (S44O — C6) a Marketing member */ marketing?: boolean; /** (pending modules S08) a Manager or a Designer */ member?: boolean; /** (pending modules S41b-5) the studio's Owner */ owner?: boolean } = {}): SearchHit[] {
+  return [...PAGES, ...studioStagePages()].filter((p) => (o.role === undefined || menuOpens(o.role, p.href)) && (!o.accounting || accountingPage(p.href)) && (!o.marketing || marketingPage(p.href)) && !((o.member || o.accounting) && p.runners) && (!p.owners || !!o.owner)).flatMap((p) => {
     const found = rankOf(query, p.title, [p.sub, p.words])
     /* (calm-build regression fix F) a place's own word (`answers`) ranks it one above a row whose title is the query */
     const asked = termsOf(query).join(' ')
@@ -445,12 +447,12 @@ export function pageHits(query: string, o: { accounting?: boolean; /** (S44O —
 export const CREATE: SearchPage[] = [
   { id: 'create-lead', title: 'New lead', sub: 'Leads · add a lead by hand', icon: 'person_add', href: '/leads', words: 'add create lead enquiry client' },
   { id: 'create-project', title: 'New project', sub: 'Projects · a project with no lead before it', icon: 'business_center', href: '/projects?new=1', words: 'add create project job direct' },   // (REG-922)
-  { id: 'create-quote', title: 'New quote', sub: 'Tools › Quotes · for any lead, blank or from a template', icon: 'request_quote', href: '/quotes', words: 'new add create quote quotation estimate create quote' },   // (the calm UI build 2026-10-27, T-01 · 1-11) was Create quote — still found by it
-  { id: 'create-task', title: 'New task', sub: 'Tasks · for a lead or the studio', icon: 'task_alt', href: '/tasks', pick: 'Blank task', words: 'add create task todo to-do reminder follow-up' },   // (calm-build regression fix F) the Tasks page's New task ▾ names its row "Blank task" (was Create New Task) — the row ⌘K presses on arrival
+  { id: 'create-quote', get title() { return `New ${wordsFor('quotes').one}` }, get sub() { return `Tools › ${wordsFor('quotes').place} · for any lead, blank or from a template` }, icon: 'request_quote', href: '/quotes', words: 'new add create quote quotation estimate create quote' },   // (the calm UI build 2026-10-27, T-01 · 1-11) was Create quote — still found by it
+  { id: 'create-task', get title() { return `New ${wordsFor('todo').one}` }, get sub() { return `${wordsFor('todo').place} · for a lead or the studio` }, icon: 'task_alt', href: '/tasks', get pick() { return `Blank ${wordsFor('todo').one}` }, words: `add create todo reminder follow-up ${allWords('todo')}` },   // (calm-build regression fix F) the Tasks page's New task ▾ names its row "Blank task" (was Create New Task) — the row ⌘K presses on arrival
   /* (S46A — the findability audit's T-1 · M4) (invented copy) 1.0's Quote Digitizer: Create Quote, opened on Upload a quote (`?upload=1`) */
   { id: 'create-upload-quote', onlyTyped: true, title: 'Upload a quote', sub: 'Tools › Quotes · an existing quote’s lines, read from a spreadsheet or a PDF', icon: 'upload_file', href: '/quotes?upload=1', words: 'upload import digitize digitise digitizer digitiser quote digitizer existing quote pdf excel xlsx spreadsheet contractor' },
   /* (S46A — N-1 · M1) (invented copy) 1.0's New Ticket / Log Ticket: Tickets' New ticket (`?new=1`, S46B's; at /tickets since REG-2524) */
-  { id: 'create-ticket', onlyTyped: true, title: 'New issue', sub: 'Issues · a defect or a client’s issue, on one of your projects',   /* (the calm UI build 2026-10-27, 1-10) was New ticket */ icon: 'handyman', href: '/tickets?new=1', words: 'add create new log raise ticket escalation escalate issue defect complaint support snag' },
+  { id: 'create-ticket', onlyTyped: true, get title() { return `New ${wordsFor('issues').one}` }, get sub() { return `${wordsFor('issues').place} · a defect or a client’s ${wordsFor('issues').one}, on one of your projects` },   /* (the calm UI build 2026-10-27, 1-10) was New ticket */ icon: 'handyman', href: '/tickets?new=1', words: 'add create new log raise ticket escalation escalate issue defect complaint support snag' },
   /* (S46A — T-4 · M5) (invented copy) 1.0's Start Meeting Copilot: Tools › Meeting Copilot's New Meeting ▾ › Start a meeting now, pressed on arrival */
   { id: 'create-meeting', onlyTyped: true, title: 'Start a meeting', sub: 'Tools › Meeting Copilot · it opens now', icon: 'event', href: '/meetings', pick: 'Start a meeting now', words: 'new start meeting copilot co-pilot live session consultation now' },
   /* (S42 audit A-08) inviting your team (S09): Add member opens on Members, empty (`?new=1`) — Owners and Admins only, who may add */

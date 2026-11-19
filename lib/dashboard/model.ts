@@ -24,6 +24,7 @@
  */
 import type { Brief } from '@/lib/leads/briefs'
 import { runsStudio, isAccounting, isMarketing } from '@/lib/settings/roles'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 export const DASHBOARD = '/dashboard'
 
@@ -140,8 +141,8 @@ export function dashboardBrief(o: { greeting: string; first: string; dayLabel: s
   else if (n && top) text.push({ t: `${n} things need you`, bold: true }, { t: ' — first, ' }, { t: first, bold: true }, { t: '.' })
   else text.push({ t: 'Nothing waits on you', bold: true }, { t: '.' })
   const day: string[] = []
-  if (o.overdue) day.push(o.overdue === 1 ? '1 task is overdue' : `${o.overdue} tasks are overdue`)
-  if (o.dueToday) day.push(o.dueToday === 1 ? '1 task is due today' : `${o.dueToday} tasks are due today`)
+  if (o.overdue) day.push(`${countOf(o.overdue, 'todo')} ${o.overdue === 1 ? 'is' : 'are'} overdue`)
+  if (o.dueToday) day.push(`${countOf(o.dueToday, 'todo')} ${o.dueToday === 1 ? 'is' : 'are'} due today`)
   if (o.meetingsToday) day.push(o.meetingsToday === 1 ? '1 meeting today' : `${o.meetingsToday} meetings today`)
   if (day.length) text.push({ t: ' ' }, { t: day.join(' · '), bold: false }, { t: '.' })
   return { tag: `Today · ${o.dayLabel}`, text, actions: o.asks }
@@ -159,9 +160,10 @@ export function asksFor(role: string, o: { meetingAhead: boolean }): [string, st
 /** The page's other questions (the FAB sheet lists them after the brief's two) — 1.0's capability chips a role reaches for, its "Site Update"
     chip among them (Maison AI lists the running projects, each opening its Updates composer). */
 export function moreAsksFor(role: string, o: { setupOpen: boolean }): string[] {
-  if (isAccounting(role)) return ['What are my tasks today?', 'What’s the GST this quarter?']
-  if (isMarketing(role)) return ['What are my tasks today?']   // (S44O — C6) no site update to draft, no studio set-up to run
-  return ['What are my tasks today?', ...(o.setupOpen ? ['What’s left to set up?'] : []), 'Which leads need attention?', 'Draft a site update']
+  const mine = `What are my ${wordsFor('todo').many} today?`   // (Call it…, REG-5469) as lib/dashboard/dock.ts `Q.tasks` words it
+  if (isAccounting(role)) return [mine, 'What’s the GST this quarter?']
+  if (isMarketing(role)) return [mine]   // (S44O — C6) no site update to draft, no studio set-up to run
+  return [mine, ...(o.setupOpen ? ['What’s left to set up?'] : []), 'Which leads need attention?', 'Draft a site update']
 }
 
 /** Needs you's order: Needs your OK first, then Q-03's places; inside a place, what is late first, then as its producer listed it. */

@@ -4,6 +4,7 @@
  * repeated the tabs) — and Templates lands on Quotes; every kind is live (REG-485 · 534 · 538). Client-safe.
  */
 import { opensPath } from '@/lib/settings/roles'   // (parity map, PR-022)
+import { wordsFor } from '@/lib/menu/model'
 
 /** `help` is the section's one line — ⌘K's sub line and, under its name, the Company panel's row (the restore 2026-10-31, R-240: the calm build
     had made it the row's tooltip, which a finger never opened). */
@@ -41,7 +42,7 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
   { key: 'brand', icon: 'palette', label: 'Brand kit', title: 'Brand kit', help: 'The logo, stamp, badges, colours and type every template starts from.', href: '/company/templates/brand', live: true },
   { key: 'quotes', icon: 'request_quote', label: 'Quotes', title: 'Quote templates', help: 'How your quotes look and what they start with.', href: '/company/templates/quotes', live: true },
   { key: 'contracts', icon: 'contract', label: 'Contracts', title: 'Contract templates', help: 'The agreement a signed quote becomes.', href: '/company/templates/contracts', live: true },   /* (REG-534) live */
-  { key: 'tasks', icon: 'task', label: 'Tasks', title: 'Task templates', help: 'Checklists the team adds to a lead in one go.', href: '/company/templates/tasks', live: true },   /* (REG-538) live */
+  { key: 'tasks', icon: 'task', get label() { return wordsFor('todo').Many }, get title() { return `${wordsFor('todo').One} templates` }, help: 'Checklists the team adds to a lead in one go.', href: '/company/templates/tasks', live: true },   /* (REG-538) live · (Call it…, REG-5469) the studio's word, read when the label is */
   { key: 'terms', icon: 'gavel', label: 'T&Cs & Notes', title: 'Terms and Notes templates', help: 'The clauses and the notes a quote can carry.', href: '/company/templates/terms', live: true },   /* (REG-538) one page, a Terms · Notes segment — the owner kept Notes off the strip (REG-508) */
   { key: 'payments', icon: 'payments', label: 'Payment schedules', title: 'Payment schedule templates', help: 'The payment splits the studio offers.', href: '/company/templates/payments', live: true },   /* (REG-538) live · (one-home N-14) "Payments" also named Finance's Payments out and Settings › Projects' client payments */
   { key: 'schedules', icon: 'calendar_month', label: 'Project schedules', title: 'Project schedule templates',   /* (the calm UI build 2026-10-27 — 4-06 · W-355) beside Payment schedules, the works' own noun; the key and address stay */ help: 'The milestones a project’s schedule can start from.', href: '/company/templates/schedules', live: true },   /* (Projects round 2, Q-12) */

@@ -543,7 +543,7 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('ticket_assigned', 'whatsapp', '', '{actor} gave you the issue {ticket}: {link}'),
   T('ticket_escalated', 'email', 'Flagged to the Owner: {ticket}', 'Hi {member},\n\n{actor} flagged {lead_name}’s issue {ticket} to the Owner — {note}\n\nOpen it: {link}\n\n{studio}'),
   T('ticket_escalated', 'whatsapp', '', 'Flagged to the Owner — {lead_name}’s issue {ticket}: {note} {link}'),
-  T('chat_message', 'email', 'A message from {lead_name}', 'Hi {member},\n\n{lead_name} sent a message: {comment}\n\nReply in Messages: {link}\n\n{studio}'),
+  T('chat_message', 'email', 'A message from {lead_name}', 'Hi {member},\n\n{lead_name} sent a message: {comment}\n\nReply in Chat: {link}\n\n{studio}'),
   T('chat_message', 'whatsapp', '', '{lead_name} sent a message: {comment} {link}'),
   /* (gaps build J) (invented copy) */
   T('layout_viewed', 'email', '{lead_name} opened the 3D layout', 'Hi {member},\n\n{lead_name} opened the 3D layout “{layout}” you shared. Open it: {link}\n\n{studio}'),
@@ -566,8 +566,8 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('team_message', 'email', '{actor} in the team chat for {lead_name}', 'Hi {member},\n\n{actor} wrote in the team chat for {lead_name}: {link}\n\n{studio}'),
   T('team_message', 'whatsapp', '', '{actor} in the team chat for {lead_name}: {link}'),
   /* (pending modules S26) a teammate's message — the words stay in Messages; the email and the WhatsApp say who and open it (invented copy) */
-  T('member_message', 'email', '{actor} sent you a message', 'Hi {member},\n\n{actor} wrote to you in Messages: {link}\n\n{studio}'),
-  T('member_message', 'whatsapp', '', '{actor} wrote to you in Messages: {link}'),
+  T('member_message', 'email', '{actor} sent you a message', 'Hi {member},\n\n{actor} wrote to you in Chat: {link}\n\n{studio}'),
+  T('member_message', 'whatsapp', '', '{actor} wrote to you in Chat: {link}'),
   /* (pending modules S27) (invented copy) */
   T('hangout_registered', 'email', '{lead_name} booked a chat at the Hangout', 'Hi {member},\n\n{lead_name} booked a chat with {studio} at the Hangout. See who they are and when: {link}\n\n{studio}'),
   T('hangout_registered', 'whatsapp', '', '{lead_name} booked a chat with {studio} at the Hangout: {link}'),

@@ -1,3 +1,5 @@
+import { menuOpens, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) · (the menu's tabs, REG-5470)
+import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
 import 'server-only'   // (REG-286) libSQL never reaches the browser bundle
 import { and, eq, inArray, isNull, like, or, type SQL } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -254,7 +256,7 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
     ])
     for (const t of qt) push({ kind: 'template', id: t.id, title: t.name, sub: `Quote template · ${t.status === 'published' ? `Published v${t.version}` : t.status === 'draft' ? 'Draft' : t.status === 'pending' ? 'Waiting for approval' : 'Archived'}`, href: `/templates/${t.id}`, icon: 'request_quote' })
     for (const t of ct) push({ kind: 'template', id: t.id, title: t.title, sub: 'Contract template', href: `/templates/contracts/${t.id}`, icon: 'contract' })
-    for (const t of tt) push({ kind: 'template', id: t.id, title: t.name, sub: 'Task template', href: `/templates/tasks/${t.id}`, icon: 'task' })
+    for (const t of tt) push({ kind: 'template', id: t.id, title: t.name, sub: `${wordsFor('todo').One} template`, href: `/templates/tasks/${t.id}`, icon: 'task' })
     for (const t of xt) push({ kind: 'template', id: t.id, title: t.title, sub: t.kind === 'notes' ? 'Notes template' : 'Terms template', href: `/templates/terms/${t.id}`, icon: 'gavel' })
     for (const t of pt) push({ kind: 'template', id: t.id, title: t.name, sub: 'Payment schedule template', href: `/templates/payments/${t.id}`, icon: 'payments' })   // (one-home N-14) Templates › Payment schedules
   })())
@@ -336,7 +338,9 @@ export async function searchStudio(query: string, scope: SearchScope): Promise<S
   }
   const limit = scope === 'all' ? ALL_LIMIT : SCOPE_LIMIT
   /* (S44O — call C6) a result Marketing's role doesn't open — a Won lead's task or file, now its project's — is not offered: never a door to the gate */
-  const opens = (h: SearchHit) => !desk || opensPath(viewer.role, h.href)
+  /* (the menu's tabs, REG-5470) …and a result that opens a tab the studio's menu closes for this role, for every role: a closed tab's ⌘K rows close too */
+  await loadMenu()
+  const opens = (h: SearchHit) => (!desk || opensPath(viewer.role, h.href)) && menuOpens(viewer.role, h.href)
   const groups: SearchGroup[] = KIND_ORDER.flatMap((kind) => {
     const own = hits.filter((h) => h.kind === kind && opens(h)).sort((a, b) => b.rank - a.rank || a.title.localeCompare(b.title))
     return own.length ? [{ kind, label: KIND_LABEL[kind], total: own.length, hits: own.slice(0, limit) }] : []

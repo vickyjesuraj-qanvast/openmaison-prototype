@@ -95,3 +95,19 @@ export async function crewGapsOf(projectId: string, milestones: { id: string; ti
   return unstaffedOf([site], jobs, staffedTrades(vs.map(contractorOf), trades.trades), today)
     .map((g) => ({ milestoneId: g.milestone.id, title: g.milestone.title, trade: g.trade, start: g.milestone.start, when: `It ${startWords(g, today)}` }))
 }
+
+/**
+ * (the menu, 2026-11-19 — REG-5460…; Vicky 19 Nov: "only if there are any action items to be done by them") The menu's Contractors dot: the work
+ * waiting on this member there — on a project they may put contractors on (`Site.mayAssign`: its team, their Managers, Owners and Admins), work
+ * starting with no contractor (the view's "Starting with no contractor") or a contractor booked past capacity this week (its "Over capacity").
+ * The view's own board and rules, so the dot and the page always agree.
+ */
+export async function countCrewWaitingOn(viewer?: Viewer): Promise<number> {
+  const data = await fetchCrewBoard(viewer)
+  if (!data.viewer.sees) return 0
+  const { boardOf } = await import('./contractors-model')
+  const { dayOf } = await import('./schedule-model')
+  const b = boardOf(data.contractors, data.crew, data.sites, data.trades, dayOf(new Date(data.now)))
+  const mine = (s: Site | null | undefined) => !!s?.mayAssign
+  return b.unstaffed.filter((u) => mine(u.site)).length + b.lines.filter((l) => l.state === 'over' && l.jobs.some((j) => mine(j.site))).length
+}

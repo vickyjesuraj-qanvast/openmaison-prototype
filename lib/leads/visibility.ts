@@ -7,6 +7,7 @@ import { fetchCostVisibility, fetchLeadVisibility } from '@/lib/settings/queries
 import { seesCostsAs } from '@/lib/settings/cost-visibility'   // (pending modules S41b-1)
 import { canSeeLead, type Viewer } from '@/lib/leads/assign-policy'
 import { isAccounting, opensPath, runsLeads, seesBooks } from '@/lib/settings/roles'
+import { loadMenu } from '@/lib/menu/queries'
 
 /** (REG-601) The signed-in member as a `Viewer`: their role, their team (the Designers reporting to them) and the studio's rule.
     (pending modules S41b-1) And whether they see costs and margins — Settings › Roles & access › Who sees costs and margins, read on every
@@ -50,5 +51,6 @@ export async function refusesWorkspace(viewer?: Viewer): Promise<boolean> {
 /** (S44O — call C6) Whether the signed-in member's role does not open this address — the pages' server gate before any record is read, the
     same list the shell's net reads (lib/settings/roles.ts `opensPath`): Accounting's books, Marketing's leads. A page passes its own address. */
 export async function refusesPath(path: string, viewer?: Viewer): Promise<boolean> {
+  await loadMenu()   // (the menu, 2026-11-19 — REG-5460…) the studio's menu in place before the gate asks it
   return !opensPath((viewer ?? await fetchViewer()).role, path)
 }

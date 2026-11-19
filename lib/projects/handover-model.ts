@@ -12,6 +12,7 @@
 import { runsStudio } from '@/lib/leads/assign-policy'
 import { allows, override, roleOf, type Who as Member } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1) the one resolver
 import { money2 } from '@/lib/quotes/math'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import type { ProjectStage } from './model'
 
 /* ── Settings › Projects › Stages and handover ─────────────────────────────────────────────────────────────────────────────────── */
@@ -317,7 +318,7 @@ export function completedLine(c: NonNullable<EndingView['completed']>, day: stri
   const left = (c.open ?? 0) - deferred.length
   const open = general ? ` ${left > 0 ? `${countWord(left)} ${left === 1 ? 'item was' : 'items were'}` : 'Items were'} still open: “${general.replace(/[.!?]+$/, '')}”.` : ''
   const def = deferred.length ? ` ${countWord(deferred.length)} ${deferred.length === 1 ? 'item was' : 'items were'} deferred: ${deferred.map((d) => `${d.item} — “${d.reason.replace(/[.!?]+$/, '')}”`).join('; ')}.` : ''
-  return `Completed on ${day} by ${c.by.name}${note}.${open}${def} Its schedule, choices and agreed money are read-only until ${o.runs ? 'you reopen it' : 'an Owner or an Admin reopens it'} — payments, updates, tasks and its team stay open.`
+  return `Completed on ${day} by ${c.by.name}${note}.${open}${def} Its schedule, choices and agreed money are read-only until ${o.runs ? 'you reopen it' : 'an Owner or an Admin reopens it'} — payments, updates, ${wordsFor('todo').many} and its team stay open.`
 }
 
 /* ── (gaps build, package A) Deferred items (1.0 D-256 · D-257 · D-277: an open check deferred with its own reason) ─────────────────────── */

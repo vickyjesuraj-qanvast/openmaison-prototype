@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
 import { prototypeStudioCount, resetPrototype } from '@/app/leads/actions'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * Prototype-only: put everything back to the base state (user 2026-08-29) — leads, imports, tasks, settings and browser prefs — behind the house
@@ -28,7 +29,7 @@ export function useResetPrototype(): { open: boolean; ask: () => void; dialog: R
   }
   const dialog = (
     <ConfirmDialog open={confirmReset} title="Reset the prototype?" tone="danger"
-                   message={`Leads, imports, tasks and settings go back to the base state${studios ? ` — and the ${studios === 1 ? 'studio' : `${studios} studios`} started here ${studios === 1 ? 'is' : 'are'} removed` : ''}. Anything you tried in this session is lost.`}
+                   message={`Leads, imports, ${wordsFor('todo').many} and settings go back to the base state${studios ? ` — and the ${studios === 1 ? 'studio' : `${studios} studios`} started here ${studios === 1 ? 'is' : 'are'} removed` : ''}. Anything you tried in this session is lost.`}
                    confirmLabel={resetting ? 'Resetting…' : 'Reset'} onCancel={() => { if (!resetting) setConfirmReset(false) }} onConfirm={() => { if (!resetting) void doReset() }} />
   )
   return { open: confirmReset, ask, dialog }

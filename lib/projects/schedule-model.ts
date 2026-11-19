@@ -12,6 +12,7 @@
  */
 
 import { moneyCard } from '../format'   // (the calm UI build 2026-10-27, 3-23) a sum on a card, the house's one way
+import { countOf } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 export const DAY_MS = 86_400_000
 
@@ -366,7 +367,7 @@ export function rowLine(m: Milestone, today: number, o: { was?: { start: number;
   if (late) parts.push(`Was due ${dayLabel(m.end)}, ${plural(lateBy(m, today), 'day')} late`)
   else if (m.status === 'in_progress' || m.status === 'blocked') {
     parts.push(`Ends ${dayLabel(m.end)}${was && was.end !== m.end ? ` · was ${dayLabel(was.end)}` : ''}`)
-    if (m.tasks.total) parts.push(`${m.tasks.done} of ${plural(m.tasks.total, 'task')} done`)
+    if (m.tasks.total) parts.push(`${m.tasks.done} of ${countOf(m.tasks.total, 'todo')} done`)
   } else if (m.start < today) { parts.push(`Should have started ${dayLabel(m.start)}`); warn = true }
   else parts.push(was && was.start !== m.start ? `Starts ${dayLabel(m.start)} · was ${dayLabel(was.start)}` : `Starts ${dayLabel(m.start)} · ${daysWord(length(m))}`)
   const text = parts.map((p, i) => (i ? lower(p) : p)).join(' · ')

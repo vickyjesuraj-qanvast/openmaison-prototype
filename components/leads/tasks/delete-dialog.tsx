@@ -1,6 +1,7 @@
 'use client'
 
 import { ConfirmDialog } from '@/components/om/confirm-dialog'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * Delete Task (902:27738) / Delete all Tasks (902:27750) — 400×196: Heading 72 p24 (title 20/Bold + close 24),
@@ -14,12 +15,13 @@ import { ConfirmDialog } from '@/components/om/confirm-dialog'
  */
 export function DeleteTasksDialog({ open, all, count = 1, onNo, onYes }: { open: boolean; all: boolean; count?: number; onNo: () => void; onYes: () => void }) {
   const many = !all && count > 1
+  const T = wordsFor('todo')
   return (
-    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title={all ? 'Delete all tasks' : many ? 'Delete tasks' : 'Delete task'} confirmLabel="Delete"
+    <ConfirmDialog open={open} onCancel={onNo} onConfirm={onYes} title={all ? `Delete all ${T.many}` : many ? `Delete ${T.many}` : `Delete ${T.one}`} confirmLabel="Delete"
                    message={all
-                     ? 'Are you sure you want to delete all tasks in this project? This action cannot be undone.'
+                     ? `Are you sure you want to delete all ${T.many} in this project? This action cannot be undone.`
                      : many
-                       ? 'Are you sure you want to delete these tasks from this project? This action cannot be undone.'
-                       : 'Are you sure you want to delete this task from this project? This action cannot be undone.'} />
+                       ? `Are you sure you want to delete these ${T.many} from this project? This action cannot be undone.`
+                       : `Are you sure you want to delete this ${T.one} from this project? This action cannot be undone.`} />
   )
 }

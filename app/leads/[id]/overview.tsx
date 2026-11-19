@@ -1,4 +1,5 @@
 'use client'
+import { wordsFor } from '@/lib/menu/model'   // (the menu · Call it…, REG-5469)
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { backLabel, fromLabel, withFrom } from '@/lib/nav'
@@ -128,6 +129,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
      strip's Task · Note · Contact Log, and Quote Sent / Won are the designer's (`roleStageBlock`) — no Convert and no project to open */
   const desk = isMarketing(detail.viewer.role)
   const role = detail.viewer.role
+  /* (the menu's tabs, REG-5470) a lead tab the studio's menu closes for this role */
+  const shut = (t: DetailTabSlug) => !opensPath(role, detailHref(lead.id, t))
   const [liveLinks, setLiveLinks] = useState(0)   // (REG-607, parity Q-04) contracts whose signing link is live, counted when Delete opens
   const router = useRouter()
   const snackbar = useSnackbar()
@@ -702,7 +705,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                 {/* (simplify S-14 · Q-04, the owner's "build everything" 2026-10-09) ≤767, where the Create strip is hidden, the sheet opens with its
                     Create group — the strip's own eight, its own handlers (the AI Visualizer row it used to carry, audit 2026-09-26 D7, is one of them) —
                     then the lead's rows as before */}
-                {createInMenu ? <QuickLinkItems busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
+                {createInMenu ? <QuickLinkItems tabOpen={(t) => opensPath(role, detailHref(lead.id, t as DetailTabSlug))} busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined} onPicked={() => setKebabOpen(false)}
                                               onTask={onQuickTask} onQuote={onNewQuote} onCallLog={onNewContactLog} onNote={onNewNote} onOther={onQuickOther} /> : null}
                 <DropdownItem onSelect={() => { setKebabOpen(false); setLeadForm({ mode: 'edit', lead }) }} shortcut="edit">Edit</DropdownItem>
                 {desk ? null : <DropdownItem onSelect={() => { setKebabOpen(false); setInviteOpen(true) }}>Client portal</DropdownItem>}   {/* (S44O — C6) a client's access is whoever works on the lead (`worksOn`) — never Marketing */}
@@ -760,7 +763,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       sales record here — QUOTES, LEAD STAGES, RECENT ACTIVITY and the brief's THE PROJECT — and drops MY TASKS, FILES and
                       QUESTIONNAIRE: those records are the project's, and its Overview carries their cards. */}
                   <div className={styles.column}>
-                    {project ? null : (
+                    {/* (the menu's tabs, REG-5470) a card is a door to its tab: a tab the studio's menu closes for this role takes its card with it */}
+                    {project || shut('tasks') ? null : (
                     <div ref={myWorkRef} data-card="my-work">
                       <MyWorkCard
                         tasks={lead.tasks} now={now}
@@ -771,8 +775,8 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                       />
                     </div>
                     )}
-                    {desk ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
-                    {project ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
+                    {desk || shut('quotes') ? null : <div data-card="quotes"><QuoteCard quote={quote} approval={quoteApproval} client={clientFirst(lead.name)} onOpenTab={() => goTab('quotes')} onFromScratch={onBlankQuote} onFromTemplate={onNewQuote} />   {/* (UX audit Q12) From scratch makes the blank quote; From template opens the modal — (the restore — R-55) */}</div>}   {/* (S44O — C6) never Marketing's */}
+                    {project || shut('questionnaire') ? null : <div data-card="questionnaire"><QuestionnaireCard q={questionnaire} client={lead.name} setUpHref={canDelete ? withFrom('/company/questionnaire', `/leads/${lead.id}`) : null} onAsk={() => setAskOpen(true)} onOpenTab={() => goTab('questionnaire')} /></div>}
                   </div>
                   <div className={styles.column}>
                     {ret ? (
@@ -782,7 +786,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     ) : null}
                     <div data-card="lead-stages" className={styles.pulse} data-fresh={pulseCard === 'lead-stages' || undefined}>   {/* (Dane's UAT 5.19) View from another tab pulses it once */}
                     <LeadStagesCard
-                      lastContact={lead.lastContact} onOpenContact={() => router.push(href('notes'))}
+                      lastContact={lead.lastContact} onOpenContact={shut('notes') ? undefined : () => router.push(href('notes'))}
                       nextFollowUp={nextFollowUp} onOpenFollowUp={() => { if (nextFollowUp) openTaskPanel(nextFollowUp.id) }} onSetFollowUp={() => setFollowUpOpen(true)}
                       responseTime={responseLine(responseTime)} onOpenInsights={readsLeadReports(detail.viewer) ? () => router.push(withFrom('/company/reports/leads', `/leads/${lead.id}`)) : undefined}   /* (REG-611) */
                       timeline={timeline} parked={parked} daysInPipeline={daysInPipeline}
@@ -794,7 +798,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     />
                     </div>
                     {/* A tile opens the record it draws — folder in the Files tab, file in its viewer (REG-181), the routes the card's own arrow and "+n" already use. */}
-                    {project ? null : (
+                    {project || shut('files') ? null : (
                     <div data-card="files">
                     <FilesCard
                       files={files}
@@ -804,7 +808,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
                     />
                     </div>
                     )}
-                    <div data-card="recent-activity"><ActivityCard items={activity} now={now} onOpenTab={() => goTab('activity')} /></div>
+                    {shut('activity') ? null : <div data-card="recent-activity"><ActivityCard items={activity} now={now} onOpenTab={() => goTab('activity')} /></div>}
                   </div>
                 </div>
               </>
@@ -816,7 +820,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
             )}
           </div>
 
-          {touchTablet || sideways ? null : <QuickLinks busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined}   /* (S44O — C6) Marketing's: Task · Note · Contact Log — (card c14) none under a finger up to 1024 */
+          {touchTablet || sideways ? null : <QuickLinks tabOpen={(t) => opensPath(role, detailHref(lead.id, t as DetailTabSlug))} busy={openingDesign ? 'AI Visualizer' : null} set={desk ? 'desk' : undefined}   /* (S44O — C6) Marketing's: Task · Note · Contact Log — (card c14) none under a finger up to 1024 */
             /* Same shape as Quote / Note / Question above: in place on its own tab, otherwise land on the Tasks tab
                with the add row already open. It used to open the MY TASKS popover, whose anchor only exists on the
                Overview — so from Quotes, Files, Notes … the link did nothing at all (user 2026-08-30). */
@@ -980,7 +984,7 @@ export function LeadOverview({ detail, tab, body, wide = false, origin, taskData
         onClose={() => setTasksFor(null)}
         onAddTask={async (_lead, title) => {
           try { await addTask(lead.id, title); refresh(); return true }
-          catch { snackbar({ message: 'Couldn’t add the task — please try again' }); return false }
+          catch { snackbar({ message: `Couldn’t add the ${wordsFor('todo').one} — please try again` }); return false }
         }}
         onToggleTask={(_lead, task, done) => tick(task.id, done)}   /* (UAT round 2026-11-02 — row 388) the tick toggles, with Undo */
         onSetDue={async (_lead, task, due) => {

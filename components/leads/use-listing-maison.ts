@@ -8,6 +8,7 @@ import { DRAFTS } from '@/lib/maison-ai/drafts'
 import type { MaisonAnswer, MaisonProposal, MaisonSuggestion } from '@/lib/maison-ai'
 import type { LeadRow } from '@/lib/leads/queries'
 import type { Member } from '@/lib/db/schema'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (pending modules S05 — card held:leads, "Maison AI … acting on a lead") The listing's three suggestions act, from the listing's own rows (the
@@ -44,9 +45,10 @@ export function useListingMaison(o: { rows: LeadRow[]; newest: LeadRow | null; t
       const due = rows.flatMap((r) => { const t = r.tasks.filter((x) => !x.done && x.dueAt && x.dueAt.getTime() <= end.getTime()).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime())[0]; return t ? [{ r, t }] : [] })
         .sort((a, b) => a.t.dueAt!.getTime() - b.t.dueAt!.getTime())
       const untouched = rows.filter((r) => r.stage === 'New' && !r.lastContact && !due.some((d) => d.r.id === r.id))
-      if (!due.length && !untouched.length) return { title: 'Nobody needs a follow-up today', text: 'No task is due today or late, and every New lead has been contacted.' }
+      const T = wordsFor('todo')
+      if (!due.length && !untouched.length) return { title: 'Nobody needs a follow-up today', text: `No ${T.one} is due today or late, and every New lead has been contacted.` }
       return { title: `${due.length + untouched.length} ${due.length + untouched.length === 1 ? 'lead' : 'leads'} to follow up today`,
-               text: 'The tasks due today or late first, then the New leads nobody has contacted yet.',
+               text: `The ${T.many} due today or late first, then the New leads nobody has contacted yet.`,
                rows: [
                  ...due.slice(0, 10).map(({ r, t }) => ({ id: `due-${r.id}`, label: r.name, meta: `${t.title} · ${isOverdue(t.dueAt, Date.now()) ? 'late' : 'due'} ${displayDue(t.dueAt!)}`, href: open(r) })),
                  ...untouched.slice(0, 10).map((r) => ({ id: `new-${r.id}`, label: r.name, meta: `New · no contact yet · came in ${displayDate(r.createdAt)}`, href: open(r) })),

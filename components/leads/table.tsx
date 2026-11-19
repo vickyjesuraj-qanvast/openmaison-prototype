@@ -18,6 +18,7 @@ import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
 import { channelLabel } from '@/lib/leads/enums'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './table.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 export type ColumnKey =
   | 'name' | 'stage' | 'inStage' | 'tasks' | 'assignees' | 'source' | 'budget' | 'propertyType' | 'created' | 'address' | 'lastContact' | 'district' | 'nextFollowUp'
@@ -34,7 +35,7 @@ export type ColumnConfig = { key: ColumnKey; label: string; visible: boolean; pi
 export const DEFAULT_COLUMNS: ColumnConfig[] = [
   { key: 'name', label: 'Lead name', visible: true, pinned: true },   /* (the calm UI build 2026-10-27 — W-538) sentence case, as In stage · Last contact */
   { key: 'stage', label: 'Stage', visible: true, pinned: false },
-  { key: 'tasks', label: 'Tasks', visible: true, pinned: false },
+  { key: 'tasks', get label() { return wordsFor('todo').Many }, visible: true, pinned: false },   /* (Call it…, REG-5469) read when the label is */
   { key: 'assignees', label: 'Members', visible: true, pinned: false },   /* REG-290: the key stays `assignees` (data), the label is Members */
   { key: 'lastContact', label: 'Last contact', visible: true, pinned: false },   /* (REG-600) the latest contact log — (the simplify pass, REG-4580) on by default */
   { key: 'budget', label: 'Budget (S$)', visible: true, pinned: false },
@@ -63,8 +64,8 @@ const TABLET_SET: readonly ColumnKey[] = ['name', 'stage', 'lastContact', 'nextF
 const TABLET_REST: readonly ColumnKey[] = ['inStage', 'tasks', 'source', 'budget', 'propertyType', 'created', 'address', 'district']
 const columnOf = (k: ColumnKey) => DEFAULT_COLUMNS.find((c) => c.key === k)!
 export const TABLET_COLUMNS: ColumnConfig[] = [
-  ...TABLET_SET.map((k) => ({ ...columnOf(k), visible: true })),
-  ...TABLET_REST.map((k) => ({ ...columnOf(k), visible: false })),
+  ...TABLET_SET.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: true })),   // (Call it…, REG-5469) the label read when shown
+  ...TABLET_REST.map((k) => ({ ...columnOf(k), get label() { return columnOf(k).label }, visible: false })),
 ]
 
 /* (the simplify pass 2026-11-02 — REG-4580) Last contact 200 → 192: the desk's six (1197) and the actions band (116) are 1313 — inside the 1314 the
@@ -129,8 +130,8 @@ function RowMenu({ row, open, canDelete, onToggle, onClose, onDelete, onReturn, 
     <span className={styles.menuWrap} ref={anchor}>
       <span className={styles.float}>
         <Tooltip label="More actions" disabled={open}>
-          <IconButton icon="more_vert" label={`More actions for ${row.name}`}
-                      aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />   {/* (the calm UI build — 2-06) the grey house ⋮, not a primary one */}
+          <IconButton icon="more_vert" variant="primary" label={`More actions for ${row.name}`}
+                      aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />   {/* (REG-5481, Vicky 19 Nov) primary, as the row's Edit and every listing's ⋮ (the calm build's grey, 2-06, reversed) */}
         </Tooltip>
       </span>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={row.name}>
@@ -411,11 +412,11 @@ export function LeadsTable({
                  under the pointer, the row holding focus and while its popover is open; out of sight at rest (opacity only: still in the page,
                  still pressed by Tab and read by a screen reader). A finger keeps it on every row (table.module.css .addTask). */
               <button type="button" className={`${styles.assignLink} ${styles.addTask}`}
-                      aria-label={`Add a task for ${row.name}`}
+                      aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
                       aria-haspopup="dialog" aria-expanded={row.id === openTaskId} data-open={row.id === openTaskId || undefined}
                       onClick={(e) => onTaskClick(row, e.currentTarget)}>
                 <Icon name="add" size={20} />
-                Add task
+                {`Add ${wordsFor('todo').a}`}
               </button>
             )}
           </div>
@@ -428,7 +429,7 @@ export function LeadsTable({
                 only content) — (the restore 2026-10-31 — R-32) and at rest beside a lead's avatars, as before */}
             {row.assignees.length === 0 ? (
               <Tooltip label="Assign members">
-                <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24}
+                <IconButton icon="person_add" variant="primary" label={`Assign members to ${row.name}`} size={24}
                             onClick={(e) => onAssignClick(row, e.currentTarget)} />
               </Tooltip>
             ) : (
@@ -439,7 +440,7 @@ export function LeadsTable({
                 {row.assignees.length > 2 ? <span className={styles.plusBox}>+{row.assignees.length - 2}</span> : null}
                 <Tooltip label="Assign members">
                   <IconButton
-                    icon="person_add" label={`Assign members to ${row.name}`}
+                    icon="person_add" variant="primary" label={`Assign members to ${row.name}`}
                     size={24}
                     onClick={(e) => onAssignClick(row, e.currentTarget)}
                   />

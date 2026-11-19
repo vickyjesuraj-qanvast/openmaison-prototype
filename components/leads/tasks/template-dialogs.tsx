@@ -14,6 +14,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { modalPanel, overlayFade } from '@/lib/motion'
 import type { TemplateRow } from '@/lib/leads/tasks'
 import styles from './template-dialogs.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { FolderCrumbs } from '@/components/om/folders/folder-crumbs'
 import { FolderPickRow } from '@/components/om/folders/folder-pick-row'
 import { useFolderBrowse } from '@/components/om/folders/use-folder-browse'
@@ -81,6 +82,7 @@ export function ChooseTemplateDialog({
   }
   const needle = q.trim().toLowerCase()
   const shown = needle ? browse.hereEntries.filter((t) => t.name.toLowerCase().includes(needle)) : browse.hereEntries
+  const T = wordsFor('todo')
   return (
     <TemplateShell open={open} kind="choose" title="Choose a template" onClose={onClose}
                    footer={<>
@@ -100,7 +102,7 @@ export function ChooseTemplateDialog({
                   onClick={() => setPicked(t.id)}>
             <span className={styles.tplText}>
               <span className={styles.tplName}>{t.name}</span>
-              <span className={styles.tplCount}>{browse.where(t) ? `${browse.where(t)} · ` : ''}Number of tasks: {t.tasks.length}</span>
+              <span className={styles.tplCount}>{browse.where(t) ? `${browse.where(t)} · ` : ''}{`Number of ${T.many}: `}{t.tasks.length}</span>
             </span>
             {on
               ? <Icon name="radio_button_checked" size={24} weight={400} />
@@ -148,6 +150,7 @@ export function SaveTemplateDialog({
     setKeepDescription(seed ? seed.keepDescription : true)
   }
   const canSave = mode === 'new' ? name.trim() !== '' : !!target
+  const T = wordsFor('todo')
   const save = () => {
     if (!canSave) return
     onSave(mode === 'new'
@@ -165,7 +168,7 @@ export function SaveTemplateDialog({
         <Radio value="existing">Existing template</Radio>
       </RadioGroup>
       {mode === 'new'
-        ? <TextField label="Task template name" required value={name} onChange={setName} autoFocus />
+        ? <TextField label={`${T.One} template name`} required value={name} onChange={setName} autoFocus />
         : <TextField label="Choose template" required value={existing} onChange={setExisting} mode="select" options={templates.map((t) => t.name)} />}
       {banner ? (
         <div className={styles.banner} role="note">
@@ -180,14 +183,14 @@ export function SaveTemplateDialog({
       ) : null}
       <div className={styles.rule} />
       <div className={styles.keep}>
-        <span className={styles.groupTitle}>Task details to keep in this template</span>
+        <span className={styles.groupTitle}>{`${T.One} details to keep in this template`}</span>
         <div className={styles.keepRow}>
           <span className={styles.keepLabel}>Members</span>
           <Switch size="sm" isSelected={keepMembers} onChange={setKeepMembers} aria-label="Keep members" />
         </div>
         <div className={styles.keepRow}>
-          <span className={styles.keepLabel}>Task description</span>
-          <Switch size="sm" isSelected={keepDescription} onChange={setKeepDescription} aria-label="Keep task description" />
+          <span className={styles.keepLabel}>{`${T.One} description`}</span>
+          <Switch size="sm" isSelected={keepDescription} onChange={setKeepDescription} aria-label={`Keep ${T.one} description`} />
         </div>
       </div>
     </TemplateShell>

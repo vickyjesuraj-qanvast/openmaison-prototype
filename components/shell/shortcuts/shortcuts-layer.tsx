@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import { useDismissNewest, useRunUndo, useSnackbar } from '@/components/om/snackbar'
+import { PLACES, currentMenu, placeOfPath, placeOn } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import { Keys, usePlatform } from '@/components/om/keys'
 import { openNotifications } from '@/components/shell/notifications-panel'
 import { GO, goFor, keyDef } from '@/lib/keys/registry'
@@ -148,6 +149,10 @@ export function ShortcutsLayer({ editor = false }: { editor?: boolean }) {
       /* (pending modules S16 — a bug fix) G then … moved in script, past the unsaved-edits guard REG-791 says it honours: an edited Company or
          Settings form now asks Save · Discard · Keep editing first, as the rail's own links do */
       const href = g.href
+      /* (the menu, 2026-11-19 — REG-5460…) a place the studio turned off (the Dashboard before its first project, Contractors) says where it's
+         turned on, rather than landing on a closed page *(invented copy)* */
+      const place = href ? placeOfPath(href) : null
+      if (place && !placeOn(currentMenu(), place)) { snackbar({ key: 'kb-off', message: `${PLACES[place].label} is off for the studio — an Owner or an Admin turns it on in Settings › Menu` }); return }
       if (href) leaveThen(() => router.push(href))
       else openNotifications()
     }

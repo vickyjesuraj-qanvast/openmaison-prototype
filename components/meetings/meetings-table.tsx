@@ -191,7 +191,7 @@ function MeetingRowView({ r, open, onToggle, onClose, pick, mayChange, noDelete,
           <span className={styles.menuWrap} ref={kebab}>
             <span className={styles.float}>
               <Tooltip label="More actions" disabled={open}>
-                <IconButton icon="more_vert" label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
+                <IconButton icon="more_vert" variant="primary" label={`More actions for ${r.title}`} aria-haspopup="menu" aria-expanded={open} onClick={onToggle} />
               </Tooltip>
             </span>
             <PortalMenu open={open} anchor={kebab} onClose={onClose} align="right" width={MENU_WIDTH.wide} role="menu" sheetTitle={r.title}>

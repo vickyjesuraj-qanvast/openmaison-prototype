@@ -73,6 +73,7 @@ import type { DeletedLead, LeadRow, ReviewRow } from '@/lib/leads/queries'
 import type { KeptLead } from '@/lib/leads/purge'   // (fix-E, E-09)
 import type { LeadFile, Member } from '@/lib/db/schema'
 import styles from './leads.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 type Anchored = { id: string; el: HTMLElement; top: number; left: number } | null
 
@@ -946,7 +947,7 @@ function Workspace({ rows, team, now: initialNow, deleted, review, urlView, stag
         onClose={() => setTasksFor(null)}
         onAddTask={async (lead, title, dueAt) => {
           try { await addTask(lead.id, title, dueAt ? dueAt.getTime() : null); return true }   /* (leads on the move, A-09) a finger's due preset */
-          catch { snackbar({ message: 'Couldn’t add the task — please try again' }); return false }
+          catch { snackbar({ message: `Couldn’t add the ${wordsFor('todo').one} — please try again` }); return false }
         }}
         onToggleTask={(_lead, task, done) => tick(task.id, done)}   /* (UAT round 2026-11-02 — row 388) the tick toggles; "Task completed" with Undo, as the Tasks tab */
         onSetDue={async (_lead, task, due) => {

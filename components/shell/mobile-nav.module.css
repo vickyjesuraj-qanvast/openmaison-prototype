@@ -58,6 +58,9 @@
 }
 
 .lockup { display: inline-flex; align-items: center; gap: var(--om-spacing-2); min-width: 0; }
+/* (REG-5479) the lockup is the way home: a link, with the house focus ring */
+.lockup { text-decoration: none; border-radius: var(--om-radius-1); }
+.lockup:focus-visible { outline: var(--om-border-2) solid var(--om-color-primary-default); outline-offset: 2px; }
 /* (REG-363, user 2026-09-06: "logo looks small, increase a bit without increasing the height of the header
    container") The mark and the wordmark grow together, keeping their 2:1 ratio; 32 inside the bar's 60 still
    leaves 14 clear above and below, so the bar's own height and its 12/16 padding are untouched. */
@@ -99,6 +102,8 @@
    dock's the same 8 dot, on its glyph's corner where More's dot sits (.moreDot) — one place for a dot on the dock */
 .sheetItem > .rowCount.rowDot { min-width: 8px; width: 8px; height: 8px; padding: 0; }
 .dockIcon > .dockBadge.dockDot { min-width: 8px; width: 8px; height: 8px; padding: 0; top: 5px; right: 5px; }
+/* (REG-5475, Vicky: "dots only") the top bar's Messages and bell: the same 8 dot on their glyph's corner */
+.barIcon > .barBadge.barDot { min-width: 8px; width: 8px; height: 8px; padding: 0; top: 9px; right: 9px; }
 /* (UX audit V6) a row that isn't built yet: the Company panel's "Soon" tag */
 .soon { composes: soon from '../company/company-popover.module.css'; }
 .avatarBtn {

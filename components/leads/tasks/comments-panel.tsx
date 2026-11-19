@@ -12,6 +12,7 @@ import { relativeTime } from '@/lib/format'
 import { CommentComposer } from './comment-composer'
 import type { Member } from '@/lib/db/schema'
 import type { TaskRow } from '@/lib/leads/tasks'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 import { avatarSrc } from '@/lib/company/member-photo'
 import styles from './comments-panel.module.css'
 
@@ -49,7 +50,7 @@ export function CommentsPanel({
   return (
     <Drawer
       open
-      crumb="Task / "
+      crumb={`${wordsFor('todo').One} / `}
       title="Comments"
       onBack={onBack}
       onClose={onClose}

@@ -21,6 +21,7 @@ import { useSheetLayout } from '@/components/om/sheet'
 import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import styles from './task-panel-host.module.css'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** tasks-actions that only `revalidatePath('/leads')` (tags, templates) — refresh after them, as the Tasks tab does (use-run.ts). */
 const REFRESH = { refresh: true } as const
@@ -49,6 +50,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
   /* (Leads on the move, L4 — C-24) a finger's panel opens on the task (name, When with its presets, Who), as the Tasks tab's does */
   const phone = useSheetLayout()
   const compact = useMediaQuery(TOUCH_TABLET) || phone
+  const T = wordsFor('todo')
 
   const [view, setView] = useState<'task' | 'comments'>('task')
   const [shownId, setShownId] = useState(openId)
@@ -78,12 +80,12 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
     if (!task) return
     const done = !task.done
     let res: Awaited<ReturnType<typeof setTasksDone>> = { changed: [], eventIds: [], stamps: [] }
-    const ok = await run(done ? 'complete the task' : 'reopen the task', async () => { res = await setTasksDone([task.id], done) }, undefined, { guard: `done:${task.id}` })
+    const ok = await run(done ? `complete the ${T.one}` : `reopen the ${T.one}`, async () => { res = await setTasksDone([task.id], done) }, undefined, { guard: `done:${task.id}` })
     if (!ok) return
-    if (!res.changed.length) { snackbar({ message: done ? 'The task is already completed' : 'The task is already open' }); return }
+    if (!res.changed.length) { snackbar({ message: done ? `The ${T.one} is already completed` : `The ${T.one} is already open` }); return }
     const back = res
-    const words = (d: boolean) => `Task ${d ? 'completed' : 'reopened'}`
-    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? 'reopen the task' : 'complete the task', () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
+    const words = (d: boolean) => `${T.One} ${d ? 'completed' : 'reopened'}`
+    snackbar({ message: words(done), actionLabel: 'Undo', onAction: () => { void run(done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done, eventIds: back.eventIds, stamps: back.stamps }), words(!done)) } })
   }
   const createAndTag = (name: string) =>
     run('add the tag', async () => { const id = await createTag(name); if (task) await setTaskTags(task.id, [...task.tags.map((g) => g.id), id]) }, undefined, REFRESH)
@@ -98,7 +100,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
           onComments={() => setView('comments')}
           onAttach={() => setAttaching(true)}
           onMenu={(action) => (action === 'template' ? setSavingTemplate(true) : setDeleting(true))}
-          onChange={(patch) => { void run('save the task', () => updateTask(task.id, patch), 'Task updated') }}
+          onChange={(patch) => { void run(`save the ${T.one}`, () => updateTask(task.id, patch), `${T.One} updated`) }}
           onAssign={(anchor) => setAssign((a) => (a?.el === anchor ? null : assignPos(anchor)))}
           onTags={(tagIds) => { void run('update the tags', () => setTaskTags(task.id, tagIds), 'Tags updated') }}
           onCreateTag={(name) => { void createAndTag(name) }}
@@ -144,7 +146,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
       />
       <ConfirmDialog
         open={!!deletingTag} title="Delete Tag" confirmLabel="Yes" cancelLabel="No"
-        message="Are you sure you want to delete this tag? It will be removed from every task. This action cannot be undone."
+        message={`Are you sure you want to delete this tag? It will be removed from every ${T.one}. This action cannot be undone.`}
         onCancel={() => setDeletingTag(null)}
         onConfirm={() => { const id = deletingTag; setDeletingTag(null); if (id) void run('delete the tag', () => deleteTag(id), 'Tag deleted', REFRESH) }}
       />
@@ -164,7 +166,7 @@ export function OverviewTaskPanel({ leadId, data, openId, onClose, onOpenInTasks
       <DeleteTasksDialog
         open={deleting && !!task} all={false} count={1}
         onNo={() => setDeleting(false)}
-        onYes={() => { const t = task; setDeleting(false); if (!t) return; onClose(); void run('delete', () => deleteTasks([t.id]), 'Task deleted') }}
+        onYes={() => { const t = task; setDeleting(false); if (!t) return; onClose(); void run('delete', () => deleteTasks([t.id]), `${T.One} deleted`) }}
       />
     </>
   )

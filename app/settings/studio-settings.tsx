@@ -13,7 +13,8 @@ import { AREA_LABEL, PERMISSION_AREAS, permissionGroups, REACH_LABEL, RULE_PLACE
 import { EMPTY_ROLE_TABLE, type CustomRole, type RoleTable } from '@/lib/settings/role-resolve'
 import { NEW_ROLE, ROLES_EDIT_HELP, builtinRows, cellWords, columnReach, grantsOf, isRoute, isTicked, nextGrant, restReason, roleColumns, savedFor, type RoleColumnDef } from '@/lib/settings/role-editor'
 import { moduleLinks, settingsHref } from '@/lib/settings/modules'
-import { ROLES_TITLE, WHO_MAY_HELP, studioHelp } from '@/lib/settings/copy'   // (pending modules S17) the words the ghost reads too
+import { MENU_DOOR, ROLES_TITLE, WHO_MAY_HELP, studioHelp } from '@/lib/settings/copy'
+import { MENU_ROLE_ROWS } from '@/lib/menu/model'   // (the menu, REG-5471)   // (pending modules S17) the words the ghost reads too
 import { ModuleHead } from './module-head'
 import { HelpLink } from '@/components/company/help-link'
 import { resetRoleTicks, restoreRoleTicks, setRoleTick } from './actions'
@@ -72,7 +73,8 @@ export function StudioSettings({ studioName, team, rules, backupName, setup = nu
   const [seen, setSeen] = useState(roleTable)
   if (seen !== roleTable) { setSeen(roleTable); setTable(roleTable) }
   const builtin = builtinRows(rules)   // the rows as the app ships them — what a box means
-  const groups = permissionGroups(builtin)   // (parity P-38) grouped by area, in Settings' module order
+  /* (the menu, REG-5471) the two rows about places live on Settings › Menu now — one home each; the rest stay here */
+  const groups = permissionGroups(builtin.filter((r) => !(MENU_ROLE_ROWS as readonly string[]).includes(r.key)))   // (parity P-38) grouped by area, in Settings' module order
   const byKey = new Map(builtin.map((r) => [r.key, r]))
   const cols = roleColumns(table, team)
   const shownBy = new Map(cols.map((c) => [c.key, columnReach(rules, c.base, grantsOf(table, c))]))
@@ -132,7 +134,8 @@ export function StudioSettings({ studioName, team, rules, backupName, setup = nu
   return (
     <section className={styles.panel} aria-labelledby="settings-studio-title" data-testid="settings-studio">
       <ModuleHead id="settings-studio-title" title="Roles & access" help={studioHelp(studioName)} readOnly={readOnly}
-                  links={moduleLinks('studio', from)} />   {/* (one-home N-06) · (pending modules S14) */}
+                  links={moduleLinks('studio', from)}
+                  after={<span className={styles.settingHelp} data-testid="menu-door">{MENU_DOOR.lead}<HelpLink href={settingsHref('menu')} testId="menu-door-link">{MENU_DOOR.link}</HelpLink>{MENU_DOOR.end}</span>} />   {/* (the menu, 2026-11-19 — REG-5460…) which places each role sees lives on Settings › Menu */}   {/* (one-home N-06) · (pending modules S14) */}
       {setup}
       {visibility}
       {costs}

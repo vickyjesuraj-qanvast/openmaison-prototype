@@ -114,5 +114,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                        leadStages={{ rules: leadStageRules, counts: Object.fromEntries(stageRows.map((r) => [r.stage, Number(r.n)])) }} meetings={meetings}
                        costVisibility={await fetchCostVisibility()}
                        twoGrades={desk ? undefined : await (await import('@/lib/quotes/grades-server')).fetchTwoGrades()}   /* (UAT round 2026-11-01, wave C — item 1) Settings › Quotes & pricing › Two grades */
-                       roleTable={openModule === 'studio' ? await (await import('@/lib/settings/role-table')).loadRoleTable() : undefined} editsRoles={viewer.role === 'Owner'} />   // (the pending calls build 2026-11-03, card p1-b1) the roles editor, an Owner's
+                       roleTable={openModule === 'studio' || openModule === 'menu' ? await (await import('@/lib/settings/role-table')).loadRoleTable() : undefined} editsRoles={viewer.role === 'Owner'}
+                       menu={openModule === 'menu' ? await (await import('@/lib/menu/queries')).loadMenu() : undefined} />   // (the pending calls build 2026-11-03, card p1-b1) the roles editor, an Owner's · (the menu, 2026-11-19 — REG-5460…) Settings › Menu
 }

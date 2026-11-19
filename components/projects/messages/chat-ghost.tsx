@@ -26,7 +26,7 @@ export function ChatInboxGhost() {
   const opened = !!(params.get('c') || params.get('open'))
   return (
     <GhostSheet label="Loading conversations" l1={!from}>
-      {from ? <GhostHead2 crumb={48} title={96} actions={[{ fold: 156 }]} /> : <GhostHead title={96} actions={[{ fold: 156 }]} />}   {/* (one-home N-08) the title reads "Messages" now (was "Chat") — the bone as wide as the word, as Projects' 92 · (pending modules S26) New message ▾ */}
+      {from ? <GhostHead2 crumb={48} title={46} actions={[{ fold: 156 }]} /> : <GhostHead title={46} actions={[{ fold: 156 }]} />}   {/* (REG-5477) "Chat" again — 46, measured */}   {/* (one-home N-08) the title reads "Messages" now (was "Chat") — the bone as wide as the word, as Projects' 92 · (pending modules S26) New message ▾ */}
       <div className={pageStyles.content} aria-hidden>
         <div className={styles.inbox} data-open={opened ? '' : undefined}>
           <div className={styles.pane} data-slot="list">

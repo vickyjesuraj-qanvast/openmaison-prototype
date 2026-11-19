@@ -17,12 +17,15 @@ import { OUTSIDE_NAME_MAX, isOutsideKind, outsideErrors, outsideOf } from '@/lib
 import { syncComplianceFromTasks } from '@/lib/compliance/sync'   // (gaps build I)
 import { inviteHref, inviteTaskDescription, inviteTaskTitle } from '@/lib/leads/task-links'   // (parity map, TD-019)
 import { taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /* Lead Details › Tasks (902-36216). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
 /** (REG-286) One shared eviction for every detail tab — the hand-listed paths here never named Activity. */
 /* (REG-466) A studio task has no lead; either way the rail's Tasks page and its badge are refreshed. */
 const touch = (leadId: string | null) => { if (leadId) revalidateLead(leadId); revalidatePath('/tasks'); revalidatePath('/', 'layout') }
+/** (Call it…, REG-5469) The refusal when the record has gone — in the studio's word. */
+const taskGone = (): { error: string } => ({ error: `This ${wordsFor('todo').one} is not there any more` })
 /* (REG-286 · REG-667 · pending modules S43A) Every write stamp is the signed-in member — this browser's (`sessionMemberId()`), read before a
    transaction opens and passed in as a value. */
 
@@ -346,8 +349,8 @@ export type OutsideUndo = { taskId: string; was: { name: string; phone: string |
 export async function setTaskOutside(taskId: string, person: { name: string; phone: string; kind: string; /** (parity map, TD-019) ask an Owner to add them to the studio */ askInvite?: boolean } | null): Promise<{ undo: OutsideUndo; /** (parity map, TD-019) the Owners were asked */ invited?: boolean } | { error: string }> {
   { const out = await tasksReachRefusal([taskId]); if (out) return out }   // (Cut 9 2026-11-07 — G1) Who sees leads, on the server
   const [t] = await db.select().from(leadTasks).where(eq(leadTasks.id, taskId))
-  if (!t) return { error: 'This task is not there any more' }
-  if (t.leadId && !(await seesLead(t.leadId))) return { error: 'This task is not there any more' }
+  if (!t) return taskGone()
+  if (t.leadId && !(await seesLead(t.leadId))) return taskGone()
   const was = outsideOf(t)
   let set: Partial<typeof leadTasks.$inferInsert>
   if (person) {
@@ -402,8 +405,8 @@ async function askToAddToStudio(o: { name: string; phone: string | null; kind: s
 /** Undo of an outside person's change: the task's person back as they were, its line gone. */
 export async function undoTaskOutside(u: OutsideUndo): Promise<{ ok: true } | { error: string }> {
   const [t] = await db.select({ leadId: leadTasks.leadId }).from(leadTasks).where(eq(leadTasks.id, typeof u?.taskId === 'string' ? u.taskId : ''))
-  if (!t) return { error: 'This task is not there any more' }
-  if (t.leadId && !(await seesLead(t.leadId))) return { error: 'This task is not there any more' }
+  if (!t) return taskGone()
+  if (t.leadId && !(await seesLead(t.leadId))) return taskGone()
   const w = u.was
   await db.update(leadTasks).set(w && typeof w.name === 'string'
     ? { externalName: w.name.slice(0, OUTSIDE_NAME_MAX), externalPhone: typeof w.phone === 'string' ? phoneDigits(w.phone) : null, externalKind: isOutsideKind(w.kind) ? w.kind : 'subcontractor', externalSentAt: typeof w.sentAt === 'number' ? new Date(w.sentAt) : null }
@@ -422,8 +425,8 @@ export async function undoTaskOutside(u: OutsideUndo): Promise<{ ok: true } | { 
     the day on the row and a line in Activity. */
 export async function recordTaskSentOutside(taskId: string): Promise<{ at: number } | { error: string }> {
   const [t] = await db.select().from(leadTasks).where(eq(leadTasks.id, taskId))
-  if (!t) return { error: 'This task is not there any more' }
-  if (t.leadId && !(await seesLead(t.leadId))) return { error: 'This task is not there any more' }
+  if (!t) return taskGone()
+  if (t.leadId && !(await seesLead(t.leadId))) return taskGone()
   const o = outsideOf(t)
   if (!o || !o.phone) return { error: 'Add the outside person’s mobile first' }
   const at = new Date()

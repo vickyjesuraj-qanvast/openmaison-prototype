@@ -1,3 +1,4 @@
+import { wordsFor } from '@/lib/menu/model'
 import type { LeadFile, Member } from '@/lib/db/schema'
 import { displayDateLong, parseInputDate, startOfDay } from '@/lib/format'
 import { filterByQuery } from '@/lib/search'
@@ -266,7 +267,7 @@ export function groupByDay<T extends LeadFile>(files: T[]): { day: number; label
  */
 export function searchFiles<T extends LeadFile & Partial<Pick<FileRow, 'owner' | 'attachedTo'>>>(files: T[], query: string): T[] {
   return filterByQuery(files, query, (f) => ({
-    fields: [f.name, f.owner?.name, fileTypeLabel(f), f.attachedTo],
+    fields: [f.name, f.owner?.name, fileTypeLabel(f), f.attachedTo === 'Task' ? `${f.attachedTo} ${wordsFor('todo').One}` : f.attachedTo],   // (Call it…, REG-5469) found by the studio's word too
   }))
 }
 

@@ -18,6 +18,7 @@ import { ChipRail } from '@/components/om/chip-rail'
 import { Tooltip } from '@/components/om/tooltip'
 import { FootStart, SurfaceFoot, SurfaceHead, surfaceClasses } from '@/components/om/dialog'
 import { TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
+import { wordsFor } from '@/lib/menu/model'
 
 type Pick = 'existing' | 'new'
 /** Rows of the merge / detail table, in mock order. */
@@ -300,7 +301,7 @@ export function ReviewSheet({
                     </div>
                     {/* (REG-725) the house foot, kept in the detail pane: the note on its left, the three answers on its right */}
                     <SurfaceFoot shadow={bodyScrolls} className={styles.footer}>
-                      <FootStart><span className={styles.note}>Notes, tasks and activity from both leads are kept. Merge can be undone for 30 days.</span></FootStart>
+                      <FootStart><span className={styles.note}>Notes, {wordsFor('todo').many} and activity from both leads are kept. Merge can be undone for 30 days.</span></FootStart>
                       <Button variant="secondary" appearance="outlined" className={styles.toneRed} isDisabled={busy} onPress={() => { void run(() => onReject([selected.row.id])) }}>Discard new</Button>
                       <Button variant="secondary" appearance="outlined" isDisabled={busy} onPress={() => { void run(() => onApprove([selected.row.id])) }}>Keep both</Button>
                       <Button isDisabled={busy}

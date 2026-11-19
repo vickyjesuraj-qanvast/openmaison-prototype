@@ -6,8 +6,10 @@ import { Dialog } from '@/components/om/dialog'
 import { TextField } from '@/components/om/text-field'
 import { useSheetLayout } from '@/components/om/sheet'
 import { LeadWhoList } from './new-contract-sheet'
+import { wordsFor } from '@/lib/menu/model'
 
-const STUDIO = 'Studio tasks (no lead)'
+/** The studio's own to-dos as a target — read when the dialog draws, never at module load (the studio's word). */
+const studioOption = () => `Studio ${wordsFor('todo').many} (no lead)`
 
 /** Which lead a record belongs to — asked where no lead is in context (Tools › Contracts, the templates galleries). The Create Quote modal's Client field, alone (REG-422). `allowStudio` (REG-538) adds the rail's studio tasks as a target.
  *  (Dane UAT 8.02, REG-659) `busy`: the record is being made — the confirm reads `busyLabel` and waits; the host closes the dialog once it exists. */
@@ -20,6 +22,7 @@ export function PickLeadDialog({ open, onClose, leads, title = 'Which lead is th
   const [name, setName] = useState('')
   const [wasOpen, setWasOpen] = useState(open)
   if (open !== wasOpen) { setWasOpen(open); if (open) setName('') }
+  const STUDIO = studioOption()
   const lead = leads.find((l) => l.name === name) ?? null
   const ok = !!lead || (allowStudio && name === STUDIO)
   if (whoList && phone && !allowStudio) return (

@@ -32,6 +32,7 @@ import type { HangoutMeetingRow, HangoutView } from '@/lib/hangouts/queries'
 import { chatInScope, chatLines, chatMinutes, chatPress, chatScopes, chatFacts, chatTitle, chatTold, breakShown, firstChatScope, walkInAllowed, type ChatScope } from './chat-words'
 import styles from './hangouts.module.css'
 import own from './meetings-view.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 const TONE: Record<string, 'default' | 'green' | 'yellow' | 'red' | 'blue'> = { 'in-progress': 'blue', converted: 'green', 'follow-up': 'yellow', dropped: 'default', scheduled: 'default', cancelled: 'default' }
 
@@ -197,7 +198,7 @@ function ChatCard({ r, data, here, busy, next, onStart, onEnd, onEdit, onTake, o
           <span className={styles.press}>
             {primary}
             <span ref={kebab} className={styles.menuWrap}>
-              <Tooltip label="More actions" disabled={menu}><IconButton icon="more_vert" label={`More actions for ${r.leadName}’s chat`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} /></Tooltip>
+              <Tooltip label="More actions" disabled={menu}><IconButton icon="more_vert" variant="primary" label={`More actions for ${r.leadName}’s chat`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((o) => !o)} /></Tooltip>
               <PortalMenu open={menu} anchor={kebab} onClose={() => setMenu(false)} align="right" width={MENU_WIDTH.detail} role="menu" sheetTitle={`${r.leadName}’s chat`}>
                 {r.canOpen ? <DropdownItem onSelect={() => { setMenu(false); router.push(leadHref) }}>Open the lead</DropdownItem> : null}
                 <DropdownItem help={phoneLocal(r.phone)} onSelect={() => { setMenu(false); window.open(`https://wa.me/65${phoneDigits(r.phone)}`, '_blank', 'noopener') }}>Message on WhatsApp</DropdownItem>
@@ -271,7 +272,7 @@ function EndDialog({ open, onClose, onDone }: { open: { row: HangoutMeetingRow; 
   }
   const name = open?.row.leadName ?? ''
   return (
-    <Dialog open={!!open} onClose={onClose} title={open?.edit ? 'Change the outcome' : `End the chat with ${name}`} subtitle={open?.edit ? undefined : 'It becomes their lead’s meeting, with a follow-up task for its next step.'} size="form" width={600} closeOnScrim={false}
+    <Dialog open={!!open} onClose={onClose} title={open?.edit ? 'Change the outcome' : `End the chat with ${name}`} subtitle={open?.edit ? undefined : `It becomes their lead’s meeting, with a follow-up ${wordsFor('todo').one} for its next step.`} size="form" width={600} closeOnScrim={false}
             footer={<><Button variant="secondary" appearance="outlined" onPress={onClose} isDisabled={busy}>Cancel</Button><Button onPress={() => { void submit() }} isDisabled={busy} data-testid="end-save">{busy ? 'Saving…' : open?.edit ? 'Save' : 'End the chat'}</Button></>}>
       <div className={own.form}>
         <div className={styles.dim}>

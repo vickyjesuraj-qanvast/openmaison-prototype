@@ -140,10 +140,8 @@
    holding focus and while its popover is open (table.tsx `openTaskId`), the Edit pair's rule (.rowActions below); at rest it is out of sight, so a
    task-less cell reads empty. Opacity only — never display: none — so it keeps its place, Tab still reaches it (and shows it) and a screen reader
    still reads it. `hover: none` never reaches this block: a finger keeps it on every row (REG-273). */
-@media (hover: hover) {
-  .addTask { opacity: 0; transition: color var(--motion-hover), opacity var(--motion-hover); }
-  .row:hover .addTask, .row:focus-within .addTask, .addTask[data-open] { opacity: 1; }
-}
+/* (REG-5478, Vicky 19 Nov: "instead of empty, keep the button") reversed: "+ Add a to-do" stays in sight on every row, at rest too — a lead with
+   no to-do never reads as an empty cell. */
 .memberStack { display: flex; align-items: center; gap: var(--om-spacing-2); }
 .plusBox {
   width: 24px; height: 24px;

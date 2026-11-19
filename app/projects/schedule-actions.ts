@@ -54,6 +54,7 @@ import { VO_DAYS_EVENT, voDaysOf, type VoWork } from '@/lib/projects/schedule'
 import { voMilestoneTitle } from '@/lib/projects/schedule-variations'   // (UAT round 4, row 559)
 import { logParityEvent } from '@/lib/projects/create'
 import { suggestFromQuote, type QuoteTaskGroup } from '@/lib/projects/task-suggestions'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /*
  * (Projects round 2 — the Schedule) The schedule's server actions. Who sees a schedule is its lead's rule (`canOpenLead`); who changes it is the
@@ -400,7 +401,7 @@ async function writeDates(before: Milestone[], after: Milestone[], keepTasksOf: 
   return { prev: changed.map((m) => was.get(m.id)!), tasks }
 }
 /** (B-26) "3 open tasks moved with them." — said only when tasks moved. */
-const tasksWord = (n: number, many: boolean) => (n ? ` ${plural(n, 'open task')} moved with ${many ? 'them' : 'it'}.` : '')
+const tasksWord = (n: number, many: boolean) => (n ? ` ${plural(n, `open ${wordsFor('todo').one}`, `open ${wordsFor('todo').many}`)} moved with ${many ? 'them' : 'it'}.` : '')   // (Call it…, REG-5469) the studio's word
 
 /**
  * (The canvas's drag) New dates for one milestone — a moved bar or a dragged end — and the move carried to everything that follows it. Answers
@@ -495,7 +496,7 @@ function doneEarly(list: Milestone[], id: string, today: number, bringForward: b
   return { list: next, words: ` — it ended ${o.day ?? 'today'}, ${spanWord(early)} early.${ahead}`, followed }
 }
 /** (B-09) "8 of 14 tasks inside are still open." */
-const openTasksWord = (m: Milestone | undefined) => (m && m.tasks.total > m.tasks.done ? ` ${m.tasks.total - m.tasks.done} of ${plural(m.tasks.total, 'task')} inside ${m.tasks.total - m.tasks.done === 1 ? 'is' : 'are'} still open.` : '')
+const openTasksWord = (m: Milestone | undefined) => (m && m.tasks.total > m.tasks.done ? ` ${m.tasks.total - m.tasks.done} of ${countOf(m.tasks.total, 'todo')} inside ${m.tasks.total - m.tasks.done === 1 ? 'is' : 'are'} still open.` : '')
 
 /** A milestone's status — Not started · In progress · Blocked · Done. Done stamps the day; leaving Done clears it. (B-09) Done before its end
     ends it today — `bringForward` carries what follows forward with it — and the answer says so, and what is still open inside it.
@@ -1250,7 +1251,7 @@ export async function restoreMilestone(u: DeleteUndo): Promise<{ ok: true } | Re
 export async function addMilestoneTask(milestoneId: string, title: string): Promise<{ id: string } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const t = clean(taskTitleOf(title), 200)   // (ld6) the rule every task add keeps: nothing typed saves "Follow up"
-  if (!t) return { error: 'Give the task a name' }
+  if (!t) return { error: `Give the ${wordsFor('todo').one} a name` }
   const g = await forMilestone(milestoneId)
   if ('error' in g) return g
   const due = dateOfDay(g.list.find((m) => m.id === milestoneId)!.end)
@@ -1265,9 +1266,9 @@ export async function addMilestoneTask(milestoneId: string, title: string): Prom
 export async function setTaskMilestone(taskId: string, milestoneId: string | null): Promise<{ ok: true } | Refusal> {
   { const no = await workspaceRefusal(); if (no) return no }   // (S45C) the workspace's role rule — before anything is read
   const [t] = await db.select({ leadId: leadTasks.leadId, milestoneId: leadTasks.milestoneId, title: leadTasks.title }).from(leadTasks).where(eq(leadTasks.id, taskId)).limit(1)
-  if (!t?.leadId) return { error: 'This task is not there any more' }
+  if (!t?.leadId) return { error: `This ${wordsFor('todo').one} is not there any more` }
   const [p] = await db.select({ id: projects.id }).from(projects).where(and(eq(projects.leadId, t.leadId), isNull(projects.deletedAt))).limit(1)
-  if (!p) return { error: 'This task’s lead has no project' }
+  if (!p) return { error: `This ${wordsFor('todo').one}’s lead has no project` }
   const g = await forProject(p.id)
   if ('error' in g) return g
   let title: string | null = null
@@ -1838,12 +1839,12 @@ export async function addMilestoneTasks(milestoneId: string, input: { titles: st
   const g = await forMilestone(milestoneId)
   if ('error' in g) return g
   const titles = [...new Set((Array.isArray(input?.titles) ? input.titles : []).filter((t): t is string => typeof t === 'string').map((t) => clean(t, 200)).filter(Boolean))].slice(0, 12)
-  if (!titles.length) return { error: 'Tick at least one task' }
+  if (!titles.length) return { error: `Tick at least one ${wordsFor('todo').one}` }
   const at = Date.now()
   const ids = await addTasksTo(g.p, titles.map((title) => ({ title, milestoneId })), g.list)
   const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_tasks_suggested', { n: ids.length, id: milestoneId, title: g.row.title, source: 'milestone' })
   touch(g.p.id, g.p.leadId)
-  return { sentence: `${plural(ids.length, 'task')} added to ${shortTitle(g.row.title)}`, undo: { projectId: g.p.id, ids, eventId, at } }
+  return { sentence: `${countOf(ids.length, 'todo')} added to ${shortTitle(g.row.title)}`, undo: { projectId: g.p.id, ids, eventId, at } }
 }
 /** (TD-022) The signed quote's lines as tasks, ticked in the project's Tasks — each in the milestone its trade belongs to, else on the project. */
 export async function readQuoteTaskSuggestions(projectId: string): Promise<{ quote: { id: string; number: string } | null; groups: QuoteTaskGroup[] } | Refusal> {
@@ -1867,14 +1868,14 @@ export async function addQuoteTasks(projectId: string, input: { tasks: { title: 
     const milestoneId = typeof t?.milestoneId === 'string' && list.some((m) => m.id === t.milestoneId) ? t.milestoneId : null
     return title ? [{ title, milestoneId }] : []
   })
-  if (!rows.length) return { error: 'Tick at least one task' }
+  if (!rows.length) return { error: `Tick at least one ${wordsFor('todo').one}` }
   const at = Date.now()
   const ids = await addTasksTo(g.p, rows, list)
   const eventId = await logParityEvent(db, g.p.leadId, g.p.id, 'parity_e_tasks_suggested', { n: ids.length, source: 'quote' })
   touch(g.p.id, g.p.leadId)
   revalidatePath(`/projects/${g.p.id}/tasks`)
   const into = new Set(rows.map((r) => r.milestoneId).filter(Boolean)).size
-  return { sentence: `${plural(ids.length, 'task')} added from the quote${into ? ` — in ${plural(into, 'milestone')}` : ''}`, undo: { projectId: g.p.id, ids, eventId, at } }   // (invented copy)
+  return { sentence: `${countOf(ids.length, 'todo')} added from the quote${into ? ` — in ${plural(into, 'milestone')}` : ''}`, undo: { projectId: g.p.id, ids, eventId, at } }   // (invented copy)
 }
 /** The added tasks' Undo, for the snackbar's life: the tasks just made (by this member, on this project) and their line go. */
 export async function undoSuggestedTasks(u: SuggestedUndo): Promise<{ ok: true } | Refusal> {

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469)
 import { AccessGate } from '@/components/shell/access-gate'
 import { notFound } from 'next/navigation'
 import { fetchQuotePreview } from '@/lib/templates/queries'
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ quoteId: string }> }): Promise<Metadata> {
   const { quoteId } = await params
-  if (await refusesPath(`/quotes/${quoteId}/preview`)) return { title: 'Quotes' }   // (S44O — C6) no record's name in a tab that is not theirs
+  if (await refusesPath(`/quotes/${quoteId}/preview`)) return { title: wordsFor('quotes').place }   // (S44O — C6) no record's name in a tab that is not theirs · (Call it…, REG-5469) refusesPath read the menu
   const data = await fetchQuotePreview(quoteId)
   return { title: data ? `${data.quote.number} · Preview` : 'Preview' }
 }

@@ -42,10 +42,10 @@ export const COMPARE: { group: string; rows: CompareRow[] }[] = [
     { label: 'Price book set up for you', free: false, pro: false, max: true },   // (S46D) 1.0's custom_pricebook — the team builds it from your catalogues; the Price book is every plan's
     { label: 'Turn off “Powered by OpenMaison”', free: true, pro: true, max: true },   // (S46D) was "Remove OpenMaison branding" on Max alone — the client view's switch
   ] },
-  { group: 'Projects & tasks', rows: [
+  { group: 'Projects & to-dos', rows: [   // (the To-do sweep 2026-11-19) OpenMaison's word — the website shares this table
     { label: 'Project schedules & client portal', free: true, pro: true, max: true },   // (S46D) 2.0's names
     { label: 'Floor plan coordination', free: true, pro: true, max: true },
-    { label: 'Task templates', free: true, pro: true, max: true },
+    { label: 'To-do templates', free: true, pro: true, max: true },
     { label: 'Invoice paper in your brand', free: true, pro: true, max: true },   // (S46D) Settings › Finance › Invoice paper
   ] },
   { group: 'Finance', rows: [

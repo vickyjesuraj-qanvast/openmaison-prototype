@@ -19,6 +19,7 @@ import { relativeTime } from '@/lib/format'
 import type { Member, QuoteItemComment } from '@/lib/db/schema'
 import styles from '@/components/leads/tasks/comments-panel.module.css'
 import own from './line-comments.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 /**
  * (REG-627, quote editor parity Q-30) Comments on the quote's lines — the Tasks comments panel (902:28619) for a line: the drawer, the
@@ -60,6 +61,7 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
   const router = useRouter(); const pathname = usePathname(); const search = useSearchParams().toString()
   const here = search ? `${pathname}?${search}` : pathname
   const snackbar = useSnackbar()
+  const T = wordsFor('todo')
   const quoteId = comments[0]?.quoteId ?? null
   const [tasks, setTasks] = useState<Record<string, CommentTask>>({})
   const [making, setMaking] = useState<string | null>(null)
@@ -76,10 +78,10 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
     setMaking(c.id)
     try {
       const r = await makeCommentTask(c.id)
-      if ('error' in r) { snackbar({ message: couldnt('make the task', r.error) }); return }
+      if ('error' in r) { snackbar({ message: couldnt(`make the ${T.one}`, r.error) }); return }
       setTasks((t) => ({ ...t, [c.id]: r }))
-      snackbar({ message: r.made ? `Task made — ${r.title}` : 'This comment has its task already', actionLabel: 'Open', onAction: () => openTask(r) })   // (invented copy)
-    } catch (e) { snackbar({ message: couldnt('make the task', refusalOf(e)) }) } finally { setMaking(null) }
+      snackbar({ message: r.made ? `${T.One} made — ${r.title}` : `This comment has its ${T.one} already`, actionLabel: 'Open', onAction: () => openTask(r) })   // (invented copy)
+    } catch (e) { snackbar({ message: couldnt(`make the ${T.one}`, refusalOf(e)) }) } finally { setMaking(null) }
   }
 
   return !open ? null : (
@@ -141,7 +143,7 @@ export function LineCommentsDrawer({ open, lines, comments, focus, me, members, 
                     {/* (row 512) the task this comment became — the house link, one quiet line */}
                     {tasks[c.id] ? (
                       <Link className={own.task} href={withFrom(tasks[c.id]!.href, here)} data-testid="line-comment-task">
-                        <Icon name="task" size={16} weight={300} /><span className={own.taskText}>{tasks[c.id]!.done ? 'Task done' : 'Task'} · {tasks[c.id]!.title}</span>
+                        <Icon name="task" size={16} weight={300} /><span className={own.taskText}>{tasks[c.id]!.done ? `${T.One} done` : T.One} · {tasks[c.id]!.title}</span>
                       </Link>
                     ) : null}
                   </div>
@@ -168,7 +170,7 @@ function CommentMenu({ open, mine, task, onTask, onToggle, onClose, onEdit, onDe
       </Tooltip>
       <PortalMenu open={open} anchor={anchor} onClose={onClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle="Comment">
         {/* (UAT round 2026-11-01, row 512) the client asks' row: made once, it opens what it made */}
-        <DropdownItem onSelect={onTask}><span data-testid="line-comment-make-task">{task === 'open' ? 'Open the task' : 'Make a task'}</span></DropdownItem>
+        <DropdownItem onSelect={onTask}><span data-testid="line-comment-make-task">{task === 'open' ? `Open the ${wordsFor('todo').one}` : `Make ${wordsFor('todo').a}`}</span></DropdownItem>
         {mine ? <DropdownItem onSelect={onEdit}>Edit</DropdownItem> : null}
         <DropdownItem tone="danger" onSelect={onDelete}>Delete</DropdownItem>
       </PortalMenu>

@@ -31,6 +31,7 @@ import { addTaskTemplateToLead, deleteTaskTemplate, duplicateTaskTemplate, saveT
 import { LibraryHeader } from '../library-header'
 import { isRefusal } from '@/lib/company/template-rules'
 import { couldnt, refusalOf, useRun } from '@/components/leads/tasks/use-run'
+import { countOf, wordsFor } from '@/lib/menu/model'
 import page from '@/components/contracts/editor/contract-editor.module.css'
 import styles from './library-editor.module.css'
 
@@ -62,6 +63,7 @@ const assignPlace = (el: HTMLElement) => {
  */
 export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorData; from?: string }) {
   const { template, team, tags, leads, now } = data
+  const T = wordsFor('todo')   // (Call it…, REG-5469) the studio's word for its to-dos
   const router = useRouter()
   const snackbar = useSnackbar()
   const [name, setName] = useState(template.name)
@@ -112,15 +114,15 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
   const who = (ids: string[]) => (keepMembers && ids.length ? ids.map((id) => team.find((m) => m.id === id)?.name.split(' ')[0] ?? 'A member').join(', ') : keepMembers ? 'No one yet' : 'The lead’s members')
   const dueWords = (d: number | null) => (d == null ? 'No due day' : d === 0 ? 'Due the day it is added' : `Due ${d === 1 ? '1 day' : `${d} days`} after it is added`)
   const missing = steps.flatMap((st, i) => {
-    if (!st.title.trim()) return [{ id: st.key, label: `Step ${i + 1} has no title`, meta: 'It would add as an empty task' }]
+    if (!st.title.trim()) return [{ id: st.key, label: `Step ${i + 1} has no title`, meta: `It would add as an empty ${T.one}` }]
     const gaps = [...(st.dueDays == null ? ['no due day'] : []), ...(keepMembers && !st.memberIds.length ? ['no one on it — the lead’s members get it'] : [])]
     return gaps.length ? [{ id: st.key, label: st.title, meta: `${gaps.join(' · ').replace(/^./, (c) => c.toUpperCase())}` }] : []
   })
   const maison: MaisonSuggestion[] = [
     { label: 'What will it add to a lead?', answer: () => Promise.resolve(steps.length
-      ? { title: `${steps.length === 1 ? '1 task' : `${steps.length} tasks`}, in this order`, text: `${keepMembers ? 'Each goes to the members named on it.' : 'Each goes to the lead’s members.'} ${keepDescription ? 'Descriptions go with them.' : 'Descriptions stay behind.'}`,
+      ? { title: `${countOf(steps.length, 'todo')}, in this order`, text: `${keepMembers ? 'Each goes to the members named on it.' : 'Each goes to the lead’s members.'} ${keepDescription ? 'Descriptions go with them.' : 'Descriptions stay behind.'}`,
           rows: steps.map((st, i) => ({ id: st.key, label: st.title.trim() || `Step ${i + 1}`, meta: `${dueWords(st.dueDays)} · ${who(st.memberIds)}` })) }
-      : { title: 'No steps yet', text: 'Add a step — each becomes a task on the lead it is added to.' }) },
+      : { title: 'No steps yet', text: `Add a step — each becomes ${T.a} on the lead it is added to.` }) },
     { label: 'Is anything missing?', answer: () => Promise.resolve(missing.length
       ? { title: `${missing.length === 1 ? '1 step' : `${missing.length} steps`} to look at`, text: 'Each adds as it is — fill them in here first.', rows: missing }
       : { title: 'Nothing is missing', text: steps.length ? 'Every step has a title and a due day.' : 'Add a step to begin.' }) },
@@ -132,7 +134,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
   return (
     <PageReveal skeleton={<LibraryEditorGhost kind="tasks" />}>
       <div className={page.page} data-testid="task-template-editor">
-        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: 'Tasks', href: '/company/templates/tasks' }]} title={name.trim() || 'Untitled template'}
+        <LibraryHeader crumbs={[{ label: 'Company', href: '/company/profile' }, { label: 'Templates', href: '/company/templates/quotes' }, { label: T.Many, href: '/company/templates/tasks' }]} title={name.trim() || 'Untitled template'}
                        /* (the close-out round 2026-10-31, C-123 · 4-17) the name once, renamed in the header — the second row that repeated it is gone */
                        titleEdit={{ value: name, label: 'Template name', placeholder: 'Template name', maxLength: 120, onChange: (v) => { setName(v); queue() }, onDone: () => { void flushRef.current() } }}
                        chips={<><MetaChip kind="fact">{steps.length} {steps.length === 1 ? 'step' : 'steps'}</MetaChip><MetaChip kind="fact">{usedBy === 0 ? 'Not used yet' : `Added to ${usedBy} ${usedBy === 1 ? 'lead' : 'leads'}`}</MetaChip></>}   /* (the restore 2026-10-31, R-231 · R-232) the step count and the usage tag, as before the calm build */
@@ -146,7 +148,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
                        </>} onClose={close} />
         <div className={styles.body}>
           <div className={styles.card}>
-            <div className={styles.cardHead}><span className={styles.cardTitle}>Steps</span><span className={styles.cardHelp}>Use Template adds these to a lead as open tasks, in this order.</span></div>
+            <div className={styles.cardHead}><span className={styles.cardTitle}>Steps</span><span className={styles.cardHelp}>Use Template adds these to a lead as open {T.many}, in this order.</span></div>
             <div className={styles.cardBody}>
               {/* (the close-out round 2026-10-31, C-123 · 4-17) the two Keep switches lead the steps they shape (each step's members, its
                   description) — they sat on the name row, which is gone now the name is the header's */}
@@ -164,10 +166,10 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
             </div>
           </div>
         </div>
-        <PickLeadDialog open={addOpen} onClose={() => setAddOpen(false)} leads={leads} allowStudio title="Add these tasks to which lead?" confirmLabel="Add tasks"
-                        onPick={(leadId) => { setAddOpen(false); void flushRef.current().then(() => addTaskTemplateToLead(template.id, leadId)).then((n) => snackbar({ message: `${n} ${n === 1 ? 'task' : 'tasks'} added`, actionLabel: 'Open', onAction: () => router.push(leadId ? `/leads/${leadId}/tasks` : '/tasks') }), () => snackbar({ message: 'Couldn’t add the tasks — please try again' })) }} />
+        <PickLeadDialog open={addOpen} onClose={() => setAddOpen(false)} leads={leads} allowStudio title={`Add these ${T.many} to which lead?`} confirmLabel={`Add ${T.many}`}
+                        onPick={(leadId) => { setAddOpen(false); void flushRef.current().then(() => addTaskTemplateToLead(template.id, leadId)).then((n) => snackbar(isRefusal(n) ? { message: n.error } : { message: `${n} ${n === 1 ? T.one : T.many} added`, actionLabel: 'Open', onAction: () => router.push(leadId ? `/leads/${leadId}/tasks` : '/tasks') }),   /* (REG-5472, a bug fix) a refusal said “[object Object] … added” — it says its rule */ () => snackbar({ message: `Couldn’t add the ${T.many} — please try again` })) }} />
         <ConfirmDialog open={deleteOpen} title={`Delete ${name.trim() || 'this template'}?`} confirmLabel="Delete" tone="danger"
-                       message={usedBy ? `The tasks it already added to ${usedBy} ${usedBy === 1 ? 'lead stay' : 'leads stay'}. You can restore the template from Deleted templates.` : 'You can restore it from Deleted templates.'}
+                       message={usedBy ? `The ${T.many} it already added to ${usedBy} ${usedBy === 1 ? 'lead stay' : 'leads stay'}. You can restore the template from Deleted templates.` : 'You can restore it from Deleted templates.'}
                        onCancel={() => setDeleteOpen(false)} onConfirm={() => { setDeleteOpen(false); void deleteTaskTemplate(template.id).then((r) => { if (isRefusal(r)) { snackbar({ message: couldnt('delete the template', refusalOf(r.error)) }); return } snackbar({ message: 'Template deleted' }); router.push('/company/templates/tasks') }, () => snackbar({ message: 'Couldn’t delete the template — please try again' })) }} />
         {/* (Dane UAT 3.20) The Tasks tab's Manage Tags and its delete confirm, as they are there (902:27709). */}
         <ManageTagsDialog open={manageTags} tags={tags} onClose={() => setManageTags(false)}
@@ -175,7 +177,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
                           onDelete={setDeletingTag}
                           onCreate={(name) => { void run('add the tag', () => createTag(name), undefined, { refresh: true }) }} />
         <ConfirmDialog open={!!deletingTag} title="Delete Tag" confirmLabel="Yes" cancelLabel="No" nested
-                       message="Are you sure you want to delete this tag? It will be removed from every task. This action cannot be undone."
+                       message={`Are you sure you want to delete this tag? It will be removed from every ${T.one}. This action cannot be undone.`}
                        onCancel={() => setDeletingTag(null)} onConfirm={() => { const id = deletingTag; setDeletingTag(null); if (id) void dropTag(id) }} />
         <MaisonAiSheet open={aiOpen} suggestions={maison} onClose={() => setAiOpen(false)} anchorRef={aiFabRef} />   {/* (pending modules S10) the shell's one sheet; the FAB's own press toggles it (REG-153) */}
         <span ref={aiFabRef} style={{ display: 'contents' }}><MaisonFab onPress={() => setAiOpen((o) => !o)} /></span>
@@ -187,6 +189,7 @@ export function TaskTemplateEditor({ data, from }: { data: TaskTemplateEditorDat
 /** One step: the drag handle, its number, title over description, "Due in n days", the members and tags pickers, remove. */
 function StepRow({ step, index, team, tags, keepMembers, keepDescription, onPatch, onRemove, onDrop, onCreateTag, onManageTags }: { step: Step; index: number; team: Member[]; tags: Tag[]; keepMembers: boolean; keepDescription: boolean; onPatch: (p: Partial<Step>) => void; onRemove: () => void; onDrop: () => void; onCreateTag: (name: string) => void; onManageTags: () => void }) {
   const controls = useDragControls()
+  const T = wordsFor('todo')   // (Call it…, REG-5469)
   const [dragging, setDragging] = useState(false)
   const [assignOpen, setAssignOpen] = useState(false)
   const [assignPos, setAssignPos] = useState<{ top: number; left: number } | null>(null)
@@ -216,7 +219,7 @@ function StepRow({ step, index, team, tags, keepMembers, keepDescription, onPatc
       <button type="button" className={styles.handle} aria-label={`Reorder step ${index + 1}`} onPointerDown={(e) => controls.start(e)}><Icon name="drag_indicator" size={20} weight={300} /></button>
       <span className={styles.stepNo}>{index + 1}</span>
       <span className={styles.stepFields}>
-        <TextField label="Task" required size="s" value={step.title} onChange={(v) => onPatch({ title: v })} />
+        <TextField label={T.One} required size="s" value={step.title} onChange={(v) => onPatch({ title: v })} />
         <TextField label={keepDescription ? 'Description' : 'Description (not kept — switch it on above)'} size="s" value={step.description ?? ''} onChange={(v) => onPatch({ description: v || null })} disabled={!keepDescription} />
       </span>
       <TextField label="Due in (days)" size="s" numeric="digits" maxLength={3} value={dueText ?? (step.dueDays === null ? '' : String(step.dueDays))}

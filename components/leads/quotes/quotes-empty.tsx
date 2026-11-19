@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { Button } from '@/components/ds'
 import styles from './quotes-empty.module.css'
 
@@ -25,7 +26,7 @@ export function QuotesEmpty({ onFromScratch, onFromTemplate, onUpload }: { onFro
         </div>
         <div className={styles.buttons}>
           <Button variant="secondary" appearance="outlined" onPress={onFromScratch}>From scratch</Button>
-          <Button onPress={onFromTemplate} data-kb="create" data-kb-label="New quote">From a template</Button>   {/* (REG-735) C, while the toolbar's Create steps back */}
+          <Button onPress={onFromTemplate} data-kb="create" data-kb-label={`New ${wordsFor('quotes').one}`}>From a template</Button>   {/* (REG-735) C, while the toolbar's Create steps back */}
           {onUpload ? <Button appearance="text" onPress={onUpload} data-testid="quotes-empty-upload">Upload a quote</Button> : null}
         </div>
       </div>

@@ -63,6 +63,7 @@ import { ClientSchedule } from './client-schedule'
 import { StartSchedule } from './start-schedule'
 import { RebuildDialog } from './rebuild-dialog'
 import styles from './schedule.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { useProjectCrew } from '@/components/projects/contractors/use-crew'   // (S45B · H-UHD-2) the project's contractors
 import type { CrewBoardData } from '@/lib/projects/contractors'
 import { MEMBERS_SAVED } from '@/lib/leads/assign-policy'   // (UAT round 2026-11-01, row 367) one wording for the assign snackbar
@@ -83,6 +84,7 @@ const MONTHS_KEY = 'om.schedule.months'
  * band under the summary: post an update, add tasks, send the stage's invoice); the asks that wait on an Owner or an Admin, and their answers.
  */
 export function ProjectSchedule({ data, crew: crewData = null }: { data: ScheduleData; /** (S45B · H-UHD-2) the contractors' records — the project's crew, the Assign dialog's roster */ crew?: CrewBoardData | null }) {
+  const T = wordsFor('todo')
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -324,7 +326,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       return true
     } catch { snackbar({ message: couldnt(`save ${m.title}`) }); return false }
   }
-  const addTask = async (m: Milestone, title: string) => run('add the task', () => addMilestoneTask(m.id, title), `Task added to ${shortTitle(m.title)}`)
+  const addTask = async (m: Milestone, title: string) => run(`add the ${T.one}`, () => addMilestoneTask(m.id, title), `${T.One} added to ${shortTitle(m.title)}`)
   /* (parity map, SC-056 · TD-023) a milestone's suggested tasks — by rule from the signed quote's lines and the stage's usual steps (no credits) */
   const signedQuote = (data.quotes ?? []).find((q) => q.id === data.start.quote?.id) ?? (data.quotes ?? []).find((q) => q.signed) ?? null
   const suggestM = suggestFor ? list.find((x) => x.id === suggestFor) ?? null : null
@@ -335,11 +337,11 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
     if (!m) return false
     try {
       const r = await addMilestoneTasks(m.id, { titles })
-      if ('error' in r) { snackbar({ message: couldnt('add the tasks', refusalOf(r.error)) }); return false }
-      snackbar({ message: r.sentence, actionLabel: 'Undo', onAction: () => { void run('take the tasks back', () => undoSuggestedTasks(r.undo), 'The tasks are taken back', { refresh: true }) } })
+      if ('error' in r) { snackbar({ message: couldnt(`add the ${T.many}`, refusalOf(r.error)) }); return false }
+      snackbar({ message: r.sentence, actionLabel: 'Undo', onAction: () => { void run(`take the ${T.many} back`, () => undoSuggestedTasks(r.undo), `The ${T.many} are taken back`, { refresh: true }) } })
       router.refresh()
       return true
-    } catch { snackbar({ message: couldnt('add the tasks') }); return false }
+    } catch { snackbar({ message: couldnt(`add the ${T.many}`) }); return false }
   }
   /* (parity map, SC-094) an approved variation order's days: move what follows (or ask for the days), or not now — one sentence, one Undo */
   const voDays = data.voDays ?? null
@@ -392,7 +394,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       return true
     } catch { snackbar({ message: couldnt('leave the schedule as it is') }); return false }
   }
-  const toggleTask = (t: ScheduleTask) => { void run(t.done ? 'reopen the task' : 'complete the task', () => setTasksDone([t.id], !t.done), t.done ? 'Task reopened' : 'Task completed', { refresh: true }) }
+  const toggleTask = (t: ScheduleTask) => { void run(t.done ? `reopen the ${T.one}` : `complete the ${T.one}`, () => setTasksDone([t.id], !t.done), t.done ? `${T.One} reopened` : `${T.One} completed`, { refresh: true }) }
   /* (B-01) the share says truthfully who will see it; (B-53) with the portal live, it offers the client's WhatsApp news in one press.
      (gaps build, package C — 7 · 8) only the ticked changes; a press that asks an Owner or an Admin says so */
   const share = async (note: string, only: string[] | null): Promise<boolean> => {
@@ -524,7 +526,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
   const taskEdits: PanelTaskEdits = {
     due: async (t, at) => run('set the due date', () => updateTask(t.id, { dueAt: at }), { message: 'Due date updated', key: `task-due-${t.id}` }),
     members: async (t, ids) => run('update the members', () => setTaskAssignees(t.id, ids), MEMBERS_SAVED),   // (UAT round 2026-11-01, row 367) the lead's words
-    description: async (t, text) => run('save the description', () => updateTask(t.id, { description: text }), 'Task updated'),
+    description: async (t, text) => run('save the description', () => updateTask(t.id, { description: text }), `${T.One} updated`),
     outside: (t) => setOutsideFor(t),
     send: sendOutside,
   }
@@ -533,7 +535,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       const r = await setTaskOutside(t.id, v)
       if ('error' in r) { if (v) return r.error; snackbar({ message: couldnt('take them off', refusalOf(r.error)) }); return null }
       setOutsideFor(null)
-      const words = !v ? `${r.undo.was?.name ?? 'They'} taken off the task` : r.undo.was ? `${v.name} saved on the task` : `${v.name} added to the task`
+      const words = !v ? `${r.undo.was?.name ?? 'They'} taken off the ${T.one}` : r.undo.was ? `${v.name} saved on the ${T.one}` : `${v.name} added to the ${T.one}`
       snackbar({ message: words, actionLabel: 'Undo', onAction: () => { void run('undo the change', () => undoTaskOutside(r.undo), 'Undone') } })
       return null
     } catch { return 'Couldn’t save — please try again' }
@@ -755,10 +757,10 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
       {nudge && nudgeM ? (
         <div className={styles.nudge} role="status" data-testid="schedule-nudge" data-kind={nudge.kind}>
           <Icon name={nudge.kind === 'done' ? 'check_circle' : 'flag'} size={20} weight={300} />
-          <span className={styles.nudgeText}>{nudge.kind === 'done' ? `${shortTitle(nudgeM.title)} is done — tell ${client}${readyInvoice ? ', and send its invoice' : ''}?` : `${shortTitle(nudgeM.title)} has started — tell ${client}, or line up its tasks.`}</span>
+          <span className={styles.nudgeText}>{nudge.kind === 'done' ? `${shortTitle(nudgeM.title)} is done — tell ${client}${readyInvoice ? ', and send its invoice' : ''}?` : `${shortTitle(nudgeM.title)} has started — tell ${client}, or line up its ${T.many}.`}</span>
           <span className={styles.askActions}>
             <NextLink href={updateHref(nudgeM)} className={styles.textLink} data-testid="nudge-update">Post an update</NextLink>
-            {nudge.kind === 'started' ? <button type="button" className={styles.textLink} onClick={() => { setAddTaskFor(nudgeM.id); setOpenId(nudgeM.id); setNudge(null) }} data-testid="nudge-tasks">Add tasks</button> : null}
+            {nudge.kind === 'started' ? <button type="button" className={styles.textLink} onClick={() => { setAddTaskFor(nudgeM.id); setOpenId(nudgeM.id); setNudge(null) }} data-testid="nudge-tasks">Add {T.many}</button> : null}
             {nudge.kind === 'done' && readyInvoice ? <NextLink href={withFrom(`/projects/${data.projectId}/money?open=${encodeURIComponent(readyInvoice.id)}`, here())} className={styles.textLink} data-testid="nudge-invoice">{`Send the ${readyInvoice.stage} invoice`}</NextLink> : null}
             <Tooltip label="Dismiss"><IconButton icon="close" label="Dismiss" size={24} variant="bare" iconSize={20} onClick={() => setNudge(null)} /></Tooltip>
           </span>
@@ -870,7 +872,7 @@ export function ProjectSchedule({ data, crew: crewData = null }: { data: Schedul
                     return ok
                   }} />
       <ConfirmDialog open={!!deleting} nested={!!open} title={`Delete ${deleting?.title ?? 'this milestone'}?`} confirmLabel="Delete" tone="danger"
-                     message={`Its tasks stay on the project. The milestones that moved with it keep their dates.${deleting?.paymentRef ? ' Its payment is no longer tied to a milestone.' : ''}`}
+                     message={`Its ${T.many} stay on the project. The milestones that moved with it keep their dates.${deleting?.paymentRef ? ' Its payment is no longer tied to a milestone.' : ''}`}
                      onCancel={() => setDeleting(null)} onConfirm={() => { if (deleting) void remove(deleting) }} />
       <ConfirmDialog open={!!discard} nested title="Discard your changes?" message={`Your changes to ${open?.title ?? 'this milestone'} aren’t saved.`} confirmLabel="Discard" cancelLabel="Keep editing" tone="danger"
                      onCancel={() => setDiscard(null)} onConfirm={() => { const go = discard; setDiscard(null); panelDirty.current = false; go?.() }} />

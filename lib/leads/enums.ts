@@ -7,6 +7,8 @@
  * Do NOT add values here that do not exist in the mocks (data rule, build plan §0P).
  */
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
+
 export const STAGES = ['New', 'Contacted', 'Met', 'Quote Sent', 'Won'] as const
 export const INACTIVE_STAGES = ['On Hold', 'Lost'] as const
 export const ALL_STAGES = [...STAGES, ...INACTIVE_STAGES] as const
@@ -76,7 +78,7 @@ export const OUTCOMES = ['Connected', 'Callback requested', 'Meeting scheduled',
 export const SCHEDULE = {
   /* (the calm UI build 2026-10-27 — 2-08 · 2-30, a deliberate change of REG-319's words) the phone's vocabulary at every width */
   heading: 'Call back (optional)',
-  helper: 'We’ll add a task to remind you.',
+  get helper() { return `We’ll add ${wordsFor('todo').a} to remind you.` },   // (Call it…, REG-5469) read when shown
 } as const
 /** The reminder task the helper promises, from the schedule's own fields (invented copy, REG-319). */
 export const reminderTaskTitle = (when: string, mode: string): string =>

@@ -18,6 +18,7 @@ import { TOUCH_TABLET, useMediaQuery } from '@/lib/breakpoint'
 import { DUE_PRESETS, presetDue, type DuePreset } from '@/lib/leads/quick-due'
 import styles from './tasks-popover.module.css'
 import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 export type TasksPos = { top: number; left: number; seq: number }
 
@@ -131,6 +132,7 @@ export function TasksPopover({
 }) {
   const open = lead !== null && pos !== null
   const sheet = useSheetLayout()
+  const T = wordsFor('todo')
   const ref = useRef<HTMLDivElement>(null)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState('')
@@ -247,7 +249,7 @@ export function TasksPopover({
 
   const inner = lead ? (
     <div className={styles.body}>
-      <span className={styles.sectionLabel}>Open tasks <span data-dot>·</span> <span>{openCount}</span></span>
+      <span className={styles.sectionLabel}>{`Open ${T.many} `}<span data-dot>·</span> <span>{openCount}</span></span>
       <div className={styles.list}>
         <AnimatePresence initial={false}>
           {rows.map((t) => (
@@ -258,7 +260,7 @@ export function TasksPopover({
           ))}
         </AnimatePresence>
         {rows.length === 0 ? (
-          <span className={styles.empty}>No open tasks yet.</span>
+          <span className={styles.empty}>{`No open ${T.many} yet.`}</span>
         ) : null}
       </div>
     </div>
@@ -269,12 +271,12 @@ export function TasksPopover({
   if (sheet) {
     return (
       <Sheet open={open} onClose={onClose} title={lead?.name} subtitle={lead ? `${phoneLocal(lead.phone)} · Current stage: ${lead.stage}` : undefined}
-             footer={adding ? null : <Button onPress={() => setAdding(true)}>Add task</Button>}>
+             footer={adding ? null : <Button onPress={() => setAdding(true)}>{`Add ${T.one}`}</Button>}>
         {inner}
         {adding ? (
           <div className={styles.addArea}
                onKeyDown={(e) => { if (e.key === 'Enter' && !saving && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void save() } }}>
-            <TextField label="Describe your task" placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
+            <TextField label={`Describe your ${T.one}`} placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
             {dueRow}
             <div className={styles.addBtns}>
               <Button variant="secondary" onPress={() => { setAdding(false); setDraft(''); setPreset(null); setDue(null) }} isDisabled={saving}>Cancel</Button>
@@ -295,17 +297,17 @@ export function TasksPopover({
           className={styles.pop}
           style={{ top: pos.top, left: pos.left, transformOrigin: 'top left' }}
           variants={anchoredSurface} initial="initial" animate="animate" exit="exit"
-          role="dialog" aria-label={`Tasks for ${lead.name}`}
+          role="dialog" aria-label={`${T.Many} for ${lead.name}`}
         >
           {/* (REG-725) the house head and foot (components/om/dialog.tsx): the 64 head with its rule inside and the outlined close; the
               foot's top rule, Add Task on its left as the mock draws it (779:24722). The composer below keeps its own row. */}
-          <SurfaceHead title="Tasks" onClose={onClose} />
+          <SurfaceHead title={T.Many} onClose={onClose} />
           {inner}
           {adding ? (
             <div className={styles.addArea}
                  onKeyDown={(e) => { if (e.key === 'Enter' && !saving && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); void save() } }}>
               {/* The composer always opens focused — it only exists because the user asked to write something. */}
-              <TextField label="Describe your task" placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
+              <TextField label={`Describe your ${T.one}`} placeholder={BLANK_TASK_TITLE} value={draft} onChange={setDraft} trailingIcon={null} autoFocus />
               {dueRow}
               <div className={styles.addBtns}>
                 <Button variant="secondary" onPress={() => { setAdding(false); setDraft(''); setPreset(null); setDue(null) }} isDisabled={saving}>Cancel</Button>
@@ -314,7 +316,7 @@ export function TasksPopover({
             </div>
           ) : (
             <SurfaceFoot>
-              <FootStart><Button onPress={() => setAdding(true)}>Add task</Button></FootStart>
+              <FootStart><Button onPress={() => setAdding(true)}>{`Add ${T.one}`}</Button></FootStart>
             </SurfaceFoot>
           )}
         </motion.div>

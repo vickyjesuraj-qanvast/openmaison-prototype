@@ -448,7 +448,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
               <PortalMenu open={kebab} anchor={kebabRef} onClose={() => setKebab(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={p.name}>
                 {/* (simplify S-14 · Q-04) ≤767, where the Create strip is hidden, the sheet opens with its Create group — the strip's own seven, the
                     strip's own handlers — then the record rows (the two it used to carry, AI Visualizer and 3D Space Planner, are in the group) */}
-                {createInMenu ? <QuickLinkItems set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
+                {createInMenu ? <QuickLinkItems tabOpen={(t) => opensProjectView(d.viewer.role, t)} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null} onPicked={() => setKebab(false)}
                                               onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} /> : null}
                 <ProjectMenuItems project={{ direct: lead.direct, quoteId: d.quote?.id ?? null, contractId: d.contract?.id ?? null, stage: p.stage, hold: p.hold ? holdSummary(p.hold, d.now) : null }} canRename={d.mayChange} onPick={onMenu}
                                   edit ends={{ mayHandover: d.ending.mayHandover, runs: d.ending.runs, requested: !!d.ending.request, requestedBy: d.ending.request?.by.name ?? null, requestedAt: d.ending.request?.at ?? null }}
@@ -495,7 +495,7 @@ export function ProjectFrame({ d, tab, body, origin }: { d: ProjectDetail; tab: 
           {/* (parity P-03 · D-02) the Create strip on the row's right, on every tab, as on a lead — the project's set (Q-21); (Projects on the move
               2026-11-02, P-07) not under a finger up to 1024 — Create is the ⋮'s first group there (project-frame.module.css hides it from the
               first paint, before the width is read) */}
-          {books || createInMenu ? null : <QuickLinks set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
+          {books || createInMenu ? null : <QuickLinks tabOpen={(t) => opensProjectView(d.viewer.role, t)} set="project" busy={openingDesign ? 'AI Visualizer' : startingVo ? 'Variation order' : null}
                       onTask={onNewTask} onNote={() => onNewNote('note')} onCallLog={() => onNewNote('contact')} onOther={onCreate} />}
         </div>
         {/* (simplify Q-04 · P2 §6.4) the phone's site bar — drawn ≤767 only (the dock frame's own rule); Maison AI and the snackbar ride above it */}

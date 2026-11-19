@@ -45,6 +45,7 @@ import { AddPlanDialog } from './add-plan-dialog'
 import { planPictureOf } from './plan-picture'
 import { PhotoDialog } from '@/components/planner/photo/photo-dialog'   // (pending modules S28)
 import styles from './floor-plan.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 type UndoStep = { kind: 'add'; id: string } | { kind: 'move'; id: string; before: MarkShape } | { kind: 'delete'; id: string }
 let tmpN = 0
@@ -231,9 +232,9 @@ export function ProjectFloorPlan({ data, views }: { data: FloorPlanData; /** (si
   const toTask = (m: MarkView) => {
     if (m.task) { router.push(withFrom(`/projects/${project.id}/tasks?open=${encodeURIComponent(m.task.id)}`, here())); return }
     setBusy(m.id)
-    void run('make a task', async () => {
+    void run(`make ${wordsFor('todo').a}`, async () => {
       const r = await floorPlanMarkToTask(m.id); if ('error' in r) return r
-      snack({ message: `Task added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${project.id}/tasks?open=${encodeURIComponent(r.taskId)}`, here())) })
+      snack({ message: `${wordsFor('todo').One} added — “${r.title}”`, actionLabel: 'Open', onAction: () => router.push(withFrom(`/projects/${project.id}/tasks?open=${encodeURIComponent(r.taskId)}`, here())) })
     }, undefined, { refresh: true }).finally(() => setBusy(null))
   }
   const toVariation = (m: MarkView) => {

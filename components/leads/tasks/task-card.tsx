@@ -15,6 +15,7 @@ import { OutsideBadge } from './outside-person'
 import { dueChip } from './task-card-words'
 import type { TaskRowAction } from './tasks-table'
 import styles from './task-card.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (Leads on the move, L4 — P-10 · C-03 · C-05, canvas 2b's two lines) A task on a phone (≤767), module-wide — the lead's Tasks, the rail's
@@ -109,7 +110,7 @@ export function TaskCard({ task, now, unseen, fresh, selected, selectMode, descr
         <PortalMenu open={menuOpen} anchor={kebab} onClose={onMenuClose} align="right" width={MENU_WIDTH.standard} role="menu" sheetTitle={task.title}>
           {task.done ? null : <DropdownItem onSelect={pick('complete')}>Mark as done</DropdownItem>}   {/* (the calm UI build 2026-10-27, W-044) */}
           <DropdownItem onSelect={pick('rename')}>Rename</DropdownItem>
-          {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the task for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
+          {outside?.phone ? <DropdownItem onSelect={pick('send-outside')} help={`Opens WhatsApp with the ${wordsFor('todo').one} for ${outside.name}`}>Send on WhatsApp</DropdownItem> : null}
           <DropdownItem onSelect={pick('template')}>Save as a template</DropdownItem>
           <DropdownItem onSelect={pick('duplicate')}>Duplicate</DropdownItem>
           <DropdownItem tone="danger" onSelect={pick('delete')}>Delete</DropdownItem>

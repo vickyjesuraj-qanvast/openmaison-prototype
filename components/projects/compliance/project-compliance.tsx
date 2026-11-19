@@ -19,6 +19,7 @@ import { recordRule } from '@/lib/compliance/studio-proof'   // (UAT round 4, ro
 import { ItemHead, ItemRow } from './item-row'
 import { ProjectViews } from '../project-views'
 import styles from './compliance.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -159,7 +160,7 @@ export function ProjectCompliance({ data, grouped = false }: { data: ComplianceD
               </>
             ) : null}
             {onRecord ? <DropdownItem help="In Company › Profile" onSelect={() => { setMenu(null); router.push(`${withFrom('/company/profile', pathname)}#registrations`) }} testId="compliance-open-record">Open the studio’s record</DropdownItem> : null}
-            {task ? <DropdownItem onSelect={() => { setMenu(null); router.push(withFrom(`${pathname.replace(/\/compliance$/, '/tasks')}?open=${encodeURIComponent(task.id)}`, pathname)) }}>Open its task</DropdownItem> : null}
+            {task ? <DropdownItem onSelect={() => { setMenu(null); router.push(withFrom(`${pathname.replace(/\/compliance$/, '/tasks')}?open=${encodeURIComponent(task.id)}`, pathname)) }}>Open its {wordsFor('todo').one}</DropdownItem> : null}
             <DropdownItem onSelect={() => { setMenu(null); setOpen(menuItem.id) }}>Show details</DropdownItem>
             <DropdownItem onSelect={() => { setMenu(null); window.open(menuItem.source, '_blank', 'noopener') }}>{`Open ${menuItem.authority}’s page`}</DropdownItem>
           </>

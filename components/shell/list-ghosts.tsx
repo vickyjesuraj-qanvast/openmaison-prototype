@@ -13,6 +13,7 @@ import { useSignedInRole } from './access-gate'
 import { opensPath } from '@/lib/settings/roles'
 import pageStyles from '@/app/leads/leads.module.css'
 import tasksTab from '@/components/leads/tasks/lead-tasks.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /**
  * (REG-708) The studio-wide lists' ghosts — the rail's Tasks, Tools › Quotes, Tools › Contracts — each its own page: the L1 header with the
@@ -52,7 +53,7 @@ export function TasksListGhost({ approvals }: { approvals?: number } = {}) {
   const count = approvals ?? remembered
   const notice = count > 0 ? <ApprovalsGhost count={count} /> : null
   const body = first ? <FirstRunTabGhost tab="tasks" /> : <TasksTabGhost studio rows={12} sources={sources} />
-  return <ListGhost title={58} actions={first ? ['icon'] : [{ fold: 119 }, 'icon']} label="Loading tasks" frame={<div className={tasksTab.tab} data-studio="" aria-hidden>{notice}{body}</div>}>{body}</ListGhost>
+  return <ListGhost title={58} actions={first ? ['icon'] : [{ fold: 119 }, 'icon']} label={`Loading ${wordsFor('todo').many}`} frame={<div className={tasksTab.tab} data-studio="" aria-hidden>{notice}{body}</div>}>{body}</ListGhost>
 }
 
 export function QuotesListGhost() {

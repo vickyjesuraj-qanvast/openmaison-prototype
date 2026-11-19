@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { leadOpenSlug } from '@/lib/menu/tabs'   // (the menu's tabs, REG-5470)
 import { readFrom, withQuery } from '@/lib/nav'
 import { notFound, redirect } from 'next/navigation'
 import { directProjectOf } from '@/lib/projects/queries'
@@ -23,7 +24,9 @@ import { fetchLeadActivity } from '@/lib/leads/activity'
 import { LeadActivity } from '@/components/leads/activity/lead-activity'
 import { fetchLeadMeetings } from '@/lib/meetings/queries'   // (pending modules S23)
 import { LeadMeetings } from '@/components/meetings/lead-meetings'
-import { refusesPath } from '@/lib/leads/visibility'   // (parity map, PR-022) the Leads pipeline is never Accounting's
+import { fetchViewer, refusesPath } from '@/lib/leads/visibility'   // (parity map, PR-022) the Leads pipeline is never Accounting's
+import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
+import { menuOpens } from '@/lib/menu/model'
 import { AccessGate } from '@/components/shell/access-gate'
 
 export const dynamic = 'force-dynamic'
@@ -52,8 +55,9 @@ async function loadFrame<T>(id: string, load: (leadId: string) => Promise<T>) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string; tab: string }> }): Promise<Metadata> {
   const { id, tab } = await params
+  const refused = await refusesPath(`/leads/${id}/${tab}`)   // (parity map, PR-022) — it reads the studio's menu first, so the tab's word is its (Call it…)
   const label = DETAIL_TABS.find((t) => t.slug === tab)?.label ?? 'Lead'
-  if (await refusesPath(`/leads/${id}/${tab}`)) return { title: label }   // (parity map, PR-022)
+  if (refused) return { title: label }
   const detail = await fetchLeadDetail(id)
   return { title: detail ? `${detail.lead.name} · ${label}` : label }
 }
@@ -73,6 +77,8 @@ export default async function LeadTabPage({ params, searchParams }: { params: Pr
      `folder`, `from`). A lead whose project was deleted keeps them. */
   const onProject = live && carriesLeadTab(tab) ? projectTabHref(live, tab) : null
   if (onProject) redirect(withQuery(onProject, sp))
+  /* (the menu's tabs, REG-5470) a tab the studio's menu closes for this role never ends in a refusal: the lead opens where the role's lead does */
+  { await loadMenu(); const viewer = await fetchViewer(); if (!menuOpens(viewer.role, `/leads/${id}/${tab}`)) { const to = leadOpenSlug(viewer.role, !!live); redirect(withQuery(to ? `/leads/${id}/${to}` : `/leads/${id}`, { from: sp.from })) } }
   if (await refusesPath(`/leads/${id}/${tab}`)) return <AccessGate section="Leads" />   // (S44O — C6) and a lead's Quotes, Contracts and Meetings are never Marketing's   // (parity map, PR-022) the project's own tabs (above) keep their Money and Files
   const origin = readFrom(sp.from)   // (REG-465) where the lead was opened from, kept across the tabs
   if (tab === 'tasks') {

@@ -16,6 +16,7 @@ import { AiMark } from '@/components/writing/writing-help'
 import { useAfterCall } from '@/components/dashboard/after-call'
 import { couldnt, refusalOf } from '@/components/leads/tasks/use-run'
 import { setTasksDone, undoTasksDone } from '@/app/leads/tasks-actions'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import { askMaisonAi } from '@/lib/maison-ai'
 import { dayActOf, dayExtrasOf, dotsOf, leftOf, type AgendaItem, type DayData } from '@/lib/dashboard/cards'
 import { CardFrame } from './card-frame'
@@ -39,6 +40,7 @@ const DAY_SHOWN_PHONE = 4
  * desk and always under a finger.
  */
 export function YourDayCard({ data }: { data: DayData | null }) {
+  const T = wordsFor('todo')
   const router = useRouter()
   const snackbar = useSnackbar()
   const phone = useSheetLayout()
@@ -71,16 +73,16 @@ export function YourDayCard({ data }: { data: DayData | null }) {
     setTicks((t) => ({ ...t, [id]: to }))
     let res: Awaited<ReturnType<typeof setTasksDone>>
     const undoLocal = () => setTicks((t) => { const n = { ...t }; delete n[id]; return n })
-    try { res = await setTasksDone([id], to) } catch (e) { undoLocal(); snackbar({ message: couldnt(to ? 'complete the task' : 'reopen the task', refusalOf(e)) }); return }
+    try { res = await setTasksDone([id], to) } catch (e) { undoLocal(); snackbar({ message: couldnt(to ? `complete the ${T.one}` : `reopen the ${T.one}`, refusalOf(e)) }); return }
     /* a refusal answered as `{ error }` (the house rule) puts the tick back and says why */
     const refused = (res as unknown as { error?: unknown }).error
-    if (refused) { undoLocal(); snackbar({ message: couldnt(to ? 'complete the task' : 'reopen the task', refusalOf(refused)) }); return }
-    if (!res.changed.length) { snackbar({ message: to ? 'The task is already completed' : 'The task is already open' }); router.refresh(); return }
+    if (refused) { undoLocal(); snackbar({ message: couldnt(to ? `complete the ${T.one}` : `reopen the ${T.one}`, refusalOf(refused)) }); return }
+    if (!res.changed.length) { snackbar({ message: to ? `The ${T.one} is already completed` : `The ${T.one} is already open` }); router.refresh(); return }
     const back = res
-    snackbar({ key: `day-tick-${id}`, message: to ? 'Task completed' : 'Task reopened', actionLabel: 'Undo', onAction: () => {
+    snackbar({ key: `day-tick-${id}`, message: to ? `${T.One} completed` : `${T.One} reopened`, actionLabel: 'Undo', onAction: () => {
       setTicks((t) => ({ ...t, [id]: !to }))
       void undoTasksDone({ taskIds: back.changed, done: to, eventIds: back.eventIds, stamps: back.stamps })
-        .then(() => router.refresh(), (e: unknown) => { setTicks((t) => ({ ...t, [id]: to })); snackbar({ message: couldnt(to ? 'reopen the task' : 'complete the task', refusalOf(e)) }) })
+        .then(() => router.refresh(), (e: unknown) => { setTicks((t) => ({ ...t, [id]: to })); snackbar({ message: couldnt(to ? `reopen the ${T.one}` : `complete the ${T.one}`, refusalOf(e)) }) })
     } })
     router.refresh()
   }
@@ -111,7 +113,7 @@ export function YourDayCard({ data }: { data: DayData | null }) {
         {weekQuiet ? (
           <div className={styles.quiet} data-testid="day-quiet">
             <p className={styles.quietLine}>Nothing planned this week</p>
-            <Button appearance="text" onPress={() => router.push(data.addHref)} data-testid="day-add" className={styles.verb}>Add a task</Button>
+            <Button appearance="text" onPress={() => router.push(data.addHref)} data-testid="day-add" className={styles.verb}>Add {T.a}</Button>
           </div>
         ) : !list.length ? (
           <p className={styles.quietLine} data-testid="day-empty">{day === today ? 'Nothing planned today' : `Nothing planned on ${dayName?.full.split(' ')[0] ?? 'this day'}`}</p>

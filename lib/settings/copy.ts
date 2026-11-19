@@ -1,3 +1,4 @@
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's words
 import type { Stage } from '@/lib/leads/enums'
 
 /**
@@ -32,6 +33,21 @@ export const WHO_MAY_HELP: Linked = { lead: 'What each role may do, as the app c
     name). (the restore 2026-10-31, R-290) the table is on the page again, every role side by side — the calm build's one row and its drawer went. */
 export const ROLES_TITLE = 'What each role can do'
 
+/* (the menu, 2026-11-19 — REG-5460…) Settings › Menu — every sentence the page always prints, read by its ghost too *(invented copy)* */
+export const menuModuleHelp = (studio: string) => `What each role sees on ${studio}’s menu, in what order, and where each role lands. Hiding a place closes its page for that role — never the records in it.`
+export const MENU_CARDS = {
+  home: { title: 'Home page', help: 'Where each role lands when they open OpenMaison, and where the logo takes them. A role lands only on a page it sees.' },
+  dashboard: { label: 'Bring in the Dashboard with the first project', help: 'Until then there’s nothing to show on it, and Owners and Admins land on Leads.' },
+  menu: { title: 'The menu', help: 'Drag a place or a line to move it. Tick who sees each place. Owners always see everything that’s on; Notifications and Settings are always there.' },
+  fixedRoles: 'Marketing and Accounting see the places their work needs, as OpenMaison sets them. A place hidden for everyone is hidden for them too.',
+  preview: { title: 'See it as', help: 'The menu as each role sees it, with every change you make.' },
+  tabs: { title: 'Tabs', help: 'Which of a project’s and a lead’s tabs each role sees. A hidden tab’s page, its cards, its quick links and its search results close for that role; what waits there reaches an Owner or an Admin.' },
+  tabsFixed: 'Owners see every tab. Marketing and Accounting see the tabs their work needs, as OpenMaison sets them.',
+  reports: { title: 'Reports and the Workload view', help: 'Kept here from Roles & access. Tick who sees each — the Owner always does.', readHelp: 'Kept here from Roles & access. Only the Owner changes these.' },
+} as const
+/* Roles & access' door to it */
+export const MENU_DOOR = { lead: 'Which places each role sees on the menu, and where each lands: ', link: 'Settings › Menu', end: '.' } as const
+
 /* Lead management */
 export const LEAD_STAGES_HELP = 'Every lead moves through the same stages, and each one keeps a step of the sale on the lead. Choose what a step asks for and how leads move between them.'
 /** What moving into each stage keeps on the lead — the Move stage window's own step, in plain words. */
@@ -46,7 +62,7 @@ export const STAGE_RECORDS: Record<Stage, string> = {
 }
 /** The two steps a studio sets (1.0's Follow-up required · Contract required). */
 export const STAGE_ASK_WORDS: Partial<Record<Stage, { label: string; help: string }>> = {
-  'Contacted': { label: 'Ask for the next call or meeting’s date', help: 'Not when the client said they’re not interested. A task reminds the members of it.' },
+  'Contacted': { label: 'Ask for the next call or meeting’s date', get help() { return `Not when the client said they’re not interested. ${wordsFor('todo').A} reminds the members of it.` } },   // (Call it…, REG-5469)
   'Won': { label: 'Ask for the client’s signed contract', help: 'Off, a lead is won on its signed quote alone — for a studio whose quote is the agreement.' },
 }
 /** (lead stages 2026-11-04 — REG-4999) A studio's own stage — what its step keeps on the lead, and the line under the active rows.

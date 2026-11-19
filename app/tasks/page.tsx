@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
+import { loadMenu } from '@/lib/menu/queries'
+import { wordsFor } from '@/lib/menu/model'
 import { countApprovalsWaiting, fetchStudioTasks } from '@/lib/leads/tasks'
 import { TasksWorkspace } from '@/components/tasks/tasks-workspace'
 
 /** Tasks in the rail (REG-466): every lead's tasks and the studio's own, the Lead Details tab unpinned from one lead. */
-export const metadata: Metadata = { title: 'Tasks' }
+/* (the menu, 2026-11-19 — REG-5460 · Call it…, REG-5469) the place's name in the studio's word */
+export async function generateMetadata(): Promise<Metadata> { await loadMenu(); return { title: wordsFor('todo').place } }
 export const dynamic = 'force-dynamic'
 
 export default async function TasksPage() {

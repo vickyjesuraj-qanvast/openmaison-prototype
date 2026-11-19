@@ -20,8 +20,9 @@ import { withFrom } from '@/lib/nav'
 import { setFlagPref } from '@/lib/prefs'
 import { buildTable, downloadBlob, type ExportFormat } from '@/lib/leads/export'
 import { moneyInHref } from '@/lib/finance/sections'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 import {
-  CAPTION, DEFAULT_RANGE, FOOT_NOTE, MEMBERS_HELP, RANGES, SHAPE, TREND_EMPTY, healthReport, healthSheet, lastActiveWords, rangeLabel, rangeParam,
+  CAPTION, DEFAULT_RANGE, footNote, MEMBERS_HELP, RANGES, SHAPE, TREND_EMPTY, healthReport, healthSheet, lastActiveWords, rangeLabel, rangeParam,
   type HealthFacts, type HealthRange, type MemberHealth, type Tile, type TileKey,
 } from '@/lib/studio-health/model'
 import { ReportTable } from './report-table'
@@ -47,7 +48,7 @@ const MEMBER_COLUMN_DEFS: readonly TableColumnDef[] = [
   { key: 'signIns', label: 'Sign-ins', track: 'minmax(112px, 112fr)', hidden: true },   /* 1.0's Sessions — off until switched on: Days active says it better */
   { key: 'ai', label: 'AI uses', track: 'minmax(104px, 104fr)' },   /* (the calm UI build 2026-10-27 — W-032) */
   { key: 'quotes', label: 'Quotes sent', track: 'minmax(136px, 136fr)' },
-  { key: 'tasks', label: 'Tasks done', track: 'minmax(128px, 128fr)' },
+  { key: 'tasks', get label() { return `${wordsFor('todo').Many} done` }, track: 'minmax(128px, 128fr)' },   /* (Call it…, REG-5469) read when drawn */
   { key: 'updates', label: 'Site updates', track: 'minmax(144px, 144fr)' },
 ]
 const MEMBERS_TABLE = 'studio-health-members'
@@ -62,7 +63,7 @@ function doorOf(key: TileKey, range: HealthRange): { href: string; where: string
     case 'projects': return { href: `/company/reports/projects?${r}`, where: 'Reports › Projects' }
     case 'quotes': return { href: '/quotes', where: 'Tools › Quotes' }
     case 'invoices': return { href: moneyInHref('invoices'), where: 'Finance › Client payments' }   // (the calm UI build 2026-10-27 — T-01) the tab's new name; the address stays
-    case 'tasks': return { href: '/tasks', where: 'Tasks' }
+    case 'tasks': return { href: '/tasks', where: wordsFor('todo').place }
     case 'chats': return { href: '/qanvast-ops/hangouts', where: 'Qanvast Ops › Hangouts' }
     case 'portalSignIns': return { href: '/company/portal/clients', where: 'Client portal › Clients' }
     default: return null
@@ -196,7 +197,7 @@ export function StudioHealthReport({ data, initialRange = DEFAULT_RANGE }: { dat
       </section>
 
       {/* (the restore 2026-10-31 — R-299) the method on the page again, as it was */}
-      <p className={styles.foot} data-testid="health-foot">{FOOT_NOTE}</p>
+      <p className={styles.foot} data-testid="health-foot">{footNote()}</p>
 
       <ColumnSettingsDrawer open={columnsOpen} onClose={() => setColumnsOpen(false)} pinning={{ max: 3 }} columns={columns.all} onSave={columns.save} onReset={columns.reset} />
       <ExportDialog open={exporting} title="Export Studio health" onClose={() => setExporting(false)} download={(format) => download(format)}

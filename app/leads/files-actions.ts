@@ -19,6 +19,7 @@ import { hiddenMoneyFiles } from '@/lib/projects/money-visibility'
 import { projects } from '@/lib/db/schema'   // (fix-A, A-19)
 import { folderNameProblem } from '@/lib/folders'
 import { revalidateLead } from '@/lib/leads/queries'
+import { wordsFor } from '@/lib/menu/model'
 
 /* Lead Details › Files (931-39056). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -194,7 +195,7 @@ export async function setFolderShown(folderId: string, shown: boolean): Promise<
  */
 export async function uploadFileRecord(leadId: string, o: { parentId?: string | null; name?: string; data?: string | null; image?: string | null; thumb?: string | null } = {}): Promise<LeadFile | Refusal> {
   const ro = await readsOnly(); if (ro) return ro   // (pending modules S06) Accounting reads only
-  if (!leadId) return { error: 'A studio task has no lead’s Files to keep the upload in' }
+  if (!leadId) return { error: `A studio ${wordsFor('todo').one} has no lead’s Files to keep the upload in` }
   const id = await uploadFile(leadId, o)
   if (isRefusal(id)) return id
   const [row] = await db.select().from(leadFiles).where(eq(leadFiles.id, id))

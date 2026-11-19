@@ -22,6 +22,7 @@ import type { LeadRow } from '@/lib/leads/queries'
 import { canReturnLead, projectHoldsDelete } from '@/lib/leads/stage-policy'
 import { agoWords, stageAge } from '@/lib/leads/row-text'
 import styles from './board.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 type Band = { tone: 'green' | 'yellow'; label: string; stages: readonly Stage[] }
 /* (lead stages 2026-11-04 — REG-5008) the Active band is the studio's journey: its own stages are columns in place */
@@ -318,7 +319,7 @@ function KanbanCard({
       </div>
       </div>
       {firstTask ? (
-        <button type="button" className={styles.cardTask} aria-label={`Tasks for ${lead.name}`} data-drag-ok
+        <button type="button" className={styles.cardTask} aria-label={`${wordsFor('todo').Many} for ${lead.name}`} data-drag-ok
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <span className={styles.cardTaskText}>{hit(firstTask.title)}</span>
           {overdue ? <Tag color="red" appearance="outlined">Overdue</Tag> : null}
@@ -327,10 +328,10 @@ function KanbanCard({
       ) : (
         /* Same affordance as the table's TASKS cell (REG-44 → REG-90): a task-less lead can still receive tasks from the board — (the restore
            2026-10-31 — R-31) at rest again */
-        <button type="button" className={styles.assignLink} aria-label={`Add a task for ${lead.name}`}
+        <button type="button" className={styles.assignLink} aria-label={`Add ${wordsFor('todo').a} for ${lead.name}`}
                 onClick={(e) => onTaskClick(lead, e.currentTarget)}>
           <Icon name="add" size={20} />
-          Add task
+          {`Add ${wordsFor('todo').a}`}
         </button>
       )}
       <div className={styles.cardDivider} />
@@ -344,7 +345,7 @@ function KanbanCard({
         {/* (the calm UI build — 2-06) one look for "assign": the grey person-plus — alone on a lead with no member, (the restore — R-32) at rest beside the avatars */}
         {lead.assignees.length === 0 ? (
           <Tooltip label="Assign members">
-            <IconButton icon="person_add" label={`Assign members to ${lead.name}`} size={24} onClick={(e) => onAssign(lead, e.currentTarget)} />
+            <IconButton icon="person_add" variant="primary" label={`Assign members to ${lead.name}`} size={24} onClick={(e) => onAssign(lead, e.currentTarget)} />
           </Tooltip>
         ) : (
           <>
@@ -354,7 +355,7 @@ function KanbanCard({
             {/* Assignees the measured foot cannot hold: the table's "+n" box (table.tsx / REG-195). */}
             {restAssignees > 0 ? <span className={styles.plusBox}>+{restAssignees}</span> : null}
             <Tooltip label="Assign members">
-              <IconButton icon="person_add" label={`Assign members to ${lead.name}`} size={24}
+              <IconButton icon="person_add" variant="primary" label={`Assign members to ${lead.name}`} size={24}
                           onClick={(e) => onAssign(lead, e.currentTarget)} />
             </Tooltip>
           </>

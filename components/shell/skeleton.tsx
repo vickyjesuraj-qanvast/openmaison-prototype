@@ -48,7 +48,8 @@ const STAGE_W = [32, 32, 32, 32, 70, 70, 70, 34]
 /* (the simplify pass 2026-11-02 — REG-4583) a 0 is a lead with no task: with a mouse its cell reads empty at rest ("+ Add task" shows under the
    pointer, table.module.css .addTask) — and Last contact's two lines, the day and time then how and what came of it, a 0 second line being
    "No contact yet" on its own. Source and Property type went off the desk's first sight with their columns. */
-const TASK_W = [180, 0, 210, 160, 190, 0, 170, 200]
+/* (REG-5478) …reversed: a lead with no to-do shows "+ Add a to-do" at rest (104, measured), so its cell is never empty in the ghost either */
+const TASK_W = [180, 104, 210, 160, 190, 104, 170, 200]
 const LAST_W: [number, number][] = [[142, 112], [96, 0], [150, 128], [140, 104], [96, 0], [146, 120], [138, 136], [150, 96]]
 const FILE_W = [168, 132, 190, 150, 176, 140]
 const ERR_W = [72, 210, 72, 168, 72, 240]

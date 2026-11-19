@@ -28,12 +28,13 @@ import { askMaisonAi } from '@/lib/maison-ai'   // (parity map, SC-060) P-H's
 import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (Cut 3 follow-ups 2026-11-03 — question ld6, card v1-blank-task)
 import {
   CLIENT_NOTE_MAX, DESCRIPTION_MAX, MILESTONE_COLORS, MILESTONE_STATUSES, RESOLVE_MAX, STATUS_LABEL, TITLE_MAX, dateOfDay, dayLabel, dayMonth, dayOf, daysWord, extensionWords, isLate,
-  isResolved, midTitle, plural, rangeLabel, spanWord, startedWords, wouldCycle,
+  isResolved, midTitle, rangeLabel, spanWord, startedWords, wouldCycle,
   type ExtensionAsk, type Milestone, type MilestoneStatus, type PaymentOption, type WaitingOn,
 } from '@/lib/projects/schedule-model'
 import type { MilestonePatch } from '@/app/projects/schedule-actions'
 import type { MilestoneInvoice, ScheduleTask } from '@/lib/projects/schedule'
 import styles from './schedule.module.css'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const NOTHING = 'Nothing. It keeps its own dates'
 type ErrKey = 'title' | 'start' | 'end' | 'member' | 'supplier' | 'payment'
@@ -172,6 +173,7 @@ type FormProps = {
 function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange, today, onSave, onAddTask, onToggleTask, shared = null, onAskAgain, dirtyRef,
   projectId, answers = false, viewerId, extension = null, invoices = [], history = [], pending = false, onShareOne, asks, taskEdits, startAdding = false, onMarkDone, shareWait = null, onSuggest, crew }: FormProps) {
   const phone = useMediaQuery(MOBILE)
+  const T = wordsFor('todo')
   const [title, setTitle] = useState(m.title)
   const [status, setStatus] = useState<MilestoneStatus>(m.status)
   /* (simplify S-18) the sheet marked it done (or the page re-read it): the status follows the milestone, the panel's other edits stay */
@@ -398,8 +400,8 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
       </section>
 
       <DrawerRule />
-      <section className={styles.section} aria-label="Tasks">
-        <div className={styles.sectionHead}><h3 className={styles.sectionTitle}>Tasks</h3><span className={styles.sectionMeta}>{mine.length ? `${mine.filter((t) => t.done).length} of ${mine.length} done` : 'None yet'}</span></div>
+      <section className={styles.section} aria-label={T.Many}>
+        <div className={styles.sectionHead}><h3 className={styles.sectionTitle}>{T.Many}</h3><span className={styles.sectionMeta}>{mine.length ? `${mine.filter((t) => t.done).length} of ${mine.length} done` : 'None yet'}</span></div>
         {mine.length ? (
           <div className={styles.tasks}>
             {mine.map((t) => (
@@ -410,10 +412,10 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
         ) : null}
         {mayChange ? (newTask === null
           /* (parity map, SC-056 · TD-023) beside Add a task, Suggest tasks: the quote's lines for this stage and what it usually needs, ticked in a list */
-          ? <span className={styles.taskLinks}><Link variant="primary" onPress={() => setNewTask('')} data-testid="panel-add-task">Add a task</Link>{onSuggest ? <Link variant="primary" onPress={() => onSuggest(m)} data-testid="panel-suggest-tasks">Suggest tasks</Link> : null}</span>
+          ? <span className={styles.taskLinks}><Link variant="primary" onPress={() => setNewTask('')} data-testid="panel-add-task">Add {T.a}</Link>{onSuggest ? <Link variant="primary" onPress={() => onSuggest(m)} data-testid="panel-suggest-tasks">Suggest {T.many}</Link> : null}</span>
           /* (Cut 3 follow-ups 2026-11-03 — his "As recommended" on question ld6, card v1-blank-task) as every task add: Enter with nothing typed adds
              a "Follow up" (the grey placeholder says so); Esc still adds nothing */
-          : <TextField label="New task" value={newTask} autoFocus onChange={setNewTask} placeholder={BLANK_TASK_TITLE}
+          : <TextField label={`New ${T.one}`} value={newTask} autoFocus onChange={setNewTask} placeholder={BLANK_TASK_TITLE}
                        onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (ev.repeat || addingTask.current) return; addingTask.current = true; void onAddTask(m, taskTitleOf(newTask)).then((ok) => { if (ok) setNewTask('') }).finally(() => { addingTask.current = false }) } if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); setNewTask(null) } }}
                        helper="Enter adds it — due on the milestone’s last day, with the project’s team on it." />) : null}
       </section>
@@ -522,7 +524,7 @@ function PanelForm({ m, list, payments, tasks, team, client, decider, mayChange,
         {/* (gaps build, package C — 9) resolved, then asked again: the note stays on the stage for the client until they answer */}
         {!m.confirm.answer && m.resolved ? <p className={styles.note} data-testid="panel-resolved">{`Resolved ${dayMonth(m.resolved.at)} — ${client} reads: “${m.resolved.note}”`}</p> : null}
       </section>
-      {m.tasks.total && !mine.length ? <p className={styles.note}>{plural(m.tasks.total, 'task')} inside.</p> : null}
+      {m.tasks.total && !mine.length ? <p className={styles.note}>{countOf(m.tasks.total, 'todo')} inside.</p> : null}
       <ConfirmDialog open={stopAsking} nested title={`Stop asking ${client}?`} confirmLabel="Stop asking" tone="danger"
                      message={`${client} ${m.confirm.answer === 'confirmed' ? 'confirmed it' : 'said something is not right'}${m.confirm.answeredAt !== null ? ` on ${dayMonth(m.confirm.answeredAt)}` : ''}. Their answer is cleared when you save.`}
                      onCancel={() => setStopAsking(false)} onConfirm={() => { setStopAsking(false); setAsk(false) }} />
@@ -560,6 +562,7 @@ function TaskRow({ t, team, today, open, mayChange, projectId, onOpen, onToggle,
   t: ScheduleTask; team: { id: string; name: string }[]; today: Date; open: boolean; mayChange: boolean; projectId?: string
   onOpen: () => void; onToggle: () => void; edits?: PanelTaskEdits
 }) {
+  const T = wordsFor('todo')
   const [desc, setDesc] = useState(t.description ?? '')
   const [seen, setSeen] = useState(t.description ?? '')
   if ((t.description ?? '') !== seen) { setSeen(t.description ?? ''); setDesc(t.description ?? '') }
@@ -598,7 +601,7 @@ function TaskRow({ t, team, today, open, mayChange, projectId, onOpen, onToggle,
               </>
             ) : mayChange ? <span><Link variant="primary" onPress={() => edits.outside(t)} data-testid="panel-task-outside">Add a subcontractor or supplier</Link></span> : null}
           </div>
-          {projectId ? <span><NextLink href={withFrom(`/projects/${projectId}/tasks?open=${encodeURIComponent(t.id)}`, `/projects/${projectId}/schedule`)} className={styles.textLink}>Open in Tasks</NextLink></span> : null}
+          {projectId ? <span><NextLink href={withFrom(`/projects/${projectId}/tasks?open=${encodeURIComponent(t.id)}`, `/projects/${projectId}/schedule`)} className={styles.textLink}>Open in {T.place}</NextLink></span> : null}
         </div>
       ) : null}
     </div>

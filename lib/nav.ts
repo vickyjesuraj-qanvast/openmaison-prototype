@@ -1,3 +1,4 @@
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 /**
  * Where a page came from (REG-465, owner 2026-09-16: "closed the quote editor and it is not going back to All Quotes").
  * A link that leaves a list for a record carries `?from=<the list's own path>`; the record's Back / close returns exactly
@@ -31,10 +32,10 @@ export function fromLabel(from: string | undefined): string | undefined {
   if (p.startsWith('/qanvast-ops/credits')) return 'Lead credits'   // (pending modules S41b-5) a lead opened from its line on the statement
   if (p.startsWith('/qanvast-ops/reviews')) return 'Reviews'   // (pending modules S41b-5) Your public profile, opened from Ranking's tip
   if (p.startsWith('/qanvast-ops')) return 'Qanvast Ops'
-  if (p.startsWith('/quotes')) return 'Quotes'
+  if (p.startsWith('/quotes')) return wordsFor('quotes').place   // (Call it…, REG-5469)
   /* (REG-538) The Company pages honour `from` too, so every origin an editor can send names itself. */
   if (p.startsWith('/contracts')) return 'Contracts'
-  if (p.startsWith('/tasks')) return 'Tasks'
+  if (p.startsWith('/tasks')) return wordsFor('todo').place   // (the menu · Call it…) the place's name
   if (p.startsWith('/leads/insights')) return 'Reports'   // (REG-730) a Leads page, not a lead — (the calm UI build 2026-10-27, §2) the reports' word
   if (p.startsWith('/leads/imports')) return 'Import history'   // (the calm UI build 2026-10-27, T-13) sentence case
   if (p.startsWith('/projects/')) return 'Project'   // (REG-931) a project's page

@@ -1,5 +1,6 @@
 'use client'
 
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 import { useSeedFlag } from '@/lib/ghost-shape'   // (pending modules S41b-1) whether this member sees costs — the help says what they can do
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -205,7 +206,7 @@ export function CreateQuoteModal({ open, leadName, leadId = null, templates, now
   const published = picker ? picker.templates : templates.filter((t) => t.status === 'published' && !t.deletedAt)
   const rail = published.slice(0, RAIL_MAX)
   const forName = clients ? client?.name ?? '' : leadName
-  const title = forName ? `New quote for ${forName}` : 'New quote'   // (the calm UI build 2026-10-27, W-382) the button that opens it names it
+  const title = forName ? `New ${wordsFor('quotes').one} for ${forName}` : `New ${wordsFor('quotes').one}`   // (Call it…, REG-5469)   // (the calm UI build 2026-10-27, W-382) the button that opens it names it
   const pickedId = mode.kind === 'all' && picker ? defaultPick(picker, mode.selectedId) : null   /* (REG-518) the picker's selection; the footer acts on it */
   /* (K4 — P-10) The phone's four rows: the studio's default template (or its first published one) leads; Blank quote; Upload; Draft. */
   const defaultTpl = published.find((t) => t.isDefault) ?? published[0] ?? null

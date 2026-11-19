@@ -5,8 +5,11 @@ import { readFrom } from '@/lib/nav'
 import { fetchFolders } from '@/lib/company/folders'
 import { AccessGate } from '@/components/shell/access-gate'
 import { refusesPath } from '@/lib/leads/visibility'
+import { loadMenu } from '@/lib/menu/queries'
+import { wordsFor } from '@/lib/menu/model'
 
-export const metadata: Metadata = { title: 'Task templates' }
+/* (Call it…, REG-5469) in the studio's word */
+export async function generateMetadata(): Promise<Metadata> { await loadMenu(); return { title: `${wordsFor('todo').One} templates` } }
 export const dynamic = 'force-dynamic'
 
 /** Company › Templates › Tasks (REG-538): the checklists the team adds to a lead in one go. */

@@ -13,6 +13,7 @@ import { agoWords, budgetCard } from '@/lib/leads/row-text'
 import { cardLines, parked, waHref } from './lead-card-words'
 import { useLongPress } from '@/components/leads/quotes/use-long-press'   // (UAT round 2026-11-02 — row 458) hold to select, the Quotes / Tasks cards' way
 import styles from './lead-cards.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 export type LeadCardsProps = {
   rows: LeadRow[]
@@ -151,10 +152,10 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
           {extra > 0 ? <Tag appearance="outlined">{`+${extra}`}</Tag> : null}
         </button>
       ) : (
-        <button type="button" className={styles.link} aria-label={`Add a task for ${row.name}`}
+        <button type="button" className={styles.link} aria-label={`Add ${wordsFor('todo').a} for ${row.name}`}
                 onClick={(e) => onTaskClick(row, e.currentTarget)}>
           <Icon name="add" size={20} />
-          Add task
+          {`Add ${wordsFor('todo').a}`}
         </button>
       )}
       <hr className={styles.rule} />
@@ -172,7 +173,7 @@ function LeadCard({ row, now, query, stageOpen, unseen, onSeen, onOpen, onStageC
                 <Avatar key={m.id} name={m.name} color={m.color} size={24} />
               ))}
               {row.assignees.length > 2 ? <span className={styles.plusBox}>+{row.assignees.length - 2}</span> : null}
-              <IconButton icon="person_add" label={`Assign members to ${row.name}`} size={24}
+              <IconButton icon="person_add" variant="primary" label={`Assign members to ${row.name}`} size={24}
                           onClick={(e) => onAssignClick(row, e.currentTarget)} />   {/* (the calm UI build — 2-06) the grey person-plus */}
             </>
           )}

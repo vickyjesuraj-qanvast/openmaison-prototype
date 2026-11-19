@@ -28,6 +28,7 @@ import { gradeName, type GradeNo } from '@/lib/quotes/grades'
 import type { PickAsk } from '@/lib/quotes/grade-pick-server'
 import { contractGradeAsk } from '@/app/contracts/actions'   // (B-Q1) the grades, read as the dialog opens
 import { numberChangeParts, numberUseLabel, type NumberChange, type NumberChangeWho } from '@/lib/contracts/recipient'   // (the pending calls build 2026-11-03, card c33)
+import { wordsFor } from '@/lib/menu/model'
 
 /* The contract editor's dialogs (REG-534): Send for signature (1.0's WhatsApp link, on our m 600 Dialog) · Mark as
    signed · Edit recipient · Save as template — and the Automation popover. */
@@ -330,14 +331,15 @@ export function AutomationDialog({ open, onClose, reminders, thankYou, onChange 
   )
 }
 export function AutomationRows({ reminders, thankYou, onChange }: { reminders: boolean; thankYou: boolean; onChange: (patch: { reminders?: boolean; thankYou?: boolean }) => void }) {
+  const T = wordsFor('todo')
   return (
       <>
         <div className={styles.autoRow}>
-          <span className={styles.autoText}><span className={styles.autoLabel}>Remind me to follow up</span><span className={styles.autoHelp}>A follow-up task three days after sending, closed once it’s signed</span></span>
+          <span className={styles.autoText}><span className={styles.autoLabel}>Remind me to follow up</span><span className={styles.autoHelp}>A follow-up {T.one} three days after sending, closed once it’s signed</span></span>
           <Switch size="sm" isSelected={reminders} onChange={(v: boolean) => onChange({ reminders: v })} aria-label="Remind me to follow up" />
         </div>
         <div className={styles.autoRow}>
-          <span className={styles.autoText}><span className={styles.autoLabel}>Remind me to thank the client</span><span className={styles.autoHelp}>A task on the day it’s signed</span></span>
+          <span className={styles.autoText}><span className={styles.autoLabel}>Remind me to thank the client</span><span className={styles.autoHelp}>{T.A} on the day it’s signed</span></span>
           <Switch size="sm" isSelected={thankYou} onChange={(v: boolean) => onChange({ thankYou: v })} aria-label="Remind me to thank the client" />
         </div>
       </>

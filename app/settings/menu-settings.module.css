@@ -1,0 +1,96 @@
+/* (the menu, 2026-11-19 — REG-5460…) Settings › Menu. The tables are the house card table (settings.module.css's event table, which composes
+   components/om/card-table.module.css); the handle is Column settings' own; the captions are Roles & access' area captions. This file keeps only
+   the tracks, the row's parts, the preview and the layout. Tracks are written with a doubled class so they win over the event table's own
+   tracks whatever order the stylesheets load in (the whole-app audit's load-order rule). */
+
+/* ── Home page ── */
+.homeTrack.homeTrack { grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); }
+.homeCell { display: flex; min-width: 0; }
+.homeCell > * { flex: 1; min-width: 0; }
+.fixedHome { font: var(--om-type-body-m); color: var(--om-color-on-surface-secondary); padding-inline: var(--om-spacing-3); }
+.homes { margin-bottom: var(--om-spacing-2); }
+.auto { align-self: flex-start; }
+
+/* ── The menu: the table beside the preview at a desk, the preview under it below ── */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: var(--om-spacing-6); align-items: start; }
+.main { display: flex; flex-direction: column; gap: var(--om-spacing-3); min-width: 0; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: var(--om-spacing-3); margin-top: calc(-1 * var(--om-spacing-2)); }
+.scroll { overflow-x: auto; }
+.table.table { min-width: min-content; }
+
+.track.track { grid-template-columns: minmax(260px, 2.4fr) repeat(4, minmax(80px, 1fr)) 40px; }
+.caption {
+  composes: group from './studio-settings.module.css';
+}
+.group { display: flex; flex-direction: column; }
+.row { background: var(--om-color-surface-default); position: relative; }   /* a dragged row covers the ones it passes */
+.row[data-off] .place { color: var(--om-color-on-surface-secondary); }
+.row[data-off] .glyph { opacity: .56; }
+.place { gap: var(--om-spacing-2); align-items: center; }
+.place > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.glyph { color: var(--om-color-on-surface-secondary); flex: none; }
+.handle { composes: handle from '../../components/om/column-settings.module.css'; flex: none; }
+.handle[data-locked] { opacity: .32; cursor: default; }
+.inline { composes: link from '../../components/om/text-link.module.css'; font: var(--om-type-subheading-s); }
+.rest { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; cursor: default; }
+.actions { display: inline-flex; justify-content: flex-end; }
+.actionsHead { display: block; }
+/* a line spans the role columns — nothing to tick */
+.lineRow .lineFill { grid-column: 2 / span 4; height: 1px; background: var(--om-color-surface-variant); align-self: center; }
+
+/* ── See it as: the menu as a role sees it, drawn small in the rail's order ── */
+.preview { display: flex; flex-direction: column; gap: var(--om-spacing-3); position: sticky; top: var(--om-spacing-6); }
+.previewTitle { font: var(--om-type-subheading-m); color: var(--om-color-on-surface-default); }
+.previewChips { flex-wrap: wrap; }
+.rail {
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--om-spacing-6); min-height: 420px;
+  padding: var(--om-spacing-3) var(--om-spacing-2); border: var(--om-border-1) solid var(--om-color-surface-variant); border-radius: var(--om-radius-2);
+  background: var(--om-color-surface-bg);
+}
+.pList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pItem { display: flex; align-items: center; gap: var(--om-spacing-3); min-height: 36px; padding: 0 var(--om-spacing-3); border-radius: var(--om-radius-1); font: var(--om-type-body-m); color: var(--om-color-on-surface-default); }
+.pItem > :first-child { color: var(--om-color-on-surface-secondary); }
+.pItem[data-home] { background: var(--om-color-primary-variant); color: var(--om-color-on-primary-variant); }
+.pItem[data-home] > :first-child { color: inherit; }
+.pLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pHome { font: var(--om-type-caption-s); text-transform: uppercase; }
+.pLine { height: 1px; margin: var(--om-spacing-1) var(--om-spacing-3); background: var(--om-color-surface-variant); }
+.pFoot { padding-top: var(--om-spacing-3); border-top: var(--om-border-1) solid var(--om-color-surface-variant); }
+
+@media (max-width: 1279px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; max-width: 320px; }
+  .rail { min-height: 0; }
+}
+@media (min-width: 768px) and (max-width: 1024px) {
+  .track.track { grid-template-columns: minmax(160px, 1.4fr) repeat(4, minmax(64px, 1fr)) 40px; }
+}
+/* a phone: the card table's stack — one column, each box labelled with its role (the event table's own `data-label`), the ⋮ on its own line */
+@media (max-width: 767px) {
+  .homeTrack.homeTrack { grid-template-columns: minmax(0, 1fr); }
+  /* the place and its ⋮ share the first line; each role's box takes a labelled line under them */
+  .track.track { grid-template-columns: minmax(0, 1fr) auto; }
+  .track.track > [data-label] { grid-column: 1 / -1; justify-content: space-between; }
+  .track.track > .actions { grid-row: 1; grid-column: 2; }
+  .lineRow .lineFill { display: none; }
+  .preview { max-width: none; }
+}
+/* under a finger the row's ⋮ and the Turn on link take a 44 box */
+@media (hover: none) {
+  .inline { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* (the menu's tabs, REG-5470) the tabs' table: the tab, then a box per role — the menu table's tracks without its ⋮; the Home page's two
+   "opens on" columns beside Lands on */
+.tabTrack.tabTrack { grid-template-columns: minmax(260px, 2.4fr) repeat(4, minmax(80px, 1fr)); }
+.homeTrack.homeTrack { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(160px, 240px)); }
+@media (min-width: 768px) and (max-width: 1024px) {
+  .tabTrack.tabTrack { grid-template-columns: minmax(160px, 1.4fr) repeat(4, minmax(64px, 1fr)); }
+  .homeTrack.homeTrack { grid-template-columns: minmax(96px, 1fr) repeat(3, minmax(140px, 1fr)); }
+}
+@media (max-width: 767px) {
+  .tabTrack.tabTrack, .homeTrack.homeTrack { grid-template-columns: minmax(0, 1fr); }
+  .tabTrack.tabTrack > [data-label] { justify-content: space-between; }
+  .homeTrack.homeTrack > [data-label]::before { content: attr(data-label); font: var(--om-type-body-s); color: var(--om-color-on-surface-secondary); }
+  .homeTrack.homeTrack > [data-label] { flex-direction: column; align-items: stretch; gap: var(--om-spacing-1); }
+}

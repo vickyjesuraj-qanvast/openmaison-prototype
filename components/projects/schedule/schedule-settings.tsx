@@ -14,6 +14,7 @@ import { PROJECT_TYPES } from '@/lib/projects/model'
 import { ALERT_DAYS_MAX, ALERT_DAYS_MIN, leadWords, type ScheduleRules, type TypeDefaults } from '@/lib/projects/schedule-rules'
 import s from '@/app/settings/settings.module.css'
 import u from './schedule-settings.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const QUOTE = 'The signed quote’s stages'
 const PROPERTY = 'The property type’s ready-made schedule'
@@ -121,8 +122,8 @@ export function ScheduleSettings({ rules, typeDefaults, templates, studioTemplat
       )}
       <div className={u.grid}>
         <TextField label="Alerts lead time" mode="select" value={leadWords(value.alertDays)} options={DAYS} disabled={!canManage || busy}
-                   onChange={(v) => { const d = Number(v.split(' ')[0]); if (d && d !== value.alertDays) void save({ alertDays: d }, value, `The team now hears ${leadWords(d)} before a milestone ends or a project task is due`) }}
-                   helper="How far ahead the bell says a milestone ends or a project’s task is due." />
+                   onChange={(v) => { const d = Number(v.split(' ')[0]); if (d && d !== value.alertDays) void save({ alertDays: d }, value, `The team now hears ${leadWords(d)} before a milestone ends or a project ${wordsFor('todo').one} is due`) }}
+                   helper={`How far ahead the bell says a milestone ends or a project’s ${wordsFor('todo').one} is due.`} />
       </div>
       {/* (one-home N-11) One place for "where does a schedule start?": the studio default, then each project type. */}
       <div className={s.settingHead} id="schedule-start">

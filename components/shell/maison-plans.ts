@@ -15,6 +15,7 @@ import { reminderMessage } from '@/lib/quotes/next-step'
 import { withFrom } from '@/lib/nav'
 import { leaveThen } from '@/components/company/leave-guard'   // (pending modules S16) unsaved Company / Settings edits ask before the move (REG-791)
 import type { MaisonPlan, MaisonPlanDo, MaisonProposal, MaisonReceipt } from '@/lib/maison-ai'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /** (the Dashboard redesigned 2026-10-26, lane D4) A quote's reminder in the quote screen's own words (lib/quotes/next-step.ts), with the link
     the client already has — built here, where the link's address is known. */
@@ -43,6 +44,7 @@ export function usePlanRunner(opts?: { onReceipt?: (r: MaisonReceipt) => void })
     run: async () => {
       const d = plan.do
       const here = `${window.location.pathname}${window.location.search}`
+      const T = wordsFor('todo')
       switch (d.kind) {
         case 'whatsapp': {
           window.open(waLink(d.phone, d.text), '_blank', 'noopener')   // opened on the press — the studio reads it there and sends it
@@ -71,22 +73,22 @@ export function usePlanRunner(opts?: { onReceipt?: (r: MaisonReceipt) => void })
               : await createTask(d.leadId, d.title, { dueAt: d.dueAt ? new Date(d.dueAt) : null, assignees: d.memberIds, description: 'Added by Maison AI from your question.' })
             const href = withFrom(`/tasks?open=${encodeURIComponent(id)}`, here)
             /* the lead and project pages' own Maison AI words (use-lead-maison.ts · use-project-maison.ts) */
-            if (onReceipt) onReceipt({ text: `Task added — ${d.title}`, open: { label: 'Open the task', href } })
-            else snackbar({ key: 'maison-task', message: `Task added — ${d.title}`, actionLabel: 'Open', onAction: () => leaveThen(() => router.push(href)) })
+            if (onReceipt) onReceipt({ text: `${T.One} added — ${d.title}`, open: { label: `Open the ${T.one}`, href } })
+            else snackbar({ key: 'maison-task', message: `${T.One} added — ${d.title}`, actionLabel: 'Open', onAction: () => leaveThen(() => router.push(href)) })
             router.refresh()
             return true
-          } catch (e) { snackbar({ message: couldnt('add the task', refusalOf(e)) }); return false }
+          } catch (e) { snackbar({ message: couldnt(`add the ${T.one}`, refusalOf(e)) }); return false }
         }
         case 'task_done': {
           let res: Awaited<ReturnType<typeof setTasksDone>> = { changed: [], eventIds: [], stamps: [] }
-          const ok = await run('complete the task', async () => { res = await setTasksDone([d.taskId], true) }, undefined, { guard: `done:${d.taskId}` })
+          const ok = await run(`complete the ${T.one}`, async () => { res = await setTasksDone([d.taskId], true) }, undefined, { guard: `done:${d.taskId}` })
           if (!ok) return false
-          if (!res.changed.length) { if (onReceipt) onReceipt({ text: 'The task is already completed', meta: d.title }); else snackbar({ message: 'The task is already completed' }); return true }
+          if (!res.changed.length) { if (onReceipt) onReceipt({ text: `The ${T.one} is already completed`, meta: d.title }); else snackbar({ message: `The ${T.one} is already completed` }); return true }
           const back = res
-          const reopen = () => run('reopen the task', () => undoTasksDone({ taskIds: back.changed, done: true, eventIds: back.eventIds, stamps: back.stamps }), onReceipt ? undefined : 'Task reopened', { refresh: true })
+          const reopen = () => run(`reopen the ${T.one}`, () => undoTasksDone({ taskIds: back.changed, done: true, eventIds: back.eventIds, stamps: back.stamps }), onReceipt ? undefined : `${T.One} reopened`, { refresh: true })
           /* the Tasks tab's own words and Undo (lead-tasks.tsx `setDone`) */
-          if (onReceipt) onReceipt({ text: 'Task completed', meta: d.title, undo: { run: async () => ((await reopen()) ? null : 'it couldn’t be reopened'), done: 'Task reopened' } })
-          else snackbar({ message: 'Task completed', actionLabel: 'Undo', onAction: () => { void reopen() } })
+          if (onReceipt) onReceipt({ text: `${T.One} completed`, meta: d.title, undo: { run: async () => ((await reopen()) ? null : 'it couldn’t be reopened'), done: `${T.One} reopened` } })
+          else snackbar({ message: `${T.One} completed`, actionLabel: 'Undo', onAction: () => { void reopen() } })
           router.refresh()
           return true
         }

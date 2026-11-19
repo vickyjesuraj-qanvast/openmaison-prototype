@@ -40,6 +40,7 @@ import { leadReachRefusal } from '@/lib/leads/write-reach'   // (Cut 9 2026-11-0
 import type { Refusal } from '@/lib/company/template-rules'
 import { figureWords } from '@/lib/quotes/grade-figures'   // (UAT round 2026-11-01, wave C — item 1) both grades until the pick
 import { money2 } from '@/lib/quotes/math'
+import { wordsFor } from '@/lib/menu/model'
 
 /* Lead Details › Quotes (910-36240). Every action revalidates the lead's pages; the client calls router.refresh() as well. */
 
@@ -418,7 +419,7 @@ export async function setQuoteDue(quoteId: string, dueAt: Date | null): Promise<
         await tx.insert(taskAssignees).values({ taskId: id, memberId: owner })
       })
       const [l] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, q.leadId))
-      await notify('task_assigned', [owner], { title: `New task: Follow up on quote ${q.number}`, body: l ? `On ${l.name}` : null, href: `/leads/${q.leadId}/tasks?open=${id}`, leadId: q.leadId, quoteId })   /* (REG-608) */
+      await notify('task_assigned', [owner], { title: `New ${wordsFor('todo').one}: Follow up on quote ${q.number}`, body: l ? `On ${l.name}` : null, href: `/leads/${q.leadId}/tasks?open=${id}`, leadId: q.leadId, quoteId })   /* (REG-608) */
     }
   } else if (task) {
     await db.delete(leadTasks).where(eq(leadTasks.id, task.id))

@@ -459,6 +459,7 @@ async function recipients(ids: string[]): Promise<Map<string, Recipient & { acti
  * has left the studio gets none. Never throws: a provider's failure is recorded on its row and the action that raised the notice carries on.
  */
 export async function deliverNotice(kind: EventKey, channels: OutboundChannel[], rows: { id: string; memberId: string }[], n: Notice): Promise<number> {
+  await (await import('@/lib/menu/queries')).loadMenu().catch(() => null)   // (Call it…, REG-5469) the studio's words for what it sends
   if (!channels.length || !rows.length) return 0
   try {
     const [templates, fields, people] = await Promise.all([fetchMessageTemplates(), commonFields(n), recipients(rows.map((r) => r.memberId))])
@@ -505,6 +506,7 @@ export async function deliverNotice(kind: EventKey, channels: OutboundChannel[],
  * The prototype runs it when the member opens their bell (app/notifications/actions.ts); PRODUCTION runs it from a sweep for every member.
  */
 export async function deliverDerived(memberId: string, due: FeedRow[]): Promise<number> {
+  await (await import('@/lib/menu/queries')).loadMenu().catch(() => null)   // (Call it…, REG-5469)
   await releaseHeldMessages()   // (simplify round 2, R2-C) the bell's read — a path the studio hits often — lets held client mail that came due go
   const rows = due.filter((r) => r.derived && r.channels.some((c) => c !== 'in_app'))
   if (!rows.length) return 0

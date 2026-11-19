@@ -23,7 +23,7 @@ export async function notify(kind: EventKey, memberIds: string[], o: { title: st
   const channels = channelsOf(rules, kind)
   if (!channels.includes('in_app')) return 0
   const actor = o.actorId === undefined ? await sessionMemberId() : o.actorId
-  const asked = [...new Set(memberIds)].filter((id) => id && id !== actor)
+  const asked = await reachable([...new Set(memberIds)].filter((id) => id && id !== actor), o.href ?? null, actor)
   if (!asked.length) return 0
   const prefs = await noticePrefsOf(asked)
   const targets = asked.filter((id) => !prefs.get(id)?.muted.has(kind))
@@ -36,4 +36,24 @@ export async function notify(kind: EventKey, memberIds: string[], o: { title: st
   const out = channels.filter((c): c is OutboundChannel => c !== 'in_app')
   if (out.length) await deliverNotice(kind, out, rows.map((r) => ({ id: r.id, memberId: r.memberId })), { ...o, actorId: actor })
   return targets.length
+}
+
+/**
+ * (the menu, REG-5462 · its tabs, REG-5470 — Vicky 19 Nov: "nothing waiting goes missing") A notice about a page the studio's menu closes for a
+ * member — a tab hidden from their role, a place hidden from it — goes instead to someone who can open it and act: the studio's Owners and
+ * Admins who open it, and Accounting too when it is a project's payments. Members who open it keep it as before. With OpenMaison's menu every
+ * member opens every page, so nothing changes.
+ */
+async function reachable(ids: string[], href: string | null, actor: string | null): Promise<string[]> {
+  if (!href || !ids.length) return ids
+  const [{ loadMenu }, { menuOpens, tabOfPath }, { members }] = await Promise.all([import('@/lib/menu/queries'), import('@/lib/menu/model'), import('@/lib/db/schema')])
+  await loadMenu()
+  const { inArray, eq } = await import('drizzle-orm')
+  const roles = new Map((await db.select({ id: members.id, role: members.role }).from(members).where(inArray(members.id, ids))).map((m) => [m.id, m.role]))
+  const keep = ids.filter((id) => menuOpens(roles.get(id) ?? null, href))
+  if (keep.length === ids.length) return ids
+  const money = tabOfPath(href)?.key === 'money'
+  const team = await db.select({ id: members.id, role: members.role }).from(members).where(eq(members.isActive, true))
+  const instead = team.filter((m) => m.id !== actor && (m.role === 'Owner' || m.role === 'Admin' || (money && m.role === 'Accounting')) && menuOpens(m.role, href)).map((m) => m.id)
+  return [...new Set([...keep, ...instead])]
 }

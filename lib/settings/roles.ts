@@ -31,6 +31,7 @@
  */
 
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
+import { menuHome, menuOpens, placeShows, currentMenu, projectViewShows } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 
 export const ACCOUNTING = 'Accounting'
 /** A member in Accounting — the studio's bookkeeper. */
@@ -64,7 +65,11 @@ export const ACCOUNTING_HOME = '/company/finance'
     leads' own). (the Dashboard redesigned, 2026-10-26 — his Q-08: "Accounting's front door: the Dashboard, in its money layout") Accounting's
     too now — its page is the books' (Owed to you · Coming in · You owe · GST, Finance's To do as Needs you, the week's money in and out); the
     Finance › To do door stays in their rail (Company › Finance). */
-export const homeOfRole = (_role: string | null | undefined): string => '/dashboard'
+export const homeOfRole = (role: string | null | undefined): string =>
+  /* (the menu, 2026-11-19 — REG-5460…) the role's home page from Settings › Menu: a studio's own choice, else the Dashboard for Owners and Admins
+     while it's on (it comes in with the first project), else Leads. Accounting keeps its books' front door: the Dashboard while it's on, else
+     Finance › To do (lib/menu/model.ts `menuHome`). */
+  isAccounting(role) ? (placeShows(currentMenu(), 'dashboard', role) ? '/dashboard' : ACCOUNTING_HOME) : menuHome(role)
 /** (S44O — C6) What the house gate says of a role that may not open an address — its sentence and its one press. *(invented copy)* */
 export function roleGate(role: string | null | undefined): { help: string; label: string; href: string } {
   if (isMarketing(role)) return { help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Leads', href: '/leads' }
@@ -124,14 +129,18 @@ const MARKETING_PATHS: readonly RegExp[] = [
 /** Whether `role` opens `pathname` (an address without its query). Every role but Accounting and Marketing opens everything the shell offers;
     their own page rules (Who sees leads, the money rule) still decide what they find there. */
 export function opensPath(role: string | null | undefined, pathname: string): boolean {
+  const path = pathname.split('?')[0]!.split('#')[0]!
+  /* (the menu, 2026-11-19 — REG-5460…) a place the studio's menu hides from this role is closed — its own page, never a record opened from it
+     (lib/menu/model.ts `menuOpens`); a place turned off for the studio is closed to every role */
+  if (!menuOpens(role, path)) return false
   const list = isAccounting(role) ? ACCOUNTING_PATHS : isMarketing(role) ? MARKETING_PATHS : null
   if (!list) return true
-  const path = pathname.split('?')[0]!.split('#')[0]!
   return list.some((re) => re.test(path))
 }
 
 /** (parity map, PR-022) Whether `role` opens this view of a project ('' = its Overview, which lands an Accounting member on Money). */
-export const opensProjectView = (role: string | null | undefined, slug: string): boolean => !isAccounting(role) || ACCOUNTING_PROJECT_SLUGS.includes(slug)
+export const opensProjectView = (role: string | null | undefined, slug: string): boolean =>
+  (!isAccounting(role) || ACCOUNTING_PROJECT_SLUGS.includes(slug)) && projectViewShows(currentMenu(), slug, role)   // (the menu's tabs, REG-5470) a tab the studio's menu closes for the role
 
 /* ── (the pending calls build 2026-11-03, card p1-b1) The keyed rules: one row of Settings › Roles & access each, read through the one resolver.
    `who` is the member the rule is about — the viewer, a member row — so their studio role and their own exceptions count; with nothing

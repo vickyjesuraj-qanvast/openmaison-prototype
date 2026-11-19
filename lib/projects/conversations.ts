@@ -91,7 +91,7 @@ export async function messageHits(key: string, seesLead: (leadId: string) => boo
       own.push({ kind: 'message', id: r.id, title: firstWords(r.body, 90), sub: [r.by, where, day(r.at)].join(' · '), chip: r.kind === 'group' ? 'Group' : r.kind === 'studio' ? 'Studio' : 'Direct',
         href: `/chat?open=${encodeURIComponent(conversationKey('chat', r.conversationId))}&at=${encodeURIComponent(r.id)}`, icon: 'comment', others: [r.body, r.by, r.name] })
     }
-    for (const g of groups) if (mine.has(g.id) && g.name) own.push({ kind: 'message', id: `group-${g.id}`, title: g.name, sub: 'A group in Messages', chip: 'Group', href: `/chat?open=${encodeURIComponent(conversationKey('chat', g.id))}`, icon: 'group', others: [] })
+    for (const g of groups) if (mine.has(g.id) && g.name) own.push({ kind: 'message', id: `group-${g.id}`, title: g.name, sub: 'A group in Chat', chip: 'Group', href: `/chat?open=${encodeURIComponent(conversationKey('chat', g.id))}`, icon: 'group', others: [] })
   }
   return [
     ...own,

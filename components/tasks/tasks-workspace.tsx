@@ -1,4 +1,5 @@
 'use client'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the place in the studio's word
 
 import { useEffect, useMemo } from 'react'
 import { PageReveal } from '@/components/shell/page-reveal'
@@ -27,7 +28,7 @@ export function TasksWorkspace({ data, approvals = 0 }: { data: StudioTasksData;
     <PageReveal skeleton={<TasksListGhost approvals={approvals} />}>   {/* (REG-708) the page's own ghost, as its loading.tsx */}
       <div className={pageStyles.body} style={{ position: 'relative' }}>
         {/* The Leads header's shape (owner 2026-09-16): the primary Add Task with the plus, then the kebab, in the header itself. */}
-        <LeadTasks leadId={null} data={merged} header={(c) => <PageHeader title="Tasks" actions={<>{c.add}{c.more}</>} />} notice={<ApprovalsLine count={approvals} />} />
+        <LeadTasks leadId={null} data={merged} header={(c) => <PageHeader title={wordsFor('todo').place} actions={<>{c.add}{c.more}</>} />} notice={<ApprovalsLine count={approvals} />} />
       </div>
     </PageReveal>
   )

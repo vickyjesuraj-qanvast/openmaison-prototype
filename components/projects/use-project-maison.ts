@@ -16,6 +16,7 @@ import type { ProjectDetail, StatusItem } from '@/lib/projects/queries'
 import type { SetupAction } from '@/lib/projects/getting-started'
 import { headerLabel, type NeedRow } from '@/lib/projects/needs-you'   // (simplify S-01 · S-02)
 import { reviewAsk } from '@/lib/maison-ai/review-ask'   // (pending modules S14)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 const here = () => `${window.location.pathname}${window.location.search}`
 const dayOfIso = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000)
@@ -90,17 +91,17 @@ export function useProjectMaison(o: { projectId: string; name: string; client: s
     const task: MaisonSuggestion = { label: BRIEF_ACTIONS.task, propose: async (): Promise<MaisonProposal | MaisonAnswer> => {
       const [r, team] = await Promise.all([nextStepTask(projectId), teamNames(projectId)])
       if ('error' in r) return { title: 'Couldn’t look at the schedule', text: r.error }
-      if (!r.mayAdd) return { title: r.title, text: `${r.why} Only the project’s members, their Managers, Owners and Admins add its tasks.` }
+      if (!r.mayAdd) return { title: r.title, text: `${r.why} Only the project’s members, their Managers, Owners and Admins add its ${wordsFor('todo').many}.` }
       if (!r.due && !hasSchedule) return { title: 'Set up the schedule first', text: r.why, rows: [{ id: 'schedule', label: 'Open the Schedule', href: withFrom(`${base}/schedule`, here()) }] }
       return {
-        title: r.title, text: r.why, confirm: 'Add the task',
+        title: r.title, text: r.why, confirm: `Add the ${wordsFor('todo').one}`,
         lines: [`For ${team.length ? team.join(', ') : 'the project’s members'}`, r.due ? `Due ${dayLabel(dayOfIso(r.due))}` : 'No due date'],
         run: async () => {
           let made: { id: string; leadId: string } | null = null
-          const ok = await run('add the task', async () => { const x = await addNextStepTask(projectId, { title: r.title, due: r.due }); if ('error' in x) return x; made = x; return null })
+          const ok = await run(`add the ${wordsFor('todo').one}`, async () => { const x = await addNextStepTask(projectId, { title: r.title, due: r.due }); if ('error' in x) return x; made = x; return null })
           const m = made as { id: string; leadId: string } | null
           if (ok && m) {
-            snackbar({ key: 'maison-task', message: `Task added — ${r.title}`, actionLabel: 'Open', onAction: () => router.push(withFrom(`${base}/tasks?open=${encodeURIComponent(m.id)}`, here())) })
+            snackbar({ key: 'maison-task', message: `${wordsFor('todo').One} added — ${r.title}`, actionLabel: 'Open', onAction: () => router.push(withFrom(`${base}/tasks?open=${encodeURIComponent(m.id)}`, here())) })
             router.refresh()
           }
           return ok

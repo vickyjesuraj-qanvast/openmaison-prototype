@@ -1,6 +1,7 @@
 import type { TaskRow } from '@/lib/leads/tasks'
 import { parseInputDate } from '@/lib/format'
 import { outsideKey, outsideOf } from '@/lib/leads/outside'   // (gaps build, package C — M-03)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** Lead Details › Tasks filters modal model (902:28963) — Sort · Assignees · Creators · Status · Tags · Date. */
 export type TaskSort = 'due' | 'newest' | 'oldest'
@@ -9,7 +10,10 @@ export type TaskStatus = 'open' | 'completed'
 export type TaskScope = 'all' | 'mine' | 'unassigned' | 'studio'
 /** (the calm UI build 2026-10-27, T-13 · 1-16) The scopes' words, sentence case; the studio's own tasks (no lead, no project) are "General
     tasks" — "Studio" also names the whole studio on the Dashboard and the all-hands chat. The keys (and `?scope=`) are unchanged. */
-export const TASK_SCOPE_LABEL: Record<TaskScope, string> = { all: 'All tasks', mine: 'My tasks', unassigned: 'Unassigned', studio: 'General tasks' }
+/* (Call it…, REG-5469) getters: the studio's word is read when the label is, never at load */
+export const TASK_SCOPE_LABEL: Record<TaskScope, string> = {
+  get all() { return `All ${wordsFor('todo').many}` }, get mine() { return `My ${wordsFor('todo').many}` }, unassigned: 'Unassigned', get studio() { return `General ${wordsFor('todo').many}` },
+}
 /** (the calm UI build 2026-10-27, 1-06) The scope pill's rows: Unassigned left the pill — its to-do chip narrows to the same tasks (REG-297: never a
     pill and a chip for one dimension). `?scope=unassigned` still lands; the pill then names it and lists it, checked, so it can be let go. */
 export const TASK_SCOPES_IN_PILL: readonly TaskScope[] = ['all', 'mine', 'studio']

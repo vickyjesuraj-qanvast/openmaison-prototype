@@ -10,7 +10,7 @@ import type { ConversationData } from '@/lib/projects/messages'
 /** (gaps build H, H-Q11) The rail's Messages — every project conversation the member sees. (one-home N-08) One word for them, "Messages"; the
     `/chat` address stays. (pending modules S26) …and the studio's own conversations; Accounting keeps the books and opens none — the house
     gate answers before a record is read (the pages' rule, `refusesWorkspace`). */
-export const metadata: Metadata = { title: 'Messages' }
+export const metadata: Metadata = { title: 'Chat' }   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
 export const dynamic = 'force-dynamic'
 
 /** (S42 audit C-15) The conversation the address names (`?c=` the page keeps, `?open=` a door's) — read with the list, so a reload or a Back
@@ -22,7 +22,7 @@ async function openFirst(want: string): Promise<ConversationData | null> {
 }
 
 export default async function ChatPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (await refusesPath('/chat')) return <AccessGate section="Messages" />   // (S44O — C6) the role's own list: Accounting's books, Marketing's leads
+  if (await refusesPath('/chat')) return <AccessGate section="Chat" />   // (S44O — C6) the role's own list: Accounting's books, Marketing's leads
   const sp = await searchParams
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || null
   const want = one(sp.open) ?? one(sp.c)

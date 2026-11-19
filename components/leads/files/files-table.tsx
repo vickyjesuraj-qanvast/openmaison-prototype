@@ -18,6 +18,7 @@ import { REACH_WORD, fileGlyph, fileHeadWords, fileShowRow, fileTypeLabel, folde
 import { FileMenu, FolderMenu, type FileAction, type FolderAction } from './files-grid'
 import type { SignRow } from '@/lib/contracts/file-signing'
 import styles from './files-table.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 export type FilesTableProps = {
   rows: FileRow[]
@@ -256,7 +257,7 @@ function FileRowView({
       {/* Attached to: Tag Outlined Default "Task" (931:40181) or "--" (the mock repeats "Task" as a placeholder; the
           model's attachedTo decides). */}
       <div className={`${styles.cell} ${styles.colAttached} ${L.pinned('attached') ? styles.pin : ''}`} role="cell" data-col="attached" data-pin-edge={L.edge('attached') || undefined} style={L.style('attached')}>
-        {row.attachedTo ? <span className={styles.oneLine}>{row.attachedTo}</span> : '—'}   {/* (T-06) what it is attached to is a word, not a capital tag */}
+        {row.attachedTo ? <span className={styles.oneLine}>{row.attachedTo === 'Task' ? wordsFor('todo').One : row.attachedTo}</span> : '—'}   {/* (T-06) what it is attached to is a word, not a capital tag */}
       </div>
 
       {/* (Projects r4a) Client: "Shown" when the client's portal lists the file — (UAT round 2026-11-02, row 639) a folder shown to them too, and a

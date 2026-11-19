@@ -53,6 +53,7 @@ import { MeetingRoomGhost, dueNow, useRememberMeetingShape } from './meeting-roo
 import { WriteUpDialog as WriteUpDialogLazy } from '../write-up-dialog'
 import { MOBILE, TABLET_DOWN, useMediaQuery } from '@/lib/breakpoint'
 import styles from './room.module.css'
+import { countOf, wordsFor } from '@/lib/menu/model'
 
 type PhoneView = 'notes' | 'tips' | 'checklist' | 'estimate' | 'more'
 
@@ -220,7 +221,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
     const r = await saveBriefToLead(m.id, p).catch(() => null)
     setSaving(false)
     if (!r || 'error' in r) { fail('save to the lead', r ? refusalOf(r.error) : null); return false }
-    const parts = [r.fields ? `${r.fields} ${r.fields === 1 ? 'detail' : 'details'}` : null, r.tasks ? `${r.tasks} ${r.tasks === 1 ? 'task' : 'tasks'}` : null].filter(Boolean).join(' and ')
+    const parts = [r.fields ? `${r.fields} ${r.fields === 1 ? 'detail' : 'details'}` : null, r.tasks ? countOf(r.tasks, 'todo') : null].filter(Boolean).join(' and ')
     snackbar({ message: `Saved to ${first}’s lead${parts ? ` — ${parts}` : ''}`, actionLabel: 'Undo', onAction: () => { void run('undo the save', () => undoSaveBrief(m.id, r.undo), 'The lead is back as it was', { refresh: true }) } })
     refresh(); return true
   }
@@ -544,7 +545,7 @@ export function MeetingRoom({ data, from }: { data: MeetingRoomData; from?: stri
             <div className={`${styles.column} ${styles.glance}`}>
               <Card title="On the lead" testId="brief-on-lead">
                 <div className={styles.cardBody}>
-                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two action={data.mayChange ? { label: 'Save to the lead', onPress: () => setSaveOpen(true) } : null} />}   {/* (the pending calls build 2026-11-03 — card c02-r76, REG-4891) the header's words: one press, one name */}
+                  {m.briefSavedAt ? <Row icon="check_circle" name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <Row icon="pending" name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two action={data.mayChange ? { label: 'Save to the lead', onPress: () => setSaveOpen(true) } : null} />}   {/* (the pending calls build 2026-11-03 — card c02-r76, REG-4891) the header's words: one press, one name */}
                   {m.sharedAt && !m.shareStoppedAt ? <Row icon="link" name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two action={data.mayChange ? { label: 'Stop', onPress: stopShare } : null} /> : null}
                 </div>
               </Card>

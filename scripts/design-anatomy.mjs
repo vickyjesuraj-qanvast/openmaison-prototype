@@ -45,6 +45,7 @@ ROUTES.push(...['compliance', 'questionnaire', 'floor-plan', 'designs', 'notes']
 ROUTES.push('/company/reports/leads', '/company/reports/projects', '/company/reports/finance')
 ROUTES.push('/compliance')   // (simplify round 2) the Compliance Navigator's rule lists — card tables with their head, as the project's view
 ROUTES.push('/meetings', '/settings?section=meetings', '/company/reports/meetings')   // (pending modules S23) Tools › Meeting Copilot, Settings › Meetings, Reports › Meetings
+ROUTES.push('/settings?section=menu')   // (the menu, 2026-11-19 — REG-5460…) Settings › Menu
 ROUTES.push('/company/reports/health')   // (pending modules S39) Reports › Studio health
 ROUTES.push('/company/reports/leads?report=sales')   // (pending modules S45A) Reports › Leads › Sales — its seven tables
 ROUTES.push('/marketplace', '/marketplace?view=deals', '/marketplace/mkb-4101')   // (pending modules S24) the Marketplace, its Deals, a brand's page

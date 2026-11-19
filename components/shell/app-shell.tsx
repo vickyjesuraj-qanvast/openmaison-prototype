@@ -27,6 +27,8 @@ import { PropertyTypesProvider } from '@/components/leads/property-types-context
 import styles from './app-shell.module.css'
 import { RoleTableInstall } from '@/lib/settings/role-install'   // (the pending calls build 2026-11-03, card p1-b1)
 import { loadRoleTable } from '@/lib/settings/role-table'
+import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG-5460…)
+import { MenuInstall } from '@/components/shell/menu-install'
 
 /**
  * Shared frame for every page: canvas, side rail and snackbar host live here so
@@ -40,7 +42,7 @@ export async function AppShell({ children, railBadges, ungated = false }: { chil
   /* (pending modules S30) signed out — a session ended elsewhere or ran out, an account deactivated: sign-in, then back here (proxy.ts sends a
      browser whose cookies already say "signed out" before this runs) */
   await requireStudioSignIn()
-  const [team, credits, shapes, welcome, studio, propertyTypes, roleTable, leadStages] = await Promise.all([
+  const [team, credits, shapes, welcome, studio, propertyTypes, roleTable, leadStages, menu] = await Promise.all([
     fetchSessionTeam(),   // (REG-667) Demo Studio › View as — the rail's block and the phone's More sheet
     fetchCreditsChrome().catch(() => null),   // (REG-701) the plan and the AI credits — the rail's slot, More's first row, Plans and the moments
     fetchFirstRunShapes().catch(() => ({})),   // (REG-817) which pages open on their first run — the ghosts' seed
@@ -49,11 +51,13 @@ export async function AppShell({ children, railBadges, ungated = false }: { chil
     fetchPropertyTypes().then((r) => r.types).catch(() => null),   // (UAT round 2026-11-02, row 655) every picker's property types — the studio's own
     loadRoleTable().catch(() => null),   // (the pending calls build 2026-11-03, card p1-b1) the studio's roles table — every rule in this browser reads it
     fetchLeadStages().then((r) => r.custom).catch(() => null),   // (lead stages 2026-11-04 — REG-4990) the studio's journey — every lead surface reads it
+    loadMenu().catch(() => null),   // (the menu, 2026-11-19 — REG-5460…) the studio's menu — the rail, the phone's dock, the gate, ⌘K
   ])
   const me = team.find((m) => m.isYou)
   return (
     <SnackbarProvider>
       <RoleTableInstall table={roleTable} />
+      <MenuInstall menu={menu} />
       <PropertyTypesProvider types={propertyTypes ?? []}>
       <JourneyProvider custom={leadStages}>
       <div className={styles.page}>
@@ -62,9 +66,9 @@ export async function AppShell({ children, railBadges, ungated = false }: { chil
             and the page header that repeat ahead of the content on every route. Off screen until it is focused
             (the .visually-hidden technique from globals.css) and out of flow in both states — nothing is drawn. */}
         <a className={styles.skip} href="#om-main">Skip to content</a>
-        <MobileChrome team={team} credits={credits} badges={railBadges} studio={studio} />
+        <MobileChrome team={team} credits={credits} badges={railBadges} studio={studio} menu={menu} />
         <div className={styles.main}>
-          <AppRail badges={railBadges} team={team} credits={credits} studio={studio} />
+          <AppRail badges={railBadges} team={team} credits={credits} studio={studio} menu={menu} />
           {/* (REG-286) The `main` landmark every route's content lives in — and the skip link's target, hence
               tabIndex -1 (Safari will not move focus to a plain fragment target). A transparent flex
               pass-through: it takes exactly the box the route's own root already had as a child of .main
@@ -79,7 +83,7 @@ export async function AppShell({ children, railBadges, ungated = false }: { chil
         {/* (REG-604) The bell's feed, once, opened by the rail's and the phone bar's bell. */}
         <NotificationsPanel />
         {/* (REG-709) The studio-wide search, once, opened by the rail's Search tile, the phone bar's search glyph and ⌘K. */}
-        <GlobalSearch member={!runsStudio(me?.role ?? '')} accounting={isAccounting(me?.role)} marketing={isMarketing(me?.role)} owner={me?.role === 'Owner'} />   {/* (simplify S-14) a member's empty search offers their Create rows · (parity map, FB-114) Accounting's finds the books only */}
+        <GlobalSearch role={me?.role ?? null} member={!runsStudio(me?.role ?? '')} accounting={isAccounting(me?.role)} marketing={isMarketing(me?.role)} owner={me?.role === 'Owner'} />   {/* (simplify S-14) a member's empty search offers their Create rows · (parity map, FB-114) Accounting's finds the books only */}
         {/* (REG-711) The keyboard, once: every shortcut, the ? panel beside the page, the G then … hint, tips. */}
         <ShortcutsLayer />
         {/* (REG-701 · 702) Plans, top-ups, Manage billing and the out-of-credits moments, once — opened from anywhere (credits-client.ts). */}

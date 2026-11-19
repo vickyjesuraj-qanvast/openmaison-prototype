@@ -13,6 +13,7 @@ import { AIMS, WHERE, DEFAULT_LENGTH_MIN, firstOf, type AimKey, type WhereKind }
 import type { TeamMember } from '@/lib/meetings/queries'
 import { clashesFor } from '@/app/meetings/actions'
 import styles from './meetings.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 export type PlanValue = { aim: AimKey; aimNote: string; when: string; lengthMin: number; whereKind: WhereKind; place: string; memberIds: string[]; remind: boolean }
 export const LENGTHS = [{ min: 30, label: '30 minutes' }, { min: 60, label: '1 hour' }, { min: 90, label: '1½ hours' }, { min: 120, label: '2 hours' }, { min: 180, label: '3 hours' }]
@@ -85,7 +86,7 @@ export function PlanDialog({ open, onClose, onSave, team, client, defaults, toda
         </div>
         {editing ? null : (
           <div className={styles.check}>
-            <Checkbox isSelected={v.remind} onChange={(on: boolean) => set({ remind: on })} data-testid="plan-remind">Add a reminder task</Checkbox>
+            <Checkbox isSelected={v.remind} onChange={(on: boolean) => set({ remind: on })} data-testid="plan-remind">Add a reminder {wordsFor('todo').one}</Checkbox>
             <span className={styles.checkHelp}>Due at the meeting, for the people going — it closes when the meeting starts.</span>
           </div>
         )}

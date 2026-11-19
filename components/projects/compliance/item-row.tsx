@@ -12,6 +12,7 @@ import { onRecordWords } from '@/lib/compliance/studio-proof'
 import type { RegistrationCertificate } from '@/lib/compliance/certificates'
 import { CertificateLink } from '@/components/company/registration-certificate'   // (REG-4721)
 import styles from './compliance.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 export const TIMING: Record<ComplianceItem['timing'], string> = { before_permit: 'Before the permit is applied for', before_start: 'Before works start', during_works: 'While the works run', on_completion: 'When the works are done' }
 
@@ -65,7 +66,7 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
               : answer ? <span data-testid="compliance-who">{`${answer.by ? `${answer.by} · ` : ''}${displayDate(new Date(answer.at))}`}</span> : null}
             {/* (the follow-ups 2026-11-03 — REG-4721) the registration's certificate, as the Navigator's record shows it: its name opens it */}
             {answer?.studio && certificate ? <CertificateLink certificate={certificate} testId="compliance-certificate" /> : null}
-            {task ? <span>{task.done ? 'Its task is done' : 'Has a task'}</span> : null}
+            {task ? <span>{task.done ? `Its ${wordsFor('todo').one} is done` : `Has ${wordsFor('todo').a}`}</span> : null}
           </span>
         </span>
       </div>
@@ -79,7 +80,7 @@ export function ItemRow({ item, answer, task, open, fresh, onToggle, onDone, onM
           </span>
           <span className={styles.menuWrap} role="cell">
             <Tooltip label="More actions" disabled={menuOpen}>
-              <IconButton icon="more_vert" label={`More actions for ${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu} data-testid="compliance-menu" />
+              <IconButton icon="more_vert" variant="primary" label={`More actions for ${item.title}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMenu} data-testid="compliance-menu" />
             </Tooltip>
           </span>
         </>

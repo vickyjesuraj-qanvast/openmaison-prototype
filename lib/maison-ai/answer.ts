@@ -38,6 +38,7 @@ import { missedAnswer } from './answers/notices'   // (pending modules S18)
 import { cashAnswer, compareLeadAnswer, remindClientAnswer } from './answers/dock'   // (the Dashboard redesigned 2026-10-26, lane D4)
 import { ABOUT_WORDS, isDockCard } from '@/lib/dashboard/dock'
 import type { MoveStep } from '@/lib/leads/move-link'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /*
  * (parity map 2026-10-10 — TD-107 · SC-060 · FB-118 · PR-059) Maison AI's **Ask** box, answered from the studio's records by rule (the intents
@@ -117,8 +118,8 @@ async function milestoneAnswer(c: Ctx, milestoneId: string): Promise<MaisonAnswe
   /* its tasks */
   const tasks = await db.select({ id: leadTasks.id, title: leadTasks.title, done: leadTasks.done, dueAt: leadTasks.dueAt }).from(leadTasks).where(and(eq(leadTasks.leadId, x.p.leadId), eq(leadTasks.milestoneId, m.id)))
   const open = tasks.filter((t) => !t.done).sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
-  for (const t of open.slice(0, 5)) rows.push(row(c, `task:${t.id}`, `Task: ${t.title}`, t.dueAt ? `${dayOf(t.dueAt) < c.today ? 'Overdue · was due' : 'Due'} ${dayLabel(dayOf(t.dueAt))}` : 'No due date', `${base}/tasks?open=${encodeURIComponent(t.id)}`))
-  const taskLine = tasks.length ? ` ${tasks.length - open.length} of ${plural(tasks.length, 'task')} done.` : ' No tasks inside it yet.'
+  for (const t of open.slice(0, 5)) rows.push(row(c, `task:${t.id}`, `${wordsFor('todo').One}: ${t.title}`, t.dueAt ? `${dayOf(t.dueAt) < c.today ? 'Overdue · was due' : 'Due'} ${dayLabel(dayOf(t.dueAt))}` : 'No due date', `${base}/tasks?open=${encodeURIComponent(t.id)}`))
+  const taskLine = tasks.length ? ` ${tasks.length - open.length} of ${countOf(tasks.length, 'todo')} done.` : ` No ${wordsFor('todo').many} inside it yet.`
   return { title: m.title, text: `${when}.${taskLine}${rows.length ? '' : ' Nothing waits on it.'}`, rows,
     link: { label: 'Open it on the Schedule', href: go(c, `${base}/schedule?open=${encodeURIComponent(m.id)}`) } }
 }
@@ -365,7 +366,7 @@ export async function answerQuestion(input: AskInput): Promise<MaisonAnswer & { 
   const desk = isMarketing(viewer.role)   // (S44O — call C6) the leads' own questions only
   const c: Ctx = { viewer, runs: runsStudio(viewer.role), books: seesBooks(viewer.role), costs: seesCost(viewer), profit: seesProfit(viewer), acct, desk, from: pathOnly, projectId: acct || desk ? null : projectId, milestoneId: !acct && !desk && typeof input?.milestoneId === 'string' ? input.milestoneId : null, today: dayOf(new Date(now)), now }
   const chips = askChips({ money: c.books, project: !!c.projectId, milestone: !!c.milestoneId, leads: !acct, runs: c.runs, profit: c.profit, desk })
-  if (!question) return { asked: '', title: 'Ask about your records', text: 'Leads, tasks, quotes, schedules, compliance and money — answered from what the studio has recorded.', chips }
+  if (!question) return { asked: '', title: 'Ask about your records', text: `Leads, ${wordsFor('todo').many}, quotes, schedules, compliance and money — answered from what the studio has recorded.`, chips }
   let a: MaisonAnswer
   let unanswered = false   // (S10) a question it couldn't read stays out of Recent — asking it again would only say so again
   try {

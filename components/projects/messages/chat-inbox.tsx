@@ -175,9 +175,9 @@ export function ChatInbox({ rows: initial, now, start, initialOpen = null, initi
       <div className={pageStyles.body} data-testid="chat-inbox">
         {/* (one-home N-08) one word for the client conversations, "Messages" · (S42 audit C-15) opened from somewhere (a lead's Team chat, ⌘K,
             the Dashboard), Back returns there — the house L2 header naming the place */}
-        {from ? <PageHeaderL2 backHref={from} crumbs={[{ label: fromLabel(from) ?? 'Back', href: from }]} title="Messages" actions={newMessage}
+        {from ? <PageHeaderL2 backHref={from} crumbs={[{ label: fromLabel(from) ?? 'Back', href: from }]} title="Chat" actions={newMessage}
                               backLabel={backLabel(from, { leadName: open?.lead && from.startsWith(`/leads/${open.lead.id}`) ? titleCaseName(open.lead.client) : null, fallback: 'Back' })} />
-          : <PageHeader title="Messages" actions={newMessage} />}
+          : <PageHeader title="Chat" actions={newMessage} />}   {/* (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat") */}
         <div className={pageStyles.content}>
           {!rows.length ? (
             <EmptyState icon="comment" testId="chat-empty" title="No conversations yet"

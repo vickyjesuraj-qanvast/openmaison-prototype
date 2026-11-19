@@ -1,4 +1,5 @@
 'use client'
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) the events in the studio's words
 
 import { usePlanLock } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
@@ -85,7 +86,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
     finally { setQuieting(false) }
   }
   const toggle = (event: EventKey, channel: Channel, on: boolean) => {
-    const label = EVENTS.find((e) => e.key === event)?.label ?? event
+    const label = inStudioWords(EVENTS.find((e) => e.key === event)?.label ?? event)   // (Call it…, REG-5469)
     void save({ channels: { ...rules.channels, [event]: { ...rules.channels[event], [channel]: on } } }, `${label}: ${CHANNELS.find((c) => c.key === channel)?.label} ${on ? 'on' : 'off'}`)
   }
   const openEdit = (t: MessageTemplate) => { setCaret(null); setEdit(t); setDraft({ ...t }) }
@@ -177,13 +178,13 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
               <span role="cell" className={styles.areaCell}>
                 <button type="button" className={styles.areaToggle} aria-expanded={areaOpen} onClick={() => flip(setOpenEvents, a.key)} data-testid={`events-area-${a.key}`}>
                   <Icon name={areaOpen ? 'expand_less' : 'expand_more'} size={20} weight={300} />
-                  <span className={styles.areaName}>{a.label}</span><span className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</span>
+                  <span className={styles.areaName}>{inStudioWords(a.label)}</span><span className={styles.areaCount}>{AREA_WORDS.events(a.events.length)}</span>
                 </button>
               </span>
             </div>
           {a.events.map((e) => (
             <div key={e.key} className={styles.eventRow} role="row" data-testid={`event-${e.key}`} hidden={!areaOpen}>
-              <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{e.label}</span><span className={styles.eventHelp}>{e.help}</span></span></span>
+              <span role="cell" className={styles.eventName}><Icon name={e.icon} size={20} weight={300} /><span><span>{inStudioWords(e.label)}</span><span className={styles.eventHelp}>{inStudioWords(e.help)}</span></span></span>
               <span role="cell" className={styles.eventWho} data-label="Who">{e.who}</span>   {/* (sweep S4 #9) stacked on a phone, it says what it is */}
               {CHANNELS.map((c) => {
                 /* (REG-647, settings parity Q-14 · E-103) Email and WhatsApp go out with the in-app notice: with In app off they show off and say why — their own choice is kept for when it comes back on. */
@@ -218,7 +219,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
       <div className={styles.setting} data-testid="notification-followups">
         <div className={styles.settingHead}>
           <span className={styles.settingTitle}>Follow-ups</span>
-          <span className={styles.settingHelp}>A task with a time is raised 30 minutes before it; the rule below keeps closed leads quiet.</span>
+          <span className={styles.settingHelp}>{inStudioWords('A task with a time is raised 30 minutes before it; the rule below keeps closed leads quiet.')}</span>
           {/* (UX audit S9) The untouched-lead delay is a response rule — it lives under Lead management now; this line says where. */}
           <span className={styles.settingHelp} data-testid="untouched-pointer">{untouchedPointer(UNTOUCHED_OPTIONS.find((o) => o.minutes === rules.untouchedMinutes)?.label ?? '30 minutes')}<HelpLink href="/settings?section=leads#untouched-leads" testId="untouched-link">Lead management › Untouched leads</HelpLink>.</span>
         </div>
@@ -226,7 +227,7 @@ export function NotificationsSettings({ rules: initial, templates: initialTempla
             project's, so their reminders keep coming while the project runs — the line said "Won" and was not true. */}
         <label className={styles.switchRow} data-testid="stop-when-closed">
           <Switch size="sm" isSelected={rules.stopWhenClosed} isDisabled={readOnly} onChange={(on: boolean) => { void save({ stopWhenClosed: on }, on ? 'Closed leads get no follow-ups' : 'Follow-ups continue on closed leads') }} aria-label="No follow-ups once a lead is Lost, On Hold, or Won with no open project" />
-          <span>No follow-ups once a lead is Lost, On Hold, or Won with no open project <span className={styles.settingHelp}>· a project’s tasks keep their reminders until the project is completed</span></span>
+          <span>No follow-ups once a lead is Lost, On Hold, or Won with no open project <span className={styles.settingHelp}>{inStudioWords('· a project’s tasks keep their reminders until the project is completed')}</span></span>
         </label>
       </div>
 

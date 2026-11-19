@@ -14,6 +14,7 @@ import { CATEGORIES, checklistFor } from '@/lib/meetings/checklists'
 import { kindLabel } from '@/lib/meetings/objections'
 import type { MeetingRoomData } from '@/lib/meetings/queries'
 import styles from './room.module.css'
+import { wordsFor } from '@/lib/menu/model'
 
 type Status = 'planned' | 'live' | 'held' | 'cancelled'
 const key = (id: string, k: 'live' | 'held' | 'due' | 'invited') => `om.shape.meeting.${id || '_'}.${k}`
@@ -244,7 +245,7 @@ export function MeetingRoomGhost({ status, data }: { status?: Status; data?: Mee
       <div className={`${styles.column} ${styles.glance}`}>
         <GCard title="On the lead">
           <div className={styles.cardBody}>
-            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption="Save it — the details heard and a follow-up task" two />}
+            {m?.briefSavedAt ? <GRow name={`Saved to the lead ${displayDate(new Date(m.briefSavedAt))}`} caption="The details and the follow-up are on it" two /> : <GRow name="Not saved to the lead yet" caption={`Save it — the details heard and a follow-up ${wordsFor('todo').one}`} two />}
             {m?.sharedAt && !m.shareStoppedAt ? <GRow name={`Shared with ${first} ${displayDate(new Date(m.sharedAt))}`} caption={m.clientViewedAt ? `${first} opened it` : 'Not opened yet'} two /> : null}
           </div>
         </GCard>

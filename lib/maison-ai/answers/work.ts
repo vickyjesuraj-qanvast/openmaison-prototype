@@ -15,6 +15,7 @@ import { stageDraft } from '../drafts'
 import { defaultDue, readWhen, reminderTitle } from '../when'
 import type { AskParams } from '../intents'
 import { ON_LEADS, askRow, go, phoneWords, plural, row, type Ctx } from './common'
+import { countOf, wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos in the answers' own words
 
 /*
  * (pending modules S10 — cards studio:maison-assistant · api:maison-bot-assistant · held:maison-ai) The Ask box's answers about the studio's
@@ -96,28 +97,30 @@ export async function myTasksAnswer(c: Ctx, question: string): Promise<MaisonAns
   const list = all.filter(keep).sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
   const late = all.filter((t) => isOverdue(t.dueAt, c.now)).length
   const words = { overdue: 'overdue', today: 'to do today', tomorrow: 'for tomorrow', week: 'this week', soon: 'this week' }[only]
-  const link = { label: 'Open My Tasks', href: go(c, only === 'overdue' || (late && only !== 'tomorrow') ? '/tasks?scope=mine&due=overdue' : '/tasks?scope=mine') }
-  if (!list.length) return { title: `Nothing ${words}`, text: all.length ? `You have ${plural(all.length, 'open task')}${late && only !== 'overdue' ? ` — ${late} overdue` : ''}, none ${only === 'overdue' ? 'late' : only === 'today' ? 'due today' : `due ${words.replace('for ', '')}`}.` : 'You have no open tasks.', link }
-  return { title: `${plural(list.length, 'task')} ${words}`, text: `${only === 'overdue' ? 'The oldest first' : 'The overdue first, then by their due day'} — open one to do it or move its day.${all.length > list.length ? ` ${all.length - list.length} more later.` : ''}`,
+  const T = wordsFor('todo')
+  const link = { label: `Open My ${T.Many}`, href: go(c, only === 'overdue' || (late && only !== 'tomorrow') ? '/tasks?scope=mine&due=overdue' : '/tasks?scope=mine') }
+  if (!list.length) return { title: `Nothing ${words}`, text: all.length ? `You have ${plural(all.length, `open ${T.one}`, `open ${T.many}`)}${late && only !== 'overdue' ? ` — ${late} overdue` : ''}, none ${only === 'overdue' ? 'late' : only === 'today' ? 'due today' : `due ${words.replace('for ', '')}`}.` : `You have no open ${T.many}.`, link }
+  return { title: `${countOf(list.length, 'todo')} ${words}`, text: `${only === 'overdue' ? 'The oldest first' : 'The overdue first, then by their due day'} — open one to do it or move its day.${all.length > list.length ? ` ${all.length - list.length} more later.` : ''}`,
     rows: list.slice(0, 10).map((t) => row(c, t.id, t.lead ? `${t.title} · ${t.lead}` : t.title, dueMeta(t.dueAt, c.now), `/tasks?open=${encodeURIComponent(t.id)}`)), link }
 }
 
 /** (1.0's update_task) "Mark the call Olivia task done" — the asker's open task whose words the question holds, proposed; several → which one. */
 export async function taskDoneAnswer(c: Ctx, question: string): Promise<MaisonAnswer> {
   const all = await myOpenTasks(c)
-  const STOP = new Set(['the', 'task', 'mark', 'tick', 'done', 'complete', 'completed', 'finished', 'set', 'check', 'as', 'my', 'to', 'for', 'with', 'a', 'an', 'i', 'have', 'ive', 'it'])
+  const T = wordsFor('todo')
+  const STOP = new Set(['the', 'task', 'todo', 'mark', 'tick', 'done', 'complete', 'completed', 'finished', 'set', 'check', 'as', 'my', 'to', 'for', 'with', 'a', 'an', 'i', 'have', 'ive', 'it'])
   const qw = norm(question).trim().split(' ').filter((w) => w.length >= 3 && !STOP.has(w))
   const scored = all.map((t) => { const tw = norm(`${t.title} ${t.lead ?? ''}`); return { t, s: qw.filter((w) => tw.includes(` ${w} `) || tw.includes(` ${w}s `)).length } }).filter((x) => x.s > 0)
   const top = Math.max(0, ...scored.map((x) => x.s))
   const hits = scored.filter((x) => x.s === top).map((x) => x.t)
   if (hits.length === 1) {
     const t = hits[0]!
-    return { title: `Mark “${t.title}” done`, text: 'It is ticked done on the task list — Undo puts it back.',
-      plan: { title: `Mark “${t.title}” done`, text: 'It is ticked done on the task list — Undo puts it back.', lines: [t.lead ? `On ${t.lead}` : 'A studio task', dueMeta(t.dueAt, c.now)], confirm: 'Mark it done', do: { kind: 'task_done', taskId: t.id, title: t.title } } }
+    return { title: `Mark “${t.title}” done`, text: `It is ticked done on the ${T.one} list — Undo puts it back.`,
+      plan: { title: `Mark “${t.title}” done`, text: `It is ticked done on the ${T.one} list — Undo puts it back.`, lines: [t.lead ? `On ${t.lead}` : `A studio ${T.one}`, dueMeta(t.dueAt, c.now)], confirm: 'Mark it done', do: { kind: 'task_done', taskId: t.id, title: t.title } } }
   }
-  if (hits.length > 1) return { title: `${hits.length} of your tasks match`, text: 'Which one?', rows: hits.slice(0, 6).map((t) => askRow(t.id, t.title, t.lead ?? dueMeta(t.dueAt, c.now), `Mark the task “${t.title}” done`)) }
+  if (hits.length > 1) return { title: `${hits.length} of your ${T.many} match`, text: 'Which one?', rows: hits.slice(0, 6).map((t) => askRow(t.id, t.title, t.lead ?? dueMeta(t.dueAt, c.now), `Mark the ${T.one} “${t.title}” done`)) }
   const soon = all.filter((t) => t.dueAt).sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime()).slice(0, 5)
-  return { title: 'No open task of yours matches', text: soon.length ? 'Your next ones — pick one to mark it done:' : 'You have no open tasks.', rows: soon.map((t) => askRow(t.id, t.title, dueMeta(t.dueAt, c.now), `Mark the task “${t.title}” done`)) }
+  return { title: `No open ${T.one} of yours matches`, text: soon.length ? 'Your next ones — pick one to mark it done:' : `You have no open ${T.many}.`, rows: soon.map((t) => askRow(t.id, t.title, dueMeta(t.dueAt, c.now), `Mark the ${T.one} “${t.title}” done`)) }
 }
 
 /** (1.0's create_task) "Remind me to call Mrs Tan tomorrow at 3pm" — a task proposed with its day, for the asker, on the lead it names; "set a
@@ -135,9 +138,11 @@ export async function remindAnswer(c: Ctx, question: string, p: AskParams): Prom
   const followUp = !!(p.followUp && lead)
   const team = followUp && lead ? await db.select({ id: members.id, name: members.name }).from(leadAssignees).innerJoin(members, eq(members.id, leadAssignees.memberId)).where(eq(leadAssignees.leadId, lead.id)).then(withYou) : []
   const forWho = followUp ? (team.length ? team.map((m) => (m.isYou ? 'You' : m.name)).join(', ') : 'You') : 'You'
-  const lines = [`For ${forWho}`, `Due ${displayDue(at)}`, lead ? `On ${lead.name}’s ${lead.project ? `project, ${lead.project.number}` : 'lead'}` : 'A studio task — on no lead']
-  return { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : 'A task for you — it shows on My Tasks and rings the bell when it is due.',
-    plan: { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : 'A task for you — it shows on My Tasks and rings the bell when it is due.', lines, confirm: 'Add the task',
+  const T = wordsFor('todo')
+  const lines = [`For ${forWho}`, `Due ${displayDue(at)}`, lead ? `On ${lead.name}’s ${lead.project ? `project, ${lead.project.number}` : 'lead'}` : `A studio ${T.one} — on no lead`]
+  const mineWords = `${T.A} for you — it shows on My ${T.Many} and rings the bell when it is due.`
+  return { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : mineWords,
+    plan: { title, text: followUp ? `A follow-up on ${lead!.name} for its members — it shows as the lead’s next follow-up.` : mineWords, lines, confirm: `Add the ${T.one}`,
       do: { kind: 'task', title, dueAt: at.toISOString(), leadId: lead?.id ?? null, memberIds: followUp ? [] : [c.viewer.id], followUp } } }
 }
 
@@ -225,7 +230,7 @@ export async function aboutAnswer(c: Ctx, question: string, named?: Named[]): Pr
   const base = n.project && !c.desk ? `/projects/${n.project.id}` : `/leads/${n.id}`   // (S44O — C6) Marketing opens the lead, never its project
   const rows: MaisonRow[] = []
   if (open[0]) rows.push(row(c, `task:${open[0].id}`, `Next: ${open[0].title}`, dueMeta(open[0].dueAt, c.now), `/tasks?open=${encodeURIComponent(open[0].id)}`))
-  if (late.length > 1) rows.push(row(c, 'late', `${plural(late.length, 'task')} overdue`, 'Open the tasks', `${base}/tasks`))
+  if (late.length > 1) rows.push(row(c, 'late', `${countOf(late.length, 'todo')} overdue`, `Open the ${wordsFor('todo').many}`, `${base}/tasks`))
   if (q && !c.desk) rows.push(row(c, `quote:${q.id}`, `${q.number} · ${q.status}`, moneyCard(q.amountMinor), `/quotes/${q.id}`))   // (S44O — C6) never Marketing's · (the Dashboard redesigned, P-13) a record's sum as its card writes it, "S$ 77,900" (`moneyCard`)
   if (r.lastContact) rows.push(row(c, 'contact', `Last contact ${displayDayMonth(r.lastContact.at)}`, [r.lastContact.channel, r.lastContact.outcome].filter(Boolean).join(' · ') || undefined, `/leads/${n.id}/notes`))
   else if (!n.project) rows.push(row(c, 'contact', 'No contact logged yet', 'Log a call or a message on Notes & Logs', `/leads/${n.id}/notes`))
@@ -345,8 +350,8 @@ export async function teamAnswer(c: Ctx, question: string): Promise<MaisonAnswer
   }
   const line = (m: (typeof team)[number]) => {
     const f = facts(m.id)
-    if (m.role === 'Accounting') return `${plural(f.open, 'open task')}${f.late ? ` · ${f.late} overdue` : ''}`   // (S42 D-03) the callers say the role
-    return [`${plural(f.pipeline.length, 'lead')}`, `${f.running.length}${m.capacity ? ` of ${m.capacity}` : ''} running ${f.running.length === 1 && !m.capacity ? 'project' : 'projects'}`, `${plural(f.open, 'open task')}${f.late ? ` · ${f.late} overdue` : ''}`].join(' · ')
+    if (m.role === 'Accounting') return `${plural(f.open, `open ${wordsFor('todo').one}`, `open ${wordsFor('todo').many}`)}${f.late ? ` · ${f.late} overdue` : ''}`   // (S42 D-03) the callers say the role
+    return [`${plural(f.pipeline.length, 'lead')}`, `${f.running.length}${m.capacity ? ` of ${m.capacity}` : ''} running ${f.running.length === 1 && !m.capacity ? 'project' : 'projects'}`, `${plural(f.open, `open ${wordsFor('todo').one}`, `open ${wordsFor('todo').many}`)}${f.late ? ` · ${f.late} overdue` : ''}`].join(' · ')
   }
   const memberHref = (id: string) => `/company/members?open=${encodeURIComponent(id)}`
   if (named.length === 1) {
@@ -360,7 +365,7 @@ export async function teamAnswer(c: Ctx, question: string): Promise<MaisonAnswer
     ]
     return { title: m.isYou ? 'What you are working on' : `What ${m.name.split(' ')[0]} is working on`, text: `${m.role} · ${line(m)}.`, rows, link: { label: m.isYou ? 'Open Members' : `Open ${m.name.split(' ')[0]} on Members`, href: go(c, memberHref(m.id)) } }
   }
-  return { title: `${plural(team.length, 'member')}`, text: 'Their leads in the pipeline, running projects and open tasks — open one on Members.',
+  return { title: `${plural(team.length, 'member')}`, text: `Their leads in the pipeline, running projects and open ${wordsFor('todo').many} — open one on Members.`,
     rows: team.map((m) => row(c, m.id, m.isYou ? `${m.name} (you)` : m.name, `${m.role} · ${line(m)}`, memberHref(m.id))),
     link: { label: 'Open Members', href: go(c, '/company/members') } }
 }
@@ -401,7 +406,7 @@ export async function overviewAnswer(c: Ctx): Promise<MaisonAnswer> {
     const waiting = await countQuotesToApprove().catch(() => 0)
     if (waiting) figures.push({ key: 'approve', label: 'Quotes to approve', value: String(waiting), help: 'Waiting for your approval', ask: 'Quotes waiting for approval' })
   }
-  figures.push({ key: 'tasks', label: 'Your open tasks', value: String(tasks.length), help: lateTasks ? `${lateTasks} overdue${todayTasks ? ` · ${todayTasks} today` : ''}` : todayTasks ? `${todayTasks} due today` : 'Nothing overdue', ask: 'My tasks today' })
+  figures.push({ key: 'tasks', label: `Your open ${wordsFor('todo').many}`, value: String(tasks.length), help: lateTasks ? `${lateTasks} overdue${todayTasks ? ` · ${todayTasks} today` : ''}` : todayTasks ? `${todayTasks} due today` : 'Nothing overdue', ask: `My ${wordsFor('todo').many} today` })
   if (c.books) {
     const { fetchBooks } = await import('@/lib/finance/books')
     const { buildReport } = await import('@/lib/finance/reports')
@@ -510,7 +515,7 @@ export async function helpAnswer(c: Ctx, chips: string[]): Promise<MaisonAnswer>
   const name = lead ? titleCaseName(lead.name) : null
   return { title: 'What Maison AI can do', text: 'It answers from the studio’s records, and it can start a change for you — you always see the change first, and nothing happens until you press.',
     rows: [
-      askRow('ex-remind', 'Remind me to call a client tomorrow at 3pm', 'Adds a task, once you confirm', 'Remind me to call the client tomorrow at 3pm'),
+      askRow('ex-remind', 'Remind me to call a client tomorrow at 3pm', `Adds ${wordsFor('todo').a}, once you confirm`, 'Remind me to call the client tomorrow at 3pm'),
       ...(name ? [askRow('ex-draft', `Draft a follow-up for ${name}`, 'A WhatsApp you read before it goes', `Draft a follow-up for ${name}`)] : []),
       ...(c.acct ? [] : [askRow('ex-lead', 'Add a lead for Mrs Chua, 9123 4567', 'Opens Create New Lead filled in', 'Add a lead for Mrs Chua, 9123 4567')]),
       /* (UAT round 2026-11-02, row 650) a moodboard, in pictures */

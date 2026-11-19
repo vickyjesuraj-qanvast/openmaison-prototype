@@ -17,6 +17,7 @@ import { Chips } from '@/components/om/chips'
 import { fetchCompetitorNames } from '@/app/settings/meetings-actions'   // (pending modules S23) the studio's competitors, for Lost
 import { CONTACT_ACCEPT, type ContactKind } from '@/lib/leads/contact-fill'   // (S43B · F1-01)
 import { pastedPicture } from '@/lib/pictures/read'   // (UAT 2026-11-02, row 369)
+import { wordsFor } from '@/lib/menu/model'
 
 // The dialog shell and the destructive button are generic primitives (components/om/dialog); re-exported here so the
 // screens that reached for them through this module keep working (audit 2026-08-30).
@@ -93,7 +94,7 @@ export function AutoFillDialog({
  * row gap is not written in the spec; 12 is what the mock's 385 total leaves (64 + 24 + [20+12+46] + 24 + 1 + 24 + [20+12+46] + 24 + 68).
  */
 export function SuggestedTasksDialog({
-  open, onClose, onSave, autoAdded, suggestions, picked, onToggle, title = 'Suggested tasks', width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel',
+  open, onClose, onSave, autoAdded, suggestions, picked, onToggle, title = `Suggested ${wordsFor('todo').many}`, width = 400, variant = 'wizard', onSkip, skipLabel = 'Cancel',
 }: {
   open: boolean; onClose: () => void; onSave: () => void
   /** (UX audit 2026-09-30, L10) The footer's secondary button when it does more than close: the Move stage window's "Move without
@@ -139,7 +140,7 @@ export function SuggestedTasksDialog({
     <Dialog open={open} onClose={onClose} title={title} width={width} footer={footer} nested>
       {autoAdded ? (<>
       <span className={styles.groupLabel}>Auto added</span>
-      <div className={styles.taskRow} data-auto="true" aria-label={`Auto added task: ${autoAdded}`}>
+      <div className={styles.taskRow} data-auto="true" aria-label={`Auto added ${wordsFor('todo').one}: ${autoAdded}`}>
         <span className={styles.taskText}>{autoAdded}</span>
         <Icon name="check_box" size={24} weight={300} className={styles.taskCheck} />
       </div>

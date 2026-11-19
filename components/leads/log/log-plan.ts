@@ -2,6 +2,7 @@ import { CONTACT_MODES, OUTCOMES, type Stage } from '@/lib/leads/enums'
 import { stageIntent } from '@/lib/leads/stage-policy'
 import type { StageMovement } from '@/lib/settings/types'
 import { calendarDaysBetween, displayDate, displayTime, hasTime } from '@/lib/format'
+import { wordsFor } from '@/lib/menu/model'
 
 /*
  * (Leads on the move, P-03 — his marks 2026-10-23 on the Leads-on-the-move page, "continue the leads") The log sheet's rules, pure: what a press
@@ -144,7 +145,7 @@ export function logNoun(channel: SheetChannel, kind: LogKind): string {
 export function savedWords(o: { channel: SheetChannel; kind: LogKind; name: string; moved: 'Contacted' | 'Met' | null; reminder: { label: string; when: string } | null; planned: string | null }): string {
   const head = `${logNoun(o.channel, o.kind)} ${o.kind === 'note' ? 'saved' : 'logged'}`
   const moved = o.moved ? ` — ${firstName(o.name)} is in ${o.moved}.` : '.'
-  const next = o.planned ? ` A meeting is planned for ${o.planned}.` : o.reminder ? ` ${o.reminder.label} ${o.reminder.when} is in Tasks.` : ''
+  const next = o.planned ? ` A meeting is planned for ${o.planned}.` : o.reminder ? ` ${o.reminder.label} ${o.reminder.when} is in ${wordsFor('todo').place}.` : ''
   return `${head}${moved}${next}`
 }
 

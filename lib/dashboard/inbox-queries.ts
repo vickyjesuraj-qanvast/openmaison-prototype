@@ -1,4 +1,6 @@
 import 'server-only'
+import { loadMenu } from '@/lib/menu/queries'   // (the menu's tabs, REG-5470)
+import { menuOpens } from '@/lib/menu/model'
 import { and, eq, gt, gte, inArray, isNotNull, isNull, like, ne, sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import {
@@ -943,7 +945,10 @@ export async function fetchInbox(ctx: DashCtx, opts: { okOnly?: boolean } = {}):
      standing to-dos are rows of their own again, each with its own verb, as the calm pass had them — the calm UI build's fold into one
      "n things to do" row per project (1-01) waits behind `FOLD_STANDING` */
   const seen = new Set<string>()
-  const once = all.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)))
+  /* (the menu, REG-5462 · its tabs, REG-5470) a row whose page the studio's menu closes for this role leaves it — the Owners and Admins who open
+     that page still have it, so nothing waiting goes missing */
+  await loadMenu()
+  const once = all.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true))).filter((r) => menuOpens(ctx.role, r.open))
   const projectOf = new Map(details.map((d) => [d.project.id, { name: d.project.name, href: dash(projectHref(d.project.id)), leadId: d.lead.id }]))
   const unique = FOLD_STANDING ? foldStanding(once, isStandingToDo, (pid) => projectOf.get(pid) ?? null) : once
   const set = unique.filter((r) => r.snoozeKey && snoozes.set.has(r.snoozeKey))

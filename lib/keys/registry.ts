@@ -1,3 +1,4 @@
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) a key names its place in the studio's word
 /**
  * (REG-711) Every keyboard shortcut in the app, declared once — as the tables' columns are (REG-454). The key layer answers these ids,
  * the ? panel lists them, tooltips and menu rows draw their keys, and the tips name them, all from this list, so the reference can
@@ -22,7 +23,7 @@ export type KeyDef = { id: string; keys: string; label: string; area: AreaId }
 /** What the ? panel's "All pages" heads each group with, in this order. */
 export const AREAS: { id: AreaId; title: string; where?: string }[] = [
   { id: 'everywhere', title: 'Everywhere' },
-  { id: 'list', title: 'Lists', where: 'Leads · Tasks · Quotes · Contracts · a lead’s tabs · Company' },
+  { id: 'list', title: 'Lists', get where() { return `Leads · ${wordsFor('todo').place} · ${wordsFor('quotes').place} · Contracts · a lead’s tabs · Company` } },
   { id: 'page', title: 'Pages', where: 'Wherever the page has the control' },
   { id: 'leads', title: 'The Leads listing' },
   { id: 'lead', title: 'A lead or project' },   // (parity P-08 · P-09) M, A and E answer on a project's page too
@@ -47,16 +48,16 @@ export const KEYS: KeyDef[] = [
   { id: 'find', keys: '/', label: 'Find on this page', area: 'everywhere' },
   { id: 'go.dashboard', keys: 'g d', label: 'Go to Dashboard', area: 'everywhere' },   // (pending modules S22 — 1.0's G then D) the rail's first item
   { id: 'go.leads', keys: 'g l', label: 'Go to Leads', area: 'everywhere' },
-  { id: 'go.tasks', keys: 'g t', label: 'Go to Tasks', area: 'everywhere' },
-  { id: 'go.quotes', keys: 'g q', label: 'Go to Quotes', area: 'everywhere' },
+  { id: 'go.tasks', keys: 'g t', get label() { return `Go to ${wordsFor('todo').place}` }, area: 'everywhere' },   // (Call it…, REG-5469) the studio's word   // (the menu, 2026-11-19 — REG-5460…) "To-do"
+  { id: 'go.quotes', keys: 'g q', get label() { return `Go to ${wordsFor('quotes').place}` }, area: 'everywhere' },
   { id: 'go.contracts', keys: 'g c', label: 'Go to Contracts', area: 'everywhere' },
   { id: 'go.xray', keys: 'g x', label: 'Go to Quote X-Ray', area: 'everywhere' },
   { id: 'go.visualizer', keys: 'g v', label: 'Go to AI Visualizer', area: 'everywhere' },
   { id: 'go.projects', keys: 'g p', label: 'Go to Projects', area: 'everywhere' },   // (REG-923, Projects Q-28) Projects takes G P
   { id: 'go.pricebook', keys: 'g b', label: 'Go to Price book', area: 'everywhere' },   // (REG-923) …and the Price book moves to G B
   { id: 'go.finance', keys: 'g f', label: 'Go to Finance', area: 'everywhere' },   // (gaps build F1) money out's lists
-  { id: 'go.messages', keys: 'g m', label: 'Go to Messages', area: 'everywhere' },
-  { id: 'go.tickets', keys: 'g e', label: 'Go to Issues', area: 'everywhere' },   // (the calm UI build 2026-10-27, 1-10) the rail's word; the id and the key stay   // (S46 — REG-2524) the rail's Tickets — 1.0's G then E (Escalations)   // (pending modules S16 — 1.0's G then I, its Inbox) the rail's Messages, the one rail place that had no key
+  { id: 'go.messages', keys: 'g m', label: 'Go to Chat', area: 'everywhere' },   // (the menu, 2026-11-19 — REG-5477, Vicky: "change this to Chat")
+  { id: 'go.tickets', keys: 'g e', get label() { return `Go to ${wordsFor('issues').place}` }, area: 'everywhere' },   // (the calm UI build 2026-10-27, 1-10) the rail's word; the id and the key stay   // (S46 — REG-2524) the rail's Tickets — 1.0's G then E (Escalations)   // (pending modules S16 — 1.0's G then I, its Inbox) the rail's Messages, the one rail place that had no key
   { id: 'go.notifications', keys: 'g n', label: 'Open notifications', area: 'everywhere' },
   { id: 'go.settings', keys: 'g s', label: 'Go to Settings', area: 'everywhere' },
   { id: 'undo', keys: 'mod+z', label: 'Undo, while a message offers it', area: 'everywhere' },
@@ -143,15 +144,15 @@ export const GO: { key: string; id: string; label: string; href?: string }[] = [
   { key: 'd', id: 'go.dashboard', label: 'Dashboard', href: '/dashboard' },   // (pending modules S22) 1.0's G then D
   { key: 'l', id: 'go.leads', label: 'Leads', href: '/leads' },
   { key: 'p', id: 'go.projects', label: 'Projects', href: '/projects' },   // (REG-923)
-  { key: 't', id: 'go.tasks', label: 'Tasks', href: '/tasks' },
-  { key: 'q', id: 'go.quotes', label: 'Quotes', href: '/quotes' },
+  { key: 't', id: 'go.tasks', get label() { return wordsFor('todo').place }, href: '/tasks' },   // (the menu) "To-do"
+  { key: 'q', id: 'go.quotes', get label() { return wordsFor('quotes').place }, href: '/quotes' },
   { key: 'c', id: 'go.contracts', label: 'Contracts', href: '/contracts' },
   { key: 'x', id: 'go.xray', label: 'Quote X-Ray', href: '/quote-x-ray' },
   { key: 'v', id: 'go.visualizer', label: 'AI Visualizer', href: '/visualizer' },
   { key: 'b', id: 'go.pricebook', label: 'Price book', href: '/company/price-book' },   // (REG-923) was P
   { key: 'f', id: 'go.finance', label: 'Finance', href: '/company/finance' },   // (gaps build F1) · (REG-1360) Company › Finance
-  { key: 'e', id: 'go.tickets', label: 'Issues', href: '/tickets' },   // (S46 — REG-2524) a rail place now, so its key is listed (1.0's G then E)
-  { key: 'm', id: 'go.messages', label: 'Messages', href: '/chat' },   // (pending modules S16) 1.0's G then I (Inbox) — the word is Messages here (one-home N-08)
+  { key: 'e', id: 'go.tickets', get label() { return wordsFor('issues').place }, href: '/tickets' },   // (S46 — REG-2524) a rail place now, so its key is listed (1.0's G then E)
+  { key: 'm', id: 'go.messages', label: 'Chat', href: '/chat' },   // (pending modules S16) 1.0's G then I (Inbox) — the word is Messages here (one-home N-08)
   { key: 'n', id: 'go.notifications', label: 'Notifications' },
   { key: 's', id: 'go.settings', label: 'Settings', href: '/settings' },
 ]
@@ -163,7 +164,7 @@ export const GO: { key: string; id: string; label: string; href?: string }[] = [
  * (S46 — REG-2524) Tickets became a rail place, so G then E is a listed key in GO; only G then I stays a quiet alias.
  */
 export const GO_ALIASES: { key: string; id: string; label: string; href: string }[] = [
-  { key: 'i', id: 'go.messages', label: 'Messages', href: '/chat' },
+  { key: 'i', id: 'go.messages', label: 'Chat', href: '/chat' },
 ]
 /** The place G then `key` goes to — the listed keys first, then the quiet aliases. */
 export const goFor = (key: string) => GO.find((g) => g.key === key) ?? GO_ALIASES.find((g) => g.key === key)

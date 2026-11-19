@@ -1,3 +1,4 @@
+import { inStudioWords } from '@/lib/menu/words'   // (Call it…, REG-5469) a stored field label in the studio's word
 import 'server-only'   // (REG-286) libSQL must never reach the browser bundle: every client import of this module is `import type`
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
@@ -30,6 +31,7 @@ import { hiddenMoneyFiles, isMoneyEventKind, seesLeadMoney } from '@/lib/project
 import { fetchViewer as viewerForBooks } from '@/lib/leads/visibility'   // (gaps build F2 — F2-Q8)
 import { runsStudio as runsBooks } from '@/lib/leads/assign-policy'   // (gaps build F2 — F2-Q8)
 import { choseWords, gradeLabel, gradesOf, isGradeNo } from '@/lib/quotes/grades'   // (UAT round 2026-11-01, wave C — item 1)
+import { wordsFor } from '@/lib/menu/model'   // (the To-do sweep 2026-11-19) a line names a task in the studio's word, read when the feed is
 
 /** (REG-903, PDPA) An edit line shows the NRIC / FIN masked (•••••567A) — older lines in the log kept the full number. */
 const shownField = (key: string, v: string) => ((key === 'icNumber' || key === 'client2Nric') && v !== '—' ? maskNric(v) : (key === 'phone' || key === 'client2Phone') && /^\d{8}$/.test(v) ? phoneLocal(v) : v)   // (pending modules S05) the second client's too · (S42 B-07) a phone grouped, older lines too
@@ -38,10 +40,11 @@ const shownField = (key: string, v: string) => ((key === 'icNumber' || key === '
 function assignedLine(actor: string, d: LeadEventDetail): string {
   const names = (list: string[] | undefined) => { const l = list ?? []; return l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` }
   const task = `“${d.title ?? ''}”`
+  const T = wordsFor('todo')
   const on = names(d.names), off = names(d.removed)
-  if (on && off) return `${actor} assigned ${on} to the task ${task} and took ${off} off it.`
-  if (on) return `${actor} assigned ${on} to the task ${task}.`
-  return `${actor} took ${off || 'a member'} off the task ${task}.`
+  if (on && off) return `${actor} assigned ${on} to the ${T.one} ${task} and took ${off} off it.`
+  if (on) return `${actor} assigned ${on} to the ${T.one} ${task}.`
+  return `${actor} took ${off || 'a member'} off the ${T.one} ${task}.`
 }
 
 /** (fix-A, A-36) A project's field changes in words: "set the start date to 23 Oct ’26", "cleared the target end date", "changed the agreed
@@ -120,6 +123,7 @@ const loggedWhat = (channel: string | null | undefined): string =>
  * stays on the project; a link to a tab only the lead has (Quotes, Contracts, Notes, Questionnaire) still opens the lead's.
  */
 export async function fetchLeadActivity(leadId: string, opts: { projectId?: string | null } = {}): Promise<LeadActivityData> {
+  const T = wordsFor('todo')
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))
   if (!lead) return { events: [], now: Date.now() }
   const [team, logs, tasks, qs, cs, files, notes, qns, rets, assigned, cmps, events] = await Promise.all([
@@ -389,7 +393,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : a.kind === 'call_back' ? `${name} asked for a call back about the versions.`
         : a.kind === 'reply' ? `${name} answered ${lead.name}’s note on ${v ?? 'the versions'}: ${q(a.message ?? '')}`   // (UX audit V1) the studio's reply, `client_name` its writer
         : `${name} left a note on ${v ?? 'the versions'}: ${q(a.message ?? '')}`
-      push({ id: `viz-ask-${a.id}`, at: a.createdAt, icon: a.kind === 'favourite' ? 'star' : a.kind === 'call_back' ? 'call' : 'comment', text, link: a.kind === 'call_back' && a.taskId ? { label: 'See Task', href: `${base}/tasks?open=${a.taskId}` } : at(a.versionKey), actor: name })
+      push({ id: `viz-ask-${a.id}`, at: a.createdAt, icon: a.kind === 'favourite' ? 'star' : a.kind === 'call_back' ? 'call' : 'comment', text, link: a.kind === 'call_back' && a.taskId ? { label: `See ${T.One}`, href: `${base}/tasks?open=${a.taskId}` } : at(a.versionKey), actor: name })
     }
     for (const p of vPins) {
       const key = `${p.jobId}:${p.variantId}`
@@ -479,7 +483,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_milestone_restored' ? `${actor} brought back the milestone ${m}.`
         : e.kind === 'project_schedule_shared' ? `${actor} shared ${sd.n ? `${sd.n} change${sd.n === 1 ? '' : 's'} to the schedule` : 'the schedule'} with ${titleCaseName(lead.name).split(/\s+/)[0] ?? 'the client'}${sd.note ? `: ${q(sd.note)}` : '.'}`   /* (fix-B, B-40) the client by name */
         /* (Projects round 7) a task put into a milestone from the Tasks tab, or taken out of it */
-        : e.kind === 'project_milestone_task' ? `${actor} ${(sd as { out?: boolean }).out ? `took the task ${q((sd as { task?: string }).task ?? '')} out of` : `put the task ${q((sd as { task?: string }).task ?? '')} in`} ${m}.`
+        : e.kind === 'project_milestone_task' ? `${actor} ${(sd as { out?: boolean }).out ? `took the ${T.one} ${q((sd as { task?: string }).task ?? '')} out of` : `put the ${T.one} ${q((sd as { task?: string }).task ?? '')} in`} ${m}.`
         /* (gaps build, package C) the schedule rebuilt; more time asked and answered; a Done waiting and answered; a share waiting and answered */
         : e.kind === 'project_schedule_rebuilt' ? (() => { const x = sd as { kept?: number; added?: string[]; dropped?: string[] }; return `${actor} rebuilt the schedule${sd.source ? ` ${sd.source}` : ''} — ${listWords([`${x.kept ?? 0} milestone${x.kept === 1 ? '' : 's'} kept`, ...(x.added?.length ? [`${x.added.length} added`] : []), ...(x.dropped?.length ? [`${listWords(x.dropped.map(q))} taken off`] : [])])}.` })()
         : e.kind === 'project_milestone_more_asked' ? `${actor} asked for more time on ${m} — to ${sd.to ?? ''}${sd.reason ? `: ${q(sd.reason.replace(/[.!?]+$/, ''))}` : ''}.`
@@ -753,14 +757,14 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
             : pd.answer === 'shortened' ? `${actor} took ${days(pd.days)} off ${q(pd.title ?? '')} for ${pd.number ?? 'a variation order'}${pd.to ? ` — it ends ${pd.to}` : ''}${pd.n ? `, and ${plain(pd.n, 'milestone')} came forward with it` : ''}.`
             : pd.answer === 'asked' ? `${actor} asked for ${days(pd.days)} more on ${q(pd.title ?? '')} for ${pd.number ?? 'a variation order'}.`
             : `${actor} kept the schedule as it was — ${pd.number ?? 'a variation order'} ${pd.days ? `adds ${days(pd.days)}` : 'changes the work'}.`)   // (UAT row 559) an order with no days of its own
-        : e.kind === 'parity_e_tasks_suggested' ? `${actor} added ${plain(pd.n, 'suggested task')}${pd.source === 'quote' ? ' from the signed quote' : pd.title ? ` to ${q(pd.title)}` : ''}.`
+        : e.kind === 'parity_e_tasks_suggested' ? `${actor} added ${pd.n ?? 0} suggested ${pd.n === 1 ? T.one : T.many}${pd.source === 'quote' ? ' from the signed quote' : pd.title ? ` to ${q(pd.title)}` : ''}.`
         : null
       const href = !e.projectId ? null
         : e.kind === 'parity_e_duplicated' && pd.fromId ? `/projects/${pd.fromId}`
         : e.kind === 'parity_e_duplicated_to' && pd.toId ? `/projects/${pd.toId}`
         : e.kind === 'parity_e_tasks_suggested' ? `/projects/${e.projectId}/${pd.source === 'quote' ? 'tasks' : `schedule${pd.id ? `?open=${encodeURIComponent(pd.id)}` : ''}`}`
         : `/projects/${e.projectId}/schedule${pd.milestoneId ? `?open=${encodeURIComponent(pd.milestoneId)}` : ''}`
-      const label = e.kind === 'parity_e_duplicated' || e.kind === 'parity_e_duplicated_to' ? 'See Project' : e.kind === 'parity_e_tasks_suggested' && pd.source === 'quote' ? 'See Tasks' : 'See Schedule'
+      const label = e.kind === 'parity_e_duplicated' || e.kind === 'parity_e_duplicated_to' ? 'See Project' : e.kind === 'parity_e_tasks_suggested' && pd.source === 'quote' ? `See ${T.place}` : 'See Schedule'
       if (text) push({ id: `ev-${e.id}`, at: e.at, icon: e.kind.startsWith('parity_e_duplicated') ? 'content_copy' : e.kind === 'parity_e_tasks_suggested' ? 'ballot' : 'calendar_month',
         text: text.replace(/\s+/g, ' ').replace(/“” ?/g, ''), link: href ? { label, href } : overview, actor,
         group: e.kind === 'parity_e_tasks_suggested' ? 'tasks' : e.kind.startsWith('parity_e_duplicated') ? 'stage' : 'schedule' })
@@ -895,8 +899,8 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     if (e.kind === 'quote_comment_task') {
       const said = d.title ? ` — ${q(d.title)}` : ''
       const quote = qs.find((x) => x.number === d.number && !x.deletedAt)
-      const link = d.id && tasks.some((t) => t.id === d.id) ? { label: 'See Task', href: `${base}/tasks?open=${d.id}` } : quote ? { label: 'Open Quote', href: `/quotes/${quote.id}` } : undefined
-      push({ id: `ev-${e.id}`, at: e.at, icon: 'task', text: `${actor} made a task from a comment on ${d.name ? `${q(d.name)} in ` : ''}the quote ${q(d.number ?? '')}${said}.`, link, actor, group: 'tasks' })
+      const link = d.id && tasks.some((t) => t.id === d.id) ? { label: `See ${T.One}`, href: `${base}/tasks?open=${d.id}` } : quote ? { label: 'Open Quote', href: `/quotes/${quote.id}` } : undefined
+      push({ id: `ev-${e.id}`, at: e.at, icon: 'task', text: `${actor} made ${T.a} from a comment on ${d.name ? `${q(d.name)} in ` : ''}the quote ${q(d.number ?? '')}${said}.`, link, actor, group: 'tasks' })
       continue
     }
     if (e.kind === 'project_ask_task' || e.kind === 'project_ask_vo') {
@@ -907,10 +911,10 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       const from = ad.source === 'ticket' ? `${client}’s issue${tk?.number ? ` ${tk.number}` : ''}` : `${client}’s message`
       const said = ad.title ? ` — ${q(ad.title)}` : ''
       const vo = e.kind === 'project_ask_vo' ? qs.find((x) => x.id === ad.id) : undefined
-      const text = e.kind === 'project_ask_task' ? `${actor} made a task from ${from}${said}.` : `${actor} raised ${vo?.number ?? ad.number ?? 'a variation order'} from ${from}${said}.`
+      const text = e.kind === 'project_ask_task' ? `${actor} made ${T.a} from ${from}${said}.` : `${actor} raised ${vo?.number ?? ad.number ?? 'a variation order'} from ${from}${said}.`
       const source = ad.source === 'ticket' ? { label: 'See Issue', href: `/projects/${e.projectId}/tickets?open=${encodeURIComponent(ad.ref)}` } : { label: 'See Messages', href: `/projects/${e.projectId}/messages` }
       const link = e.kind === 'project_ask_task'
-        ? (ad.id && tasks.some((t) => t.id === ad.id) ? { label: 'See Task', href: `${base}/tasks?open=${ad.id}` } : source)
+        ? (ad.id && tasks.some((t) => t.id === ad.id) ? { label: `See ${T.One}`, href: `${base}/tasks?open=${ad.id}` } : source)
         : (vo && !vo.deletedAt ? { label: `Open ${vo.number}`, href: `/quotes/${vo.id}` } : source)   // (invented copy) the ask menu's "Open VO-n"
       push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'project_ask_task' ? 'task' : 'request_quote', text, link, actor, group: ad.source === 'ticket' ? 'tickets' : 'messages' })
       continue
@@ -953,7 +957,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_floor_plan_scale' ? `${actor} set the scale of ${plan}${fd.scale ? ` from a length of ${fd.scale}` : ''}.`
         : e.kind === 'project_floor_plan_resolved' ? `${by} marked ${fd.mark ? q(fd.mark) : 'a mark'} on ${plan} resolved.`
         : e.kind === 'project_floor_plan_reopened' ? `${by} reopened ${fd.mark ? q(fd.mark) : 'a mark'} on ${plan}.`
-        : e.kind === 'project_floor_plan_task' ? `${actor} made the task ${q(fd.task ?? '')} from ${fd.mark ? q(fd.mark) : 'a mark'} on ${plan}.`
+        : e.kind === 'project_floor_plan_task' ? `${actor} made the ${T.one} ${q(fd.task ?? '')} from ${fd.mark ? q(fd.mark) : 'a mark'} on ${plan}.`
         : e.kind === 'project_floor_plan_vo' ? `${actor} raised the variation order ${fd.vo ?? ''} from ${fd.mark ? q(fd.mark) : 'a mark'} on ${plan}.`
         : e.kind === 'project_floor_plan_confirmed' ? `${client} confirmed the layout ${plan} on their portal${fd.note ? ` — ${q(fd.note.replace(/[.!?]+$/, ''))}` : ''}.`
         : null
@@ -973,7 +977,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
         : e.kind === 'project_compliance_done' ? `${actor} marked ${item} done on the compliance checklist.`
         : e.kind === 'project_compliance_not_needed' ? `${actor} marked ${item} not needed on the compliance checklist.`
         : e.kind === 'project_compliance_reopened' ? `${actor} put ${item} back to do on the compliance checklist.`
-        : `The project started with ${cd.n ?? 0} compliance task${cd.n === 1 ? '' : 's'} for ${cd.name ?? 'its kind of home'}.`
+        : `The project started with ${cd.n ?? 0} compliance ${cd.n === 1 ? T.one : T.many} for ${cd.name ?? 'its kind of home'}.`
       const href = e.projectId ? `/projects/${e.projectId}/compliance${cd.item ? `?item=${encodeURIComponent(cd.item)}` : ''}` : null
       push({ id: `ev-${e.id}`, at: e.at, icon: e.kind === 'project_compliance_tasks' ? 'task' : e.kind === 'project_compliance_reopened' || e.kind === 'project_compliance_off_record' ? 'undo' : 'verified_user', text,
              link: href ? { label: 'See Compliance', href } : overview, actor: e.kind === 'project_compliance_tasks' ? 'System' : actor, group: 'compliance' })
@@ -1034,7 +1038,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
        ("changed the client’s details — …") once the work is a project, "changed the lead’s details — …" before */
     const text = e.kind === 'member_removed' ? (d.memberId && d.memberId === e.actorId ? `${actor} left the ${recordAt(e.at)}.` : `${actor} removed ${d.memberId === ME ? 'you' : (d.name ?? 'a member')} from the ${recordAt(e.at)}.`)
       : e.kind === 'field_edited' ? `${actor} changed the ${recordAt(e.at) === 'project' ? 'client’s' : 'lead’s'} details — ${(d.fields ?? []).map((f) => `${f.label}: ${shownField(f.key, f.from)} → ${shownField(f.key, f.to)}`).join('; ')}.${d.phone ? ` ${lead.name} now signs in to the portal with ${d.phone}.` : ''}`   /* (fix-G, G-02) the portal's sign-in moved with the phone */
-      : e.kind === 'task_deleted' ? `${actor} deleted the task ${q(d.title ?? '')}.`
+      : e.kind === 'task_deleted' ? `${actor} deleted the ${T.one} ${q(d.title ?? '')}.`
       : e.kind === 'note_deleted' ? (d.kind === 'contact' ? `${actor} deleted the contact log${d.when ? ` of ${displayDateTimeDot(new Date(d.when))}` : ''}.` : `${actor} deleted the note${d.title ? ` ${q(d.title)}` : ''}.`)
       : e.kind === 'file_trashed' ? `${actor} moved ${q(d.name ?? '')} to the trash.`
       : e.kind === 'file_deleted' ? `${actor} deleted ${q(d.name ?? '')} forever.`
@@ -1061,13 +1065,13 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       : e.kind === 'share_renewed' ? `${actor} renewed the versions’ link for ${d.n ?? SHARE_DAYS} days.`
       : e.kind === 'share_reopened' ? `${actor} reopened the versions’ link.`
       /* (UX audit 2026-09-30, T10) a task's changes, by whoever made them */
-      : e.kind === 'task_completed' ? `${actor} completed the task ${q(d.title ?? '')}.`
-      : e.kind === 'task_reopened' ? `${actor} reopened the task ${q(d.title ?? '')}.`
-      : e.kind === 'task_edited' ? `${actor} updated the task ${q(d.title ?? '')} — ${(d.fields ?? []).map((f) => (f.key === 'description' ? 'the description' : `${f.label}: ${f.from} → ${f.to}`)).join('; ')}.`
+      : e.kind === 'task_completed' ? `${actor} completed the ${T.one} ${q(d.title ?? '')}.`
+      : e.kind === 'task_reopened' ? `${actor} reopened the ${T.one} ${q(d.title ?? '')}.`
+      : e.kind === 'task_edited' ? `${actor} updated the ${T.one} ${q(d.title ?? '')} — ${(d.fields ?? []).map((f) => (f.key === 'description' ? 'the description' : `${inStudioWords(f.label)}: ${f.from} → ${f.to}`)).join('; ')}.`
       : e.kind === 'task_assigned' ? assignedLine(actor, d)
       /* (gaps build, package C — M-03) someone outside the studio on a task, and the task sent to them */
-      : e.kind === 'task_outside' ? (d.name ? `${actor} put ${d.name}${d.kind ? ` (${d.kind === 'supplier' ? 'supplier' : 'subcontractor'})` : ''} on the task ${q(d.title ?? '')}${d.removed?.length ? ` in place of ${d.removed[0]}` : ''}.` : `${actor} took ${d.removed?.[0] ?? 'the outside person'} off the task ${q(d.title ?? '')}.`)
-      : e.kind === 'task_sent_outside' ? `${actor} sent the task ${q(d.title ?? '')} to ${d.name ?? 'the outside person'} on WhatsApp.`
+      : e.kind === 'task_outside' ? (d.name ? `${actor} put ${d.name}${d.kind ? ` (${d.kind === 'supplier' ? 'supplier' : 'subcontractor'})` : ''} on the ${T.one} ${q(d.title ?? '')}${d.removed?.length ? ` in place of ${d.removed[0]}` : ''}.` : `${actor} took ${d.removed?.[0] ?? 'the outside person'} off the ${T.one} ${q(d.title ?? '')}.`)
+      : e.kind === 'task_sent_outside' ? `${actor} sent the ${T.one} ${q(d.title ?? '')} to ${d.name ?? 'the outside person'} on WhatsApp.`
       : null
     if (!text) continue
     const icon = e.kind === 'member_removed' ? 'person' : e.kind === 'field_edited' ? 'edit' : e.kind === 'task_deleted' ? 'ballot' : e.kind === 'note_deleted' ? 'sticky_note_2' : e.kind === 'file_trashed' || e.kind === 'file_deleted' || e.kind === 'return_evidence_removed' ? 'delete' : e.kind === 'return_undone' ? 'undo' : e.kind === 'invite_sent' ? 'send' : e.kind.startsWith('contract_') ? 'contract' : e.kind.startsWith('comparison_') ? 'scan' : e.kind === 'meeting_deleted' ? 'event'
@@ -1075,7 +1079,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
       : e.kind === 'share_stopped' ? 'link_off' : e.kind === 'share_renewed' ? 'schedule' : e.kind === 'share_reopened' ? 'link' : e.kind.startsWith('task_') ? 'ballot' : 'help'
     const vizLink = e.kind === 'design_purged' ? overview : e.kind.startsWith('room_') || e.kind.startsWith('version_') ? viz(d.roomId ?? null, e.kind.startsWith('version_') ? d.id ?? null : null) : viz(null)
     const liveTask = e.kind.startsWith('task_') && e.kind !== 'task_deleted' && d.id && tasks.some((t) => t.id === d.id)
-    const link = e.kind === 'questionnaire_asked' ? { label: 'See Questionnaire', href: `${base}/questionnaire` } : liveTask ? { label: 'See Task', href: `${base}/tasks?open=${d.id}` } : e.kind.startsWith('task_') ? { label: 'See Tasks', href: `${base}/tasks` } : e.kind === 'file_trashed' ? { label: 'See Files', href: `${base}/files` }
+    const link = e.kind === 'questionnaire_asked' ? { label: 'See Questionnaire', href: `${base}/questionnaire` } : liveTask ? { label: `See ${T.One}`, href: `${base}/tasks?open=${d.id}` } : e.kind.startsWith('task_') ? { label: `See ${T.place}`, href: `${base}/tasks` } : e.kind === 'file_trashed' ? { label: 'See Files', href: `${base}/files` }
       : e.kind.startsWith('design_') || e.kind.startsWith('room_') || e.kind.startsWith('version_') || e.kind.startsWith('share_') ? vizLink
       /* (C-08) a reading's delete opens Deleted comparisons while it is still there; its restore opens the reading while it is live */
       : e.kind === 'comparison_deleted' && xrayOf(d.id)?.deletedAt ? xrayDeleted
@@ -1096,10 +1100,10 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
   const logged = new Set(events.filter((e) => e.kind.startsWith('task_')).map((e) => (e.detail as LeadEventDetail | null)?.id).filter((id): id is string => !!id))
   for (const t of tasks) {
     const creator = who(t.creatorId)
-    const link = { label: 'See Task', href: `${base}/tasks?open=${t.id}` }
-    if (!askedFor.has(t.id)) push({ id: `task-${t.id}`, at: t.createdAt, icon: 'ballot', text: `${creator} created the task ${q(t.title)}.`, link, actor: creator, origin: true, group: 'tasks', ...(askTasks.has(t.id) ? { twin: true } : {}) })
+    const link = { label: `See ${T.One}`, href: `${base}/tasks?open=${t.id}` }
+    if (!askedFor.has(t.id)) push({ id: `task-${t.id}`, at: t.createdAt, icon: 'ballot', text: `${creator} created the ${T.one} ${q(t.title)}.`, link, actor: creator, origin: true, group: 'tasks', ...(askTasks.has(t.id) ? { twin: true } : {}) })
     if (!logged.has(t.id) && t.updatedAt && t.updatedAt.getTime() - t.createdAt.getTime() > 60_000 && !complianceTwin(t.id, t.updatedAt.getTime(), 60_000)) {   // (simplify S-06) its item's line says it
-      push({ id: `task-u-${t.id}`, at: t.updatedAt, icon: 'ballot', text: t.done ? `The task ${q(t.title)} was completed.` : `The task ${q(t.title)} was updated.`, link, actor: 'System', group: 'tasks' })
+      push({ id: `task-u-${t.id}`, at: t.updatedAt, icon: 'ballot', text: t.done ? `The ${T.one} ${q(t.title)} was completed.` : `The ${T.one} ${q(t.title)} was updated.`, link, actor: 'System', group: 'tasks' })
     }
   }
   /* (REG-627, parity Q-30) A comment on a quote's line — the line named while it is still on the quote. */
@@ -1108,7 +1112,7 @@ export async function fetchLeadActivity(leadId: string, opts: { projectId?: stri
     const line = qLines.find((l) => l.id === c.itemId)
     pushDoc({ id: `qc-${c.id}`, at: c.createdAt, icon: 'comment', text: `${who(c.authorId)} commented on ${line ? `“${line.name}” in ` : ''}the quote ${q(x.number)}.`, link: { label: 'Open Quote', href: `/quotes/${x.id}` }, actor: who(c.authorId) })
   }
-  for (const c of tComments) { const t = tasks.find((x) => x.id === c.taskId); if (t) push({ id: `tc-${c.id}`, at: c.createdAt, icon: 'comment', text: `${who(c.authorId)} commented on the task ${q(t.title)}.`, link: { label: 'See Task', href: `${base}/tasks?open=${t.id}&panel=comments` }, actor: who(c.authorId), group: 'tasks' }) }
+  for (const c of tComments) { const t = tasks.find((x) => x.id === c.taskId); if (t) push({ id: `tc-${c.id}`, at: c.createdAt, icon: 'comment', text: `${who(c.authorId)} commented on the ${T.one} ${q(t.title)}.`, link: { label: `See ${T.One}`, href: `${base}/tasks?open=${t.id}&panel=comments` }, actor: who(c.authorId), group: 'tasks' }) }
 
   // Quotes / contracts — created, then each stamped milestone.
   for (const x of qs) {

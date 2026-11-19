@@ -10,6 +10,7 @@ import type { Member } from '@/lib/db/schema'
 import { DuePresetChips } from './due-presets'
 import styles from './quick-add.module.css'
 import { BLANK_TASK_TITLE, taskTitleOf } from '@/lib/leads/task-title'   // (the pending calls build 2026-11-03 — card v1-blank-task)
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** The pill's words for the new task's members: "Dane", "Dane +1", or "Assign" while nobody is on it. */
 export function whoWords(members: Member[]): string {
@@ -45,6 +46,7 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
   const [title, setTitle] = useState('')
   const [due, setDue] = useState<Date | null>(null)
   const [active, setActive] = useState(false)
+  const T = wordsFor('todo')
   const field = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
   /* (Dane's Tasks review, 2026-10-27) a phone: the docked bar is the way in, and the add happens in a bottom sheet over the dock — the
@@ -89,14 +91,14 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
     <div className={styles.line}>
       <Icon name="add" size={24} className={styles.lead} />
       <input ref={field} className={styles.input} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={onKeyDown} autoFocus={sheet}
-             placeholder={sheet || open ? BLANK_TASK_TITLE : 'Add a task…'} aria-label="New task" enterKeyHint="done" autoComplete="off" data-testid="task-quick-input" />
+             placeholder={sheet || open ? BLANK_TASK_TITLE : `Add ${T.a}…`} aria-label={`New ${T.one}`} enterKeyHint="done" autoComplete="off" data-testid="task-quick-input" />
       {!sheet && open ? <Button className={styles.add} onPress={submit} data-testid="task-quick-save">Add</Button> : null}
     </div>
   )
   const dues = <DuePresetChips value={due} onChange={(d) => { setDue(d); if (!sheet) field.current?.focus() }} now={now} scroll testId="task-quick-due" />
   const who = (
     <button type="button" className={styles.who} onClick={(e) => onAssign(e.currentTarget)} aria-haspopup="dialog"
-            aria-label={members.length ? `Members of the new task: ${members.map((m) => m.name).join(', ')} — change` : 'Assign the new task'} data-testid="task-quick-who">
+            aria-label={members.length ? `Members of the new ${T.one}: ${members.map((m) => m.name).join(', ')} — change` : `Assign the new ${T.one}`} data-testid="task-quick-who">
       {members.length ? <Avatar name={members[0]!.name} color={members[0]!.color} size={24} tooltip={false} /> : <Icon name="person_add" size={20} />}
       <span>{whoWords(members)}</span>
       <Icon name="keyboard_arrow_down" size={20} />
@@ -107,11 +109,11 @@ export function QuickAddTask({ now, members, onAssign, onSubmit, lead, focusKey 
       <div className={styles.quick} data-testid="task-quick-add">
         <button type="button" className={styles.rest} onClick={() => setSheetOpen(true)} aria-haspopup="dialog" data-testid="task-quick-open">
           <Icon name="add" size={24} className={styles.lead} />
-          <span className={styles.restWords}>Add a task…</span>
+          <span className={styles.restWords}>{`Add ${T.a}…`}</span>
         </button>
       </div>
       {/* (Dane's Tasks review, 2026-10-27) the title and one row of due presets that swipes sideways; who and the lead ride the foot, left, with Add */}
-      <Sheet open={sheetOpen} onClose={letGo} title="New task" bodyClassName={styles.sheetBody}
+      <Sheet open={sheetOpen} onClose={letGo} title={`New ${T.one}`} bodyClassName={styles.sheetBody}
              footer={<>
                <FootStart><span className={styles.sheetPicks}>{who}{lead}</span></FootStart>
                <Button onPress={submit} data-testid="task-quick-save">Add</Button>

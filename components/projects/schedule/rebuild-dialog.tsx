@@ -14,6 +14,7 @@ import { SourcePicker, aiInputOf, draftsOfSource, sourceOf, type SourceState } f
 import { AiDraftReview, type AiContext } from './ai-draft'   // (gaps build I)
 import type { AiDraft } from '@/lib/projects/schedule-ai'
 import styles from './schedule.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the studio's word for its to-dos
 
 /**
  * (gaps build, package C — 2; the report 26-… §3 "Rebuild a schedule, or apply a template to one that exists", 1.0's Generate timeline · Reset to
@@ -66,7 +67,7 @@ export function RebuildDialog({ open, onClose, onRebuild, list, quotes, template
               footer={<><Button variant="secondary" appearance="outlined" onPress={onClose}>Cancel</Button><Button onPress={press} isDisabled={busy || !source || !drafts.length || start === null} data-testid="rebuild-go">Rebuild</Button></>}>
         <div className={styles.share} data-testid="rebuild-dialog">
           <div className={styles.shareCol}>
-            <p className={styles.note}>Milestones with the same name stay as they are — their dates, status, tasks, payments and what the client said. New ones come in after the one before them; the rest go, and their tasks stay on the project.</p>
+            <p className={styles.note}>{`Milestones with the same name stay as they are — their dates, status, ${wordsFor('todo').many}, payments and what the client said. New ones come in after the one before them; the rest go, and their ${wordsFor('todo').many} stay on the project.`}</p>
             <div className={styles.startDate}><DateField label="Works start on" value={date} onChange={setDate} today={dateOfDay(today)} helper="New milestones are laid from here." /></div>
             <SourcePicker value={src} onChange={setSrc} quotes={quotes} templates={templates} testId="rebuild-sources" ai={ai} />
           </div>
@@ -108,7 +109,7 @@ export function RebuildDialog({ open, onClose, onRebuild, list, quotes, template
         </div>
       </Dialog>
       <ConfirmDialog open={confirm} nested title={`Take off ${plural(gone.length, 'milestone')}?`} confirmLabel="Rebuild" tone="danger"
-                     message={`${listWords(gone.map((t) => `“${t}”`))} ${gone.length === 1 ? 'goes' : 'go'} from the schedule. Their tasks stay on the project; Undo brings ${gone.length === 1 ? 'it' : 'them'} back.`}
+                     message={`${listWords(gone.map((t) => `“${t}”`))} ${gone.length === 1 ? 'goes' : 'go'} from the schedule. Their ${wordsFor('todo').many} stay on the project; Undo brings ${gone.length === 1 ? 'it' : 'them'} back.`}
                      onCancel={() => setConfirm(false)} onConfirm={() => { void go() }} />
     </>
   )

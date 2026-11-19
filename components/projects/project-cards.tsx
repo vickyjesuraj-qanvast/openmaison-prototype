@@ -97,7 +97,7 @@ function CardMenu({ row, onPick, now }: { row: ProjectRow; onPick: (a: ProjectMe
   const anchor = useRef<HTMLSpanElement>(null)
   return (
     <span ref={anchor} className={styles.menuWrap}>
-      <IconButton icon="more_vert" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+      <IconButton icon="more_vert" variant="primary" label={`More actions for ${row.name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} />
       <PortalMenu open={open} anchor={anchor} onClose={() => setOpen(false)} align="right" width={PROJECT_MENU_WIDTH} role="menu" sheetTitle={row.name}>   {/* (parity P-11) the project menu's one width, K-A2's */}
         <ProjectMenuItems project={{ direct: row.direct, quoteId: row.quoteId, contractId: row.contractId, stage: row.stage, hold: row.hold ? holdSummary(row.hold, now) : null }} ends={row.ends} canRename={row.ends?.mayHandover ?? true} edit onPick={(a) => { setOpen(false); onPick(a) }} />
       </PortalMenu>

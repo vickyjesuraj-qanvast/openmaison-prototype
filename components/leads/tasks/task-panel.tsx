@@ -23,6 +23,7 @@ import { OutsideBadge, OutsideSection } from './outside-person'   // (gaps build
 import { outsideOf } from '@/lib/leads/outside'
 import { taskLinkOf } from '@/lib/leads/task-links'   // (parity map, TD-019)
 import styles from './task-panel.module.css'
+import { wordsFor } from '@/lib/menu/model'   // (Call it…, REG-5469) the to-do in the studio's word
 
 /** (fix-A, A-17) The panel's Milestone select's first row — the table's cell says the same. */
 const NO_MILESTONE = 'In no milestone'
@@ -78,6 +79,7 @@ export function TaskPanel({
 }) {
   // Day-granular "today" for the Material picker: the host's `now`, else one lazy read at mount (no Date.now() in render).
   const [mountedAt] = useState(() => new Date())
+  const T = wordsFor('todo')
   const today = now !== undefined ? new Date(now) : mountedAt
 
   // Local drafts for the blur-committed fields, re-seeded whenever the task (or its saved text) changes — render-phase adjust pattern.
@@ -129,7 +131,7 @@ export function TaskPanel({
 
   const actions: ReactNode = (
     <>
-      {onOpenInTasks ? <DrawerAction icon="arrow_outward" label="Open in Tasks" onClick={onOpenInTasks} /> : null}
+      {onOpenInTasks ? <DrawerAction icon="arrow_outward" label={`Open in ${T.place}`} onClick={onOpenInTasks} /> : null}
       {/* (UX audit 2026-09-30, T8) the comment icon carries its count, as the row's comment chip does */}
       <span className={styles.countHost}>
         <DrawerAction icon="comment" label={task.comments.length ? `Comments (${task.comments.length})` : 'Comments'} onClick={onComments} />
@@ -139,7 +141,7 @@ export function TaskPanel({
       <span className={styles.menuHost}>
         <DrawerAction icon="more_vert" label="More" expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} />
         {/* Panel kebab (frame 160): 200-wide menu → "Save as Template" · "Delete" (red). One phrase everywhere (build plan). */}
-        <Dropdown open={menuOpen} onClose={() => setMenuOpen(false)} align="right" width={MENU_WIDTH.standard} sheetTitle="Task">
+        <Dropdown open={menuOpen} onClose={() => setMenuOpen(false)} align="right" width={MENU_WIDTH.standard} sheetTitle={T.One}>
           <DropdownItem onSelect={() => { setMenuOpen(false); onMenu('template') }}>Save as a template</DropdownItem>
           <DropdownItem tone="danger" onSelect={() => { setMenuOpen(false); onMenu('delete') }}>Delete</DropdownItem>   {/* (REG-728) the row's own tone */}
         </Dropdown>
@@ -169,7 +171,7 @@ export function TaskPanel({
         {lead !== undefined ? (
           <>
             <dt className={styles.key}>{forKey}</dt>
-            <dd className={styles.value}>{lead ? <NextLink href={withFrom(lead.project ? `/projects/${lead.project.id}/tasks` : `/leads/${lead.id}/tasks`, '/tasks')} className={styles.leadLink}>{forName(lead)}</NextLink> : 'General task'}</dd>   {/* (fix-A, A-20) */}
+            <dd className={styles.value}>{lead ? <NextLink href={withFrom(lead.project ? `/projects/${lead.project.id}/tasks` : `/leads/${lead.id}/tasks`, '/tasks')} className={styles.leadLink}>{forName(lead)}</NextLink> : `General ${T.one}`}</dd>   {/* (fix-A, A-20) */}
           </>
         ) : null}
         <dt className={styles.key}>Creator</dt>
@@ -186,7 +188,7 @@ export function TaskPanel({
         <dd className={styles.value}>{displayDate(task.createdAt)}</dd>
       </dl>
   )
-  const nameField = <div ref={nameBox}><TextArea label="Task name" value={title} onChange={setTitle} onBlur={commitTitle} className={styles.nameArea} /></div>
+  const nameField = <div ref={nameBox}><TextArea label={`${T.One} name`} value={title} onChange={setTitle} onBlur={commitTitle} className={styles.nameArea} /></div>
   const milestoneField = milestones ? (
           /* (fix-A, A-17) the house select: "In no milestone" first, then the project's milestones in their order */
           <div data-testid="panel-milestone">
@@ -266,9 +268,9 @@ export function TaskPanel({
   if (compact) {
     /* (Leads on the move, L4 — C-24) the touch order: the task first — name, When with its presets, Who — then the rest; who made it last */
     return (
-      <Drawer open={open} title="Task" actions={actions} footer={footer} onClose={onClose}>
+      <Drawer open={open} title={T.One} actions={actions} footer={footer} onClose={onClose}>
         {lead !== undefined ? (
-          <p className={styles.forLine} data-testid="panel-for">{lead ? <NextLink href={withFrom(lead.project ? `/projects/${lead.project.id}/tasks` : `/leads/${lead.id}/tasks`, '/tasks')} className={styles.leadLink}>{forName(lead)}</NextLink> : 'General task'}</p>
+          <p className={styles.forLine} data-testid="panel-for">{lead ? <NextLink href={withFrom(lead.project ? `/projects/${lead.project.id}/tasks` : `/leads/${lead.id}/tasks`, '/tasks')} className={styles.leadLink}>{forName(lead)}</NextLink> : `General ${T.one}`}</p>
         ) : null}
         <div className={styles.fields} data-compact="">
           {nameField}
@@ -292,7 +294,7 @@ export function TaskPanel({
     )
   }
   return (
-    <Drawer open={open} title="Task" actions={actions} footer={footer} onClose={onClose}>
+    <Drawer open={open} title={T.One} actions={actions} footer={footer} onClose={onClose}>
       {/* KV block: Creator · Created on */}
       {kv}
 

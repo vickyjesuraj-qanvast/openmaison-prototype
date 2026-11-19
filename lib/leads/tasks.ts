@@ -13,6 +13,8 @@ import { withYou } from '@/lib/db/session'   // (pending modules S43A) "you" = t
 import { projects } from '@/lib/db/schema'   // (fix-A, A-20) a lead's project, for the Tasks page
 import { fetchFolders } from '@/lib/company/folders'
 import { fetchStudio } from '@/lib/settings/queries'   // (gaps build, package C — M-03)
+import { loadMenu } from '@/lib/menu/queries'   // (the menu, 2026-11-19 — REG-5460…)
+import { placeShows } from '@/lib/menu/model'
 
 /* Lead Details › Tasks (902-36216) — one loader for the tab; joins resolved in memory (a lead has a handful of tasks). */
 
@@ -180,6 +182,8 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
     ...(money > 0 ? { '/company': money, 'company:finance': money } : {}),
   }
   /* (S44O — call C6) Marketing's rail is Tasks, Leads, Company (Integrations · Reports) and the bell — no count for what they can't open */
+  /* (the menu, 2026-11-19 — REG-5460…) the Contractors place's dot — read only when the studio's menu shows it to this member: what waits on them there */
+  const crew = !isAccounting(role) && !isMarketing(role) && placeShows(await loadMenu(), 'contractors', role) ? await soft(import('@/lib/projects/contractors').then((m) => m.countCrewWaitingOn())) : 0
   if (isMarketing(role)) return { ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(fresh > 0 ? { '/leads': fresh } : {}), ...(unread > 0 ? { notifications: unread } : {}) }   // (S46C · H2) the leads are their desk
   return {
     ...(toApprove > 0 ? { tools: toApprove } : {}),
@@ -187,6 +191,7 @@ async function railBadgesUncached(): Promise<Record<string, number>> {
     ...(attention > 0 ? { '/projects': attention } : {}),
     ...(chats > 0 ? { '/chat': chats } : {}),   // (gaps build H)
     ...(tickets > 0 ? { '/tickets': tickets } : {}),   // (S46 — REG-2524)
+    ...(crew > 0 ? { contractors: crew } : {}),   // (the menu, 2026-11-19) Contractors — only what waits on you
     ...(overdue > 0 ? { '/tasks': overdue } : {}), ...(pending + proposed + asks + money > 0 ? { '/company': pending + proposed + asks + money } : {}), ...(unread > 0 ? { notifications: unread } : {}),
     ...(pending > 0 ? { 'company:templates': pending } : {}), ...(proposed > 0 ? { 'company:price-book': proposed } : {}), ...(asks > 0 ? { 'company:plan': asks } : {}),   // the Company panel's rows
     ...(money > 0 ? { 'company:finance': money } : {}),   // (simplify S-16) "n to approve" on the panel's Finance row
