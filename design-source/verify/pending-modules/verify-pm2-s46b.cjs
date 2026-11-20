@@ -106,8 +106,9 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     const rowCount = Number((/\((\d+) waiting\)/.exec(railLabel) ?? ['', '0'])[1])
     const redDot = await railItem.locator('[class*="__badgeDot"][data-badge="dot"]').count()
     ok(!row && await railItem.count() === 1 && rowCount === toAnswer && (toAnswer === 0 ? redDot === 0 : new RegExp(`^Issues \\(${toAnswer} waiting\\)`).test(railLabel) && redDot === 1), `the rail carries Tickets after Tasks, its count the tickets waiting on the studio (${rowCount} = ${toAnswer}); the Projects ⋮ has no Tickets row`, (await railItem.getAttribute('aria-label')) ?? '')
-    const railOrder = await p.locator('[class*="app-rail-module__"] a[href]').evaluateAll((as) => as.map((a) => new URL(a.href).pathname))
-    ok(railOrder.indexOf('/tickets') === railOrder.indexOf('/tasks') + 1, 'Tickets sits right after Tasks', railOrder.join(' · '))
+    /* (the menu 2026-11-19, a deliberate change) REG-5460 (B2): Issues opens the menu's second group, right after the Dashboard (Contractors, its neighbour, is off out of the box) */
+    const railOrder = await p.locator('[class*="app-rail-module__"] a[data-place]').evaluateAll((as) => as.map((a) => a.getAttribute('data-place')))
+    ok(railOrder.indexOf('issues') === railOrder.indexOf('dashboard') + 1 && railOrder.indexOf('dashboard') === railOrder.indexOf('todo') + 1, 'Issues sits right after the Dashboard, which follows To-dos', railOrder.join(' · '))
 
     await go(p, '/tickets')
     const newBtn = p.getByTestId('studio-new-ticket')
@@ -206,8 +207,13 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
 
     console.log('M1 · roles')
     as('germaine')
+    /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box and its page closes for them — turned on for Designers (Settings › Menu's
+       stored difference) to read her New issue form; put back after */
     await go(p, '/tickets')
-    ok(await p.getByTestId('studio-new-ticket').count() === 1, 'germaine (Designer, on two projects’ teams): New ticket')
+    ok(await p.getByTestId('studio-new-ticket').count() === 0, 'germaine (Designer): Issues is off her menu — its page isn’t hers out of the box')
+    sql(`insert or replace into settings (key, value, updated_at) values ('menu', '{"roles":{"issues":{"Designer":true}}}', ${Math.floor(Date.now() / 1000)})`)
+    await go(p, '/tickets')
+    ok(await p.getByTestId('studio-new-ticket').count() === 1, 'germaine (Designer, on two projects’ teams), Issues turned on for Designers: New issue')
     await p.getByTestId('studio-new-ticket').click(); await settle(p, 600)
     /* (Dane's Tickets review, merged 2026-10-28) one form: the Project select holds only the projects she may raise on — a select can't grey an
        option, so a project she isn't on is left out (it was kept in the picker, refused with the rule) */
@@ -219,6 +225,7 @@ const TO_ANSWER = `select count(*) from project_tickets t join projects p on p.i
     ok(!gopts.some((o) => o.endsWith('P-2026-001')), 'a project she isn’t on is not offered', gopts.join(' | '))   // (Dane's Tickets review, merged 2026-10-28)
     await shot(p, 'm1-germaine-refused-1440')
     await p.keyboard.press('Escape'); await settle(p, 300)
+    sql(`delete from settings where key = 'menu'`)   // (the menu 2026-11-19) OpenMaison's menu again
     await go(p, '/dashboard', 1800)
     /* (the Dashboard redesigned 2026-10-26 — a deliberate change of this rule: no Tickets tile for anyone; her projects' tickets that wait on the
        studio come as their Needs you rows) */

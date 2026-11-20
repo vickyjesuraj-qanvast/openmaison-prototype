@@ -178,7 +178,8 @@ async function measure(b, opts, url, blocks, max = 30) {
       await p.getByTestId('hangouts-scope').getByRole('radio', { name: /^Ended/ }).click(); await settle(p, 400)
       ok(await cards.count() === 1 && /Suntec/.test(await p.getByTestId('hangouts-list').innerText()), 'Ended shows the one that ended')
       as('germaine'); await go(p, '/qanvast-ops/hangouts', 1400)
-      ok(await p.getByTestId('hangout-apply').count() === 0 && /An Owner or an Admin applies/.test(await p.getByTestId('hangouts-list').innerText()), 'a Designer sees no Apply — and why')
+      /* (the menu 2026-11-19, a deliberate change) REG-5460: Qanvast Ops is off the Designers' menu out of the box — its pages close for them */
+      ok(await p.getByTestId('hangout-apply').count() === 0 && await p.getByTestId('hangouts-list').count() === 0, 'a Designer: Qanvast Ops isn’t on her menu — no Hangouts page, no Apply')
       as('dane')
     }
 

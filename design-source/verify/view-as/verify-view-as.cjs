@@ -73,7 +73,7 @@ const ok = (c, m) => { if (c) { pass++; console.log('  ok  ', m) } else { fail++
   await dlg.getByRole('button', { name: /^When/ }).first().click().catch(async () => { await dlg.getByLabel(/When/).first().click() })
   await page.getByRole('button', { name: 'Today' }).click()
   await page.keyboard.press('Escape')
-  await dlg.getByLabel(/^Task/).fill('UAT probe follow-up')
+  await dlg.getByLabel(/^To-do/).fill('UAT probe follow-up')   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478
   await dlg.getByRole('button', { name: 'Save' }).click()
   await dlg.waitFor({ state: 'hidden', timeout: 10000 })
   ok(q(`SELECT creator_id FROM lead_tasks WHERE lead_id = '${harpreet}' AND title = 'UAT probe follow-up'`) === 'sarah', 'the follow-up task is created by Sarah')

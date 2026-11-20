@@ -155,7 +155,7 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
     ok(await p.locator('[data-testid="activity-timeline"] [data-testid="activity-row"]').count() === rows.length, 'each line is an activity row (the hook the other probes read)')
     ok(rows.every((r) => !r.text.includes('’26 ·')), 'no row repeats its date')
     /* the chips: each kind wears its own icon — on Olivia's feed and Kevin's (a lead in Met: its stage moves) */
-    const kinds = { Tasks: /^task_alt$/, Files: /^folder$/, Notes: /^(sticky_note_2|call_log)$/, Stage: /^swap_horiz$/ }
+    const kinds = { 'To-dos': /^task_alt$/ /* (the menu 2026-11-19, a deliberate change) REG-5473 · 5478 */, Files: /^folder$/, Notes: /^(sticky_note_2|call_log)$/, Stage: /^swap_horiz$/ }
     const seen = new Set()
     for (const q of [p, (await page(1440, `/leads/${KEVIN}/activity`)).p]) {
       for (const [chip, re] of Object.entries(kinds)) {
@@ -178,9 +178,9 @@ const minutes = (t) => { const m = TIME.exec(t) ? /^(\d{1,2}):(\d{2}) ([AP])M$/.
     await shot(p, 'a-1440-olivia')
     /* search narrows; every day left still opens with its marker; no match keeps the tabs' card */
     const box = p.getByRole('searchbox', { name: 'Search activities' })
-    await box.fill('task'); await p.waitForTimeout(500)
+    await box.fill('to-do'); await p.waitForTimeout(500)   // (the menu 2026-11-19, a deliberate change) REG-5473: Activity says to-do
     const found = (await readDesk(p, '[data-testid="activity-timeline"] ol')) ?? []
-    ok(found.length > 0 && found.length < rows.length && found.every((r) => /task/i.test(r.text)) && found[0].day !== null, `search keeps the lines that say it, by day (${found.length} of ${rows.length})`)
+    ok(found.length > 0 && found.length < rows.length && found.every((r) => /to-do/i.test(r.text)) && found[0].day !== null, `search keeps the lines that say it, by day (${found.length} of ${rows.length})`)
     await box.fill('zzqq'); await p.waitForTimeout(500)
     ok(await p.locator('[data-testid="search-empty"]').isVisible() && await p.locator('[data-testid="activity-timeline"]').count() === 0, 'no match: the tabs’ No-results card')
     await box.fill(''); await p.waitForTimeout(300)

@@ -149,7 +149,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok(await m.getByTestId('log-next-mode').isVisible() && await m.getByTestId('log-next-mode').getByRole('radio', { name: 'Call', exact: true }).getAttribute('aria-checked') === 'true', 'a day picked → How, the call’s own way set')
     await shot(m, '02-m390-callback')
     await tapEl(m, save)
-    ok(await waitSnack(m, /Call logged — Kelvin is in Contacted\. Call back tomorrow · 10:00 AM is in Tasks\./), `Save: "${await snackText(m)}"`)
+    ok(await waitSnack(m, /Call logged — Kelvin is in Contacted\. Call back tomorrow · 10:00 AM is in To-dos\./) /* (the menu 2026-11-19, a deliberate change) REG-5478 */, `Save: "${await snackText(m)}"`)
     ok(stageOf(L.kelvin) === 'Contacted', 'the lead moved to Contacted — through the move’s own path')
     const kLog = lastLog(L.kelvin, 'Contacted')
     ok(!!kLog && kLog.logs?.length === 1 && kLog.logs[0].channel === 'Call' && kLog.logs[0].outcome === 'Callback requested' && !!kLog.logs[0].nextStepWhen, 'its Contacted stage log holds the call — Call · Callback requested · the call-back')
@@ -264,8 +264,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     ok((await m.getByTestId('move-step-bar').innerText()).includes('step 2 of 5') && await step(m).getByTestId('log-channel').getByRole('radio', { checked: true }).count() === 0, 'Contacted: nothing chosen for the reader (the window asks how)')
     await tapEl(m, radio(m, 'log-channel', 'WhatsApp')); await tapEl(m, radio(m, 'log-outcome', 'Connected')); await settle(m, 200)
     await tapEl(m, m.getByTestId('move-step-primary')); await settle(m, 1200)
-    const skip = m.getByRole('dialog', { name: 'Suggested tasks' }).getByRole('button', { name: 'Move without tasks' })
-    ok(await skip.isVisible() && (await box(skip)).h >= 48, 'the window’s journey: Suggested tasks, its foot at 48 (B-23)')
+    const skip = m.getByRole('dialog', { name: 'Suggested to-dos' }).getByRole('button', { name: 'Move without to-dos' })   // (the menu 2026-11-19, a deliberate change) REG-5478
+    ok(await skip.isVisible() && (await box(skip)).h >= 48, 'the window’s journey: Suggested to-dos, its foot at 48 (B-23)')
     await tapEl(m, skip)
     ok(await waitSnack(m, /Moved to Contacted/) && stageOf(L.wei) === 'Contacted' && (lastLog(L.wei, 'Contacted')?.logs?.[0]?.files?.length ?? -1) === 0, 'Q-02: the first contact moved with no screenshot')
     // B-02: a member row is its label; B-09: a completed log reads as a summary

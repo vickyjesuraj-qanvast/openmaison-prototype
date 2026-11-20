@@ -263,7 +263,7 @@ const SIZE = {
         ok(Math.abs(s1.t) <= 0.5 && s1.b <= 49, '…the tab strip alone is pinned, at the screen’s top', `strip ${Math.round(s1.t)}–${Math.round(s1.b)}`)
         ok(!aside || Math.abs(aside.t - s1.b) <= 1, '…and the Create strip docks under it', aside ? `aside from ${Math.round(aside.t)}` : '')
         await shot(p, 'd1-lead-scrolled-sideways')
-        await tap(p, strip.getByRole('tab', { name: /^Tasks/ }))
+        await tap(p, strip.getByRole('tab', { name: /^To-dos/ }))   // (the menu 2026-11-19, a deliberate change) REG-5478: the tab is To-dos
         await p.waitForURL(/\/tasks/, { timeout: 8000 }).catch(() => {})
         ok(/\/leads\/[^/]+\/tasks/.test(p.url()), '…a tab in the pinned strip takes the tap')
         if (PROJECT) {

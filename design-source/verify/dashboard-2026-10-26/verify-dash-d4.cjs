@@ -283,9 +283,9 @@ const DAY = 86_400_000
        long answer; the question is the same either way */
     if (await d.locator('[data-testid="dock-pane"]').count()) {
       const asked = await d.locator('[role="dialog"][aria-label="Maison AI"]').innerText().catch(() => '')
-      ok(/task/i.test(asked) && before <= 3, 'a figure asks the question behind it (a long answer, in the pane)', asked.slice(0, 80).replace(/\n/g, ' '))
+      ok(/to-do|task/i.test(asked) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && before <= 3, 'a figure asks the question behind it (a long answer, in the pane)', asked.slice(0, 80).replace(/\n/g, ' '))
       await d.locator('[role="dialog"][aria-label="Maison AI"] button[aria-label="Close"]').click().catch(() => d.keyboard.press('Escape')); await settle(d, 400)
-    } else ok(/task/i.test(await lastEntry(d).locator('[data-testid="dock-question"]').innerText()) && await d.locator('[data-testid="dock-thread"] [data-testid="dock-entry"]').count() <= 3 && before <= 3, 'a figure asks the question behind it; the thread keeps the last three')
+    } else ok(/to-do|task/i.test(await lastEntry(d).locator('[data-testid="dock-question"]').innerText()) && await d.locator('[data-testid="dock-thread"] [data-testid="dock-entry"]').count() <= 3 && before <= 3, 'a figure asks the question behind it; the thread keeps the last three')
 
     /* a long answer opens beside the page */
     await askDock(d, 'Who owes the studio money?')

@@ -46,7 +46,14 @@ const LINE_ZERO = one(`select id from quote_items where quote_id = '${Q_ZERO}' a
 const LINE_TILES = one(`select id from quote_items where quote_id = '${Q_ZERO}' and kind = 'item' and name like '%tiles%' order by position limit 1`)
 const LINE_PAINT = one(`select id from quote_items where quote_id = '${Q_ZERO}' and kind = 'item' and name like 'Painting%' limit 1`)
 /* a quote on the default template dated on a day under 10, and one whose schedule the probe may reword */
-const Q_DAY = (ON_DEF.find((r) => new Date(Number(r[2]) * 1000).getDate() < 10) ?? [])[0] ?? ''
+/* (2026-11-19, a probe fix) the demo's days move with the day of a restore: when no quote on the default template falls before the 10th, the
+   first one that isn't a Draft is dated the 7th of its own month on this scratch copy — put back in `finally` */
+let Q_DAY = (ON_DEF.find((r) => new Date(Number(r[2]) * 1000).getDate() < 10) ?? [])[0] ?? ''
+let DAY_WAS = null
+if (!Q_DAY) {
+  const r = ON_DEF.find((x) => one(`select status from quotes where id = '${x[0]}'`) !== 'Draft') ?? ON_DEF[0]
+  if (r) { const d = new Date(Number(r[2]) * 1000); d.setDate(7); DAY_WAS = { id: r[0], at: r[2] }; sql(`update quotes set created_at = ${Math.floor(d.getTime() / 1000)} where id = '${r[0]}'`); Q_DAY = r[0] }
+}
 const Q_PAY = (ON_DEF.find((r) => one(`select count(*) from quote_payments where quote_id = '${r[0]}'`) !== '0' && one(`select status from quotes where id = '${r[0]}'`) === 'Draft') ?? [])[0] ?? ''
 const FIRST_PAY = one(`select id from quote_payments where quote_id = '${Q_PAY}' order by position limit 1`)
 const SPLIT = one(`select id from payment_templates where deleted_at is null and rows_json like '%"pct":20%' and rows_json like '%"pct":40%' limit 1`)   // 20/40/40
@@ -367,6 +374,7 @@ const paymentsOf = (d) => d.blocks.find((b) => b.kind === 'payments')
          delete from payment_templates where id = '${SPLIT}'; delete from settings where key in ('brand', 'trade_notes', 'project_invoices');
          ${keep}
          ${keepQuotes}`)
+    if (DAY_WAS) sql(`update quotes set created_at = ${DAY_WAS.at} where id = '${DAY_WAS.id}'`)   // (2026-11-19) the date the probe moved — after the quotes' own put-back
     ok(one(`select count(*) from stage_logs`) === KEEP.stages && one(`select group_concat(stage) from (select stage from leads order by id)`) === KEEP.leads, 'the DB as found: stages and stage logs')
     ok(one(`select count(*) from quote_templates`) === KEEP.templates && one(`select count(*) from quote_text_templates`) === KEEP.texts && one(`select count(*) from payment_templates`) === KEEP.splits && one(`select id from members where is_you = 1`) === KEEP.you, 'the DB as found: templates, texts, splits, who is you')
     await browser.close()

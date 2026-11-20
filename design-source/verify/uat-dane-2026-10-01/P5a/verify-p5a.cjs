@@ -86,10 +86,10 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     const fold = page.locator('[data-card="my-work"] button[aria-expanded="false"]')
     if (await fold.count()) { await fold.first().click(); await page.waitForTimeout(300) }
     await page.locator('[data-card="my-work"] button[aria-label^="Open \\""]').first().click(); await page.waitForTimeout(700)
-    const panel = page.locator('aside[role="dialog"][aria-label="Task"]')
+    const panel = page.locator('aside[role="dialog"][aria-label="To-do"]')   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the panel is "To-do", its arrow "Open in To-dos"
     ok('g-taskback MY TASKS opens the task panel', await panel.isVisible())
     ok('g-taskback …over the Overview (the address stays on the lead)', new URL(page.url()).pathname === `/leads/${FARAH}`)
-    ok('g-taskback the panel offers Open in Tasks', await panel.getByRole('button', { name: 'Open in Tasks' }).isVisible())
+    ok('g-taskback the panel offers Open in Tasks', await panel.getByRole('button', { name: 'Open in To-dos' }).isVisible())
     ok('g-taskback the panel is the tab’s own (Mark as Completed, Members, Tags, Attachments)', await panel.getByRole('button', { name: 'Mark as done' }).isVisible() /* (the calm UI build 2026-10-27, a deliberate change) 1-23 · W-044: "Mark as done" */ && await panel.getByRole('region', { name: 'Members' }).isVisible().catch(() => true))
     await shot(page, 'g-taskback-panel-over-overview')
     await panel.getByRole('button', { name: /^Close/ }).click(); await page.waitForTimeout(600)
@@ -103,9 +103,9 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     }
     await page.locator('[data-card="my-work"] button[aria-label^="Open \\""]').first().click(); await page.waitForTimeout(600)
     const title = (await panel.locator('textarea').first().inputValue())
-    await panel.getByRole('button', { name: 'Open in Tasks' }).click()
+    await panel.getByRole('button', { name: 'Open in To-dos' }).click()
     await page.waitForURL(new RegExp(`/leads/${FARAH}/tasks\\?open=`)); await ready(page)
-    ok('g-taskback Open in Tasks lands on the Tasks tab with the task open', await page.locator('aside[role="dialog"][aria-label="Task"]').isVisible() && (await page.locator('aside[role="dialog"][aria-label="Task"] textarea').first().inputValue()) === title)
+    ok('g-taskback Open in Tasks lands on the Tasks tab with the task open', await page.locator('aside[role="dialog"][aria-label="To-do"]').isVisible() && (await page.locator('aside[role="dialog"][aria-label="To-do"] textarea').first().inputValue()) === title)
   })
 
   /* ── g-afterstage (UAT 5.19): a move from another tab stays put; the snackbar's View → Overview, LEAD STAGES pulsing once ── */
@@ -300,8 +300,8 @@ async function snack(page, re, timeout = 8000) { const t0 = Date.now(); while (D
     if (await fold.count()) { await fold.first().scrollIntoViewIfNeeded(); await fold.first().click(); await p.waitForTimeout(300) }
     const chev = p.locator('[data-card="my-work"] button[aria-label^="Open \\""]').first()
     await chev.scrollIntoViewIfNeeded(); await chev.click(); await p.waitForTimeout(700)
-    const sheet = p.locator('aside[role="dialog"][aria-label="Task"]')
-    ok('g-taskback 390 the task opens as the panel’s sheet over the Overview', await sheet.isVisible() && new URL(p.url()).pathname === `/leads/${FARAH}` && await sheet.getByRole('button', { name: 'Open in Tasks' }).isVisible())
+    const sheet = p.locator('aside[role="dialog"][aria-label="To-do"]')
+    ok('g-taskback 390 the task opens as the panel’s sheet over the Overview', await sheet.isVisible() && new URL(p.url()).pathname === `/leads/${FARAH}` && await sheet.getByRole('button', { name: 'Open in To-dos' }).isVisible())
     await shot(p, 'g-taskback-390-sheet')
     await sheet.getByRole('button', { name: /^Close/ }).click(); await p.waitForTimeout(600)
     ok('g-taskback 390 closing leaves the reader on the Overview', !(await sheet.isVisible()) && new URL(p.url()).pathname === `/leads/${FARAH}`)

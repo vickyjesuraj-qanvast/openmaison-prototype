@@ -154,12 +154,14 @@ function sourceGuard() {
       await shot(bb, '01-join-code-1440')
       await bb.getByTestId('join-digit').first().click(); await bb.keyboard.type('123456')
       await bb.getByTestId('join-go').click()
-      await bb.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}); await settle(bb, 1600)
+      await bb.waitForURL(/\/leads/, { timeout: 15000 }).catch(() => {}); await settle(bb, 1600)   // (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door
       ok(/Welcome, Nora Probe/.test(await text(bb.getByRole('dialog').filter({ has: bb.getByTestId('first-visit-welcome') }))), 'Join lands her on the front door with her own welcome')
       await shot(bb, '02-invitee-welcome-1440')
       await dismissWelcome(bb)
       const sess = liveSessionOf(INV)
       ok(!!sess && sess.via === 'join' && flag() === 'dane', `her browser has a session of its own (via join) — and the standing session’s flag stays on Dane (${flag()})`)
+      /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the greeting is read on her Dashboard (still on her menu) */
+      await go(bb, '/dashboard', 1500)
       ok(/, Nora Probe\.$/.test(await greeting(bb)) && await blockLabel(bb) === `Demo Studio, viewing as ${INV_NAME}. View as`, `her browser is hers — “${await greeting(bb)}”`)
       await go(a, '/dashboard', 1600)
       ok(/, Dane\.$/.test(await greeting(a)) && await blockLabel(a) === 'Demo Studio. View as' && await a.getByTestId('first-visit-welcome').count() === 0, `the Owner’s open window is still Dane — no invitee greeting, no welcome (“${await greeting(a)}”)`)

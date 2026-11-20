@@ -1,4 +1,5 @@
 // S43B · Honest reads and true demo data (s42/pending-ledger.md › F1, every item but F1-05 — his "fix all the pending things" 2026-10-15).
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // Each fix asserted as the rule it builds, never another round's count:
 //  F1-01 Auto Fill reads the picked file by rule — the Move stage window (Contacted, Met) and Notes: a picture is attached and fills nothing
 //        ("We can’t read pictures yet — type what was said"); a WhatsApp export, call notes or an email PDF fill only the empty fields with what
@@ -164,8 +165,8 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
         return route.continue()
       })
       await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 900)
-      const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested tasks' }).last()
-      if (await st.count()) { await st.getByRole('button', { name: 'Move without tasks' }).click(); await settle(p, 2000) }
+      const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).last()
+      if (await st.count()) { await st.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 2000) }
       /* (leads on the move, a deliberate change of this rule — Leads L2, P-04 / REG-2675) the server's refusal stays in the window's foot, the
          window open and the log as typed — it used to close and say it in the snackbar */
       const said = (await text(w.getByTestId('move-refusal'))) || await snackText(p)
@@ -199,7 +200,7 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       const note = await text(pane.getByTestId('auto-fill-note'))
       ok(/Filled from Re renovation\.pdf: How, When, How it went and the call back\./.test(note), 'an email saved as a PDF: what filled is said', note)   // (the calm UI build 2026-10-27, a deliberate change — 2-08: the log sheet's words at every width)
       ok(await checkedChannel(pane) === 'Email' && (await outcomeOf(pane)) === 'Callback requested', '…Email, and the client’s “call me back” is Callback requested')
-      const tasks = p.locator('[role="dialog"]').filter({ hasText: 'Add tasks' }).last()
+      const tasks = p.locator('[role="dialog"]').filter({ hasText: 'Add to-dos' }).last()
       ok(await tasks.isVisible() && /Follow up with the client via Call on 15\/10\/2026, 2:30 PM/.test(await text(tasks)), 'Add tasks offers the reminder for the next step the email named (Thursday 2:30pm after Tue 13 Oct)', await text(tasks))
       await shot(p, '06-notes-autofill-email-1440')
       await tasks.getByRole('button', { name: 'Cancel' }).click(); await settle(p, 400)
@@ -219,7 +220,7 @@ const PHOTO = path.join(REPO, 'public/uat-files/kitchen-moodboard.jpg')
       await shot(p, '07-autofill-dialog-390')
       await autoFill(p).getByTestId('auto-fill-input').setInputFiles(PICTURE); await settle(p, 2500)
       ok(/We couldn’t make out any words in it — type what was said/.test(await text(p.getByTestId('auto-fill-note'))), '390: a picture with no words says so in the log (UAT round 2026-11-02, a deliberate change)')
-      ok(await p.locator('[role="dialog"]').filter({ hasText: 'Add tasks' }).count() === 0, '…and offers no tasks (nothing was read)')
+      ok(await p.locator('[role="dialog"]').filter({ hasText: 'Add to-dos' }).count() === 0, '…and offers no tasks (nothing was read)')
       await shot(p, '08-autofill-picture-390')
       await P.close()
     }

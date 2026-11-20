@@ -207,11 +207,13 @@ const DESK_1025 = { viewport: { width: 1025, height: 900 } }
       /* (the pending pass 2026-11-03, a deliberate change — REG-4665) whether the views fit decides, not how many: at 390 Tasks' two don't fit
          beside the tools (Compliance sat under the fade) — the pill; where they fit (430) they stay segmented, 44 tall */
       await go(p, ryanHere('tasks'))
-      ok(await radios(p).count() === 0 && ((await words(p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')))[0] ?? '') === 'View: All tasks', '390: Tasks’ two views don’t fit beside the tools — the pill (the pending pass 2026-11-03, a deliberate change)')
+      ok(await radios(p).count() === 0 && ((await words(p.locator('[data-testid="project-views"][data-pill] button[aria-haspopup="menu"]')))[0] ?? '') === 'View: All to-dos' /* (the menu 2026-11-19, a deliberate change) REG-5478 */, '390: To-dos’ two views don’t fit beside the tools — the pill (the pending pass 2026-11-03, a deliberate change)')
       await c.close()
-      const w = await ctxOf({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true }); const q = await w.newPage(); watch(q, 'p06-430')
+      /* (the menu 2026-11-19, a deliberate change) REG-5478: “All to-dos” is wider than “All tasks” — at 430 the two views no longer fit beside the tools (the pill, as at 390); where two views
+         stay segmented — an upright touch tablet (REG-4720) — they are 44 tall */
+      const w = await ctxOf({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true }); const q = await w.newPage(); watch(q, 'p06-768')
       await go(q, ryanHere('tasks'))
-      ok(await radios(q).count() === 2 && await hOf(q) === 44, `430: where Tasks' two views fit they stay segmented, 44 tall (${await hOf(q)}) (the pending pass 2026-11-03, a deliberate change)`)
+      ok(await radios(q).count() === 2 && await hOf(q) === 44, `768 upright: To-dos' two views stay segmented, 44 tall (${await hOf(q)}) (the pending pass 2026-11-03, a deliberate change)`)
       await w.close()
     }
 

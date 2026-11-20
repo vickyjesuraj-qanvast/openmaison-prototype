@@ -1,4 +1,5 @@
 // UAT round 2026-11-02 — Leads & tasks, package LB: the studios' rows 458 · 388 (+ 389) · 436 · 631 (+ 365), each asserted as the rule it builds
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
 // (Vicky's marks of 2026-11-01, .claude/calm-build/uq/brief5.md §3 — every recommendation built, the open choices held to the end):
 //  458 · a migrated backlog: Filters › Quick filters › "Untouched for 90 days" (still New, never contacted, added 90+ days ago) finds it; the bulk
 //        bar's Mark as lost / Put on hold park the selection through the single move's dialogs ("Moving n leads to Lost · 1 was already Lost"),
@@ -176,22 +177,22 @@ const cleanup = () => {
       await q.goto(`${BASE}/leads?view=table&q=ProbeLB`, { waitUntil: 'networkidle' })
       const events0 = sql(`select count(*) from lead_events where lead_id = '${L.A}'`)
       await q.locator(`[role="row"][data-kb-id="${L.A}"]`).getByRole('button', { name: /Probe LB task/ }).first().click()
-      const pop = q.getByRole('dialog', { name: `Tasks for ${NAME.A}` }); await pop.waitFor({ timeout: 8000 })
+      const pop = q.getByRole('dialog', { name: `To-dos for ${NAME.A}` }); await pop.waitFor({ timeout: 8000 })
       const rowOf = (title) => pop.locator('[data-task-id]').filter({ hasText: title })
       await rowOf('Probe LB task one').getByTestId('tasks-pop-tick').click()
-      await q.getByText('Task completed', { exact: true }).first().waitFor({ timeout: 8000 })
+      await q.getByText('To-do completed', { exact: true }).first().waitFor({ timeout: 8000 })
       await q.waitForTimeout(800)
       ok(sql(`select done from lead_tasks where id = '${T1}'`) === '1' && sql(`select done from lead_tasks where id = '${T2}'`) === '0', '389 · the tick completes the task it sits on — never its neighbour')
       ok(await rowOf('Probe LB task one').isVisible() && await rowOf('Probe LB task one').getByTestId('tasks-pop-tick').getAttribute('aria-pressed') === 'true', '388 · the ticked task stays in the popover, ticked')
-      ok(/Open tasks\s*·\s*1/.test(await pop.innerText()), '388 · …and the open count says one is left')
+      ok(/Open to-dos\s*·\s*1/.test(await pop.innerText()), '388 · …and the open count says one is left')   // (the menu 2026-11-19, a deliberate change) REG-5473
       await q.screenshot({ path: path.join(dir, '388-popover-ticked-1440.png') })
       await rowOf('Probe LB task one').getByTestId('tasks-pop-tick').click()
-      await q.getByText('Task reopened', { exact: true }).first().waitFor({ timeout: 8000 })
+      await q.getByText('To-do reopened', { exact: true }).first().waitFor({ timeout: 8000 })
       await q.waitForTimeout(800)
       ok(sql(`select done from lead_tasks where id = '${T1}'`) === '0', '388 · a second press reopens it ("Task reopened")')
       ok(await rowOf('Probe LB task one').getByTestId('tasks-pop-tick').getAttribute('aria-pressed') === 'false', '388 · …and the popover shows it open again')
       await rowOf('Probe LB task one').getByTestId('tasks-pop-tick').click()
-      await q.getByText('Task completed', { exact: true }).first().waitFor({ timeout: 8000 })
+      await q.getByText('To-do completed', { exact: true }).first().waitFor({ timeout: 8000 })
       await q.waitForTimeout(600)
       await q.getByRole('button', { name: 'Undo' }).last().click()
       await q.waitForTimeout(1500)
@@ -203,11 +204,11 @@ const cleanup = () => {
       const c3 = await b.newContext({ viewport: { width: 1440, height: 1024 } })
       const o = await c3.newPage(); o.on('pageerror', (e) => errors.push(`388-overview: ${e.message}`))
       await o.goto(`${BASE}/leads/${L.A}`, { waitUntil: 'networkidle' })
-      const work = o.getByRole('region', { name: 'Open tasks' })
+      const work = o.getByRole('region', { name: 'Open to-dos' })
       const upcoming = work.getByRole('button', { name: /Upcoming/ }).first()
       if (await upcoming.getAttribute('aria-expanded') === 'false') await upcoming.click()   // the undated tasks sit in Upcoming, folded
       await work.getByRole('button', { name: 'Mark "Probe LB task two" done' }).first().click()
-      ok(await o.getByText('Task completed', { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false), '388 · MY TASKS on the Overview answers "Task completed" with Undo')
+      ok(await o.getByText('To-do completed', { exact: true }).first().waitFor({ timeout: 8000 }).then(() => true, () => false), '388 · MY TASKS on the Overview answers "Task completed" with Undo')
       await o.waitForTimeout(500)
       ok(sql(`select done from lead_tasks where id = '${T2}'`) === '1', '388 · …and completed it')
       await o.getByRole('button', { name: 'Undo' }).last().click(); await o.waitForTimeout(1500)

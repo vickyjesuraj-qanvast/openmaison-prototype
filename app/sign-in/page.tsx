@@ -38,7 +38,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const asked = typeof q.reason === 'string' && isSignInReason(q.reason) ? q.reason : null
   /* signed in: straight on (proxy.ts already did this for an address with no reason) — except the Qanvast line's "session expired", which asks
      to sign in again over a live session (1.0's escape) */
-  if (s.in && asked !== 'qanvast') redirect(next ?? homeOf(s.role))
+  if (s.in && asked !== 'qanvast') redirect(next ?? await homeOf(s.role))
   /* why it shows: the address's reason — and what the record says (a session that ran out, an account switched off) goes into the address
      first, so the ghost that paints before the page reads the same notice */
   const known = !s.in && (s.reason === 'ended' || s.reason === 'deactivated') ? s.reason : null

@@ -237,7 +237,7 @@ async function measure(b, opts, url, blocks, max = 30, screens = 1) {
       const day = await pickNextMonth(p, d, 'Date and time', 16)   // (the calm UI build 2026-10-27, a deliberate change)
       await d.getByTestId('plan-save').click()
       const s = await waitSnack(p, /Meeting planned for/)
-      ok(/Meeting planned for .* — a reminder task is on it/.test(s), 'planned — "a reminder task is on it"', s)
+      ok(/Meeting planned for .* — a reminder to-do is on it/.test(s), 'planned — "a reminder to-do is on it"', s)   // (the menu 2026-11-19, a deliberate change) REG-5473
       ok(/Send the invitation/.test(s), '…with Send the invitation in the snackbar')
       await settle(p, 1200)
       const made = sql(`select id from meetings where lead_id = '${OLIVIA}'`).split('\n').filter((x) => x && !before.has(x))[0]

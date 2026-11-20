@@ -1,4 +1,5 @@
 // Pending modules, step S22 · the Dashboard (the owner's "build all of them but one after the other", 2026-10-11; survey keys studio:dashboard ·
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
 // held:dashboard · api:industry-news · public:industry-news-feed — 1.0's src/app/(main)/dashboard/page.tsx and src/components/dashboard/*).
 // Each item asserted as the rule it builds, never another round's count:
 //  - the front door: `/` lands every role on /dashboard (1.0's getDefaultRoute) — Accounting's too since the Dashboard redesign (2026-10-26, Q-08); the
@@ -230,7 +231,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
       /* (the calm pass 2026-10-26, a deliberate change — lane C3) the caption is where the task is; when it is due is the row's time column */
       ok((await dayCard.locator(`[data-key="${key}"] [class*="__caption"]`).innerText()).trim().length > 2, 'each task says where it is')
       await tickBtn.click(); await settle(p, 1400)
-      ok(/Task completed/.test(await snackText(p)) && sql(`select done from lead_tasks where id='${doneTask}'`) === '1', 'ticking a task done says so, and it is done')
+      ok(/To-do completed/.test(await snackText(p)) && sql(`select done from lead_tasks where id='${doneTask}'`) === '1', 'ticking a task done says so, and it is done')
       await p.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).click(); await settle(p, 1600)
       ok(sql(`select done from lead_tasks where id='${doneTask}'`) === '0', 'Undo puts it back')
       doneTask = null
@@ -329,7 +330,7 @@ const num = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, '') || NaN)
                lead row (lane D2); the new cards' keys (lane D3) */
             const pk = await needs(q).locator('[data-inbox-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-inbox-row')))
             ok(pk.length > 0 && pk.every((k) => /^(todo:|xero)/.test(k)) && await q.locator('[data-card="article"], [data-card="site"], [data-card="team"], [data-card="projects"], [data-card="pipeline"]').count() === 0, 'priya: Accounting’s Needs you is Finance’s To do, row by row; no workspace cards')
-            ok(await rail(q).locator('a[href="/dashboard"]').count() === 1 && await rail(q).locator('a[href^="/leads"]').count() === 0, 'priya: the Dashboard is on Accounting’s rail, the Leads pipeline is not')   // (S46C — H2) Leads may carry ?scope=unseen while it counts
+            ok(await rail(q).locator('a[data-place="dashboard"]').count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5479: the logo links home too */ && await rail(q).locator('a[href^="/leads"]').count() === 0, 'priya: the Dashboard is on Accounting’s rail, the Leads pipeline is not')   // (S46C — H2) Leads may carry ?scope=unseen while it counts
             /* (Dashboard redesign 2026-10-26, a deliberate change — his Q-08) Accounting's front door is the Dashboard, its money layout; Finance ›
                To do stays one press away in their rail (Company) */
             await q.goto(BASE + '/', { waitUntil: 'networkidle' }); await settle(q, 1200)

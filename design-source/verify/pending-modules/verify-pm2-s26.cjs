@@ -139,7 +139,7 @@ async function measure(b, opts, url, blocks, max = 30) {
     if (want(1)) {
       console.log('1 · One list, one home')
       await go(d, '/chat')
-      ok(await d.getByRole('heading', { name: 'Messages', level: 1 }).count() === 1 && await d.getByTestId('chat-new').getAttribute('data-kb') === 'create', 'Messages: one page, its header’s New message is the page’s create (C)')
+      ok(await d.getByRole('heading', { name: 'Chat', level: 1 }).count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5477: the place is Chat */ && await d.getByTestId('chat-new').getAttribute('data-kb') === 'create', 'Chat: one page, its header’s New message is the page’s create (C)')
       const studioName = sql(`select json_extract(value,'$.name') from settings where key='studio'`).replace(/[\s,]+(pte\.?\s*ltd\.?|private limited|llp|ltd\.?)$/i, '').trim()
       ok(await row(d, `Everyone at ${studioName}`, 'chat').count() === 1 && /studio/i.test(await row(d, 'Everyone at', 'chat').first().innerText()), 'the studio’s room is in the list, a Studio chip on it')
       ok(await d.locator('[data-testid="chat-row"][data-chat="direct"]').filter({ hasText: 'Germaine' }).count() === 1, 'two members’ conversation (Germaine) — a Direct chip')

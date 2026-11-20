@@ -1,5 +1,5 @@
 const { chromium } = require('playwright'); const { execSync } = require('child_process')
-const DB = process.env.SCRATCH_DB; const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" ${DB} "${q}"`).toString().trim()
+const DB = process.env.SCRATCH_DB || process.env.DB; const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" ${DB} "${q}"`).toString().trim()
 const asMember = (id) => sql(`update members set is_you = case when id='${id}' then 1 else 0 end;`)
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('  ✓', m) } else { fail++; console.log('  ✗', m) } }
 ;(async () => {

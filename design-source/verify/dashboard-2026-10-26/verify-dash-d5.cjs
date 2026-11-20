@@ -308,7 +308,8 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
             await c.close()
           }
           ok(counts.germaine === 0, 'Germaine (Who sees leads: everyone — but not on the project): no Tickets count, as her Needs you has no row', counts)
-          ok(counts.michelle >= 1 && counts.dane >= 1, 'Michelle (its team) and Dane (the Owner): the ticket counts — the rows their Needs you lists', counts)
+          /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box — Michelle's rail carries no Issues count; the Owner's does */
+          ok(counts.michelle === 0 && counts.dane >= 1, 'Dane (the Owner): the ticket counts — the rows his Needs you lists; Michelle (a Designer): no Issues on her menu, no count', counts)
         } finally { putBack('project_tickets', before) }
       }
       const { c, p } = await desk('dane'); watch(p, 'dane-6b')
@@ -377,7 +378,7 @@ const OLIVIA = '2bc08444-0409-47c3-9675-0750977c5838'         // Olivia Martinez
       await go(p, `/leads/${KEVIN}`, 2200)
       /* (the calm UI build 2026-10-27, a deliberate change — 2-28 · W-269) the card reads "Open tasks" (was "MY TASKS"): read by its own mark */
       const card = await p.locator('[data-card="my-work"]').first().innerText().catch(() => '')
-      ok(/\b1 task overdue\b|\b\d+ tasks overdue\b/.test(card) && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 task overdue”', card.slice(0, 200))
+      ok(/\b1 to-do overdue\b|\b\d+ to-dos overdue\b/.test(card) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && !/needs? attention/.test(card), 'MY TASKS’ head names what it counts: “1 to-do overdue”', card.slice(0, 200))
       ok(/\b\d+ days? overdue\b/.test(card) && !/\(\d+d overdue\)/.test(card), 'its row says “1 day overdue”, never “(1d overdue)”', card.slice(0, 260))
       await p.screenshot({ path: path.join(dir, '8-lead-overview-1440.png') })
       await go(p, `/projects/${BEN_PROJECT}`, 2400)

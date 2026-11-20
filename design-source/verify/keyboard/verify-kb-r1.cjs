@@ -33,7 +33,7 @@ const cls = (mod, name) => `[class*="${mod}-module__"][class*="__${name}"]`
   const text = await panel.innerText()
   ok(/On this page · Leads/i.test(text), 'it opens on this page', text.split('\n').slice(0, 4).join(' | '))
   ok(/Create New Lead|New lead/.test(text) /* (the calm UI build 2026-10-27, a deliberate change) B2: C reads "New lead" */ && /Next lead/.test(text) && /Filters/.test(text) && /Switch the view/.test(text), 'the listing’s keys, in the page’s words')
-  ok(/Everywhere/i.test(text) && /Go to Tasks/.test(text) && /Search the studio/.test(text), 'and the keys that work everywhere')
+  ok(/Everywhere/i.test(text) && /Go to To-dos/.test(text) /* (the menu 2026-11-19, a deliberate change) REG-5478: the place is To-dos */ && /Search the studio/.test(text), 'and the keys that work everywhere')
   /* (Vicky 2026-10-29: brought back) over the list, how many of this page's keys you use — "You use n of N here", its bar as wide as that share */
   { const meter = panel.getByTestId('shortcuts-meter'); const words = (await meter.innerText().catch(() => '')).trim(); const m = /^You use (\d+) of (\d+) here$/.exec(words.split('\n')[0] ?? '')
     const share = m ? await meter.locator('i').evaluate((el) => el.style.width).catch(() => '') : ''

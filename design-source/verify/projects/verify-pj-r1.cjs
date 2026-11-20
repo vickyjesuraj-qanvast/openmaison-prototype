@@ -1,4 +1,5 @@
 // Projects round 1 (REG-911…935) — the record: Won → project → View; New project (a direct project); the listing (tiles, scopes, search,
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // Filters, columns, sort, selection + bulk bar, cards on a phone); the project page (header, one primary, kebab, tabs, Overview cards,
 // Start the project, Rename); the rail, the dock, G P / G B; the studio search's Project kind; a direct lead kept out of Leads; Who sees.
 // Run against `next start -p 3011` on a FRESH copy of the repaired scratch DB (scratchpad pj-r1/serve.sh) — never local.db.
@@ -78,7 +79,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
       /* (the restore 2026-10-31, a deliberate change) R-105: every reason a scope counts is the row's second line again — no tooltip */
       const attnRow = (await p.getByRole('menuitemradio', { name: /^Needs your attention/ }).innerText()).replace(/\s+/g, ' ')
       const waitRow = (await p.getByRole('menuitemradio', { name: /^Waiting on client/ }).innerText()).replace(/\s+/g, ' ')
-      ok(/Overdue tasks, milestones, choices or payments/.test(attnRow) && /a set-up that stalled/.test(attnRow) && /A quote, contract, variation order, invoice, payment or choice/.test(waitRow) && !/Late, stuck or quiet/.test(attnRow), 'the scope rows say every reason they count, on the row (R-105)', attnRow.slice(0, 90)) }
+      ok(/Overdue to-dos, milestones, choices or payments/.test(attnRow) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && /a set-up that stalled/.test(attnRow) && /A quote, contract, variation order, invoice, payment or choice/.test(waitRow) && !/Late, stuck or quiet/.test(attnRow), 'the scope rows say every reason they count, on the row (R-105)', attnRow.slice(0, 90)) }
     await p.getByRole('menuitemradio', { name: /Completed/ }).click(); await p.waitForTimeout(400)
     ok(await p.locator('[data-testid="project-tiles"]').isVisible(), 'the tiles stand on Completed too (R-103, as before the calm build)')   // (the restore 2026-10-31, a deliberate change)
     { const doneN = Number(sql(`select count(*) from projects where stage='completed' and deleted_at is null`))   // (consistency walk) a rule, not round 1's count — round 7 seeds a completed project
@@ -225,7 +226,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     { const more = p.locator('[data-testid="needs-more"]'); if (await more.count() && /Show \d+ more/.test(await more.innerText())) { await more.click(); await p.waitForTimeout(300) } }
     ok((await p.locator('[data-testid="project-primary"]').innerText()).trim() !== '' && /Set up/.test(await p.locator('[data-testid="need-setup-schedule"]').innerText()), 'once it runs, Needs you offers Set up the schedule (round 2), the header its top row')
     ok(sql(`select stage from projects where id='${marcus}'`) === 'in_progress', 'the record moved to In progress')
-    await p.getByRole('tab', { name: 'Tasks' }).click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(900)
+    await p.getByRole('tab', { name: 'To-dos' }).click(); await p.waitForURL(/\/tasks/); await p.waitForTimeout(900)
     ok(/Confirm the site measurements/.test(await p.locator('main, body').first().innerText()) && p.url().includes(`/projects/${marcus}/tasks`), 'Tasks: the lead\'s own tab, on the project\'s address')
     ok(/P-\d{4}-\d{3}/.test(await p.locator('[data-testid="project-page"] header').first().innerText()), 'the number beside the title on another tab too (R-107)')   // (the restore 2026-10-31, a deliberate change)
     await shot('project-tasks-1440')
@@ -348,7 +349,7 @@ const VIVIEN = 'bb054aa5-7284-492e-b232-607bd4cfb0f6'   // Quote Sent · Won rea
     /* (simplify S-14 · Q-04) the sheet opens with the Create group — the strip's own seven — before the record rows */
     const sheetRows = (await m.getByRole('menuitem').allInnerTexts()).map((t) => t.split('\n')[0].trim())
     /* (pending modules S23, a deliberate change of this rule) Meeting is back after Contact Log — REG-552's hold lifted */
-    ok(['Task', 'Note', 'Contact log', 'Meeting', 'Update', 'Variation order', 'AI Visualizer', '3D Space Planner'].every((l, i) => sheetRows[i] === l) && sheetRows.indexOf('Edit details') === 8, 'the sheet’s Create group: Task · Note · Contact log · Meeting · Update · Variation order · AI Visualizer · 3D Space Planner, then Edit details')   /* (the calm UI build 2026-10-27, a deliberate change) "Contact log" in sentence case (T-13, B2's quick links) — every Create row kept, in the same order */   /* (pending modules S17, a deliberate change of this rule) one spelling: “3D”, the mock’s (Create links 732) and 1.0’s */
+    ok(['To-do' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, 'Note', 'Contact log', 'Meeting', 'Update', 'Variation order', 'AI Visualizer', '3D Space Planner'].every((l, i) => sheetRows[i] === l) && sheetRows.indexOf('Edit details') === 8, 'the sheet’s Create group: Task · Note · Contact log · Meeting · Update · Variation order · AI Visualizer · 3D Space Planner, then Edit details')   /* (the calm UI build 2026-10-27, a deliberate change) "Contact log" in sentence case (T-13, B2's quick links) — every Create row kept, in the same order */   /* (pending modules S17, a deliberate change of this rule) one spelling: “3D”, the mock’s (Create links 732) and 1.0’s */
     await m.screenshot({ path: path.join(dir, 'project-kebab-390.png') })
     await m.goto(BASE + '/projects?new=1', { waitUntil: 'networkidle' }); await m.waitForTimeout(2000)
     ok(await m.locator('[role="dialog"][aria-label="New project"]').isVisible(), '⌘K\'s Create lands on New project (?new=1), a bottom sheet on a phone')

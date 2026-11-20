@@ -247,7 +247,7 @@ const P = 'pm2s30'   // the probe's own rows
       ok(/Sarah/.test(await text(menu.getByTestId('open-profile'))), 'the studio block’s menu leads with her')
       await c.keyboard.press('Escape'); await settle(c, 300)
       await go(c, '/sign-in', 400)
-      ok(pathOf(c) === '/dashboard', `signed in, sign-in is never shown — home (${pathOf(c)})`)   // (S22's front door, a deliberate change)
+      ok(pathOf(c) === '/leads', `signed in, sign-in is never shown — home (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home (Sarah)
       /* renewed on each visit: a remembered session's record moves on when it is an hour old */
       sql(`update studio_sessions set last_seen_at = ${Date.now() - 2 * HOUR}, expires_at = ${Date.now() + DAY} where id = '${s.id}'`)
       const t1 = Date.now(); await go(c, '/leads', 800)
@@ -275,7 +275,7 @@ const P = 'pm2s30'   // the probe's own rows
       await signIn(c, 'Michelle@DemoStudio.sg', { remember: false })
       /* (S42 audit A-04, a deliberate change of this rule) a sign-in's home is the front door — the Dashboard (REG-2002), no longer the Leads listing */
       /* (pending modules S43A, a deliberate change of this rule) her browser is hers — the flag is the standing session's, not hers */
-      ok(pathOf(c) === '/dashboard' && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio, viewing as Michelle. View as', 'Michelle signs in with her email (any case) — home is the front door, as her')
+      ok(pathOf(c) === '/leads' /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home */ && await studioBlock(c).getAttribute('aria-label') === 'Demo Studio, viewing as Michelle. View as', 'Michelle signs in with her email (any case) — home is the front door, as her')
       const s = sessionsOf('michelle').at(-1)
       ok(!!s && s.remember === 0 && s.channel === 'email' && near(s.expires_at, t0 + DAY, 10 * 60_000), 'not kept: the record lasts 24 hours')
       const ck = await cookie(C, 'om_session')
@@ -342,7 +342,7 @@ const P = 'pm2s30'   // the probe's own rows
       await typeCode(c, 'join-digit'); await c.getByTestId('join-go').click()
       await c.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {}); await settle(c, 1800)   // (S42 audit A-04, a deliberate change of this rule)
       const s = sessionsOf(`${P}-omar`)[0]
-      ok(pathOf(c) === '/dashboard' && sql(`select status from studio_invitations where id = '${P}-omar-inv'`) === 'accepted' && s?.via === 'join' && s?.remember === 1, 'the code joins him: accepted, signed in on this browser (via join, kept 30 days), on the front door')
+      ok(pathOf(c) === '/leads' /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home (Omar joins as a Designer) */ && sql(`select status from studio_invitations where id = '${P}-omar-inv'`) === 'accepted' && s?.via === 'join' && s?.remember === 1, 'the code joins him: accepted, signed in on this browser (via join, kept 30 days), on the front door')
       await go(c, `/join/${tok}`, 900)
       ok(await c.getByTestId('join-page').getAttribute('data-state') === 'joined' && await c.getByTestId('join-go').innerText() === 'Open OpenMaison', 'his link again, on his browser: “Open OpenMaison”')
       const D = await desk(); await D.addCookies([{ name: 'om_seen', value: 'out', url: BASE }]); const d = await page(D, 'join-again')

@@ -459,11 +459,15 @@ async function measure(b, opts, url, blocks, max = 6) {
       as(who)
       const c = await desk(); const p = await page(c, who)
       await go(p, '/qanvast-ops/credits')
-      ok(await p.getByTestId('qanvast-account-gate').count() === 1 && /Lead credits are for the studio’s Owner/.test(await text(p.getByTestId('qanvast-account-gate'))), `${label}: Lead credits shows the tab’s gate (1.0: the Owner only)`)
+      /* (the menu 2026-11-19, a deliberate change) REG-5460 · 5462: Qanvast Ops is off the Designers' menu out of the box — its pages meet the
+         house gate before the tab's own; an Admin and a Manager still meet the tab's */
+      const offMenu = who === 'germaine'
+      ok(offMenu ? await p.getByTestId('access-gate').count() === 1 && await p.getByTestId('qanvast-account-gate').count() === 0
+        : await p.getByTestId('qanvast-account-gate').count() === 1 && /Lead credits are for the studio’s Owner/.test(await text(p.getByTestId('qanvast-account-gate'))), `${label}: Lead credits shows ${offMenu ? 'the house gate — not on her menu' : 'the tab’s gate (1.0: the Owner only)'}`)
       await go(p, '/qanvast-ops/reviews')
       /* (S42E, call E·2 — a deliberate change of this rule) an Admin reads, replies and Requests reviews; a Manager and a Designer meet the gate */
       if (who === 'huimin') { ok(await p.getByTestId('qanvast-account-gate').count() === 0 && await p.getByTestId('reviews-request').count() === 1, `${label}: Reviews opens, with Request reviews (call E·2)`); await c.close(); continue }
-      ok(await p.getByTestId('qanvast-account-gate').count() === 1 && await p.getByTestId('reviews-request').count() === 0, `${label}: Reviews too — no Request reviews`)
+      ok(await p.getByTestId(offMenu ? 'access-gate' : 'qanvast-account-gate').count() === 1 && await p.getByTestId('reviews-request').count() === 0, `${label}: Reviews too — no Request reviews`)
       if (who === 'germaine') await shot(p, '11-gate-designer-1440')
       const s2 = await search(p, 'lead credits')
       ok(!/Qanvast Ops · credits left/.test(await text(s2)), `${label}: ⌘K doesn’t offer it`)

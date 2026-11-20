@@ -29,9 +29,10 @@ const settle = (p, ms = 500) => p.waitForTimeout(ms)
 const pick = async (page, field, option) => { await field.click(); await settle(page, 300); await page.getByRole('option', { name: option, exact: true }).last().click(); await settle(page, 300) }
 
 const SIX = ['name', 'stage', 'tasks', 'assignees', 'lastContact', 'budget']
-const SETTINGS_ORDER = ['Lead name', 'Stage', 'Tasks', 'Members', 'Last contact', 'Budget (S$)', 'Source', 'Property type', 'Created', 'In stage', 'Address', 'District', 'Next follow-up']
+// (the menu 2026-11-19, a deliberate change) REG-5478: the column is called To-dos
+const SETTINGS_ORDER = ['Lead name', 'Stage', 'To-dos', 'Members', 'Last contact', 'Budget (S$)', 'Source', 'Property type', 'Created', 'In stage', 'Address', 'District', 'Next follow-up']
 const TABLET_SET = ['name', 'stage', 'lastContact', 'nextFollowUp', 'assignees']
-const TABLET_ORDER = ['Lead name', 'Stage', 'Last contact', 'Next follow-up', 'Members', 'In stage', 'Tasks', 'Source', 'Budget (S$)', 'Property type', 'Created', 'Address', 'District']
+const TABLET_ORDER = ['Lead name', 'Stage', 'Last contact', 'Next follow-up', 'Members', 'In stage', 'To-dos', 'Source', 'Budget (S$)', 'Property type', 'Created', 'Address', 'District']
 /* the old desk set as the mock drew it — what a browser that saved its columns before this pass holds */
 const OLD = ['name', 'stage', 'inStage', 'tasks', 'assignees', 'source', 'budget', 'propertyType', 'created', 'address', 'lastContact', 'district', 'nextFollowUp']
 const OLD_SHOWN = ['name', 'stage', 'tasks', 'assignees', 'source', 'budget', 'propertyType', 'created']
@@ -76,7 +77,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     const on = async (label) => drawer.locator(`[aria-label="Show ${label} column"]`).first().evaluate((el) => { const i = el.matches('input') ? el : el.querySelector('input'); return i ? i.checked : el.getAttribute('aria-checked') === 'true' })
     const states = {}
     for (const l of SETTINGS_ORDER.slice(1)) states[l] = await on(l)
-    ok(['Stage', 'Tasks', 'Members', 'Last contact', 'Budget (S$)'].every((l) => states[l]) && ['Source', 'Property type', 'Created', 'In stage', 'Address', 'District', 'Next follow-up'].every((l) => !states[l]), 'the six are on, the other seven off', states)
+    ok(['Stage', 'To-dos', 'Members', 'Last contact', 'Budget (S$)'].every((l) => states[l]) && ['Source', 'Property type', 'Created', 'In stage', 'Address', 'District', 'Next follow-up'].every((l) => !states[l]), 'the six are on, the other seven off', states)
     await d.locator('label').filter({ has: d.locator('[aria-label="Show Source column"]') }).first().click().catch(async () => { await drawer.locator('[aria-label="Show Source column"]').first().click({ force: true }) })
     await settle(d, 600)
     ok((await heads(d)).includes('source'), 'one switch brings Source back to the table, at once (REG-464)', (await heads(d)).join(' · '))
@@ -115,58 +116,48 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
       return fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '').split(/\r?\n/)[0]
     }
     const shownHead = await exportWith('As the list shows')
-    ok(shownHead === 'Lead name,Phone,Stage,Open tasks,Members,Last contact,Budget (S$)', 'As the list shows: Lead name · Phone · Stage · Open tasks · Members · Last contact · Budget (S$)', shownHead)
+    ok(shownHead === 'Lead name,Phone,Stage,Open to-dos,Members,Last contact,Budget (S$)' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, 'As the list shows: Lead name · Phone · Stage · Open to-dos · Members · Last contact · Budget (S$)', shownHead)
     const allHead = await exportWith('Everything')
     ok(['Lead name', 'Phone', 'Source', 'Property type', 'Created', 'Last contact', 'Budget (S$)'].every((h) => allHead.split(',').includes(h)), 'Everything still writes every column (Source · Property type · Created among them)', allHead.slice(0, 120))
 
-    /* ── 2 · "+ Add task" at a desk ─────────────────────────────────────────────────────────────────────────────────────────────────── */
-    console.log('2 · "+ Add task": the row under the pointer, the focused row, the open popover; out of sight at rest with a mouse')
+    /* ── 2 · "+ Add a to-do" at a desk ──────────────────────────────────────────────────────────────────────────────────────────────── */
+    /* (the menu 2026-11-19, a deliberate change) REG-5478 — Vicky: "instead of empty add keep the button 'Add a To-do'": the link is in sight at
+       rest on every task-less row (the simplify pass's hover-only rule, REG-4581, reversed); the pointer, the focus and the popover change nothing */
+    console.log('2 · "+ Add a to-do": in sight at rest on every task-less row; the pointer, the focus and the popover keep it')
     await go(d, '/leads?view=table')
-    const rowSel = `${TABLE} [role="row"][data-kb-id]:not([data-highlight]):has(button[aria-label^="Add a task for"])`
+    const rowSel = `${TABLE} [role="row"][data-kb-id]:not([data-highlight]):has(button[aria-label^="Add a to-do for"])`
     const rows = d.locator(rowSel)
     ok(await rows.count() >= 2, `the base has task-less leads already seen (${await rows.count()})`)
     const row = rows.nth(1)
-    const add = row.locator('button[aria-label^="Add a task for"]')
-    const name = (await add.getAttribute('aria-label')).replace('Add a task for ', '')
+    const add = row.locator('button[aria-label^="Add a to-do for"]')
+    const name = (await add.getAttribute('aria-label')).replace('Add a to-do for ', '')
     await row.evaluate((r) => r.scrollIntoView({ block: 'center' })); await away(d)
     const rest = await add.evaluate((el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return { o: Number(cs.opacity), display: cs.display, pe: cs.pointerEvents, w: r.width, h: r.height, text: el.textContent.trim() } })
-    ok(rest.o === 0, `at rest with a mouse it is out of sight (opacity ${rest.o})`)
-    ok(rest.display !== 'none' && rest.w > 0 && rest.h > 0 && rest.pe !== 'none', 'never removed: in the layout, its box kept, still pressable', rest)
-    ok(await d.getByRole('button', { name: `Add a task for ${name}`, exact: true }).count() === 1 && rest.text === 'addAdd task', 'its label and words are kept ("Add a task for {name}" · "Add task")', rest.text)
-    ok(await d.locator(`${TABLE} button[aria-label^="Add a task for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 0)), 'no row shows it at rest — a task-less cell reads empty')
+    ok(rest.o === 1, `at rest with a mouse it is in sight (opacity ${rest.o})`)
+    ok(rest.display !== 'none' && rest.w > 0 && rest.h > 0 && rest.pe !== 'none', 'in the layout, its box kept, pressable', rest)
+    ok(await d.getByRole('button', { name: `Add a to-do for ${name}`, exact: true }).count() === 1 && rest.text === 'addAdd a to-do', 'its label and words ("Add a to-do for {name}" · "Add a to-do")', rest.text)
+    ok(await d.locator(`${TABLE} button[aria-label^="Add a to-do for"]`).evaluateAll((els) => els.every((e) => Number(getComputedStyle(e).opacity) === 1)), 'every task-less row shows it at rest — no cell reads empty')
     await d.screenshot({ path: path.join(dir, '2-rest-1440.png') })
     await row.locator('[role="cell"]').nth(2).hover(); await settle(d, 450)
     ok(await opacityOf(add) === 1, 'the row under the pointer shows it')
-    const others = await d.locator(`${TABLE} button[aria-label^="Add a task for"]`).evaluateAll((els, mine) => els.filter((e) => e.getAttribute('aria-label') !== mine).every((e) => Number(getComputedStyle(e).opacity) === 0), `Add a task for ${name}`)
-    ok(others, '…and only that row')
-    await d.screenshot({ path: path.join(dir, '2-hover-1440.png') })
     await away(d)
-    ok(await opacityOf(add) === 0, 'the pointer gone, it goes out of sight again')
-    // keyboard: Tab from the row before lands in this row, and the row shows it; Tab on reaches the link itself
+    ok(await opacityOf(add) === 1, 'the pointer gone, it stays')
+    // keyboard: Tab reaches the link itself
     const prev = d.locator(`${TABLE} [role="row"][data-kb-id]`).nth(await row.evaluate((r) => [...r.parentElement.querySelectorAll('[role="row"][data-kb-id]')].indexOf(r)) - 1)
     await prev.locator('button[aria-label^="More actions for"]').focus()
-    await d.keyboard.press('Tab'); await settle(d, 450)
-    const inRow = await row.evaluate((r) => r.contains(document.activeElement))
-    ok(inRow && await opacityOf(add) === 1, 'Tab into the row: the row holding focus shows it', { inRow })
-    await d.screenshot({ path: path.join(dir, '2-tab-focus-1440.png') })
     let reached = false
-    for (let i = 0; i < 8 && !reached; i++) { await d.keyboard.press('Tab'); reached = await add.evaluate((el) => document.activeElement === el) }
-    ok(reached && await opacityOf(add) === 1, 'Tab reaches "+ Add task" itself, in sight while it holds focus')
-    await d.evaluate(() => document.activeElement?.blur()); await settle(d, 450)
-    ok(await opacityOf(add) === 0, 'focus gone, out of sight again')
-    // the popover: open from the link, the pointer on the popover — the link stays in sight while it is open
+    for (let i = 0; i < 9 && !reached; i++) { await d.keyboard.press('Tab'); reached = await add.evaluate((el) => document.activeElement === el) }
+    ok(reached && await opacityOf(add) === 1, 'Tab reaches "+ Add a to-do" itself, in sight')
+    await d.evaluate(() => document.activeElement?.blur()); await settle(d, 300)
+    // the popover: open from the link
     await add.click(); await settle(d, 700)
-    const pop = d.getByRole('dialog', { name: `Tasks for ${name}` })
-    ok(await pop.isVisible(), 'pressed, it opens the tasks popover (as today)')
-    await d.evaluate(() => document.activeElement?.blur())
-    const pb = await pop.boundingBox()
-    await d.mouse.move(pb.x + pb.width / 2, pb.y + pb.height - 12); await settle(d, 450)
-    ok(await row.evaluate((r) => !r.matches(':hover')) && await add.getAttribute('data-open') !== null && await opacityOf(add) === 1, 'with its popover open and the pointer on the popover, the link stays in sight', { open: await add.getAttribute('data-open'), expanded: await add.getAttribute('aria-expanded') })
+    const pop = d.getByRole('dialog', { name: `To-dos for ${name}` })
+    ok(await pop.isVisible(), 'pressed, it opens the to-dos popover (as today)')
     ok(await add.getAttribute('aria-expanded') === 'true', '…and says so (aria-expanded)')
     await d.screenshot({ path: path.join(dir, '2-popover-1440.png') })
     await pop.getByRole('button', { name: 'Close', exact: true }).first().click(); await settle(d, 600)
     await d.evaluate(() => document.activeElement?.blur()); await away(d)
-    ok(await pop.count() === 0 && await opacityOf(add) === 0 && await add.getAttribute('aria-expanded') === 'false', 'closed, it goes back out of sight')
+    ok(await pop.count() === 0 && await opacityOf(add) === 1 && await add.getAttribute('aria-expanded') === 'false', 'closed, it stays in sight')
 
     /* ── 3 · unchanged at a desk: stage menu, Assign, selection, the kanban ──────────────────────────────────────────────────────────── */
     console.log('3 · unchanged: the stage menu, Assign, the selection, the kanban')
@@ -180,8 +171,8 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     ok(await d.locator('[role="toolbar"][aria-label="1 selected"]').count() === 1, 'a ticked row raises the bulk bar')
     await row.getByRole('checkbox', { name: /^Select / }).click({ force: true }); await settle(d, 400)
     await go(d, '/leads?view=kanban')
-    const kAdd = d.locator('button[aria-label^="Add a task for"]').first()
-    ok(await kAdd.count() === 1 && await opacityOf(kAdd) === 1, 'the kanban keeps its "+ Add task" at rest (its card is not the listing’s row)')
+    const kAdd = d.locator('button[aria-label^="Add a to-do for"]').first()
+    ok(await kAdd.count() === 1 && await opacityOf(kAdd) === 1, 'the kanban keeps its "+ Add a to-do" at rest')
     await d.screenshot({ path: path.join(dir, '3-kanban-1440.png') })
     await go(d, '/leads?view=table')
 
@@ -223,7 +214,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
       // the tablet with its Tasks column switched on: every task-less row shows "+ Add task" at rest
       await t.evaluate((set) => localStorage.setItem('om.columns.leads.tablet', JSON.stringify(set)), [...TABLET_SET, 'tasks'].map((k) => ({ key: k, visible: true, pinned: k === 'name' })))
       await go(t, '/leads?view=table')
-      const tAdds = t.locator(`${TABLE} button[aria-label^="Add a task for"]`)
+      const tAdds = t.locator(`${TABLE} button[aria-label^="Add a to-do for"]`)
       const allOn = await tAdds.evaluateAll((els) => els.length > 0 && els.every((e) => Number(getComputedStyle(e).opacity) === 1))
       ok(allOn, `${w} touch: with Tasks on, "+ Add task" stands on every task-less row at rest (${await tAdds.count()})`)
       if (w === 768) await t.screenshot({ path: path.join(dir, '2-tablet-tasks-768-touch.png') })
@@ -234,7 +225,7 @@ const away = async (p) => { await p.mouse.move(720, 12); await settle(p, 450) }
     const m = await M.newPage(); m.on('pageerror', (e) => errors.push(`390: ${e.message}`))
     await go(m, '/leads')
     ok(await m.locator(TABLE).count() === 0 && await m.getByTestId('card-lines').count() > 0, '390 touch: the phone\'s cards, no table (unchanged)')
-    const mAdd = m.locator('button[aria-label^="Add a task for"]').first()
+    const mAdd = m.locator('button[aria-label^="Add a to-do for"]').first()
     ok(await mAdd.count() === 1 && await opacityOf(mAdd) === 1, '390 touch: a card\'s "+ Add task" in sight at rest (unchanged)')
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '390 touch: nothing runs sideways')
     await m.screenshot({ path: path.join(dir, '3-cards-390-touch.png') })

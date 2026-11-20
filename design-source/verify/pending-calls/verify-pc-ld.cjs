@@ -1,4 +1,7 @@
 // The pending calls build 2026-11-03 · LD — Leads, Activity, the demo's data and the planner's furniture. One block per card, each its rule:
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
+// (the menu 2026-11-19, a deliberate change) REG-5473: New to-do
+// (the menu 2026-11-19, a deliberate change) REG-5473: Blank to-do · To-do title
 //  c02-r41        a lead's Overview with no quote: the empty Quotes card's From template is the outlined primary (purple outline, purple words);
 //                 the header's next step is the page's one filled button; From scratch as it was; From template still opens the Create Quote window
 //  c02-r76        a held meeting not saved yet: the On the lead card's button reads "Save to the lead", the header's words; both open the one dialog
@@ -162,7 +165,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
 
     /* ═══ c14 ═══ */
     await step('c14 · under a finger up to 1024 the Create links are ⋮’s first group; a mouse keeps the strip', async () => {
-      const CREATE = ['Task', 'Quote', 'Contract', 'Note', 'Contact log', 'Meeting', 'AI Visualizer', 'Quote X-Ray', '3D Space Planner']
+      const CREATE = ['To-do' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, 'Quote', 'Contract', 'Note', 'Contact log', 'Meeting', 'AI Visualizer', 'Quote X-Ray', '3D Space Planner']
       for (const [w, h, touch] of [[768, 1024, true], [1024, 768, true], [1024, 768, false], [1440, 1024, false]]) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch })
         const pg = await ctx.newPage()
@@ -178,7 +181,7 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
           ok(menuText[0] === 'Create' && CREATE.every((c, i) => menuText[i + 1] === c) && menuText[CREATE.length + 1] === 'Edit', `${tag}: ⋮ opens with Create · ${CREATE.join(' · ')} — then Edit and the record rows`, menuText.join(' · '))
           await shot(pg, `c14-${w}-touch-menu`)
           if (w === 768) {
-            await pg.locator('[role="menu"] [role="menuitem"]', { hasText: /^Task$/ }).first().click(); await settle(pg, 900)
+            await pg.locator('[role="menu"] [role="menuitem"]', { hasText: /^To-do$/ }).first().click(); await settle(pg, 900)
             ok(/\/tasks/.test(pg.url()), `${tag}: its Task row works as the strip’s link did (the Tasks tab, adding)`, pg.url())
           }
         } else {
@@ -194,9 +197,9 @@ const DAY_S = 86400, NOW_S = Math.floor(Date.now() / 1000)
     await step('v1-blank-task · an explicit Add with no name adds "Follow up"; letting the row go adds nothing', async () => {
       const count = () => Number(one(`select count(*) from lead_tasks where lead_id = '${OLIVIA}'`))
       const blankRow = async () => {
-        await p.getByRole('button', { name: 'New task' }).first().click(); await settle(p, 300)
-        await p.getByRole('menuitem', { name: 'Blank task' }).click(); await settle(p, 500)
-        return p.locator('input[aria-label="Task title"]').first()
+        await p.getByRole('button', { name: 'New to-do' }).first().click(); await settle(p, 300)
+        await p.getByRole('menuitem', { name: 'Blank to-do' }).click(); await settle(p, 500)
+        return p.locator('input[aria-label="To-do title"]').first()
       }
       await go(p, `/leads/${OLIVIA}/tasks`)
       const n0 = count()

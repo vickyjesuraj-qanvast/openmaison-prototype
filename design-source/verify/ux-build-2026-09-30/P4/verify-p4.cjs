@@ -124,14 +124,15 @@ const row = (page, q) => page.locator(`[data-kb-id="${q}"]`).first()
     await page.goto(`${BASE}/quotes`); await ready(page, 1200)
     const chip = page.getByRole('button', { name: '1 approval', exact: true })   // (the calm UI build 2026-10-27, a deliberate change) T-01: Approvals
     ok('Q4 Tools › Quotes shows "Waiting for my approval · 1"', await chip.isVisible())
-    const tools = page.locator('button[aria-label^="Tools"]').first()
+    /* (the menu 2026-11-19, a deliberate change) REG-5468: Quotes is a place on the menu and carries the dot Tools wore — the number in its name */
+    const tools = page.locator('nav[aria-label="Workspace"] a[data-place="quotes"]').first()
     /* (Vicky 2026-10-29: brought back) the rail's Tools counts it again — a red dot on the glyph, no number (his "just show the red dot instead of numbers"); the number is
        its name. The quote is also a row of the Dashboard's Needs your attention (below) */
-    ok('Q4 the rail’s Tools item counts it — a red dot, the number in its name', /1 quote is waiting for your approval/.test(await tools.getAttribute('aria-label') || '') && await tools.locator('[class*="__badgeDot"][data-badge="dot"]').count() === 1 && (await tools.locator('[class*="__badge"]').innerText()).trim() === '', await tools.getAttribute('aria-label'))   // (Vicky 2026-10-29: brought back)
+    ok('Q4 the rail’s Quotes item counts it — a red dot, the number in its name', /Quotes \(1 waiting for your approval\)/.test(await tools.getAttribute('aria-label') || '') && await tools.locator('[class*="__badgeDot"][data-badge="dot"]').count() === 1 && (await tools.locator('[class*="__badge"]').innerText()).trim() === '', await tools.getAttribute('aria-label'))   // (Vicky 2026-10-29: brought back)
     await chip.click(); await page.waitForTimeout(500)
     ok('Q4 the chip narrows the list to it', await page.locator('[data-kb-row]').count() === 1 && await row(page, Q1).count() === 1)
     await shot(page, 'q4-waiting-for-approval')
-    await tools.click(); await page.waitForTimeout(400)
+    await page.locator('button[aria-label^="Tools"]').first().click(); await page.waitForTimeout(400)   // (the menu 2026-11-19) the Tools panel still lists Quotes
     ok('Q4 the Tools panel’s Quotes tile carries the count', /1 waiting for your approval/.test(await page.getByRole('menuitem', { name: /^Quotes/ }).getAttribute('aria-label') || ''))
     await shot(page, 'q4-tools-panel-count')
     await page.keyboard.press('Escape')

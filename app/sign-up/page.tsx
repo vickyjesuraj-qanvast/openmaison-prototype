@@ -24,7 +24,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const intent = readPlanIntent({ get: (k) => { const v = sp[k]; return typeof v === 'string' ? v : null } })
   const s = await readStudioSession()
-  if (s.in) redirect(withPlanIntent(homeOf(s.role), intent))
+  if (s.in) redirect(withPlanIntent(await homeOf(s.role), intent))
   /* (pending modules S41b-3) what this browser made in the website's free trial — sign-up says it comes along */
   const trial = countOf(await workNow())
   return <StudioSignUp paused={signUpsPaused()} demo={isStandInProvider()} canStart={studiosHome() !== null} trial={anyWork(trial) ? trial : null} intent={intent} />

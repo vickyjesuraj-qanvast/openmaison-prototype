@@ -123,7 +123,9 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
 
     as('germaine')
     await go(d, '/leads', 1800)
-    for (const [q, g, t] of [['escalations', 'Go to', 'Issues'], ['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['log ticket', 'Create', 'New issue'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
+    /* (the menu 2026-11-19, a deliberate change) REG-5460: Issues is off the Designers' menu out of the box — ⌘K offers no page a role doesn't see */
+    await search(d, 'escalations'); ok(await row(d, 'Go to', 'Issues').count() === 0, 'Germaine (Designer): “escalations” offers no Go to › Issues — not on her menu')
+    for (const [q, g, t] of [['settings', 'Go to', 'Your profile'], ['upload a quote', 'Create', 'Upload a quote'], ['new meeting', 'Create', 'Start a meeting'], ['log ticket', 'Create', 'New issue'], ['lead preferences', 'Go to', 'Open to new leads']]) {   // (the pending calls build 2026-11-03, a deliberate change) c03: the row is named as the switch is everywhere   // (the calm UI build 2026-10-27, a deliberate change) the switch's one home is Your profile › New leads (1-39); found by its old words
       await search(d, q); ok(await row(d, g, t).count() === 1, `Germaine (Designer): “${q}” → ${g} › ${t}`)
     }
     await closeSearch(d)
@@ -225,7 +227,7 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     const hint = d.locator('[class*="chord"][role="status"]')
     const hintText = await hint.innerText().catch(() => '')
     /* (S46 — REG-2524, a deliberate change of this rule: Tickets is a rail place of its own at /tickets, as Tasks is — his ask 2026-10-19): G then E is a listed key now; only G then I stays quiet */
-    ok(/Messages/.test(hintText) && /Issues/.test(hintText) && !/Inbox/.test(hintText), 'the G hint lists 2.0’s places, Issues (was Tickets) among them — not the quiet alias')   // (the calm UI build 2026-10-27, a deliberate change)
+    ok(/Chat/.test(hintText) /* (the menu 2026-11-19, a deliberate change) REG-5477: Chat */ && /Issues/.test(hintText) && !/Inbox/.test(hintText), 'the G hint lists 2.0’s places, Issues (was Tickets) among them — not the quiet alias')   // (the calm UI build 2026-10-27, a deliberate change)
     await d.keyboard.press('i'); await d.waitForURL(/\/chat/, { timeout: 10000 }).catch(() => {}); await settle(d, 1500)
     ok(new URL(d.url()).pathname === '/chat', 'G then I (1.0’s Inbox) → Messages')
     await d.locator('main').first().click({ position: { x: 5, y: 5 } }).catch(() => {})
@@ -233,7 +235,7 @@ const rel = (u) => { const x = new URL(u); return x.pathname + x.search + x.hash
     ok(new URL(d.url()).pathname === '/tickets', 'G then E (1.0’s Escalations) → Tickets')
     await d.keyboard.press('?'); await settle(d, 700)
     const panelText = await d.locator('[data-kb-panel]').first().innerText().catch(() => '')
-    ok(/Go to Messages/.test(panelText) && /Go to Issues/.test(panelText), 'the ? panel lists G then M and G then E (Issues)')   // (the calm UI build 2026-10-27, a deliberate change)
+    ok(/Go to Chat/.test(panelText) /* (the menu 2026-11-19, a deliberate change) REG-5477 */ && /Go to Issues/.test(panelText), 'the ? panel lists G then M (Chat) and G then E (Issues)')   // (the calm UI build 2026-10-27, a deliberate change)
     await d.keyboard.press('Escape'); await settle(d, 400)
 
     // ── 6 · old addresses (D1) ─────────────────────────────────────────────────────────────────────────────────────────────────

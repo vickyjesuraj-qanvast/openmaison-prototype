@@ -301,7 +301,7 @@ async function measure(b, opts, url, blocks) {
       const chipsAll = (await p.getByTestId('task-todos').innerText().catch(() => '')).replace(/\s+/g, ' ')
       ok(!/Upcoming/.test(chipsAll) && /Unassigned/.test(chipsAll), 'All Tasks keeps Overdue · Due today · Unassigned — never four in one row', chipsAll)
       await go(p, '/tasks?due=upcoming', 1800)
-      ok(/My tasks/.test(await p.getByRole('button', { name: /^My tasks/ }).first().innerText().catch(() => '')) && (await p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).getAttribute('aria-pressed')) === 'true', '?due=upcoming lands on My Tasks with Upcoming on')
+      ok(/My to-dos/.test(await p.getByRole('button', { name: /^My to-dos/ }).first().innerText().catch(() => '')) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && (await p.getByTestId('task-todos').getByRole('button', { name: /^Upcoming · / }).getAttribute('aria-pressed')) === 'true', '?due=upcoming lands on My to-dos with Upcoming on')
       /* the row never overflows: four words don't fit beside an open rail — the chips say their glyph and count, as on a tablet */
       await ctx.close()
       const c2 = await b.newContext(opts()); await c2.addInitScript(() => { try { localStorage.setItem('om.rail.expanded', '1') } catch {} })

@@ -133,7 +133,8 @@ const WAITER = 'michelle', SENDER = 'sarah', STRANGER = 'germaine'
       await shot(p, 'a-dashboard-row')
       ok(/OM-10008/.test(await words(row)), '…named by its number', await words(row))
       const badge = await p.evaluate(() => [...document.querySelectorAll('nav a, nav button, aside a, aside button')].map((e) => e.textContent ?? '').join(' | '))
-      ok(/Tools\D*\d/.test(badge.replace(/\s+/g, ' ')) || (await p.locator('[aria-label*="Tools"]').first().getAttribute('aria-label').catch(() => '') ?? '').match(/\d/) !== null, 'the rail’s Tools carries the count', badge.slice(0, 200))
+      /* (the menu 2026-11-19, a deliberate change) REG-5468: Quotes is a place on the menu and carries the count Tools wore — in its name */
+      ok(/^Quotes \(\d+ waiting for your approval\)$/.test(await p.locator('nav[aria-label="Workspace"] a[data-place="quotes"]').first().getAttribute('aria-label').catch(() => '') ?? ''), 'the rail’s Quotes carries the count', await p.locator('nav[aria-label="Workspace"] a[data-place="quotes"]').first().getAttribute('aria-label').catch(() => ''))
       const listed = await go(p, '/quotes?todo=approval')
       ok(listed.status() === 200, 'Tools › Quotes opens')
       const qr = p.locator('[data-kb-row]', { hasText: 'OM-10008' })

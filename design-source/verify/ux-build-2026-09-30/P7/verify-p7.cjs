@@ -29,8 +29,9 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
   await step('V7 · the rail lights Tools on Tools pages', async () => {
     for (const url of ['/quotes', '/contracts', '/quote-x-ray', '/visualizer']) {
       await page.goto(`${B}${url}`); await page.waitForTimeout(900)
-      const tools = page.locator('nav[aria-label="Workspace"] button[aria-label="Tools"]')
-      check(`Tools is lit on ${url}`, (await tools.getAttribute('data-active')) === 'true' && (await tools.getAttribute('aria-current')) === 'page')
+      /* (the menu 2026-11-19, a deliberate change) REG-5460: Quotes is a place on the menu — /quotes lights it; the other tools light Tools */
+      const tools = url === '/quotes' ? page.locator('nav[aria-label="Workspace"] a[data-place="quotes"]') : page.locator('nav[aria-label="Workspace"] button[aria-label="Tools"]')
+      check(`${url === '/quotes' ? 'Quotes' : 'Tools'} is lit on ${url}`, (await tools.getAttribute('data-active')) === 'true' && (await tools.getAttribute('aria-current')) === 'page')
     }
     await shot(page, 'v7-visualizer-rail')
     await page.goto(`${B}/leads`); await page.waitForTimeout(900)
@@ -54,7 +55,7 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     await page.keyboard.press('Escape'); await page.mouse.click(900, 600); await page.waitForTimeout(300)
     /* (pending modules S22, a deliberate change of this rule) the Dashboard is built — the rail's last dead end is a link; no rail item says
        "coming soon" now, and its tooltip names it */
-    const dash = page.locator('nav[aria-label="Workspace"] a[href="/dashboard"]')
+    const dash = page.locator('nav[aria-label="Workspace"] a[data-place="dashboard"]')   // (the menu 2026-11-19, a deliberate change) REG-5479: the logo links to the home page too
     check('the rail’s Dashboard is live (S22) — no rail item names itself coming soon', (await dash.count()) === 1 && (await page.locator('nav[aria-label="Workspace"] [aria-label$="coming soon"]').count()) === 0)
     await dash.hover(); await page.waitForTimeout(700)
     check('…its tooltip names it', (await page.getByRole('tooltip').innerText().catch(() => '')).includes('Dashboard'))
@@ -368,22 +369,25 @@ const step = async (name, fn) => { console.log(name); try { await fn() } catch (
     const unread = Number(q(`SELECT count(*) FROM notifications WHERE member_id='dane' AND read_at IS NULL`))
     await p.goto(`${B}/leads`); await p.waitForTimeout(1500)
     const bell = p.locator('header button[aria-label^="Notifications"]')
-    check(`the top bar’s bell carries the unread count (${unread})`, (await bell.getAttribute('aria-label')) === `Notifications (${unread} unread)` && (await bell.innerText()).includes(String(unread)))
+    /* (the menu 2026-11-19, a deliberate change) REG-5475: dots only — the count is the bell's name, the glyph wears a dot */
+    check(`the top bar’s bell carries the unread count (${unread}) in its name, a dot on the glyph`, (await bell.getAttribute('aria-label')) === `Notifications (${unread} unread)` && !/\d/.test(await bell.innerText()) && (await bell.locator('[data-badge="dot"]').count()) === 1)
     const more = p.locator('nav[aria-label="Primary"]').getByRole('button', { name: /^More/ })
     const moreLabel = (await more.getAttribute('aria-label')) ?? ''
     check('More wears a dot when a row inside counts', /^More \(/.test(moreLabel) && (await more.locator('[class*="moreDot"]').count()) === 1, moreLabel)
     // (pending modules S22, a deliberate change of this rule) the dock's Dashboard is a link now
+    /* (the menu 2026-11-19, a deliberate change) REG-5463: the dock is the menu's first four (Leads · Quotes · Projects · To-dos); the Dashboard is a live row in More */
     const dash = p.locator('nav[aria-label="Primary"] a[href="/dashboard"]')
-    check('the dock’s Dashboard is live (S22)', (await dash.count()) === 1 && (await p.locator('nav[aria-label="Primary"] button[aria-label="Dashboard · coming soon"]').count()) === 0)
+    check('the dock is the menu’s first four, no Dashboard in it', (await dash.count()) === 0 && (await p.locator('nav[aria-label="Primary"] a').evaluateAll((els) => els.map((e) => e.getAttribute('href')?.split('?')[0]))).join(' ') === '/leads /quotes /projects /tasks')
+    const todos = p.locator('nav[aria-label="Primary"]').getByRole('link', { name: /^To-dos \(\d+ overdue\)/ })
+    check('the dock’s To-dos shows its count in its name', (await todos.count()) === 1)
     await shot(p, 'v3-phone-bar')
     await more.click(); await p.waitForTimeout(600)
-    const tasks = p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: /^Tasks \(\d+ overdue\)/ })
-    check('the More sheet’s Tasks row shows its count', (await tasks.count()) === 1)
+    check('the More sheet’s Dashboard is a live row (S22)', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Dashboard' }).count()) === 1)   // (the menu 2026-11-19, a deliberate change)
     // (pending modules S24, a deliberate change of this rule) the Marketplace is built — More's row is a live link, no Soon
     check('…and Marketplace is a live row', (await p.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Marketplace' }).count()) === 1)
     await shot(p, 'v3-phone-more')
     await p.goto(`${B}/quotes`); await p.waitForTimeout(1500)
-    check('V7 · the dock lights Tools on Tools pages', (await p.locator('nav[aria-label="Primary"] button[aria-haspopup="menu"]').first().getAttribute('data-active')) === 'true')
+    check('V7 · the dock lights Quotes on /quotes', (await p.locator('nav[aria-label="Primary"] a[href^="/quotes"]').first().getAttribute('data-active')) === 'true')   // (the menu 2026-11-19, a deliberate change) REG-5463
     await ph.close()
   })
 

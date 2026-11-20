@@ -30,7 +30,7 @@ const STUDIO0 = sql(`select value from settings where key='studio'`)
     // (pending modules S14, a deliberate change of this rule) the first module is named for what it holds — Roles & access (?section=studio)
     // (pending modules S23, a deliberate change of this rule) Meetings is a module of its own, after Lead management
     // (the calm UI build 2026-10-27, a deliberate change) 1-41: the last module reads "Studio notifications" (Your profile keeps Your notifications); its key and ?section=notifications stay
-    ok('seven modules in the order the work runs', tabs.join(' · ') === 'Roles & access · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))
+    ok('eight modules in the order the work runs', tabs.join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))   // (the menu 2026-11-19, a deliberate change) REG-5464: Settings › Menu after Roles & access
     ok('Roles & access is the open tab', (await page.getByRole('tab', { name: 'Roles & access' }).getAttribute('aria-selected')) === 'true')
     // (one-home N-06, a deliberate change of this rule) Studio no longer copies Company: no Team or Issuing entities card — the module head's
     // Kept in Company: Members · Profile links open the records.

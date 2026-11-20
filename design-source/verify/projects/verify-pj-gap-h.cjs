@@ -1,4 +1,5 @@
 // Projects gaps build 2026-10-08 — package H: tickets, Messages, the messages clients get by themselves, the About page (the owner's "build
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
 // everything"; Q-41 · Q-43 · Q-47's "later"; calls H-Q1…H-Q27 in design-source/context/parity/projects-gaps-build/h-read.md). Each check asserts a
 // rule: the tabs and their counts (1); the rail's Chat and /chat — unread first, read on open (2); Messages — send, the client reads it, remove with
 // Undo (3); a ticket — a reply goes to the client by email, an internal note never does, resolve with Undo, escalate (Owners and Admins hear it,
@@ -93,7 +94,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     // ── 2 · The rail's Chat and /chat ───────────────────────────────────────────────────────────────────────────────────────────────
     console.log('2 · The rail’s Chat')
     const chatLink = d.locator('nav a[href="/chat"], a[href="/chat"]').first()
-    ok(/^Messages \(1 unread\)/.test(await chatLink.getAttribute('aria-label') ?? ''), 'the rail’s Messages is a link with its unread count')   // (one-home N-08, a deliberate change of this rule) the rail's word is "Messages" now
+    ok(/^Chat \(1 unread\)/.test(await chatLink.getAttribute('aria-label') ?? ''), 'the rail’s Chat is a link with its unread count in its name')   // (the menu 2026-11-19, a deliberate change) REG-5477: Chat   // (one-home N-08, a deliberate change of this rule) the rail's word is "Messages" now
     await go(d, '/chat')
     const rows = d.locator('[data-testid="chat-row"]')
     ok(await rows.count() >= 2 && /HDB 5-Room/.test(await rows.first().innerText()) && await rows.first().getAttribute('data-unread') !== null, '/chat lists the conversations, the unread one first')   // (the restore 2026-10-31, a deliberate change) a client's row is titled by its project again (R-152)
@@ -123,7 +124,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const askTitle = askTask ? sql(`select title from lead_tasks where id='${askTask}'`) : ''
     ok(!!askTask && !!askTitle && theirWords.startsWith(askTitle.replace(/…$/, '')), `Make a task: the task’s title is the client’s words (“${askTitle}”), its description says where they came from`)
     await theirs.locator('[data-testid="ask-menu"]').click(); await settle(d, 400)
-    ok(/Open the task/.test(await d.locator('[data-testid="ask-task"]').innerText()), '…and the message’s ⋮ now opens it')
+    ok(/Open the to-do/.test(await d.locator('[data-testid="ask-task"]').innerText()), '…and the message’s ⋮ now opens it')   // (the menu 2026-11-19, a deliberate change) REG-5473
     /* (simplify round 2, a deliberate change of this rule — round 1 kept the link as a line only) the message keeps its task on its own row */
     ok(!!askTask && sql(`select count(*) from project_messages where project_id='${ben}' and author_kind='client' and task_id='${askTask}'`) === '1', 'the client’s message carries its task (project_messages.task_id), the line stays for who and when')
     await d.keyboard.press('Escape'); await settle(d, 300)
@@ -340,12 +341,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const act = await d.locator('body').innerText()
     ok(/reported an issue/.test(act) && /messages with Benjamin Han/.test(act), 'Activity: tickets raised, and the days of messages')
     /* (simplify round 2 — S-22) the ask made into a task has its own line, under Messages, opening the task */
-    ok(/made a task from [^\n]*’s message — “/.test(act), 'Activity: “… made a task from {client}’s message — “…”” (simplify round 2)')
+    ok(/made a to-do from [^\n]*’s message — “/.test(act) /* (the menu 2026-11-19, a deliberate change) */, 'Activity: “… made a task from {client}’s message — “…”” (simplify round 2)')
     /* (simplify round 3, REG-1559) under All the ask's line says it once — the task's own "created" line shows under the Tasks chip only */
     if (askTitle) {
-      const created = `created the task “${askTitle}”`
+      const created = `created the to-do “${askTitle}”`
       ok(!act.includes(created), 'Activity › All: the task made from the ask is said once, by the ask’s line (REG-1559)')
-      await d.locator('[data-testid="activity-chips"] button').click(); await settle(d, 250); await d.getByRole('menuitemradio', { name: /^Tasks · \d+$/ }).click(); await settle(d, 500)   // (the close-out round 2026-10-31, a deliberate change) C-43: the kinds are the Show pill's menu
+      await d.locator('[data-testid="activity-chips"] button').click(); await settle(d, 250); await d.getByRole('menuitemradio', { name: /^To-dos · \d+$/ }).click(); await settle(d, 500)   // (the close-out round 2026-10-31, a deliberate change) C-43: the kinds are the Show pill's menu
       ok((await d.locator('[data-testid="activity-feed"]').innerText()).includes(created), '…and its own “created the task” line is under the Tasks chip')
     }
     await go(d, '/settings?section=notifications')

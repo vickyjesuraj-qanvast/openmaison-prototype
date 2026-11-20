@@ -24,7 +24,7 @@ import { homeOfRole, opensPath, opensWorkspace } from '@/lib/settings/roles'
 import { companyGroupsFor } from '@/lib/company/sections'
 import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+, as 1.0's rail
 import { DEMO_CHROME, type StudioChrome } from '@/lib/studios/model'   // (pending modules S31)
-import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { DEFAULT_STATE, PLACES, currentMenu, dotOn, footPlaces, menuRows, wordsFor, type MenuState, type Place } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 import styles from './app-rail.module.css'
 
 /**
@@ -186,7 +186,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
     if (it.label === 'Tools') {
       return (
         <Tooltip key={it.label} label={it.label} side="right" disabled={expanded || toolsOpen}>
-          <button ref={toolsRef} type="button" className={className} aria-label={countOf('tools', 'tools') ? `${it.label} (${countOf('tools', 'tools')} ${countOf('tools', 'tools') === 1 ? 'quote is' : 'quotes are'} waiting for your approval)` : it.label} data-active={toolsOpen || active || undefined}
+          <button ref={toolsRef} type="button" className={className} aria-label={countOf('tools', 'tools') ? `${it.label} (${countOf('tools', 'tools')} ${countOf('tools', 'tools') === 1 ? `${wordsFor('quotes').one} is` : `${wordsFor('quotes').many} are`} waiting for your approval)` : it.label} data-active={toolsOpen || active || undefined}
                   aria-haspopup="menu" aria-expanded={toolsOpen} aria-current={active ? 'page' : undefined} onClick={() => setToolsOpen((o) => !o)}>
             {inner}
           </button>
@@ -197,7 +197,7 @@ export function AppRail({ badges, team = [], credits = null, studio = DEMO_CHROM
       <Tooltip key={it.label} label={soon ? `${it.label}${SOON}` : it.label} side="right" disabled={expanded && !shortcut && !soon} shortcut={shortcut}>
         {it.href ? (
           <Link href={badgeHref(it.href, countOf(it.key, badgeKeyOf(it)))} className={className} data-kb={shortcut} data-place={it.key} data-active={active || undefined}
-                aria-label={it.key === 'quotes' && countOf('quotes', 'tools') ? `Quotes (${countOf('quotes', 'tools')} waiting for your approval)` : badgeLabel(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) ?? it.label}
+                aria-label={it.key === 'quotes' && countOf('quotes', 'tools') ? `${it.label} (${countOf('quotes', 'tools')} waiting for your approval)` /* (the menu, 2026-11-19 — a bug fix) the place's own word: Quotations too */ : badgeLabel(it.label, badgeKeyOf(it) ?? it.href, countOf(it.key, badgeKeyOf(it))) ?? it.label}
                 aria-current={active ? 'page' : undefined}>
             {inner}
           </Link>

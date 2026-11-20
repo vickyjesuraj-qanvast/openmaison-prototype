@@ -1,4 +1,5 @@
 // Pending modules, step S05 · Leads leftovers (the owner's "build all of them but one after the other", 2026-10-11; survey key held:leads).
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // Each item asserted as the rule it builds, never another round's count:
 //  - Manage Stages: the stage menu's row opens Settings › Lead management › Lead stages (#lead-stages, with the way back); the card lists the
 //    seven stages, what each keeps, the live leads in each (a press opens the listing on it) and how leads move; the studio's two asks
@@ -179,8 +180,8 @@ const today = (() => { const d = new Date(); return `${d.getDate()}/${d.getMonth
       await p.locator('[role="dialog"]').filter({ hasText: 'Drop in the conversation' }).last().getByTestId('auto-fill-input').setInputFiles(notesPath); await settle(p, 2500)
       ok(Number(sql(`select count(*) from lead_files where lead_id = '${NUR}' and name = 'probe-s05-chat.png' and deleted_at is null`)) === 1 && Number(sql(`select count(*) from lead_file_images i join lead_files f on f.id = i.file_id where f.lead_id = '${NUR}' and f.name = 'probe-s05-chat.png'`)) === 1, '…uploaded to the lead’s Files with its bytes')
       await w.getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 900)
-      const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested tasks' }).last()
-      if (await st.count()) { await st.getByRole('button', { name: 'Move without tasks' }).click(); await settle(p, 2000) }
+      const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).last()
+      if (await st.count()) { await st.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 2000) }
       const pay = sql(`select payload from stage_logs where lead_id = '${NUR}' and to_stage = 'Contacted' order by created_at desc limit 1`)
       ok(/"fileIds":\["[0-9a-f-]{36}"(,"[0-9a-f-]{36}")*\]/.test(pay) && /probe-s05-chat\.png/.test(pay) && !/Q-101/.test(pay), 'the stage keeps the log’s files by id beside their names')   // (S43B) the screenshot and the notes
       const when = (/"when":"([^"]*)"/.exec(pay) || [])[1] || ''

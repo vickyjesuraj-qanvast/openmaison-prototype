@@ -35,14 +35,15 @@ export type SearchHit = {
 export type SearchGroup = { kind: SearchKind; label: string; total: number; hits: SearchHit[] }
 export type SearchResult = { query: string; scope: SearchScope; groups: SearchGroup[] }
 
-/** The scope chips, in the order they read; each names the kinds it holds. */
+/** The scope chips, in the order they read; each names the kinds it holds. (the menu, 2026-11-19 — a bug fix) Quotes, To-dos and Issues read
+    the studio's word, as the groups under them do (Call it…, REG-5469). */
 export const SCOPES = [
   { key: 'all', label: 'All', kinds: [] as SearchKind[] },
   { key: 'leads', label: 'Leads', kinds: ['lead'] as SearchKind[] },
   { key: 'projects', label: 'Projects', kinds: ['project'] as SearchKind[] },   // (REG-922)
-  { key: 'quotes', label: 'Quotes', kinds: ['quote', 'xray'] as SearchKind[] },
+  { key: 'quotes', get label() { return wordsFor('quotes').Many }, kinds: ['quote', 'xray'] as SearchKind[] },
   { key: 'contracts', label: 'Contracts', kinds: ['contract'] as SearchKind[] },
-  { key: 'tasks', label: 'Tasks', kinds: ['task'] as SearchKind[] },
+  { key: 'tasks', get label() { return wordsFor('todo').Many }, kinds: ['task'] as SearchKind[] },
   { key: 'notes', label: 'Notes & logs', kinds: ['note'] as SearchKind[] },   // (the calm UI build 2026-10-27, T-13) the tab's own words
   { key: 'meetings', label: 'Meetings', kinds: ['meeting'] as SearchKind[] },   // (pending modules S23)
   { key: 'files', label: 'Files', kinds: ['file'] as SearchKind[] },
@@ -50,7 +51,7 @@ export const SCOPES = [
   { key: 'library', label: 'Templates & Price book', kinds: ['template', 'book', 'material'] as SearchKind[] },
   { key: 'people', label: 'Members', kinds: ['member'] as SearchKind[] },   // (the calm UI build 2026-10-27, T-01) the studio's people are Members (the key stays)
   { key: 'finance', label: 'Finance', kinds: ['finance'] as SearchKind[] },   // (gaps build F1)
-  { key: 'tickets', label: 'Issues', kinds: ['ticket'] as SearchKind[] },   // (gaps build H) — (the calm UI build 2026-10-27, 1-10) "Issues" on screen; the key stays
+  { key: 'tickets', get label() { return wordsFor('issues').Many }, kinds: ['ticket'] as SearchKind[] },   // (gaps build H) — (the calm UI build 2026-10-27, 1-10) "Issues" on screen; the key stays
   { key: 'messages', label: 'Messages', kinds: ['message'] as SearchKind[] },   // (parity map, UC-069) words in a conversation
 ] as const
 export type SearchScope = (typeof SCOPES)[number]['key']

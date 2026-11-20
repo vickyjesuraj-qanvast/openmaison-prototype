@@ -189,14 +189,14 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   ok(await wizard().getByText('file-thumb-1.png').count() >= 1, 'L2: the log\'s photo came with it')
   await shot('l2-move-contacted-filled')
   await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(700)
-  const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested tasks' })
+  const st = p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' })   // (the menu 2026-11-19, a deliberate change) REG-5473: Suggested to-dos · Move without to-dos
   ok(await st.isVisible(), 'L10: Suggested tasks opens')
-  ok(await st.getByRole('button', { name: 'Move without tasks' }).isVisible(), 'L10: its secondary button reads "Move without tasks"')
+  ok(await st.getByRole('button', { name: 'Move without to-dos' }).isVisible(), 'L10: its secondary button reads "Move without tasks"')
   await shot('l10-suggested-tasks')
   await st.getByRole('button', { name: /close/i }).first().click(); await p.waitForTimeout(500)
   ok(await wizard().isVisible() && sql(`select stage from leads where id='${L.marcus}'`) === 'New', 'L10: ✕ goes back to the log — nothing moved')
   await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(700)
-  await p.locator('[role="dialog"]').filter({ hasText: 'Suggested tasks' }).getByRole('button', { name: 'Move without tasks' }).click(); await p.waitForTimeout(1500)
+  await p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).getByRole('button', { name: 'Move without to-dos' }).click(); await p.waitForTimeout(1500)
   ok(sql(`select stage from leads where id='${L.marcus}'`) === 'Contacted', 'L10: "Move without tasks" completes the move')
   await go(`/leads/${L.marcus}/notes`)
   /* (the calm UI build 2026-10-27, a deliberate change — 2-46) a contact log's row is titled by channel + outcome ("Call — connected"), so the
@@ -225,7 +225,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   await wizard().getByRole('button', { name: 'Save', exact: true }).click(); await p.waitForTimeout(1200)
   /* (leads on the move, a deliberate change of this rule — Q-02) a filled log with no screenshot is complete: Save goes on to Suggested tasks */
   const only = wizard().locator('[role="alert"]')
-  ok(await only.count() === 0 && await p.locator('[role="dialog"]').filter({ hasText: 'Suggested tasks' }).isVisible(), 'L2 · Q-02: a filled log with no screenshot is complete — Save goes on to Suggested tasks')
+  ok(await only.count() === 0 && await p.locator('[role="dialog"]').filter({ hasText: 'Suggested to-dos' }).isVisible(), 'L2 · Q-02: a filled log with no screenshot is complete — Save goes on to Suggested tasks')
   await shot('l2-attach-error-in-view')
   await p.keyboard.press('Escape'); await p.waitForTimeout(300)
   await p.keyboard.press('Escape'); await p.waitForTimeout(300)
@@ -247,8 +247,8 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
   await p.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
   await howIt(ed2).getByRole('radio', { name: 'Connected', exact: true }).click()   // (the calm UI build 2026-10-27, a deliberate change) — chips, "Save log"
   await p.getByRole('button', { name: 'Save log', exact: true }).last().click(); await p.waitForTimeout(1500)
-  ok(await snack().getByRole('button', { name: 'Add tasks' }).isVisible(), 'T3: a saved log on a Contacted lead offers "Add tasks"')
-  await snack().getByRole('button', { name: 'Add tasks' }).click()
+  ok(await snack().getByRole('button', { name: 'Add to-dos' }).isVisible(), 'T3: a saved log on a Contacted lead offers "Add tasks"')
+  await snack().getByRole('button', { name: 'Add to-dos' }).click()
   await p.waitForURL(/\/tasks\?add=1/, { timeout: 10000 }).catch(() => {})
   ok(/\/leads\/[^/]+\/tasks\?add=1/.test(p.url()), 'T3: "Add tasks" opens the Tasks tab\'s add row (?add=1)')
 

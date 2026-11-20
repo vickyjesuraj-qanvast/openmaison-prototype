@@ -297,10 +297,10 @@ const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.ge
     ok(Number(sql(`select count(*) from lead_tasks where milestone_id='${carp}'`)) === tBefore + 2, 'Add 2 tasks: two tasks inside the milestone')
     await undo()
     ok(Number(sql(`select count(*) from lead_tasks where milestone_id='${carp}'`)) === tBefore, 'Undo takes them back')
-    await go(`/projects/${ben}/tasks`)
-    await p.getByRole('button', { name: /^(Add Task|New task)/ }).first().click(); await p.waitForTimeout(400)   // (the calm UI build 2026-10-27, a deliberate change) B2: New task ▾
-    ok(await menu(/^Suggest tasks from the quote/).count() === 1, 'Tasks › Add Task offers Suggest tasks from the quote (a signed quote with lines)')
-    await menu(/^Suggest tasks from the quote/).click(); await p.waitForTimeout(1500)
+    await go(`/projects/${ben}/tasks`)   // (the menu 2026-11-19, a deliberate change) REG-5473: New to-do ▾ › Suggest to-dos from the quote
+    await p.getByRole('button', { name: /^(Add Task|New to-do)/ }).first().click(); await p.waitForTimeout(400)   // (the calm UI build 2026-10-27, a deliberate change) B2: New task ▾
+    ok(await menu(/^Suggest to-dos from the quote/).count() === 1, 'Tasks › Add Task offers Suggest tasks from the quote (a signed quote with lines)')
+    await menu(/^Suggest to-dos from the quote/).click(); await p.waitForTimeout(1500)
     ok(await p.locator('[data-testid="quote-tasks-section"]').count() >= 1, 'its sections, each with its lines as tasks')
     const allT = Number(sql(`select count(*) from lead_tasks where lead_id='${benLead}'`))
     await p.locator('[data-testid="quote-tasks-row"]').first().locator('label').click(); await p.waitForTimeout(150)

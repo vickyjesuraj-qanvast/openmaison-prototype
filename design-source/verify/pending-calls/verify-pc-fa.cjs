@@ -1,4 +1,5 @@
 // Cut 3 follow-ups 2026-11-03 · FA — Quotes, money, contracts and a project's tasks: his "As recommended" on five questions, one block each, each its rule:
+// (the menu 2026-11-19, a deliberate change) REG-5473: New to-do
 //  qe1  a confirmed or signed quote shows no Create ▾ (every row adds lines) — the desk's Items row, a touch tablet's Items screen; a phone never
 //       had one (its foot is one Revise); a Draft and a quote With client keep it, its rows live
 //  qe5  repair R199 (scripts/repair-r199-one-woodcraft.ts) on a scratch copy: the duplicate "Wood Craft Carpentry" goes, what named it is
@@ -278,21 +279,21 @@ const ITEMS_DEFAULT = '{"details":{"description":true,"images":true,"autonumber"
       const panelAdd = async (page, tag) => {
         await go(page, `/projects/${proj}/schedule?open=${m}`)
         await page.getByTestId('panel-add-task').click(); await page.waitForTimeout(300)
-        const field = page.getByRole('textbox', { name: 'New task' })
+        const field = page.getByRole('textbox', { name: 'New to-do' })
         ok(await field.count() === 1 && (await field.getAttribute('placeholder')) === 'Follow up', `${tag}: the empty New task field shows “Follow up”`)
         const [ph, ink] = await field.evaluate((el) => [getComputedStyle(el, '::placeholder').color, getComputedStyle(el).color])
         ok(!!ph && ph !== ink, `${tag}: in grey where the name goes (${ph} against the typed ${ink})`)
         if (tag === 'desk') await shot(page, 'ld6-panel-1440'); else await shot(page, 'ld6-panel-390')
         const n0 = made().length
         await field.press('Escape'); await page.waitForTimeout(500)
-        ok(made().length === n0 && await page.getByRole('textbox', { name: 'New task' }).count() === 0, `${tag}: Esc adds nothing (the field goes)`)
+        ok(made().length === n0 && await page.getByRole('textbox', { name: 'New to-do' }).count() === 0, `${tag}: Esc adds nothing (the field goes)`)
         if (!(await page.getByTestId('panel-add-task').isVisible().catch(() => false))) await go(page, `/projects/${proj}/schedule?open=${m}`)
         await page.getByTestId('panel-add-task').click(); await page.waitForTimeout(300)
-        await page.getByRole('textbox', { name: 'New task' }).press('Enter')
+        await page.getByRole('textbox', { name: 'New to-do' }).press('Enter')
         const n = await until(`select count(*) from lead_tasks where milestone_id = '${m}' and title = 'Follow up' and created_at >= ${start}`, (v) => Number(v) > n0)
         ok(Number(n) === n0 + 1, `${tag}: Enter with nothing typed adds one “Follow up” on the milestone (${n})`)
         await page.waitForTimeout(600)
-        ok((await page.getByRole('textbox', { name: 'New task' }).inputValue().catch(() => 'x')) === '', `${tag}: the field empties for the next one`)
+        ok((await page.getByRole('textbox', { name: 'New to-do' }).inputValue().catch(() => 'x')) === '', `${tag}: the field empties for the next one`)
       }
       await panelAdd(p, 'desk')
       await panelAdd(q, 'phone')

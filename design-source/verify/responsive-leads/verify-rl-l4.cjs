@@ -1,4 +1,5 @@
 // Leads on the move, L4 · the lead's tabs on a phone and a tablet — Tasks (module-wide), Files camera-first, Meetings · Questionnaire · Activity
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // read first, Notes upright, and the fixes C-02 · C-03 · C-08 · C-10 (his marks 2026-10-23 on https://claude.ai/artifact/Az4YWRVEPWoMe8PwsPn3gh,
 // "continue the leads"; the brief `design-source/context/responsive/leads-on-the-move-2026-10-23/brief.md`, L4's row). Each rule asserted as the
 // rule it builds, never another round's count, every new press pressed for real (a tap at 390 · 768 · 1024 under touch, a click at 1440), on the
@@ -9,7 +10,7 @@
 //      its name, When with the presets and Who first, who made it last (C-24); a preset sets the due day; the quick add takes a title + a preset
 //      in one row and saves it with its day (C-06); the toolbar's hit boxes are where its glyphs are (C-02); the Maison AI button rests in the
 //      quick add's corner, never on Add (C-08). (Dane's Tasks review, merged 2026-10-28) On a phone the quick add is the bar that opens the
-//      house "New task" sheet — the title focused, the presets one row, who and the lead in its foot beside Add, Add saves and closes it; a
+//      house "New to-do" sheet — the title focused, the presets one row, who and the lead in its foot beside Add, Add saves and closes it; a
 //      `?add=1` arrival opens it too.
 //  2 · P-10 · C-07 at 768 / 1024 (touch): Title · Members · Due date · Status with the ⋮ frozen in view and Edit gone; the quick add at the foot.
 //  3 · /tasks and a project's Tasks at 390: the cards name whose task it is; the quick add carries the Lead pill.
@@ -172,7 +173,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     // a tap opens the task — on the task
     await cards.filter({ hasText: 'Send the revised material board' }).locator('[data-testid="task-card-due"]').tap(); await settle(p, 1000)
     const panel = p.getByRole('dialog').last()
-    const order = await panel.evaluate((el) => { const t = el.innerText; return { name: t.indexOf('Task name'), when: t.indexOf('Due date'), who: t.indexOf('Members'), creator: t.indexOf('Creator'), made: t.indexOf('Created by') } })
+    const order = await panel.evaluate((el) => { const t = el.innerText; return { name: t.indexOf('To-do name') /* (the menu 2026-11-19, a deliberate change) REG-5473 */, when: t.indexOf('Due date'), who: t.indexOf('Members'), creator: t.indexOf('Creator'), made: t.indexOf('Created by') } })
     ok(order.name >= 0 && order.name < order.when && order.when < order.who && order.creator === -1 && order.made > order.who, 'the panel opens on the task: name · When · Who first, who made it last (C-24)')
     ok(await panel.locator('[data-testid="panel-due-presets"] [role="radio"]').count() === 4, 'When carries the four presets')
     await shot(p, 'm390-03-task-panel')
@@ -199,13 +200,13 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await p.keyboard.press('Escape'); await settle(p, 500)
     if (await p.getByRole('dialog').count()) { await p.getByRole('button', { name: /^(Close|Done)$/ }).last().tap().catch(() => {}); await settle(p, 500) }
     // the quick add: + › Create New Task → the caret in the row → a title and a preset → Add
-    /* (Dane's Tasks review, merged 2026-10-28) On a phone the add happens in the house bottom sheet "New task" (his change 14): the docked bar
+    /* (Dane's Tasks review, merged 2026-10-28) On a phone the add happens in the house bottom sheet "New to-do" (his change 14): the docked bar
        is one button, the title is focused in the sheet, the due presets are one row under it (15), who and the lead ride the foot beside Add,
        and Add saves and closes the sheet — a second task is a second tap on the bar (REG-257's chain stays on a touch tablet's inline row).
        The same rules, read on the sheet: the caret lands, 16 type, a title and one preset save the task with its day, nothing covers Add. */
-    await p.getByRole('button', { name: 'New task' }).first().tap(); await settle(p, 500)   // (the calm UI build 2026-10-27, a deliberate change) — New task ▾ › Blank task
-    await p.getByRole('menuitem', { name: 'Blank task' }).tap(); await settle(p, 900)
-    const taskSheet = p.getByRole('dialog', { name: 'New task' }).last()
+    await p.getByRole('button', { name: 'New to-do' }).first().tap(); await settle(p, 500)   // (the calm UI build 2026-10-27, a deliberate change) — New task ▾ › Blank task
+    await p.getByRole('menuitem', { name: 'Blank to-do' }).tap(); await settle(p, 900)
+    const taskSheet = p.getByRole('dialog', { name: 'New to-do' }).last()
     ok(await taskSheet.isVisible(), 'Blank task opens the New task sheet on a phone (Dane’s Tasks review, merged 2026-10-28)')
     const quick = taskSheet.locator('[data-testid="task-quick-input"]')
     ok(await quick.evaluate((el) => document.activeElement === el), 'Create New Task lands the caret in the sheet’s title (Dane’s Tasks review, merged 2026-10-28)')
@@ -231,10 +232,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
        again, empty, the caret in its title */
     ok(!(await taskSheet.isVisible().catch(() => false)) && await p.locator('[data-testid="task-quick-open"]').isVisible(), 'Add closes the sheet; the docked bar is back at rest (Dane’s Tasks review, merged 2026-10-28)')
     await p.locator('[data-testid="task-quick-open"]').tap(); await settle(p, 700)
-    const again = p.getByRole('dialog', { name: 'New task' }).last().locator('[data-testid="task-quick-input"]')
+    const again = p.getByRole('dialog', { name: 'New to-do' }).last().locator('[data-testid="task-quick-input"]')
     ok(await again.evaluate((el) => document.activeElement === el && el.value === ''), 'the bar opens it for the next one, empty, the caret in the title (Dane’s Tasks review, merged 2026-10-28)')
     await p.keyboard.press('Escape'); await settle(p, 600)
-    ok(!(await p.getByRole('dialog', { name: 'New task' }).last().isVisible().catch(() => false)), 'Esc lets the sheet go (Dane’s Tasks review, merged 2026-10-28)')
+    ok(!(await p.getByRole('dialog', { name: 'New to-do' }).last().isVisible().catch(() => false)), 'Esc lets the sheet go (Dane’s Tasks review, merged 2026-10-28)')
     ok(await docOverflow(p) <= 0, 'no sideways scroll at 390')
     await ctx.close()
     putBack()
@@ -269,7 +270,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await shot(p, 'm390-05-rail-tasks')
     ok(await p.locator('[data-testid="task-card"]').count() > 0 && await p.locator('[data-testid="task-card-for"]').count() > 0, 'the rail’s cards name whose task it is')
     await p.locator('[data-testid="task-quick-open"]').tap(); await settle(p, 700)   // (Dane's Tasks review, merged 2026-10-28) the bar opens the New task sheet
-    const railSheet = p.getByRole('dialog', { name: 'New task' }).last()
+    const railSheet = p.getByRole('dialog', { name: 'New to-do' }).last()
     ok(/General/.test(await railSheet.locator('[data-testid="task-add-lead"]').innerText()), 'the quick add carries the Lead pill (General until picked)')   // (the calm UI build 2026-10-27, a deliberate change) — 1-16: "General" for a task on no record (was Studio); (Dane's Tasks review, merged 2026-10-28) in the sheet's foot
     {
       /* (Dane's Tasks review, merged 2026-10-28 — change 7 · 16) the sheet's Lead pill and Assign stand at Add's 36, on one line with it, a finger's 44 kept */
@@ -281,7 +282,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     /* (Dane's Tasks review, merged 2026-10-28 — a fix on the way) an arrival with ?add=1 (the Dashboard's Your day, a saved log's "Add tasks")
        opens the New task sheet, as it landed the caret in the docked row before the sheet */
     await go(p, '/tasks?add=1')
-    ok(await p.getByRole('dialog', { name: 'New task' }).last().isVisible().catch(() => false), '/tasks?add=1 on a phone opens the New task sheet (Dane’s Tasks review, merged 2026-10-28)')
+    ok(await p.getByRole('dialog', { name: 'New to-do' }).last().isVisible().catch(() => false), '/tasks?add=1 on a phone opens the New task sheet (Dane’s Tasks review, merged 2026-10-28)')
     await p.keyboard.press('Escape'); await settle(p, 600)
     await go(p, `/projects/${RYAN_PROJECT}/tasks`)
     ok(await p.locator('[data-testid="task-card"]').count() > 0, 'a project’s Tasks are the same cards')
@@ -510,7 +511,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     await go(p, `/leads/${OLIVIA}/tasks`)
     const heads = (await p.locator('[data-cols="lead-tasks"] [role="columnheader"] [class*="hLabel"]').allInnerTexts()).map((t) => t.trim().toUpperCase()).filter(Boolean)
     ok(heads.join(' · ') === 'TITLE · MEMBERS · CREATOR · DUE DATE · STATUS · TAGS', `1440: the Tasks table keeps its columns (${heads.join(' · ')})`)   // (the restore 2026-10-31, a deliberate change) — R-90: Status on by default again
-    ok(await p.locator('[data-testid="task-quick-add"]').count() === 0 && await p.getByRole('button', { name: 'New task' }).count() >= 1, '1440: no quick add — New task ▾ stays')   // (the calm UI build 2026-10-27, a deliberate change)
+    ok(await p.locator('[data-testid="task-quick-add"]').count() === 0 && await p.getByRole('button', { name: 'New to-do' }).count() >= 1, '1440: no quick add — New task ▾ stays')   // (the calm UI build 2026-10-27, a deliberate change)
     /* (the restore 2026-10-31) what the calm UI build had taken off the Tasks table, back at rest — R-93 · R-94 · R-95 · R-96 · R-98 · R-99 · R-100 · R-101 */
     {
       const shown = async (loc) => loc.evaluate((el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.99) return false } return true }).catch(() => false)
@@ -526,14 +527,14 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
       const edit = row.getByRole('button', { name: 'Edit', exact: true })
       ok(await edit.isVisible() && await edit.evaluate((el) => el.hasAttribute('data-kb-open')), '1440: a pointed row floats Edit (Enter presses it, `data-kb-open`) beside its ⋮ — R-96')
       await edit.click(); await settle(p, 800)
-      const panel = p.locator('[role="dialog"][aria-label="Task"]')
+      const panel = p.locator('[role="dialog"][aria-label="To-do"]')
       const when = await panel.locator('[data-testid="panel-when"], :text("Due date")').first().count()
       const dated = sql(`select count(*) from lead_tasks where lead_id = '${OLIVIA}' and due_at is not null`)
       ok(await panel.isVisible() && when >= 1, '1440: Edit opens the task’s panel')
       ok(Number(dated) === 0 || /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{1,2} \w{3} ’\d\d · \d{1,2}:\d\d [AP]M\b/.test(await panel.innerText()), '1440: the due’s second format under the field (“Sat, 12 Sep ’26 · 2:30 PM”) — R-99')
       await p.keyboard.press('Escape'); await settle(p, 400)
-      await p.getByRole('button', { name: 'New task' }).first().click(); await settle(p, 300)
-      await p.getByRole('menuitem', { name: 'Blank task' }).click(); await settle(p, 600)
+      await p.getByRole('button', { name: 'New to-do' }).first().click(); await settle(p, 300)
+      await p.getByRole('menuitem', { name: 'Blank to-do' }).click(); await settle(p, 600)
       const add = p.locator('[data-cols="lead-tasks"] [data-add]')
       ok(await add.locator('[data-col="due"] button[aria-label="Set due date"]').count() === 1 && /OPEN/.test(await add.locator('[data-col="status"]').innerText()) && /Add tags/.test(await add.locator('[data-col="tags"]').innerText()), '1440: the add row’s inert calendar, OPEN and "+ Add tags" — R-98')
       await p.keyboard.press('Escape'); await settle(p, 400)

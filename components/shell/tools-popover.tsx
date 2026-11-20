@@ -17,13 +17,15 @@ import { badgeCount } from '@/lib/format'   // (pending modules S16) 99+
 import { useCredits } from '@/components/credits/credits-client'
 import { ProTag } from '@/components/credits/pro-tag'
 import type { ProFeature } from '@/lib/credits/features'
+import { wordsFor } from '@/lib/menu/model'
 
 /** The 1.0 tools in their order (owner 2026-09-11); the first is the way into Quotes and is labelled so (REG-413).
     (S46A — the findability audit's T-1 · M4, his "fix everything" 2026-10-19) `help` — what a tile holds, said on hover and keyboard focus (the
     house tooltip): the Quotes tile names Upload a quote, 1.0's Quote Digitizer, which no tile is called any more. *(invented copy — the lines
     are ⌘K's own subs for the same pages)* */
 export const TOOLS: { key: string; icon: string; label: string; href?: string; /** (pending modules S19) a Pro feature: the Pro tag on Free */ pro?: ProFeature; help?: string; /** (REG-2800) 1.0 marks it Beta — the tag in the Soon tag's corner */ beta?: boolean }[] = [
-  { key: 'quotes', icon: 'request_quote', label: 'Quotes', href: '/quotes', help: 'Every quote in the studio — create one, or upload an existing quote' },
+  { key: 'quotes', icon: 'request_quote', get label() { return wordsFor('quotes').Many }, href: '/quotes',   /* (the menu, 2026-11-19 — a bug fix) Call it…'s word, as the rail's */
+    help: 'Every quote in the studio — create one, or upload an existing quote' },
   { key: 'xray', icon: 'scan', label: 'Quote X-Ray', href: '/quote-x-ray', pro: 'quote_xray', help: 'Compare a quote with another studio’s' },
   { key: 'contracts', icon: 'contract', label: 'Contracts', href: '/contracts', help: 'Every contract in the studio' },   /* (REG-534) Tools › Contracts — every contract in the studio */   /* (REG-529) */
   { key: 'visualizer', icon: 'wand_shine', label: 'AI Visualizer', href: '/visualizer', help: 'Every design — start from a room photo' },   /* (REG-673) live — every design, a lead's or personal */

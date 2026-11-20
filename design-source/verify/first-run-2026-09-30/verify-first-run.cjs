@@ -1,4 +1,5 @@
 // (REG-735) First-run empty states — run against `next start -p 3011` on a scratch DB whose libraries, lists and lead tabs are empty.
+// (the menu 2026-11-19, a deliberate change) REG-5473: New to-do
 // Usage: node verify-first-run.cjs <shotDir> <mode: empty|noleads|full> [leadId]
 const { chromium } = require('playwright')
 const path = require('path')
@@ -43,7 +44,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const libs = [
       ['/company/templates/quotes', 'templates-quotes', ['Upload my existing quote', 'Blank template']],
       ['/company/templates/contracts', 'templates-contracts', ['From the studio agreement', 'Blank template', 'From a contract…']],
-      ['/company/templates/tasks', 'templates-tasks', ['Blank template', 'From a lead’s tasks…']],
+      ['/company/templates/tasks', 'templates-tasks', ['Blank template', 'From a lead’s to-dos…']],   // (the menu 2026-11-19, a deliberate change) REG-5473
       ['/company/templates/terms', 'templates-terms', ['Write terms and conditions', 'Write additional notes']],   // (the calm UI build 2026-10-27, a deliberate change) sentence case
       ['/company/templates/payments', 'templates-payments', ['Start from Default 10/30/30/30', 'Blank split']],
       ['/company/materials', 'materials', ['New material']],
@@ -73,10 +74,10 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const lists = [
       ['/quotes', 'tools-quotes', 'quotes-empty', 'Create Quote'],
       ['/contracts', 'tools-contracts', 'contracts-empty', 'New Contract'],
-      ['/tasks', 'tasks-rail', null, 'New task'],   // (the calm UI build 2026-10-27, a deliberate change — one create verb, "New …")
+      ['/tasks', 'tasks-rail', null, 'New to-do'],   // (the calm UI build 2026-10-27, a deliberate change — one create verb, "New …")
       [`/leads/${leadId}/quotes`, 'lead-quotes', 'quotes-empty', 'Create Quote'],
       [`/leads/${leadId}/contracts`, 'lead-contracts', 'contracts-empty', 'New Contract'],
-      [`/leads/${leadId}/tasks`, 'lead-tasks', null, 'New task'],
+      [`/leads/${leadId}/tasks`, 'lead-tasks', null, 'New to-do'],
       [`/leads/${leadId}/files`, 'lead-files', null, 'New file'],   // (the calm UI build 2026-10-27, a deliberate change — one create verb, "New …")
     ]
     for (const [url, name, testid, twin] of lists) {

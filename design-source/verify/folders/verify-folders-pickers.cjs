@@ -92,7 +92,7 @@ const LEAD = sql(`select lead_id from quotes where id='${Q1}'`)
 
   await step('choose template (tasks)', async () => {
     await page.goto(`${BASE}/leads/${LEAD}/tasks`); await ready(page)
-    await page.getByRole('button', { name: /^(Add Task|New task)/ }).first().click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) B2: New task ▾ › From a template
+    await page.getByRole('button', { name: /^(Add Task|New to-do)/ } /* (the menu 2026-11-19, a deliberate change) REG-5473 */).first().click(); await page.waitForTimeout(300)   // (the calm UI build 2026-10-27, a deliberate change) B2: New task ▾ › From a template
     await page.getByRole('menuitem', { name: /^(Use Template|From a template)/ }).click(); await page.waitForTimeout(500)
     const rows = await page.getByTestId('folder-pick-row').allInnerTexts()
     ok('Choose Template opens on the folders', rows.length === 2 && /Lead follow-up/.test(rows[0]) && /Meetings/.test(rows[1]), rows.map((r) => r.replace(/\n/g, ' ')).join(' | '))

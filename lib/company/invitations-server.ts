@@ -9,6 +9,7 @@ import { fetchStudio } from '@/lib/settings/queries'
 import { shortStudioName } from '@/lib/settings/types'
 import { fetchBrand } from '@/lib/templates/queries'
 import { homeOfRole } from '@/lib/settings/roles'
+import { readMenu } from '@/lib/menu/queries'
 import { codeGoesTo, contactsOf } from '@/lib/auth/model'   // (pending modules S30)
 import { readStudioSession } from '@/lib/auth/session'
 import { INVITE_EVENT, channelsFor, inviteEndsAt, inviteMessage, isInviteToken, joinPath, parseChannels, type InviteChannel, type InviteView } from './invitations'
@@ -172,7 +173,11 @@ export async function memberForJoin(token: string, now = Date.now()): Promise<{ 
 }
 /** Where a member lands after joining or signing in — the front door, as `/` sends them (pending modules S22: the Dashboard; Accounting's is
     Finance, FR-040); the welcome waits for them there. (S42 audit A-04) It said /leads, from before the Dashboard. */
-export const homeOf = (role: string) => homeOfRole(role)   // (S44O — C6) one rule for every role's front door
+export async function homeOf(role: string): Promise<string> {   // (S44O — C6) one rule for every role's front door
+  /* (the menu, 2026-11-19 — a bug fix) read from the studio open now, afresh: sign-in, Join, sign-up and a studio switch draw no shell, so the
+     menu put in place last may be another request's — or another studio's, after a switch (Dane landed on Leads in his own demo studio) */
+  return homeOfRole(role, await readMenu())
+}
 
 /* ── Company › Members' read ─────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 

@@ -271,7 +271,7 @@ const changedTables = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter(
     { const r = await call('app/credits/actions.ts', 'readCredits', '/leads', []); ok(r.status === 200 && errorOf(r.value) === null && r.value.startsWith('{'), 'kept: the rail’s credits read') }
     { const r = await call('app/planner/actions.ts', 'stampLayoutLinkView', '/space/x', ['no-such-link']); ok(r.value === '{"ok":true}', 'kept: a client’s link stamps nothing and asks no role') }
     { const r = await call('app/company/members-actions.ts', 'setMyAccepting', '/profile', [true]); ok(errorOf(r.value) === 'Marketing takes no leads', `Open to new leads answers in Marketing’s own words: "${errorOf(r.value)}"`) }
-    { const r = await call('app/chat/actions.ts', 'startDirectChat', '/chat', ['dane']); ok(errorOf(r.value) === 'Messages are for the studio’s members — Marketing looks after the leads', `Messages refuse Marketing in its own words: "${errorOf(r.value)}"`) }
+    { const r = await call('app/chat/actions.ts', 'startDirectChat', '/chat', ['dane']); ok(errorOf(r.value) === 'Chat is for the studio’s members — Marketing looks after the leads' /* (the menu 2026-11-19, a deliberate change) REG-5477: Chat */, `Chat refuses Marketing in its own words: "${errorOf(r.value)}"`) }
     { const r = await call('app/settings/meetings-actions.ts', 'fetchCompetitorNames', '/leads', []); ok(r.value.startsWith('['), 'kept: the Lost dialog’s competitor names') }
     { const r = await call('app/projects/tickets-actions.ts', 'ticketCategoryCounts', '/settings', []); ok(r.value.startsWith('{') && errorOf(r.value) === null, 'kept: Settings’ ticket-category counts (the page reads them for every role)') }
 

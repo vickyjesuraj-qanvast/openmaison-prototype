@@ -1,4 +1,5 @@
 // S42G · a meeting held moves its lead the way the stage policy allows — the carried note from S42E's outcome (s42/carried-notes.md › "From
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // S42E's outcome"): S23's meeting room offered "Move to Met" after a held meeting, which the default one-stage-at-a-time rule (Linear, REG-111…)
 // refuses for a lead still in New ("Complete Contacted first"). Each item asserted as the rule it sets (never a count another step can change):
 //  - G-01  every meeting door asks the studio's stage rule (`heldMeetingStep`, lib/meetings/next-step.ts): the meeting page's banner, its ghost,
@@ -161,8 +162,8 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
       await p.getByTestId('room-move-step').click()
       await p.waitForURL(new RegExp(`/leads/${KELVIN}`), { timeout: 10000 }).catch(() => {}); await settle(p, 2200)
       await win(p).getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 1200)
-      const sug = p.getByRole('dialog', { name: 'Suggested tasks' })
-      if (await sug.isVisible().catch(() => false)) { await sug.getByRole('button', { name: 'Move without tasks' }).click(); await settle(p, 1500) }
+      const sug = p.getByRole('dialog', { name: 'Suggested to-dos' })
+      if (await sug.isVisible().catch(() => false)) { await sug.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 1500) }
       await waitSnack(p, /Contacted/, 6000)
       ok(sql(`select stage from leads where id = '${KELVIN}'`) === 'Contacted', 'Save moves Kelvin to Contacted — the meeting his first contact log')
       const contactLog = json(`select payload from stage_logs where lead_id = '${KELVIN}' and to_stage = 'Contacted' order by created_at desc limit 1`)[0]
@@ -207,8 +208,8 @@ const heldOn = (leadId) => sql(`select id from meetings where lead_id = '${leadI
         'the header’s Move to Met opens the Met step with the held meeting already its log — where, the brief’s summary, its photo (G-04)', { remarks: remarks.slice(0, 80), summary: summary.slice(0, 80) })
       await shot(p, '05-met-carried-1440')
       await win(p).getByRole('button', { name: 'Save', exact: true }).click(); await settle(p, 1800)
-      const sug2 = p.getByRole('dialog', { name: 'Suggested tasks' })
-      if (await sug2.isVisible().catch(() => false)) { await sug2.getByRole('button', { name: 'Move without tasks' }).click(); await settle(p, 1500) }
+      const sug2 = p.getByRole('dialog', { name: 'Suggested to-dos' })
+      if (await sug2.isVisible().catch(() => false)) { await sug2.getByRole('button', { name: 'Move without to-dos' }).click(); await settle(p, 1500) }
       await settle(p, 1200)
       ok(sql(`select stage from leads where id = '${KELVIN}'`) === 'Met', '…Save moves Kelvin to Met')
       const metHeld = Number(sql(`select count(*) from stage_logs s, json_each(s.payload, '$.meetings') j where s.lead_id = '${KELVIN}' and s.to_stage = 'Met' and json_extract(j.value, '$.meetingId') = '${KM}'`))

@@ -3,7 +3,7 @@ import { and, eq, gte, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { hangoutDesigners, leadAssignees, leadFiles, leadTasks, leads, projectUpdateFiles, projects, taskAssignees, type LeadTask } from '@/lib/db/schema'
 import { calendarDaysBetween, displayTime, isOverdue, startOfDay, titleCaseName } from '@/lib/format'
-import { dayLabel, dayMonth, dayOf, listWords, plural, weekdayOf } from '@/lib/projects/schedule-model'
+import { dateOfDay, dayLabel, dayMonth, dayOf, listWords, plural, weekdayOf } from '@/lib/projects/schedule-model'
 import { projectHref } from '@/lib/projects/tabs'
 import { DEFAULT_CAPACITY, capacityOf, workloadOf } from '@/lib/projects/workload'
 import { fetchDefaultCapacity } from '@/lib/projects/workload-queries'
@@ -175,7 +175,7 @@ export async function fetchDay(ctx: DashCtx): Promise<DayData | null> {
   items.sort(agendaOrder)
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = today + i
-    const date = new Date(now + i * 86_400_000)
+    const date = dateOfDay(day)   // (a bug fix, REG-5487) the studio's day, as its weekday — the server's own clock said “Fri 19” on Friday the 20th
     return { day, weekday: WEEKDAY[weekdayOf(day)] ?? '', date: String(date.getDate()), full: `${WEEKDAY_LONG[weekdayOf(day)] ?? ''} ${date.getDate()} ${MONTH[date.getMonth()] ?? ''}`, count: items.filter((x) => x.day === day).length }
   })
   /* the ring: today's own — the member's tasks due by today and today's meetings — and how many of them are done */

@@ -56,9 +56,9 @@ const check = (ok, what, detail = '') => { if (ok) pass++; else fail++; console.
   check(await panel.getByRole('group', { name: 'Recent searches' }).isVisible(), 'what was searched comes back under Recent searches')
   check(await panel.getByRole('group', { name: 'Recently opened' }).getByText(/OM-1000/).first().isVisible(), 'what was opened comes back under Recently opened')
   await input.fill('site'); await page.waitForTimeout(900)
-  await panel.getByRole('radio', { name: 'Tasks', exact: true }).click(); await page.waitForTimeout(900)
+  await panel.getByRole('radio', { name: 'To-dos', exact: true }).click(); await page.waitForTimeout(900)   // (the menu 2026-11-19, a deliberate change) REG-5478: the scope and its group read To-dos
   const groups = await panel.getByRole('group').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).filter((l) => l && l !== 'Search in'))
-  check(groups.length === 1 && groups[0] === 'Tasks', 'the Tasks scope shows tasks only', groups.join(', '))
+  check(groups.length === 1 && groups[0] === 'To-dos', 'the To-dos scope shows to-dos only', groups.join(', '))
   await input.focus(); await page.keyboard.press('Escape'); await page.waitForTimeout(200)
   check(await input.inputValue() === '' && await panel.isVisible(), 'Esc clears the field first')
   await page.keyboard.press('Escape'); await page.waitForTimeout(400)
@@ -73,7 +73,7 @@ const check = (ok, what, detail = '') => { if (ok) pass++; else fail++; console.
     if (scope) { await panel.getByRole('radio', { name: scope, exact: true }).click(); await page.waitForTimeout(900) }
     await page.keyboard.press('Enter'); await page.waitForTimeout(2600)
   }
-  await open('site measurement', 'Tasks')
+  await open('site measurement', 'To-dos')   // (the menu 2026-11-19, a deliberate change) REG-5478: the scope reads To-dos
   check(/\/tasks\?open=|\/leads\/[^/]+\/tasks\?open=/.test(page.url()) && await page.getByRole('dialog').first().isVisible().catch(() => false), 'a task opens with its panel', page.url().replace(BASE, ''))
   const noteTitle = q(`SELECT n.title FROM lead_notes n JOIN leads l ON l.id = n.lead_id WHERE n.kind = 'note' AND n.title IS NOT NULL AND n.title != '' AND l.deleted_at IS NULL LIMIT 1`)
   if (noteTitle) {

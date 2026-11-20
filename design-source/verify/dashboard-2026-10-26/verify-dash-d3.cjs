@@ -1,4 +1,5 @@
 // The Dashboard redesigned (2026-10-26), lane D3 · the grid's five cards — his marks on https://claude.ai/artifact/5d1yTNS7mtU47teLjeP2WY (every
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
 // proposal Build, every question as recommended; "the CTAs are too much to the eyes because of primary color") and the build's contract
 // `design-source/context/dashboard-redesign-2026-10-26/brief.md` § 5 D3. Each rule asserted as the rule it builds, never another round's count;
 // every press pressed for real on the production build:
@@ -228,7 +229,7 @@ const AMBER = 'rgb(241, 158, 43)'
     /* the tick: done with Undo, the ring counts it */
     const contacts0 = Number(sql(`select count(*) from lead_notes where lead_id = (select id from leads where name = 'Cheryl Lim')`))
     await kRow.getByTestId('day-tick').click(); await settle(p, 1600)
-    ok(/Task completed/.test(await snackText(p)) && sql(`select done from lead_tasks where id = '${callTask}'`) === '1', 'the tick completes the task and says so (the Tasks tab’s own words)')
+    ok(/To-do completed/.test(await snackText(p)) /* (the menu 2026-11-19, a deliberate change) REG-5473 */ && sql(`select done from lead_tasks where id = '${callTask}'`) === '1', 'the tick completes the task and says so (the Tasks tab’s own words)')
     /* (the calm pass 2026-10-26, a deliberate change) the head's count goes down by one, the row stays ticked */
     const n1 = await countOf()
     ok(n1 === n0 - 1 && await kRow.getAttribute('data-done') !== null, `the count goes down, the row stays ticked (${n0} → ${n1})`)
@@ -453,7 +454,7 @@ const AMBER = 'rgb(241, 158, 43)'
         if (await tk.count()) {
           const key = (await tk.locator('xpath=ancestor::*[@data-testid="day-row"]').getAttribute('data-key')).replace(/^task:/, '')
           await tapEl(tk); await settle(q, 1200)
-          ok(sql(`select done from lead_tasks where id = '${key}'`) === '1' && /Task completed/.test(await snackText(q)), `${w}: a tapped tick completes the task`)
+          ok(sql(`select done from lead_tasks where id = '${key}'`) === '1' && /To-do completed/.test(await snackText(q)), `${w}: a tapped tick completes the task`)
           const undo = q.locator('[data-om-snackbar]').getByRole('button', { name: 'Undo' }).first()
           if (await undo.count()) { await tapEl(undo); await settle(q, 1400) }
           ok(sql(`select done from lead_tasks where id = '${key}'`) === '0', `${w}: …and Undo, tapped, opens it again`)

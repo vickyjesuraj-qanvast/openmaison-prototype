@@ -127,10 +127,11 @@ const minorOf = (s) => { const neg = /^[−-]/.test(String(s).trim()); const n =
       as(who)
       const c = await ctxOf(); const p = await c.newPage(); watch(p, `door-${who}`)
       await p.goto(BASE + '/', { waitUntil: 'networkidle' }); await settle(p, 1200)
-      ok(new URL(p.url()).pathname === '/dashboard', `${who}: \`/\` lands on the Dashboard (${new URL(p.url()).pathname})`)
+      /* (the menu 2026-11-19, a deliberate change) REG-5462: Owners and Admins land on the Dashboard, Accounting keeps it (Finance's front door), Marketing lands on Leads */
+      ok(new URL(p.url()).pathname === (who === 'nurul' ? '/leads' : '/dashboard'), `${who}: \`/\` lands on ${who === 'nurul' ? 'Leads' : 'the Dashboard'} (${new URL(p.url()).pathname})`)
       if (who === 'priya') {
         const rail = p.locator('nav[aria-label="Workspace"]')
-        ok(await rail.locator('a[href="/dashboard"]').count() === 1 && await rail.getByRole('button', { name: /^Company/ }).count() === 1, 'priya: her rail keeps the Dashboard and Company (Finance’s door)')
+        ok(await rail.locator('a[data-place="dashboard"]').count() === 1 /* (the menu 2026-11-19, a deliberate change) REG-5479: the logo links home too */ && await rail.getByRole('button', { name: /^Company/ }).count() === 1, 'priya: her rail keeps the Dashboard and Company (Finance’s door)')
         ok(JSON.stringify(await figures(p)) === JSON.stringify(['owed', 'coming', 'owe', 'gst']), `priya: the page is the books’ (${(await figures(p)).join(' · ')})`)
         ok(await p.locator('[data-slot="pipeline"], [data-slot="projects"], [data-slot="team"], [data-slot="site"]').count() === 0, 'priya: no workspace cards')
         await shot(p, '01-accounting-1440')

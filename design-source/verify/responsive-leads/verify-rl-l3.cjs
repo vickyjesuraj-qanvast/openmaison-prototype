@@ -220,15 +220,15 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     putBack()
     // the Tasks sheet: a task due tomorrow at ten in one press
     await go(m, '/leads')
-    const tcard = card(m, OWNED_NEW)
-    const addTask = tcard.getByRole('button', { name: /^Add a task for/ })
+    const tcard = card(m, OWNED_NEW)   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: Add a to-do · Describe your to-do · Add to-do
+    const addTask = tcard.getByRole('button', { name: /^Add a to-do for/ })
     const opener = await addTask.count() ? addTask : tcard.locator('[class*="taskBox"]')
     await tapEl(m, opener); await settle(m, 900)
-    if (!(await m.getByLabel('Describe your task').count())) { await m.getByRole('button', { name: 'Add task', exact: true }).last().tap(); await settle(m, 500) }   // (the calm UI build 2026-10-27, a deliberate change) — sentence case
-    await m.getByLabel('Describe your task').fill('Call back about the kitchen layout')
+    if (!(await m.getByLabel('Describe your to-do').count())) { await m.getByRole('button', { name: 'Add to-do', exact: true }).last().tap(); await settle(m, 500) }   // (the calm UI build 2026-10-27, a deliberate change) — sentence case
+    await m.getByLabel('Describe your to-do').fill('Call back about the kitchen layout')
     await tapEl(m, m.getByTestId('task-due-presets').getByRole('radio', { name: 'Tomorrow 10:00 AM' })); await settle(m, 300)
     ok(/^Due \w{3}, \d+ \w{3} ’\d\d · 10:00 AM$/.test((await m.getByTestId('task-due-line').innerText()).trim()), `the chip says the day it means ("${(await m.getByTestId('task-due-line').innerText()).trim()}") — A-09`)
-    ok(await fontSize(m.getByLabel('Describe your task')) === 16, 'the task field types at 16')
+    ok(await fontSize(m.getByLabel('Describe your to-do')) === 16, 'the task field types at 16')
     await shot(m, '06-m390-task-presets')
     await m.getByRole('button', { name: 'Save', exact: true }).last().tap(); await settle(m, 1500)
     const due = Number(sql(`select due_at from lead_tasks where title = 'Call back about the kitchen layout' and lead_id = '${leadId(OWNED_NEW)}'`))
@@ -523,7 +523,7 @@ const ok = (cond, name) => { if (cond) { pass++; console.log('  ✓', name) } el
     const dform = d.getByRole('dialog', { name: 'New lead', exact: true })
     ok(await dform.getByTestId('paste-message').count() === 0 && await dform.getByRole('button', { name: 'Add lead', exact: true }).isVisible() && await dform.getByRole('button', { name: 'Cancel' }).isVisible(), 'the form keeps Cancel · Add lead and its one Fill from a document')
     await d.keyboard.press('Escape'); await settle(d, 400)
-    const dtask = d.locator('[role="table"][aria-label="Leads"] button[aria-label^="Add a task for"]').first()
+    const dtask = d.locator('[role="table"][aria-label="Leads"] button[aria-label^="Add a to-do for"]').first()
     await dtask.click(); await settle(d, 600)
     ok(await d.getByTestId('task-due-presets').count() === 0, 'the composer is the mock\'s one field')
     await D.close()

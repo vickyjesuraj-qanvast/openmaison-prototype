@@ -234,7 +234,7 @@ const fileOf = (f) => path.join(HOME, f)
       await c.getByTestId('sign-up-go').click()
       await c.waitForURL((u) => !/\/sign-up/.test(String(u)), { timeout: 20000 }).catch(() => {})
       await c.waitForLoadState('networkidle').catch(() => {}); await settle(c, 1500)
-      ok(pathOf(c) === '/dashboard', `the studio opens on the app’s front door (${pathOf(c)})`)   // (S22's front door, a deliberate change)
+      ok(pathOf(c) === '/leads', `the studio opens on the app’s front door (${pathOf(c)})`)   // (S22's front door, a deliberate change) (the menu 2026-11-19, a deliberate change) REG-5460: a new studio has no project — the Dashboard comes in with the first one
       const files = made()
       ok(files.length === 1 && /^lim-co-interiors-[a-f0-9]{8}\.db$/.test(files[0] ?? ''), `in a database of its own beside the demo’s (${files.join(', ')})`)
       limFile = files[0] ? fileOf(files[0]) : null

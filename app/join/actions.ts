@@ -49,5 +49,5 @@ export async function joinStudio(input: { token: string; code: string; remember?
   if (j.state === 'open') await acceptInvitationOf(j.memberId)
   await startStudioSession(j.memberId, { remember: input?.remember !== false, via: 'join', channel: j.to.kind })
   revalidatePath('/', 'layout')
-  return { ok: true, href: homeOf(j.role) }
+  return { ok: true, href: await homeOf(j.role) }
 }

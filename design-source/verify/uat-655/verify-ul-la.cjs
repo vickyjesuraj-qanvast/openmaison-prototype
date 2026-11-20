@@ -1,4 +1,5 @@
 // The studios' UAT, round 2 — Leads & tasks (2026-11-02) · package LA, "the contact log and reading pictures". One block per row, each asserting
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's — New to-do, Blank to-do, To-do name, Suggested to-dos …
 // its rule (Urban Home's rows; his pick: build each, the recommendation as written in the round's brief):
 //  369  the screenshot is the first thing in a contact log and it is READ — the Move stage window's Contacted and Met logs (a box at the top of
 //       each open log: drop · browse · ⌘V), Notes › Contact log, the phone's log sheet (a screenshot taken for a call or a chat is read as it goes
@@ -268,7 +269,7 @@ async function pastePicture(page, file) {
       ok(/Filled from ul-la-chat\.png/.test(await text(desk.getByTestId('auto-fill-note').first())), 'what it read fills the log and is said', await text(desk.getByTestId('auto-fill-note').first()))
       ok(await desk.getByRole('radio', { name: 'Callback requested' }).first().getAttribute('aria-checked') === 'true', '…how it went among it')
       /* a read that filled something offers Add tasks with the call-back it named, as Auto fill always has here (S43B) */
-      const tasks = desk.getByRole('dialog', { name: 'Add tasks' })
+      const tasks = desk.getByRole('dialog', { name: 'Add to-dos' })
       ok(await tasks.isVisible() && /Call|call/.test(await text(tasks)), 'the read’s call back is offered as a task, as Auto fill’s is (S43B)')
       await shot(desk, '08-notes-read-1440')
       await tasks.getByRole('button', { name: 'Cancel' }).click().catch(() => {}); await settle(desk, 400)

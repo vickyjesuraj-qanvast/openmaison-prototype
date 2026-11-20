@@ -187,6 +187,11 @@ const balance = () => Number(q(`SELECT plan_credits + topup_credits FROM studio_
   console.log('Sarah (Designer, 600 a month)')
   q(`UPDATE members SET is_you = (id = 'sarah')`)
   await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' }); await page.waitForTimeout(900)
+  /* (the menu 2026-11-19, a deliberate change) REG-5460: no AI credits slot for Designers out of the box — then turned on for them (Settings ›
+     Menu's stored difference) to read Sarah's own card; put back after */
+  ok(await page.getByTestId('rail-credits').count() === 0, 'Sarah (Designer): no AI credits slot on her menu out of the box')
+  q(`INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('menu', '{"roles":{"credits":{"Designer":true}}}', ${Math.floor(Date.now() / 1000)})`)
+  await page.goto(`${BASE}/leads`, { waitUntil: 'networkidle' }); await page.waitForTimeout(900)
   const srow = page.getByTestId('rail-credits')
   await srow.waitFor()
   const t = (await srow.innerText()).replace(/\s+/g, ' ')
@@ -206,6 +211,7 @@ const balance = () => Number(q(`SELECT plan_credits + topup_credits FROM studio_
   ok((await sdlg.getByTestId('plan-pro').innerText()).includes('Your plan'), 'Sarah sees Pro as Your plan')
   await page.keyboard.press('Escape')
 
+  q(`DELETE FROM settings WHERE key = 'menu'`)   // (the menu 2026-11-19) OpenMaison's menu again
   q(`UPDATE members SET is_you = (id = 'dane')`)
   await browser.close()
   console.log(`\n${pass} passed, ${fail} failed`)

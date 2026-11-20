@@ -254,7 +254,7 @@ const dm = (ms) => { const d = new Date(ms); return `${d.getDate()} ${MONTHS[d.g
       await j.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {})
       await settle(j, 1500)
       const w = j.getByRole('dialog').filter({ has: j.getByTestId('first-visit-welcome') })
-      ok(new URL(j.url()).pathname === '/dashboard' && /Welcome, Nadia Lim/.test(await text(w)) && /Dane invited you to Demo Studio’s team\./.test(await text(w)), 'Join lands her on the front door (the Dashboard), with a welcome that names who invited her')
+      ok(new URL(j.url()).pathname === '/leads' /* (the menu 2026-11-19, a deliberate change) REG-5462: a Designer's front door is Leads — the Dashboard is Owners' and Admins' home (Nadia joins as a Designer) */ && /Welcome, Nadia Lim/.test(await text(w)) && /Dane invited you to Demo Studio’s team\./.test(await text(w)), 'Join lands her on the front door (Leads, a Designer’s), with a welcome that names who invited her')
       await shot(j, '06-joined-welcome-1440')
       const acc = inviteOf('Nadia Lim')
       /* (pending modules S43A, a deliberate change of this rule) her session is her browser's alone — the Owner's standing window stays Dane */

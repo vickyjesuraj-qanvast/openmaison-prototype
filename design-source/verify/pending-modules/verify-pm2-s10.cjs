@@ -146,8 +146,8 @@ const PAGES = [
       await go(p, '/leads'); await fab(p)
       const mine = Number(sql(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id where a.member_id = 'dane' and t.done = 0 and t.due_at is not null and t.due_at < strftime('%s', date('now', 'localtime', 'start of day', 'utc'))`))
       let a = await ask(p, 'my overdue tasks')
-      ok(mine ? new RegExp(`${mine} tasks? overdue`).test(await a.innerText()) : /Nothing overdue/.test(await a.innerText()), `my overdue tasks: the member's own, by their due day (${mine})`)
-      ok(await sheet(p).locator('[data-testid="maison-link"]').innerText().catch(() => '') === 'Open My Tasks', '…with the way to My Tasks')
+      ok(mine ? new RegExp(`${mine} to-dos? overdue`).test(await a.innerText()) : /Nothing overdue/.test(await a.innerText()), `my overdue to-dos: the member's own, by their due day (${mine})`)   // (the menu 2026-11-19, a deliberate change) REG-5473
+      ok(await sheet(p).locator('[data-testid="maison-link"]').innerText().catch(() => '') === 'Open My To-dos', '…with the way to My To-dos')
       a = await ask(p, 'Which leads need attention?')
       ok(/need(s)? attention|No lead needs you/.test(await a.innerText()), 'which leads need attention: late follow-ups, today’s, New with no contact, no member')
       a = await ask(p, 'which quotes expire soon')
@@ -214,7 +214,7 @@ const PAGES = [
       let a = await ask(p, 'Remind me to call Olivia tomorrow at 3pm')
       const prop = sheet(p).locator('[data-testid="maison-proposal"]')
       const t = await prop.innerText().catch(() => '')
-      ok(await prop.count() === 1 && /Call Olivia/.test(t) && /3:00 PM/.test(t) && /On Olivia Martinez’s lead/.test(t) && /Add the task/.test(t), 'a reminder: what it adds, for whom, when and where — and one button')
+      ok(await prop.count() === 1 && /Call Olivia/.test(t) && /3:00 PM/.test(t) && /On Olivia Martinez’s lead/.test(t) && /Add the to-do/.test(t), 'a reminder: what it adds, for whom, when and where — and one button')
       await shot(p, '04-propose-reminder-1440')
       ok(tasksOf(OLIVIA) === before, 'nothing is written before the press')
       await prop.getByRole('button', { name: 'Not now' }).click(); await settle(p, 400)
@@ -226,13 +226,13 @@ const PAGES = [
       const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1)
       ok(tasksOf(OLIVIA) === before + 1 && made.title === 'Call Olivia' && due.getHours() === 15 && due.getDate() === tomorrow.getDate() && made.description === 'Added by Maison AI from your question.', 'the press adds it through the house action: Call Olivia, tomorrow 3:00 PM, said where it came from')
       ok(sql(`select group_concat(member_id) from task_assignees where task_id = '${made.id}'`) === 'dane', '…for the one who asked')
-      ok(/Task added — Call Olivia/.test(await snackText(p)), 'the house sentence: “Task added — Call Olivia”')
+      ok(/To-do added — Call Olivia/.test(await snackText(p)), 'the house sentence: “To-do added — Call Olivia”')   // (the menu 2026-11-19, a deliberate change) REG-5473
       /* tick it done — the row asks, the proposal shows it, the press ticks it, Undo reopens it */
       await fab(p)
       a = await ask(p, 'Mark the task “Call Olivia” done')
       ok(/Mark “Call Olivia” done/.test(await panel(p).innerText()), 'a task ticked done: shown first')
       await sheet(p).locator('[data-testid="maison-confirm"]').click(); await settle(p, 1600)
-      ok(sql(`select done from lead_tasks where id = '${made.id}'`) === '1' && /Task completed/.test(await snackText(p)), 'the press completes it — the Tasks tab’s own sentence and Undo')
+      ok(sql(`select done from lead_tasks where id = '${made.id}'`) === '1' && /To-do completed/.test(await snackText(p)), 'the press completes it — the To-dos tab’s own sentence and Undo')
       await undo(p)
       ok(sql(`select done from lead_tasks where id = '${made.id}'`) === '0', 'Undo reopens it')
       /* stop a repeat */

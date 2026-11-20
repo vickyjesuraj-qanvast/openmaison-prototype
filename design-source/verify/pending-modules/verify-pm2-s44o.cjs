@@ -214,7 +214,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     const mk = await desk(); await stubWa(mk)
     const m = await page(mk, 'marketing')
     await go(m, '/')
-    ok(/\/dashboard$/.test(m.url()), 'the front door is the Dashboard')
+    ok(/\/leads$/.test(m.url()), 'the front door is Leads (Marketing looks after the leads)')   // (the menu 2026-11-19, a deliberate change) REG-5462: Owners and Admins land on the Dashboard, the other roles on Leads
     const dash = await text(m)
     ok(/Leads/.test(dash) && !/Open projects|Owed to you|Profit this month/.test(dash), 'Where it stands: the Leads figure alone — no projects, no money')
     ok(await m.locator('a[href="/projects"]').count() === 0 && await m.locator('a[href="/marketplace"]').count() === 0 && await m.locator('a[href="/chat"]').count() === 0, 'the rail: no Projects, Marketplace or Messages')
@@ -223,7 +223,7 @@ const FEE_SPLIT = '{"template":null,"rows":[{"name":"Design fee","pct":0,"fixedM
     ok(/Olivia Martinez/.test(await text(m)), 'the Leads listing — every lead, whoever it is on')
     await go(m, `/leads/${OLIVIA}`)
     const strip = await text(m, '[role="tablist"]')
-    ok(/Overview/.test(strip) && /Tasks/.test(strip) && !/Quotes|Contracts|Meetings/.test(strip), `the lead's strip: no Quotes, Contracts or Meetings (${strip})`)
+    ok(/Overview/.test(strip) && /To-dos/.test(strip) /* (the menu 2026-11-19, a deliberate change) REG-5478 */ && !/Quotes|Contracts|Meetings/.test(strip), `the lead's strip: no Quotes, Contracts or Meetings (${strip})`)
     ok(await m.locator('[data-card="quotes"]').count() === 0, 'no QUOTES card on the Overview')
     const html1 = await m.content()
     ok(!/quoteAmount|wonQuoteAmount|amountMinor/.test(html1), 'no quote’s amount reaches the browser on a lead page (its number and status, as the listing’s Quote status column, do)')

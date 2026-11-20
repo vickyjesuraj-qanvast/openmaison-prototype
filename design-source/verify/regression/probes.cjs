@@ -285,4 +285,9 @@ add('pm2-s15', 'pending-modules/verify-pm2-s15.cjs', { args: ['$DB', '$L/shots',
 // (2026-11-13, Vicky's "do everything as per Yash" — REG-5452…5456) no shared file stays, a confirmed pick's receipt does; the studio's bell, Files eye and
 // Client access panel on a deleted project (Aisha Rahman's P-2026-003 put in the trash, Tan Wei Ling's direct one)
 add('pd', 'portal-deleted-2026-11-12/verify-pd.cjs', { args: ['$DB', '$L/shots', '$BASE'], patch: ROOTED_R })
+// (the menu, 2026-11-19 — REG-5460…5481) Settings › Menu and the rail it drives (26); Call it…, tabs per role, the moved rows, the To-do words (27);
+// the logo opens the role's home page (4)
+add('menu', 'menu-2026-11-19/verify-menu.cjs')
+add('menu2', 'menu-2026-11-19/verify-menu-2.cjs')
+add('logo', 'menu-2026-11-19/verify-logo.cjs')
 module.exports = P

@@ -45,7 +45,8 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     // (pending modules S23, a deliberate change of this rule) Meetings is a module of its own, after Lead management — the co-pilot's parts,
     // the deal score, the checklists, the objection answers and the competitors (1.0's /copilot/settings)
     // (the calm UI build 2026-10-27, a deliberate change) 1-41: the last module reads "Studio notifications" (Your profile keeps Your notifications); the order and ?section=notifications stay
-    ok('g-tabs the strip reads in the new order', tabs.map((t) => t.trim()).join(' · ') === 'Roles & access · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))
+    // (the menu 2026-11-19, a deliberate change) REG-5464: Settings › Menu is a module of its own, after Roles & access
+    ok('g-tabs the strip reads in the new order', tabs.map((t) => t.trim()).join(' · ') === 'Roles & access · Menu · Lead management · Meetings · Projects · Quotes & pricing · Finance · Studio notifications', tabs.join(' · '))
     // REG-921 (Projects round 1): Settings › Projects is live — and the gaps build's money out (F1, REG-1261…) made Finance live too
     await page.locator('[role="tablist"] [role="tab"]', { hasText: 'Finance' }).click()
     await page.waitForURL(/section=finance/, { timeout: 8000 }).catch(() => {})
@@ -56,9 +57,10 @@ const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
     await probe.route(`${BASE}/__ghost`, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: html }))
     await probe.goto(`${BASE}/__ghost`); await probe.waitForTimeout(800)
     // (pending modules S23, a deliberate change of this rule) seven tabs: Meetings after Lead management
-    const widths = await probe.evaluate(() => { const row = [...document.querySelectorAll('[aria-label="Loading settings"] [aria-hidden]')].find((el) => el.children.length === 7); return row ? [...row.children].map((c) => c.getBoundingClientRect().width) : [] })
+    // (the menu 2026-11-19, a deliberate change) eight tabs: Menu after Roles & access
+    const widths = await probe.evaluate(() => { const row = [...document.querySelectorAll('[aria-label="Loading settings"] [aria-hidden]')].find((el) => el.children.length === 8); return row ? [...row.children].map((c) => c.getBoundingClientRect().width) : [] })
     await probe.close()
-    ok('g-tabs the ghost draws seven tabs in the same order', widths.length === 7 && widths[2] < widths[1] && widths[3] < widths[1] && widths[3] < widths[4] && widths[5] < widths[4], widths.map(Math.round).join(','))
+    ok('g-tabs the ghost draws eight tabs in the same order', widths.length === 8 && widths[1] < widths[0] && widths[3] < widths[2] && widths[4] < widths[2] && widths[4] < widths[5] && widths[6] < widths[5], widths.map(Math.round).join(','))
     await page.bringToFront(); await page.keyboard.press('Meta+k')
     await page.getByRole('combobox', { name: 'Search the studio' }).fill('pricing'); await page.waitForTimeout(900)
     ok('g-tabs ⌘K still finds Quotes & pricing', /Quotes & pricing/.test(await page.locator('#gs-list').innerText()))

@@ -278,6 +278,9 @@ export function placeOfPath(path: string): PlaceKey | null {
   if (p === '/tickets') return 'issues'
   if (p === '/chat' || p.startsWith('/chat/')) return 'messages'
   if (p === '/marketplace' || p.startsWith('/marketplace/')) return 'marketplace'
+  /* a Hangout's own page is a record — the designers at its tables work their chats there, and the Dashboard's day opens it (a bug fix: hiding
+     Qanvast Ops closed it for them); its page keeps its own role rules */
+  if (/^\/qanvast-ops\/hangouts\/[^/]+/.test(p)) return null
   if (p === '/qanvast-ops' || p.startsWith('/qanvast-ops/')) return 'qanvast-ops'
   /* Company's sections — but a member's own commission, which is theirs whatever the menu shows */
   if ((p === '/company' || p.startsWith('/company/')) && !/^\/company\/finance\/commission(\/|$)/.test(p)) return 'company'

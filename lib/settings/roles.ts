@@ -31,7 +31,7 @@
  */
 
 import { allows, roleOf, type Who } from '@/lib/settings/role-resolve'   // (the pending calls build 2026-11-03, card p1-b1)
-import { menuHome, menuOpens, placeShows, currentMenu, projectViewShows } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
+import { menuHome, menuOpens, placeShows, currentMenu, projectViewShows, type MenuState } from '@/lib/menu/model'   // (the menu, 2026-11-19 — REG-5460…)
 
 export const ACCOUNTING = 'Accounting'
 /** A member in Accounting — the studio's bookkeeper. */
@@ -65,11 +65,11 @@ export const ACCOUNTING_HOME = '/company/finance'
     leads' own). (the Dashboard redesigned, 2026-10-26 — his Q-08: "Accounting's front door: the Dashboard, in its money layout") Accounting's
     too now — its page is the books' (Owed to you · Coming in · You owe · GST, Finance's To do as Needs you, the week's money in and out); the
     Finance › To do door stays in their rail (Company › Finance). */
-export const homeOfRole = (role: string | null | undefined): string =>
+export const homeOfRole = (role: string | null | undefined, s: MenuState = currentMenu()): string =>
   /* (the menu, 2026-11-19 — REG-5460…) the role's home page from Settings › Menu: a studio's own choice, else the Dashboard for Owners and Admins
      while it's on (it comes in with the first project), else Leads. Accounting keeps its books' front door: the Dashboard while it's on, else
      Finance › To do (lib/menu/model.ts `menuHome`). */
-  isAccounting(role) ? (placeShows(currentMenu(), 'dashboard', role) ? '/dashboard' : ACCOUNTING_HOME) : menuHome(role)
+  isAccounting(role) ? (placeShows(s, 'dashboard', role) ? '/dashboard' : ACCOUNTING_HOME) : menuHome(role, s)
 /** (S44O — C6) What the house gate says of a role that may not open an address — its sentence and its one press. *(invented copy)* */
 export function roleGate(role: string | null | undefined): { help: string; label: string; href: string } {
   if (isMarketing(role)) return { help: 'Marketing looks after the studio’s leads — Leads, Reports › Leads, Settings › Lead management and Company › Integrations. An Owner or an Admin sets roles in Company › Members.', label: 'Go to Leads', href: '/leads' }

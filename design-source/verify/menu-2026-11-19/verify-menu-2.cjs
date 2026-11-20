@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
 const BASE = 'http://localhost:3011';
-const DB = process.env.SCRATCH_DB, OUT = process.env.OUT;
+const DB = process.env.SCRATCH_DB || process.env.DB, OUT = process.env.OUT;
 const PROJECT = 'a3f655a3-c603-42b0-af12-2767a0500138', LEAD = '7a805f6e-e0dd-43be-ace5-36e689d08789';
 const sql = (q) => execSync(`sqlite3 -cmd ".timeout 30000" ${DB} "${q}"`).toString().trim();
 const asMember = (id) => sql(`update members set is_you = case when id='${id}' then 1 else 0 end;`);
@@ -28,7 +28,7 @@ const path = (page) => new URL(page.url()).pathname;
   console.log('The To-do words (OpenMaison’s)');
   asMember('dane');
   await go(page, '/tasks');
-  ok((await page.locator('h1').first().innerText()).trim() === 'To-do', 'the To-do page’s header');
+  ok((await page.locator('h1').first().innerText()).trim() === 'To-dos', 'the To-dos page’s header');   // (REG-5478, Vicky 19 Nov) the place is To-dos
   ok(await page.getByRole('button', { name: /New to-do/ }).count() > 0, 'its New to-do button');
   await go(page, `/leads/${LEAD}`);
   const leadTabs = await page.locator('[role=tablist] [role=tab], nav[aria-label] a').allInnerTexts().catch(() => []);

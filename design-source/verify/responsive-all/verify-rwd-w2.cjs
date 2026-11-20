@@ -134,7 +134,7 @@ const SIZE = {
       await p.keyboard.press('Escape'); await p.waitForTimeout(400)
 
       await go(p, '/tasks')
-      await tap(p, p.getByRole('button', { name: /^All tasks|^My tasks|^Unassigned|^General tasks/i }).first()); await p.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) sentence case, "General tasks"
+      await tap(p, p.getByRole('button', { name: /^All to-dos|^My to-dos|^Unassigned|^General to-dos/i } /* (the menu 2026-11-19, a deliberate change) REG-5473 */).first()); await p.waitForTimeout(600)   // (the calm UI build 2026-10-27, a deliberate change) sentence case, "General tasks"
       const menu = p.getByRole('menu').last()
       const mb = await box(menu)
       ok(mb.b <= 390, '/tasks: the scope menu ends inside the screen', `${Math.round(mb.t)}–${Math.round(mb.b)}`)

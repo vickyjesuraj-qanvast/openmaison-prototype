@@ -170,7 +170,7 @@ async function landIn(memberId: string, role: string, joining: boolean, c: Conta
   const claimed = await claimTrialWork({ into: openStudioKey(), memberId })
   if (!o.switched) revalidatePath('/', 'layout')   // (S31) another studio that opened loads in full — no refresh in place
   /* a studio that opened here is a new one for this browser: it goes to that studio's front door, never a page asked for in the other */
-  return { to: o.switched ? homeOf(role) : safeStudioNext(o.next) ?? homeOf(role), ...(o.switched ? { switched: true as const } : {}), ...(claimed ? { claimed } : {}) }
+  return { to: o.switched ? await homeOf(role) : safeStudioNext(o.next) ?? await homeOf(role), ...(o.switched ? { switched: true as const } : {}), ...(claimed ? { claimed } : {}) }
 }
 
 /**
@@ -185,7 +185,7 @@ export async function switchMyStudio(input: { key: string }): Promise<{ error: s
   const keys = me ? contactsOf(me) : []
   const place = (await placesOfPerson(keys)).find((p) => p.key === input?.key)
   if (!place) return { error: SWITCH_NOT_YOURS }
-  if (place.open) return { to: homeOf(place.role), name: place.name }
+  if (place.open) return { to: await homeOf(place.role), name: place.name }
   const remember = parseSessionCookie((await cookies()).get(SESSION_COOKIE)?.value)?.remember ?? true
   const before = openStudioKey()
   await leaveThisStudio()
@@ -196,7 +196,7 @@ export async function switchMyStudio(input: { key: string }): Promise<{ error: s
   await startStudioSession(again.memberId, { remember, via: 'switch', channel: keys[0]?.kind ?? 'email' })
   for (const k of keys) await rememberStudio(k, again.key)
   /* no revalidatePath: the page loads in full next (a new document — nothing cached of the studio before), as the Studios group's switch */
-  return { to: homeOf(again.role), name: again.name }
+  return { to: await homeOf(again.role), name: again.name }
 }
 const SWITCH_NOT_YOURS = 'You’re not a member of that studio'   // (invented copy)
 

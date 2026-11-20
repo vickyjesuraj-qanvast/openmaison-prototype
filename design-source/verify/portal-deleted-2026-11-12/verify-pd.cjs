@@ -373,7 +373,8 @@ const callIn = (page, file, name, url, args) => page.evaluate(async ([id, u, a])
       /* the bell */
       await go(s, '/dashboard', 900)
       await s.getByRole('button', { name: /^Notifications/ }).first().click(); await settle(s, 1000)
-      const rowOf = async (title) => { const r = s.locator('[data-testid="notification-row"]', { hasText: title }).first(); return (await r.count()) ? { closed: await r.getAttribute('data-closed'), text: await words(r) } : null }
+      /* (the menu 2026-11-19, a deliberate change) REG-5469: the bell reads a stored row in the studio's words — an old “task” shows as “to-do” */
+      const rowOf = async (title) => { const r = s.locator('[data-testid="notification-row"]', { hasText: title.replace(/\btask\b/g, 'to-do') }).first(); return (await r.count()) ? { closed: await r.getAttribute('data-closed'), text: await words(r) } : null }
       const got = Object.fromEntries(await Promise.all(bell.map(async ([id, , title]) => [id, await rowOf(title)])))
       ok(got['pd-bell-po']?.closed === 'gone' && /it was deleted/.test(got['pd-bell-po'].text), 'a PO to approve on Aisha’s deleted project (Finance › Needs your attention): “it was deleted”, opens nothing', got['pd-bell-po'])
       ok(got['pd-bell-comm']?.closed === 'gone', '…her commission ask (Finance › Commission) too', got['pd-bell-comm'])

@@ -41,7 +41,7 @@ const MARK = '[data-tone="first"], [class*="welcome"], [class*="empty-card"]'
     let release; const held = new Promise((r) => { release = r })
     const match = (u) => u.pathname === url && u.search.includes('_rsc')
     await p.route(match, async (route) => { await held; await route.continue().catch(() => {}) })
-    await p.locator(`a[href^="${href}"]`).first().click()
+    await p.locator(`a[href^="${href}"]`).filter({ visible: true }).first().click()   // (the menu 2026-11-19, a deliberate change) REG-5463: the phone dock's hidden To-dos link comes first in the page now
     await p.waitForTimeout(900)
     /* a prefetched tab arrives at once, no loader needed — then the page itself must be in its first-run shape */
     const r = await p.evaluate((MARK) => { const g = document.querySelector('[aria-busy="true"]'); return { ghost: !!g, first: !!(g && g.querySelector(MARK)), pageFirst: !g && !!document.querySelector('[data-testid$="-empty"], [data-testid="library-empty"]') } }, MARK)

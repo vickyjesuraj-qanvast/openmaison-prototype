@@ -1,4 +1,6 @@
 // UX audit build, package P3 — Tasks, Files, Questionnaire, Activity (T1 · T2 · T4 · T5 · T6 · T7 · T8 · T9 · T10 · T11 · T12).
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
+// (the menu 2026-11-19, a deliberate change) REG-5473: Blank to-do · To-do title
 // Run against a production build (`next start -p 3023`) on a FRESH scratch copy of the demo DB — the probe writes (tasks completed,
 // files uploaded, comments, an ask). Usage:
 //   DB=<scratch.db> NODE_PATH=$PWD/node_modules node verify-p3.cjs [shotDir]
@@ -46,12 +48,12 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   sql(`insert into task_assignees (task_id, member_id) values ('${overdue}', 'dane')`)
   const mineOverdue = Number(one(`select count(*) from lead_tasks t join task_assignees a on a.task_id = t.id and a.member_id = 'dane' where t.done = 0 and t.due_at is not null and t.due_at < strftime('%s','now','start of day')`))
   await go('/leads')
-  const railLink = p.locator('nav[aria-label="Workspace"] a[aria-label^="Tasks"]').first()
+  const railLink = p.locator('nav[aria-label="Workspace"] a[aria-label^="To-dos"]').first()   // (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the place is To-dos
   ok((await railLink.getAttribute('href')) === '/tasks?scope=mine&due=overdue', 'rail: Tasks with a badge links to /tasks?scope=mine&due=overdue')
-  ok((await railLink.getAttribute('aria-label')) === `Tasks (${mineOverdue} overdue)`, `rail: the badge counts the viewer's own overdue tasks (${mineOverdue})`)
+  ok((await railLink.getAttribute('aria-label')) === `To-dos (${mineOverdue} overdue)`, `rail: the badge counts the viewer's own overdue tasks (${mineOverdue})`)
   await railLink.click(); await p.waitForURL(/\/tasks\?scope=mine&due=overdue/); await p.waitForTimeout(900)
-  await p.getByRole('button', { name: /^My tasks/ }).first().waitFor({ timeout: 8000 }).catch(() => {})   // a loaded machine paints the pill after the list
-  ok((await p.locator('[data-kb-list="task"]').count()) === 1 && (await p.getByRole('button', { name: /^My tasks/ }).count()) === 1, 'landing: the scope pill reads My tasks')   // (the calm UI build 2026-10-27, a deliberate change)
+  await p.getByRole('button', { name: /^My to-dos/ }).first().waitFor({ timeout: 8000 }).catch(() => {})   // a loaded machine paints the pill after the list
+  ok((await p.locator('[data-kb-list="task"]').count()) === 1 && (await p.getByRole('button', { name: /^My to-dos/ }).count()) === 1, 'landing: the scope pill reads My tasks')   // (the calm UI build 2026-10-27, a deliberate change)
   const overdueChip = p.locator('[data-testid="task-todos"] button', { hasText: 'Overdue' })
   ok((await overdueChip.getAttribute('aria-pressed')) === 'true', 'landing: the Overdue to-do chip is on')
   ok((await rowsShown()) === mineOverdue, `landing: the list is exactly the viewer's overdue tasks (${mineOverdue})`)
@@ -75,7 +77,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await go(`/leads/${OLIVIA}/tasks`)
   const T_CALL = 'Call home owner as soon as possible'
   await p.locator(`button[aria-label="Open ${T_CALL}"]`).click(); await p.waitForTimeout(500)
-  const drawer = p.locator('[role="dialog"][aria-label="Task"]')
+  const drawer = p.locator('[role="dialog"][aria-label="To-do"]')   // (the menu 2026-11-19, a deliberate change) REG-5473
   ok(await drawer.isVisible(), 'click: the task panel opens')
   ok((await p.locator('[data-kb-list="task"] [data-editing]').count()) === 0, 'click: the row does not turn into a rename field')
   await p.keyboard.press('Escape'); await p.waitForTimeout(400)
@@ -89,13 +91,13 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   console.log('T7 — Task completed · Undo')
   const callId = taskId(T_CALL, OLIVIA)
   await p.locator(`button[aria-label="Mark ${T_CALL} as completed"]`).click()
-  ok(await seen('Task completed'), 'the tick answers "Task completed"')
-  ok((await snack('Task completed').getByRole('button', { name: 'Undo' }).count()) === 1, '…with Undo on the snackbar')
+  ok(await seen('To-do completed'), 'the tick answers "Task completed"')
+  ok((await snack('To-do completed').getByRole('button', { name: 'Undo' }).count()) === 1, '…with Undo on the snackbar')
   ok(one(`select done from lead_tasks where id = '${callId}'`) === '1', 'the task is completed on the record')
   ok(one(`select count(*) from lead_events where kind = 'task_completed' and json_extract(detail, '$.id') = '${callId}' and actor_id = 'dane'`) === '1', 'T10 · the completion is on the lead\'s event log with its actor (Dane)')
   await shot('t7-completed-undo')
-  await undo('Task completed')
-  ok(await seen('Task reopened'), 'Undo answers "Task reopened"')
+  await undo('To-do completed')
+  ok(await seen('To-do reopened'), 'Undo answers "To-do reopened"')   // (the menu 2026-11-19, a deliberate change) REG-5473
   await p.waitForTimeout(400)
   ok(one(`select done from lead_tasks where id = '${callId}'`) === '0', 'Undo reopens the task')
   ok(one(`select count(*) from lead_events where kind in ('task_completed','task_reopened') and json_extract(detail, '$.id') = '${callId}'`) === '0', 'Undo takes the completion\'s line out of Activity (no reopened line either)')
@@ -115,17 +117,17 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await shot('t11-bulk-assign-popover')
   await pop.locator('label:has(input[aria-label="Assign Sarah"])').click()
   await pop.getByRole('button', { name: 'Assign', exact: true }).click()
-  ok(await seen('Sarah added to 2 tasks'), 'Assign answers "Sarah added to 2 tasks"')
+  ok(await seen('Sarah added to 2 to-dos'), 'Assign answers "Sarah added to 2 to-dos"')
   const matId = taskId(T_MAT, OLIVIA), siteId = taskId(T_SITE, OLIVIA)
   ok(one(`select count(*) from task_assignees where member_id = 'sarah' and task_id in ('${matId}','${siteId}')`) === '2', 'Sarah is on both tasks')
   ok(one(`select count(*) from notifications where member_id = 'sarah' and kind = 'task_assigned'`) !== '0', 'Sarah hears of it (task_assigned)')
-  await undo('Sarah added to 2 tasks'); await p.waitForTimeout(900)
+  await undo('Sarah added to 2 to-dos'); await p.waitForTimeout(900)
   ok(one(`select count(*) from task_assignees where member_id = 'sarah' and task_id in ('${matId}','${siteId}')`) === '0', 'Undo takes Sarah off both again')
   await tick(`Select ${T_MAT}`); await tick(`Select ${T_SITE}`); await p.waitForTimeout(300)
   await p.locator('[role="toolbar"][aria-label="2 selected"]').getByRole('button', { name: 'Mark as done' }).click()
-  ok(await seen('2 tasks completed'), 'Mark as completed answers "2 tasks completed"')
+  ok(await seen('2 to-dos completed'), 'Mark as completed answers "2 to-dos completed"')
   ok(one(`select count(*) from lead_tasks where done = 1 and id in ('${matId}','${siteId}')`) === '2', 'both tasks are completed')
-  await undo('2 tasks completed'); await p.waitForTimeout(900)
+  await undo('2 to-dos completed'); await p.waitForTimeout(900)
   ok(one(`select count(*) from lead_tasks where done = 0 and id in ('${matId}','${siteId}')`) === '2', 'Undo reopens both')
 
   /* ── T10 · another member's work is theirs in Activity; the chips ── */
@@ -133,12 +135,12 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   sql(`update members set is_you = (id = 'sarah')`)   // View as Sarah
   await go(`/leads/${OLIVIA}/tasks`)
   await p.locator(`button[aria-label="Mark ${T_SITE} as completed"]`).click()
-  ok(await seen('Task completed'), 'Sarah completes a task')
+  ok(await seen('To-do completed'), 'Sarah completes a task')
   await p.waitForTimeout(500)
   sql(`update members set is_you = (id = 'dane')`)    // back to Dane
   await go(`/leads/${OLIVIA}/activity`)
   const acts = await p.locator('[data-testid="activity-row"]').allInnerTexts()
-  ok(acts.some((t) => t.includes(`Sarah completed the task “${T_SITE}”.`)), 'Activity (seen as Dane): "Sarah completed the task …" — not "You"')
+  ok(acts.some((t) => t.includes(`Sarah completed the to-do “${T_SITE}”.`)), 'Activity (seen as Dane): "Sarah completed the to-do …" — not "You"')   // (the menu 2026-11-19, a deliberate change) REG-5473
   ok(!acts.some((t) => t.includes(`You completed the task “${T_SITE}”`)), '…and no "You completed" line for it')
   ok(!acts.some((t) => t.includes(`“${T_MAT}” was updated`)), 'an undone press leaves no line behind (the task keeps its own last-change stamp)')
   /* (the close-out round 2026-10-31, a deliberate change) C-43 · 3-08: the kinds are one "Show: All ▾" pill (the house ScopePill) — its menu holds
@@ -150,17 +152,17 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await showPill.click(); await p.waitForTimeout(250)
   const kindRows = (await p.getByRole('menuitemradio').allInnerTexts()).map((s) => s.trim())
   const chipNames = kindRows.map((s) => s.replace(/ · \d+$/, ''))
-  ok(chipNames.join(' · ') === 'All · Tasks · Files · Notes · Quotes · Stage', `the Show pill's kinds: ${chipNames.join(' · ')}`)   // (the close-out round 2026-10-31, a deliberate change) — 2-50's Quotes kind, in the pill's menu
+  ok(chipNames.join(' · ') === 'All · To-dos · Files · Notes · Quotes · Stage' /* (the menu 2026-11-19, a deliberate change) REG-5473 */, `the Show pill's kinds: ${chipNames.join(' · ')}`)   // (the close-out round 2026-10-31, a deliberate change) — 2-50's Quotes kind, in the pill's menu
   ok(kindRows.length > 0 && kindRows.every((t) => / · \d+$/.test(t)), `…each with its count (${kindRows.join(' | ')})`)   // (the close-out round 2026-10-31, a deliberate change)
   const allCount = Number((kindRows[0] ?? '').replace(/^.* · /, ''))
   await shot('t10-activity-chips-all')
   await p.keyboard.press('Escape'); await p.waitForTimeout(200)
   ok(allCount === await p.locator('[data-testid="activity-row"]').count(), `…All's count is the rows the feed draws (${allCount})`)   // (the close-out round 2026-10-31, a deliberate change)
-  const tasksCount = Number((kindRows.find((t) => t.startsWith('Tasks · ')) ?? '').replace(/^.* · /, ''))
-  await pickKind('Tasks')
+  const tasksCount = Number((kindRows.find((t) => t.startsWith('To-dos · ')) ?? '').replace(/^.* · /, ''))
+  await pickKind('To-dos')   // (the menu 2026-11-19, a deliberate change) REG-5473
   const taskLines = await p.locator('[data-testid="activity-row"]').allInnerTexts()
-  ok(taskLines.length > 0 && taskLines.every((t) => /task/i.test(t)), `Tasks keeps only task lines (${taskLines.length})`)
-  ok(taskLines.length === tasksCount && await pillWords() === 'Show: Tasks', `…as many as its count (${tasksCount}), and the pill says “Show: Tasks”`)   // (the close-out round 2026-10-31, a deliberate change)
+  ok(taskLines.length > 0 && taskLines.every((t) => /to-do/i.test(t)), `To-dos keeps only to-do lines (${taskLines.length})`)
+  ok(taskLines.length === tasksCount && await pillWords() === 'Show: To-dos', `…as many as its count (${tasksCount}), and the pill says “Show: To-dos”`)   // (the close-out round 2026-10-31, a deliberate change)
   await shot('t10-activity-chips-tasks')
   await pickKind('Files')
   const fileLines = await p.locator('[data-testid="activity-row"]').allInnerTexts()
@@ -175,18 +177,18 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   ok(addAvatars >= 2, 'the add row shows the lead\'s members (Dane · Sarah)')
   await shot('t4-add-row-members')
   await p.keyboard.type('Probe T4 task'); await p.keyboard.press('Enter')
-  ok(await seen('Task added'), '"Task added"')
+  ok(await seen('To-do added'), '"To-do added"')   // (the menu 2026-11-19, a deliberate change)
   await p.waitForTimeout(600)
   ok(sql(`select group_concat(member_id) from (select member_id from task_assignees where task_id = (select id from lead_tasks where title = 'Probe T4 task') order by member_id)`) === 'dane,sarah', 'the new task carries Dane and Sarah')
-  await p.locator('[data-add] [data-testid="add-row-members"] button[aria-label="Members of the new task"]').click(); await p.waitForTimeout(400)
+  await p.locator('[data-add] [data-testid="add-row-members"] button[aria-label="Members of the new to-do"]').click(); await p.waitForTimeout(400)
   await p.locator('[role="dialog"][aria-label="Assign members"] label:has(input[aria-label="Assign Sarah"])').click()
   await p.locator('[role="dialog"][aria-label="Assign members"]').getByRole('button', { name: 'Assign', exact: true }).click(); await p.waitForTimeout(300)
-  await p.locator('[data-add] input[aria-label="Task title"]').fill('Probe T4 task two'); await p.keyboard.press('Enter')
+  await p.locator('[data-add] input[aria-label="To-do title"]').fill('Probe T4 task two'); await p.keyboard.press('Enter')
   await p.waitForTimeout(900)
   ok(sql(`select group_concat(member_id) from task_assignees where task_id = (select id from lead_tasks where title = 'Probe T4 task two')`) === 'dane', 'a member taken off in the add row stays off (Dane only)')
   await p.keyboard.press('Escape')
   await go(`/leads/${OLIVIA}/tasks?add=1`)
-  ok((await p.locator('[data-add] [data-testid="add-row-members"] button[aria-label="Members of the new task"]').count()) === 1, 'a lead with nobody on it: the add row offers the person-plus to assign')   // (the calm UI build 2026-10-27, a deliberate change)
+  ok((await p.locator('[data-add] [data-testid="add-row-members"] button[aria-label="Members of the new to-do"]').count()) === 1, 'a lead with nobody on it: the add row offers the person-plus to assign')   // (the calm UI build 2026-10-27, a deliberate change)
   await p.keyboard.press('Escape')
 
   /* ── T8 · comments are heard; the count; the file composer ── */
@@ -194,7 +196,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   await go(`/leads/${FARAH}/tasks`)
   const T_WA = 'Follow up on WhatsApp'
   await p.locator(`button[aria-label="Open ${T_WA}"]`).click(); await p.waitForTimeout(500)
-  await p.locator('[role="dialog"][aria-label="Task"] button[aria-label^="Comments"]').click(); await p.waitForTimeout(500)
+  await p.locator('[role="dialog"][aria-label="To-do"] button[aria-label^="Comments"]').click(); await p.waitForTimeout(500)
   const box = p.locator('[role="dialog"][aria-label="Comments"] textarea')
   ok((await box.count()) === 1, 'the task composer is a multi-line field')
   await box.click(); await p.keyboard.type('Probe comment: can we'); await p.keyboard.press('Shift+Enter'); await p.keyboard.type('meet on Friday?')
@@ -221,7 +223,7 @@ const taskId = (title, lead) => one(`select id from lead_tasks where title = '${
   const before = Number(one(`select count(*) from lead_files where lead_id = '${OLIVIA}'`))
   await go(`/leads/${OLIVIA}/tasks`)
   await p.locator(`button[aria-label="Open ${T_MAT}"]`).click(); await p.waitForTimeout(500)
-  await p.locator('[role="dialog"][aria-label="Task"]').getByRole('button', { name: 'Attach files', exact: true }).last().click(); await p.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) — the panel's button is "Attach files" now, as its head glyph's name; the button is the last
+  await p.locator('[role="dialog"][aria-label="To-do"]').getByRole('button', { name: 'Attach files', exact: true }).last().click(); await p.waitForTimeout(500)   // (the calm UI build 2026-10-27, a deliberate change) — the panel's button is "Attach files" now, as its head glyph's name; the button is the last
   const modal = p.locator('[role="dialog"][aria-label="Attach files"]')
   await modal.locator('input[type="file"]').setInputFiles([IMG[0], IMG[1]])
   ok(await modal.getByText('Uploading 2 files').isVisible(), 'the toast reads "Uploading 2 files" — two files in one pick')

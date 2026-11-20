@@ -38,5 +38,8 @@ export function inStudioWords(text: string, s: MenuState = currentMenu()): strin
   let t = text
   for (const re of KEEP) t = t.replace(re, (m) => { kept.push(m); return `\u0000${kept.length - 1}\u0000` })
   for (const k of Object.keys(NAME_CHOICES) as NamedPlace[]) t = swapPlace(t, k, s)
-  return t.replace(/\u0000(\d+)\u0000/g, (_m, i: string) => kept[Number(i)]!)
+  /* a kept piece can hold another — “{comment}” is a field inside quotation marks — so put back until none is left (a bug fix: one pass left
+     the field as a marker, and the email lost the comment) */
+  for (let i = 0; i <= kept.length && /\u0000\d+\u0000/.test(t); i++) t = t.replace(/\u0000(\d+)\u0000/g, (_m, n: string) => kept[Number(n)]!)
+  return t
 }

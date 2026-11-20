@@ -158,7 +158,12 @@ const day = (d) => `${d.getDate()} ${MONTHS[d.getMonth()]} ’${String(d.getFull
     const noDesk = (j) => JSON.stringify(JSON.parse(j).filter((_, i) => i !== 4))
     ok(await inGroup('projects', 'project-members') && noDesk(await reach('project-members')) === noDesk(await reach('assign')), '“Change a project’s members” — the lead’s reach, one rule')
     ok(/a lead’s or project’s files/.test(await p.getByTestId('may-files-change').innerText()), 'the files row names both records')
-    ok(/Company › Reports › Leads/.test(await p.getByTestId('may-insights').innerText()) && /Company › Reports › Projects/.test(await p.getByTestId('may-project-workload').innerText()), 'the report rows name Company › Reports')
+    /* (the menu 2026-11-19, a deliberate change) REG-5471: the two report rows live on Settings › Menu now — none here, both there, still naming Company › Reports */
+    ok(await p.getByTestId('may-insights').count() === 0 && await p.getByTestId('may-project-workload').count() === 0, 'the report rows are not on Roles & access any more')
+    const back = p.url()
+    await p.goto(`${BASE}/settings?section=menu`, { waitUntil: 'networkidle' }); await p.waitForTimeout(800)
+    ok(/Company › Reports › Leads/.test(await p.getByTestId('may-insights').innerText()) && /Company › Reports › Projects/.test(await p.getByTestId('may-project-workload').innerText()), 'the report rows name Company › Reports — on Settings › Menu')
+    await p.goto(back, { waitUntil: 'networkidle' }); await p.waitForTimeout(800)
     ok(/Owner · \d/i.test(await p.getByRole('table', { name: 'Who may do what' }).getByRole('row').first().innerText()), 'the column head is still the table’s first row')
     await p.getByTestId('may-group-projects').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(dir, 'ke-who-may-1440.png') })
   } catch (e) {

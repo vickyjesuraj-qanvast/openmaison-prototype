@@ -221,8 +221,10 @@ const FAB = '[data-maison-fab]'
       await p.getByTestId('maison-fab-hide').tap(); await settle(p, 900)
       await p.locator('nav[aria-label="Primary"] button[aria-haspopup="dialog"]').tap(); await settle(p, 800)
       const more = await p.getByRole('dialog', { name: 'More' }).locator('a, button').allInnerTexts()
-      const si = more.findIndex((t) => /(^|\n)Settings$/.test(t.trim())), mi = more.findIndex((t) => /(^|\n)Maison AI$/.test(t.trim()))
-      ok(mi > si && si >= 0, '390: while hidden, More carries "Maison AI", after Settings')
+      /* (the menu 2026-11-19, a deliberate change) REG-5476: Settings left More for the You sheet — Maison AI follows the places, before View as */
+      const mi = more.findIndex((t) => /(^|\n)Maison AI$/.test(t.trim()))
+      const vi = more.findIndex((t) => /View as/.test(t))
+      ok(mi >= 0 && vi === mi + 1 && !more.some((t) => /(^|\n)Settings$/.test(t.trim())), '390: while hidden, More carries "Maison AI" after the places, before View as', more.map((t) => t.trim().split('\n').pop()).join(' · '))
       await shot(p, '02-390-more')
       await p.getByTestId('more-maison-ai').tap(); await settle(p, 900)
       ok(await sheetOpen(p), '390: More › Maison AI opens the page’s sheet')

@@ -1,4 +1,6 @@
 // Dane's UAT fixes 2026-10-01 — package P5b: tasks, the bell and the dates people plan by (b-time · b-newtask · g-weekday · g-columns ·
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the probe's to-do words are the app's
+// (the menu 2026-11-19, a deliberate change) REG-5473: Blank to-do · To-do title
 // g-tasktitle · g-leadsearch · g-bell). Run against a production build on a scratch copy of the demo baseline. It writes records and moves
 // dates on the scratch DB: re-copy the baseline to re-run.
 //   DATABASE_URL=file:<scratch.db> npx next start -p 3037
@@ -48,7 +50,8 @@ async function pickTime(page, label, value) {
   await page.waitForTimeout(400)
 }
 /** Every due cell of a tasks table: its words, and whether anything is cut. */
-const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[role="table"][aria-label="Tasks"] [data-kb-row] [data-col="due"]')].filter((c) => c.offsetParent).map((c) => {
+// (the menu 2026-11-19, a deliberate change) REG-5473 · 5478: the table is "To-dos", the panel "To-do", New to-do ▾ › Blank to-do, the listing's column "To-dos"
+const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[role="table"][aria-label="To-dos"] [data-kb-row] [data-col="due"]')].filter((c) => c.offsetParent).map((c) => {
   const b = c.querySelector('button'); const icon = !!b && /^Set due date/.test(b.getAttribute('aria-label') ?? ''); const t = icon ? '' : (b?.innerText ?? '').trim()
   /* cut = the words overflow their button, or run past the cell's own box (a touch button's negative margin is its target, not its words) */
   let cut = false
@@ -92,12 +95,12 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     const cells = await dueCells(page)
     ok('b-time · g-weekday the Tasks tab shows the day and the time, uncut', cells.some((c) => c.text === due(D1)) && cells.every((c) => !c.cut), JSON.stringify(cells))
     await page.getByRole('button', { name: `Open ${FU}` }).click()
-    const field = page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Due date', exact: true })
+    const field = page.getByRole('dialog', { name: 'To-do' }).getByRole('button', { name: 'Due date', exact: true })
     await field.waitFor()
     /* (the restore 2026-10-31, a deliberate change — R-99) the due's second format is back under the field ("Thu, 10 Sep ’26 · 10:00 AM"), as before
        the calm UI build (whose 1-24 had put the day in the field instead); the field says the date and the time in the house field's words */
     ok('b-time the panel’s Due is a date and a time', / · 10:00 AM$/.test(await field.innerText()), await field.innerText())
-    const helper = await page.getByRole('dialog', { name: 'Task' }).getByText(due(D1), { exact: true }).count()
+    const helper = await page.getByRole('dialog', { name: 'To-do' }).getByText(due(D1), { exact: true }).count()
     ok('g-weekday the panel says the due with its day under the field', helper === 1)   // (the restore 2026-10-31, a deliberate change)
     await shot(page, 'b-time-panel-before')
     await field.click()
@@ -109,7 +112,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-time the panel changes the time', await until(() => dueOf(FU, CHERYL) === D2pm.getTime()), new Date(dueOf(FU, CHERYL)).toString())
     await page.locator('#om-date-picker').getByRole('button', { name: 'Done' }).click()
     await page.waitForTimeout(600)
-    ok('b-time the panel shows the moved due', await page.getByRole('dialog', { name: 'Task' }).getByText(due(D2pm), { exact: true }).count() === 1)   // (the restore 2026-10-31, a deliberate change) R-99: the helper under the field says it
+    ok('b-time the panel shows the moved due', await page.getByRole('dialog', { name: 'To-do' }).getByText(due(D2pm), { exact: true }).count() === 1)   // (the restore 2026-10-31, a deliberate change) R-99: the helper under the field says it
     await shot(page, 'b-time-panel-after')
     const ev = sql(`select detail from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited' order by at desc limit 1`)
     const lines = sql(`select count(*) from lead_events where lead_id = '${CHERYL}' and kind = 'task_edited'`)
@@ -142,21 +145,21 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     /* (the calm UI build 2026-10-27, a deliberate change) the desk's "+ Add Task" bar under the table went (1-11 · 2-13 · 2-19): New task ▾ ›
        Blank task is the one add, and it opens the same add row */
     await page.locator('[data-kb="create"]').filter({ visible: true }).first().click()
-    await page.getByRole('menuitem', { name: 'Blank task' }).click()
-    const input = page.getByRole('textbox', { name: 'Task title' })
+    await page.getByRole('menuitem', { name: 'Blank to-do' }).click()
+    const input = page.getByRole('textbox', { name: 'To-do title' })
     await input.fill(NEW1); await input.press('Enter')
-    await snack(page, /Task added/)
-    const first = () => page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').first()
+    await snack(page, /To-do added/)
+    const first = () => page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').first()
     ok('b-newtask the task just added is the first row (over unseen dated tasks)', await until(async () => (await first().innerText()).includes(NEW1)), await first().innerText())
     ok('b-newtask it pulses once', await until(async () => (await first().getAttribute('data-fresh')) !== null, 3000))
-    const cols = await page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').evaluateAll((rs) => rs.slice(0, 3).map((r) => [...r.querySelectorAll('[role="cell"]')].map((c) => Math.round(c.getBoundingClientRect().left)).join(',')))
+    const cols = await page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').evaluateAll((rs) => rs.slice(0, 3).map((r) => [...r.querySelectorAll('[role="cell"]')].map((c) => Math.round(c.getBoundingClientRect().left)).join(',')))
     ok('b-newtask the pulsing row keeps its columns in line', cols.length === 3 && cols.every((c) => c === cols[2]), cols.join(' | '))
     await shot(page, 'b-newtask-lead-tab-pulse')
-    ok('b-newtask the caret stays in the add row', await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Task title'))
-    await page.getByRole('textbox', { name: 'Task title' }).fill(NEW2); await page.getByRole('textbox', { name: 'Task title' }).press('Enter')
-    await snack(page, /Task added/)
+    ok('b-newtask the caret stays in the add row', await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'To-do title'))
+    await page.getByRole('textbox', { name: 'To-do title' }).fill(NEW2); await page.getByRole('textbox', { name: 'To-do title' }).press('Enter')
+    await snack(page, /To-do added/)
     await until(async () => (await first().innerText()).includes('Probe — confirm'))
-    const order = await page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').evaluateAll((rs) => rs.slice(0, 2).map((r) => r.querySelector('span[class$="__title"]')?.textContent ?? ''))
+    const order = await page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').evaluateAll((rs) => rs.slice(0, 2).map((r) => r.querySelector('span[class$="__title"]')?.textContent ?? ''))
     ok('b-newtask a chain keeps the newest first, the one before it second', order[0] === NEW2 && order[1] === NEW1, order.join(' | '))
     await page.keyboard.press('Escape'); await page.waitForTimeout(600)
     ok('b-newtask they stay first once the add row closes', (await first().innerText()).includes('Probe — confirm'))
@@ -165,14 +168,14 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     ok('b-newtask the pulse is once — gone after it fades', (await page.locator('[data-fresh]').count()) === 0, `${pulsed} → 0`)
   })
   await step('g-tasktitle', async () => {
-    const t = page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').first().locator('span[class$="__title"]')
+    const t = page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').first().locator('span[class$="__title"]')
     const cut = await t.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
     await t.hover(); await page.waitForTimeout(900)
     const tip = await page.locator('[role="tooltip"]').innerText().catch(() => '')
     ok('g-tasktitle a cut title says itself in full on hover', cut && tip === NEW2, `cut=${cut} tip=${tip}`)
     await shot(page, 'g-tasktitle-tooltip', { x: 300, y: 150, width: 1140, height: 360 })
     await page.mouse.move(5, 1000); await page.waitForTimeout(400)
-    const short = page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').nth(1).locator('span[class$="__title"]')
+    const short = page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').nth(1).locator('span[class$="__title"]')
     await short.hover(); await page.waitForTimeout(900)
     ok('g-tasktitle a title that fits shows no tooltip', (await page.locator('[role="tooltip"]').count()) === 0)
     await page.mouse.move(5, 1000)
@@ -191,11 +194,11 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.goto(`${BASE}/tasks`); await ready(page)
     /* (the calm UI build 2026-10-27, a deliberate change) New task ▾ › Blank task — the one add (the bar under the table went) */
     await page.locator('[data-kb="create"]').filter({ visible: true }).first().click()
-    await page.getByRole('menuitem', { name: 'Blank task' }).click()
-    const input = page.getByRole('textbox', { name: 'Task title' })
+    await page.getByRole('menuitem', { name: 'Blank to-do' }).click()
+    const input = page.getByRole('textbox', { name: 'To-do title' })
     await input.fill('Probe — studio task, no date'); await input.press('Enter')
-    await snack(page, /Task added/)
-    const first = page.locator('[role="table"][aria-label="Tasks"] [data-kb-row]').first()
+    await snack(page, /To-do added/)
+    const first = page.locator('[role="table"][aria-label="To-dos"] [data-kb-row]').first()
     ok('b-newtask /tasks: the task just added is the first row', await until(async () => (await first.innerText()).includes('Probe — studio task, no date')))
     ok('b-newtask /tasks: it pulses once', await until(async () => (await first.getAttribute('data-fresh')) !== null, 3000))
     await shot(page, 'b-newtask-tasks-page')
@@ -258,8 +261,8 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     console.log(`INFO  the On Hold phone line runs ${over} px past the Lead Name column at 1440 (pre-existing; see the report)`)
     await page.locator('[data-kb-row]', { hasText: 'Arjun Mehta' }).first().screenshot({ path: path.join(OUT, 'g-weekday-listing-on-hold.png') })
     await page.locator('[data-kb-row]', { hasText: 'Farah Ahmad' }).first().locator('button[class*="__taskBox"]').click()
-    await page.getByText('Open Tasks').waitFor()
-    const pop = (await page.getByText('Open Tasks').locator('xpath=ancestor::*[3]').innerText()).replace(/\s+/g, ' ')
+    await page.getByText('Open to-dos').waitFor()
+    const pop = (await page.getByText('Open to-dos').locator('xpath=ancestor::*[3]').innerText()).replace(/\s+/g, ' ')
     const want = due(new Date(dueOf('Follow up on WhatsApp', FARAH)))
     ok('g-weekday the tasks popover’s due wears its day and time', pop.includes(want), want)
     await page.waitForTimeout(600)
@@ -314,7 +317,7 @@ const dueCells = (page) => page.evaluate(() => [...document.querySelectorAll('[r
     await page.waitForTimeout(400)
     await page.keyboard.press('Escape'); await page.waitForTimeout(500)
     const heads = await page.locator('[role="columnheader"]').evaluateAll((hs) => hs.map((h) => (h.textContent ?? '').trim()))
-    const ti = heads.findIndex((h) => h.startsWith('Tasks')), ni = heads.findIndex((h) => h.startsWith('Next follow-up'))
+    const ti = heads.findIndex((h) => h.startsWith('To-dos')), ni = heads.findIndex((h) => h.startsWith('Next follow-up'))
     const row = page.locator('[data-kb-row]', { hasText: 'Farah Ahmad' }).first()
     const cells = await row.locator('[role="cell"]').evaluateAll((cs, [a, b]) => [cs[a], cs[b]].map((c) => ({ text: c?.innerText.trim() ?? '', lines: [...(c?.querySelectorAll('span[class*="__plain"], span[class*="__sub"]') ?? [])].map((s) => ({ t: s.textContent.trim(), cut: s.scrollWidth > s.clientWidth + 1 })) })), [ti, ni])
     const [tasks, next] = cells
