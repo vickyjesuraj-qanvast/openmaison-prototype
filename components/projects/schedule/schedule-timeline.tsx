@@ -34,7 +34,7 @@ const STATUS_ICON: Record<MilestoneStatus, string> = { done: 'check_circle', in_
 const LIFT_MS = 350
 /** (B-32) Near the scroller's visible edge a drag scrolls the timeline (px from the frozen columns, px per frame at most). */
 const EDGE_PX = 48, EDGE_STEP = 14
-const NAME_W = 360, ACT_W = 140
+const NAME_W = 360, ACT_W = 176   // (REG-6123) the actions column — the `.grid` track in schedule.module.css
 /** (gaps build, package C — 13) The name column's width: dragged between these (1.0's 180–400); REG-430 keeps a dragged width while the
     schedule is on screen, never across a reload. */
 const NAME_MIN = 180, NAME_MAX = 400

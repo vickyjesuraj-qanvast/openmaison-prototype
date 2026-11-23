@@ -111,6 +111,16 @@ const msDay = (col, title, num) => noOfIso(day(col, title, num))
 
     // a drag: Painting a week later — the dates show while it moves; Cleaning and Handover follow; one sentence + Undo
     console.log('Drag')
+    /* (the Mark done column 2026-11-23, a deliberate change) REG-6123: the actions column is 176 so the current milestone's Mark done fits it;
+       the visible timeline beside the To-dos column is 36px narrower, so a 7-day move from where "scroll to today" leaves Painting ended
+       inside the right edge's 48px ride zone and the timeline scrolled under the pointer (more than 7 days). Bring Painting to the
+       visible timeline's left first — the drag tests the move, not the edge ride. */
+    await bar('Painting').evaluate((el) => {
+      const sc = el.closest('[class*="__scroller"]'); if (!sc) return
+      const r = sc.getBoundingClientRect(), b = el.getBoundingClientRect()
+      sc.scrollLeft += b.left - (r.left + 360 + 24)
+    })
+    await p.waitForTimeout(200)
     const box = await bar('Painting').boundingBox()
     // the timeline's day width: the Painting bar is as many days long as its dates (S45C — read, not assumed)
     const perDay = box.width / (paintEnd - paintStart + 1)

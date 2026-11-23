@@ -55,7 +55,7 @@
    viewport's foot while the list runs on below it */
 .frame { composes: frame from '../../om/table-core.module.css'; overflow: clip; }
 .scroller { overflow-x: auto; overscroll-behavior-x: contain; }
-.grid { display: grid; grid-template-columns: var(--name-w, 360px) minmax(var(--tl-min, 600px), 1fr) 140px; min-width: calc(var(--name-w, 360px) + 140px + var(--tl-min, 600px)); }   /* (gaps build, package C — 13) the name column takes its dragged width */
+.grid { display: grid; grid-template-columns: var(--name-w, 360px) minmax(var(--tl-min, 600px), 1fr) 176px; min-width: calc(var(--name-w, 360px) + 176px + var(--tl-min, 600px)); }   /* (gaps build, package C — 13) the name column takes its dragged width · (REG-6123) the actions column 176 (was 140): the current milestone's Mark done (~103) + its ⋮ (44) + the cell's padding fit inside it — at 140 the button spilled over the column's edge onto the timeline; `ACT_W` in schedule-timeline.tsx says the same */
 .headRow { display: contents; }
 /* (B-13) each milestone's row is a real box across the grid (a subgrid on the grid's three columns), so the list cursor (J / K / ↵) finds it
    and draws across the whole row — `display: contents` left it no box to find */

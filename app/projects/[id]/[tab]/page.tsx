@@ -101,12 +101,12 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'updates') {   // (REG-951, round 3) the project's own tab — its updates to the client
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectUpdates(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectUpdates data={data} views={<ProjectViews slug="updates" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectUpdates data={data} views={<ProjectViews key="views" slug="updates" />} />} />
   }
   if (tab === 'choices') {   // (Projects round 8) the client's choices
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectChoices(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectChoices data={data} views={<ProjectViews slug="choices" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectChoices data={data} views={<ProjectViews key="views" slug="choices" />} />} />
   }
   if (tab === 'money') {   // (Projects round 5) where money lives; a project made before money gets its Drafts on this first read (idempotent)
     await draftInvoicesFor(id)
@@ -118,22 +118,22 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
     const planId = typeof sp.plan === 'string' ? sp.plan : null
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchFloorPlanData(id, planId)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectFloorPlan data={data} views={<ProjectViews slug="floor-plan" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectFloorPlan data={data} views={<ProjectViews key="views" slug="floor-plan" />} />} />
   }
   if (tab === 'messages') {   // (gaps build H, H-Q11) the one conversation with the client's side
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectChat(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectMessages data={data} views={<ProjectViews slug="messages" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectMessages data={data} views={<ProjectViews key="views" slug="messages" />} />} />
   }
   if (tab === 'tickets') {   // (gaps build H, H-Q2) the problems the client reports — `?open=` lands on one
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectTickets(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectTickets data={data} views={<ProjectViews slug="tickets" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectTickets data={data} views={<ProjectViews key="views" slug="tickets" />} />} />
   }
   if (tab === 'meetings') {   // (pending modules S23) Client › Meetings — the lead's own meetings carried on: site meetings with the co-pilot and their briefs
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadMeetings(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadMeetings leadId={leadId} lead={data.lead} rows={data.meetings} team={data.team} viewer={data.viewer} mayChange={data.mayChange} now={data.now} studioName={data.studioName} base={base} views={<ProjectViews slug="meetings" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadMeetings leadId={leadId} lead={data.lead} rows={data.meetings} team={data.team} viewer={data.viewer} mayChange={data.mayChange} now={data.now} studioName={data.studioName} base={base} views={<ProjectViews key="views" slug="meetings" />} />} />
   }
   if (tab === 'compliance') {   // (gaps build I, I-Q9) Singapore's checklist for the kind of home
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectCompliance(id)])
@@ -143,7 +143,7 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'designs') {   // (simplify S-03) Design › Designs — the renders and 3D layouts the client sees, read where the portal reads them
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchProjectDesigns(id)])
     if (!d || !data) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectDesigns data={data} views={<ProjectViews slug="designs" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<ProjectDesigns data={data} views={<ProjectViews key="views" slug="designs" />} />} />
   }
   if (tab === 'schedule') {   // (Projects round 2) the list that is also the timeline
     /* (the calm project 2026-11-21, P1 · P2) beside the timeline, the project's open to-dos as its To-dos tab reads them (`fetchLeadTasks`), and
@@ -158,28 +158,28 @@ export default async function ProjectTabPage({ params, searchParams }: { params:
   if (tab === 'tasks') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadTasks(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadTasks leadId={leadId} data={data} base={base} views={<ProjectViews slug="tasks" />} />} />
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadTasks leadId={leadId} data={data} base={base} views={<ProjectViews key="views" slug="tasks" />} />} />
   }
   if (tab === 'files') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadFiles(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadFiles leadId={leadId} data={data} base={base} views={(await refusesWorkspace()) ? undefined : <ProjectViews slug="files" />} />} />   // (parity map, PR-022) Accounting's Files is the group's one view — its own title, no switch
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadFiles leadId={leadId} data={data} base={base} views={(await refusesWorkspace()) ? undefined : <ProjectViews key="views" slug="files" />} />} />   // (parity map, PR-022) Accounting's Files is the group's one view — its own title, no switch
   }
   /* (gaps build, package A — M-02) the lead's own Notes & Logs and Questionnaire carried on — a direct project's client has no lead page */
   if (tab === 'notes') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadNotes(leadId)])
     if (!d) notFound()
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadNotes leadId={leadId} data={data} stage="Won" base={base} noun="project" views={<ProjectViews slug="notes" />} />} />   // (parity P-12) "this project"
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadNotes leadId={leadId} data={data} stage="Won" base={base} noun="project" views={<ProjectViews key="views" slug="notes" />} />} />   // (parity P-12) "this project"
   }
   if (tab === 'questionnaire') {
     const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadQuestions(leadId)])
     if (!d) notFound()
     /* (the calm UI build 2026-10-27 — B2's request) the empty state's way to Company › Questionnaire for whoever may set the bank up (Owners, Admins) */
     const setUpHref = runsStudio(d.viewer.role) ? withFrom('/company/questionnaire', `/projects/${id}/questionnaire`) : null
-    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadQuestionnaire data={data} noun="project" setUpHref={setUpHref} views={<ProjectViews slug="questionnaire" />} />} />   // (parity P-12)
+    return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadQuestionnaire data={data} noun="project" setUpHref={setUpHref} views={<ProjectViews key="views" slug="questionnaire" />} />} />   // (parity P-12)
   }
   const [d, data] = await Promise.all([fetchProjectDetail(id), fetchLeadActivity(leadId, { projectId: id })])
   if (!d) notFound()
   /* (fix-A, A-16 · C-20) the project's own chips — Money only for whoever sees it (F-17) */
-  return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadActivity data={data} chips={PROJECT_ACTIVITY_CHIPS.filter((c) => c.value !== 'money' || d.money)} views={<ProjectViews slug="activity" />} />} />
+  return <ProjectFrame d={d} tab={tab} origin={origin} body={<LeadActivity data={data} chips={PROJECT_ACTIVITY_CHIPS.filter((c) => c.value !== 'money' || d.money)} views={<ProjectViews key="views" slug="activity" />} />} />
 }
